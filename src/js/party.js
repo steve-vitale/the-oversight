@@ -28,7 +28,17 @@
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
+//   - meatScent() -> 0-2: how strongly you smell of raw meat, carried or lying dead here
+//   - meatDraw(mdef) -> what that is worth to this monster: all of it to a nose, 1 to a hungry or pack hunter, 0 to the rest
+//   - meatHunterNear(x, y) -> the nearest night hunter with its nose on that ground, or null
+//   - knowsMeatSmell() -> you have learned what raw meat brings in at night: woken by it, or told by someone who was
+//   - villagerNightScent(vid, x, y) -> null | {m, kind}: the same night for someone out on an expedition with raw meat (villager-agency.js expeditionLeg)
+//   - meatTale(vid) -> someone comes home without their meat and tells it; the hall and you know from then on
+//   - nightScent() -> null | {m, kind}: asleep in the open with raw meat, what is near and hunts it comes in (Game.sleep)
 // rules:
+//   - meat_smells: raw meat is one more way to be found, by day on the move and by night asleep in the open; smoked or dried meat does not smell, a fire fed to last holds it off, nothing near means nothing comes (the next ground, two for a true nose on a strong smell); no roll (code: meatDraw, meatHunterNear, nightScent)
+//   - meat_smells_for_all: someone out overnight with raw meat is found by the same noses; whoever has learned it, from a night of their own or from the hall, keeps a fire (code: villagerNightScent, meatTale)
+//   - learned_first: the warning before sleep is said only once you know; the first time, the waking teaches it (code: knowsMeatSmell, game.js sleepPreview)
 //   - cues_lures_from_causes: a plotter gives a cue when alone with you weighing the moment (opportunity above 0; a composed one at CUE_COMPOSED), once a day, the cue fitting the scene; you see it when sharp, when it is blatant or once you have caught them before; a lure comes after lurePatience days at Haven with you, its line from the pantry or their nerves; no coin (code: betrayalCueCheck, lureCheck, lurePatience; dice census 2026-12-18)
 //   - one_bearer_body: formal and traveling companions exclude the current bearer by canonical ID and deduplicate real members, including after succession (code: partyMembers, travelingWith)
 //   - party_panel_truth: member status via displayName (knowledge-gated); HP from v.health (persistent, default/cap 100) or the live fighter in combat; conditions from real tracked state only (v.sick; hp-derived hurt/critical<=20) (code: partyMemberStatus, partyPanelHTML, Steve 2026-10-09)
@@ -653,7 +663,7 @@
       // Observant/social intelligence notices betrayal cues.
       // Check abilities and cognitive style.
       try {
-        if (this.hasAbility('night_eyes') || this.hasAbility('eyes_in_back')) return true;
+        if (this.giftOn('night_eyes') || this.giftOn('eyes_in_back')) return true;
       } catch (e) {}
       return false;
     },
@@ -1395,7 +1405,138 @@
     // third_eye's monster.detect_chance, night_eyes and night_spot after
     // dark, combat.ambush_avoid) are at least as sharp as it is stealthy
     // (how it hunts), you read it first: seen, it does not come.
+    // Raw meat on you is one more thing it can find you by (meatDraw).
     // Returns {m, mdef, dx, dy, seen} or null.
+    // MEAT SMELLS (blind study 1 item N, 2026-12-23: "I slept next to a dead
+    // deer and nothing came"). How strongly you smell of raw meat: 0 nothing,
+    // 1 some (half a kilo), 2 a carcass's worth (four kilos). Carcasses and
+    // cleaned or raw cuts count, in the pack or lying dead on this ground;
+    // cooked counts half; smoked, dried or salted meat not at all. Meat gone
+    // off smells double.
+    meatScent() {
+      const s = this.state.scholar || {}, day = s.day || 0;
+      const kgOf = it => {
+        if (!it || it.foodKind !== 'meat' || !((it.units == null ? 1 : it.units) > 0)) return 0;
+        const st = String(it.foodState || '');
+        if (st === 'preserved' || st === 'pemmican' || st === 'rendered' || /smoked|dried|jerky|salted/i.test(String(it.name || ''))) return 0;
+        const each = Number(it.kg) > 0 ? Number(it.kg) : ((it.hiddenKcal || it.kcalEach || 0) / 1500);
+        return each * (it.units || 1) * (st === 'cooked' ? 0.5 : 1) * (it.spoilDay != null && it.spoilDay <= day ? 2 : 1);
+      };
+      let kg = (s.inventory || []).reduce((n, it) => n + kgOf(it), 0);
+      for (const c of ((this.corpses ? this.corpses() : this.state.corpses) || [])) {
+        if (c && c.node && c.node.x === this.map.px && c.node.y === this.map.py) kg += (c.items || []).reduce((n, it) => n + kgOf(it), 0);
+      }
+      return kg >= 4 ? 2 : kg >= 0.5 ? 1 : 0;
+    },
+    // What that is worth to this one: a nose takes all of it, a hungry or
+    // pack hunter a little, the rest do not care.
+    meatDraw(mdef, scent) {
+      const k = scent == null ? this.meatScent() : scent;
+      if (!k || !mdef) return 0;
+      if (mdef.scentHunter) return k;
+      return mdef.aggression === 'hungry' || mdef.aggression === 'pack' || mdef.behavior === 'pack' ? 1 : 0;
+    },
+    // The nearest meat-hunter abroad at night with its nose on (px, py), or null.
+    // scent: how strongly it smells there (yours when not given).
+    meatHunterNear(px, py, scent) {
+      const near = [];
+      for (const m of (this.worldMonsters ? this.worldMonsters() : [])) {
+        if (!m || m.lairOf || m.titan || m.lingering || m.networkNode || m.heldPlace || m.held || m.holds || m.lostYou || m.raidBorn || m.headliner || m.campaign || m.claimsGround || m.broodOf) continue;
+        const mdef = (this.data.monsters || []).find(d => d.id === m.id);
+        if (!mdef || mdef.activity === 'diurnal') continue;
+        const mst = m.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
+        if (mst === 'territorial' || mst === 'grazing') continue;
+        const draw = this.meatDraw(mdef, scent), d = Math.max(Math.abs(px - m.tx), Math.abs(py - m.ty));
+        if (!draw || d > (draw >= 2 ? 2 : 1)) continue;
+        near.push({ m, mdef, d, draw });
+      }
+      near.sort((a, b) => a.d - b.d || b.draw - a.draw || (String(a.m.id) < String(b.m.id) ? -1 : 1));
+      return near.length ? near[0].m : null;
+    },
+    // ASLEEP IN THE OPEN WITH MEAT (Game.sleep, in the dark hours, once a
+    // night): the nearest meat-hunter abroad within its nose of you comes in:
+    // the next ground over, two for a true nose on a strong smell. A fire fed
+    // to last keeps it at the edge. Otherwise you wake with it there; go back
+    // to sleep with it still there and it takes the meat and goes.
+    // No roll: nothing near, nothing comes.
+    // -> null | {m, kind: 'kept'|'woke'|'took'}
+    knowsMeatSmell() {
+      const s = this.state.scholar || {}, l = (this.state.village || {}).meatLessons || {};
+      return !!(s.meatLesson || l[this.villagerId]);
+    },
+    // Out overnight with raw meat, the same as you: the same noses, the same
+    // reach, once a night. Someone who has learned it keeps a fire and it
+    // stays at the edge. Otherwise it is on their ground, and what follows is
+    // the ordinary meeting (expeditionLeg); what is left of the meat is its.
+    villagerNightScent(vid, x, y) {
+      const st = this.agencyState ? this.agencyState() : null, ex = st && st.exped && st.exped[vid], day = (this.state.scholar || {}).day || 0;
+      if (this.dayPart !== 3 || !ex || ex.scentNight === day || !(ex.meat || []).length || this.isSafeTile(x, y) || (this.map.px === x && this.map.py === y)) return null;
+      const kg = ex.meat.reduce((n, c) => n + ((c && c.kcal) || 0) / 1500 + ((c && c.unknown) || []).reduce((a, u) => a + (Number(u.kg) > 0 ? u.kg * (u.units || 1) : (u.hiddenKcal || 0) / 1500), 0), 0);
+      const scent = kg >= 4 ? 2 : kg >= 0.5 ? 1 : 0;
+      const m = scent ? this.meatHunterNear(x, y, scent) : null;
+      if (!m || (m.tx === this.map.px && m.ty === this.map.py)) return null;
+      ex.scentNight = day;
+      const v = this.state.village, l = v.meatLessons || (v.meatLessons = {});
+      if (l[vid] || v.meatKnown) { this.tele('meat_scent', { id: m.id, kind: 'kept', who: vid }); return { m, kind: 'kept' }; }
+      l[vid] = day;
+      const ox = m.tx, oy = m.ty;
+      m.tx = x; m.ty = y;
+      this.touchTileScene(ox, oy); this.touchTileScene(x, y);
+      this.tele('meat_scent', { id: m.id, kind: 'woke', who: vid });
+      return { m, kind: 'woke' };
+    },
+    meatTale(vid) {
+      const v = this.state.village, s = this.state.scholar;
+      const first = !v.meatKnown;
+      v.meatKnown = v.meatKnown || s.day || 1; v.meatTale = null;
+      if (vid === this.villagerId) return;
+      const pr = this.getPerson && this.getPerson(vid);
+      if (pr && pr.dead) { s.meatLesson = s.meatLesson || s.day || 1; return; } // the hall still remembers it
+      const nm = this.callName ? this.callName(vid) : 'Someone';
+      if (first || !s.meatLesson) this.say(`${nm.charAt(0).toUpperCase() + nm.slice(1)} is home without the meat. "I woke up and it was standing over the bag," comes out at last. "It smelled it. You want a fire that lasts, or you want no meat."`);
+      s.meatLesson = s.meatLesson || s.day || 1;
+    },
+    nightScent() {
+      const s = this.state.scholar || {}, px = this.map.px, py = this.map.py;
+      if (this.dayPart !== 3 || this.over || (this.inCombat && this.inCombat()) || this.isSafeTile(px, py)) return null;
+      const here = this.monsterAt(px, py);
+      if (here) {
+        if (!here.scented || here.scented !== s.day || s.scentTook === s.day || here.lostYou) return null;
+        s.scentTook = s.day;
+        return this._scentTakes(here);
+      }
+      if (s.scentNight === s.day || !this.meatScent()) return null;
+      const m = this.meatHunterNear(px, py);
+      if (!m) return null;
+      const name = this.monsterDisplayName(m.id);
+      s.scentNight = s.day;
+      s.meatLesson = s.meatLesson || s.day || 1;
+      if (this.sleepQuality() === 'fireside' && this.fireLastsTillDawn()) {
+        this.say(`In the night something circles the fire: ${name}. It wants the meat. It does not want the fire. By and by it goes.`);
+        this.tele('meat_scent', { id: m.id, kind: 'kept' });
+        return { m, kind: 'kept' };
+      }
+      const ox = m.tx, oy = m.ty, dx = Math.sign(px - ox), dy = Math.sign(py - oy);
+      m.tx = px; m.ty = py; m.mx = dx > 0 ? 0 : dx < 0 ? 8 : 4; m.my = dy > 0 ? 0 : dy < 0 ? 8 : 4;
+      m.scented = s.day;
+      this.touchTileScene(ox, oy); this.touchTileScene(px, py); this.syncMonsterAlias();
+      this.say(`You wake with a start. Something has followed the smell of the meat in: ${name}.`);
+      this.tele('meat_scent', { id: m.id, kind: 'woke' });
+      return { m, kind: 'woke' };
+    },
+    _scentTakes(m) {
+      const s = this.state.scholar, raw = it => it && it.foodKind === 'meat' && /^(carcass|cleaned|raw|)$/.test(String(it.foodState || '')) && !/smoked|dried|jerky|salted/i.test(String(it.name || ''));
+      const lost = (s.inventory || []).filter(raw);
+      s.inventory = (s.inventory || []).filter(it => !raw(it));
+      for (const c of ((this.corpses ? this.corpses() : s.corpses) || [])) {
+        if (c && c.node && c.node.x === this.map.px && c.node.y === this.map.py && c.items) c.items = c.items.filter(it => !raw(it));
+      }
+      const nm = this.monsterDisplayName(m.id);
+      this.removeWorldMonster(m);
+      this.say(lost.length ? `You sleep on. By morning the raw meat is gone out of your pack, and so is ${nm}.` : `You sleep on. By morning ${nm} has eaten what lay here and gone.`);
+      this.tele('meat_scent', { id: m.id, kind: 'took', rows: lost.length });
+      return { m, kind: 'took' };
+    },
     monsterComing() {
       const sc = this.state.scholar || {};
       const px = this.map.px, py = this.map.py;
@@ -1441,7 +1582,7 @@
         // it answers you on it, not next door.
         const mst = m.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
         if (mst === 'territorial' || mst === 'grazing') continue;
-        const score = noise + this.monsterSenses(mdef) + (sc.skunkScent > 0 && mdef.scentHunter ? 2 : 0);
+        const score = noise + this.monsterSenses(mdef) + (sc.skunkScent > 0 && mdef.scentHunter ? 2 : 0) + this.meatDraw(mdef);
         if (score < need) continue;
         if (!best || score > best.score) best = { m, mdef, dx: Math.sign(dx), dy: Math.sign(dy), score };
       }
@@ -1449,7 +1590,7 @@
       let sight = 0;
       try {
         sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
-        if (night) sight += (this.hasAbility && this.hasAbility('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+        if (night) sight += (this.giftOn && this.giftOn('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
       } catch (e) { console.warn('[party] coming sight', e); }
       const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
       const st = STEALTH[String(best.mdef.behavior || '')];

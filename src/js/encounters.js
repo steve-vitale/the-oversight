@@ -1854,6 +1854,8 @@
     try {
       if (this.isNight && this.isNight() && this.skillKnown && this.skillKnown('night_hunting', 2)) rate *= 0.7;
     } catch (e) {}
+    // The beasts are easy around some people (beast_calm, animal.notice_mult).
+    try { rate *= this.modTarget('animal.notice_mult', 1); } catch (e) { console.warn('[encounters] beast calm', e); }
     var wasWary = a.aware >= 0.5;
     a.aware = Math.min(1, a.aware + rate);
     if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {
@@ -2374,7 +2376,7 @@
     // (see G.encHuntXPBonus / G.encHuntPracticed above).
     var practiceBonus = this.encHuntXPBonus(villager);
     var wbonus = 0;
-    try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) {}
+    try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) { console.warn('[encounters] weaponBonus', e); }
     var trackLvl = 0;
     try { trackLvl = this.abilityLevel ? this.abilityLevel('tracker') : 0; } catch (e) {}
     var trackBonus = trackLvl >= 2 ? 0.5 : trackLvl >= 1 ? 0.3 : 0;
@@ -2389,7 +2391,7 @@
         // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
         // hunt.night_bonus), same numbers as the old hard-coded ladder.
         nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
-        if (this.hasAbility && this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += 0.1;
       }
     } catch (e) {}
     var luck = 1;
@@ -2932,7 +2934,9 @@
     // their first turn finding you.
     if (m.hesitate > 0) {
       m.hesitate -= 1;
-      this.say(mName + ' turns, looking for where you came from.');
+      // A look held them (alienPlayers.js apStareDown), or they never saw you come.
+      if (m._stareWait) { this.say(mName + ' does not take their eyes off ' + m._stareWait + '.'); m._stareWait = null; }
+      else this.say(mName + ' turns, looking for where you came from.');
       endTurn();
       return;
     }
@@ -3019,6 +3023,12 @@
       var _apT = (typeof this.apChooseTarget === 'function') ? this.apChooseTarget(m) : null;
       if (_apT && _apT.alive && !_apT.fled) t = _apT;
     } catch (eT) { console.warn('[minds] alien target', eT); }
+    // Drawn by a look (apStareDown): the one who gave it, for two turns.
+    if ((m._drawnTurns || 0) > 0) {
+      m._drawnTurns -= 1;
+      var _by = f.fighters.find(function (o) { return o && o.key === m._drawnBy && o.alive && !o.fled; });
+      if (_by) t = _by;
+    }
 
     // 5. Close in (half speed while recovering).
     var budget = (m.apSpent > 0) ? Math.max(1, Math.ceil((m.speed || 4) / 2)) : (m.speed || 4);
@@ -3187,20 +3197,12 @@
         if (hostiles.length) {
           var alive = hostiles.filter(function (x) { return x.alive && !x.fled; });
           var p = this.tbFighter ? this.tbFighter('p') : null;
+          // The bearer down is one rule for every fight (game.js): their own
+          // refusals, then a friend's Lifeline, and the dead have lost even if
+          // they took the stranger with them. This copy never asked the friend.
+          if (p && !p.alive && _tbEndCheck) return _tbEndCheck.apply(this, arguments);
           if (!alive.length) { this.tbEnd('won'); return true; }
-          if (p && (!p.alive || p.fled)) {
-            if (!p.alive) {
-              this.state.scholar.health = Math.max(0, p.hp);
-              if (this.maybeCheatDeath && this.maybeCheatDeath()) {
-                p.hp = this.state.scholar.health;
-                if (p.hp > 0) { p.alive = true; this.say('You refuse to stay down. The fight goes on.'); return false; }
-              }
-              this.tbEnd('lost');
-            } else {
-              this.tbEnd('fled');
-            }
-            return true;
-          }
+          if (p && p.fled) { this.tbEnd('fled'); return true; }
           return false;
         }
       }

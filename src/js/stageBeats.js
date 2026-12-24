@@ -133,7 +133,7 @@
         const where = this._stageDirection(hl.tx, hl.ty);
         const rw = this._rewardText(def.headliner.reward, hl.mult || 1);
         this.say(`🎯 HEADLINER — ${hl.name} has been cast for this stage of the show, ${where}. Kill it within ${hl.deadline - day} days${rw ? ' and the System pays ' + rw : ''}. Leave it be and it comes looking for Haven.`);
-        try { if (this.journalNote) this.journalNote('village', 'stage', `${def.title || id}: ${hl.name} cast as headliner.`); } catch (e) {}
+        try { if (this.journalNote) this.journalNote('village', 'stage', `${def.title || id}: ${hl.name} cast as headliner.`); } catch (e) { warn('journalNote', e); }
       }
       // GAMEPLAY: the stage choice, answered at Haven.
       if (def.choice) this.say(`◈ ${def.title || id} — ${def.choice.prompt} (Answer at Haven.)`);
@@ -142,8 +142,8 @@
       if (def.tableRoad) {
         try { const line = this.stageSeasonLedger(); if (line) this.say(line); } catch (e) { warn('season ledger', e); }
       }
-      try { if (this.recordMoment) this.recordMoment(`Stage: ${def.title || id}.`); } catch (e) {}
-      try { if (this.tele) this.tele('stage_beat', { stage: id, day, headliner: hl ? hl.mid : null, cohort: rec.cohort.length }); } catch (e) {}
+      try { if (this.recordMoment) this.recordMoment(`Stage: ${def.title || id}.`); } catch (e) { warn('recordMoment', e); }
+      try { if (this.tele) this.tele('stage_beat', { stage: id, day, headliner: hl ? hl.mid : null, cohort: rec.cohort.length }); } catch (e) { warn('tele', e); }
       return rec;
     },
     _rewardText(rw, mult) {
@@ -300,10 +300,10 @@
       }
       if (rw.ledger) { for (const dim of Object.keys(rw.ledger)) { try { this.ledgerAdd(dim, (rw.ledger[dim] | 0) * mult); } catch (e) { warn('ledger', e); } } }
       let who = 'The village';
-      try { if (by && by !== this.villagerId && this.displayName) who = String(this.displayName(by)).split(' ')[0]; else if (by === this.villagerId) who = 'You'; } catch (e) {}
+      try { if (by && by !== this.villagerId && this.displayName) who = String(this.displayName(by)).split(' ')[0]; else if (by === this.villagerId) who = 'You'; } catch (e) { warn('headliner name', e); }
       const crate = rw.kcal ? (paid ? ` A prize crate (${paid.toLocaleString()} kcal, preserved) is waiting in the pantry.` : ' The prize crate would not fit in the pantry; the System keeps it.') : '';
-      try { this.sayHavenNews(`🎯 HEADLINER DOWN — ${who} brought down ${rec.name}. The audience goes wild.${crate}`, 'stage', rec.mid); } catch (e) {}
-      try { if (this.tele) this.tele('stage_headliner', { stage: rec.stage, mid: rec.mid, by: by || null, day, paid }); } catch (e) {}
+      try { this.sayHavenNews(`🎯 HEADLINER DOWN — ${who} brought down ${rec.name}. The audience goes wild.${crate}`, 'stage', rec.mid); } catch (e) { warn('sayHavenNews', e); }
+      try { if (this.tele) this.tele('stage_headliner', { stage: rec.stage, mid: rec.mid, by: by || null, day, paid }); } catch (e) { warn('tele', e); }
     },
     stageHeadliners() {
       const out = [];
@@ -369,7 +369,7 @@
             this.say(`🎯 HEADLINER — ${hl.name} is cast too, ${this._stageDirection(hl.tx, hl.ty)}. ${hl.deadline - day} days.`);
           }
         }
-        try { if (this.tele) this.tele('stage_choice', { stage: stageId, option: optId, day }); } catch (e) {}
+        try { if (this.tele) this.tele('stage_choice', { stage: stageId, option: optId, day }); } catch (e) { warn('tele', e); }
         return { ok: true };
       } catch (e) { warn('answerStageChoice', e); return { ok: false, why: 'error' }; }
     },

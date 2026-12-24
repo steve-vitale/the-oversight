@@ -1084,7 +1084,7 @@
       this.state.aidOut.push(req);
       this.aidLedger(villageId).lastReqDay = _day(this);
       var what = kind === 'food' ? '2,000 kcal of food' : kind === 'medicine' ? 'medicine for the sick' : 'two pairs of hands for a few days';
-      this.say('🏃 ' + runner + ' takes the road to ' + vn + ' with Haven\'s plea: ' + what + '. (' + parts + ' day-parts there, ' + parts + ' back with the answer. The road is real.)');
+      this.say('🏃 ' + runner + ' takes the road to ' + vn + ' with Haven\'s plea: ' + what + '. (' + this.partWords(parts) + ' there, as long back with the answer. The road is real.)');
       try { if (this.journalNote) this.journalNote('village', 'aid', 'Asked ' + vn + ' for ' + kind + ', day ' + _day(this) + '.'); } catch (e) {}
       return req;
     },
@@ -1141,9 +1141,9 @@
       st.aidInbound.push(del);
       if ((link.trust || 0) >= 60) {
         link.trust = Math.min(100, (link.trust || 0) + 3);
-        this.say('"' + del.face + ' of ' + vn + ': "Old friends don\'t count the grain. ' + parts + ' day-parts — hold on." (Trust ' + link.trust + '.)');
+        this.say('"' + del.face + ' of ' + vn + ': "Old friends don\'t count the grain. ' + this.partWords(parts) + ' — hold on." (Trust ' + link.trust + '.)');
       } else {
-        this.say('"' + del.face + ' of ' + vn + ': "We\'ll send it. ' + cost.toLocaleString() + ' kcal of our work, or the trust of it — remember it." ' + parts + ' day-parts.');
+        this.say('"' + del.face + ' of ' + vn + ': "We\'ll send it. ' + cost.toLocaleString() + ' kcal of our work, or the trust of it — remember it." ' + this.partWords(parts).replace(/^./, c => c.toUpperCase()) + '.');
         try { this._linkNote(link, 'aid', 'Sent Haven ' + req.kind + ' (' + cost.toLocaleString() + ' kcal cost to them).'); } catch (e) {}
       }
       return 'accepted';
@@ -1209,7 +1209,7 @@
           if (ov) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - of.amount);
         } catch (e) {}
         if (link) link.trust = Math.min(100, (link.trust || 0) + 4);
-        this.say('You accept ' + vn + '\'s ' + of.kind + ' — ' + of.amount.toLocaleString() + ' kcal on the road, ' + parts + ' day-parts out. ' + of.face + ' clasps your runner\'s shoulder. "That\'s what the fire network is FOR." (Trust +4.)');
+        this.say('You accept ' + vn + '\'s ' + of.kind + ' — ' + of.amount.toLocaleString() + ' kcal on the road, ' + this.partWords(parts) + ' out. ' + of.face + ' clasps your runner\'s shoulder. "That\'s what the fire network is FOR." (Trust +4.)');
         try { if (this.journalNote) this.journalNote('village', 'aid', 'Accepted ' + vn + ' aid offer (' + of.kind + '), day ' + _day(this) + '.'); } catch (e) {}
         return 'accepted';
       }
@@ -1243,6 +1243,7 @@
           return 'short';
         }
         try { if (ov) ov.pantryKcal = (ov.pantryKcal || 0) + paid; } catch (e) {}
+        try { if (this.fedVillage) this.fedVillage(beg.villageId, paid); } catch (e) { console.warn('[ledger] fed', e); }
         led.givenKcal = (led.givenKcal || 0) + paid;
         if (link) {
           link.trust = Math.min(100, (link.trust || 0) + 4);
@@ -1613,7 +1614,7 @@
           var meal=this._harvestPantryMeal;
           var shares=meal?this.blendHarvestShares(meal.draw.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))):{};
           const garden=meal?this.blendGardenShares(meal.draw.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))):{};
-          if (this.stockPantry) this.stockPantry(give, 'Ration returned', { pieceKcal: 400, harvestShares:shares, gardenShares:garden });
+          if (this.stockPantry) this.stockPantry(give, 'Ration returned', { pieceKcal: 400, spoilBy: meal && this.drawSpoilBy ? this.drawSpoilBy(meal.draw) : undefined, risk: meal && this.drawReturnRisk ? this.drawReturnRisk(meal.draw) : undefined, harvestShares:shares, gardenShares:garden });
           returned=give;
           v.lastPlayerMeal = (v.lastPlayerMeal || 0) - give;
           if (v._rationSaidDay !== day) {

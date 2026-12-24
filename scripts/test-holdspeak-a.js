@@ -254,7 +254,16 @@ check('A8 hold lines are say() fiction only — state writes are the dedup map +
 (function () {
   const fx = holdCtx({ commit: { kind: 'HAVEN_CHORE', winPlanAction: 'veteran_guard', companion: null } });
   const ret = depart(fx);
+  // Before the Table is set it is not named (no spoilers, 2026-12-24).
   check('B6 veteran_guard speaks the veteran wait', ret === 'hold' &&
+    fx.says.length === 1 && fx.says[0] === 'Mara has the kills, but no one to walk out with yet — the party waits.', { ret: ret, says: fx.says });
+})();
+// B6b the same once the Table is set: it names the table.
+(function () {
+  const fx = holdCtx({ commit: { kind: 'HAVEN_CHORE', winPlanAction: 'veteran_guard', companion: null } });
+  fx.ctx.tableKnown = () => true;
+  const ret = depart(fx);
+  check('B6b veteran_guard names the table once it is set', ret === 'hold' &&
     fx.says.length === 1 && fx.says[0] === 'Mara has the kills for the table, but no one to walk out with yet — the party waits.', { ret: ret, says: fx.says });
 })();
 // B7 expired-plan held: target dead, no re-seed rumor.

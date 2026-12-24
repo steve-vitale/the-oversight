@@ -4,6 +4,7 @@
 // provides:
 //   - nightNote(kind, text, extra) -> keeps one line for the coming dawn (any system may leave one)
 //   - nightWord() -> [{kind, text, go?}] this dawn's lines, most pressing first: who is waiting (go: meet), what the traps and nets took, words broken or missed overnight, the errand you carry (go: errand), the snares that stand empty
+//   - nightWordHere() -> [{kind, text}] first light away from Haven, on the ground you woke on: what you would know there yourself
 //   - dawnMeetings() -> [{vid, favorId, kind, name, spot, text, target}] the people waiting at Haven this dawn to walk out with you
 //   - dawnMeetingPlan(vid) -> the journey plan to the place they named (journeys.js plan, with target.outing = vid), null when nobody is waiting
 //   - goWithThem(vid) -> {ok, line}: they come to your side of the door and the outing starts (performForageFavor / performWaterFavor)
@@ -13,6 +14,7 @@
 //   - outingSpot(f) -> {x, y} the ground a promised pantry run was named for, kept on the favor (f.spotAt)
 // rules:
 //   - said_not_made: nothing here decides a catch, a kept word or a broken one; the lines are the ones the engine said (code: hear, checkTraps/checkNets/checkPromises wrappers)
+//   - news_waits_at_home: waking away from Haven you are told only what you would know yourself (the trap you slept beside, what a trap put in your hands, the errand you carry); the rest is kept for your next first light at home (code: store, nightWord, nightWordHere)
 //   - empty_is_news: a set trap that took nothing is said too, once a dawn, because "check it tomorrow" was a promise (code: checkTraps wrapper)
 //   - named_ground: a meeting is aimed at the ground the villager named: its side of Haven, its kind of land, or land where the plant they named grows; chosen once, no dice (code: outingSpot)
 //   - appointment: pressing "go" is the bearer coming to the door, so the partner steps to the bearer's side of it; the automatic dawn attempt (favor-outing.js) still never moves anyone through the door (code: goWithThem)
@@ -44,7 +46,11 @@
   function store(forDay) {
     const n = G.state.nightWord;
     if (n && n.day === forDay) return n;
-    return (G.state.nightWord = { day: forDay, items: [] });
+    // Slept away from Haven: its news waits until a first light at home. A
+    // trap that stood empty is not kept: only the latest look is worth telling.
+    const wait = n && n.away ? n.items.filter(i => !i.mine && i.kind !== 'empty') : [];
+    const away = atHome() ? null : { x: G.map.px, y: G.map.py };
+    return (G.state.nightWord = { day: forDay, items: wait.slice(-6), away });
   }
   const tidy = t => String(t || '').replace(/<[^>]*>/g, '').replace(/^\s*\u{1FAA4}\s*TRAP:\s*/u, '').replace(/\s*\(-?\d+ trust\)/g, '').replace(/\s+/g, ' ').trim();
   function hear(fn, take) {
@@ -61,18 +67,25 @@
   }
   const _traps = G.checkTraps;
   G.checkTraps = function () {
-    const said = [];
+    const said = [], out = !atHome();
+    store(today() + 1);
     const set = mySnares();
     const game = s => Object.values(G.map.tiles[s.y][s.x].wildlife || {}).reduce((n, k) => n + k, 0);
     const was = new Map(set.map(s => [s.tr, { uses: s.tr.uses, game: G.map.tiles[s.y][s.x].wildlife ? game(s) : null }]));
     const r = hear(() => _traps.apply(this, arguments), t => said.push(t));
     try {
-      for (const t of said) note('trap', t);
+      // What a trap took comes to your own hands, wherever you lie; that one
+      // stands empty somewhere else is not yours to know until you are home.
+      for (const t of said) note('trap', t, { mine: !/sits empty/.test(t) || /\bhere sits empty/.test(t) });
       // The ones nothing was said of stand empty; one line for all of them.
       const quiet = mySnares().filter(s => { const w = was.get(s.tr); return w && w.uses === s.tr.uses && (w.game == null || game(s) >= w.game); });
       const caught = set.length - quiet.length;
       for (const s of set) if (!quiet.some(q => q.tr === s.tr)) s.tr.tookDay = today() + 1;
-      if (quiet.length && !said.some(t => /sits empty/.test(t)) ) {
+      // Slept beside one of them: that one you can see for yourself.
+      const by = out ? quiet.filter(s => s.x === G.map.px && s.y === G.map.py) : [];
+      if (by.length) {
+        if (!said.some(t => /\bhere sits empty/.test(t))) note('empty', `${by.length === 1 ? 'Your ' + trapName(by[0].tr) + ' here' : 'Your traps here'} took nothing in the night. ${by.length === 1 ? 'It is' : 'They are'} still set.`, { mine: true });
+      } else if (quiet.length && !said.some(t => /sits empty/.test(t)) ) {
         const names = [...new Set(quiet.map(s => G.journeyPlaceName ? String(G.journeyPlaceName(s.x, s.y)).toLowerCase() : 'the wild'))];
         const what = quiet.length === 1 ? 'Your ' + trapName(quiet[0].tr) : 'Your other traps';
         note('empty', quiet.length === 1 ? `${what} at the ${names[0].replace(/^the /, '')} took nothing in the night. It is still set.`
@@ -83,7 +96,7 @@
   };
   function trapName(tr) { const r = (G.data.recipes || []).find(q => q.id === tr.recipeId); return String((r && r.name) || 'trap').toLowerCase(); }
   const _nets = G.checkNets;
-  if (typeof _nets === 'function') G.checkNets = function () { return hear(() => _nets.apply(this, arguments), t => note('trap', t)); };
+  if (typeof _nets === 'function') G.checkNets = function () { return hear(() => _nets.apply(this, arguments), t => note('trap', t, { mine: !/elsewhere sits empty/.test(t) })); };
 
   // ---------- a dawn you were waited for ----------
   // Their own temper; what they did is what the engine did: they waited at
@@ -219,7 +232,8 @@
   Object.assign(G, {
     nightNote(kind, text, extra) { note(kind, text, extra); },
     nightWord() {
-      const n = G.state.nightWord, items = n && n.day === today() ? n.items.slice() : [];
+      const n = G.state.nightWord, all = n && n.day === today() ? n.items.slice() : [];
+      const items = atHome() ? all : all.filter(i => i.mine);
       const out = [];
       for (const m of meetings()) out.push({ kind: 'meet', text: m.text, go: { kind: 'meet', vid: m.vid, target: m.target, label: `Go with ${m.name}` } });
       const rank = { gone: 0, trap: 1, word: 2, empty: 4 };
@@ -227,6 +241,11 @@
       if (e) items.push(e);
       items.sort((a, b) => (rank[a.kind] ?? 3) - (rank[b.kind] ?? 3));
       return out.concat(items);
+    },
+    nightWordHere() {
+      const n = G.state.nightWord;
+      if (!n || n.day !== today() || !n.away || G.dayPart !== 0 || n.away.x !== G.map.px || n.away.y !== G.map.py) return [];
+      return n.items.filter(i => i.mine);
     },
     dawnMeetings() { return meetings(); },
     outingSpot,
@@ -319,7 +338,14 @@
   const _walk = G.journeyWalk;
   if (typeof _walk === 'function') G.journeyWalk = function () {
     const r = _walk.apply(this, arguments);
-    try { if (G.journeyAtHome()) G.outingUnload(); } catch (e) { console.warn('[night-word] unload', e); }
+    try {
+      if (G.journeyAtHome()) {
+        G.outingUnload();
+        // Home while the day is young: the dawn screen tells it now, so it is not kept for tomorrow.
+        const n = G.state.nightWord;
+        if (n && n.day === today() && (G.dayPart || 0) < 2) n.away = null;
+      }
+    } catch (e) { console.warn('[night-word] unload', e); }
     return r;
   };
 })();

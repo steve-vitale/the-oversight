@@ -65,6 +65,10 @@
     if (!p) return null;
     const foes = f.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
     const allies = f.fighters.filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled && x.key !== 'p');
+    // Two of one name in one fight are told apart, from here on in every line
+    // and row that names them (havenLife.js tellApart). Nobody else changes.
+    const named = allies.filter(x => x.villagerId), dup = named.filter(x => named.some(o => o !== x && o.name === x.name));
+    if (dup.length && G.tellApart) { const nm = G.tellApart(dup.map(x => x.villagerId)); for (const x of dup) x.name = nm[x.villagerId] || x.name; }
     return { f, p, foes, allies };
   }
   function nameOf(m) {
@@ -476,6 +480,22 @@
       if ((f._fcRefused || {})[s.key]) continue; // refused once this fight: not offered again
       out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
     }
+    // Feeding the title card is a choice of what ("WHAT you feed it is the
+    // choice", sigW5.js). With more than one thing to give, the choice
+    // carries its options and the screen opens them; taken without an
+    // option (a bot, an old caller) it feeds what it always did.
+    const feed = out.find(c => c.id === 'act:sig:tbFiSacrifice:item');
+    const can = feed && G.tbFiFeedChoices ? G.tbFiFeedChoices() : [];
+    if (can.length > 1 || (can[0] && can[0].slot)) {
+      const mem = out.filter(c => /^act:sig:tbFiSacrifice:memor/.test(c.id));
+      const ends = 'It would be satisfied with this.', chews = 'It will chew on this a while.';
+      feed.ask = { label: '\u{1F381} Feed it', promise: 'A trifle buys time. Something of yours ends it.', title: 'What do you give it?' };
+      // price: the cost alone; the screen puts what it would do over each group.
+      const opt = (id, matters, label, price) => ({ id, group: 'act', matters, label, price, promise: `${price} ${matters ? ends : chews}` });
+      feed.options = can.map(c => opt(feed.id + ':' + c.id, c.matters, c.name, c.slot ? 'In use. Gone for good.' : c.units > 1 ? `Costs 1 of your ${c.units}.` : 'Gone for good.'))
+        .concat(mem.map(c => { const all = /memories$/.test(c.id); return opt(c.id, all, all ? 'Every good meal you remember' : 'A memory', c.promise.replace(/ It (would|will) .*$/, '')); }))
+        .sort((a, b) => (b.matters ? 1 : 0) - (a.matters ? 1 : 0));
+    }
     // FOOD-PRICED abilities (the combat bar's own list).
     try {
       for (const a of (G.combatBarAbilityActions ? G.combatBarAbilityActions() : [])) {
@@ -484,7 +504,9 @@
         if (a.needsTarget) {
           const tc = G.abilityTargetChoices ? G.abilityTargetChoices(a.aid, a.act) : { choices: [] };
           for (const t of (tc.choices || []).slice(0, 3)) {
-            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
+            const look = a.act === 'stare_down' ? stareNote(t.key) : { ok: true, text: '' };
+            if (!look.ok) continue;
+            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.${look.text}`, cost: { kcal: a.kcal || 0 } });
           }
         } else out.push({ id: `act:ability:${a.aid}.${a.act}`, group: 'act', label: a.name, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
       }
@@ -514,6 +536,18 @@
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
+  }
+
+  // What a look would meet, before you try it: a stranger's bearing, seen
+  // (alienPlayers.js apBearing). ok false: it would do nothing now.
+  function stareNote(key) {
+    try {
+      const m = G.tbFighter(key);
+      if (!m || !m.alienPid || !G.apBearing) return { ok: true, text: '' };
+      const menace = G.apMenace();
+      const plan = G.apStarePlan(m, 'p', menace).does;
+      return { ok: plan !== 'nothing', text: ` They look ${G.apBearing(m, menace)}.` };
+    } catch (e) { warn('stare', e); return { ok: true, text: '' }; }
   }
 
   // ---------- the priced escape ----------
@@ -623,8 +657,12 @@
       let haven = '';
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
       if (haven) bits.push(haven);
+      // Getting clear of a titan ends the assault for everyone who came.
+      let assault = '';
+      try { assault = e.clear && G.assaultLeaveNote ? G.assaultLeaveNote(R.f) : ''; } catch (err) { warn('assault note', err); }
+      if (assault) bits.push(assault);
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven, endsAssault: !!assault } });
     }
     return out;
   }
@@ -712,6 +750,8 @@
         // Its health: the bar once you have survived what it does (known),
         // before that only how it looks (coordinator's call from canon,
         // 2026-12-16: "If you don't know, it doesn't show.").
+        // A stranger is a person: how they carry themselves shows (apBearing).
+        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace()) : null,
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
@@ -809,7 +849,8 @@
     const R = read();
     if (!R) return { ok: false, why: 'No fight.' };
     if (!G.tbIsPlayerTurn()) return { ok: false, why: 'Not your turn.' };
-    const c = choices().choices.find(x => x.id === id);
+    const all = choices().choices;
+    const c = all.find(x => x.id === id) || all.reduce((o, x) => o || (x.options || []).find(y => y.id === id), null);
     if (!c) return { ok: false, why: 'That choice is not open now.' };
     if (c.ok === false) return { ok: false, why: c.promise, choice: c };
     const { p } = R;
@@ -831,7 +872,8 @@
       }
       if (parts[1] === 'strike') return { ok: G.tbPlayerStrike(parts[2]) !== false, choice: c };
       if (parts[1] === 'sig') {
-        const s = sigActions(R).find(x => x.key === parts.slice(2).join(':'));
+        const FEED = 'act:sig:tbFiSacrifice:item:', given = id.indexOf(FEED) === 0 ? id.slice(FEED.length) : null;
+        const s = given != null ? { key: 'tbFiSacrifice:item', call: () => G.tbFiSacrifice('item', given) } : sigActions(R).find(x => x.key === parts.slice(2).join(':'));
         if (!s) return { ok: false, why: 'Gone.' };
         // The engine's signature verb can refuse without spending anything
         // ("Nothing poisonous to offer."): the grid's button stays lit. Here a

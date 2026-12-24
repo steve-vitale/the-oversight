@@ -284,6 +284,9 @@ const K = require("./lib"),
   G.getPerson(other).formerOccupation = "Doctor";
   fieldCamp();
   v.party = [other];
+  // Nobody at Haven whose hands close wounds: such a person now treats the
+  // hurt there when no one is trained (first gifts, 2026-12-23).
+  v.npcAbilities = {};
   T.ok(
     "a present field doctor cannot heal a patient left at Haven",
     G.campHealerVid() === other &&

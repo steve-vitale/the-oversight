@@ -104,19 +104,31 @@ const MEASURE = {
     const t = g.threshold, none = R.none, fed = R.fed;
     const hungryShare = sum(none.map(r => r.hungry)) / Math.max(1, sum(none.map(r => r.residentDays)));
     const gain = mean(none.map((r, i) => fed[i].alive - r.alive));
-    const rdGain = sum(fed.map(r => r.residentDays)) / Math.max(1, sum(none.map(r => r.residentDays))) - 1;
+    // Each pair over the same sampled days (pairRd): a won run cut at its
+    // win, a fallen run zero people after its fall; the whole-run gain beside it.
+    const rd = pairRd(none, fed);
+    const rdGain = rd.known ? -rd.loss : null;
     const saved = none.filter((r, i) => lost(r) && !lost(fed[i])).length - none.filter((r, i) => !lost(r) && lost(fed[i])).length;
-    return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics: { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), lostSaved: saved, aliveGain: r3(gain) } };
+    const metrics = { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), residentDaysGainOld: r3(-rd.old), windowedPairs: rd.known ? rd.windowed : null, lostSaved: saved, aliveGain: r3(gain) };
+    if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
+    return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics };
   },
   'food-solution-power'(R, g) {
-    const xs = [], ys = [];
+    const xs = [], ys = [], ysOld = [];
     for (const r of R.none) {
       const intake = sum(Object.entries(r.stock || {}).filter(([k]) => !/fed-arm/.test(k)).map(([, n]) => n)) / Math.max(1, r.residentDays);
+      // Power per resident over those present 30 days or more, the cut
+      // villagers-own-paths and lateJoiners use (coordinator 2026-12-23, under
+      // Steve's "Change scoring when justified like this."): a newcomer of a
+      // few days has had no time to grow and only dragged the mean down. The
+      // figure over everyone ever present is beside it (spearmanOld). What
+      // this cannot see: what a Haven's food did for those who joined late.
+      const pw = list => list.length ? sum(list.map(v => v.levelsGained + v.abilitiesGained)) / list.length : 0;
       const vs = r.villagers || [];
-      xs.push(intake); ys.push(vs.length ? sum(vs.map(v => v.levelsGained + v.abilitiesGained)) / vs.length : 0);
+      xs.push(intake); ys.push(pw(vs.filter(v => v.days >= 30))); ysOld.push(pw(vs));
     }
-    const rho = spearman(xs, ys);
-    return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)) } };
+    const rho = spearman(xs, ys), rhoOld = spearman(xs, ysOld);
+    return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), spearmanOld: r3(rhoOld), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)), meanPowerPerResidentOld: r3(mean(ysOld)) } };
   },
   'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },
   'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities'); },
@@ -196,9 +208,16 @@ const MEASURE = {
   },
   'info-both-ways'(R, g) {
     const t = g.threshold;
-    const ok = R.none.filter(r => r.heard / (r.days / 10) >= t.perTenDaysMin && r.told / (r.days / 10) >= t.perTenDaysMin).length;
-    const share = R.none.length ? ok / R.none.length : null;
-    return { met: share != null && share >= t.runShareMin, metrics: { runShare: r3(share), heardPer10: r3(mean(R.none.map(r => r.heard / (r.days / 10)))), toldPer10: r3(mean(R.none.map(r => r.told / (r.days / 10)))) } };
+    // Per 10 days the run was played (sampleDays), not per 10 days of the
+    // horizon: a run that wins or falls early stops hearing and telling
+    // because it stopped, not because the talk dried up (2026-12-23). The
+    // horizon's figure beside it (runShareOld). What this cannot see: a run
+    // of a few days reads a rate from very few days.
+    const per10 = (r, n, d) => r[n] / (d(r) / 10);
+    const played = r => Math.max(1, r.sampleDays != null ? r.sampleDays : r.days), horizon = r => r.days;
+    const share = d => R.none.length ? R.none.filter(r => per10(r, 'heard', d) >= t.perTenDaysMin && per10(r, 'told', d) >= t.perTenDaysMin).length / R.none.length : null;
+    const s = share(played);
+    return { met: s != null && s >= t.runShareMin, metrics: { runShare: r3(s), runShareOld: r3(share(horizon)), heardPer10: r3(mean(R.none.map(r => per10(r, 'heard', played)))), toldPer10: r3(mean(R.none.map(r => per10(r, 'told', played)))), heardPer10Old: r3(mean(R.none.map(r => per10(r, 'heard', horizon)))), toldPer10Old: r3(mean(R.none.map(r => per10(r, 'told', horizon)))) } };
   },
   // ---- THE PRESSURE GOALS (docs/PRESSURE-PROPOSAL.md F, approved by Steve
   // 2026-12-18). Each reads what the game reports (goals-probe.js
@@ -229,6 +248,8 @@ const MEASURE = {
       reach[w] = open.length ? { share: r3(open.filter(r => arr(r)[w] != null && arr(r)[w] <= by).length / open.length), runs: open.length } : null;
     }
     metrics.fightAverseReach = reach;
+    // The arm's own arrival days, for the reader; the reach rule judges it.
+    metrics.fightAverseArrivals = Object.fromEntries(W.map(w => { const d = R.fightaverse.map(r => arr(r)[w]).filter(x => x != null); return ['wave' + w, d.length ? { first: Math.min(...d), last: Math.max(...d), runs: d.length } : null]; }));
     if (t.fightAverseReachShareMin == null) return pending('the fight-averse reach band is unset (goals.json band)', metrics);
     const judged = Object.values(reach).filter(Boolean);
     return { met: outside === 0 && judged.length > 0 && judged.every(x => x.share >= t.fightAverseReachShareMin), metrics };
@@ -270,6 +291,7 @@ const MEASURE = {
     if (t.wentDarkRunShareMin == null || t.wentDarkRunShareMax == null) return pending('the went-dark band is unset (goals.json band)', metrics);
     if (darkRuns.length < MIN_RUNS()) return pending(`${darkRuns.length} dark-road runs, fewer than ${MIN_RUNS()}`, metrics);
     if (!metrics.walks.light.walked || !metrics.walks.dark.walked) return pending('a road with no Table walk in the panel', metrics);
+    if (t.judgedOnRuns != null && R.none.length < t.judgedOnRuns) return pending(`judged on ${t.judgedOnRuns} runs, ${R.none.length} here`, metrics);
     const s = metrics.wentDarkRunShare;
     return { met: s >= t.wentDarkRunShareMin && s <= t.wentDarkRunShareMax && metrics.darkWinShare >= t.darkWinShareMin && metrics.darkWinShare <= t.darkWinShareMax && metrics.walks.light.lost >= t.lostWalksMin && metrics.walks.dark.lost >= t.lostWalksMin, metrics };
   },
@@ -290,8 +312,13 @@ const MEASURE = {
     const lostMore = none.filter((r, i) => !lost(r) && lost(off[i])).length - none.filter((r, i) => lost(r) && !lost(off[i])).length;
     const starve = runs => sum(runs.map(r => (r.deathCauses || {}).starvation || 0));
     const metrics = { runs: none.length, lostMore, hungryShareGain: r3(hs(off) - hs(none)), lostWith: none.filter(lost).length, lostWithout: off.filter(lost).length, starvationWith: starve(none), starvationWithout: starve(off) };
-    if (t.lostMoreMin == null || t.hungryShareGainMin == null) return pending('the band is unset (goals.json band)', metrics);
-    return { met: lostMore >= t.lostMoreMin || metrics.hungryShareGain >= t.hungryShareGainMin, metrics };
+    // The arm is only what it says if each of its runs reports that no food
+    // decision was answered; a run that does not say counts as not proven.
+    const unproven = off.filter(r => r.foodAnswers !== 0).length;
+    if (unproven) return pending(`${unproven} of ${off.length} nofood runs do not report zero food decisions answered`, metrics);
+    if (t.lostMoreMin == null) return pending('the band is unset (goals.json band)', metrics);
+    metrics.lostMoreNeeded = r3(t.lostMoreMin * none.length / t.perRuns);
+    return { met: lostMore >= metrics.lostMoreNeeded || (t.hungryShareGainMin != null && metrics.hungryShareGain >= t.hungryShareGainMin), metrics };
   },
   'run-length'(R, g) {
     const ends = R.none.map(r => r.over ? r.day : r.days);
@@ -313,12 +340,48 @@ function armPlayed(pol, arm) {
 const runWon = r => !!r.won || /^table-won/.test(r.runEnd || '');
 // Unknown, never met: why, and what was seen.
 function pending(note, metrics) { return { met: false, unknown: true, note, metrics }; }
+// RESIDENT-DAYS OF A PAIR (Steve 2026-12-23, verbatim: "Change scoring when
+// justified like this."). A run stops when the game is over, won or lost.
+// Summed over whole runs, a run that wins early counts the days it never
+// played as resident-days lost (playloop 80001: won on game day 111 with 38
+// people, its stripped twin still going with 27 and 15 deaths, read as
+// abilities 17% worse). So each pair is read over the same window, in
+// sampled days (residentsByDay, one count a sampled day; one sampled day can
+// cover more than one game day):
+//   - a won run is cut at its win: the window ends at the first win of the
+//     pair;
+//   - a fallen run (over, not won) counts zero people after its fall: losing
+//     the Haven early is exactly the loss being measured, so it is not cut;
+//   - with no win in the pair, the window is the whole run.
+// What this cannot see: a run that wins early gets no credit for winning,
+// only for the people it kept up to that day (the lost-run count beside it
+// does not count a win either); and the twin's days after the window are
+// never read. docs/EVALUATION.md (Goals: resident-days of a pair) says the
+// same. A run without residentsByDay (recorded before 2026-12-23) cannot be
+// windowed: the goal is unknown, with the whole-run figure shown.
+const runFell = r => !!r.over && !runWon(r);
+function pairWindow(a, b) {
+  const end = r => runWon(r) ? r.residentsByDay.length : runFell(r) ? r.days : r.residentsByDay.length;
+  return Math.min(end(a), end(b));
+}
+const windowRd = (r, T) => sum(r.residentsByDay.slice(0, T));
+// Pooled resident-days of the second arm against the first, each pair over
+// its window: 1 - sum(b) / sum(a). Old: the same over whole runs.
+function pairRd(as, bs) {
+  const old = 1 - sum(bs.map(r => r.residentDays)) / Math.max(1, sum(as.map(r => r.residentDays)));
+  if (as.concat(bs).some(r => !Array.isArray(r.residentsByDay))) return { known: false, old };
+  let sa = 0, sb = 0, windowed = 0;
+  as.forEach((a, i) => { const T = pairWindow(a, bs[i]); sa += windowRd(a, T); sb += windowRd(bs[i], T); if (T < Math.max(a.residentsByDay.length, bs[i].residentsByDay.length)) windowed++; });
+  return { known: true, old, loss: 1 - sb / Math.max(1, sa), windowed };
+}
 function strip(R, g, arm) {
   const t = g.threshold, none = R.none, cut = R[arm];
   const loss = mean(none.map((r, i) => r.alive - cut[i].alive));
-  const rdLoss = 1 - sum(cut.map(r => r.residentDays)) / Math.max(1, sum(none.map(r => r.residentDays)));
+  const rd = pairRd(none, cut);
   const more = none.filter((r, i) => !lost(r) && lost(cut[i])).length - none.filter((r, i) => lost(r) && !lost(cut[i])).length;
-  return { met: rdLoss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics: { residentDaysLoss: r3(rdLoss), lostMore: more, aliveLoss: r3(loss), lostNone: none.filter(lost).length, lostCut: cut.filter(lost).length } };
+  const metrics = { residentDaysLoss: rd.known ? r3(rd.loss) : null, residentDaysLossOld: r3(rd.old), windowedPairs: rd.known ? rd.windowed : null, lostMore: more, aliveLoss: r3(loss), lostNone: none.filter(lost).length, lostCut: cut.filter(lost).length };
+  if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
+  return { met: rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };
 }
 
 // ---- screen, then confirm ----
@@ -351,6 +414,16 @@ function confirmPlan(slips, spec, days, landing) {
     }
   }
   return [...jobs.values()];
+}
+// Bots a goal names beside the one it is judged on (goals.json `beside`):
+// measured when this eval runs them, else the last recorded figure. Never
+// part of the verdict or the slip check.
+function besideLines(g, entry) {
+  return Object.keys(g.beside || {}).filter(p => p !== 'source').map(p => {
+    const m = (entry.beside || {})[p];
+    const now = m && !m.unknown ? (m.met ? 'at or above' : 'below') + ' it today ' + JSON.stringify(m.metrics) : 'below it when last recorded: ' + g.beside[p];
+    return `${p}: ${now}`;
+  });
 }
 // One goal's runs by arm for a policy over seeds (null when one is missing).
 // With a landing, only runs that landed that way count (a fixed run is never
@@ -507,7 +580,7 @@ async function main(argv) {
   const jobs = new Map();
   for (const g of goals) {
     if (g.panel === 'long') { for (const s of longSeeds) jobs.set(`${SPEC.long.policy}|none|${s}|${SPEC.long.days}`, { policy: SPEC.long.policy, arm: 'none', seed: s, days: SPEC.long.days, landing }); continue; }
-    for (const pol of (g.policies || policies).filter(p => policies.includes(p))) for (const arm of g.arms.filter(a => armPlayed(pol, a))) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
+    for (const pol of [...(g.policies || policies), ...Object.keys(g.beside || {})].filter(p => policies.includes(p))) for (const arm of g.arms.filter(a => armPlayed(pol, a))) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
   }
   const list = [...jobs.values()];
   const t0 = Date.now();
@@ -540,12 +613,18 @@ async function main(argv) {
       try { entry.perPolicy[pol] = MEASURE[g.id](R, g); }
       catch (e) { entry.perPolicy[pol] = { met: false, unknown: true, note: 'measure failed: ' + e.message }; }
     }
+    for (const pol of Object.keys(g.beside || {}).filter(p => policies.includes(p))) {
+      const R = Object.fromEntries(g.arms.map(arm => [arm, get(pol, arm, days)]));
+      if (Object.values(R).some(rs => rs.some(x => !x))) continue;
+      (entry.beside = entry.beside || {})[pol] = MEASURE[g.id](R, g);
+    }
     entry.met = Object.values(entry.perPolicy).length > 0 && Object.values(entry.perPolicy).every(p => p.met);
     report.goals.push(entry);
   }
   // ---- print
   console.log(`\n${'goal'.padEnd(28)} ${'met'.padEnd(5)} by policy`);
   for (const e of report.goals) console.log(`${e.id.padEnd(28)} ${(e.met ? 'yes' : Object.values(e.perPolicy).length && Object.values(e.perPolicy).every(p => p.unknown) ? '?' : 'NO').padEnd(5)} ${Object.entries(e.perPolicy).map(([p, m]) => `${p}:${m.met ? 'yes' : m.unknown ? 'unknown' : 'no'} ${m.unknown && m.note ? '(' + m.note + ') ' : ''}${JSON.stringify(m.metrics || m.note)}`).join('  ')}`);
+  for (const e of report.goals) { const g = goals.find(x => x.id === e.id); if (g.beside) console.log(`\n${e.id}, beside the verdict (not judged):\n  ` + besideLines(g, e).join('\n  ') + `\n  recorded from ${g.beside.source}`); }
   if (errors.length) console.log(`\n${errors.length} runs failed:\n  ` + report.errors.slice(0, 10).join('\n  '));
   report.byLanding = byLanding(results);
   if (landing === 'varied') {
@@ -650,4 +729,4 @@ function markdown(r) {
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
-module.exports = { armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };
+module.exports = { besideLines, pairWindow, pairRd, armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };

@@ -12,7 +12,7 @@
 // scripts/mutation-standard.js set that).
 //
 // SIM_MUTANT is a path to a JSON file holding one mutant edit or a list:
-// {id, file: 'src/js/x.js' | 'src/data/x.json', find, replace}. A mutant of
+// {id, file: 'src/js/x.js' | 'src/data/x.json' | 'src/css/x.css', find, replace}. A mutant of
 // several edits repeats its id. Rules, unchanged from sim-harness:
 // - `find` must occur exactly once in the file, or the process stops with
 //   exit 97 and "[mutant] INVALID ...": a mutant that does not apply proves
@@ -20,7 +20,8 @@
 // - Line endings follow the file: a mutant written with \n edits a CRLF
 //   checkout the same.
 // - A mutant that stops its file parsing (a .js that no longer compiles, a
-//   .json that no longer parses) is INVALID, never a kill.
+//   .json that no longer parses, a .css left empty or with unbalanced
+//   braces: cssParseError) is INVALID, never a kill.
 // Markers on stderr, per process:
 //   [mutant] applied <id>             first time any edit of <id> applies
 //   [mutant] applied <id> edit <k>/<n> first time edit k (0-based) applies
@@ -107,6 +108,7 @@ function install() {
     try {
       if (/\.json$/.test(rel)) JSON.parse(src.replace(/^﻿/, ''));
       else if (/\.js$/.test(rel)) new vm.Script(src.replace(/^#!.*/, ''), { filename: rel });
+      else if (/\.css$/.test(rel)) return cssParseError(src);
       return null;
     } catch (e) { return e.message; }
   }
@@ -160,5 +162,23 @@ function install() {
   return state;
 }
 
-module.exports = { install, ROOT };
+// cssParseError(src): a stylesheet the browser can still read as rules:
+// not empty, and its braces balanced once comments and quoted strings are
+// set aside. Null when it parses; the reason otherwise. (A mutant may edit
+// src/css, which is game source; one that breaks a stylesheet is INVALID,
+// never a kill, as for .js and .json.)
+function cssParseError(src) {
+  const s = String(src || '').replace(/^\uFEFF/, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  if (/\/\*/.test(s)) return 'unclosed comment';
+  if (!s.trim()) return 'empty stylesheet';
+  let depth = 0, line = 1;
+  for (const ch of s) {
+    if (ch === '\n') line++;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth < 0) return 'unbalanced } at line ' + line;
+  }
+  return depth ? depth + ' unclosed { at end' : null;
+}
+
+module.exports = { install, ROOT, cssParseError };
 if (process.env.SIM_MUTANT) install();

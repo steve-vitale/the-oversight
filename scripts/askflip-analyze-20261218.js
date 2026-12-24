@@ -4,6 +4,7 @@
 // Usage: node scripts/askflip-analyze-20261218.js [seedsCsv] [outJson] [stage pilot|pooled]
 'use strict';
 const path = require('path');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const fs = require('fs');
 const W = require(path.join(__dirname, 'wave5gate-analyze-20261212'));
 
@@ -196,8 +197,7 @@ if (require.main === module) {
   const stage = process.argv[4] || 'pilot';
   const dir = path.join(__dirname, '..', 'evidence', '2026-12-18',
     'perseed-askflip-a');
-  const raw = (lg, seed) => JSON.parse(fs.readFileSync(
-    path.join(dir, 'askflip-' + lg + '-s' + seed + '.json'), 'utf8'));
+  const raw = (lg, seed) => JSON.parse(MG.readText(path.join(dir, 'askflip-' + lg + '-s' + seed + '.json')));
   const load = lg => seeds.map(seed => classify(raw(lg, seed)));
   const control = load('control'), treatment = load('treatment');
   const identity = {};
@@ -207,10 +207,10 @@ if (require.main === module) {
     identity['gatealone-' + seed] =
       identityCheck(raw('control', seed), raw('gatealone', seed), false);
     const fsx = require('fs');
-    if (fsx.existsSync(path.join(dir, 'askflip-unset-s' + seed + '.json')))
+    if (MG.exists(path.join(dir, 'askflip-unset-s' + seed + '.json')))
       identity['unset-' + seed] =
         identityCheck(raw('treatment', seed), raw('unset', seed), false);
-    if (fsx.existsSync(path.join(dir, 'askflip-optout-s' + seed + '.json')))
+    if (MG.exists(path.join(dir, 'askflip-optout-s' + seed + '.json')))
       identity['optout-' + seed] =
         identityCheck(raw('control', seed), raw('optout', seed), false);
   }

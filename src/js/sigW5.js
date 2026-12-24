@@ -20,7 +20,9 @@
 //   - tbSpCheapFulfill()
 //   - tbTsOwnVenue()
 //   - tbNiPlayToCamera()
-//   - tbFiFeedItem() -> the pack row a feeding would take, or null
+//   - tbFiFeedItem() -> the pack row a feeding takes when nobody chose, or null
+//   - tbFiFeedChoices() -> [{row, slot, id, name, units, matters}] everything in the pack or on you that can be fed, one per kind; tbFiSacrifice('item', id) feeds that one
+//   - tbFiMatters(item, slot) -> would it be satisfied (yours and bonded, your keepsake, a titan's relic, what you wore or wielded when the card rose), or only chew a while
 //   - tbFiSacrifice(kind)
 //   - tbNnBadNote(kind)
 //   - tbNnReadMemo()
@@ -696,6 +698,8 @@
       // its mdef as fiCountdownRounds / fiCardRange.)
       if (!m.fiDeclared && (m.hp <= (m.maxHp || m.hp) * 0.5 || (f.round || 1) >= 4)) {
         m.fiDeclared = true;
+        var worn = (game.state.scholar || {}).equipped || {};
+        m.fiSaw = Object.keys(worn).map(function (k) { return worn[k] && (worn[k].itemId || worn[k].id); }).filter(Boolean); // what it saw on you (tbFiMatters)
         var cdRounds = (m.fiCountdownRounds != null ? m.fiCountdownRounds : ((m.mdef && m.mdef.fiCountdownRounds) || 3));
         m.fiCountdown = cdRounds;
         var cardRange0 = m.fiCardRange || (m.mdef && m.mdef.fiCardRange) || [150, 200];
@@ -1215,7 +1219,48 @@
       const inv = (this.state.scholar || {}).inventory || [];
       return inv.find(it => it && (it.units == null || (Number.isFinite(it.units) && it.units >= 1))) || null;
     },
-    tbFiSacrifice(kind) {
+    // tbFiFeedChoices(): what could be fed, one line per kind of thing.
+    tbFiFeedChoices() {
+      const by = {}, out = [];
+      for (const it of (this.state.scholar || {}).inventory || []) {
+        if (!it || !(it.units == null || (Number.isFinite(it.units) && it.units >= 1))) continue;
+        const name = String(it.name || it.itemId || it.id), n = it.units == null ? 1 : Math.floor(it.units), matters = this.tbFiMatters(it), k = name + matters;
+        if (by[k]) by[k].units += n;
+        else out.push(by[k] = { row: it, id: name + (matters ? '*' : ''), name, units: n, matters });
+      }
+      const eq = (this.state.scholar || {}).equipped || {};
+      for (const slot of Object.keys(eq)) if (eq[slot] && (eq[slot].itemId || eq[slot].id)) {
+        const it = eq[slot];
+        out.push({ row: it, slot, id: 'worn:' + slot, name: String(it.name || it.itemId || it.id), units: 1, matters: this.tbFiMatters(it, slot) });
+      }
+      return out;
+    },
+    // tbFiMatters(item, slot): what the game already holds to be yours. A
+    // bonded thing or a keepsake counts only in its own person's hands (the
+    // owner lock, Steve 2026-10-09); so does a titan's relic, and whatever you
+    // wore or wielded when the card rose and it looked at you. A thing picked
+    // up in the fight to be fed is a trifle, like the rest of the pack.
+    tbFiMatters(item, slot) {
+      if (!item) return false;
+      if (item.titanRelic) return true;
+      const keep = this.isKeepsake ? this.isKeepsake(item) : false;
+      if ((item.bonded || keep) && (!this.keepsakeMine || this.keepsakeMine(item))) return true;
+      if (!slot) return false;
+      const saw = (fiMonster(this) || {}).fiSaw;
+      return !saw || saw.indexOf(item.itemId || item.id) >= 0;
+    },
+    // It has been fed: satisfied, or chewing, and then the count starts again.
+    tbFiFed(m, matters) {
+      m.fiCountdown = matters ? null : m.fiEncore ? 3 : (m.fiCountdownRounds != null ? m.fiCountdownRounds : ((m.mdef && m.mdef.fiCountdownRounds) || 3));
+      return matters ? 'The title card pauses \u2014 chews \u2014 swallows. "...SATISFIED." The finale passes.' : 'It chews. "MORE." The count starts again from ' + m.fiCountdown + '. (Only something that matters to you would end it.)';
+    },
+    // which: the chosen thing (a tbFiFeedChoices id); without one, the first.
+    // Half the food in you: a large share, and never less than two memories' worth.
+    tbFiMemoriesCost() {
+      const half = Math.floor(((this.state.scholar || {}).kcal || 0) / 2);
+      return half >= 500 ? half : 0;
+    },
+    tbFiSacrifice(kind, which) {
       const f = this.tbfight;
       if (!f || !this.tbIsPlayerTurn()) return false;
       const p = this.tbFighter('p');
@@ -1226,24 +1271,33 @@
       const s = this.state.scholar;
       if (kind === 'item') {
         const inv = s.inventory || [];
-        const idx = inv.indexOf(this.tbFiFeedItem());
-        if (idx < 0) { this.say('Your pack is empty — nothing to feed it. (Try a memory.)'); return false; }
-        const it = inv[idx], iid = it.itemId || it.id, nm = it.name || iid;
+        const pick = which == null ? null : this.tbFiFeedChoices().find(c => c.id === which);
+        if (which != null && !pick) { this.say('You do not have that any more.'); return false; }
+        const idx = pick && pick.slot ? -1 : inv.indexOf(pick ? pick.row : this.tbFiFeedItem());
+        if (idx < 0 && !(pick && pick.slot)) { this.say('Your pack is empty — nothing to feed it. (Try a memory.)'); return false; }
+        const it = pick ? pick.row : inv[idx], iid = it.itemId || it.id, nm = it.name || iid, matters = this.tbFiMatters(it, pick && pick.slot);
         p.acted = true;
         // Pay from the exact usable stack, including food without an ID.
         // Re-selecting by ID can instead find an earlier exhausted duplicate.
-        it.units = (it.units == null ? 1 : it.units) - 1;
-        if (it.units <= 0) inv.splice(idx, 1);
-        m.fiCountdown = null;
-        this.say('🎁 You feed it ' + nm + '. The title card pauses — chews — swallows. "...SATISFIED." The finale passes. (Once per fight — it will not declare again.)');
+        if (pick && pick.slot) delete s.equipped[pick.slot];
+        else {
+          it.units = (it.units == null ? 1 : it.units) - 1;
+          if (it.units <= 0) inv.splice(idx, 1);
+        }
+        this.say('🎁 You feed it ' + nm + '. ' + this.tbFiFed(m, matters));
       } else if (kind === 'memory') {
         if ((s.kcal || 0) < 250) { this.say('You reach for a food memory and find the cupboard bare. (Need 250 kcal of carried food.)'); return false; }
         p.acted = true;
         s.kcal = Math.max(0, (s.kcal || 0) - 250);
-        m.fiCountdown = null;
-        this.say('🎁 You feed it a memory — birthdays, probably. It tastes like cake. (−250 kcal of carried food. "...SATISFIED." The finale passes.)');
+        this.say('🎁 You feed it a memory — birthdays, probably. It tastes like cake. (−250 kcal of carried food.) ' + this.tbFiFed(m, false));
+      } else if (kind === 'memories') {
+        const cost = this.tbFiMemoriesCost();
+        if (!cost) { this.say('You have too little left in you to give half of it.'); return false; }
+        p.acted = true;
+        s.kcal = Math.max(0, (s.kcal || 0) - cost);
+        this.say('🎁 You feed it every good meal you remember, and who was there. (−' + cost + ' kcal, half of what you carry.) ' + this.tbFiFed(m, true));
       } else {
-        this.say('Feed it what? (item, memory)');
+        this.say('Feed it what? (item, memory, memories)');
         return false;
       }
       try { this.audioEvent('fiSacrifice', { kind: kind }); } catch (err) {}
@@ -1343,13 +1397,17 @@
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {
         // It said the number out loud; the number stays up until it lands or it is fed.
-        out.push(strip('🌌 TITLE CARD: ' + (fi.fiCountdown === 1 ? 'falls next round' : 'falls in ' + fi.fiCountdown + ' rounds') + ' · nobody can dodge it · feed it and it passes'));
-        const eat = this.tbFiFeedItem ? this.tbFiFeedItem() : null;
+        out.push(strip('🌌 TITLE CARD: ' + (fi.fiCountdown === 1 ? 'falls next round' : 'falls in ' + fi.fiCountdown + ' rounds') + ' · nobody can dodge it · feed it something'));
+        const eat = this.tbFiFeedItem() || (this.tbFiFeedChoices()[0] || {}).row;
         if (eat) {
           const left = eat.units == null ? 1 : eat.units, nm = String(eat.name || eat.itemId || eat.id).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-          out.push(btn('tbFiSacrifice', '🎁 Feed it: ' + nm, (left > 1 ? 'Costs 1 of your ' + Math.floor(left) : 'It is gone for good') + '. This title card will not fall.', 'item'));
+          out.push(btn('tbFiSacrifice', '🎁 Feed it: ' + nm, (left > 1 ? 'Costs 1 of your ' + Math.floor(left) : 'It is gone for good') + '. ' + (this.tbFiMatters(eat, Object.keys((this.state.scholar || {}).equipped || {}).find(k => this.state.scholar.equipped[k] === eat)) ? 'It would be satisfied with this.' : 'It will chew on this a while.'), 'item'));
         }
-        if (!fi.fiEncore) out.push(btn('tbFiSacrifice', '🧠 Feed it a memory', 'Costs 250 kcal. This title card will not fall.', 'memory'));
+        if (!fi.fiEncore) {
+          out.push(btn('tbFiSacrifice', '🧠 Feed it a memory', 'Costs 250 kcal. It will chew on this a while.', 'memory'));
+          const all = this.tbFiMemoriesCost();
+          if (all) out.push(btn('tbFiSacrifice', '🧠 Feed it every good meal', 'Costs ' + all.toLocaleString('en-US') + ' kcal, half your food. It would be satisfied with this.', 'memories'));
+        }
       }
       const nn = w5monster(this, 'network_note');
       if (nn) {

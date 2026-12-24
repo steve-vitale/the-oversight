@@ -531,7 +531,12 @@
         r.seat = d;
         if (!sat && !this.rivalFirsts().some(f => f.what === 'seat')) {
           R.firsts.push({ village: ov.id, name: ov.name, what: 'seat', stage: 3, day: d });
-          try { if (this.knowsVillage && this.knowsVillage(ov)) this.sayHavenNews(`${ov.name} has taken a seat at the Table.`, 'rival'); } catch (e) { warn('seat news', e); }
+          // No spoilers: the Table is named only once Haven's is set (table.js tableKnown).
+          try {
+            const ps = this.progState ? this.progState() : {};
+            const set = this.tableKnown ? this.tableKnown() : !!(ps.tableAnnounced || ps.tableDone);
+            if (this.knowsVillage && this.knowsVillage(ov)) this.sayHavenNews(set ? `${ov.name} has taken a seat at the Table.` : `${ov.name} has been raised above every village they know. Nobody at Haven can say yet what that means.`, 'rival');
+          } catch (e) { warn('seat news', e); }
         }
       }
       // TRIBUTE: a dominating rival ranked above Haven that knows Haven

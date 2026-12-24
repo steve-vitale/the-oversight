@@ -7,6 +7,16 @@ verbatim.
 
 ---
 
+## 2026-10-14 (no spoilers: the Table before day 90)
+
+As quoted in commit `410818dcd1` (2026-10-14), copied here 2026-12-23 so nobody
+has to find it again:
+
+> "Not just greyed out before 90, nonexistent. Don't spoil the game for them."
+
+That commit kept the Arc IV foreshadowing without the name: "One day humanity
+will need a case to make." (game text, not his words).
+
 ## 2026-11-14 (plan, draft, cleanup)
 
 Said directly in the planning session of 2026-11-14:

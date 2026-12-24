@@ -418,7 +418,7 @@
       } catch (e) { console.warn('[scatter] gift', e); }
       // Judged on what they had when you came, and what you lay down.
       const j = this.scatterJudge(ov, { giftKcal: gift });
-      if (gift > 0) ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+      if (gift > 0) { ov.pantryKcal = (ov.pantryKcal || 0) + gift; if (this.fedVillage) this.fedVillage(ov.id, gift); }
       // A generous, well-fed haven takes you in; a hungry one with nothing
       // brought turns you away; the rest talk it over (the petition's roll).
       const roll = j.verdict === 'sure' ? BAR : j.verdict === 'never' ? -Infinity : j.score + R() * 2 * NOISE - NOISE;

@@ -167,7 +167,14 @@ function freshVillager(Game, vid) {
     v.npcAbilities[vb] = BUILD.slice();
     const scB = Game.buildScore(vb, X, { onSheet: true });
     const dB = Game.buildDecide(vb, Game.villagerLevelUpOffers(vb, 'strange'));
-    T.ok('without the knowledge and the bow, X is not their pick', dB.pick !== X, JSON.stringify(dB));
+    // Since 2026-12-23 a card's daily food price counts (1 off for each
+    // 1,000 kcal). X costs nothing and the kit-order default costs 25, so
+    // without the knowledge and the bow X is ahead by that price and no more:
+    // nothing else pulls them to it. (It was an exact tie, settled by order.)
+    const other = offers.filter(id => id !== X), priceOf = id => Number(((Game.data.abilities.find(a => a.id === id) || {}).metabolic || {}).daily) || 0;
+    const free = id => Game.buildScore(vb, id, { onSheet: true }) + priceOf(id) / 1000;
+    T.ok('without the knowledge and the bow, only the food price separates X from the kit-order default', free(X) <= free(other[0]) + 1e-9 && priceOf(X) === 0, JSON.stringify({ x: free(X), first: [other[0], free(other[0])], pick: dB.pick }));
+    T.ok('...and with them X is ahead by far more than any food price', sc[offers.indexOf(X)] - sc[0] > 0.5, sc.join(' '));
     T.ok('without the knowledge and the bow, X scores lower', scB < sc[offers.indexOf(X)], scB + ' < ' + sc[offers.indexOf(X)]);
     KITS.strange = savedStrange;
     for (const t of Object.keys(savedKits)) KITS[t] = savedKits[t];

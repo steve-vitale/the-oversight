@@ -126,6 +126,11 @@ async function resume(file) {
   try { finish(G, o, 'network:8', { target: true, bearer: true }); } finally { G.npcIds = npc; }
   ok(G.over && G.villageLost && G.won === false && (G.state.runEnd || {}).reason === 'village-lost', 'with nobody left the run is over and lost, not won', G.state.runEnd);
   ok(fell(G, 'network:8') && !count(G, /coalition walks home across/), 'the heart is still down, and nobody is said to walk home to a village that is gone');
+  const sub = () => G.villageLostCopy().sub, tail = /THE HEART OF THE NETWORK fell in the same fight/i;
+  ok(tail.test(sub()) && !/won|win\b|victory/i.test(sub()), 'the ending says the heart fell, and not as a win', sub());
+  { const r = G.state.runEnd; G.state.runEnd = Object.assign({}, r, { day: r.day + 9 }); ok(!tail.test(sub()), 'control: the last bearer dying another day says nothing of it', sub()); G.state.runEnd = r; }
+  { const o2 = open(G, 'network:8'), n2 = G.npcIds; G.over = false; G.villageLost = false; G.npcIds = () => []; try { finish(G, o2, 'network:8', { bearer: true, all: false }); } finally { G.npcIds = n2; }
+    ok(G.over && G.villageLost && !/fell in the same fight/.test(sub()), 'control: the heart still standing, the ending does not say it fell', sub()); }
   console.log('  ending says: ' + (G.log || []).slice(-4).map(e => String(e.text || e)).join(' / ').slice(0, 700));
 
   // The moment of death. A save asked for while the mantle passes writes
