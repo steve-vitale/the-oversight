@@ -23756,7 +23756,7 @@
   },
   {
    "id": "fear-of-a-killing-nobody-saw",
-   "area": "plots",
+   "area": "brain",
    "why": "An unseen killing frightens the whole village into plotting; scripts/godpath/test-plots-let-go.js must see it.",
    "file": "src/js/betrayal.js",
    "find": "this.knownCrimes().some(c => c.type === 'murder')",
@@ -23769,7 +23769,7 @@
   },
   {
    "id": "unseen-crimes-judged",
-   "area": "social",
+   "area": "brain",
    "why": "w15 2026-12-24: a village you asked for shelter, and the daily accuser at your own fire, judged you on a killing nobody saw",
    "file": "src/js/betrayal.js",
    "find": "    knownCrimes() { return (this.justiceState().crimes || []).filter(c => c.witnessed !== false); },",
@@ -23782,7 +23782,7 @@
   },
   {
    "id": "restitution-gives-the-secret-away",
-   "area": "social",
+   "area": "brain",
    "why": "w15 2026-12-24: the food they asked for rose with a killing they knew nothing of",
    "file": "src/js/justice.js",
    "find": "      const known = j.crimes.filter(c => c.witnessed !== false);\n      const murders = known",
