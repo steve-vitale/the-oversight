@@ -16,6 +16,7 @@
 //   - feedNote(entry): called by Game.emit for every log entry carrying 📺; notes where it was said (fight, arena or the field)
 //   - playLine(entry) -> string: one log entry as the play loop shows it ('' for bookkeeping: XP, the System's notes, the clock banner, "Travel N tiles")
 //   - playLines(mark, quiet) -> [{text, e}]: the lines since mark ({at: entry}), else the latest line; the play loop's line source
+//   - playHold(items, first): lines a contest's screen kept back; playLines gives them (all, marked held) until the next press, with what was said before entry first
 //   - playShow(items, surface) -> string: the text a screen shows for these lines; System lines among them count as shown on that surface
 //   - feedTonight(day) -> {top:[text], rest:[text]}: the System lines no screen has shown yet, best first; the top two count as shown at night, the rest as in the night's opened list
 //   - feedDawn(day) -> {top, rest}: the same at first light: the best one on the dawn screen, the rest in its opened list
@@ -103,6 +104,17 @@
     },
     playLines(mark, quiet) {
       const log = G.log || [];
+      const H = G._playHeld;
+      if (H) {
+        if (H.mark === undefined) H.mark = mark || null;
+        if (H.mark === (mark || null) && H.state === G.state) {
+          const read = (a, b) => { const out = []; for (let k = Math.max(0, a); k < b; k++) { const t = G.playLine(log[k]); if (t) out.push({ text: t, e: log[k] }); } return out; };
+          const from = mark && mark.at ? log.lastIndexOf(mark.at) + 1 : 0, to = H.first ? log.lastIndexOf(H.first) : -1;
+          const before = mark && to > from ? read(from, to).slice(-3) : [];
+          return before.concat(H.items, read(H.at ? log.lastIndexOf(H.at) + 1 : 0, log.length)).map(x => ({ text: x.text, e: x.e, held: true }));
+        }
+        G._playHeld = null;
+      }
       if (mark) {
         const i = mark.at ? log.lastIndexOf(mark.at) : -1;
         const out = [];
@@ -111,6 +123,10 @@
       }
       for (let i = log.length - 1; i >= 0; i--) { const t = G.playLine(log[i]); if (t) return [{ text: t, e: log[i] }]; }
       return [];
+    },
+    playHold(items, first) {
+      const log = G.log || [];
+      G._playHeld = { items: (items || []).slice(), first: first || null, at: log.length ? log[log.length - 1] : null, state: G.state, mark: undefined };
     },
     playShow(items, surface) {
       for (const it of items || []) {
