@@ -15,3 +15,8 @@ word is not shown there.
 `encounters.js` encTrapKnown. `scripts/godpath/test-trap-ready.js` (21 checks),
 two mutants. `scripts/test-balance-20261006.js` had its expected wording updated;
 that old script is on no list and stops earlier with an unrelated crash.
+
+## I: a clean escape
+`standoff.js` standoffApart, called from `tbEnd` and `havenLeftBehind`.
+`scripts/godpath/test-clean-escape.js` (8 checks, with the reported bug as the
+control), one mutant. Screen: `escape-the-place-after`.

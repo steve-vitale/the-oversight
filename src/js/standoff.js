@@ -24,6 +24,7 @@
 //   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'raise'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
 //   - standoffStrike() -> starts the fight; a first strike when it has not seen you; {ok:false, refused, why} when the fight cannot start, by fightRefusedHere
+//   - standoffApart(m) -> paces between you after a clean escape (game.js tbEnd, havenLeftBehind): you stand where your run took you, as far as the ground allows, out of its sight first
 //   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly; plus the group's noise reach)
 //   - monsterWarnAt(m, mdef) -> how near a territorial monster lets you come before it warns (4, plus the group's noise reach)
 // rules:
@@ -31,6 +32,7 @@
 //   - real_steps: every move is microMove steps (or, lying low, the monster's own turns); the walk stops when its attention rises, a fight starts or it is gone, so you always choose again at the moment things change
 //   - shown_before_commit: each move, leaving and striking says what it will do on the choice before you press it
 //   - own_skills: quiet (Soft Step's travel.encounter_chance, Stalk's stealth.move_silent) shortens how close a grazing monster lets you come; your speed against the monster's and its follows decide how close is too close at the edge
+//   - clean_break: a clean escape is distance, not a word: you are moved along ground you can walk to the farthest square, out of its sight first; what holds its ground stays; no roll (code: standoffApart, blind study 1, 2026-12-23: "It says I got away but it's standing 3 paces from me")
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
 //   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
@@ -167,14 +169,15 @@
   const HEAT = { lost: 1, unaware: 1, fearful: 1, lurking: 1, wary: 2, watching: 3, warning: 4, coming: 5 };
   const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
   // Squares you can walk to in n steps, the way microMove walks (8 ways, no
-  // corner cutting), never through the monster's own square.
-  function reachable(m, n) {
+  // corner cutting), never through the monster's own square (past: a clean
+  // escape, which got by it).
+  function reachable(m, n, past) {
     const p = you();
     let detail;
     try { detail = G.genDetail(G.map.px, G.map.py); } catch (e) { warn('detail', e); return []; }
     const free = (x, y) => {
       if (x < 0 || y < 0 || x > 8 || y > 8) return false;
-      if (x === m.mx && y === m.my) return false;
+      if (!past && x === m.mx && y === m.my) return false;
       const c = detail[y] && detail[y][x];
       return !!c && !G.cellProps(c).blocks;
     };
@@ -325,6 +328,18 @@
     // monster's senses (party.js noiseReachOf; review 2026-12-17).
     monsterNoticeAt(m, mdef) {
       return (quiet() >= 0.3 ? 4 : 5) + reachOfNoise(mdef);
+    },
+    // After a clean escape (tbEnd): you really got away from it.
+    standoffApart(m) {
+      const p = you();
+      if (!m || m.mx == null) return null;
+      const d0 = cheb(p.x, p.y, m.mx, m.my);
+      const score = (x, y) => cheb(x, y, m.mx, m.my) + (sees(m, x, y) ? 0 : 4);
+      const best = reachable(m, 20, true).filter(c => cheb(c.x, c.y, m.mx, m.my) >= Math.max(3, d0))
+        .sort((u, v) => score(v.x, v.y) - score(u.x, u.y) || u.path.length - v.path.length)[0];
+      if (best && score(best.x, best.y) > score(p.x, p.y)) { const s = this.state.scholar; s.mx = best.x; s.my = best.y; }
+      const q = you();
+      return cheb(q.x, q.y, m.mx, m.my);
     },
     // How near a territorial monster lets you come before it warns you.
     monsterWarnAt(m, mdef) {

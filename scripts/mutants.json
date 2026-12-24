@@ -19702,6 +19702,19 @@
      "cmd": "scripts/godpath/test-trap-ready.js"
     }
    ]
+  },
+  {
+   "id": "escape-without-ground",
+   "area": "combat",
+   "why": "a clean escape leaves you standing where you were again",
+   "file": "src/js/game.js",
+   "find": "              if (result === 'fled' && !isLingerer) this.escapeApart(f, o, standing[0]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-clean-escape.js"
+    }
+   ]
   }
  ]
 }

@@ -2237,7 +2237,7 @@ The village's Standing with the System — one breakdown, three sources (war, di
 ### standoff (`standoff.js`)
 A monster on the place you are at is met in that place, in
 
-**Provides:** —
+**Provides:** standoffRead() -> null | {mid, name, aware, label, shown, dist, dx, dy, moves, go, leave, fight}, standoffMoves() -> [{id:'cover'|'back'|'close'|'low', label, why, risky, steps}]: what each move would do, said before you press it; no side effects, standoffMove(id) -> {ok, stop:'done'|'seen'|'fight'|'gone'|'none', steps}: walks it through microMove (lie low waits the monster's turns), standoffGoPlan() -> {ok, kind:'clean'|'edge'|'caught'|'walk'|'blocked', why, steps}: leaving, with the walk to the edge first when it is watching, standoffWalkOut() -> {ok, stop, atEdge}: walks to that edge; the leg then asks standoffTryLeave, standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'raise'|'blocked', why}: no side effects, standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight, standoffStrike() -> starts the fight; a first strike when it has not seen you; {ok:false, refused, why} when the fight cannot start, by fightRefusedHere, standoffApart(m) -> paces between you after a clean escape (game.js tbEnd, havenLeftBehind): you stand where your run took you, as far as the ground allows, out of its sight first, monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly; plus the group's noise reach), monsterWarnAt(m, mdef) -> how near a territorial monster lets you come before it warns (4, plus the group's noise reach)
 
 **Rules:**
 —
