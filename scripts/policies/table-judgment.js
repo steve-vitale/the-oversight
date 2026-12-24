@@ -14,6 +14,17 @@
 // sits only on a strong price (the 2026-12-17 review found run length set by
 // LATE_DAY; this lets the panel measure the game without it). A bot that
 // sits on the price alone passes { lateSit: false } (the play loop).
+//
+// KNOWN FAULT (2026-12-24): the strong-price rule reads a number no player has
+// yet. The price is printed on the door list, and the door list opens after
+// the seat is taken and locked (table.js tableScene); before that the seat row
+// says only which seat, how many doors stand open and what waiting has cost.
+// So a bot on this rule is better informed than any player. It stays the
+// default until Steve decides what the seat row should say; the results that
+// rest on it are listed in docs/EVALUATION.md, The Table seat.
+//
+// TABLE_SIT_RULE=seen is the arm that reads only the seat row (seenReady).
+// Any other value is an error, never a silent default.
 const SLACK = 0;
 const LATE_DAY = 125;
 
@@ -31,8 +42,30 @@ function bestOpen(Game) {
   return best;
 }
 
+// seenReady(Game): sit on what the seat row shows (tablePreview). A full seat
+// with a door open is taken. A lesser one waits while the row is getting
+// better: the seat, or more doors. Once it has not for STALL_DAYS the bot
+// takes what there is, since waiting only adds overtime. With no door open it
+// never sits. No price is read. STALL_DAYS is an agent decision (2026-12-24),
+// not measured yet.
+const STALL_DAYS = 10;
+const rows = new WeakMap(); // Game -> the best row this run has shown
+function seenReady(Game) {
+  const pv = typeof Game.tablePreview === 'function' ? Game.tablePreview() : null;
+  if (!pv || !pv.ready || !(pv.doors || []).length) return false;
+  if (pv.seat === 'full') return true;
+  const d = day(Game), run = Game.state, was = rows.get(Game);
+  const best = was && was.run === run ? was : { run, doors: 0, since: d };
+  if (pv.doors.length > best.doors) { best.doors = pv.doors.length; best.since = d; }
+  rows.set(Game, best);
+  return d - best.since >= STALL_DAYS;
+}
+
 // priceReady(Game) -> true when a bot should take the seat now.
 function priceReady(Game, opts) {
+  const rule = process.env.TABLE_SIT_RULE;
+  if (rule && rule !== 'seen') throw new Error('TABLE_SIT_RULE=' + rule + ': the only other rule is "seen"');
+  if (rule === 'seen') return seenReady(Game);
   if (process.env.TABLE_JUDGE === '0') return true;
   if (!(opts && opts.lateSit === false) && process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;
   const D = (Game.data || {}).tableBeats || {};
@@ -42,4 +75,4 @@ function priceReady(Game, opts) {
   return !!(b && b.open >= add - SLACK);
 }
 
-module.exports = { priceReady, bestOpen, SLACK, LATE_DAY };
+module.exports = { priceReady, seenReady, bestOpen, SLACK, LATE_DAY, STALL_DAYS };
