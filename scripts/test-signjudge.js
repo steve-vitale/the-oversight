@@ -83,13 +83,15 @@ const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.
     const h2 = home(v2);
     for (const id of p2.slice(0, 3)) G2.npcSetNode(id, Math.min(8, h2.hx + 2), h2.hy);
     let marked = 0, fleds = 0;
-    for (let t = 0; t < 6 && !fleds; t++) {
+    // A natural hopeless flight is rare on some trees (a lead can fall in round 2
+    // first), so look through up to 40 fights for one; the claim is unchanged.
+    for (let t = 0; t < 40 && !fleds; t++) {
       for (const id of p2.slice(0, 3)) G2.state.village.health[id] = 100;
       const r = G2.fieldFight(p2[0], mdef, null, { allies: 2, allyVids: p2.slice(1, 3), allyFromStart: true, expedition: true });
       if (r.outcome === 'vFlee' && r.fleeHopeless) { fleds++; marked = p2.slice(0, 3).filter(id => fledToday(G2, id, 'rerun')).length; }
       else G2._fledKind = {};
     }
-    ok(fleds > 0 && marked >= 1, 'a party that fled it hopeless is marked (' + marked + ' of 3)');
+    ok(fleds > 0 && marked >= 1, 'a party that fled it hopeless is marked (' + marked + ' of 3, ' + fleds + ' hopeless flights)');
   }
   if (which === 'signseen') {
     const { Game, ppl, v } = await fresh(seed);
