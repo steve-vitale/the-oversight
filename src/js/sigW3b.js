@@ -233,8 +233,8 @@
         game.addHealth(e.amt);
         game.say(tag + ': HEAL — the tape plays your healing back. The same relief, secondhand. (+' + e.amt + ')');
       } else if (e.kind === 'move') {
-        var nx = clampN(p.mx + (e.dx || 0), 1, 7);
-        var ny = clampN(p.my + (e.dy || 0), 1, 7);
+        var nx = clampN(p.mx + (e.dx || 0), 1, game.tbGridMax() - 1);
+        var ny = clampN(p.my + (e.dy || 0), 1, game.tbGridMax() - 1);
         // ONE BODY PER SQUARE (fight choices 2026-12-16): the check read only
         // each fighter's corner, so the tape tugged you into the spool's own
         // body (it is two squares wide). tbCanOccupy reads whole footprints.

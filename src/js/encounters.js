@@ -3058,7 +3058,7 @@
       var cells = [];
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
         var gx = t.mx + dx, gy = t.my + dy;
-        if (gx >= 0 && gx <= 8 && gy >= 0 && gy <= 8) cells.push({ cx: gx, cy: gy });
+        if (gx >= 0 && gx <= this.tbGridMax() && gy >= 0 && gy <= this.tbGridMax()) cells.push({ cx: gx, cy: gy });
       }
       var heavy = Math.round((m.heavyDmg || 18) * (m._enraged ? 1.5 : 1));
       m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: t.mx, y: t.my }, attackName: 'heavy strike', turnsLeft: 1 };

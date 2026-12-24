@@ -23610,6 +23610,32 @@
      "cmd": "scripts/godpath/test-one-name.js"
     }
    ]
+  },
+  {
+   "id": "orders-stop-at-nine",
+   "area": "combat",
+   "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
+   "replace": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "wall-stops-at-nine",
+   "area": "combat",
+   "why": "The eviction wall is planned as if every board were nine squares; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "for (i = 0; i <= this.tbGridMax(); i++) {",
+   "replace": "for (i = 0; i <= 8; i++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
   }
  ]
 }

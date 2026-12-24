@@ -264,11 +264,11 @@
       }
       function ensureFloor() {
         if (f.edFloor) return f.edFloor;
-        var fx = clampN(p.mx + 2, 1, 7), fy = clampN(p.my, 1, 7);
+        var top = game.tbGridMax() - 1, fx = clampN(p.mx + 2, 1, top), fy = clampN(p.my, 1, top);
         var occupied = f.fighters.some(function (o) {
           return o.alive && !o.fled && o.mx === fx && o.my === fy;
         });
-        if (occupied) { fx = clampN(p.mx - 2, 1, 7); }
+        if (occupied) { fx = clampN(p.mx - 2, 1, top); }
         f.edFloor = { x: fx, y: fy };
         f.edFloorItems = f.edFloorItems || [];
         game.say('🎬 A tile at [' + fx + ',' + fy + '] is marked with film strips — THE CUTTING-ROOM FLOOR. What gets cut lands there. (Stand by it and RETRIEVE.)');
@@ -343,7 +343,7 @@
         if (!_held) {
         var ox = p.mx, oy = p.my, placed = false, tries = 0;
         while (!placed && tries++ < 40) {
-          var nx2 = 1 + Math.floor(Math.random() * 7), ny2 = 1 + Math.floor(Math.random() * 7);
+          var inner = game.tbGridMax() - 1, nx2 = 1 + Math.floor(Math.random() * inner), ny2 = 1 + Math.floor(Math.random() * inner);
           var d = Math.max(Math.abs(nx2 - ox), Math.abs(ny2 - oy));
           // Whole footprints: the editor is two squares wide (one body per
           // square; the fight-choices test found the overlap, 2026-12-16).
@@ -1681,7 +1681,7 @@
             var x = f.fighters[j];
             if (x && x.edCut) {
               x.edCut = false; x.fled = false; x.edCutRounds = 0;
-              if (p) { x.mx = clampN(p.mx + 1, 1, 7); x.my = clampN(p.my, 1, 7); }
+              if (p) { x.mx = clampN(p.mx + 1, 1, this.tbGridMax() - 1); x.my = clampN(p.my, 1, this.tbGridMax() - 1); }
               try { this.say('🎬 ' + (x.name || 'Your ally') + ' walks back in from the cutting-room floor as the lights come up.'); } catch (e4) {}
             }
             if (x) { x.tsNative = null; x.nnVuln = 0; x.nnTired = 0; x.nnDrama = 0; x.nnBuffed = 0; x.nnShrunk = 0; }
