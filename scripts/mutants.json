@@ -23221,6 +23221,58 @@
      "cmd": "scripts/godpath/test-bleed-seen.js"
     }
    ]
+  },
+  {
+   "id": "falter-costs-nothing",
+   "area": "combat",
+   "why": "A person who falters strikes anyway; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "falter-never-wears-off",
+   "area": "combat",
+   "why": "A stun or a falter is never paid down, so they stand there for the whole fight; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "      f[field] -= 1;\n      return true;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "falter-gap-stays-open",
+   "area": "combat",
+   "why": "The turn is lost and the word stays, so a knife finds the gap all fight; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (h.statuses) h.statuses = h.statuses.filter(x => x.id !== 'stun' && x.id !== 'stun_full');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "tied-people-walk",
+   "area": "combat",
+   "why": "Somebody hogtied walks over and strikes; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/party.js",
+   "find": "while (moves < (h._rooted ? 0 : h.speed || 3)) {",
+   "replace": "while (moves < (h.speed || 3)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
   }
  ]
 }

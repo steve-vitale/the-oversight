@@ -979,6 +979,25 @@
 
   Object.assign(Game, methods);
 
+  // Stunned, faltering or tied, somebody who came at you loses what anything
+  // else would (2026-12-24). Nothing read it: a helm that made them falter cost
+  // them no turn, and it never wore off, so a knife found the gap all fight.
+  const _personTurn = Game.tbHostileTurn;
+  if (typeof _personTurn === 'function') {
+    Game.tbHostileTurn = function (h) {
+      if (h && h.alive && !h.fled && !h.alienPid) {
+        h._rooted = (h._frozen || 0) > 0 || (h._bound || 0) > 0;
+        if (this.seSpend(h, '_frozen') && !h._frozen) this.say(`${h.name} can lift their feet again.`);
+        if (this.seSpend(h, '_bound')) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
+        if (this.seSpend(h, 'stunned')) { this.say(`${h.name} reels, and loses the turn.`); this.tbEndCheck(); return; }
+        // the word goes with it: nothing that asks if they are stunned is told yes
+        if (h.statuses) h.statuses = h.statuses.filter(x => x.id !== 'stun' && x.id !== 'stun_full');
+        if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }
+      }
+      return _personTurn.apply(this, arguments);
+    };
+  }
+
   // A friend whose feet are held says so and spends the hold with the turn,
   // whichever way the turn is taken (an order, a role, their own read).
   const _turnHeld = Game.tbVillagerTurn;

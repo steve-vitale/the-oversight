@@ -44575,8 +44575,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ON THE LINE (warranty caller, Steve 2026-10-06): a villager the
       // caller reached is stuck listening — they lose the turn. Hurting the
       // caller mid-call hangs it up (the bad-connection rule is the peel).
-      if ((v.stunned || 0) > 0) {
-        v.stunned -= 1;
+      if (this.seSpend(v, 'stunned')) {
         this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
         return;
       }
@@ -46958,8 +46957,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return;
       }
       // stunned: no move, no new attack. (Pending telegraph was canceled by the scream.)
-      if (m.stunned > 0) {
-        m.stunned -= 1;
+      if (this.seSpend(m, 'stunned')) {
         // FREEZE-LINE DEDUP (sim-freezeline-a 2026-11-13): War Cry
         // re-applies a 1-turn stun every round, so this line fired once
         // per monster per round (9x in one day on 190396/190398, 64x on
@@ -47726,8 +47724,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (!m.alive || f.over) return;
       // 2. hesitate (fear_aura): it doesn't act this turn
-      if (m.hesitate > 0) {
-        m.hesitate -= 1;
+      if (this.seSpend(m, 'hesitate')) {
         if (m._unaware) { m._unaware = false; this.say(`${this.encSubject(m)} is still turning toward you. You got there first.`); }
         else this.say(`${this.encSubject(m)} hesitates. Something about you is wrong. (fear_aura)`);
         if (this.tbEndCheck()) return;

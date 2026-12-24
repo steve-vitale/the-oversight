@@ -11,6 +11,7 @@
 //   - seMoveMod(f)
 //   - seSteps(f)
 //   - seFizzle(f)
+//   - seSpend(f, field) -> true when a turn is owed to 'stunned' or 'hesitate', and one is paid
 //   -- STATUS CURRENCY (build engine phase 2, 2026-11-14) --
 //   - applyControl(target, id, turns, opts)
 //   - seSyncControl(target)
@@ -768,6 +769,16 @@
     seSteps: function (f) {
       var base = (f && f.speed) || 3;
       return Math.max(1, Math.floor(base * this.seMoveMod(f)));
+    },
+
+    // seSpend: the one reader of a turn lost to a stun or a falter. True once
+    // for each turn owed, and it is paid. Monsters, strangers, people who come
+    // at you and your own all read it here; the bearer's stun takes their feet
+    // and leaves their hands (game.js tbAdvance), as it always has.
+    seSpend: function (f, field) {
+      if (!f || !((f[field] || 0) > 0)) return false;
+      f[field] -= 1;
+      return true;
     },
 
     // Fear: roll fizzleChance — the fighter is too afraid to act. Narrates.

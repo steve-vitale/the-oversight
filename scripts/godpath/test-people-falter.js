@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+'use strict';
+// A stun or a falter costs a person who came at you what it costs anything
+// else, and wears off (minds.js, statusEffects.js seSpend, 2026-12-24). Their
+// turns never read either: they struck on, and stayed "controlled" for the
+// whole fight, so a knife opened a wound with every blow.
+// Usage: node scripts/godpath/test-people-falter.js [seed]
+const K = require('./lib'), T = K.reporter('people-falter');
+const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
+
+(async () => {
+  const G = await K.load({ seed });
+  K.newRun(G);
+  const s = G.state.scholar, v = G.state.village;
+  const [a1, a2] = v.roster.filter(x => x !== G.villagerId && G.npcAge(x) >= 18);
+  s.day = 30; G.state.systemArrived = true; v.party = []; s.abilities = []; s.backgroundAbilities = [];
+  const D = id => Object.assign(JSON.parse(JSON.stringify((G.data.items.items || G.data.items).find(x => x.id === id))), { itemId: id, units: 1 });
+  s.equipped = { melee: D('stone_knife') };
+  G.genDetail = () => Array.from({ length: 9 }, () => Array(9).fill('grass'));
+  let blows = 0; const hit = G.tbDamage; G.tbDamage = function () { blows++; return hit.apply(this, arguments); };
+  let p; const after = G.tbAfterPlayerAction; G.tbAfterPlayerAction = () => {};
+  const fight = (o) => {
+    p = { key: 'p', kind: 'player', name: 'You', hp: 100, maxHp: 100, speed: 4, mx: 4, my: 4, alive: true, fled: false, moveLeft: 4 }; s.health = 100; s.mx = 4; s.my = 4;
+    G.over = false; if (!v.roster.includes(a1)) v.roster.push(a1); (v.health = v.health || {})[a1] = 100; G.getPerson(a1).dead = false;
+    const h = Object.assign(G.tbHumanFighter(a1, 'hostile', { mx: 5, my: 4 }), { hp: 100, maxHp: 100, _begged: true, _talked: true }, o);
+    const all = [p, h]; G.tbfight = { id: 'falter', betrayal: true, betrayer: a1, fighters: all, order: all.map(x => x.key), turnIdx: 0, round: 2, over: false, result: null, terraform: {} };
+    return h;
+  };
+  const turn = h => { blows = 0; const at = h.mx; G.tbHostileTurn(h); return { blows, moved: h.mx !== at }; };
+  const stab = h => { p.acted = false; h.hp = 100; if (h.statuses) h.statuses = h.statuses.filter(x => x.id !== 'bleed'); G.tbPlayerStrike(h.key); return G.hasStatus(h, 'bleed'); };
+
+  let h = fight();
+  T.ok('control: standing beside you, they strike', turn(h).blows === 1);
+  T.ok('control: and the knife finds no gap', !stab(h));
+  for (const [name, put] of [['a stun', x => G.applyStatus(x, 'stun', { turns: 1, source: 'a cry' })], ['a falter', x => G.applyControl(x, 'hesitate', 1, { mode: 'max' })]]) {
+    T.section(name);
+    h = fight(); put(h);
+    T.ok('the knife finds the gap while it lasts', !!stab(h));
+    T.ok('it costs them the turn', turn(h).blows === 0);
+    T.ok('and only one: they strike again', turn(h).blows === 1);
+    T.ok('and the gap is closed', !stab(h));
+  }
+  T.section('tied, or rooted');
+  h = fight({ mx: 8, my: 4 }); T.ok('control: free, they come on', turn(h).moved);
+  h = fight({ mx: 8, my: 4 }); G.applyControl(h, 'bound', 2);
+  T.ok('they do not come on for as long as the rope holds', !turn(h).moved && !turn(h).moved && turn(h).moved);
+  h = fight(); G.applyControl(h, 'bound', 2);
+  T.ok('but their hands are free', turn(h).blows === 1);
+  h = fight({ hp: 5, mx: 8, my: 4, _yielded: true }); G.applyControl(h, 'bound', 40);
+  const mr = Math.random; Math.random = () => 0.35; for (let i = 0; i < 6; i++) G.tbHostileTurn(h); const tied = h.fled;
+  h = fight({ hp: 5, mx: 8, my: 4, _yielded: true }); for (let i = 0; i < 6 && !h.fled; i++) G.tbHostileTurn(h); Math.random = mr;
+  T.ok('and nobody tied runs away (control: untied, they do)', !tied && h.fled === true, tied + ' ' + h.fled);
+
+  T.section('one reader');
+  const real = G.seSpend; const read = []; G.seSpend = function (f, k) { if ((f[k] || 0) > 0) read.push(f.key + ':' + k); return real.apply(this, arguments); };
+  h = fight({ stunned: 1 }); G.tbHostileTurn(h);
+  const w = Object.assign(G.tbHumanFighter(a2, 'villager', { mx: 3, my: 4 }), { stunned: 1 }); G.tbfight.fighters.push(w); G.tbVillagerTurn(w);
+  const mdef = JSON.parse(JSON.stringify(G.data.monsters.find(m => m.name === 'Dustboar'))); const m = { key: 'm_0', kind: 'monster', name: 'The beast', mdef, hp: 200, maxHp: 200, speed: 3, mx: 7, my: 7, alive: true, fled: false, stunned: 1 }; G.tbfight.fighters.push(m); G.tbMonsterTurn(m);
+  const x = Object.assign(G.apBuildFighter('howl', 0, 0), { stunned: 1, mx: 0, my: 0 }); G.tbfight.fighters.push(x); G.tbAlienTurn(x);
+  T.ok('theirs, yours, a beast\'s and a stranger\'s', [h, w, m, x].every(o => read.includes(o.key + ':stunned') && !o.stunned), read.join(' '));
+  G.seSpend = real; G.tbDamage = hit; G.tbAfterPlayerAction = after; G.tbfight = null;
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });
