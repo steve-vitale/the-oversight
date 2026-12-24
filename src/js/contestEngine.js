@@ -279,6 +279,19 @@
       });
     },
 
+    // _cxDuelWounds(rec, a, b): what the duel cost lands on both. Someone the
+    // last blow would have killed, whose refusal of death stood them up
+    // (hurtVillager asks), has lost the duel and is not dead.
+    _cxDuelWounds: function(rec, a, b) {
+      const hp = id => { const h = (this.state.village.health || {})[id]; return h === undefined ? 100 : h; };
+      for (const [id, took, died, yields] of [[a, rec.aTaken, 'aDied', 'bWon'], [b, rec.bTaken, 'bDied', 'aWon']]) {
+        if (!(took > 0)) continue;
+        const lethal = took >= hp(id);
+        try { this.hurtVillager(id, took, 'contest', rec); } catch (e) { console.warn('[contest] duel wounds', e); }
+        if (rec.outcome === died && lethal && hp(id) > 0) rec.outcome = yields;
+      }
+    },
+
     // ---- DUEL: single contestant gets a System-cast partner ----
     // (break-it 2026-10-09 r4): the old canned {outcome:'lost',
     // detail:'duel needs a partner'} was a hidden outcome table sitting
@@ -333,8 +346,7 @@
       const rec = this.duelFight(pid, partner, { braveryBonus, braveryLeanA });
       const pnm = this._cxStats(partner).name;
       // Wounds are real for both — same rule as the group path (break-it r3).
-      try { if (rec.aTaken > 0) this.hurtVillager(pid, rec.aTaken, 'contest', rec); } catch (e) {}
-      try { if (rec.bTaken > 0) this.hurtVillager(partner, rec.bTaken, 'contest', rec); } catch (e2) {}
+      this._cxDuelWounds(rec, pid, partner);
       const L = rec.log.slice();
       const map = {
         aWon: ['won', 'won the duel'], bWon: ['lost', 'yielded'],
@@ -959,11 +971,10 @@
               braveryLeanB,
             });
             const results = {};
-            const apply = (pid, took) => { if (took > 0) { try { this.hurtVillager(pid, took, 'contest', rec); } catch (e) {} } };
             // Wounds are real in EVERY duel ending (break-it 2026-10-08:
             // death/double-yield previously applied no damage — the survivor
             // of a fatal duel walked away unwounded).
-            apply(pids[0], rec.aTaken); apply(pids[1], rec.bTaken);
+            this._cxDuelWounds(rec, pids[0], pids[1]);
             if (rec.outcome === 'aWon') { results[pids[0]] = { outcome: 'won', detail: rec.rounds + ' rounds', log: rec.log }; results[pids[1]] = { outcome: 'lost', detail: 'yielded', log: [] }; }
             else if (rec.outcome === 'bWon') { results[pids[1]] = { outcome: 'won', detail: rec.rounds + ' rounds', log: rec.log }; results[pids[0]] = { outcome: 'lost', detail: 'yielded', log: [] }; }
             else if (rec.outcome === 'aDied') { results[pids[0]] = { outcome: 'died', detail: 'terrible blow', log: rec.log, killedBy: pids[1] }; results[pids[1]] = { outcome: 'won', detail: 'accident', log: [] }; }

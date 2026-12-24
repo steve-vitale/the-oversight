@@ -6462,8 +6462,8 @@
    "id": "titan-lurer-always-lives",
    "why": "the lurer survives whatever their speed",
    "file": "src/js/roads.js",
-   "find": "      if (_lSpeed <= _tSpeed) {",
-   "replace": "      if (false) {"
+   "find": "if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, {",
+   "replace": "if (false && !this.standsAgain(lurer, {"
   },
   {
    "area": "combat",
@@ -14070,8 +14070,8 @@
    "area": "combat",
    "why": "a bleed that finishes a villager names whoever applied it",
    "file": "src/js/statusEffects.js",
-   "find": "cause: 'combat', killerId: byPerson, witnesses:",
-   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "find": "self.tbPersonFalls(target, { byPerson: byPerson })",
+   "replace": "self.tbPersonFalls(target, { byPerson: null })",
    "checks": [
     {
      "cmd": "scripts/godpath/test-kill-xp.js"
@@ -16793,8 +16793,8 @@
    "area": "combat",
    "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
    "file": "src/js/raidSources.js",
-   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
-   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
+   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
+   "replace": "const falls = met[i] >= 2;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -22695,8 +22695,8 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
-   "replace": "          kept = null;",
+   "find": "if (this.standsAgain(victim, {",
+   "replace": "if (false && this.standsAgain(victim, {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -23612,6 +23612,97 @@
    ]
   },
   {
+   "id": "muster-stands-off",
+   "area": "combat",
+   "why": "Blades who came by muster hang back round the bearer until the fight breaks up at 120 rounds; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!f.mustered || (f.hp",
+   "replace": "if (true || (f.hp",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-hurt-walk-in",
+   "area": "combat",
+   "why": "A mustered blade hurt past their own line is walked at the thing anyway; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "< (f.fleeLine != null ? f.fleeLine : 0.5)) return false;",
+   "replace": "< 0) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-walks-into-the-mark",
+   "area": "combat",
+   "why": "The walk in steps onto a marked square the blade understands; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!s || (dangerCells && dangerCells.has(key(s.x, s.y)))) break;",
+   "replace": "if (!s) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-stamp-missing",
+   "area": "combat",
+   "why": "The muster no longer marks its own, so nobody walks in; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "      o.mustered = true;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "attackers-stand-still-on-the-phone",
+   "area": "combat",
+   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-phone-attackers.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-attackers.js"
+    }
+   ]
+  },
+  {
+   "id": "broken-turn-goes-unseen",
+   "area": "combat",
+   "why": "A turn that threw is only logged, so nothing fails on it; scripts/godpath/test-phone-attackers.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (e.length < 50) e.push({ where, key, message: String((err && err.message) || err) });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-attackers.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-loops-drift-apart",
+   "area": "combat",
+   "why": "On the phone a beast acts twice, which no sim can see; scripts/godpath/test-fight-loops-agree.js must see it.",
+   "file": "src/js/game.js",
+   "find": "else this.tbTakeTurn(c);",
+   "replace": "else { this.tbTakeTurn(c); if (c.mdef && !f.over) this.tbTakeTurn(c); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-loops-agree.js"
+    }
+   ]
+  },
+  {
    "id": "plot-never-tires-of-you",
    "area": "godpath",
    "why": "Plots against the bearer never lose their nerve; scripts/godpath/test-plots-let-go.js must see it.",
@@ -23751,6 +23842,403 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-bearer-board-only",
+   "why": "the bearer's Ember Heart answers only inside a fight screen again",
+   "file": "src/js/godpath.js",
+   "find": "if ((live ? !f._emberUsed : opts?.blow) && s.health <= 0",
+   "replace": "if (live && !f._emberUsed && s.health <= 0",
+   "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-villager-board-only",
+   "why": "a villager's Ember Heart answers only inside a fight again",
+   "file": "src/js/game.js",
+   "find": "emberAvailable: !!c.blow, scene: 'world'",
+   "replace": "emberAvailable: false, scene: 'world'",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-answers-hunger",
+   "why": "Ember Heart answers a wound nobody struck",
+   "file": "src/js/game.js",
+   "find": "return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster' || cause === 'hunting');",
+   "replace": "return true;",
+   "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-stranger-unanswered",
+   "why": "the stranger's kill off the screen is not a blow Ember Heart answers",
+   "file": "src/js/alienPlayers.js",
+   "find": "cause: 'alien', blow: true })",
+   "replace": "cause: 'alien', blow: false })",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-ambush-unasked",
+   "why": "an ambush kills without asking a refusal of death",
+   "file": "src/js/betrayal.js",
+   "find": "if (res.outcome === 'killed' && this.standsAgain(",
+   "replace": "if (res.outcome === 'never' && this.standsAgain(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-duel-dead-anyway",
+   "why": "someone whose refusal stood them up in a duel is buried anyway",
+   "file": "src/js/contestEngine.js",
+   "find": "if (rec.outcome === died && lethal && hp(id) > 0) rec.outcome = yields;",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-bleed-unasked",
+   "why": "a bleed finishes someone without asking their refusal of death",
+   "file": "src/js/statusEffects.js",
+   "find": "target.alive && !self.tbWouldFall(target)) {",
+   "replace": "target.alive) {",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "id": "ember-hunt-unanswered",
+   "area": "abilities",
+   "why": "an animal a villager was hunting kills a holder with food",
+   "file": "src/js/game.js",
+   "find": "cause === 'monster' || cause === 'hunting');",
+   "replace": "cause === 'monster');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ]
+  },
+  {
+   "id": "ember-bite-unanswered",
+   "area": "abilities",
+   "why": "an animal the bearer was hunting kills a holder with food",
+   "file": "src/js/encounters.js",
+   "find": "this.maybeCheatDeath(undefined, { blow: true })",
+   "replace": "this.maybeCheatDeath()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-choice-runs-nothing",
+   "area": "conversation",
+   "why": "The trial beat's choices run the trial chosen (lead 2026-12-24). test-system-trial.js must see no cost paid.",
+   "file": "src/js/game.js",
+   "find": "choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))",
+   "replace": "choices: options.map(o => ({ label: o.label, sub: o.desc, do: { note: o.label } }))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-decline-runs-trial",
+   "area": "conversation",
+   "why": "Turning the trial down is free and runs no trial. test-system-trial.js must catch a decline that runs one.",
+   "file": "src/js/challengeOptions.js",
+   "find": "this.declineTrialOffer(); log.push('trial declined');",
+   "replace": "this.chooseTrialOption(((this.state.scholar.trialOffer || {}).options || [{}])[0].id); log.push('trial declined');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-expiry-ignores-beat",
+   "area": "conversation",
+   "why": "The dawn does not pick a trial while its beat waits for the player. test-system-trial.js must see the pick.",
+   "file": "src/js/game.js",
+   "find": "if (this.trialBeatPending && this.trialBeatPending()) return null;",
+   "replace": "if (false) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-cost-not-on-button",
+   "area": "conversation",
+   "why": "Each trial's button says its cost. test-system-trial.js must see the stake missing.",
+   "file": "src/js/challengeOptions.js",
+   "find": "if (d.trial) { const early",
+   "replace": "if (false) { const early",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-not-offered",
+   "area": "conversation",
+   "why": "The offer opens a beat at all. test-system-trial.js must see none.",
+   "file": "src/js/game.js",
+   "find": "kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\\'S TRIAL', max: 0,",
+   "replace": "kind: 'event', id: '', title: '◈ THE SYSTEM\\'S TRIAL', max: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "daypart-blood-price-desc",
+   "area": "conversation",
+   "why": "Blood Price's cap reads as a part of the day. test-day-words.js must see the old 'day part' wording.",
+   "file": "src/js/game.js",
+   "find": "Your body eats itself. Twice each part of the day.`",
+   "replace": "Your body eats itself. 2/day part.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "daypart-hand-drill-time",
+   "area": "conversation",
+   "why": "The hand drill says its real time. test-day-words.js must see 'takes a day part' back.",
+   "file": "src/data/items.json",
+   "find": "\"baseEffect\": \"Make fire anywhere (a couple of hours of work)\",",
+   "replace": "\"baseEffect\": \"Make fire anywhere (takes a day part)\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-morning-not-said",
+   "area": "conversation",
+   "why": "A trial card opened at first light says it takes the morning. test-system-trial.js must see the words missing.",
+   "file": "src/js/challengeOptions.js",
+   "find": "out.push((early ? 'the morning, ' : '') +",
+   "replace": "out.push((false ? 'the morning, ' : '') +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-load-off",
+   "area": "conversation",
+   "why": "A save loaded with a beat still waiting opens it. test-beat-pump.js must see the beat stay queued.",
+   "file": "src/js/challengeOptions.js",
+   "find": "pumpAfter('load', (ok) => ok !== false);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-load-refused-opens",
+   "area": "conversation",
+   "why": "A refused load opens nothing on the live game. test-beat-pump.js must see the queued beat open after a failed load.",
+   "file": "src/js/challengeOptions.js",
+   "find": "pumpAfter('load', (ok) => ok !== false);",
+   "replace": "pumpAfter('load');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-act-off",
+   "area": "conversation",
+   "why": "A play-loop press through act() pumps the beat queue once settled. test-beat-pump.js must see the pump missing.",
+   "file": "src/js/playloop.js",
+   "find": "ui.msg = r.line; settled(); return r; };",
+   "replace": "ui.msg = r.line; return r; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-stay-off",
+   "area": "conversation",
+   "why": "Stay at Haven pumps the beat queue once settled (s-beat-pump taps it). test-beat-pump.js must see the pump missing.",
+   "file": "src/js/playloop.js",
+   "find": "g.journeyStay(); settled(); rerender();",
+   "replace": "g.journeyStay(); rerender();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-haven-run-off",
+   "area": "conversation",
+   "why": "Haven's presses (havenAnswer and the rest) settle through the pump. test-beat-pump.js must see Haven's run without it.",
+   "file": "src/js/playloop-haven.js",
+   "find": "if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); rr(); };",
+   "replace": "rr(); };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-replan-off",
+   "area": "conversation",
+   "why": "Every play-loop press that calls the engine settles (guard). test-beat-pump.js must see Set out again's replan press unsettled.",
+   "file": "src/js/playloop.js",
+   "find": "g.journeyReplan(); settled(); rerender(); });",
+   "replace": "g.journeyReplan(); rerender(); });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-run-exit-off",
+   "area": "conversation",
+   "why": "Running for it out of a fight settles (guard). test-beat-pump.js must see the run press unsettled.",
+   "file": "src/js/playloop.js",
+   "find": "try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();",
+   "replace": "try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-food-note-off",
+   "area": "conversation",
+   "why": "The trial card says Haven's nights of food so a careful player can turn it down. test-system-trial.js must see the line missing.",
+   "file": "src/js/game.js",
+   "find": "          foodNote: true,",
+   "replace": "          foodNote: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-pack-run-off",
+   "area": "conversation",
+   "why": "The pack's presses settle through the beat pump. test-beat-pump.js must see the pack's run without it.",
+   "file": "src/js/playloop-pack.js",
+   "find": "    if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled();",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-fire-opens-early",
+   "area": "conversation",
+   "why": "Going to the fire must not open a queued beat: the night draws no decision card, and a held beat makes Sleep wake at once. test-beat-pump.js must see the fire press pump.",
+   "file": "src/js/playloop.js",
+   "find": "      // opens at first light (screen-truth b3-departures, 2026-12-24).",
+   "replace": "      settled();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-fire-ignores-card",
+   "area": "conversation",
+   "why": "A decision or trouble waiting keeps Go to the fire on the evening, where its card is drawn; the night draws none. test-beat-pump.js must see the fire press go to the night regardless.",
+   "file": "src/js/playloop.js",
+   "find": "      if (waitsOnYou()) { rerender(); return; }",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-woken-stays-night",
+   "area": "conversation",
+   "why": "A sleep woken by a decision leaves the night so its card is drawn. test-beat-pump.js must see the night kept.",
+   "file": "src/js/playloop.js",
+   "find": "      if (ui.night && waitsOnYou()) ui.night = false;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-waits-no-trouble",
+   "area": "conversation",
+   "why": "Trouble at the gate also waits on the player and keeps the evening. test-beat-pump.js must see waitsOnYou forget the encounter.",
+   "file": "src/js/playloop.js",
+   "find": "    return !!phase || !!g.pendingEncounter;",
+   "replace": "    return !!phase;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
   },

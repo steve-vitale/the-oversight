@@ -30,6 +30,7 @@
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
 //   - tbAdvance()
+//   - tbTakeTurn(c) (whose turn it is, in every loop); tbTurnFailed(where, key, err) -> turnErrors, counted for the session
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
 //   - tbAfterPlayerAction()
@@ -43,6 +44,8 @@
 //   - fireShow(event) -> show (delegates to contests.js)
 //   - triggerEvent(ev) (event engine: generic dispatcher reading events.json; checks once/cooldown, calls named handler)
 //   - evFirstHunt(ev), evStranger(ev), evHushwolfPack(ev), evSystemTask(ev) (event handlers; pure extraction from old if/else chain)
+//   - declineTrialOffer() -> the System's trial turned down: no cost, no reward
+//   - trialBeatPending() -> the trial's beat is open or queued; the dawn expiry waits for it
 //   - scheduleSystemEvents() (schedules from events.json scheduledDay; data-driven)
 //   - glasswingTrapCells() -> {tile, turns, splash} | null (dive-shadow grid contract)
 //   - tbTerraform(x, y, type) (monster-reshaped ground; fight-scoped)
@@ -9219,6 +9222,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     sealDamageResult(result, entries) {
       return S.equipment.sealDamageSettlement(this.state, result, entries.map(([id, amount, health]) => [id === 'player' ? this.villagerId : id, amount, health]));
     },
+    // isBlow: did a monster, an animal or a person strike this, off the board? A settled
+    // fight record always did; otherwise the hand is named, or the cause is
+    // one. Hunger, sickness, falls and prices paid are nobody's blow.
+    isBlow(cause, settlement, damageContext) {
+      if (damageContext?.nonviolent) return false;
+      return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster' || cause === 'hunting');
+    },
+    // standsAgain(vid, {was, cause, blow, nonviolent, log}): asked of one of
+    // Haven's people who would die out in the world, before anyone calls them
+    // dead: their own refusals, then a phoenix. A blow is a fight of its own,
+    // so Ember Heart can answer it, and the food is what limits it. True when
+    // they stand, with their health set; false changes nothing.
+    standsAgain(vid, c) {
+      const h = this.state.village.health || (this.state.village.health = {}), before = h[vid];
+      try {
+        h[vid] = 0;
+        const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: 0, maxHp: Math.max(100, c.was ?? 100),
+          cause: c.cause, nonviolent: !!c.nonviolent, emberAvailable: !!c.blow, scene: 'world', log: c.log });
+        if (saved) { h[vid] = saved.hp; return true; }
+        if (S.GodVerbs?.phoenixVillagerWorld(this, vid, c.cause)) { h[vid] = Math.max(1, h[vid] || 0); return true; }
+      } catch (e) { console.warn('[godpath] world refusal', e); }
+      if (before === undefined) delete h[vid]; else h[vid] = before;
+      return false;
+    },
     hurtVillager(vid, dmg, cause, settlement, damageContext) {
       if (vid === 'player') vid = this.villagerId;
       const v = this.state.village;
@@ -9255,7 +9282,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // its honest semantics.
           try {
             const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
-            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined)) this.playerDeath(cause || 'injuries');
+            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries');
           } catch (e) { console.warn('[godpath] player world refusal', e); }
         }
         return;
@@ -9275,12 +9302,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // A sealed field result already spent/refused every lethal exchange.
         // Ordinary world damage gets its own chance before death is recorded.
         if (!fieldHealth) {
-          try {
-            const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: v.health[vid], maxHp: Math.max(100, cur),
-              cause, nonviolent: !!damageContext?.nonviolent, emberAvailable: false, scene: 'world' });
-            if (saved) { v.health[vid] = saved.hp; return; }
-            if (S.GodVerbs?.phoenixVillagerWorld(this, vid, cause)) { v.health[vid] = Math.max(1, v.health[vid]); return; }
-          } catch (e) { console.warn('[godpath] NPC world refusal', e); }
+          if (this.standsAgain(vid, { was: cur, cause, nonviolent: !!damageContext?.nonviolent, blow: this.isBlow(cause, settlement, damageContext) })) return;
         }
         // LETHAL HURT IS DEATH (2026-10-08): no silent roster vanishes.
         // The individual gets a real death: corpse, gossip, dead mark.
@@ -14519,14 +14541,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (t.secrets) delete t.secrets[key];
             return true;
           }
-          this.say('A good tent. Dry inside. (Resting here takes most of the day part — use Rest when you mean it.)');
+          this.say('A good tent. Dry inside. (Resting here takes most of this part of the day — use Rest when you mean it.)');
           return true;
         }
         if (secret && secret.known) {
           if (secret.condition === 'shredded') { this.say('Shredded. You checked.'); return true; }
           this.say(secret.condition === 'packable'
             ? 'The packable tent, still here. (Pack up to take it.)'
-            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of the day part.)');
+            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of this part of the day.)');
           return true;
         }
         this.say('A tent. You give it a look — nothing more to learn from out here.');
@@ -28384,15 +28406,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const out = [];
       const has = (id) => this.hasAbility(id);
-      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. 2/day part.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
-      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next day part instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
+      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. Twice each part of the day.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
+      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next part of the day instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
       if (has('dowsing')) out.push({ id: 'dowsing', target: 'none', name: 'Dowse', desc: 'A forked stick twitches toward water. 70% accurate.', available: true });
       if (has('echo_location')) out.push({ id: 'echo_location', target: 'none', name: 'Echo-locate', desc: 'Clap once: sense the 3x3 around you. 1/day.', available: s.echoDay !== s.day, why: 'Used today.', combat: true });
       // HEALING (Steve 2026-10-05): problems need answers. Field medicine heals,
       // herbal remedy cures disease, purify neutralizes poison.
       if (has('field_medicine')) {
         const used = s.fieldMedDayPart === `${s.day}-${this.dayPart}`;
-        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once per day part.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this day part.' : 'Already at full health.', combat: true });
+        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once each part of the day.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this part of the day.' : 'Already at full health.', combat: true });
       }
       if (has('herbal_remedy')) {
         const sick = (s.diseases || []).length > 0;
@@ -28456,7 +28478,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // body needing time to knit back together.
         const bpKey = `${s.day}-${this.dayPart}`;
         const bpUses = (s.bloodPriceDayPart === bpKey) ? (s.bloodPriceUses || 0) : 0;
-        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this day part. (2/day part.)'); return false; }
+        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this part of the day. (Twice each part of the day.)'); return false; }
         // BLOOD-PRICE WOUND v2 (Steve 2026-10-08, break-it forager): the cap
         // alone STILL printed ~+1,500 kcal/day at zero net HP — the Price
         // self-throttles (too weak to pay) and sleep heals 35, so the loop ran
@@ -28538,7 +28560,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('You clap once. The echo comes back with the shape of the land — 3x3 revealed. (echo_location)');
       } else if (id === 'field_medicine') {
         const key = `${s.day}-${this.dayPart}`;
-        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this day part.'); return false; }
+        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this part of the day.'); return false; }
         const heal = 20;
         // COST: healing burns calories. No free lunch.
         // (Blood Magic: -10 HP → +500 kcal. The heal cost alone only BOUNDS the
@@ -29779,6 +29801,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('Each trial takes ' + this.timeWords(128) + ', all of it, and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
       try { this.drama('contest', { type: 'announce', name: 'SYSTEM TRIAL' }); } catch (e) {}
       try { this.audioEvent('trialFanfare'); } catch (e) {}
+      // THE CHOICE (lead 2026-12-24): "Pick one" had no control, and the
+      // dawn expiry picked for everyone. A played beat now asks (the play
+      // loop's decision card; bots answer it as any beat): the three trials,
+      // the most flattering first, or turn it down. Costs and rewards are
+      // chooseTrialOption's own. Deferred: it opens after the night settles.
+      try {
+        this.challengeBeat({
+          kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\'S TRIAL', max: 0,
+          text: 'The System has designed a trial just for you. Pick one, or turn it down.',
+          foodNote: true,
+          choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))
+            .concat([{ label: 'Turn it down', sub: 'The System will take it personally.', do: { trialDecline: true } }]),
+        }, { defer: true });
+      } catch (e) { console.warn('[trial] beat', e); }
+    },
+    // declineTrialOffer(): turn the System's trial down. No cost, no reward.
+    declineTrialOffer() {
+      const s = this.state.scholar;
+      if (!s.trialOffer) return null;
+      s.trialOffer = null;
+      this.say('📺 SYSTEM: "Declined. On camera. We will be reviewing the footage. Repeatedly." The morning is still yours.');
+      return true;
+    },
+    // trialBeatPending(): the trial's beat is open or waiting in the queue.
+    trialBeatPending() {
+      const ac = this.state.activeContest;
+      if (ac && ac.kind === 'beat' && ac.beatId === 'trial_offer') return true;
+      return (this.state.challengeQueue || []).some(q => q && q.id === 'trial_offer');
     },
     // chooseTrialOption(id): run the chosen trial to completion.
     chooseTrialOption(id) {
@@ -29887,6 +29937,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const tc = s.trialOffer;
       if (!tc || !tc.options || !tc.options.length) return null;
       if ((s.day || 1) <= (tc.day || 1)) return null; // still the offer day
+      // The choice is still in front of the player (its beat is open or
+      // queued): it waits for them. Only an offer with no beat (a save from
+      // before the beat) is picked for them.
+      if (this.trialBeatPending && this.trialBeatPending()) return null;
       this.say('📺 SYSTEM: "You took too long choosing. We chose. You\'re welcome. It was the most flattering one."');
       return this.chooseTrialOption(tc.options[0].id);
     },
@@ -42354,7 +42408,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const mName = c.name || 'the monster';
           const mEmoji = (c.mdef && c.mdef.emoji) || '👹';
           this.sysSay(`${mEmoji} ${mName}'s turn`);
-          this.tbMonsterTurn(c);
+          this.tbTakeTurn(c);
         }
         if (this.tbEndCheck()) return;
         if (this.tbBeginCommandedPlayerTurn()) return;
@@ -42391,7 +42445,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
             detail: { phase: 'ended', result: f.result || null }
           }));
-        } catch (err) { console.warn('[combat] terminal presentation failed', err); }
+        } catch (err) { this.tbTurnFailed('terminal presentation', null, err); }
       };
       this.tbResumeCommandedTurn();
       if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
@@ -42430,11 +42484,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
           f.actingKey = null;
           f.asyncRunning = false;
-          try { this.tbRefreshTelegraphUI(); } catch (e) {}
+          try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
           try {
             if (typeof window !== 'undefined')
               window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
-          } catch (e) {}
+          } catch (e) { this.tbTurnFailed('your turn shown', 'p', e); }
           return;
         }
         // Monster's turn: highlight, act, pause for drama
@@ -42461,7 +42515,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 turnTotal: f.order.length,
               }
             }));
-        } catch (e) {}
+        } catch (e) { this.tbTurnFailed('turn shown', key, e); }
         // Let the browser PAINT the announced actor before changing the board.
         // Previously announce and resolve shared one task; the only pause was
         // after the hit. Movement/damage appeared before the turn had a beat.
@@ -42471,10 +42525,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try {
             if (c.alive && !c.fled) {
               if (_isPeople) { this.sysSay(`${c.name}'s turn`); this.tbVillagerTurn(c); }
-              else this.tbMonsterTurn(c);
+              else this.tbTakeTurn(c);
             }
           } catch (err) {
-            console.warn('[combat] enemy turn failed', key, err);
+            this.tbTurnFailed('turn', key, err);
             // Release the controller rather than leave an invisible running
             // chain with no scheduled continuation. The next actor still gets
             // a turn; no automatic attack retry can double-charge a hit.
@@ -42486,7 +42540,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
               detail: { phase: 'resolved', key, name: c.name || 'Monster' }
             }));
-          } catch (err) { console.warn('[combat] resolved turn presentation failed', err); }
+          } catch (err) { this.tbTurnFailed('resolved turn presentation', key, err); }
           setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 350);
         }, 200);
         return;
@@ -46885,6 +46939,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // example). Players, animals, and alien players keep their own
     // flight; mdef-less hostile fighters never fled through this path
     // (their fleeAt reads 0) and still don't. Called from tbMonsterTurn.
+    // Whose turn it is decides how it is taken, on the phone as in the sims.
+    // The phone's paced turns gave a person who attacked you a beast's turn:
+    // it threw on every one, and they stood there for the whole fight.
+    tbTakeTurn(c) {
+      if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
+      if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
+      return this.tbMonsterTurn(c);
+    },
+    // A turn that breaks must not end somebody's fight, and must not go unseen
+    // either: it is kept here for the session (never saved), and every phone
+    // scene and the loop test fail on it.
+    tbTurnFailed(where, key, err) {
+      const e = this.turnErrors = this.turnErrors || [];
+      if (e.length < 50) e.push({ where, key, message: String((err && err.message) || err) });
+      console.warn('[combat] ' + where + ' failed', key, err);
+    },
     // UNMOVED (w14 2026-12-24): a mast, a limb or the heart of the Network, and
     // the Finale's crew and credits, are built things. Nothing in them can be
     // frightened, talked down, calmed or bought. A titan you have marched on
