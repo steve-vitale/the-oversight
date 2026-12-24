@@ -31473,6 +31473,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hasAbility(id) {
       return !!(globalThis.Scattering && globalThis.Scattering.hasAbility(this.state.scholar, id));
     },
+    // giftOn: held and awake today. villager-magic.js puts the hungry day in.
+    giftOn(id) { return this.hasAbility(id); },
     abilityLevel(id) {
       return (globalThis.Scattering && globalThis.Scattering.abilityLevel(this.state.scholar, id)) || 0;
     },
