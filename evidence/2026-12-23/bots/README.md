@@ -2,8 +2,10 @@
 
 Base: lead/live-merge 63d2385897. Bot and test work only; no game rule
 changed. Seeds: development seeds 76001-76032 (census) and 76101-76132
-(paired goals). The goal seeds 5001-5016 and the confirmation seeds
-50101-50164 were never used.
+(paired goals). Nothing was tuned on the goal seeds 5001-5016 or the
+confirmation seeds 50101-50164; the before arm's goals-eval also ran its
+standard long panel (capable, 5001-5008, 200 days), which is measurement only
+and is not reported here.
 
 ## 1. The play-loop bot answers the first-knack sheet
 
