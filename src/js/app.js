@@ -16480,6 +16480,34 @@
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
   }
 
+  // evolveSheet(): the evolution choice as a sheet over the play loop (w11
+  // 2026-12-24; Steve: "I kinda hate changing views … One mobile screen.").
+  // The level-up sheet's form (cards that scroll in the body, the buttons
+  // held on screen: w10's sheet fix), the classic offer's words and its
+  // "Not yet". Choosing runs Game.chooseEvolution, as the You page does.
+  function evolveSheet() {
+    const offer = evolutionOffer();
+    if (!offer || sheetQueued('offer-evolution')) return;
+    const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
+    const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+      `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
+    openSheet({
+      id: 'offer-evolution',
+      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      cls: 'sheet-levelup sheet-evolve',
+      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.</p><div class="lu-cards">${cards}</div></div>`,
+      buttons: offer.choices.map(c => ({
+        label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
+        onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
+      })).concat([{ label: 'Not yet', onClick: () => { if (still()) Game.chooseEvolution('defer'); refresh(); } }]),
+      priority: 70, modal: true, dismissible: false,
+    });
+  }
+
   function wireEvolutionOffer(slot, view) {
     const offer=evolutionOffer();if(!offer)return;
     const state=Game.state,actor=state.scholar,bearer=Game.villagerId;
@@ -17666,6 +17694,13 @@
     if (s.relicChoices && !sheetQueued('offer-relic')) {
       relicSheet();
     }
+    // An evolution opens as its own sheet over the play loop (w11 2026-12-24);
+    // "Not yet" holds it until You is opened again. Classic view keeps the
+    // You page's inline offer.
+    try {
+      const PL = globalThis.Scattering.PlayLoop;
+      if (!s.evolutionDeferred && evolutionOffer() && PL && PL.enabled() && !(PL.ui && PL.ui.classic)) evolveSheet();
+    } catch (e) { console.warn('[playloop] evolution sheet', e); }
     // The play loop draws the Table as its own screen (playloop-haven.js, C13).
     const plTable = (() => { try { const H = globalThis.Scattering.PlayLoopHaven; return !!(H && H.drawsTable()); } catch (e) { console.warn('[playloop] table sheet', e); return false; } })();
     if (s.tableChoices && !sheetQueued('the-table') && !plTable) {
@@ -21011,6 +21046,6 @@
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
     packActionFeedback, ksPips,
     leaveClassicPanels() { if (chatView) closeChat(true); inlineView = null; fieldPanel = null; },
-    selfBarHTML, wireSelfBar, evolutionOffer,
+    selfBarHTML, wireSelfBar, evolutionOffer, evolveSheet,
   });
 })();

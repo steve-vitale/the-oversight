@@ -1583,6 +1583,8 @@
         else if (k === 'pack' && u.invSheet) u.invSheet();
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
+        // A waiting evolution opens as its sheet, here, not the You page (w11 2026-12-24).
+        else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
       } catch (e) { console.warn('[playloop] menu', e); }
