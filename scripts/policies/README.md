@@ -129,3 +129,5 @@ job/region cohorts and independent holdouts before viability claims.
    genuinely need a different base — say why in the header.
 3. Document the behavior AND what it measures in the header comment.
 4. One file, deterministic, guarded. Add a row to the table above.
+
+- PL_PETFOOD (w10 2026-12-24, policy revision): the play-loop bot's petition vote reads the stores with the petitioners in. It counts their names on the card and adds a full day's need each to the draw behind today's nights. PL_PETFOOD=old is the vote on today's nights alone. It is a bot fault, so it applies to both arms of the far-days comparison.

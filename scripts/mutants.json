@@ -23896,6 +23896,19 @@
      "cmd": "scripts/godpath/test-petition-food-words.js"
     }
    ]
+  },
+  {
+   "id": "bot-pet-vote-without-them",
+   "area": "brain",
+   "why": "The play-loop bot's petition vote reads the stores with the petitioners in (playloop.js petitionNights); a vote on today's nights alone took whole villages in on a few nights' food. test-playloop-petition must see five turned away on 10 nights.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return H.kcal / (draw + n * 2000);",
+   "replace": "  return H.kcal / draw;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-petition.js"
+    }
+   ]
   }
  ]
 }

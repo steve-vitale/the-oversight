@@ -1729,6 +1729,18 @@ const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6, TRUST_YIELD = 50;
 const MOUTHS_LAST_NIGHTS = 1, MOUTHS_BRINGS = 0.5;
 const NEWCARDS_OLD = () => process.env.PL_NEWCARDS === 'old';
 function cardKcal(a) { const m = /~?([\d,.]+)(k?)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }
+// petitionNights(H, a): the nights the stores hold with the petitioners
+// in, as the card shows them: their names before the cause, each a full
+// day's need added to the draw behind today's nights (the stores over the
+// header's nights; heads x 2000 when the header has none).
+function petitionNights(H, a) {
+  if (process.env.PL_PETFOOD === 'old') return H.days;
+  const m = /^(.*?)(?: \([^)]*\))?\./.exec(String(a.text || ''));
+  const n = m && m[1] ? m[1].split(', ').length : 0;
+  if (!(H.kcal > 0)) return 0;
+  const draw = H.days > 0 ? H.kcal / H.days : Math.max(1, H.people) * 2000;
+  return H.kcal / (draw + n * 2000);
+}
 function havenView(P) {
   const st = P.status() || {};
   let people = 0;
@@ -1784,8 +1796,12 @@ function askChoice(P, a, ctx) {
     case 'succ': return by('stayOut') || open[open.length - 1];
     case 'pet': {
       // One question before the vote, then the vote by what the pantry can
-      // carry (another mouth each).
-      if (re(/^vote:accept$/)) return H.days >= AFFORD_DAYS ? by('vote:accept') : by('vote:reject');
+      // carry with them in: the card's own count of them (their names),
+      // each eating a full day's food on top of today's draw (the lead
+      // 2026-12-24: the vote read the stores as if nobody new would eat
+      // them, and whole villages came in on a few nights' food).
+      // PL_PETFOOD=old is the vote on today's nights alone.
+      if (re(/^vote:accept$/)) return petitionNights(H, a) >= AFFORD_DAYS ? by('vote:accept') : by('vote:reject');
       const asked = (ctx.plPetAsked = ctx.plPetAsked || {});
       if (!asked[a.id] && re(/^q:/)) { asked[a.id] = 1; return re(/^q:/); }
       return by('moot') || by('vote:reject');
