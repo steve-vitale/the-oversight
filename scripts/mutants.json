@@ -22070,8 +22070,8 @@
    "area": "food",
    "why": "A ration put back lost the age of the meal it came from.",
    "file": "src/js/food.js",
-   "find": "gardenShares:p.item?.gardenShares,spoilDay:p.item?.spoilDay}",
-   "replace": "gardenShares:p.item?.gardenShares}",
+   "find": "gardenShares:p.item?.gardenShares,spoilDay:p.item?.spoilDay,",
+   "replace": "gardenShares:p.item?.gardenShares,",
    "checks": [
     {
      "cmd": "scripts/test-honest-draw.js"

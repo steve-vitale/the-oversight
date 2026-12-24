@@ -4,22 +4,21 @@
 // a fed Haven never scatters from famine (scripts/goals.json food-limits,
 // "the same seed where nobody can go hungry").
 //
-// The failing control puts back the old flat floor (2,000 kcal in the pantry,
-// less than one night's meal for a Haven of ten or more). Two proofs:
+// LIVE: on one development seed the fixed floor (one night of what everyone at
+// Haven needs, FED.floor) never leaves a night with a bare pantry.
 //
-// LIVE: on one development seed the old floor leaves the pantry bare two
-// nights running; the fixed floor (one night of what everyone at Haven needs,
-// FED.floor) never does.
+// PREPARED SCENE, not play, and the failing control: nobody brings food home
+// and each dusk the stores hold exactly the floor. Under the old flat floor
+// (2,000 kcal, less than one night's meal for a Haven of ten or more) nearly
+// everyone goes to bed with nothing and Haven scatters on the third night;
+// under the fixed floor they eat and it holds. People really go without, so it
+// says the same whether the clock counts bare jars or hungry people.
 //
-// PREPARED SCENE, not play: nobody brings food home and each dusk the stores
-// hold exactly the floor. Under the old floor nearly everyone goes to bed
-// with nothing and Haven scatters on the third night; under the fixed floor
-// they eat and it holds. People really go without, so it says the same
-// whether the clock counts bare jars or hungry people.
-//
-// Until 2026-12-23 the live run also had to scatter (seed 77022, day 32). It
-// did so with neighbours wrongly called starving at Haven's door; with one
-// hunger rule for everyone it no longer does, nor do 77023-77045.
+// The control used to be a live run too: seed 77022 had to scatter, then 77023
+// had to be bare two nights running. Each fair fix to food (one hunger rule at
+// the door; uneaten food going back in the stores) moved how that one run went,
+// so it tested the day's balance, not the floor. Dropped 2026-12-24; the
+// prepared control is the stronger claim and does not depend on it.
 //
 // Each run is its own node process (one harness per process).
 // Seeds are development seeds, never goal or confirmation seeds.
@@ -32,11 +31,10 @@ const ok = (c, m, d) => { if (c) { pass++; console.log('ok - ' + m); } else { fa
 
 const SEED = 77023, DAYS = 32, POLICY = 'playloop';
 
-function run(oldFloor) {
+function run() {
   const code = `
     require(${JSON.stringify(path.join(__dirname, 'sim-harness.js'))});
     const P = require(${JSON.stringify(path.join(__dirname, 'goals-probe.js'))});
-    if (${oldFloor ? 'true' : 'false'}) P.FED.floor = () => 2000;
     P.probe({ seed: ${SEED}, policyName: '${POLICY}', days: ${DAYS}, arm: 'fed' }).then(o => {
       process.stdout.write('\\nRESULT ' + JSON.stringify({ runEnd: o.runEnd, maxHungryDays: o.maxHungryDays, hungry: o.hungry, alive: o.alive, day: o.day, pantryShare: o.pantryShare, plentyDays: o.plentyDays, raids: o.raids }) + '\\n');
     }).catch(e => { console.error(e && e.stack || e); process.exit(1); });`;
@@ -75,11 +73,8 @@ function scene(oldFloor, nights) {
   return JSON.parse(line.slice(7));
 }
 
-const old = run(true);
-ok(old && old.maxHungryDays >= 2,
-  `control: the old 2,000 kcal floor leaves the pantry bare two nights running (${POLICY} seed ${SEED}, ${DAYS} days)`, JSON.stringify(old));
-const fed = run(false);
-ok(fed && fed.runEnd !== 'village-lost:scattered', 'the fed arm\'s floor (one night of everyone\'s need) keeps Haven together on the same seed', JSON.stringify(fed));
+const fed = run();
+ok(fed && fed.runEnd !== 'village-lost:scattered', 'the fed arm\'s floor (one night of everyone\'s need) keeps Haven together (playloop seed 77023, 32 days)', JSON.stringify(fed));
 ok(fed && fed.maxHungryDays === 0, 'the fed arm\'s famine clock never ticks (no night ends with a bare pantry)', JSON.stringify(fed));
 const bare = scene(true, 6);
 ok(bare && bare.runEnd === 'scattered' && bare.nights.length === 3 && bare.nights.every(n => n.fed * 2 < n.of),
