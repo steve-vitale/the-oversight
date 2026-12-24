@@ -737,7 +737,14 @@
         // the food, from the stores: never the eater's own body
         let paid = 0;
         if (gate.from === 'own') paid = this.ownStoreDraw(who, t.kcal);
-        else { const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken; }
+        else {
+          // The bearer's Feed it from the stores is a take: it counts toward
+          // the day's takes here, once (pantryTakeNote reads it), and is not
+          // judged here; Feed it keeps its own gate, the plenty line.
+          const rec = player ? this.pantryTakeOpen() : null;
+          const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken;
+          if (rec) rec.taken += Math.max(0, Math.round(paid));
+        }
         if (paid < t.kcal * 0.9) return { ok: false, reason: 'not enough to spare', kcal: paid };
         v.fedDay[player ? 'player' : who] = dayOf(this);
         let done = false;
@@ -1377,7 +1384,7 @@
         const k = Math.max(0, kcal || 0);
         const past = k > 0 && taken + k > allow;
         return { before: this.pantryDaysEstimate(), after: this.havenDaysAfter(k), words: this.havenTakeWords(k), past,
-          mark: past ? ((takeCfg().words || {}).mark || 'More than the stores can spare') : '', allow, taken };
+          mark: past ? ((takeCfg().words || {}).mark || 'More than your share for today') : '', allow, taken };
       } catch (e) { warn('pantryTakeNote', e); return null; }
     },
     // After a take: past the day's allowance for the first time today,

@@ -116,7 +116,7 @@ async function main() {
   const n0 = Game.pantryTakeNote(2 * fed);
   ok('the allowance is two days of the bearer\'s food (a day eaten, a day carried) when the stores are not plentiful', n0 && n0.allow === 2 * fed && !n0.past && n0.mark === '', JSON.stringify(n0));
   const n1 = Game.pantryTakeNote(2 * fed + 400);
-  ok('a take past it is marked before it is made, in the Feed it row\'s words', n1.past && n1.mark === 'More than the stores can spare', JSON.stringify(n1));
+  ok('a take past it is marked before it is made, in its own words (Feed it keeps its own)', n1.past && n1.mark === 'More than your share for today', JSON.stringify(n1));
   Game.feedHeadroomKcal = () => 4000;
   ok('with plenty in the stores the allowance grows by the plenty', Game.pantryTakeNote(2 * fed + 400).allow === 2 * fed + 4000 && !Game.pantryTakeNote(2 * fed + 400).past);
   Game.feedHeadroomKcal = () => 0;
@@ -209,6 +209,32 @@ async function main() {
   oldDisk[key] = JSON.stringify(blob);
   const c2 = run(oldDisk, 400);
   ok('an old save without the fields loads clean and opens a new day', c2.loaded && !c2.takeDay && c2.afterOpen && c2.afterOpen.taken === 0 && c2.afterOpen.allow > 0 && c2.note && !c2.note.past, JSON.stringify(c2));
+  // ---- Feed it from the stores is a take, counted once (the gate is
+  // prepared: the stores here are not plentiful, and the gate is not what
+  // is under test; the draw and the count are the real feedIt's).
+  {
+    const realGate = Game.feedGate, realOpts = Game.feedOptions;
+    v.pantry = [{ name: 'Dried meat', kcalEach: 400, units: 125, kg: 0.2, foodState: 'smoked', edible: true, safe: true, spoilDay: (s.day || 1) + 60 }];
+    v.takeDay = null; v.fedDay = {};
+    Game.feedGate = () => ({ ok: true, from: 'pantry', room: 100000 });
+    Game.feedOptions = () => [{ id: 'none-such', kind: 'ability', kcal: 2000 }];
+    let r1, r2;
+    try {
+      const p0 = pantryKcal();
+      r1 = Game.feedIt('player', 'none-such');
+      const paid = p0 - pantryKcal();
+      const recF = Game.pantryTakeNote(0);
+      ok('the bearer\'s Feed it from the stores counts toward the day\'s takes, once', paid >= 1800 && recF && recF.taken === paid && v.takeDay && v.takeDay.taken === paid, JSON.stringify({ paid, recF, r1 }));
+      const before = v.takeDay.taken, p1 = pantryKcal();
+      Game.takeFromPantry(0);
+      ok('a take after it adds only its own food', v.takeDay.taken === before + (p1 - pantryKcal()), JSON.stringify(v.takeDay));
+      const npc = (v.roster || []).find(id => id !== Game.villagerId && id !== wit) || wit;
+      const before2 = v.takeDay.taken;
+      r2 = Game.feedIt(npc, 'none-such');
+      ok('a resident\'s own Feed it is not the bearer\'s take', v.takeDay.taken === before2, JSON.stringify({ r2, td: v.takeDay }));
+    } finally { Game.feedGate = realGate; Game.feedOptions = realOpts; }
+  }
+
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { console.warn('cleanup', e.message); }
 
   console.log(`\n${pass} passed, ${fail} failed`);

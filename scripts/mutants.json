@@ -22920,6 +22920,45 @@
    ]
   },
   {
+   "id": "feed-it-take-not-counted",
+   "why": "The bearer feeding an ability from the stores spends Haven food: it counts toward the day's takes. Dropping the count lets Feed it plus a pack take go past the share unmarked.",
+   "find": "          if (rec) rec.taken += Math.max(0, Math.round(paid));",
+   "replace": "          if (rec) void 0;",
+   "area": "food",
+   "file": "src/js/foodStore.js",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-it-take-counted-twice",
+   "why": "Feed it is counted once, in feedIt. A second record (a wired caller adding its own) would mark a take past the share that is not.",
+   "find": "          if (rec) rec.taken += Math.max(0, Math.round(paid));",
+   "replace": "          if (rec) rec.taken += 2 * Math.max(0, Math.round(paid));",
+   "area": "food",
+   "file": "src/js/foodStore.js",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-it-counts-residents",
+   "why": "A resident feeding their own growth is not the bearer's take; counting it would charge the bearer for Haven's own feeding.",
+   "find": "          const rec = player ? this.pantryTakeOpen() : null;",
+   "replace": "          const rec = this.pantryTakeOpen();",
+   "area": "food",
+   "file": "src/js/foodStore.js",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
    "id": "pantry-take-seen-from-afar",
    "area": "food",
    "why": "Only a take made in the hall can be seen there; from afar (the System's reach) the bearer's hall position is stale. Letting the hall react to a take from afar invents witnesses; test-pantry-take.js must see it.",
