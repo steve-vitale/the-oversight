@@ -775,7 +775,7 @@
     const bleeding = [];
     if (G.bleedOf) for (const o of [p].concat(allies)) {
       const b = G.bleedOf(o);
-      if (b) bleeding.push({ key: o.key, ends: b.ends, text: `${o === p ? 'You are' : o.name + ' is'} bleeding${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
+      if (b) bleeding.push({ key: o.key, ends: b.ends, harder: b.cuts > 1, text: `${o === p ? 'You ' : o.name + ' '}${b.cuts > 1 ? 'took another cut and ' : ''}${o === p ? 'are' : 'is'} bleeding${b.cuts > 1 ? ' harder' : ''}${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
     }
     bleeding.sort((a, b) => b.ends - a.ends);
     return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };

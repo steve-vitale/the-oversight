@@ -42005,14 +42005,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (who && this.creditDeed) this.creditDeed(who, 'healing');
       return true;
     },
-    // bleedOf: null, or what a bleeding body still has coming: {left, ends};
+    // bleedOf: null, or what a bleeding body still has coming: {left, ends, cuts};
     // ends when that is all they have.
     bleedOf(o) {
       const st = ((o && o.statuses) || []).find(x => x.id === 'bleed');
       if (!st || !o.alive) return null;
       const def = this.seDef('bleed') || {}, left = ((def.tick || {}).hp || 0) * (st.stacks || 1) * Math.max(0, st.turnsLeft || 0);
       // the first tick never finishes anyone, so one that is also the last cannot
-      return { left, ends: left >= (o.hp || 0) && (!def.firstTickSpares || !!st.ticked || (st.turnsLeft || 0) > 1) };
+      return { left, cuts: st.stacks || 1, ends: left >= (o.hp || 0) && (!def.firstTickSpares || !!st.ticked || (st.turnsLeft || 0) > 1) };
     },
 
     // COMBAT HP ROUTING (Steve 2026-10-08, break-it round 2): the live HP pool

@@ -37,6 +37,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   T.ok('and still is when other lines have come since', G.fightScene().bleeding.length === 1);
   b.hp = 5; row = G.fightScene().bleeding[0];
   T.ok('it says when it is all they have', row.ends && /has little left/.test(row.text), row.text);
+  b.hp = 60; cut(b); row = G.fightScene().bleeding[0];
+  T.ok('a second cut says the wound is worse', row.harder && row.text === b.name + ' took another cut and is bleeding harder.', row.text);
+  b.hp = 20; T.ok('and that it is now all they have, where one cut was not', G.fightScene().bleeding[0].ends && !/another/.test((cut(p), G.fightScene().bleeding.find(x => x.key === 'p').text)));
+  G.cureStatus(p, 'bleed', 'x');
   cut(p); T.ok('your own is said too', G.fightScene().bleeding.some(x => x.text === 'You are bleeding.'));
 
   T.section('answered');

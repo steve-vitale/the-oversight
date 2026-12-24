@@ -416,16 +416,16 @@ const SCENES = {
       G.apStartEncounter('howl', { at: { mx: 3, my: 4 }, met: true });
       const f = G.tbfight, m = f.fighters.find(o => o.alienPid === 'howl'), p = G.tbFighter('p');
       const id = G.state.village.roster.find(x => x !== G.villagerId);
-      const b = { key: 'v_' + id, kind: 'villager', villagerId: id, name: G.displayName(id), hp: 6, maxHp: 100, speed: 4, ai: 'brave', mx: 5, my: 4, alive: true, fled: false };
+      const b = { key: 'v_' + id, kind: 'villager', villagerId: id, name: G.displayName(id), hp: 12, maxHp: 100, speed: 4, ai: 'brave', mx: 5, my: 4, alive: true, fled: false };
       f.fighters = [p, b, m]; f.order = ['p', b.key, m.key]; f.turnIdx = 0; f.terraform = {}; m.abilities = []; m.telegraph = null; p.stunned = 0;
       Object.assign(p, { mx: 4, my: 4 }); Object.assign(m, { mx: 1, my: 4 }); p.hp = s.health = 100;
-      G.applyStatus(b, 'bleed', { source: "the Stranger's screaming knife", by: m.key });
+      for (let i = 0; i < 2; i++) G.applyStatus(b, 'bleed', { source: "the Stranger's screaming knife", by: m.key }); // cut twice
       G.tbBeginTurn(); for (let i = 0; i < 4; i++) G.say('The grass moves.');
       Scattering.ui.rerender();
     });
     await H.page.waitForTimeout(1200); // the shake of the blow that opened it
     const log = (await H.text('.pl-fc-log')) || '';
-    H.check('the card still says who is bleeding, after other lines', /is bleeding, and has little left/.test(log), log);
+    H.check('the card still says who is bleeding, after other lines', /took another cut and is bleeding harder, and has little left/.test(log), log);
     H.check('and offers to hold it, up front', /Hold .*wound/.test((await H.text('.pl-fc-list')) || ''), await H.text('.pl-fc-list'));
     await H.fits('the bleeding'); await H.shot('bleeding');
     await H.tap('[data-pl-fc^="act:hold:v_"]');

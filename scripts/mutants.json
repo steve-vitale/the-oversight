@@ -23208,6 +23208,19 @@
      "cmd": "scripts/godpath/test-bleed-seen.js"
     }
    ]
+  },
+  {
+   "id": "bleed-second-cut-unsaid",
+   "area": "combat",
+   "why": "A second cut makes the wound worse and the fight card says nothing new; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "harder: b.cuts > 1, text:",
+   "replace": "harder: (b.cuts = 1) > 1, text:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
   }
  ]
 }
