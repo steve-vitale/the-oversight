@@ -23629,8 +23629,8 @@
    "area": "food",
    "why": "A village that already lived to today is met, not fed or starved, on a first visit, and becomes approached with its people. Returning early without that must be seen by test-unvisited-food.js.",
    "file": "src/js/game.js",
-   "find": "          village.generated = true;\n        }\n        return;",
-   "replace": "        }\n        return;",
+   "find": "          village.generated = true;\n        }\n        seen();\n        return;",
+   "replace": "        }\n        seen();\n        return;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-unvisited-food.js"
