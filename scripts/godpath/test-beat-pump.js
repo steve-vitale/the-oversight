@@ -47,11 +47,11 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
   // The play loop's presses settle through the pump; its drawing does not
   // (scripts/screen-truth/s-beat-pump.js taps them on the phone). Guard: every
   // press handler in src/js/playloop*.js that calls the engine (g., G(),
-  // Game.) settles after it (act, Haven's run (which settles; elsewhere run is the
+  // Game.) settles after it (act, Haven's and the pack's run (which settle; elsewhere run is the
   // app's runCellAction, which does not), settled, the road's walkOn),
   // unless all it calls are reads or sleep, which pumps itself. A new press
   // that calls the engine directly and does not settle fails here.
-  const READS = new Set(['status', 'journeyKinds', 'dawnMeetingPlan', 'nightWord', 'journeyPlanTo', 'journeyPlaceName', 'inCombat', 'standoffGoPlan', 'gardenChoices', 'scatterOutlook', 'say', 'havenPersonActs', 'sleep']);
+  const READS = new Set(['status', 'journeyKinds', 'dawnMeetingPlan', 'nightWord', 'journeyPlanTo', 'journeyPlaceName', 'inCombat', 'standoffGoPlan', 'gardenChoices', 'scatterOutlook', 'say', 'havenPersonActs', 'sleep', 'pantryDonationOptions']);
   const bodyFrom = (src, i) => {
     const open = src[i], close = open === '(' ? ')' : '}'; let d = 0;
     for (let j = i; j < src.length; j++) {
@@ -68,7 +68,7 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
     for (const m of src.matchAll(/\bon\('([^']+)',/g)) hs.push([m[1], bodyFrom(src, m.index + 2)]);
     for (const m of src.matchAll(/\.onclick = \([^)]*\) => \{/g)) hs.push(['onclick line ' + src.slice(0, m.index).split('\n').length, bodyFrom(src, m.index + m[0].length - 1)]);
     return hs.filter(([, b]) => [...b.matchAll(/\b(?:g|G\(\)|Game|S\.Game)\.(\w+)\(/g)].some(x => !READS.has(x[1]))
-      && !(at === 'playloop-haven.js' ? /\b(?:act|run|settled|settle|walkOn)\(/ : /\b(?:act|settled|settle|walkOn)\(/).test(b)).map(([sel]) => at + ' ' + sel);
+      && !((at === 'playloop-haven.js' || at === 'playloop-pack.js') ? /\b(?:act|run|settled|settle|walkOn)\(/ : /\b(?:act|settled|settle|walkOn)\(/).test(b)).map(([sel]) => at + ' ' + sel);
   };
   const plFiles = fs.readdirSync(path.join(K.ROOT, 'src/js')).filter(f => /^playloop.*\.js$/.test(f));
   let handlersRead = 0;
@@ -82,6 +82,7 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
   const pl = K.readSrc('src/js/playloop.js');
   T.ok('act() itself settles once the press is done', /const go = \(\) => \{ const r = fn\(\);[^\n]*settled\(\); return r; \};/.test(pl));
   T.ok("the road (walkOn) settles", /const r = g\.journeyWalk\(home\);[\s\S]{0,400}?settled\(\);\s*rerender\(\);/.test(pl));
+  T.ok("the pack's run settles", /function run\(fn, fallback\) \{[\s\S]{0,400}?S\.PlayLoop\.settled\(\)/.test(K.readSrc('src/js/playloop-pack.js')));
   T.ok("Haven's run settles", /const run = \(fn\) => \{[^\n]*S\.PlayLoop\.settled\(\)/.test(K.readSrc('src/js/playloop-haven.js')));
   const pumpLines = pl.split('\n').filter(l => /challengePump/.test(l));
   T.ok('drawing never pumps: the play loop pumps only inside settled()', pumpLines.length === 1 && /^\s*function settled\(\) \{/.test(pumpLines[0]), pumpLines.join(' | '));

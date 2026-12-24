@@ -23818,6 +23818,19 @@
      "cmd": "scripts/godpath/test-system-trial.js"
     }
    ]
+  },
+  {
+   "id": "beat-pump-pack-run-off",
+   "area": "conversation",
+   "why": "The pack's presses settle through the beat pump. test-beat-pump.js must see the pack's run without it.",
+   "file": "src/js/playloop-pack.js",
+   "find": "    if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled();",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
   }
  ]
 }
