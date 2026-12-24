@@ -88,6 +88,17 @@ calories you have not learned is still food in the classic pack (Eat shown,
 kcal "?"), so it sits in Food as "kcal not known", not in Not known yet.
 Not known yet holds the unidentified lumps and unknown meat.
 
+## Against blind study 1 (2026-12-23)
+
+All four players said the classic pack and talk felt like a different game;
+"Back to the day" was sometimes missing; closing a talk with its reply list
+open left an empty "Actions" box over the room. In this mock: both are the
+play loop's own lines and cards; the pack's foot always holds Back to the
+day (on screen in all 30 shots); a talk is one card in place, and End it
+returns to the screen it was opened from with nothing left behind. w11's
+fault trace is still to come and will be checked against this before
+building.
+
 ## Not covered
 
 Presses change nothing; it is a mock of the screen. The save had no tools or
