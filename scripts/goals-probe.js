@@ -125,6 +125,68 @@ function npcUses(tel) {
   return out;
 }
 
+// watchFood(G) -> { answered: {what: n}, promises }: every decision about
+// Haven's food the player answers, counted where the game takes it, in any
+// arm and for any policy, so the nofood arm is checked and not trusted
+// (food-decisions-matter reads out.foodAnswers; the arm must report 0).
+// A decision is a choice that gets, keeps or shares out Haven's food, or
+// sets its people to it. Not counted: refusing or enduring (the no the arm
+// gives), the player's own work, and cards with no food in them. Haven's food
+// given outside (a beg, a tribute, a demand, a debt in food) and food promised
+// to one person count since 2026-12-24 (lead). flow: what each kind cost and
+// brought at the press itself, in pantry and pack kcal, and the ticks it took.
+// lapsed: cards asking for food that closed with nobody answering.
+const FOOD_TASKS = ['forage', 'garden', 'fish', 'hunt', 'cook'];
+const FOOD_GATHERS = /^(feast$|storage$|pool:|arrears:|aidreq:.*:food$|tribute:|grain:|repay:|famine:|buyout$|bow:)/;
+const FOOD_CARDS = ['beg', 'aidbeg', 'favor', 'tribute', 'raiddef', 'justice', 'aidoffer', 'aqoffer'];
+const FOOD_COUNTER = ['askclean', 'askcook', 'asksmoke', 'sortask', 'smoke'];
+function watchFood(G) {
+  const F = { answered: {}, promises: 0, flow: {}, lapsed: {}, open: {} };
+  const kc = l => (l || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units == null ? 1 : i.units), 0);
+  const now = () => (G.state && G.pantryKcal && G._absTick ? { pantry: G.pantryKcal(), pack: kc((G.state.scholar || {}).inventory), ticks: G._absTick() } : null);
+  let promise = 0;
+  const watch = (fn, what) => {
+    const orig = G[fn];
+    if (typeof orig !== 'function') return;
+    G[fn] = function (...a) { const k = what(a); if (!k) return orig.apply(this, arguments);
+      F.answered[k] = (F.answered[k] || 0) + 1;
+      const b = now(), r = orig.apply(this, arguments), e = b && now();
+      if (e) { const f = F.flow[k] || (F.flow[k] = { n: 0, pantry: 0, pack: 0, ticks: 0 }); f.n++; for (const x of ['pantry', 'pack', 'ticks']) f[x] += Math.round(e[x] - b[x]); }
+      return r;
+    };
+  };
+  watch('answerRelief', ([opt]) => opt !== 'dismiss' && 'relief:' + opt);
+  watch('answerPutBy', ([c]) => c === 'putby' && 'putby');
+  watch('answerAidOffer', ([c]) => c === 'accept' && 'aidoffer');
+  watch('darkAnswerMouths', ([c]) => c === 'send' && 'mouths:send');
+  watch('setGardenKeeper', ([vid]) => vid && 'keeper');
+  watch('havenGatherDo', ([id]) => FOOD_GATHERS.test(String(id)) && 'gather:' + String(id).split(':')[0]);
+  watch('counterDo', ([verb]) => FOOD_COUNTER.includes(verb) && 'counter:' + verb);
+  const answers = { answerBeg: ['give'], answerAidBeg: ['give'], answerSystemFavor: ['pay'], answerRivalDemand: ['pay'], answerRaidDefense: ['give'], justiceRespond: ['pay'], answerGlobalChoice: ['feast'], answerNationalChoice: ['feast', 'swear'], answerAccord: ['gift'], answerRenegotiation: ['gift'], answerCounter: ['sweeten'] };
+  for (const [fn, yes] of Object.entries(answers)) watch(fn, a => { const c = yes.find(y => a.includes(y)); return c && fn + ':' + c; });
+  watch('answerDemand', ([, yes]) => yes === true && 'answerDemand:yes');
+  watch('convoFavorCommit', ([, f]) => f && ['food_share', 'forage_help'].includes(f.kind) && 'promise:' + f.kind);
+  watch('answerAidQuest', ([c]) => c === 'accept' && ((((G.state || {}).pendingAidQuest || {}).need || {}).meatKcal || (((G.state || {}).pendingAidQuest || {}).need || {}).plantUnits) && 'promise:aidquest');
+  // Each evening: a food card that was open and is gone, with no answer
+  // logged for its kind since, lapsed.
+  F.look = () => {
+    const ans = ((G.state.havenLifeLog || {}).answers) || {}, asks = (G.havenAsks && G.havenAsks()) || [];
+    const n = kind => Object.keys(ans).filter(k => k.split(':')[0] === kind).reduce((t, k) => t + ans[k], 0);
+    const open = {};
+    for (const a of asks) if (FOOD_CARDS.includes(a.kind) && !(a.kind === 'aqoffer' && !/kcal|food|meat/.test(a.text || ''))) open[a.id] = { kind: a.kind, n: a.id in F.open ? F.open[a.id].n : n(a.kind) };
+    for (const [id, o] of Object.entries(F.open)) if (!(id in open) && n(o.kind) === o.n) F.lapsed[o.kind] = (F.lapsed[o.kind] || 0) + 1;
+    F.open = open;
+  };
+  // Only the player's own asks carry `via`; the game's own orders do not.
+  watch('assignTask', ([, task, o]) => o && o.via && FOOD_TASKS.includes(task) && 'ask:' + task);
+  for (const fn of ['completeVillageQuest', 'convoPerformFavor']) {
+    const orig = G[fn];
+    if (typeof orig === 'function') G[fn] = function () { promise++; try { return orig.apply(this, arguments); } finally { promise--; } };
+  }
+  watch('giveFood', () => { if (promise) { F.promises++; return 'promise:kept'; } return 'give'; });
+  return F;
+}
+
 async function probe({ seed, policyName, days, arm }) {
   if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
@@ -141,8 +203,9 @@ async function probe({ seed, policyName, days, arm }) {
     casts: { player: 0, keeper: 0, other: 0 }, castBy: {}, playerUse: {}, playerUseFail: {}, heldDays: {}, npcHeldDays: {},
     npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, residentsByDay: [], leanDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
     forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
-    pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
+    books: { eaten: 0 }, pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
   };
+  const food = watchFood(G);
   let curTask = null;
 
   // Where pantry food comes from, attributed to the assignment being worked.
@@ -311,6 +374,8 @@ async function probe({ seed, policyName, days, arm }) {
   const sample = () => {
     const v = v0();
     A.sampleDays++;
+    // What the day's meals drew from Haven's food.
+    try { A.books.eaten += (v.eatHistory || []).slice(-1)[0] || 0; } catch (e) { warn('food books', e); }
     // The pantry against its cap, the days over the throttle's plenty line
     // (pantryFreshDays > 4: the full-pantry rule), and the famine clock.
     try {
@@ -347,6 +412,7 @@ async function probe({ seed, policyName, days, arm }) {
       applyArm();
       const r = policy.daily ? policy.daily.call(policy, Gm, ctx) : undefined;
       applyArm();
+      try { food.look(); } catch (e) { warn('food cards', e); }
       try { sample(); } catch (e) { warn('sample', e); }
       return r;
     },
@@ -377,7 +443,7 @@ async function probe({ seed, policyName, days, arm }) {
   for (const a of (G.data.abilities || [])) abilityDefs[a.id] = { path: a.path || null, lane: a.lane || null, actions: (a.actions || []).length };
   const heard = (() => { let n = 0; for (const list of Object.values(G.state.placeGains || {})) for (const r of (list || [])) if (r && r.who && r.who !== G.villagerId && r.heard) n++; return n; })();
   const out = {
-    seed, policy: policyName, arm, days,
+    seed, policy: policyName, arm, days, sitRule: process.env.TABLE_SIT_RULE || 'price',
     day: G.state.scholar.day, over: runOutcome(G).over, won: runOutcome(G).won,
     alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
     // A Haven lost to famine: its people scattered after the shared stores
@@ -386,6 +452,7 @@ async function probe({ seed, policyName, days, arm }) {
     asks: Object.assign({}, ((G.state.havenLifeLog || {}).answers) || {}),
     leanOnset: A.leanOnset || null,
     putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
+    foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0), foodAnswered: food.answered, foodPromises: food.promises, foodFlow: food.flow, foodLapsed: food.lapsed, foodBooks: Object.assign({ redirects: v.throttleRedirects || 0 }, A.books),
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, residentsByDay: A.residentsByDay,
     start, leanDays: A.leanDays,
@@ -423,4 +490,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, FED };
+module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, watchFood, FED };

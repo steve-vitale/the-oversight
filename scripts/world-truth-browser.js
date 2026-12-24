@@ -337,6 +337,47 @@ const SCENES = {
     H.check('and nobody says table', !/table/i.test(await H.text('.pl') || ''));
     await H.shot('dawn-opened'); await H.fits('dawn opened');
   },
+  // Someone a stranger left for dead walked home: first light has it.
+  // One name, one person: a second Lark is refused on the card, the box stays.
+  async onename(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.dayTicks = 400; G.dayPart = 3; s.knackChosen = true; G.state.systemArrived = true;
+      const ids = v.roster.filter(id => id !== G.villagerId);
+      v.trust = v.trust || {}; v.trust[ids[0]] = 80; v.trust[ids[1]] = 80;
+      G.bestowUseName(ids[0], 'Lark');
+    });
+    await H.tap('[data-pl-line="people"]');
+    const id = await H.page.evaluate(() => { const G = Scattering.Game; return G.state.village.roster.filter(x => x !== G.villagerId)[1]; });
+    await H.tap(`[data-plh-person="${id}"]`);
+    await H.tap('[data-plh-do="usename"]');
+    H.check('the card asks what you call them', await H.has('#plh-usename'));
+    await H.page.fill('#plh-usename', 'Lark'); await H.tap('[data-plh="name-go"]');
+    H.check('a second Lark is refused, and the box stays', await H.has('#plh-usename') && /has that name already/.test(await H.text('.pl-name') || ''), await H.text('.pl-name'));
+    await H.fits('the refused name'); await H.shot('refused');
+    await H.page.fill('#plh-usename', 'Sparrow'); await H.tap('[data-plh="name-go"]');
+    H.check('another name is taken up', await H.page.evaluate(v => Scattering.Game.displayName(v), id) === 'Sparrow');
+    await H.shot('taken');
+  },
+  async nearmiss(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 24; s.kcal = 2400; s.activeQuest = null; G.state.systemArrived = true;
+      const id = v.roster.find(x => x !== G.villagerId); v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[id] = ['molt'];
+    });
+    await H.page.evaluate(() => {
+      const G = Scattering.Game, id = Object.keys(G.state.village.npcAbilities).find(x => (G.state.village.npcAbilities[x] || []).includes('molt'));
+      const traps = G.checkTraps; let done = false; // the stranger catches them alone, that night
+      G.apPlaygroundPrey = () => id;
+      G.checkTraps = function () { if (!done) { done = true; this.apState().lastVillagerKillDay = -999; this.apPlaygroundKill('vex_marlowe', 'villager'); } return traps.apply(this, arguments); };
+    });
+    await H.night();
+    H.check('the dawn screen', await H.has('.pl-dawn'));
+    const said = await H.text('.pl') || '';
+    H.check('first light says they met a stranger', /met a stranger and barely walked away/.test(said), said.slice(0, 1600));
+    H.check('and not who', !/vex|marlowe|alien/i.test(said));
+    await H.shot('dawn'); await H.fits('dawn');
+  },
 };
 
 (async () => {
