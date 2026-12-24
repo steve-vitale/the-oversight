@@ -20,6 +20,33 @@ catch (e) { code = e.status; out = String(e.stdout || '') + String(e.stderr || '
 if (code) console.log(out.trim());
 ok(code === 0, 'every catalog mutant applies once, parses, has a known area and existing checks');
 
+// Stylesheets are game source (src/css). A CSS mutant must still leave the
+// stylesheet readable: the catalog refuses one that breaks a brace, and the
+// in-memory loader stops it as INVALID (exit 97), never a kill.
+const os = require('os'), fs = require('fs');
+const { cssParseError } = require('./lib/mutant-fs.js');
+ok(cssParseError('a { b: c; } /* { */ d { e: "}" }') === null && /unbalanced/.test(cssParseError('a { b: c; } }')) && /unclosed/.test(cssParseError('a { b: c;')) && /empty/.test(cssParseError('/* only */ ')),
+  'a stylesheet parses with balanced braces (comments and strings aside); an extra }, an unclosed { or an empty sheet does not');
+const css = 'src/css/playloop.css', cssSrc = fs.readFileSync(path.join(ROOT, css), 'utf8');
+const firstRule = /\}\s*\n/.exec(cssSrc);
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutcat-'));
+const bad = { id: 'css-brace-broken', area: 'conversation', why: 'control', file: css, find: cssSrc.slice(firstRule.index - 40, firstRule.index + 1), replace: cssSrc.slice(firstRule.index - 40, firstRule.index), checks: [{ cmd: 'scripts/test-mutation-catalog.js' }] };
+const good = Object.assign({}, bad, { id: 'css-brace-kept', replace: bad.find.replace('}', ' }') });
+const cat = path.join(tmpDir, 'mutants.json');
+fs.writeFileSync(cat, JSON.stringify({ mutants: [bad, good] }));
+let cOut = '';
+try { cOut = execFileSync(process.execPath, ['scripts/mutation-standard.js', '--catalog-check', '--catalog', cat], { cwd: ROOT, encoding: 'utf8' }); }
+catch (e) { cOut = String(e.stdout || '') + String(e.stderr || ''); }
+ok(/css-brace-broken: src\/css\/playloop\.css no longer parses under the mutant/.test(cOut) && !/css-brace-kept: .*(no longer parses|not game source)/.test(cOut) && !/css-brace-broken: .*not game source/.test(cOut),
+  'control: a CSS mutant that breaks a brace is refused by the catalog; one that keeps the braces is game source and accepted');
+const mf = path.join(tmpDir, 'm.json');
+fs.writeFileSync(mf, JSON.stringify(bad));
+let invalid = 0;
+try { execFileSync(process.execPath, ['-e', "require('fs').readFileSync(" + JSON.stringify(path.join(ROOT, css)) + ", 'utf8')"], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', env: Object.assign({}, process.env, { SIM_MUTANT: mf, NODE_OPTIONS: '--require ' + JSON.stringify(path.join(ROOT, 'scripts/lib/mutant-fs.js')) }) }); }
+catch (e) { invalid = e.status; }
+ok(invalid === 97, 'control: the loader stops a brace-breaking CSS mutant as INVALID (exit 97), never a kill');
+fs.rmSync(tmpDir, { recursive: true, force: true });
+
 const { pairedGoal } = require('./mutation-standard.js');
 // run-length: met when the mean end day is within [80, 120].
 const runs = (ends, seeds) => ends.map((d, i) => ({ job: { policy: 'capable', arm: 'none', seed: seeds[i], days: 200 }, over: true, day: d, days: 200 }));
