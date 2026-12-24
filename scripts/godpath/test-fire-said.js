@@ -71,5 +71,7 @@ const rowOf = (html, vid) => { const m = html.match(new RegExp(`<button type="bu
   T.ok('a press on the people line goes to the person (saidHere)', /H\.saidHere\(news, at\.stamp\)/.test(pl));
   T.ok('which line a press was on is read from the panel it was made in', /const p = b\.closest\('\[data-pl-panel\]'\)/.test(pl) && /fire\.pressAt = \{ id:/.test(pl));
   T.ok('Go to the fire says what daylight it costs, and nothing at dusk', /part === 0 \? '<small>The whole day goes with it<\/small>' : part === 1 \? '<small>The afternoon goes with it<\/small>' : ''/.test(pl));
+  T.ok('a line read in full is marked read, not left for You may have missed', /news\.classList\.remove\('cut'\);\s*try \{ const g = G\(\); if \(g\.playShow\) g\.playShow\(ui\.topItems \|\| \[\], 'opened'\);/.test(pl));
+  T.ok('room to spare reads the evening line in full before the scene grows', /if \(room >= news\.scrollHeight - news\.clientHeight\) \{\s*news\.classList\.add\('pf-full'\); news\.classList\.remove\('cut'\);/.test(pl) && pl.indexOf("news.classList.add('pf-full')") < pl.indexOf('fire.art = h;'));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

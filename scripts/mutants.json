@@ -2487,7 +2487,7 @@
    "area": "instruments",
    "why": "The play-loop bot holds the evening's conversations at Haven, as a player reaches them through Everyone at Haven; without them villagers' own growth falls (villagers-own-paths grewShare, non-goal seeds 9101-9108: 0.797 with, 0.662 without before the 2026-12-16 merge; 0.741 with, 0.573 without after it, when the goal is no longer met there either way, so the goals-eval check had no passing baseline and the policy test checks the talk itself)",
    "file": "scripts/policies/playloop.js",
-   "find": "capableTalk(Game, ctx);",
+   "find": "capableTalk(G, ctx);",
    "replace": "void 0;",
    "checks": [
     {
@@ -6150,6 +6150,45 @@
    "checks": [
     {
      "cmd": "scripts/test-relief-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-seen-peeks",
+   "area": "instruments",
+   "why": "the seat-row arm asks the hidden price as well, so it knows more than a player does",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (rule === 'seen') return seenReady(Game);",
+   "replace": "  if (rule === 'seen') return seenReady(Game) || !!bestOpen(Game);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-seen-never-tires",
+   "area": "instruments",
+   "why": "the seat-row arm waits for ever on a lesser seat",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  return d - best.since >= STALL_DAYS;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-seen-typo-is-default",
+   "area": "instruments",
+   "why": "a misspelt sit rule quietly plays the old one, so an arm compares the old rule with itself",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (rule && rule !== 'seen') throw",
+   "replace": "  if (false) throw",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
     }
    ]
   },
@@ -12731,6 +12770,111 @@
    "checks": [
     {
      "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-answers-begs",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm hands out Haven's food to whoever asks from outside, so the arm that decides nothing about food still spends it",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (FOOD_ASKED.includes(a.kind) && NOFOODCALLS('asked')) return foodLapse(ctx, a.kind);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-promises-food",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm still promises people food in conversation",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!NOFOODCALLS('promise')) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-lapses-uncounted",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "a food card that ran out unanswered is not counted, so the cost of leaving it is invisible",
+   "file": "scripts/goals-probe.js",
+   "find": "F.lapsed[o.kind] = (F.lapsed[o.kind] || 0) + 1;",
+   "replace": "F.lapsed[o.kind] = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-takes-triage",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm takes the relief card like any other player, so the arm that makes no food decision spends and hunts",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (NOFOODCALLS('relief')) return by('dismiss');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-asks-at-evening",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm still asks people in the evening to forage or hunt when the stores run short",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (has('ask') && !NOFOODCALLS('ask') && days",
+   "replace": "if (has('ask') && days",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-counter-blind-to-asks",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the counter misses the player asking someone to food work, so a leaking arm reports zero",
+   "file": "scripts/goals-probe.js",
+   "find": "FOOD_TASKS.includes(task) && 'ask:' + task",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-counter-always-zero",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the probe reports zero food decisions whatever the bot did",
+   "file": "scripts/goals-probe.js",
+   "find": "foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0)",
+   "replace": "foodAnswers: 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
@@ -22551,7 +22695,7 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
    "replace": "          kept = null;",
    "checks": [
     {
@@ -22703,6 +22847,227 @@
    ]
   },
   {
+   "id": "trader-offer-day-part",
+   "area": "conversation",
+   "why": "The river trader's offer says the time, not the unit (lead 2026-12-24). test-day-words.js must see a day-part.",
+   "file": "src/js/game.js",
+   "find": "Trading takes ' + this.timeWords(128) + '. Rudeness",
+   "replace": "Trading takes a full day-part. Rudeness",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-trader-card-day-part",
+   "area": "conversation",
+   "why": "The play-loop trader card's button says its time (lead 2026-12-24). test-day-words.js must see the old label.",
+   "file": "src/js/playloop.js",
+   "find": "<span>Trade for ${g.timeWords(128)}</span>",
+   "replace": "<span>Trade a day-part</span>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "runner-road-day-parts",
+   "area": "conversation",
+   "why": "A runner's road is said in time words (lead 2026-12-24). The test-day-words.js sweep must find the unit back in comms.js.",
+   "file": "src/js/comms.js",
+   "find": "' — ' + this.partWords(parts) + ' each way, and the road",
+   "replace": "' — ' + parts + ' day-parts each way, and the road",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-search-day-part",
+   "area": "conversation",
+   "why": "Landmark work says its time (lead 2026-12-24). test-day-words.js must see the old label.",
+   "file": "src/js/landmarks.js",
+   "find": "label: `🔎 Search ${k.name} (${this.timeWords(128)})`",
+   "replace": "label: `🔎 Search ${k.name} (a day-part)`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "part-words-wrong-unit",
+   "area": "conversation",
+   "why": "partWords counts day-parts of 128 ticks; a slip to raw parts would say 'a few minutes' for a runner's day. test-day-words.js must catch it.",
+   "file": "src/js/game.js",
+   "find": "return this.timeWords((Number(n) || 0) * per);",
+   "replace": "return this.timeWords(Number(n) || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "herbal-data-day-parts",
+   "area": "conversation",
+   "why": "abilities.json's herbal remedy L2 line says hours, not day-parts (lead 2026-12-24). The test-day-words.js data sweep must find it.",
+   "file": "src/data/abilities.json",
+   "find": "easing lasts about 30 hours, not 18.",
+   "replace": "easing lasts 5 day-parts, not 3.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "pellet-seat-names-table-early",
+   "area": "table",
+   "why": "The pellet's cold-seat line does not name the Table before it is set (lead 2026-12-24). test-table-unnamed.js must see THE TABLE early.",
+   "file": "src/js/progression.js",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light",
+   "replace": "if (false) this.say('◈ A ring of pale light",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-summons-names-table-early",
+   "area": "table",
+   "why": "The global summons does not say 'This is not the table' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "${this.tableKnown && this.tableKnown() ? 'This is not th",
+   "replace": "${true ? 'This is not th",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-feast-names-table-early",
+   "area": "table",
+   "why": "Feasting the cameras does not say 'the table makes a note' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "Somewhere, ${this.tableKnown && this.tableKnown() ? 'the table makes a note'",
+   "replace": "Somewhere, ${true ? 'the table makes a note'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "species-agency-names-table-early",
+   "area": "table",
+   "why": "The species-agency unlock does not say 'the table has your name' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "this.say(this.tableKnown && this.tableKnown() ? `◈ SYSTEM: \"Species agency",
+   "replace": "this.say(true ? `◈ SYSTEM: \"Species agency",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-journal-names-table-early",
+   "area": "table",
+   "why": "The journal's global note does not say 'The table comes later' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "'Haven is global — the world is watching.' + (this.tableKnown && this.tableKnown() ?",
+   "replace": "'Haven is global — the world is watching.' + (true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "veteran-wait-names-table-early",
+   "area": "table",
+   "why": "A veteran's wait does not say 'the kills for the table' before it is set (lead 2026-12-24).",
+   "file": "src/js/villager-brain.js",
+   "find": "core = tk ? ' has the kills for the table",
+   "replace": "core = true ? ' has the kills for the table",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-fight-own-ending",
+   "area": "combat",
+   "why": "A fight with a stranger ends by its own copy of the rule: a friend's Lifeline is never asked for the bearer, and falling together counts as won; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (p && !p.alive && _tbEndCheck) return _tbEndCheck.apply(this, arguments);",
+   "replace": "if (alive.length && p && !p.alive) { this.tbEnd('lost'); return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-untold",
+   "area": "godpath",
+   "why": "Someone a stranger left for dead walks home and nobody hears of it; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apNearMiss(victim, [], true); return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-names-them",
+   "area": "godpath",
+   "why": "Word of a near miss names who it was; scripts/godpath/test-near-miss.js must see more than a stranger.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.displayName(vid) + ' met a stranger and barely walked away.'",
+   "replace": "this.displayName(vid) + ' met Vex Marlowe and barely walked away.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-bearer-silent",
+   "area": "godpath",
+   "why": "The bearer nearly dies beside people and none of them speaks of it; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (me) me._nearMiss = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-second-sight",
+   "area": "godpath",
+   "why": "Haven knows the bearer nearly died alone out there; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (heard.length && this.seedGossip)",
+   "replace": "if (!heard.length) heard = this.npcIds().slice(0, 1);\n        if (this.seedGossip)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
    "id": "playloop-knack-sheet-unanswered",
    "area": "instruments",
    "why": "the play-loop bot's upkeep no longer answers the first-knack sheet (the old bot: the bearer never holds a first ability); test-playloop-knack.js must see it answered through upkeep",
@@ -22827,6 +23192,227 @@
     }
    ],
    "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
+  },
+  {
+   "id": "pack-bonded-eat",
+   "area": "food",
+   "why": "A bonded relic is never eaten from the pack (the classic gate). Dropping the gate must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "if (edible(i) && !i.bonded) v.push({ k: 'eat'",
+   "replace": "if (edible(i)) v.push({ k: 'eat'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-lump-no-tests",
+   "area": "food",
+   "why": "An unknown lump keeps the four honest tests in the play loop's pack. Losing them must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "    if (i.lump) v.push(\n",
+   "replace": "    if (false) v.push(\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-test-wrong-container",
+   "area": "food",
+   "why": "Test cautiously acts on the pack itself, as the classic button. Another container must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "test: idx => [() => G().testCautiously(idx, {}, inv()), 'Tested.'],",
+   "replace": "test: idx => [() => G().testCautiously(idx, {}, []), 'Tested.'],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-row-twice",
+   "area": "food",
+   "why": "Every canonical row is on exactly one line (AGENTS pack view). A row shown twice must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "for (const r of rows()) out.find(l => l.id === kind(r.i)).items.push(r.idx);",
+   "replace": "for (const r of rows()) { out.find(l => l.id === kind(r.i)).items.push(r.idx); out[3].items.push(r.idx); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-no-history",
+   "area": "conversation",
+   "why": "What was said shows the whole talk; havenTalkState must give it. Dropping it must be seen. (test-pack-talk.js)",
+   "file": "src/js/havenLife.js",
+   "find": "said: ts.map(t => ({ who: t.who, text: strip(t.text) })),",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "closechat-leaves-panel",
+   "area": "conversation",
+   "why": "Blind study 1 C2: closing a talk clears the Actions panel. Leaving it must be seen. (test-pack-talk.js)",
+   "file": "src/js/app.js",
+   "find": "    // Actions box was left over the room).\n    fieldPanel = null;\n",
+   "replace": "    // Actions box was left over the room).\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pill-keeps-classic-card",
+   "area": "conversation",
+   "why": "Blind study 1 C1: Back to the day closes an open classic card or talk first. Not closing it must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop.js",
+   "find": "if (u.leaveClassicPanels) u.leaveClassicPanels();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "menu-pack-classic",
+   "area": "food",
+   "why": "The menu's Pack opens the play loop's pack, not the classic card. Falling back must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop.js",
+   "find": "if (k === 'pack' && S.PlayLoopPack) { S.PlayLoopPack.open(ui); rerender(); }",
+   "replace": "if (false) { S.PlayLoopPack.open(ui); rerender(); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-line-cut-with-room",
+   "area": "conversation",
+   "why": "The evening's line is read in full when the screen has room (blind study 1: lines cut with '...'). Keeping it clamped must be seen by test-fire-said.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (room >= news.scrollHeight - news.clientHeight) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "night-not-fitted",
+   "area": "conversation",
+   "why": "The night folds its sections before its buttons leave a phone screen (lead 2026-12-24: Not yet was pushed off 390x736). Never fitting the night must be seen by test-phone-fit.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); }",
+   "replace": "if (false) { try { fitNight(root); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-fit.js"
+    }
+   ]
+  },
+  {
+   "id": "night-list-grows",
+   "area": "conversation",
+   "why": "Past every fold the night's list scrolls in its own box, so Sleep and Not yet stay on screen. A list that grows with its content must be seen by test-phone-fit.js.",
+   "file": "src/css/playloop.css",
+   "find": ".pl-night-list { flex: 1 1 auto; min-height: 0; overflow-y: auto;",
+   "replace": ".pl-night-list { flex: 0 0 auto; min-height: 0; overflow-y: visible;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-fit.js"
+    }
+   ]
+  },
+  {
+   "id": "sheet-buttons-squeezed",
+   "area": "abilities",
+   "why": "A sheet's body gives way before its buttons (a full-slots level-up at 390x736 cut Keep what I have). Sharing the squeeze evenly must be seen by test-phone-fit.js.",
+   "file": "src/css/main.css",
+   "find": ".sheet > .sheet-body { flex-shrink: 1000; }",
+   "replace": ".sheet > .sheet-body { flex-shrink: 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-fit.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-wear-unsaved",
+   "area": "saves",
+   "why": "Wear on an accessory in the play loop's pack goes through the pack's feedback and save. Calling equipAccessory directly (no save) must be seen by test-pack-talk.js.",
+   "file": "src/js/playloop-pack.js",
+   "find": "if (k === 'wearacc') run(() => G().equipAccessory(idx), 'Worn.');",
+   "replace": "if (k === 'wearacc') { G().equipAccessory(idx); ui.said = 'Worn.'; ui.saidLine = ui.open; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "classic-wear-unsaved",
+   "area": "saves",
+   "why": "Wear on an accessory in the classic pack goes through rewire (feedback and save). The old direct call must be seen by test-pack-talk.js.",
+   "file": "src/js/app.js",
+   "find": "b.onclick = rewire(() => Game.equipAccessory(+b.dataset.wearAcc), 'Worn.')",
+   "replace": "b.onclick = () => { Game.equipAccessory(+b.dataset.wearAcc); inlineView.result = 'Worn.'; refresh(); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-give-kcal-leak",
+   "area": "food",
+   "why": "If you don't know, it doesn't show: the play loop's Give stepper says ? kcal for a food whose kcal is unknown. Printing the number must be seen by test-pack-talk.js.",
+   "file": "src/js/playloop-pack.js",
+   "find": "${safe(() => g.kcalShown(i), true) ? Math.min(ui.n, max) * c.kcalEach : '?'}",
+   "replace": "${Math.min(ui.n, max) * c.kcalEach}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "classic-give-kcal-leak",
+   "area": "food",
+   "why": "The classic Give preview says ? kcal for a food whose kcal is unknown. Printing the number must be seen by test-pack-talk.js.",
+   "file": "src/js/app.js",
+   "find": "${Game.kcalShown(view.donation.item)?n*choice.kcalEach:'?'}",
+   "replace": "${n*choice.kcalEach}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "donate-line-kcal-leak",
+   "area": "food",
+   "why": "The donation line says +? kcal for a food whose kcal is unknown. Printing the number must be seen by test-pack-talk.js.",
+   "file": "src/js/game.js",
+   "find": "(+${this.kcalShown(item) ? kcal : '?'} kcal)",
+   "replace": "(+${kcal} kcal)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
   },
   {
    "id": "pantry-take-judged-by-average",

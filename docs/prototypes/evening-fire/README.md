@@ -320,3 +320,26 @@ clock set to midday) and none at dusk. Shots: `shots/real-*-said-*`,
 `shots/real-fire-d1-midday-*`. Node test: scripts/godpath/test-fire-said.js
 (17), mutants fire-said-* / fire-people-no-talk-word / fire-go-cost-silent,
 all killed.
+
+## Before and after, on lead/next (w10, 2026-12-23) [needs-eyes]
+
+lead/next (with w14's contests and w11's line changes) merged in; nothing they
+changed broke the fire. One fix added: the evening's news line is no longer cut
+to three lines when the screen has room below the last row (`fitFire` adds
+`pf-full`; test-fire-said check 18, mutant `fire-line-cut-with-room`).
+
+`tools/before-after.js <root> <outDir> <height> <prefix> <saves...>` reaches the
+evening on the old screen (lead/live-merge) and on the fire, with trusted touch,
+counting only the taps and swipes the evening's jobs need (read the news, check
+stores, talk to one person, answer an ask, end the night).
+
+| Save | Height | Old screen | Fire |
+|---|---|---|---|
+| Late (day 88) | 736 | 15 taps, 111 swipes; talk not reachable (behind the counter card) | 17 taps, 3 swipes; all done (talk in 5 taps) |
+| Late (day 88) | 844 | 15 taps, 74 swipes; talk not reachable | 17 taps, 3 swipes; all done |
+| Mid (day 45) | 736 | 9 taps, 21 swipes | 13 taps, 1 swipe |
+| Mid (day 45) | 844 | 9 taps, 14 swipes | 13 taps, 1 swipe |
+
+The fire costs a few more taps because talk and answers are reached in the
+open, not scrolled to. Shots: `shots/before-after/{before,after}-{d1,d45,d88}-evening-{736,844}.png`.
+fire-proof 169/169 at 390x736 and 390x844 on this tip.

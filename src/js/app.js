@@ -13895,6 +13895,10 @@
     if (!chatView) return;
     const vid = chatView.vid;
     chatView = null;
+    // "All replies…" put the replies in the Actions panel; the talk is over,
+    // so the panel goes with it (blind study 1, VERDICTS C2: an empty
+    // Actions box was left over the room).
+    fieldPanel = null;
     if (sayGoodbye !== false) { try { Game.endConvo(vid, 'left'); } catch (e) {} }
     refresh();
   }
@@ -16031,11 +16035,9 @@
     }, 'Worn.'));
     slot.querySelectorAll('[data-unequip-slot]').forEach(b => b.onclick = rewire(() => Game.unequip(b.dataset.unequipSlot), 'Taken off.'));
     // KEEPSAKE GROWTH (Steve 2026-10-14): keepsakes and accessories wear in acc1-acc4.
-    slot.querySelectorAll('[data-wear-acc]').forEach(b => b.onclick = () => {
-      const worn = Game.equipAccessory(+b.dataset.wearAcc);
-      inlineView.result = worn ? 'Worn.' : 'Not worn.';
-      refresh();
-    });
+    // Through the pack's feedback and save, like Wear on other gear: a worn
+    // keepsake is still worn after a reload and Continue.
+    slot.querySelectorAll('[data-wear-acc]').forEach(b => b.onclick = rewire(() => Game.equipAccessory(+b.dataset.wearAcc), 'Worn.'));
     slot.querySelectorAll('[data-donate]').forEach(b => b.onclick = () => {
       const index=+b.dataset.donate,item=Game.state.scholar.inventory[index];
       if(!item)return;
@@ -16050,7 +16052,7 @@
       input.max=String(choice.maxUnits);input.disabled=!choice.ok;confirm.disabled=!choice.ok;
       slot.querySelector('[data-donation-fit]').disabled=!choice.ok;
       slot.querySelector('[data-donation-room]').textContent=choice.ok?`${choice.maxUnits} of ${choice.units} units fit in the pantry.`:choice.why;
-      const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${n*choice.kcalEach} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
+      const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${Game.kcalShown(view.donation.item)?n*choice.kcalEach:'?'} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
       input.oninput=preview;preview();
       slot.querySelector('[data-donation-fit]').onclick=()=>{if(choice.ok){input.value=String(choice.maxUnits);preview();}};
       slot.querySelector('[data-donation-cancel]').onclick=()=>{view.donation=null;view.result=null;refresh();};
@@ -17613,7 +17615,7 @@
     // Inline interaction slot: person panels, assignment, pantry — no overlays.
     renderInlineSlot(st);
     mountPhoneField(st);
-    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic(); } catch (e) { console.warn('[playloop] classic pill', e); }
+    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic({ chat: !!chatView, inline: !!inlineView }); } catch (e) { console.warn('[playloop] classic pill', e); }
     // Pending offers (ability/relic choices) queue as sheets — no screen takeover.
     processPendingSheets();
     // SCROLL PIN (restore): keep the world where the player's eyes were.
@@ -21021,6 +21023,10 @@
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
     rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
+    // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
+    packActionFeedback, ksPips,
+    leaveClassicPanels() { if (chatView) closeChat(true); inlineView = null; fieldPanel = null; },
     selfBarHTML, wireSelfBar, evolutionOffer,
   });
 })();
