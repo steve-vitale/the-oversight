@@ -12601,6 +12601,141 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
   },
   {
+   "id": "goals-band-waves-late-edge-open",
+   "area": "instruments",
+   "proves": "waves-on-calendar",
+   "why": "the waves measure stops looking at the late edge of a window, so a wave that comes any day after the first counts as on the calendar",
+   "file": "scripts/goals-eval.js",
+   "find": " || arr(r)[w] > t['wave' + w][1])",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-waves-averse-unjudged",
+   "area": "instruments",
+   "proves": "waves-on-calendar",
+   "why": "the fight-averse reach is measured but no longer part of the verdict, so a calendar that waits for a fight reads as met",
+   "file": "scripts/goals-eval.js",
+   "find": "outside === 0 && judged.length > 0 && judged.every(x => x.share >= t.fightAverseReachShareMin)",
+   "replace": "outside === 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-pressure-any-rise",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "any run that rises at all meets the goal, so the band of one half is never applied",
+   "file": "scripts/goals-eval.js",
+   "find": "metrics.riseRunShare >= t.riseRunShareMin",
+   "replace": "metrics.riseRunShare > 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-pressure-beside-stale",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "the four bots beside the verdict show the recorded figure even when this eval has just measured them",
+   "file": "scripts/goals-eval.js",
+   "find": "const m = (entry.beside || {})[p];",
+   "replace": "const m = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-dark-early-verdict",
+   "area": "instruments",
+   "proves": "dark-side-tempts",
+   "why": "the dark side is judged on any number of runs, where 16 cannot tell its band from chance",
+   "file": "scripts/goals-eval.js",
+   "find": "t.judgedOnRuns != null && R.none.length < t.judgedOnRuns",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-dark-no-maximum",
+   "area": "instruments",
+   "proves": "dark-side-tempts",
+   "why": "a world where most runs see someone go dark counts as tempting",
+   "file": "scripts/goals-eval.js",
+   "find": "s <= t.wentDarkRunShareMax && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-rivals-no-maximum",
+   "area": "instruments",
+   "proves": "rivals-matter",
+   "why": "a race that is always lost counts as rivals mattering, which would turn the goal that fails today into a met one",
+   "file": "scripts/goals-eval.js",
+   "find": " && metrics.rivalFirstRunShare <= t.rivalFirstRunShareMax",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-food-arm-unproven",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "a nofood arm that still answers food decisions is judged as if it answered none",
+   "file": "scripts/goals-eval.js",
+   "find": "if (unproven) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-food-unscaled",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "three more Havens lost is enough on any number of pairs, so on 64 seeds the goal is met by chance",
+   "file": "scripts/goals-eval.js",
+   "find": "t.lostMoreMin * none.length / t.perRuns",
+   "replace": "t.lostMoreMin",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "instruments-goals-pressure-arm-unheard",
    "area": "instruments",
    "proves": "food-decisions-matter",
