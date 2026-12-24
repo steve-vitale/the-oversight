@@ -92,6 +92,13 @@ async function main() {
   const states = [[], [9000, 11000], [0, -500], [20000]];
   const same = states.every(h => { v.burnHistory = h.slice(); return Game.pantryDaysEstimate() === oldEstimate(); });
   ok('the header\'s nights are what they were (no history, a draw, covered, one day)', same);
+  const pk0 = pantryKcal();
+  v.burnHistory = [12000]; const one12 = Game.pantryNightsFor(pk0, 2000);
+  v.burnHistory = [-1500]; const oneCov = Game.pantryNightsFor(pk0, 2000), oneCov2 = Game.pantryNightsFor(pk0, 1000);
+  v.burnHistory = []; const oneNone = Game.pantryNightsFor(pk0, 2000), pop = ((v.roster || []).length) || 12;
+  ok('one more mouth adds its draw to the measured one (12,000 + 2,000; covered by 1,500 then not; roster before history)',
+    one12 === Math.floor(pk0 / 14000) && oneCov === Math.floor(pk0 / 500) && oneCov2 === 999 && oneNone === Math.floor(pk0 / (pop * 2000 + 2000)),
+    [one12, oneCov, oneCov2, oneNone].join(','));
   v.burnHistory = [12000];
   const nightsNow = Game.pantryDaysEstimate();
   ok('scene: 50,000 kcal at a 12,000 draw is 4 nights', nightsNow === 4, String(nightsNow));

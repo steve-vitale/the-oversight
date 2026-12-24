@@ -17908,16 +17908,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // people bring in), the header's one rule; 999 when its people cover it.
     // pantryDaysEstimate and the take and gift words (foodStore.js
     // havenTakeWords) read this, so the player never sees two answers.
-    pantryNightsFor(pk) {
+    // addDraw (optional, kcal a day): a draw added to the measured one, for
+    // a question like one more mouth (w10's join card); 0 is the header.
+    pantryNightsFor(pk, addDraw) {
       const v = this.state.village || {};
       const hist = v.burnHistory || [];
+      const add = Math.max(0, +addDraw || 0);
       if (!hist.length) {
         const pop = ((v.roster || []).length) || 12;
-        return Math.floor(pk / Math.max(1, pop * 2000));
+        return Math.floor(pk / Math.max(1, pop * 2000 + add));
       }
-      const burn = this.pantryNetBurn();
-      if (burn == null) return 999;
-      return Math.floor(pk / burn);
+      if (!add) {
+        const burn = this.pantryNetBurn();
+        if (burn == null) return 999;
+        return Math.floor(pk / burn);
+      }
+      const raw = hist.reduce((a, b) => a + b, 0) / hist.length + add;
+      return raw > 0 ? Math.floor(pk / raw) : 999;
     },
 
     // PRODTHROTTLE (2026-10-13, Steve make-the-call, documented for overrule):

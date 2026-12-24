@@ -22898,8 +22898,21 @@
    "area": "food",
    "why": "The header's nights were factored into pantryNightsFor, unchanged: whole nights, floored. Rounding moves every evening's number; test-pantry-take.js must see it.",
    "file": "src/js/game.js",
-   "find": "      if (burn == null) return 999;\n      return Math.floor(pk / burn);",
-   "replace": "      if (burn == null) return 999;\n      return Math.round(pk / burn);",
+   "find": "        if (burn == null) return 999;\n        return Math.floor(pk / burn);",
+   "replace": "        if (burn == null) return 999;\n        return Math.round(pk / burn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "nights-added-draw-ignored-when-covered",
+   "area": "food",
+   "why": "pantryNightsFor(pk, addDraw) adds a draw (one more mouth) to the measured one. When Haven is covered, one more mouth can still tip it into a draw; answering 999 from the covered net alone tells the join card the newcomer costs nothing.",
+   "file": "src/js/game.js",
+   "find": "      return raw > 0 ? Math.floor(pk / raw) : 999;",
+   "replace": "      return this.pantryNetBurn() == null ? 999 : (raw > 0 ? Math.floor(pk / raw) : 999);",
    "checks": [
     {
      "cmd": "scripts/test-pantry-take.js"
