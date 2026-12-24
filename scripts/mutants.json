@@ -23642,11 +23642,50 @@
    "area": "combat",
    "why": "On the phone a beast acts twice, which no sim can see; scripts/godpath/test-fight-loops-agree.js must see it.",
    "file": "src/js/game.js",
-   "find": "else this.tbTakeTurn(c);",
-   "replace": "else { this.tbTakeTurn(c); if (c.mdef && !f.over) this.tbTakeTurn(c); }",
+   "find": "this.tbTakeTurn(c);\n        } catch (err) {",
+   "replace": "this.tbTakeTurn(c); if (!plain && c.mdef && !f.over) this.tbTakeTurn(c);\n        } catch (err) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-fight-loops-agree.js"
+    }
+   ]
+  },
+  {
+   "id": "sims-party-joins-late",
+   "area": "combat",
+   "why": "In a sim the others act before your action is finished, so your party misses the opening turns; scripts/godpath/test-whole-action.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this._tbHold) { this._tbDue = true; return; }",
+   "replace": "if (this._tbHold && typeof window !== 'undefined') { this._tbDue = true; return; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whole-action.js"
+    }
+   ]
+  },
+  {
+   "id": "a-way-into-a-fight-is-not-held",
+   "area": "combat",
+   "why": "startCombat is no longer an action that finishes first; scripts/godpath/test-whole-action.js must name it.",
+   "file": "src/js/wholeAction.js",
+   "find": "defendAlibi startCombat _contestArenaAfter",
+   "replace": "defendAlibi _contestArenaAfter",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whole-action.js"
+    }
+   ]
+  },
+  {
+   "id": "a-lost-turn-strands-the-fight",
+   "area": "combat",
+   "why": "A turn lost whole is never passed on; scripts/godpath/test-whole-action.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!on() || !f.turnLost) return null;\n          skips = 0;",
+   "replace": "return null;\n          skips = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whole-action.js"
     }
    ]
   }

@@ -2060,41 +2060,4 @@
     return r;
   };
 
-  // tbAdvance routes non-player, non-villager fighters to tbMonsterTurn —
-  // which crashes on hostiles (reads m.mdef.fleeAt of undefined). Route
-  // hostiles to the human betrayer AI instead.
-  const origTbAdvance = Game.tbAdvance;
-  Game.tbAdvance = function () {
-    const f = this.tbfight;
-    if (!f || f.over) return origTbAdvance.call(this);
-    if (!f.fighters.some(x => x.kind === 'hostile' && x.alive && !x.fled)) {
-      return origTbAdvance.call(this);
-    }
-    // Betrayal fight: custom advancement with hostile routing.
-    let guard = 0;
-    while (guard++ < 60) {
-      f.turnIdx++;
-      if (f.turnIdx >= f.order.length) {
-        f.turnIdx = 0; f.round++;
-        // ROUND WRAP (journey-crisis r154, 2026-11-07): the old code
-        // inlined the ROUND announcement here and never called
-        // tbRoundWrap — so in ANY fight with a living hostile human
-        // (betrayal, uprising, justice) the whiff-forever guard, the
-        // order re-sort, the belltoad chorus and the eviction-wall
-        // expiry never ran. A betrayal stall spun 26,001+ rounds with
-        // nobody landing a hit (r150 seed 13402). tbRoundWrap already
-        // says ROUND N! and plays the round sound — call it, exactly
-        // like the sync tbAdvance does, and stop if the guard ended
-        // the fight inside the wrap.
-        this.tbRoundWrap(f);
-        if (!this.tbfight || this.tbfight.over) return;
-      }
-      const c = this.tbFighter(f.order[f.turnIdx]);
-      if (!c || !c.alive || c.fled) continue;
-      if (c.kind === 'player') { this.tbBeginTurn(); return; }
-      this.tbTakeTurn(c);
-      if (this.tbEndCheck()) return;
-    }
-  };
-
 })();

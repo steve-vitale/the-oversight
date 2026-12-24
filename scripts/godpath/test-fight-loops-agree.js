@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 'use strict';
 // The phone paces a fight's turns with timers (tbAdvanceAsync); every sim runs
-// the plain loop (tbAdvance), and people who come at you have a third
-// (party.js). They drifted apart once and no sim could see it: a person who
-// attacked you never took a turn on a phone (2026-12-24). Same seed, same
+// them at once (tbAdvance). They were two loops, with a third for people who
+// come at you, and they drifted apart where no sim could see it: a person who
+// attacked you never took a turn on a phone (2026-12-24). They share one now. Same seed, same
 // fight, same choices through both: the same turns in the same order, the same
 // damage, the same words and the same ending. Each side of each fight is its own
 // process; this test drives the timers.
 // The dice are dealt afresh for each turn, round and choice, so a remark that draws one early or
 // late in one loop cannot change a blow: what differs is who acts, on what.
-// Usage: node scripts/godpath/test-fight-loops-agree.js [seed] [--scene name]
+// Usage: node scripts/godpath/test-fight-loops-agree.js [seed] [--scene name+name]
 const K = require('./lib'), { spawn } = require('child_process');
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; };
 const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7, only = arg('scene');
@@ -32,19 +32,8 @@ const SCENES = {
   'your turn lost': (G, o) => { o.stun = 3; G.startCombat('hummice'); },
   'your party joins': G => { G.state.village.party = people(G).slice(-2); G.startCombat('hushwolf'); },
 };
-// The loops are compared from the same start. The sims do not give them one:
-// tbAdvance runs everyone's turns inside the call that ended yours, or that
-// opened the fight, before the rest of that call has run; the phone's timers
-// run them after it. So in a sim a party joins after the opening turns, and
-// taunts, a stranger's stance and the viewers are read a round of blows later.
-// 'sims' is the plain loop as they run it, 'plain' the same loop started when
-// the phone starts it.
-// What is known to differ (listed 2026-12-24, not yet settled). A check named
-// here is printed as todo.
-const KNOWN = {}, know = (n, why, checks) => { KNOWN[n] = KNOWN[n] || {}; for (const k of checks) KNOWN[n][k] = why; }, ALL = ['turns', 'damage', 'words', 'order', 'end'];
-for (const n of ['betrayal', 'you turn on them', 'uprising', 'stranger', 'another stranger']) know(n, 'sims: the people loop calls one more round after the fight is over', ['words', 'order']);
-know('betrayal, your party beside you', 'sims: the people loop never gives a commanded extra turn', ALL);
-know('your party joins', 'phone: the first turn is drawn before they join and the order changes under it, so foes lose their opening turn', ALL);
+// Neither side is helped: each runs as the game runs it, the sims' turns at
+// once and the phone's on timers, and nothing is excused.
 const BANNER = /'s turn$/; // who is up: the paced loop shows it on the board
 
 // Many modules keep the Math.random they loaded with. One they all share, whose
@@ -80,11 +69,7 @@ async function side(mode) {
   const sys = G.sysSay; G.sysSay = function (t) { if (rec && !BANNER.test(String(t))) rec.says.push('S ' + t); return sys.apply(this, arguments); };
   const end = G.tbEnd; G.tbEnd = function (r) { const f = this.tbfight; if (rec && f && !rec.end) rec.end = { result: r, round: f.round, bodies: f.fighters.map(x => [x.key, Math.round(x.hp), !!x.alive, !!x.fled]) }; return end.apply(this, arguments); };
   if (mode === 'paced') { globalThis.window = { dispatchEvent() {}, addEventListener() {} }; globalThis.setTimeout = (fn) => { queue.push(fn); return queue.length; }; }
-  const go = G.tbAdvance; let hold = 0, due = false;
-  const held = (f) => { hold++; try { return f(); } finally { hold--; } }; // your own call, to its end
-  if (mode === 'plain') G.tbAdvance = function () { if (hold) due = true; else go.apply(this, arguments); };
   const settle = (f0) => {
-    if (due) { due = false; if (G.tbfight === f0 && !f0.over) go.call(G); }
     for (let g = 0; g < 4000 && G.tbfight === f0 && !f0.over; g++) {
       if (queue.length) { queue.shift()(); continue; }
       if (G.tbIsPlayerTurn()) return;
@@ -93,21 +78,21 @@ async function side(mode) {
     }
   };
   for (const name of Object.keys(SCENES)) {
-    if (only && only !== name) continue;
+    if (only && !only.split('+').includes(name)) continue;
     queue.length = 0; G._waitLineCount = 0; G.turnErrors = []; G.over = false; G.tbfight = null; o = {}; rec = null;
     deal(name);
     K.newRun(G); const s = G.state.scholar; s.day = 12; s.knackChosen = true; s.mx = 4; s.my = 4; G.state.systemArrived = true; G.state.village.party = [];
     G.genDetail = () => Array.from({ length: 9 }, () => Array(9).fill('grass'));
     rec = { name, turns: [], damage: [], says: [], end: null, threw: [] };
     try {
-      held(() => SCENES[name](G, o)); const f0 = G.tbfight;
+      G.tbHeld(() => SCENES[name](G, o)); const f0 = G.tbfight;
       if (!f0) rec.threw.push('no fight');
       else {
         rec.who = f0.fighters.map(x => x.key); settle(f0);
-        let picks = 0; const st = B.state({}), P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => { deal(name + f0.round + id + ++picks); const q = held(() => G.fightChoose(id)); settle(f0); return q; } };
+        let picks = 0; const st = B.state({}), P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => { deal(name + f0.round + id + ++picks); const q = G.fightChoose(id); settle(f0); return q; } };
         for (let g = 0; g < 120 && G.tbfight === f0 && !f0.over && !G.over && f0.round < 40; g++) {
           const at = () => { const p = G.tbFighter('p'); return JSON.stringify([f0.round, p && [p.mx, p.my, p.moveLeft, p.acted]]); }, was = at();
-          const ok = B.turn(P, st); if ((!ok || was === at()) && G.tbfight === f0 && !f0.over && G.tbIsPlayerTurn()) held(() => G.tbPlayerWait());
+          const ok = B.turn(P, st); if ((!ok || was === at()) && G.tbfight === f0 && !f0.over && G.tbIsPlayerTurn()) G.tbPlayerWait();
           settle(f0);
         }
         if (!rec.end) rec.end = { result: 'still on', round: f0.round, bodies: f0.fighters.map(x => [x.key, Math.round(x.hp), !!x.alive, !!x.fled]) };
@@ -131,20 +116,19 @@ function first(a, b) { const n = Math.max(a.length, b.length); for (let i = 0; i
 
 if (arg('side')) side(arg('side')).catch(e => { console.error(e); process.exit(1); });
 else (async () => {
-  const T = K.reporter('fight-loops-agree'), names = Object.keys(SCENES).filter(n => !only || n === only), got = {}, join = 'your party joins', todo = names.flatMap(n => [['plain', n], ['paced', n]]).concat(names.includes(join) ? [['sims', join]] : []);
+  const T = K.reporter('fight-loops-agree'), names = Object.keys(SCENES).filter(n => !only || only.split('+').includes(n)), got = {}, todo = names.flatMap(n => [['plain', n], ['paced', n]]);
   await Promise.all([0, 1, 2].map(async () => { while (todo.length) { const [m, n] = todo.shift(); got[m + n] = await run(m, n); } }));
   for (const n of names) {
     const a = got['plain' + n], b = got['paced' + n]; T.section(`${n} (${a.end ? a.end.result + ', round ' + a.end.round : '-'}; ${a.turns.length} turns, ${a.damage.length} blows)`);
     T.ok('a fight, and nothing threw', !a.threw.length && !b.threw.length && !b.errors.length && !a.errors.length, JSON.stringify([a.threw, b.threw, a.errors.slice(0, 2), b.errors.slice(0, 2)]).slice(0, 500));
-    const foes = (a.who || []).filter(k => k !== 'p');
+    const foes = (a.who || []).filter(k => k !== 'p'), party = foes.filter(k => k.startsWith('v'));
     T.ok('everyone in it took a turn', foes.length > 0 && foes.every(k => b.turns.some(t => t[1] === k)) || a.end && a.end.round < 2, JSON.stringify(foes.filter(k => !b.turns.some(t => t[1] === k))));
-    const kn = KNOWN[n] || {}, same = (k, what, d) => T.ok(what + (kn[k] ? ` (known: ${kn[k]})` : ''), !d, d, kn[k] ? 99 : undefined);
-    same('turns', 'the same turns in the same order', first(a.turns, b.turns));
-    same('damage', 'the same damage', first(a.damage, b.damage));
-    same('words', 'the same words', first(sorted(a.says), sorted(b.says)));
-    same('order', 'said in the same order', first(a.says, b.says));
-    same('end', 'the same ending', first([a.end], [b.end]));
+    const same = (what, d) => T.ok(what, !d, d);
+    same('the same turns in the same order', first(a.turns, b.turns));
+    same('the same damage', first(a.damage, b.damage));
+    same('the same words', first(sorted(a.says), sorted(b.says)));
+    same('said in the same order', first(a.says, b.says));
+    same('the same ending', first([a.end], [b.end]));
   }
-  if (got['sims' + join]) { const d = first(got['sims' + join].turns, got['paced' + join].turns); T.section('as the sims start it'); T.ok('a party is there for the opening turns (known: sims: they join after them)', !d, d, 99); }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

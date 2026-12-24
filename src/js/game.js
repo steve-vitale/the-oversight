@@ -42316,7 +42316,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const f = this.tbfight;
       if (!f || f.over) return;
       if (this._tbRunning === f) { f.turnLost = true; return; } // the runner is up: it carries on past you
-      if (this._tbHold && typeof window !== 'undefined') { this._tbDue = true; return; }
+      if (this._tbHold) { this._tbDue = true; return; }
       if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
       else this.tbAdvance();
     },
