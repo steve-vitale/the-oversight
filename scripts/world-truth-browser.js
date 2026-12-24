@@ -63,6 +63,25 @@ const SCENES = {
     H.check('it says what is there', /snare/i.test(await H.text('.pl-line') || ''), await H.text('.pl-line'));
     await H.shot('checked');
   },
+  // Waking away from Haven beside your own snare: that is told, Haven's news waits.
+  async wokeout(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 2 && G.isWildTile(x, y)) at = { x, y };
+      const t = G.map.tiles[at.y][at.x]; t.revealed = true; t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: 1, uses: 10, quietTold: true }]; t.wildlife = {};
+      G.map.px = at.x; G.map.py = at.y; G.state.journey = null; s.animal = null; G.state.worldMonsters = [];
+      s.dayTicks = 400; G.dayPart = 3;
+      const _p = G.checkPromises; G.checkPromises = function (k) { if (k == null) G.nightNote('word', 'Prepared: Haven waited for you.'); return _p.apply(this, arguments); };
+      G.sleep(); G.checkPromises = _p;
+      G.state.worldMonsters = []; s.animal = null;
+    });
+    await H.sheets();
+    const line = await H.text('.pl-line') || '';
+    H.check('waking out there, you are told of the snare beside you', /snare here took nothing/i.test(line), line);
+    H.check('and nothing of Haven', !/Haven waited/.test(line), line);
+    await H.shot('woke-out'); await H.fits('woke out');
+  },
   // Item 4: Run from something that holds its ground; the place afterwards.
   async escape(H) {
     await H.newRun(() => {

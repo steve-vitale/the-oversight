@@ -689,7 +689,10 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    // Woken out here: what the night did beside you (nightWord.js).
+    let woke = '';
+    try { woke = !ui.msg && g.nightWordHere ? g.nightWordHere().slice(0, 2).map(w => w.text).join(' ') : ''; } catch (e) { console.warn('[playloop] woke', e); }
+    let line = (ui.msg || woke || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
         ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>

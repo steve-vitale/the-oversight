@@ -19757,6 +19757,45 @@
      "cmd": "scripts/godpath/test-cistern-water.js"
     }
    ]
+  },
+  {
+   "id": "arena-flee-beside-the-titan",
+   "area": "combat",
+   "why": "fleeing a coalition arena puts you back beside what you fled",
+   "file": "src/js/game.js",
+   "find": "      this.standoffApart(o);",
+   "replace": "      if (!f.coalitionArena) this.standoffApart(o);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-coalition-scale.js"
+    }
+   ]
+  },
+  {
+   "id": "woken-out-knows-haven",
+   "area": "conversation",
+   "why": "waking away from Haven you are told Haven's news",
+   "file": "src/js/nightWord.js",
+   "find": "const items = atHome() ? all : all.filter(i => i.mine);",
+   "replace": "const items = all;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-news-lost-while-out",
+   "area": "conversation",
+   "why": "news from home is dropped when you sleep away",
+   "file": "src/js/nightWord.js",
+   "find": "items: wait.slice(-6), away }",
+   "replace": "items: [], away }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
   }
  ]
 }

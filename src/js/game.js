@@ -50506,12 +50506,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // both, you end up off it (standoff.js standoffApart). Only while the two
     // of you are still on the same place.
     escapeApart(f, o, foe) {
-      // A coalition arena has its own larger squares and its own way home (titanLeaveArena).
-      if (f.coalitionArena) return;
       if (!this.standoffApart || o.tx !== this.map.px || o.ty !== this.map.py) return;
-      const p = (f.fighters || []).find(x => x && x.key === 'p');
-      if (p && p.mx != null) { this.state.scholar.mx = p.mx; this.state.scholar.my = p.my; }
-      if (foe && foe.mx != null) { o.mx = foe.mx; o.my = foe.my; }
+      // A coalition arena has its own larger squares: titanLeaveArena has already
+      // put you back where you set out from, so the distance is made from there.
+      const world = x => x && x.mx != null && x.mx <= 8 && x.my <= 8;
+      if (!f.coalitionArena) {
+        const p = (f.fighters || []).find(x => x && x.key === 'p');
+        if (world(p)) { this.state.scholar.mx = p.mx; this.state.scholar.my = p.my; }
+        if (world(foe)) { o.mx = foe.mx; o.my = foe.my; }
+      }
       this.standoffApart(o);
     },
     havenLeftBehind(f) {

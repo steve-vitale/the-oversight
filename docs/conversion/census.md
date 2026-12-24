@@ -94,7 +94,7 @@ Systems: 177. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | move-anim | `move-anim.js` | play-loop | 1/10 | 8 |
 | naming-rite | `naming-rite.js` | play-loop | 2/5 | 0 |
 | network-campaign | `network-campaign.js` | play-loop | 1/9 | 1 |
-| night-word | `nightWord.js` | play-loop | 5/9 | 0 |
+| night-word | `nightWord.js` | play-loop | 6/10 | 0 |
 | nomad | `nomad.js` | classic | 0/7 | 1 |
 | nomad-drive | `nomad-drive.js` | play-loop | 4/24 | 3 |
 | nomad-scenes | `nomad-scenes.js` | engine | 0/6 | 0 |
@@ -243,7 +243,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | BATCH 3 | 46003 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 46297 | classic | 0 | 1 | 12 |
 | BATCH 3 (2) | 47564 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51310 | play-loop | 7 | 11 | 74 |
+| PHOENIX REWORK | 51313 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 
