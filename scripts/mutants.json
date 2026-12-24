@@ -23612,6 +23612,32 @@
    ]
   },
   {
+   "id": "snake-walks-through-walls",
+   "area": "combat",
+   "why": "The ducks read the board wrong and go straight through walls; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      const cell = detail[y] && detail[y][x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "replace": "      const cell = detail[y] && detail[x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
+   "id": "snake-stops-at-walls",
+   "area": "combat",
+   "why": "The ducks no longer pass walls but never find the way round either, so any wall keeps you safe; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const way = walled ? wayRound() : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
    "id": "help-charges-a-dead-pack",
    "area": "combat",
    "why": "A volley ends the fight at range, and the ally at the door still charges in at a pack that is already dead; scripts/test-aid-comms-20261010.js must see it.",
