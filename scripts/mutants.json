@@ -23831,6 +23831,19 @@
      "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
+  },
+  {
+   "id": "beat-pump-fire-opens-early",
+   "area": "conversation",
+   "why": "Going to the fire must not open a queued beat: the night draws no decision card, and a held beat makes Sleep wake at once. test-beat-pump.js must see the fire press pump.",
+   "file": "src/js/playloop.js",
+   "find": "      // opens at first light (screen-truth b3-departures, 2026-12-24).",
+   "replace": "      settled();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
   }
  ]
 }

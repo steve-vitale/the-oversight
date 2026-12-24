@@ -63,11 +63,14 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
     }
     return src.slice(i);
   };
+  // The one press that hands over to Sleep without settling: going to the
+  // fire opens the night, which draws no decision card; Sleep pumps.
+  const TO_SLEEP = new Set(['[data-pl="fire"]']);
   const unsettled = (src, at) => {
     const hs = [];
     for (const m of src.matchAll(/\bon\('([^']+)',/g)) hs.push([m[1], bodyFrom(src, m.index + 2)]);
     for (const m of src.matchAll(/\.onclick = \([^)]*\) => \{/g)) hs.push(['onclick line ' + src.slice(0, m.index).split('\n').length, bodyFrom(src, m.index + m[0].length - 1)]);
-    return hs.filter(([, b]) => [...b.matchAll(/\b(?:g|G\(\)|Game|S\.Game)\.(\w+)\(/g)].some(x => !READS.has(x[1]))
+    return hs.filter(([sel]) => !(at === 'playloop.js' && TO_SLEEP.has(sel))).filter(([, b]) => [...b.matchAll(/\b(?:g|G\(\)|Game|S\.Game)\.(\w+)\(/g)].some(x => !READS.has(x[1]))
       && !((at === 'playloop-haven.js' || at === 'playloop-pack.js') ? /\b(?:act|run|settled|settle|walkOn)\(/ : /\b(?:act|settled|settle|walkOn)\(/).test(b)).map(([sel]) => at + ' ' + sel);
   };
   const plFiles = fs.readdirSync(path.join(K.ROOT, 'src/js')).filter(f => /^playloop.*\.js$/.test(f));
@@ -84,6 +87,8 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
   T.ok("the road (walkOn) settles", /const r = g\.journeyWalk\(home\);[\s\S]{0,400}?settled\(\);\s*rerender\(\);/.test(pl));
   T.ok("the pack's run settles", /function run\(fn, fallback\) \{[\s\S]{0,400}?S\.PlayLoop\.settled\(\)/.test(K.readSrc('src/js/playloop-pack.js')));
   T.ok("Haven's run settles", /const run = \(fn\) => \{[^\n]*S\.PlayLoop\.settled\(\)/.test(K.readSrc('src/js/playloop-haven.js')));
+  const fireBody = (() => { const i = pl.indexOf("on('[data-pl=\"fire\"]',"); return i < 0 ? '' : bodyFrom(pl, i + 2); })();
+  T.ok('going to the fire leaves a queued beat for Sleep (the night draws no card); the engine pumps after sleep', /g\.fireEvening\(\)/.test(fireBody) && /ui\.night = true/.test(fireBody) && !/\b(?:act|settled|settle)\(/.test(fireBody) && /pumpAfter\('sleep'\)/.test(K.readSrc('src/js/challengeOptions.js')), fireBody.slice(0, 200));
   const pumpLines = pl.split('\n').filter(l => /challengePump/.test(l));
   T.ok('drawing never pumps: the play loop pumps only inside settled()', pumpLines.length === 1 && /^\s*function settled\(\) \{/.test(pumpLines[0]), pumpLines.join(' | '));
   // Control: a refused load (no such save) opens nothing on the live game.

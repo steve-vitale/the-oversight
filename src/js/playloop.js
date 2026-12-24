@@ -1568,7 +1568,10 @@
       // "barely dawn" (browser check 2026-12-15 stalled here).
       // At the fire, those who came home tell what the ground gave (placeLore).
       try { g.fireEvening(); } catch (e) { console.warn('[playloop] day at Haven', e); }
-      settled();
+      // No pump here: the night screen draws no decision card, and a beat
+      // opened now would hold Sleep (it wakes at once with a start). The
+      // night ends in Sleep, which pumps itself, so a beat queued today
+      // opens at first light (screen-truth b3-departures, 2026-12-24).
       ui.night = true; ui.msg = null; rerender();
     });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
