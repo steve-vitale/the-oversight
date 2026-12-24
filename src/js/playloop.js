@@ -800,9 +800,11 @@
       if (how === `${who.name} died.` && who.cause) how = /night/i.test(who.cause) ? `${who.name} died in the night.` : `${who.name} died: ${who.cause}.`;
       let next = '';
       try { next = !pick && g.villagerId && g.displayName ? `${String(g.displayName(g.villagerId))} carries on now.` : ''; } catch (e) { console.warn('[playloop] fallen next', e); }
-      // Whatever the dead bearer was partway through (villageAgency's
-      // spentWord, or a line waiting in ui.msg) is said under it.
-      const unfinished = [typeof g.spentWord === 'string' ? g.spentWord : '', ui.msg || ''].filter((t, i, a) => t && a.indexOf(t) === i);
+      // Whatever the dead bearer was partway through is said under it: the
+      // line the same press left in ui.msg (a day given to a village copies
+      // villageAgency's spentWord there). Never spentWord itself, which is
+      // not cleared once shown (w5, 2026-12-24).
+      const unfinished = ui.msg ? [ui.msg] : [];
       return `<div class="pl-card pl-fallen"><div class="pl-eyebrow">${esc(place)} · Day ${esc(lf.day)}</div>
         <h2>${esc(who.name || 'Your bearer')} is dead</h2>
         <div class="pl-body">${[how, dead, pick, wake, next].concat(unfinished).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}</div>
@@ -1402,7 +1404,8 @@
       const over = document.documentElement.scrollHeight - window.innerHeight;
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
-    on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; markLog(); ui.mark.quiet = true; rerender(); });
+    // Carry on: the death has been said; its unfinished line goes with it.
+    on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
     on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } rerender(); });
     on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } rerender(); });

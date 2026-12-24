@@ -24,7 +24,9 @@ async function fallAndCheck(P, ok, tag, kill) {
   const before = await P.prep((G, k) => {
     const s = G.state.scholar, old = String(G.displayName(G.villagerId)), n = G.lineage().length;
     if (k === 'starve') { s.kcal = 0; s.health = 1; s.hydration = Math.max(s.hydration || 0, 80); }
-    else { const pre = G.progDaily; G.progDaily = function () { this.state.scholar.health = 0; G.progDaily = pre; return pre.apply(this, arguments); }; }
+    // An old spentWord from some earlier day must never reach the card.
+    G.spentWord = 'STALE: The day on the patches was never finished.';
+    if (k !== 'starve') { const pre = G.progDaily; G.progDaily = function () { this.state.scholar.health = 0; G.progDaily = pre; return pre.apply(this, arguments); }; }
     return { old, oldFirst: old.split(' ')[0], n };
   }, kill);
   await P.tap('[data-pl="sleep"]');
@@ -36,6 +38,7 @@ async function fallAndCheck(P, ok, tag, kill) {
   ok(tag + ': first light shows who fell, by name', a.h2 === after.name + ' is dead', a.h2);
   ok(tag + ': it says of what', a.card.indexOf(after.name + ' died') >= 0, a.card.slice(0, 300));
   ok(tag + ': it says who carries on', a.card.indexOf(after.now.split(' ')[0]) >= 0, { now: after.now, card: a.card.slice(0, 400) });
+  ok(tag + ': an old unfinished line from another day is not on it', a.card.indexOf('STALE') < 0, a.card.slice(0, 400));
   ok(tag + ': alone, with Carry on on the screen and no plan under it', a.carryOn && !a.plan && a.page <= a.inner + 1, { carry: a.carryOn, plan: a.plan, page: a.page, inner: a.inner });
   return { before, after, a };
 }
@@ -70,6 +73,7 @@ SCENES['night-fall-hook'] = async (P, ok) => {
   await P.shot('night-fall-hook');
   await P.tap('[data-pl="fallen"]'); await P.sheets();
   ok('killed at the night hook: Carry on gives the morning plan', (await read(P)).plan);
+  ok('killed at the night hook: Carry on clears the old unfinished line', await P.prep((G) => G.spentWord == null));
 };
 
 SCENES['night-fall-control'] = async (P, ok) => {

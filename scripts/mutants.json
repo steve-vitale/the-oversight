@@ -21188,6 +21188,19 @@
      "cmd": "scripts/godpath/test-departures.js"
     }
    ]
+  },
+  {
+   "id": "fallen-card-stale-spentword",
+   "area": "conversation",
+   "why": "The death card says only the unfinished line the same press left in ui.msg, never villageAgency's spentWord, which is not cleared once shown (w5, 2026-12-24). The night-fall scene must see the stale line.",
+   "file": "src/js/playloop.js",
+   "find": "const unfinished = ui.msg ? [ui.msg] : [];",
+   "replace": "const unfinished = [typeof g.spentWord === 'string' ? g.spentWord : '', ui.msg || ''].filter(Boolean);",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only night-fall-hook"
+    }
+   ]
   }
  ]
 }
