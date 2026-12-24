@@ -22902,8 +22902,8 @@
    "area": "conversation",
    "why": "Each trial's button says its cost. test-system-trial.js must see the stake missing.",
    "file": "src/js/challengeOptions.js",
-   "find": "if (d.trial) out.push(",
-   "replace": "if (false) out.push(",
+   "find": "if (d.trial) { const early",
+   "replace": "if (false) { const early",
    "checks": [
     {
      "cmd": "scripts/godpath/test-system-trial.js"
@@ -22946,6 +22946,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-morning-not-said",
+   "area": "conversation",
+   "why": "A trial card opened at first light says it takes the morning. test-system-trial.js must see the words missing.",
+   "file": "src/js/challengeOptions.js",
+   "find": "out.push((early ? 'the morning, ' : '') +",
+   "replace": "out.push((false ? 'the morning, ' : '') +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
     }
    ]
   }

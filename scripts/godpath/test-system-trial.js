@@ -21,7 +21,10 @@ const K = require('./lib'), T = K.reporter('system trial');
     ch.length === 4 && ch.slice(0, 3).every((c, i) => c.label === opts[i].label && c.do.trial === opts[i].id) && ch[3].label === 'Turn it down' && ch[3].do.trialDecline === true,
     ch.map(c => c.label).join(' | '));
   T.ok('each trial says its cost on the button: about six hours, -250 kcal', ch.slice(0, 3).every(c => /about six hours · −250 kcal$/.test(c.sub)), ch.map(c => c.sub).join(' | '));
+  T.ok('opened at first light, each trial says it takes the morning', (G.state.scholar.dayTicks || 0) < 32 && ch.slice(0, 3).every(c => /the morning, about six hours · −250 kcal$/.test(c.sub)), ch.map(c => c.sub).join(' | '));
   T.ok('turning it down says it costs nothing', /costs nothing$/.test(ch[3].sub), ch[3].sub);
+  { const s0 = G.state.scholar, t = s0.dayTicks; s0.dayTicks = 200; const late = G.challengeStake({ trial: 'stone' }); s0.dayTicks = t;
+    T.ok('control: a card opened later in the day does not claim the morning', /^about six hours · −250 kcal$/.test(late), late); }
 
   // Taking a trial: the trial's own costs, its own outcome lines.
   const s = G.state.scholar, said = heard(G);

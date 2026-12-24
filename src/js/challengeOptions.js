@@ -315,7 +315,11 @@
       if (d.unity) out.push('binds the village');
       if (d.loot) out.push('a System gift');
       // The System's trial (game.js evTrialOffer): the trial's own costs, as chooseTrialOption pays them.
-      if (d.trial) out.push((this.timeWords ? this.timeWords(128) : 'about six hours') + ' · ' + sign(-250) + ' kcal');
+      // The trial's six hours are the morning's when the card opens at first
+      // light, as it does after the night it was offered (w11 2026-12-24:
+      // the old dawn pick ran them on a day already spent; the card spends
+      // a real morning, and says so).
+      if (d.trial) { const early = ((this.state.scholar || {}).dayTicks || 0) < 32; out.push((early ? 'the morning, ' : '') + (this.timeWords ? this.timeWords(128) : 'about six hours') + ' · ' + sign(-250) + ' kcal'); }
       if (d.trialDecline) out.push('costs nothing');
       if (d.learn) out.push('you learn something');
       return out.join(' · ');
