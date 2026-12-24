@@ -705,10 +705,10 @@
           ? `${first} died cut off from the village, no longer one of its own`
           : `${first} died in exile, outside every village`;
       this.over = true; this.won = false; this.villageLost = false; this.loneDeath = true;
-      try { this.state.runEnd = { reason: 'lone-death', why: why || 'exiled', day: s.day || 0, name: oldName || null, cause: cause || 'the wild' }; } catch (e) {}
+      try { this.state.runEnd = { reason: 'lone-death', why: why || 'exiled', day: s.day || 0, name: oldName || null, cause: cause || 'the wild' }; } catch (e) { console.warn('[ledger] runEnd lone-death', e); }
       this.say(`${where}. No village is waiting to choose an heir, so nobody picks up the Codex. It stops mid-sentence.`);
       this.say('There is no next bearer. This one was the last. (Permadeath: a bearer outside any village dies for good.)');
-      try { this.recordMoment(`${oldName || 'The bearer'} died alone, outside any village.`); } catch (e) {}
+      try { this.recordMoment(`${oldName || 'The bearer'} died alone, outside any village.`); } catch (e) { console.warn('[ledger] recordMoment', e); }
       try { this.recordLegend({ outcome: 'lone-death' }); } catch (e) { console.warn('[loss] lone legend', e); }
       try { this.wipe(); } catch (e) { console.warn('[loss] lone wipe', e); }
     },
@@ -987,7 +987,7 @@
       // village (the one that cast them out) never hands its people the
       // Codex of someone it no longer counts as its own.
       if (loneWhy) {
-        try { if (s.insideHaven) s.insideHaven = null; } catch (e) {}
+        try { if (s.insideHaven) s.insideHaven = null; } catch (e) { console.warn('[ledger] insideHaven', e); }
         this.loneDeathEnd(loneWhy, oldName, cause);
         return;
       }
@@ -997,7 +997,7 @@
       if (!candidates.length) {
         // VILLAGE LOSS IS TRUE LOSS (Steve 2026-11-15): the last of the
         // village is gone with its bearer. The run is lost.
-        try { this.state.runEnd = { reason: 'village-lost', why: 'last-bearer', day: s.day || 0, name: oldName, cause: cause || 'the wild' }; } catch (e) {}
+        try { this.state.runEnd = { reason: 'village-lost', why: 'last-bearer', day: s.day || 0, name: oldName, cause: cause || 'the wild' }; } catch (e) { console.warn('[ledger] runEnd last-bearer', e); }
         this.over = true; this.villageLost = true; this.won = false;
         this.say('No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.');
         this.recordLegend({ outcome: 'village-lost' });

@@ -3167,7 +3167,7 @@
         lines.push('The pods are empty. It happened fast — a segment, not a saga. But the sleepers are home, and the village will tell the long version for years.');
       }
       try { this.state.village.kidsReturned = true; } catch (e) {}
-      try { this.recordMoment('The stasis pods opened. All the sleepers came home.'); } catch (e) {}
+      try { this.recordMoment('The stasis pods opened. All the sleepers came home.'); } catch (e) { console.warn('[table] recordMoment', e); }
       return lines;
     },
 
