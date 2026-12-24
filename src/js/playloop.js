@@ -491,9 +491,15 @@
       try { const r = g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
       catch (e) { console.warn('[playloop] dawn broadcast', e); morning = { day: st.day, top: [], rest: [] }; }
     }
-    const castOpen = !!ui.dawnCastOpen && morning.top.length > 0;
-    const strip = morning.top.length ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${morning.rest.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(castBody(morning.top[0]))}</span>${morning.rest.length ? `<small>${castOpen ? 'Fewer' : `+${morning.rest.length} more`}</small>` : ''}</button>` : '';
-    const castList = castOpen ? `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${morning.top.concat(morning.rest).map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div></div>` : '';
+    // What was said overnight that no screen showed (a snare's catch, who
+    // left: systemFeed.js missedDawn) rides the same strip and list.
+    if (!morning.miss) { try { const r = !dark && g.missedDawn ? g.missedDawn(st.day) : { top: [], rest: [] }; morning.miss = (r.top || []).concat(r.rest || []); } catch (e) { console.warn('[playloop] dawn missed', e); morning.miss = []; } }
+    const castAll = morning.top.concat(morning.rest), missAll = morning.miss || [];
+    const stripText = castAll.length ? castBody(castAll[0]) : (missAll[0] || '');
+    const stripMore = castAll.length + missAll.length - 1;
+    const castOpen = !!ui.dawnCastOpen && !!stripText;
+    const strip = stripText ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${stripMore > 0 ? '' : ' disabled'}><span class="pl-cast-line">${esc(stripText)}</span>${stripMore > 0 ? `<small>${castOpen ? 'Fewer' : `+${stripMore} more`}</small>` : ''}</button>` : '';
+    const castList = castOpen ? `<div class="pl-pad">${castAll.length ? `<div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${castAll.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div>` : ''}${missAll.length ? `<div class="pl-sec pl-missed"><div class="pl-eyebrow">Said overnight</div><div class="pl-cast-lines scroll">${missAll.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join('')}</div></div>` : ''}</div>` : '';
     return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
@@ -664,7 +670,9 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    const lineItems = ui.msg ? [] : recent.filter(l => l !== sight).slice(-3);
+    ui.topItems = lineItems;
+    let line = (ui.msg || showLines(lineItems, 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
         ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
@@ -883,6 +891,7 @@
     const said = {};
     for (const it of villageItems) said[it.text] = showLines([it], 'haven') || it.text;
     const news = (!walkLine(ui.msg) && ui.msg) || (havenItems.length ? showLines(havenItems, 'haven') : '');
+    ui.topItems = (!walkLine(ui.msg) && ui.msg) ? [] : havenItems;
     // What the game waits on comes first, open (a contest, trouble at the gate, the river trader).
     const dec = decisionCard(), tr = dec ? '' : troubleCard(), trader = dec || tr ? '' : traderCard(st);
     const pending = dec || tr || trader;
@@ -1172,23 +1181,37 @@
     const castSec = cast.top.length ? `<div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast</div>
         <div class="pl-cast-lines${castMore ? ' scroll' : ''}">${(castMore ? cast.top.concat(cast.rest) : cast.top).map(castLine).join('')}</div>
         ${cast.rest.length ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="cast-more">${castMore ? 'Fewer' : `More from the broadcast (${cast.rest.length})`}</button><span></span></div>` : ''}</div>` : '';
-    const roomy = !cast.top.length;
-    const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);
+    // Words no screen let you read today (cut short and never opened, or
+    // pushed off before any screen drew them: systemFeed.js missedTonight),
+    // one row that opens their list in place of the night's sections
+    // (blind study 1, B1: "cut off with ... or replaced before it's read").
+    let miss = ui.miss && ui.miss.day === st.day ? ui.miss : null;
+    if (!miss) {
+      try { const r = g.missedTonight ? g.missedTonight(st.day) : { top: [], rest: [] }; miss = ui.miss = { day: st.day, all: (r.top || []).concat(r.rest || []) }; }
+      catch (e) { console.warn('[playloop] missed', e); miss = { day: st.day, all: [] }; }
+    }
+    const missMore = !!ui.missMore && miss.all.length > 0;
+    const listOpen = castMore || missMore;
+    const missSec = miss.all.length ? `<div class="pl-sec pl-missed">${missMore ? `<div class="pl-eyebrow">You may have missed</div><div class="pl-cast-lines scroll">${miss.all.map(t => `<p class="pl-cast-line">${esc(t)}</p>`).join('')}</div>` : ''}
+        <div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="miss-more">${missMore ? 'Fewer' : `You may have missed (${miss.all.length})`}</button><span></span></div></div>` : '';
+    const roomy = !cast.top.length && !miss.all.length;
+    const roads = listOpen || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);
     // Before you sleep: an ally being courted away decides in days, not at
     // the next fire (the evening fire's village line says it too).
     let courted = [];
-    try { courted = castMore || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
+    try { courted = listOpen || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
     const warnSec = courted.length ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
-        ${felt.length && !castMore ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${felt.length && !listOpen ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
         ${warnSec}
-        ${castSec}
-        ${castMore ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
+        ${missMore ? '' : castSec}
+        ${castMore ? '' : missSec}
+        ${listOpen ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
         ${roads}
-        ${castMore ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, (felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
+        ${listOpen ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, (felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
         ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
       </div></div>`;
@@ -1219,6 +1242,14 @@
   function wire(root) {
     const g = G();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
+    // A line cut short says so ("more", blind study 1: cut with "..." and
+    // never known to open), and its words stay unread for the night's
+    // "You may have missed" until it is opened.
+    root.querySelectorAll('[data-pl="line"]').forEach(el => {
+      const cut = el.scrollHeight > el.clientHeight + 1;
+      el.classList.toggle('cut', cut);
+      if (cut && g.playCut) { try { g.playCut(ui.topItems || []); } catch (e) { console.warn('[playloop] cut', e); } }
+    });
     on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; rerender(); });
     on('[data-pl="other"]', () => { ui.plan++; rerender(); });
     on('[data-pl="setout"]', () => {
@@ -1247,6 +1278,7 @@
       const open = el.classList.toggle('open');
       el.style.maxHeight = '';
       if (!open) return;
+      try { if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] opened', e); }
       const over = document.documentElement.scrollHeight - window.innerHeight;
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
@@ -1332,12 +1364,13 @@
       ui.night = true; ui.msg = null; rerender();
     });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
-    on('[data-pl="cast-more"]', () => { ui.castMore = !ui.castMore; rerender(); });
+    on('[data-pl="cast-more"]', () => { ui.castMore = !ui.castMore; ui.missMore = false; rerender(); });
+    on('[data-pl="miss-more"]', () => { ui.missMore = !ui.missMore; ui.castMore = false; rerender(); });
     on('[data-pl="dawn-cast"]', () => { ui.dawnCastOpen = !ui.dawnCastOpen; rerender(); });
     on('[data-pl="sleep"]', () => {
       const day = g.state.scholar.day;
       try { g.sleep(); } catch (e) { console.warn('[playloop] sleep', e); }
-      if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; ui.gardenX = false; ui.garden = false; ui.gardenOut = false; ui.castMore = false; }
+      if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; ui.gardenX = false; ui.garden = false; ui.gardenOut = false; ui.castMore = false; ui.missMore = false; }
       else ui.msg = lastLine();
       rerender();
     });

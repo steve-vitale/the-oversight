@@ -20,6 +20,10 @@
 //   - feedTonight(day) -> {top:[text], rest:[text]}: the System lines no screen has shown yet, best first; the top two count as shown at night, the rest as in the night's opened list
 //   - feedDawn(day) -> {top, rest}: the same at first light: the best one on the dawn screen, the rest in its opened list
 //   - feedTake(day, n, surface) -> {top, rest}: the taker both use
+//   - missNote(entry): called by Game.emit for every other narration line (not in a fight, an arena or a talk): noted until a screen shows it in full
+//   - playCut(items): a screen drew these lines cut short ("..."): unread again until the line is opened (playShow(items, 'opened'))
+//   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text]}: the narration lines no screen let you read, oldest first, for the night's and first light's "You may have missed"; taken once
+//   - missedTake(day, n, surface): the taker both use
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
 // rules:
 //   - nothing_dropped: every noted line ends shown on a surface, listed at night, or filtered with a recorded reason; the night takes every line still unseen
@@ -117,6 +121,8 @@
         if (!it || !it.e) continue;
         const n = noteFor(it.e);
         if (n && !n.shown) n.shown = surface || 'place';
+        const m = (G._miss || []).find(x => x.e === it.e);
+        if (m && m.seen !== 'opened') m.seen = surface || 'place';
       }
       return (items || []).map(it => it.text).join(' ');
     },
@@ -135,6 +141,36 @@
       const order = arr => arr.slice().sort((a, b) => open.indexOf(a) - open.indexOf(b)).map(n => n.text);
       return { top: order(top), rest: order(rest) };
     },
+    // ---- Words the top line never let you read (blind study 1, B1) ----
+    // Every narration line said outside a fight, an arena and a talk is
+    // noted until a screen shows it in full. A line the top line cut short
+    // ("...") and the player never opened, or one pushed off by later lines
+    // before any screen drew it, is still unread: the night lists the day's,
+    // first light the night's. Off-state like the broadcast's notes.
+    missNote(e) {
+      if (!e) return;
+      const text = clean(e);
+      if (!text || text.indexOf(MARK) >= 0) return;
+      if (surfaceOf(e) !== 'narration' && surfaceOf(e) !== 'feedback') return;
+      if (META.some(re => re.test(text)) || DECOR.some(d => d.re.test(body(text)))) return;
+      if ((G.tbfight && !G.tbfight.over) || (G.state && G.state.activeContest && G.state.activeContest.arenaSuspended)) return;
+      try { const conv = (G.state && G.state.village && G.state.village.conv) || {}; if (Object.values(conv).some(c => c && c.active)) return; } catch (err) { console.warn('[systemFeed] talk', err); }
+      const list = (G._miss = G._miss || []);
+      list.push({ e, text, day: today(), part: G.dayPart || 0, seen: null, listed: null });
+      if (list.length > CAP) { const k = list.findIndex(x => x.seen || x.listed); list.splice(k >= 0 ? k : 0, 1); }
+    },
+    // A screen drew these lines but cut them short: unread until opened.
+    playCut(items) {
+      for (const it of items || []) { const n = it && it.e && (G._miss || []).find(x => x.e === it.e); if (n && n.seen !== 'opened') n.seen = null; }
+    },
+    missedTake(day, n, surface) {
+      const d = day == null ? today() : day;
+      const open = (G._miss || []).filter(x => !x.seen && !x.listed && x.day <= d);
+      for (const x of open) x.listed = surface;
+      return { top: open.slice(0, n).map(x => x.text), rest: open.slice(n).map(x => x.text) };
+    },
+    missedTonight(day) { return G.missedTake(day, 2, 'night'); },
+    missedDawn(day) { return G.missedTake(day, 2, 'dawn'); },
     feedCount(day) { // wired-exempt: the sims' accounting (test-system-feed.js, the playloop policy); no screen counts lines
       const out = blank();
       for (const [d, t] of Object.entries(G._feedPast || {})) if (day == null || Number(d) === day) merge(out, t);

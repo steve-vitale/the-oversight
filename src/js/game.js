@@ -51109,6 +51109,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // until a play-loop screen shows it; the 40-line log forgets.
       if (msg.indexOf('\u{1F4FA}') >= 0 && this.feedNote) {
         try { this.feedNote(entry); } catch (e) { console.warn('[systemFeed] note', e); }
+      } else if (this.missNote) {
+        // Words the top line may cut or push off: noted till read (systemFeed.js).
+        try { this.missNote(entry); } catch (e) { console.warn('[systemFeed] miss', e); }
       }
     },
     // normalizeLogEntries: lift ANY stored shape to tagged String-object

@@ -2474,7 +2474,7 @@
    "area": "godpath",
    "why": "The fire shows the villagers' roads (C6 done-when: the evening and the fire show villagers' progress in their words); the night screen must draw the section.",
    "file": "src/js/playloop.js",
-   "find": "const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);",
+   "find": "const roads = listOpen || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);",
    "replace": "const roads = '';",
    "checks": [
     {
@@ -19622,6 +19622,71 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-lines-never-noted",
+   "area": "conversation",
+   "why": "Every narration line is noted until a screen shows it in full (blind study 1, B1). Not noting them loses the night's 'You may have missed'; test-missed-lines.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      } else if (this.missNote) {",
+   "replace": "      } else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-cut-counts-as-read",
+   "area": "conversation",
+   "why": "A line the top line cut short stays unread until opened. Ignoring the cut counts it read; test-missed-lines.js must see it.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (n && n.seen !== 'opened') n.seen = null; }",
+   "replace": "if (n && false) n.seen = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-opened-unread-again",
+   "area": "conversation",
+   "why": "A line opened and read is not unread by a later render. Letting playShow overwrite 'opened' sends it to the night list; test-missed-lines.js must see it.",
+   "file": "src/js/systemFeed.js",
+   "find": "        if (m && m.seen !== 'opened') m.seen = surface || 'place';",
+   "replace": "        if (m) m.seen = surface || 'place';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "line-cut-no-more-mark",
+   "area": "conversation",
+   "why": "A top line cut short says 'more' (blind study 1, B1). Never marking it cut hides that it opens; screen-truth-check b1-missed must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      el.classList.toggle('cut', cut);",
+   "replace": "      el.classList.toggle('cut', false);",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b1-missed"
+    }
+   ]
+  },
+  {
+   "id": "night-missed-row-gone",
+   "area": "conversation",
+   "why": "The night offers what you may have missed. Dropping its row; screen-truth-check b1-missed must see it.",
+   "file": "src/js/playloop.js",
+   "find": "        ${castMore ? '' : missSec}",
+   "replace": "        ${''}",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b1-missed"
     }
    ]
   }
