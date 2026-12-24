@@ -95,4 +95,16 @@ Development seeds 76401-76406, 90 days, the playloop and capable bots, frozen tr
   - `shots/take-after-second-take-{736,844}.jpg`: after Pack it, the one who saw says so by who they are, trust -2; `takeJudge` {past 1, seen 1}.
   - Emulated phone, not a physical device.
 
+## Screen (playloop and capable, development seeds 76301-76316, 14 goals, par 1)
+
+Before arm: 5eb53e04bb (lead/next). After arm: 163b65f557.
+
+**The before arm was restarted once.** Its first run started at about 09:20
+and died with no rows; the log held only its header line. The cause is a
+guess, not a finding: it was started from a plain subshell rather than with
+nohup, and an earlier run started that way died the same way. It was
+restarted at 10:14 with nohup, with the same commit, seeds, goals and
+options. No partial output existed, so nothing was mixed or reused. The
+after arm (started at 09:36 with nohup) ran unbroken.
+
 SCREEN_RESULTS
