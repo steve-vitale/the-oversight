@@ -10,3 +10,8 @@ Phone proof: `PLAYWRIGHT=<pkg> CHROME=<exe> node scripts/world-truth-browser.js`
 killed. Browser 32 of 32 at both heights. Screens: `dawn-*`, `snare-checked`.
 Known gap: waking away from Haven shows the place, not the dawn, so the night's
 word is not shown there.
+
+## E: ready to trap
+`encounters.js` encTrapKnown. `scripts/godpath/test-trap-ready.js` (21 checks),
+two mutants. `scripts/test-balance-20261006.js` had its expected wording updated;
+that old script is on no list and stops earlier with an unrelated crash.

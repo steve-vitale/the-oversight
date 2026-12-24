@@ -19676,6 +19676,32 @@
      "cmd": "scripts/godpath/test-night-word.js"
     }
    ]
+  },
+  {
+   "id": "trap-ready-by-a-skill-nobody-has",
+   "area": "prey",
+   "why": "someone who knows trap recipes is told they have no trap again",
+   "file": "src/js/encounters.js",
+   "find": "      return this.encTrapKnown(animal) || has(/trap|cage/i);",
+   "replace": "      return has(/trap|cage/i);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-ready.js"
+    }
+   ]
+  },
+  {
+   "id": "tool-refusal-no-a",
+   "area": "prey",
+   "why": "the refusal strings the missing tools together with 'no' again",
+   "file": "src/js/encounters.js",
+   "find": "missing.slice(0, -1).join(', ') + ' or ' + missing[missing.length - 1]",
+   "replace": "missing.join(', no ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-ready.js"
+    }
+   ]
   }
  ]
 }
