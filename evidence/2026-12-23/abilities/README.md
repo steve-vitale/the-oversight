@@ -165,3 +165,48 @@ more people. This does not answer the goal question.
   Haven's pantry for them at bedtime, so that may explain some of the drop in famine.
 - Two copies of the old playloop runner ran at once for a while. Every file parses
   whole, and the 17 seeds rerun (9 playloop, 8 cautious) match exactly.
+
+## The refusals of death: not shown working in real games
+
+The 64 pairs show no clear harm. They do not show the refusals of death (Second
+Wind, Molt, Ember Heart, Lifeline) working in play. All 64 new playloop runs were
+replayed with every lethal moment logged, and all match the measured results:
+
+- 32 killing blows on villagers were checked. One of those people held a refusal of
+  their own, Ember Heart (80136, day 115), and the answer was no by rule: outside a
+  tactical or field fight the code never offers Ember Heart.
+- The bearer faced 27 and held none.
+- Three people killed by an alien beam held one and were never asked: 80113 day 107
+  (Ember Heart), 80126 day 96 (Molt), 80146 day 51 (Ember Heart). The old side has
+  the same fault. w15 has a fix (agent/w15-rivals 954300b4f8), not read here.
+- 190 people died in all; those four are the only ones who held one.
+
+So the unit tests are the only proof here that the refusals work on the new side.
+On the old side one fired in 9 of 64 playloop runs. In those nine, 13 of 54 lethal
+moments fell on a holder; in their new twins 0 of 3 did. The nine were picked
+because one fired, so part of that drop is selection.
+
+Fewer villagers hold them. Playloop runs in which one did, of 64: Second Wind
+30 -> 21, Molt 27 -> 16, Ember Heart 28 -> 25, Lifeline 42 -> 47.
+
+Villagers' resting days, new side: 298 of 60,518 villager-days in playloop and 9 of
+10,323 in 12 cautious runs. The count in the 64 results themselves reads zero; it
+looked in the wrong place, and these come from the replays.
+
+## What the merge of lead/next (d376e88c87) changes about the measured game
+
+The 64 pairs were run before it, with w8's hunger work, which lead/next does not
+hold. New here and not measured with this branch: raw meat draws hunters at night,
+a clean escape puts real distance between you, Haven's people share ammunition,
+allied blades mend in camp, and a titan already at 0 falls even as the bearer dies.
+
+## For later proposals, not built
+
+- Ember Heart says "Once per fight, when a blow would kill you and you have 600 kcal
+  banked". A villager killed by monsters where the code resolves it outside a fight
+  is refused it, though a holder would call that a fight.
+- Someone who has nearly died, or lives where people keep dying, should weigh a
+  refusal of death by that experience. Today they weigh it like anyone else.
+- Calm has no target left in a fight once strangers are excluded (w15).
+- A bleed that finishes someone (statusEffects.js, about line 592) kills without
+  asking. To be fixed on w15's shared route once both branches are in.
