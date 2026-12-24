@@ -21448,6 +21448,32 @@
      "cmd": "scripts/godpath/test-death-count.js"
     }
    ]
+  },
+  {
+   "id": "omen-drawn-again",
+   "area": "godpath",
+   "why": "A titan starts because what pulls it has added up. Put the old daily draw back and the same world gives different days; test-omen-causes.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "if (near.n < titanOmenCfg().start) return;",
+   "replace": "if (R() >= 0.1) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-omen-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "omen-named-without-reason",
+   "area": "godpath",
+   "why": "A player must be able to read why a titan is closer. Drop the cause from the naming line and test-omen-causes.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "('They name it: ' + def.title + '.')) + titanWhy(o.why));",
+   "replace": "('They name it: ' + def.title + '.')));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-omen-causes.js"
+    }
+   ]
   }
  ]
 }

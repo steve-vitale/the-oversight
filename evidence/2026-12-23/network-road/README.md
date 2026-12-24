@@ -34,7 +34,24 @@ mast. Two things in the game were wrong, and one was missing:
   grid. It is now fought in the place screen.
 
 The gate (three slain, Overtime x3) is unchanged. No number was lowered.
-Reach has not been measured again since the change.
+
+**Measured again** (same bot, seeds 14001-14016, 180 days, before and after these
+changes). One run more or less at a gate is noise at this size.
+
+| Of 16 runs | Before | After |
+|---|---|---|
+| Finale slain | 4 | 5 |
+| Nielsen slain | 5 | 6 |
+| Network summoned / marched on | 4 / 4 | 5 / 4 |
+| Pieces taken, of 9, in each summoned run | 2, 3, 3, 1 | 1, 3, 1, 7, 0 |
+| Heart met | 0 | 0 |
+
+The Finale spends the coalition in 7 of 16. The marches end when blades run out.
+**The Network's numbers stay as they are, and no second band is built: the lead's
+decision, 2026-12-23, not Steve's.** His words are "Should be almost impossible to
+get", and 0 of 16 from this bot does not contradict them. Its limits: the bot keeps
+its bearer behind the blades and never strikes, waits long between assaults, and
+was not built for this fight, so it does not say what good play can do.
 
 ## The heart itself
 
@@ -78,8 +95,7 @@ not one pixel past the screen allowed (`shots/`).
 
 ## Open
 
-Titan omens still advance by a draw each day (titans.js titanMaybeOmen,
-titanAdvanceOmen). Not changed here.
+Titan omens no longer advance by a draw: see ../titan-omens/README.md.
 
 ## The bearer who dies with it (same day)
 
