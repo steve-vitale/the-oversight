@@ -151,6 +151,8 @@ The after arm is c73673c308, not the cc46dd02b5 the lead had accepted: tracing t
 
 The capable bot's people go clearly hungrier, from the first 15 days on (7 seeds worse, none better). The play loop shows no clear change.
 
+**The price, and the decision.** For the capable bot, nights under 60% of full need rose 1.25 points [+0.34, +2.31], and Havens lost went from 2 to 5. The lead agent keeps the honest day: the lost food was one day's work paid twice, and Steve wants food to be one of the biggest limits. It is an agent decision that Steve can reverse (docs/OPEN-QUESTIONS.md).
+
 **A fault in the probe, mended.** The engine clears its half-ration mark before the probe read it, so rationed nights were first judged against half the need. The 19 play-loop runs that voted for rationing were run again with the probe fixed; every other number in them came out identical. Against the halved need the play loop reads 1.50% to 1.37% and 15.5% to 15.9%. Capable never voted for rations.
 
 ## Is 3,000 or 6,600 kcal the honest fishing day?
@@ -194,7 +196,7 @@ The ask now says what such a day has been bringing home beside a day of the pers
 | Resident-days | 800 | 817 | 850 | +33 [-21, +91] |
 | Food in per resident-day | 2,324 | 2,267 | 2,257 | -9 [-135, +118] |
 
-There is little to win back: an asked fishing day brings about 2,510 kcal and a day of their own about 2,640. The old crew on the new game plays exactly as c73673c308 does (seed 81201), so the bot change and the game change stand apart.
+There is little to win back: an asked fishing day brings about 2,510 kcal and a day of their own about 2,640. The old crew on the new game plays exactly as c73673c308 does (seed 81201), so the bot change and the game change stand apart. The bot that reads the ask is off by default (COMPETENT_ASK_READ=1 turns it on): no gain, and it would change the bot every measurement uses.
 
 ## Is anyone else paid twice?
 
@@ -202,4 +204,12 @@ People were held to one kind of work each in an audit run (81201), and unasked p
 
 - **Asked** to forage, fish, hunt, fetch water, cut wood, gather stone or deadfall, scout or cook: one day's work, nothing paid while out, no walk on top.
 - **Unasked:** never more than one food landing a day in 746 person-days.
-- **Whoever runs a kind of work** (a task lead) is paid every part of the day and night, even while out on a trip. Held to it, a hunting lead took up to four hunts a day, about 35,800 kcal. In ordinary runs it is rare: about 2% of capable's food over 6 runs, 1.5% of the play loop's over 6, and no hunting lead turned up. Fixed on its own branch, agent/w5-lead-day, not measured.
+- **Whoever runs a kind of work** (a task lead) is paid every part of the day and night, even while out on a trip. Held to it, a hunting lead took up to four hunts a day, about 35,800 kcal. In ordinary runs it is rare: about 2% of capable's food over 6 runs, 1.5% of the play loop's over 6, and no hunting lead turned up. Fixed in this set (test-lead-day.js): one day of it a day, and nothing at Haven while out.
+
+## The whole set, registered before it is run (2026-12-24)
+
+- **Before:** lead/next at bca410ea59. **After:** the frozen set, 1562c37354: honest asked foraging, one day for one day asked, the lead's day, and the ask that says what it brings. The bot that reads the ask is off.
+- **Runs:** seeds 89321-89384, not used by w5 before, 90 days, landing varied, both bots, the same seeds in both arms. 256 runs.
+- **Measures:** Havens lost, resident-days, wins, nights under 60% and 95% of full need, share of rationed nights. Paired differences with bootstrap 95% intervals.
+- **Rule (the lead's):** it merges unless a bot shows clear harm in lost Havens or resident-days, which means an interval that lies wholly on the worse side of zero.
+- Nothing is read until all 256 runs are in. For each Haven lost, one line on what a player could have done with the food that was there. A loss with no way out is reported, not tuned away.
