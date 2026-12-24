@@ -13926,8 +13926,8 @@
    "area": "combat",
    "why": "a bleed that finishes a villager names whoever applied it",
    "file": "src/js/statusEffects.js",
-   "find": "cause: 'combat', killerId: byPerson, witnesses:",
-   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "find": "self.tbPersonFalls(target, { byPerson: byPerson })",
+   "replace": "self.tbPersonFalls(target, { byPerson: null })",
    "checks": [
     {
      "cmd": "scripts/godpath/test-kill-xp.js"
@@ -23084,7 +23084,7 @@
    "area": "combat",
    "why": "A bleed kills one of yours without asking what refuses it; scripts/godpath/test-stranger-gear.js must see it.",
    "file": "src/js/statusEffects.js",
-   "find": "if (target.hp <= 0 && target.alive && !(ours && self.tbWouldFall && self.tbWouldFall(target))) {",
+   "find": "if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {",
    "replace": "if (target.hp <= 0 && target.alive) {",
    "checks": [
     {

@@ -593,24 +593,14 @@
                 // alive=true at hp=0 and the fight spun forever (271828:
                 // 113k rounds vs a turtle, 0-HP "alive" player). Same
                 // invariant as tbDamage/addHealth.
-                // ONE ROUTE TO DEATH (2026-12-24): one of ours is asked what
-                // refuses it, and falls the way any blow fells them. A tick
-                // used to kill without asking (game.js tbWouldFall).
-                const ours = target.kind === 'villager' || target.kind === 'ally';
-                if (target.hp <= 0 && target.alive && !(ours && self.tbWouldFall && self.tbWouldFall(target))) {
-                  if (!ours) target.alive = false;
+                // The same fall as any blow's (game.js tbWouldFall, then
+                // tbPersonFalls): their refusals are asked, then last rites.
+                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {
                   // KILLER NAMED (Lead 2026-12-18): a bleed that finishes
                   // someone was put there by st.by, the fighter who applied it.
                   var byPerson = null;
                   try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }
-                  try {
-                    if (target.kind === 'player') {
-                      self.say('You go down.');
-                      self._bearerFellTo = (byPerson && byPerson !== self.villagerId) ? { id: byPerson, day: (self.state.scholar || {}).day || 0, seenBy: self.fightWitnesses ? self.fightWitnesses(self.villagerId) : [] } : null;
-                    } else if (ours) {
-                      if (!self.tbPersonFalls || !self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;
-                    }
-                  } catch (e2) { console.warn('[status] tick fall', e2); target.alive = false; }
+                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;
                   // TRIGGER BUS: a status tick dropped them — credit whoever applied it.
                   try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }
                   catch (e4) { console.warn('[status] tick onKill', e4); }
