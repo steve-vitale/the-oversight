@@ -2409,11 +2409,12 @@
     // The duty above arms only the archer who makes the arrows. Here the
     // people at home see to whoever is standing there with an empty weapon,
     // the bearer included:
-    //  - a FLETCHER is someone who has made arrows before (v.ammoCraft), who
-    //    knows how a bow is made (v.weaponCraft), or whose hands know wood
-    //    (woodcraft). They work from Haven's pile, on the archer's own recipe
-    //    and cooldown, and the batch succeeds or fails by the same bench
-    //    (villagerCraftSucceeds, no coin);
+    //  - a FLETCHER is someone who has made good arrows or bolts before
+    //    (v.ammoCraft level 2) or whose hands know wood (woodcraft). They work
+    //    from Haven's pile, on the archer's own recipe and cooldown, and the
+    //    batch succeeds or fails by the same bench (villagerCraftSucceeds, no
+    //    coin). Nobody learns the craft on other people's wood: a first try
+    //    spends the pile and holds up the archer who would have learned it;
     //  - STONES come from whoever's work took them to the creek, the forage
     //    ground or the diggings that day (v.workTag): a handful for a sling.
     // Who gets them is who they like best of the people they can see; nobody
@@ -2487,8 +2488,7 @@
           if ((v.arrowCraftCd[vid] || -99) > day - 3) continue;
           const lv = v.ammoCraft[vid] || {};
           const wood = this.npcSkillLevel ? this.npcSkillLevel(vid, 'woodcraft') : 0;
-          const knowsBow = (((v.weaponCraft || {})[vid] || {}).bow || 0) >= 1;
-          const can = ['arrow', 'bolt'].filter(m => (lv[m] || 0) >= 2 || wood > 0 || knowsBow);
+          const can = ['arrow', 'bolt'].filter(m => (lv[m] || 0) >= 2 || wood > 0);
           const to = can.length ? pickFor(vid, can) : null;
           if (!to) continue;
           const recipe = (this.data.recipes || []).find(r => r.id === to.mat);
@@ -2500,13 +2500,13 @@
             try { if (this.stashLog) this.stashLog('take', m, n, vid); } catch (e) { warn('ammoshare log', e); }
           }
           v.arrowCraftCd[vid] = day;
-          const ok = this.villagerCraftSucceeds(vid, to.mat, lv[to.mat] || 1);
+          const ok = this.villagerCraftSucceeds(vid, to.mat, 2);
           try { this.tele('ammo_craft', { vid, item: to.mat, ok }); } catch (e) { warn('ammoshare tele', e); }
           if (!ok) {
             if (atHaven) this.say(`${Name(vid)} split two shafts trying to make ${to.mat === 'bolt' ? 'bolts' : 'arrows'} for ${to.id === me ? 'you' : name(to.id)}. "Next ones will be straighter."`);
             continue;
           }
-          (v.ammoCraft[vid] = lv)[to.mat] = Math.max(2, lv[to.mat] || 0);
+          (v.ammoCraft[vid] = lv)[to.mat] = 2;
           give(vid, to.id, to.mat, 'bench');
         } catch (e) { warn('ammoshare one', e); }
       }

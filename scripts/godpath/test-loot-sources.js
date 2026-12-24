@@ -38,6 +38,8 @@ const K = require('./lib.js');
   // --- a bow and no arrows: whoever has the craft
   ({ s, v, ids, m } = start()); wear(s, 'crude_bow');
   ok(G.havenAmmoShareDay().length === 0 && m.stick === 40, 'control: with nobody who has the craft, no arrows and no wood spent');
+  v.ammoCraft[ids[1]] = { arrow: 1 }; v.weaponCraft[ids[1]] = { bow: 1 };
+  ok(G.havenAmmoShareDay().length === 0 && m.stick === 40, 'control: someone who has only seen it done does not learn on Haven\'s wood');
   v.ammoCraft[ids[1]] = { arrow: 2 };
   let made = null, days = 0;
   while (!made && days < 4) { const g = G.havenAmmoShareDay(); made = g.find(x => x.mat === 'arrow'); days++; s.day += 3; }
