@@ -24169,6 +24169,19 @@
      "cmd": "scripts/godpath/test-people-bleed.js"
     }
    ]
+  },
+  {
+   "id": "attackers-queue-behind-each-other",
+   "why": "w15 2026-12-24: half of an uprising's turns went on standing behind one of their own",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());\n        if (!to) break;",
+   "replace": "const to = { x: h.mx + Math.sign(foe.mx - h.mx), y: h.my + Math.sign(foe.my - h.my) };\n        if (blocked(to.x, to.y)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-attackers-walk-round.js"
+    }
+   ]
   }
  ]
 }

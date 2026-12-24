@@ -1173,7 +1173,7 @@
       const f = this.tbfight;
       if (!f || f.over) return;
       const S_combat = globalThis.Scattering.combat || {};
-      const blocked = (x, y) => this.tbBlocked(x, y) && !(x === h.mx && y === h.my);
+      const blocked = (x, y) => !this.tbCanOccupy(h, x, y);
       // nearest foe: you, or whoever's still loyal
       let foe = null, bestD = 99;
       for (const o of f.fighters) {
@@ -1242,10 +1242,11 @@
       while (moves < (h._rooted ? 0 : this.seSteps(h))) {
         const d = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
         if (d <= 1) break;
-        const nx = h.mx + Math.sign(foe.mx - h.mx);
-        const ny = h.my + Math.sign(foe.my - h.my);
-        if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
-        h.mx = nx; h.my = ny; moves++;
+        // Round what is in the way, their own side too, as beasts and your
+        // friends go. A straight line only left half a mob standing in a queue.
+        const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());
+        if (!to) break;
+        h.mx = to.x; h.my = to.y; moves++;
       }
       const d2 = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
       if (d2 <= 1) {
