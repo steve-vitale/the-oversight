@@ -23863,7 +23863,7 @@
    "area": "instruments",
    "why": "Six bearers in a row hunted the ground where a big cat had killed the last (w8, 79906 and 79915). Ignoring the fall sends the successor back to the cat.",
    "file": "scripts/policies/playloop.js",
-   "find": "    if (kid !== 'hunt' || ready || !fellThere(P, ctx, pl)) return true;",
+   "find": "    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;",
    "replace": "    return true;",
    "checks": [
     {
@@ -23876,21 +23876,8 @@
    "area": "instruments",
    "why": "A fall to hunger, thirst, sickness or the night says nothing about the ground; counting it closes good hunting ground.",
    "file": "scripts/policies/playloop.js",
-   "find": " && f.cause && !BODY_CAUSE.test(f.cause))) return true;",
-   "replace": " && f.cause)) return true;",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-fall-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "playloop-fall-ready-ignored",
-   "area": "instruments",
-   "why": "Fit and with someone, the fallen ground may be hunted (the held-ground read); ignoring that closes it to a party that can handle it.",
-   "file": "scripts/policies/playloop.js",
-   "find": "    if (kid !== 'hunt' || ready || !fellThere(P, ctx, pl)) return true;",
-   "replace": "    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;",
+   "find": "f.cause && !BODY_CAUSE.test(f.cause)))",
+   "replace": "f.cause))",
    "checks": [
     {
      "cmd": "scripts/test-playloop-fall-ground.js"
@@ -23904,6 +23891,19 @@
    "file": "scripts/policies/playloop.js",
    "find": "    return /fell here|found dead here/.test(String(r.why || ''));",
    "replace": "    return false && /fell here|found dead here/.test(String(r.why || ''));",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-party-reopens",
+   "area": "instruments",
+   "why": "In w8's runs bearers out with 4, 6 and 7 companions died to the same cat on the same ground; a party exception sends the next one back.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;",
+   "replace": "    if (kid !== 'hunt' || ((P.st().village || {}).party || []).length >= 1 || !fellThere(P, ctx, pl)) return true;",
    "checks": [
     {
      "cmd": "scripts/test-playloop-fall-ground.js"

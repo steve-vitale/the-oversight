@@ -796,14 +796,15 @@ function heldFoodPlan(P, ctx, pl, short) {
 }
 // Where one of ours fell (w9 2026-12-24, from w8's 79906 and 79915: six
 // bearers in a row, fed and whole, hunted the same ground one step from
-// Haven and died to the same big cat). Only what Haven knows: the fallen
-// card (the place and day, game.state.lastFall, and what killed them, the
-// lineage's cause, the card's own two reads) and a body brought home from
-// there (placeRisk's account: "... fell here", "... found dead here"). A
-// successor does not hunt that ground for FALL_DAYS unless they go fit and
-// with someone (heldReady, the same read as held ground); they take the
-// day's other ground or other food. A fall to the body's own wants (hunger,
-// thirst, sickness, the night) says nothing about the ground.
+// Haven and died to the same big cat, out with 4, 6 and 7 companions, so a
+// bigger party was no answer). Only what Haven knows: the fallen card (the
+// place and day, game.state.lastFall, and what killed them, the lineage's
+// cause, the card's own two reads) and a body brought home from there
+// (placeRisk's account: "... fell here", "... found dead here"). A
+// successor does not hunt that ground for FALL_DAYS after the card, nor
+// while that body is the story Haven tells of the place; they take the
+// day's other ground, or other food. A fall to the body's own wants
+// (hunger, thirst, sickness, the night) says nothing about the ground.
 // PL_FALLHUNT=1 is the old bot, for the A/B.
 const FALL_DAYS = 30;
 const BODY_CAUSE = /starv|dehydrat|thirst|sick|night|wound|bleed|cold|heat|freez|poison|old age|exhaust/i;
@@ -834,7 +835,7 @@ function safeKind(P, ctx, k) {
   const short = st.pantryDays == null || st.pantryDays < 3;
   const ready = heldReady(P);
   const fallOk = (kid, pl) => {
-    if (kid !== 'hunt' || ready || !fellThere(P, ctx, pl)) return true;
+    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;
     bump(ctx, 'plFallHuntPassed');
     return false;
   };

@@ -9,9 +9,10 @@
 // to "the Jaguar" by the game's own playerDeath; the next dawn's hunt plans
 // are read through the bot's own safeKind.
 // Controls: PL_FALLHUNT=1 (the old bot) keeps the ground; a death to hunger
-// says nothing about the ground; fit and with someone, the ground is hunted;
-// past FALL_DAYS it is hunted again; a body found there with no card is
-// enough. Usage: node scripts/test-playloop-fall-ground.js
+// says nothing about the ground; a bigger party does not reopen it (in w8's
+// runs bearers out with 4, 6 and 7 died there); past FALL_DAYS it is hunted
+// again; a body found there with no card is enough.
+// Usage: node scripts/test-playloop-fall-ground.js
 'use strict';
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -40,29 +41,32 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
 
   // The bearer dies on that ground to the cat, by the game's own call.
   const s = Game.state.scholar, home = { x: Game.map.px, y: Game.map.py };
+  const v = Game.state.village;
+  const others = (v.roster || []).filter(id => id !== Game.villagerId);
+  v.party = others.slice(0, 2);
+  const huntCtx = {};
   Game.map.px = A.x; Game.map.py = A.y;
   const n0 = Game.lineage().length;
   Game.playerDeath('the Jaguar');
   const lf = Game.state.lastFall || {};
   ok('scene: the fall is recorded where it happened, with its cause', lf.x === A.x && lf.y === A.y && Game.lineage().length > n0 && /Jaguar/.test(String((Game.lineage().slice(-1)[0] || {}).cause)), JSON.stringify(lf));
   if (Game.map.px !== home.x || Game.map.py !== home.y) { Game.map.px = home.x; Game.map.py = home.y; }
-  const v = Game.state.village;
   v.party = [];
-  const ctx = {};
+  const ctx = huntCtx;
   const after = read(ctx);
   ok('the next bearer does not hunt the ground where the cat killed the last', after && !has(after, A) && after.plans.length > 0, JSON.stringify(after && after.plans.map(p => p.target)));
   ok('the pass is counted', ctx.plFallHuntPassed > 0, JSON.stringify(ctx));
   ok('control: the old bot (PL_FALLHUNT=1) hunts it again', has(read({}, ['PL_FALLHUNT', '1']), A));
 
-  // Fit and with someone: the held-ground read lets the ground be hunted.
-  const hp0 = s.health; const someone = (v.roster || []).find(id => id !== Game.villagerId);
-  v.party = someone ? [someone] : []; s.health = 100;
-  ok('fit and with someone, the ground is hunted', !!someone && has(read({}), A));
+  // A bigger party, fit, does not reopen it.
+  const hp0 = s.health; s.health = 100;
+  v.party = others.slice(0, 5);
+  ok('fit and with five companions, the ground is still passed', others.length >= 5 && !has(read(ctx), A));
   v.party = []; s.health = hp0;
 
   // Past FALL_DAYS the ground is hunted again.
   const d0 = s.day; s.day = lf.day + PL.dawn.FALL_DAYS + 1;
-  ok('past ' + PL.dawn.FALL_DAYS + ' days the ground is hunted again', has(read({}), A));
+  ok('past ' + PL.dawn.FALL_DAYS + ' days the ground is hunted again', has(read(ctx), A));
   s.day = d0;
 
   // A death to hunger says nothing about the ground.
