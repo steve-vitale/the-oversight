@@ -9204,12 +9204,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     sealDamageResult(result, entries) {
       return S.equipment.sealDamageSettlement(this.state, result, entries.map(([id, amount, health]) => [id === 'player' ? this.villagerId : id, amount, health]));
     },
-    // isBlow: did a monster or a person strike this, off the board? A settled
+    // isBlow: did a monster, an animal or a person strike this, off the board? A settled
     // fight record always did; otherwise the hand is named, or the cause is
     // one. Hunger, sickness, falls and prices paid are nobody's blow.
     isBlow(cause, settlement, damageContext) {
       if (damageContext?.nonviolent) return false;
-      return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster');
+      return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster' || cause === 'hunting');
     },
     // standsAgain(vid, {was, cause, blow, nonviolent, log}): asked of one of
     // Haven's people who would die out in the world, before anyone calls them
