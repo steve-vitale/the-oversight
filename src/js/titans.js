@@ -2027,7 +2027,7 @@
       var endWrapped = function (result) {
         var snap = null;
         try {
-          var tf = Game.state.titans._fight;
+          var tf = (Game.state.titans || {})._fight; // no titan state yet: an ordinary fight
           if (tf && this.tbfight && this.tbfight.fighters && !(this.tableTrialFight && this.tableTrialFight())) {
             snap = {
               titan: tf.titan,
