@@ -11,7 +11,8 @@
 //   - unityState()            (felt unified/fractured state machine)
 //   - foodStance()            (sharer/even/hoarder from foodShared vs foodHoarded)
 //   - legendSurface()         (the story so far, as the world tells it)
-//   - shareFood(kcal, toName)  (WIRED 2026-10-11: deliberate gifts call it; homecoming pool stays unwired by design)
+//   - fedVillage(villageId, kcal) -> your food reached another village's pot; remembered by village, then shareFood
+//   - shareFood(kcal, toName) -> food that left Haven, 1 a 1,000 kcal, at most 5 a delivery (fedVillage, and a hand gift to someone not of Haven); what goes into Haven's own pantry is not it
 //   - hoardFood(kcal)         (wired 2026-10-14: takeFromPantryBulk hoard detector, game.js)
 //   - hearGossipAboutSelf(source) (UNWIRED 2026-10-08: no callers)
 //   - exposeFallout(caseId, voterId) (named consequences when a truth goes public)
@@ -121,6 +122,17 @@
     catch (e) { return 'the outer villages'; }
   }
 
+  // The one you have really fed most, when there is one.
+  function fedVillageName(g) {
+    try {
+      const fed = g.progState().fedVillages || {};
+      const id = Object.keys(fed).sort((a, b) => fed[b] - fed[a] || (a < b ? -1 : 1))[0];
+      const ov = id && (g.state.otherVillages || []).find(v => v && v.id === id);
+      if (ov && ov.name) return ov.name;
+    } catch (e) { console.warn('[ledger] fed village', e); }
+    return beatVillage(g);
+  }
+
   const LEDGER_BEATS = {
     might: [
       { at: 5, kind: 'gossip', text: g => `Riders from ${beatVillage(g)} are telling the deer story again — with your name attached this time.` },
@@ -168,9 +180,9 @@
       { at: 8, kind: 'gossip', text: g => `In ${beatVillage(g)}, they count what Haven took before they count what they have left.` },
     ],
     foodShared: [
-      { at: 5, kind: 'lived', text: g => `A mother from ${beatVillage(g)} pressed a carved token into your hand: "for the winter you fed us." You didn't know there was a winter you'd fed.` },
+      { at: 5, kind: 'lived', fed: true, text: g => `A mother from ${fedVillageName(g)} pressed a carved token into your hand: "for the winter you fed us." You didn't know there was a winter you'd fed.` },
       { at: 12, kind: 'gossip', text: () => `Riders say your name the way people say "harvest."` },
-      { at: 20, kind: 'show', text: () => `📺 The broadcast ran the numbers: how much of Haven's food left Haven in your hands. The audience went quiet — the good kind of quiet.` },
+      { at: 20, kind: 'show', fed: true, text: () => `📺 The broadcast ran the numbers: how much of Haven's food left Haven in your hands. The audience went quiet — the good kind of quiet.` },
     ],
     foodHoarded: [
       { at: 4, kind: 'lived', text: () => `You've started counting the pantry twice. People notice who's watching the stores.` },
@@ -253,8 +265,8 @@
       titan: { 'commit-own': { might: 1 }, 'turned': { fractured: 1 }, 'slew': { might: 3, protected: 2 } },
       comms: { 'aid-arrived': { brokerage: 1 } },
       villageAgency: {
-        'petition-accepted': { protected: 1, unified: 1 }, 'aid': { foodShared: 1, brokerage: 1 },
-        'beg-gave': { foodShared: 1 }, 'beg-refused': { foodHoarded: 1 },
+        'petition-accepted': { protected: 1, unified: 1 }, 'aid': { brokerage: 1 },
+        'beg-gave': {}, 'beg-refused': { foodHoarded: 1 },
         'extorted': { taken: 2 },
         'raid-fought': { might: 1, protected: 1 },
       },
@@ -363,7 +375,10 @@
       try { const pg = this.progState(); pg.ledgerQueue = pg.ledgerQueue || []; return pg.ledgerQueue; }
       catch (e) { return []; }
     },
-    _beatGate(kind) {
+    // A beat about food given (fed) waits until some really reached another
+    // village: teaching counts toward the food truth, but it fed nobody.
+    _beatGate(kind, beat) {
+      if (beat && beat.fed && Object.values(this.progState().fedVillages || {}).reduce((a, b) => a + b, 0) < 1000) return false;
       // "if you don't know, it doesn't show" — per-kind visibility.
       try {
         if (kind === 'gossip' || kind === 'lived' || kind === 'witness') return true;
@@ -433,7 +448,7 @@
                 && !(this.progState() || {}).selfTalkedAbout
                 && !(this.scholarAtHaven && this.scholarAtHaven());
             } catch (e) {}
-            if (this._beatGate(beats[i].kind) && !inCombat && !_awayOverhear) this._fireBeat(dim, i);
+            if (this._beatGate(beats[i].kind, beats[i]) && !inCombat && !_awayOverhear) this._fireBeat(dim, i);
             else if (!q.some(e => e.k === key)) {
               q.push({ k: key, dim, idx: i });
               if (q.length > 12) q.shift();
@@ -451,7 +466,7 @@
           const e = q[i];
           const beat = (LEDGER_BEATS[e.dim] || [])[e.idx];
           if (!beat || this._beatsFired()[e.k]) { q.splice(i, 1); continue; }
-          if (this._beatGate(beat.kind)) {
+          if (this._beatGate(beat.kind, beat)) {
             // ENDDAYBEATS-FIX: a queued beat that would carry the
             // "You overhear it at the fire" prefix stays queued while
             // the scholar is away — the flush is at endDay, and a
@@ -568,9 +583,10 @@
       } catch (e) {}
     },
     shareFood(kcal, toName) {
-      // WIRED 2026-10-11 (journey-endgame r3): deliberate gifts call this —
-      // donateToPantry (game.js), giveFood (game.js base + carexplore.js
-      // override). The automatic homecoming pool split is NOT wired: "We
+      // Food that left Haven (blind study 1 item O, 2026-12-23: "for the
+      // winter you fed us" arrived on day 1, earned by putting your own
+      // finds in your own pantry). Called by fedVillage below, and by a hand
+      // gift to someone who is not one of Haven's. The automatic homecoming pool split is NOT wired: "We
       // pool food here" is the standing custom, and norms don't move the
       // moral ledger — otherwise 'sharer' would be automatic and the
       // channel meaningless. The inward half works: teaching writes
@@ -578,7 +594,8 @@
       try {
         kcal = kcal || 0;
         if (kcal < 200) return null; // not a real gift (matches the generous-XP bar)
-        const n = Math.max(1, Math.round(kcal / 1000));
+        // One delivery is one winter's story at most, however heavy the carts.
+        const n = Math.min(5, Math.max(1, Math.round(kcal / 1000)));
         this.ledgerAdd('foodShared', n);
         // the village remembers feasts, not crumbs: moments cap at 30 and
         // each one nudges viewership +1 — a moment per gift would flood the
@@ -589,6 +606,24 @@
         }
       } catch (e) {}
       return null;
+    },
+    // Food of yours that reached another village's pot (aid, a beggar
+    // answered, a tended bond, a gift laid at their fire). Not tribute, not
+    // a price, not what was taken. Who, and how much, is remembered.
+    fedVillage(villageId, kcal) {
+      if (!villageId || !(kcal > 0)) return;
+      const pg = this.progState(), ov = (this.state.otherVillages || []).find(v => v && v.id === villageId);
+      pg.fedVillages = pg.fedVillages || {};
+      pg.fedVillages[villageId] = (pg.fedVillages[villageId] || 0) + Math.round(kcal);
+      this.shareFood(kcal, ov && ov.name);
+      // A beat about food given that was waiting for some to arrive.
+      const L = this.ledger(), fired = this._beatsFired(), q = this._beatQueue();
+      LEDGER_BEATS.foodShared.forEach((b, i) => {
+        const k = 'foodShared:' + i;
+        if (!b.fed || fired[k] || (L.foodShared || 0) < b.at) return;
+        if (this._beatGate(b.kind, b) && !(this.tbfight && !this.tbfight.over)) this._fireBeat('foodShared', i);
+        else if (!q.some(e => e.k === k)) q.push({ k, dim: 'foodShared', idx: i });
+      });
     },
     hoardFood(kcal) {
       // WIRED 2026-10-14: takeFromPantryBulk's net-taker hoard detector

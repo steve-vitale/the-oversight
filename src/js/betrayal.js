@@ -3449,9 +3449,12 @@
       }
     } else {
       // first sit: stories, not secrets. They're sizing you up.
-      this.say(`You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
+      // Each camp in its own words, by what it is and how it is doing (campVoices.js).
+      this.say(this.campFirstSit ? this.campFirstSit(ov) : `You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
       try { this.seedGossip('visit_' + ov.id + '_' + s.day, { trustworthy: 2 }, (this.npcIds ? this.npcIds() : []).slice(0, 3)); } catch (e) {}
     }
+    // Somebody boasts of a chair (tableTalk.js), once a run.
+    try { const boast = this.tableTalkBoast ? this.tableTalkBoast(ov) : ''; if (boast) this.say(boast); } catch (e) { console.warn('[table-talk] boast', e); }
     // YOU TEACH THEM: the exchange goes both ways — and generosity is remembered.
     const newToThem = Object.keys(mine).filter(pid => !theirCodex[pid]);
     if (newToThem.length) {
@@ -3507,6 +3510,7 @@
     if (gift < 700) { this.say(`You don't carry enough to make a gift of it — the pack wouldn't divide. (Eat up, pack more, come back.)`); return null; }
     const wasLean = (ov.pantryKcal || 0) <= 0;
     ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+    try { if (this.fedVillage) this.fedVillage(ov.id, gift); } catch (e) { console.warn('[ledger] fed', e); }
     // trust: a 700 gift is a day of your food (+10); a 1500 feast is a statement
     // (+18). An empty pot doubles the memory (+4). Same-day repeats are
     // welcomed, not worshipped.

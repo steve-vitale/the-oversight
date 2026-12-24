@@ -6,6 +6,13 @@
 // carexplore.js giveFood override. The automatic homecoming pool split
 // stays unwired by design (the standing custom, not generosity).
 //
+// CHANGED ON PURPOSE 2026-12-23 (blind study 1 item O): a player was thanked
+// "for the winter you fed us" on day 1, for food put in Haven's own pantry.
+// Food counts as shared when it leaves Haven. So the pantry and gifts to
+// Haven's own people must NOT move it, and food that reaches another village
+// must (fedVillage). Crumbs, moments, stance and the Table's price are
+// checked as before, on food that really went out.
+//
 // Before: shareFood had zero callers (grep) — foodShared only moved via
 // teaching. After: real gifts move it, crumbs don't, stance transitions
 // narrate, moments don't flood.
@@ -61,44 +68,46 @@ function givePlayerFood(kcalEach, units, name) {
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
 
-  console.log('— donateToPantry wires shareFood —');
+  const ov = Game.state.otherVillages[0];
+  console.log('— your own pantry is not sharing outward —');
   const base = foodShared();
   const idx = givePlayerFood(600, 4, 'feast bread'); // 2400 kcal
   Game.donateToPantry(idx);
-  ok(foodShared() > base, 'pantry donation moves foodShared', `before ${base} after ${foodShared()}`);
-  ok(foodShared() === base + 2, '2400 kcal = 2 points (1 per 1000, floored at 1)', `got ${foodShared() - base}`);
+  ok(foodShared() === base, 'pantry donation leaves foodShared alone', `before ${base} after ${foodShared()}`);
+  Game.fedVillage(ov.id, 2400);
+  ok(foodShared() === base + 2, 'the same 2400 kcal at another village = 2 points (1 per 1000, floored at 1)', `got ${foodShared() - base}`);
 
   console.log('— crumbs do not count —');
   const b2 = foodShared();
   const cidx = givePlayerFood(50, 1, 'crumb'); // 50 kcal < 200 bar
   Game.donateToPantry(cidx);
+  Game.fedVillage(ov.id, 50);
   ok(foodShared() === b2, '50-kcal crumb does not move foodShared', `before ${b2} after ${foodShared()}`);
 
-  console.log('— giveFood (base) wires shareFood —');
+  console.log('— a gift to one of your own is not sharing outward —');
   const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
   ok(roster.length > 0, 'a villager exists to receive a gift');
   const b3 = foodShared();
   const gidx = givePlayerFood(800, 2, 'gift stew'); // units>1: base giveFood gives 1 unit = 800 kcal
   // base giveFood takes the first edible stack; ensure ours is findable
   Game.giveFood(roster[0]);
-  ok(foodShared() > b3, 'personal gift moves foodShared', `before ${b3} after ${foodShared()}`);
+  ok(foodShared() === b3, 'personal gift at home leaves foodShared alone', `before ${b3} after ${foodShared()}`);
 
-  console.log('— carexplore override wires shareFood —');
+  console.log('— the carexplore override agrees —');
   const b4 = foodShared();
   givePlayerFood(500, 4, 'override meal');
   const r = Game.giveFood(roster[0], 'meal');
   ok(r && r.ok, 'override gift completes', JSON.stringify(r && { ok: r.ok, amount: r.amount }));
-  ok(foodShared() > b4, 'override gift moves foodShared', `before ${b4} after ${foodShared()}`);
+  ok(foodShared() === b4, 'override gift at home leaves foodShared alone', `before ${b4} after ${foodShared()}`);
 
   console.log('— moments do not flood —');
   const m0 = moments();
   // several small deliberate gifts: ledger moves, moments stay quiet below the feast bar
-  for (let i = 0; i < 3; i++) { givePlayerFood(300, 1, 'small gift ' + i); Game.donateToPantry(Game.state.scholar.inventory.length - 1); }
+  for (let i = 0; i < 3; i++) { Game.fedVillage(ov.id, 300); }
   const m1 = moments();
   ok(m1 === m0, 'sub-1000-kcal gifts write no moment (no viewership inflation)', `moments ${m0} -> ${m1}`);
   // a feast-scale gift DOES make the village memory
-  givePlayerFood(600, 3, 'feast haunch'); // 1800 kcal
-  Game.donateToPantry(Game.state.scholar.inventory.length - 1);
+  Game.fedVillage(ov.id, 1800);
   ok(moments() === m1 + 1, '1800-kcal gift writes one moment', `moments ${m1} -> ${moments()}`);
 
   console.log('— stance resolves from real gifts —');

@@ -635,7 +635,7 @@
     }
     // Another village sighted is news, not a clause in the arrival text.
     const recent = ui.msg ? [] : recentLines();
-    const sight = recent.find(l => /^You see smoke on the horizon\./.test(l.text));
+    const sight = recent.find(l => / — \d+ people, \d+ days? in\./.test(l.text)); // campVoices.js campFirstSight
     const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(showLines([sight], 'place').replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
     // A news card takes a row: two choices under it keep one phone screen.
     const nMain = news ? 2 : 3;
@@ -697,7 +697,10 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    let line = (ui.msg || showLines(lately(recent.filter(l => l !== sight)), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    // Woken out here: what the night did beside you (nightWord.js).
+    let woke = '';
+    try { woke = !ui.msg && g.nightWordHere ? g.nightWordHere().slice(0, 2).map(w => w.text).join(' ') : ''; } catch (e) { console.warn('[playloop] woke', e); }
+    let line = (ui.msg || woke || showLines(lately(recent.filter(l => l !== sight)), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
         ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>

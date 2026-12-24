@@ -65,7 +65,9 @@
         }
       } catch (e) {}
       if (!vp || !S.Sprites || !S.Sprites.villagerSprite) return '';
-      const svg = S.Sprites.villagerSprite(vp);
+      // Hair said in words is the hair that is drawn (game.js personHair).
+      const hair = Game && Game.state && Game.personHair ? Game.personHair(vp.id) : null;
+      const svg = S.Sprites.villagerSprite(hair ? Object.assign({}, vp, { hair }) : vp);
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
