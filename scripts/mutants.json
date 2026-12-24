@@ -21201,6 +21201,201 @@
      "cmd": "scripts/screen-truth-check.js --only night-fall-hook"
     }
    ]
+  },
+  {
+   "id": "well-fed-full-shelf",
+   "area": "food",
+   "why": "the plate opens on what came in at any rate, not food that keeps coming",
+   "file": "src/js/foodStore.js",
+   "find": "if (I && I.eaten > 0 && I.in >= C.inOver * I.eaten) {",
+   "replace": "if (I && I.eaten > 0) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-old-save-open",
+   "area": "food",
+   "why": "an old save with too short a pantry record reads intake anyway",
+   "file": "src/js/foodStore.js",
+   "find": "if (h.length < W + 1 || e.length < W) return null;",
+   "replace": "if (e.length < W) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-day-off",
+   "area": "food",
+   "why": "the pantry window is taken a day off the eating window",
+   "file": "src/js/foodStore.js",
+   "find": "return { in: (h[h.length - 1] - h[h.length - 1 - W]) + eaten, eaten, days: W };",
+   "replace": "return { in: (h[h.length - 2] - h[h.length - 1 - W]) + eaten, eaten, days: W };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-no-cushion",
+   "area": "food",
+   "why": "the plate opens with no cushion in the pantry",
+   "file": "src/js/foodStore.js",
+   "find": "if (pk >= C.cushionDays * I.eaten / I.days && !hungry",
+   "replace": "if (!hungry",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-ignores-hunger",
+   "area": "food",
+   "why": "the plate opens in a hunger stretch",
+   "file": "src/js/foodStore.js",
+   "find": "const hungry = (v.hungryDays || 0) > 0 ||",
+   "replace": "const hungry = false && (v.hungryDays || 0) > 0 ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-ignores-winter",
+   "area": "food",
+   "why": "the plate opens with a hard season unprovided for",
+   "file": "src/js/foodStore.js",
+   "find": "const winter = !!(this.hardSeasonAhead",
+   "replace": "const winter = false && !!(this.hardSeasonAhead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-free-plate",
+   "area": "food",
+   "why": "the bigger plate draws nothing extra: no price",
+   "file": "src/js/game.js",
+   "find": "      let dayWant = need * _plate - ownEat;",
+   "replace": "      let dayWant = need - ownEat;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-no-deed-grows",
+   "area": "food",
+   "why": "growth without a deed that day",
+   "file": "src/js/foodStore.js",
+   "find": "      return best ? { kind: 'track', track: best } : null;",
+   "replace": "      return { kind: 'track', track: best || 'field' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-uncapped",
+   "area": "food",
+   "why": "eating past the plate keeps growing",
+   "file": "src/js/foodStore.js",
+   "find": "C.growSlope * (Math.min(r, C.plate) - 1)",
+   "replace": "C.growSlope * (r - 1)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-meal-unwired",
+   "area": "food",
+   "why": "the Haven meal never calls the growth",
+   "file": "src/js/game.js",
+   "find": "      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, ateAll / need, (this.state.scholar || {}).day || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-bearer-small-plate",
+   "area": "food",
+   "why": "the bearer eats an ordinary plate at Haven",
+   "file": "src/js/game.js",
+   "find": "      const want = Math.min(share * _plateP, room);",
+   "replace": "      const want = Math.min(share, room);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-bearer-no-growth",
+   "area": "food",
+   "why": "the bearer's night never grows",
+   "file": "src/js/game.js",
+   "find": "          if (_need > 0) this.wellFedGrow('player', (scholar.kcal || 0) / _need, scholar.day || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-ability-ignored",
+   "area": "food",
+   "why": "a day of casting feeds a track instead of the ability",
+   "file": "src/js/foodStore.js",
+   "find": "if (abId && abN > total) return",
+   "replace": "if (false && abId && abN > total) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-old-cast",
+   "area": "food",
+   "why": "a cast on another day counts as today's practice",
+   "file": "src/js/foodStore.js",
+   "find": "if (u && u.day === day && u.id) uses[u.id]",
+   "replace": "if (u && u.id) uses[u.id]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
+  },
+  {
+   "id": "well-fed-plate-past-stomach",
+   "area": "food",
+   "why": "the default plate is more than the bearer's stomach holds",
+   "file": "src/data/tracks.json",
+   "find": "\"plate\": 1.09,",
+   "replace": "\"plate\": 1.25,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-well-fed.js"
+    }
+   ]
   }
  ]
 }
