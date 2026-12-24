@@ -15535,7 +15535,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (duty && people.includes(duty)) return duty;
       return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
         // With nobody trained, the one whose hands close wounds (the_touch).
-        || people.find(id => id === this.villagerId ? this.hasAbility('the_touch') : !!(this.npcHasAbility && this.npcHasAbility(id, 'the_touch'))) || null;
+        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);

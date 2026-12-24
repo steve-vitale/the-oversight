@@ -17988,7 +17988,7 @@
     const afford = plan.have >= plan.cost;
     const menuKcal=plan.menu.reduce((n,m)=>n+m.kcal,0);
     const foodBill=menuKcal>0?menuKcal:plan.cost;
-    const surgeReady=plan.armed||(Game.giftOn&&Game.giftOn('harvest_table'));
+    const surgeReady=plan.armed||(Game.hasAbility&&Game.hasAbility('harvest_table')&&!Game.state.scholar.giftRest);
     // BUNDLE SHEET (sim-bundlesheet-a): render plan.bundle — tonight's
     // preview sheet (count of 6, filled/missing kinds, 6-of-12 rule).
     // Knowledge-gating: only tonight's actual preview draw + the

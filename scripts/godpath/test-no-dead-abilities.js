@@ -21,7 +21,7 @@ const ALLOWLIST = {
   pact: 'chooseAbility special-cases the pick (game.js: if (id === \'pact\')): taking it grants an overpowered ability',
 };
 const CATALOGUE = /(^|\/)(app|villager-build|feel|debug-scenarios|sprites)\.js$/; // id lists, not readers
-const READERS = '(hasAbility|npcHasAbility|vHasAb|hasC|holds|sideHolders|holdersOf|passiveBonus|abilityLevel|hasHolder|has)';
+const READERS = '(hasAbility|giftOn|npcHasAbility|vHasAb|hasC|holds|sideHolders|holdersOf|passiveBonus|abilityLevel|hasHolder|has)';
 
 function census(abilities, src) {
   const q = id => "['\"`]" + id + "['\"`]";

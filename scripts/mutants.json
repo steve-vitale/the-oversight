@@ -19708,8 +19708,8 @@
    "area": "abilities",
    "why": "with nobody trained, the one whose hands close wounds is not the healer",
    "file": "src/js/game.js",
-   "find": "people.find(id => id === this.villagerId ? this.hasAbility('the_touch') :",
-   "replace": "people.find(id => id === this.villagerId ? false :",
+   "find": "people.find(id => !!this.magicTarget &&",
+   "replace": "people.find(id => false &&",
    "checks": [
     {
      "cmd": "scripts/godpath/test-first-gift.js"
