@@ -115,7 +115,9 @@ It is not a plain fault, so nothing was changed. The work is one part of the day
 | Wood | 3,665 | 484 | |
 | Deadfall | 1,967 | 877 | |
 
-The food still shown for wood and deadfall was not traced; the ask can change or end within a day.
+The food still shown for wood and deadfall was traced afterwards (81201 and 81207). It was a second trip, by two roads: people doing the asked work were called off as company for a forager, and some walked out on an errand they had picked before the ask. Both are closed in c73673c308. What is left is a trip they made earlier the same day, before they were asked, and one meat haul.
+
+`test-dutyfish-b` fails the same 5 of 15 checks on 3b40062d91 and on c73673c308, so this work did not cause it.
 
 **Effect on the run**, change per run with a 95% interval:
 
@@ -130,3 +132,74 @@ The food still shown for wood and deadfall was not traced; the ask can change or
 | Runs won | 6 of 16 | 7 of 16 | too few to say | 9 to 7 |
 
 Less food comes in and there are fewer days of plenty. No harm to people shows, but 16 seeds cannot rule out a moderate one. Most of the drop in food (-503 of -584) is the Hoarder's interest, which grows with the size of the stores, not the asks themselves. No 64-seed run was made.
+
+## The 64 (seeds 81101-81164, 90 days, 3b40062d91 against c73673c308)
+
+The after arm is c73673c308, not the cc46dd02b5 the lead had accepted: tracing the leftover food above found a real second trip, and it was fixed before the runs began. Changes are per run with a bootstrap 95% interval. Whole numbers are in `asked-64.json.gz`.
+
+| | Capable | Change | Play loop | Change |
+|---|---|---|---|---|
+| Nights under 60% of full need | 0.49% to 1.74% | +1.25 [+0.34, +2.31] | 2.93% to 1.89% | -1.05 [-3.09, +0.98] |
+| Nights under 95% of full need | 17.8% to 20.0% | +2.2 [+0.6, +4.2] | 16.7% to 16.3% | -0.5 [-2.7, +1.6] |
+| Rationed nights | 0 | | 1.73% to 0.77% | -0.96 [-2.13, +0.10] |
+| Havens lost, all to famine | 2 to 5 | +0.05 [-0.02, +0.12] | 7 to 3 | -0.06 [-0.16, +0.02] |
+| Resident-days | 868 to 823 | -45 [-101, +4] | 1,026 to 1,049 | +23 [-93, +136] |
+| Food in per resident-day | 2,329 to 2,260 | -69 [-182, +54] | 2,734 to 2,607 | -127 [-325, +92] |
+| Days of plenty | 21.0 to 15.3 | -5.7 [-10.8, -0.9] | 26.2 to 21.4 | -4.7 [-9.3, +0.1] |
+| Deaths a run | 1.55 to 1.06 | -0.48 [-0.84, -0.14] | 3.94 to 3.69 | -0.25 [-1.14, +0.58] |
+| Runs won | 3 to 3 | | 32 to 27 | -0.08 [-0.22, +0.06] |
+
+The capable bot's people go clearly hungrier, from the first 15 days on (7 seeds worse, none better). The play loop shows no clear change.
+
+**A fault in the probe, mended.** The engine clears its half-ration mark before the probe read it, so rationed nights were first judged against half the need. The 19 play-loop runs that voted for rationing were run again with the probe fixed; every other number in them came out identical. Against the halved need the play loop reads 1.50% to 1.37% and 15.5% to 15.9%. Capable never voted for rations.
+
+## Is 3,000 or 6,600 kcal the honest fishing day?
+
+The lower one. Capable, first 30 days, the first seeds of the split, kcal per asked day:
+
+| | Before | After |
+|---|---|---|
+| One day's catch | 2,323 | about 2,320 (three parts of it) |
+| The same day's catch taken again later that day | 415 | 0 |
+| A full gathering walk on top | 4,425 | 0 |
+| All food that person brought that day | 7,163 | 3,016 to 3,228 |
+
+The after figure is a little over the catch because on some days the ask came late, or the water was empty and they gathered. The old day paid two days' work and a little more. The water, the pay, the hours and the skill are the same as on a person's own fishing trip, so nothing real was dropped and nothing was raised.
+
+## The harm by part
+
+Capable, the same seeds, the first 30 days, all 64 seeds, each step against the one before it:
+
+| Step | Nights under 60% | Food in per resident-day | Havens lost by day 30 |
+|---|---|---|---|
+| Before | 0.09% | 2,412 | 0 |
+| Asked foraging (ffd942fe4c) | +0.13 [0.00, +0.40] | -16 [-49, +11] | 1 |
+| Asked fishing (cce43e8693) | +0.71 [+0.05, +1.43] | -96 [-166, -31] | 3 |
+| Wood, stone, deadfall (188ae1dbb9) | +0.30 [-0.23, +0.89] | -69 [-122, -12] | 5 |
+| No second trip (c73673c308) | +0.26 [-0.47, +1.01] | +12 [-43, +67] | 5 |
+| All of it | +1.41 [+0.58, +2.35] | -168 [-255, -88] | 5 |
+
+Asked foraging is clean here, but this bot seldom asks for it. Fishing does about half the harm. Every step takes away food that was paid twice.
+
+## Does knowing what an ask brings win the food back? No
+
+The ask now says what such a day has been bringing home beside a day of the person's own (`ask-food-736.png`), and the capable bot chooses from those figures. Development seeds 81201-81216, 90 days:
+
+| | Before | Honest day, old crew | Honest day, bot reads the ask | Read against old crew |
+|---|---|---|---|---|
+| Nights under 60%, days 1-15 | 0.23% | 0.79% | 0.95% | +0.16 [-0.87, +1.35] |
+| Nights under 60% | 1.13% | 1.92% | 3.08% | +1.16 [-1.27, +3.96] |
+| Nights under 95% | 21.5% | 19.6% | 20.9% | +1.2 [-3.2, +6.6] |
+| Havens lost | 1 | 2 | 1 | |
+| Resident-days | 800 | 817 | 850 | +33 [-21, +91] |
+| Food in per resident-day | 2,324 | 2,267 | 2,257 | -9 [-135, +118] |
+
+There is little to win back: an asked fishing day brings about 2,510 kcal and a day of their own about 2,640. The old crew on the new game plays exactly as c73673c308 does (seed 81201), so the bot change and the game change stand apart.
+
+## Is anyone else paid twice?
+
+People were held to one kind of work each in an audit run (81201), and unasked people were watched in ordinary runs (81203, 30 days, both bots).
+
+- **Asked** to forage, fish, hunt, fetch water, cut wood, gather stone or deadfall, scout or cook: one day's work, nothing paid while out, no walk on top.
+- **Unasked:** never more than one food landing a day in 746 person-days.
+- **Whoever runs a kind of work** (a task lead) is paid every part of the day and night, even while out on a trip. Held to it, a hunting lead took up to four hunts a day, about 35,800 kcal. In ordinary runs it is rare: about 2% of capable's food over 6 runs, 1.5% of the play loop's over 6, and no hunting lead turned up. Fixed on its own branch, agent/w5-lead-day, not measured.
