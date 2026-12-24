@@ -14835,6 +14835,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // communal claim. +2 trust (the deliberate-generosity grant, same as a
     // deposit). Honest units: exactly one unit moves; a stacked entry keeps
     // the rest. Worn armor must be unequipped first (the honest unequip path).
+    // Would they wear it? What a person has on is there to see. A trial on a
+    // copy of them, through the same autoEquip the gift runs (w14 2026-12-24).
+    giftArmorWorn(itemId, vid) {
+      const E = (globalThis.Scattering || {}).equipment, p = this.getPerson ? this.getPerson(vid) : null;
+      if (!E || !p) return null;
+      const copy = JSON.parse(JSON.stringify({ equipped: p.equipped || {}, items: p.items || [], personality: p.personality }));
+      const before = E.armorOf(copy, this.data.items) || 0;
+      copy.items.push({ itemId, units: 1 });
+      E.autoEquip(copy, this.data.items);
+      return (E.armorOf(copy, this.data.items) || 0) > before;
+    },
     giftArmor(invIdx, vid) {
       if (this.over) return null;
       if (this.inCombat && this.inCombat()) { this.sayOncePerFight('Not mid-fight — finish it first.'); return null; }
@@ -14857,6 +14868,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!person || person.dead) { this.say("They're not here."); return null; }
       let nm = 'them';
       try { nm = (this.firstRef ? this.firstRef(vid) : null) || (person.name || 'them'); } catch (e) { nm = person.name || 'them'; }
+      const Nm = nm === 'them' ? 'They' : nm.charAt(0).toUpperCase() + nm.slice(1), many = /[^s]s$/.test(def.name);
       // one unit moves; the entry keeps the rest (honest accounting, #807)
       if ((item.units || 1) > 1) item.units -= 1; else inv.splice(invIdx, 1);
       const S = (typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {};
@@ -14871,9 +14883,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.bumpTrust) this.bumpTrust(vid, 2, 'gave them armor outright'); } catch (e) {}
       try { if (this.tele) this.tele('armor_gift', { vid: vid, item: id }); } catch (e) {}
       if (after > before) {
-        this.say(`You hand ${nm} the ${def.name}. ${nm} pulls it on over their clothes, checking the straps — it fits.`);
+        this.say(`You hand ${nm} the ${def.name}. ${Nm} put${nm === 'them' ? '' : 's'} ${many ? 'them' : 'it'} on there and then. ${many ? 'They fit' : 'It fits'}.`);
       } else {
-        this.say(`You hand ${nm} the ${def.name}. ${nm} hefts it, nods thanks, and stows it with their things.`);
+        this.say(`You hand ${nm} the ${def.name}. ${Nm} nod${nm === 'them' ? '' : 's'} thanks and put${nm === 'them' ? '' : 's'} ${many ? 'them' : 'it'} away with their things.`);
       }
       return this.tickAction(2) || this.status();
     },
