@@ -807,6 +807,7 @@
           if (id === knack) e.latent = true;
           return e;
         });
+        s.evoFlags = {}; // what the dead bearer's gifts had turned into ends with them
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
         const ripe = s.abilities.find(a => a.level >= 3);

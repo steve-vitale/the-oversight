@@ -24052,6 +24052,20 @@
      "cmd": "scripts/godpath/test-ember-anywhere.js"
     }
    ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-deepens.js"
+    }
+   ],
+   "id": "mantle-keeps-dead-flags",
+   "why": "the next bearer steps into blows because the dead one's gift had turned that way",
+   "file": "src/js/villager-build.js",
+   "find": "        s.evoFlags = {};",
+   "replace": "",
+   "mustKill": "Steve: \"No I don't think you should take your XP or the abilities. You become that villager.\""
   }
  ]
 }
