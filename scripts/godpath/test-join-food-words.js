@@ -11,14 +11,24 @@
 // 3. A hard season ahead: stores short of the put-by cannot carry one more,
 //    and the card names the season and the nights it takes.
 // 4. A day's food that carries them: said, with the nights.
-// 5. One count of nights, the evening header's (pantryDaysEstimate: the
+// 5. One kind of night, the evening header's (pantryDaysEstimate: the
 //    stores over the measured draw), with the newcomer's own need added; the
-//    put-by count behind the yes or no is never printed.
+//    put-by count behind the yes or no is never printed. DESIGN CHANGE ON
+//    PURPOSE (the lead's joining c, 2026-12-24: "the card should also state
+//    the reserve it wants"): a no says the reserve Haven keeps, in the same
+//    header nights (the put-by over the header's draw), beside what it holds.
 // 6. The yes or no is the card's answer field (judgeApplication fed), which
 //    the play-loop bot reads instead of the words (the lead 2026-12-24).
+// 7. The newcomer's own work counts (the lead's joining c): the card judges
+//    them by the residents' expected-work reader (villagerExpectedDaily) at
+//    their trade and age, knowing none of Haven's plants, at the stranger's
+//    first-day settling (strangerFactor(0)); a day one flat mouth breaks, a
+//    farmer carries. Nothing is created to ask (no person record).
 // Failing control (same game): the same short day with the stores emptied
 // reads "can't feed".
-// Mutant: join-food-ignores-stores (scripts/mutants.json).
+// Failing control for 7: the same day with nobody named (each extra mouth
+// eats 2000, brings nothing) does not carry one more.
+// Mutants: join-food-ignores-stores, join-newcomer-no-work (scripts/mutants.json).
 // Usage: node scripts/godpath/test-join-food-words.js [seed]
 'use strict';
 const K = require('./lib');
@@ -29,6 +39,7 @@ const K = require('./lib');
   const G = await K.load({ seed });
   await K.newRun(G);
   G.say = () => {};
+  const realExpected = G.villagerExpectedDaily;
   const reserve = Number(K.readJSON('src/data/tracks.json').feed.leanReserveDays) || 20;
   const v = G.state.village;
   const living = (v.roster || []).filter(id => { const p = G.getPerson(id); return p && !p.dead; }).length;
@@ -47,7 +58,7 @@ const K = require('./lib');
   // control: the same day, stores emptied
   setStores(0);
   const c = words();
-  T.ok('control: the same short day with no stores cannot feed one more, and says there are none', c.fs.ok === false && /Haven cannot carry one more/.test(c.w) && /there are no stores/.test(c.w) && !/\d+ nights?/.test(c.w), c.w);
+  T.ok('control: the same short day with no stores cannot feed one more, says there are none and the reserve it keeps', c.fs.ok === false && /Haven cannot carry one more/.test(c.w) && /there are no stores/.test(c.w) && !/hold \d+ nights?/.test(c.w) && new RegExp('keeps ' + reserve + ' nights put by').test(c.w) && (c.w.match(/\d+ nights?/g) || []).length === 1, c.w);
   // just short of the put-by
   setStores((living + 1) * 2000 * (reserve - 1));
   const d = words();
@@ -57,14 +68,16 @@ const K = require('./lib');
   setStores(9000 * 30);
   const e5 = words(), burn = G.pantryNetBurn();
   T.ok('with a measured draw the nights are the header\'s, with their need added: stores / (draw + 2000)', e5.fs.nightsShown === Math.floor(9000 * 30 / (burn + 2000)) && G.pantryDaysEstimate() === Math.floor(9000 * 30 / burn) && new RegExp('hold ' + e5.fs.nightsShown + ' nights').test(e5.w), JSON.stringify({ shown: e5.fs.nightsShown, header: G.pantryDaysEstimate(), w: e5.w }));
-  T.ok('one count of nights on the card: the put-by count (' + e5.fs.storeNights + ') is not printed', (e5.w.match(/\d+ nights?/g) || []).length === 1 && (e5.fs.storeNights === e5.fs.nightsShown || e5.w.indexOf(e5.fs.storeNights + ' night') < 0), e5.w);
+  const wantN = Math.ceil((living + 1) * 2000 * reserve / (burn + 2000));
+  T.ok('one kind of night on the card: what it holds and the reserve it keeps, both over the header\'s draw; the put-by count (' + e5.fs.storeNights + ') is not printed', (e5.w.match(/\d+ nights?/g) || []).length === 2 && e5.fs.reserveShown === wantN && new RegExp('keeps ' + wantN + ' nights put by').test(e5.w) && (e5.fs.storeNights === e5.fs.nightsShown || e5.fs.storeNights === wantN || e5.w.indexOf(e5.fs.storeNights + ' night') < 0), JSON.stringify({ wantN, w: e5.w }));
+  T.ok('the two counts compare: refused, it holds fewer nights than it keeps', e5.fs.ok === false && e5.fs.nightsShown < e5.fs.reserveShown, JSON.stringify(e5.fs));
   v.burnHistory = [];
 
   // 3. hard season: the day carries them, the stores fall short of the put-by
   fed(); G.workFoodOn = () => true; G.foodLately = () => 20000; hard = true;
   setStores((living + 1) * 2000 * 3);
   const h = words();
-  T.ok('a hard season ahead with 3 nights of stores: not fed, the card names the season and the nights, no second count', h.fs.ok === false && h.fs.hardSeason === true && /hard season is ahead/.test(h.w) && /3 nights/.test(h.w) && (h.w.match(/\d+/g) || []).length === 1, h.w);
+  T.ok('a hard season ahead with 3 nights of stores: not fed, the card names the season and the nights, no second count', h.fs.ok === false && h.fs.hardSeason === true && /hard season is ahead/.test(h.w) && /hold 3 nights/.test(h.w) && new RegExp('keeps ' + reserve + ' nights put by').test(h.w) && (h.w.match(/\d+/g) || []).length === 2, h.w);
   hard = false;
 
   // 4. a day that carries them
@@ -79,12 +92,27 @@ const K = require('./lib');
   short(); setStores((living + 1) * 2000 * (reserve + 5));
   const j = G.judgeApplication({ name: 'A', formerOccupation: 'cook', reputation: 'unknown' });
   T.ok('the card\'s reasons carry the food words', j.reasons.some(r => /stores hold/.test(r)), JSON.stringify(j.reasons));
-  T.ok('the card\'s answer field says whether Haven can carry them (fed)', j.fed === true && G.judgeApplication({ name: 'B', reputation: 'unknown' }).fed === G.foodSupports(1).ok);
+  T.ok('the card\'s answer field says whether Haven can carry them (fed)', j.fed === true && G.judgeApplication({ name: 'B', reputation: 'unknown' }).fed === G.foodSupports(1, [{ name: 'B', reputation: 'unknown' }]).ok);
   setStores(0);
   const m6 = G.mshipState(); m6.applications.push({ id: 'mig_t', name: 'C', reputation: 'unknown', reason: 'x' });
   const ask = (G.havenAsks() || []).find(x => x.id === 'app:mig_t');
   T.ok('the ask carries it, false when Haven cannot carry them', ask && ask.fed === false, JSON.stringify(ask && { fed: ask.fed }));
   m6.applications.length = 0;
+
+  // 7. the newcomer's own work
+  G.villagerExpectedDaily = realExpected; G.workFoodOn = () => true; hard = false;
+  const needOf = id => { const p = G.getPerson(id); const hp = (v.health && v.health[id] !== undefined) ? v.health[id] : 100; return (p.kcalPerDay || 2000) * (0.7 + 0.3 * hp / 100); };
+  G.foodLately = id => needOf(id) - 3000 / living; // the day falls 3000 short with nobody new
+  setStores(0);
+  const farmer = { name: 'F', formerOccupation: 'farmer', age: 30, reputation: 'unknown' };
+  const wF = G.newcomerExpectedDaily(farmer);
+  T.ok('a farmer of 30 is judged by the residents\' reader at the first-day settling', Math.abs(wF - realExpected.call(G, { formerOccupation: 'farmer', age: 30 }, null, v, 0)) < 1e-9 && Math.abs(wF - G.villagerFoodBase({ formerOccupation: 'farmer', age: 30 }) * G.strangerFactor(0)) < 1e-9 && G.strangerFactor(0) < G.strangerFactor(7), String(wF));
+  const before = (G.state.village.roster || []).length, persons = JSON.stringify(Object.keys(v.rosterChars || {}));
+  const flat = G.foodSupports(1), withF = G.foodSupports(1, [farmer]);
+  T.ok('control: a flat mouth (2000, nothing brought in) breaks the day', flat.dailyOk === false && flat.ok === false, JSON.stringify(flat));
+  T.ok('the same day carries a farmer, by their own work (' + withF.newcomerWork + ' kcal)', withF.dailyOk === true && withF.ok === true && withF.newcomerWork === Math.round(wF), JSON.stringify(withF));
+  T.ok('the card\'s answer for the farmer is fed, and says the day carries one more', G.judgeApplication(farmer).fed === true && G.judgeApplication(farmer).reasons.some(r => /The day's food carries one more/.test(r)));
+  T.ok('asking created nobody', (G.state.village.roster || []).length === before && JSON.stringify(Object.keys(v.rosterChars || {})) === persons);
   T.ok('the play-loop bot reads the field, not the words', /havenView\(P\)\.days >= AFFORD_DAYS && a\.fed !== false \? 'accept' : 'refuse'/.test(K.readSrc('scripts/policies/playloop.js')) && !/can't feed\/\.test\(a\.text/.test(K.readSrc('scripts/policies/playloop.js')));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

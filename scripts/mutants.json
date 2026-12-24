@@ -23922,6 +23922,32 @@
      "cmd": "scripts/godpath/test-reasons-to-join.js"
     }
    ]
+  },
+  {
+   "id": "join-newcomer-no-work",
+   "area": "food",
+   "why": "The join card judges a newcomer by their own expected work (the residents' reader at the first-day settling), not as a flat mouth that brings nothing (the lead's joining c). test-join-food-words must see a farmer break the day.",
+   "file": "src/js/membership.js",
+   "find": "        var nw = this.newcomerExpectedDaily(who[w]);",
+   "replace": "        var nw = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "join-card-reserve-unsaid",
+   "area": "food",
+   "why": "A no on the join card states the reserve Haven keeps, in the header's nights (the lead's joining c). test-join-food-words must see the reserve missing.",
+   "file": "src/js/membership.js",
+   "find": "      var want = fs.reserveShown > 0 ? 'Haven keeps ' + fs.reserveShown + ' nights put by before it takes one more' : 'Haven has not put by enough for one more';",
+   "replace": "      var want = 'Haven has not put by enough for one more';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
   }
  ]
 }

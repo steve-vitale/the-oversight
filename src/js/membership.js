@@ -15,6 +15,8 @@
 //   - applicationAsks(app) -> what a request to join puts to you: its cause, the card's reasons and the home's state; a refusal is held against this until it changes; applicationHeld(app) -> true while a refused person (or the same ask from their village) has nothing new to say (w13 r5)
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
+//   - newcomerExpectedDaily(p) -> what a newcomer would bring home a day on arriving, by the residents' reader (villagerExpectedDaily at 0 days settled); foodSupports(n, who) counts it (w10 2026-12-25)
+//   - havenDrawWithMore(extra) -> the evening header's draw with the newcomers' need added; the card's nights held and the reserve it keeps are both over it
 //   - villageShort(ov) -> true when a neighbour not in famine holds under one day's food a head in its own stores (the shortage push, w10 2026-12-25)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
@@ -295,7 +297,13 @@
 
     // foodSupports: can the village feed `extra` more mouths? Projection
     // using the same math as villageEats (providesPerDay x knowledge).
-    foodSupports(extra) {
+    // who (optional): the newcomers as the card knows them ({formerOccupation,
+    // age}); each is judged by the same expected-work reader as a resident
+    // (villagerExpectedDaily's parts: their trade and age, knowing none of
+    // Haven's plants yet, at the stranger's first-day settling), never by a
+    // person record (nothing is created to ask). Without who, each extra
+    // mouth eats 2000 and brings in nothing (w10 2026-12-25, the lead's c).
+    foodSupports(extra, who) {
       var v = this.state.village || {};
       var roster = v.roster || [];
       var give = 0, eat = 0;
@@ -331,7 +339,15 @@
         pantryDays = net > 0 ? pk / net : 999;
       } catch (e) {}
       var extraNeed = (extra || 0) * 2000;
-      var dailyOk = (net + extraNeed) <= Math.max(give * 0.5 + 4000, 2000);
+      var newWork = 0;
+      var newGive = 0;
+      for (var w = 0; w < (who || []).length && w < (extra || 0); w++) {
+        var nw = this.newcomerExpectedDaily(who[w]);
+        newWork += nw;
+        if (nw >= 2000) { extraNeed -= 2000; newGive += (nw - 2000) * 0.5; }
+        else extraNeed -= nw;
+      }
+      var dailyOk = (net + extraNeed - newGive) <= Math.max((give + newGive) * 0.5 + 4000, 2000);
       var ok = dailyOk;
       // THE STORES COUNT (the lead 2026-12-24: the card said "can't feed"
       // without looking at the stores): out of a hard season, stores that hold
@@ -359,7 +375,19 @@
           if (stores < (living + (extra || 0)) * 2000 * reserve) ok = false;
         }
       } catch (eHS) { console.warn('[membership] hard season', eHS && eHS.message); }
-      return { ok: ok, dailyOk: dailyOk, hardSeason: hard, stores: Math.round(stores0), storeNights: storeNights, nightsShown: this.havenNightsWithOneMore(extra || 0), reserveNights: reserve0, shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed };
+      return { ok: ok, dailyOk: dailyOk, hardSeason: hard, stores: Math.round(stores0), storeNights: storeNights, nightsShown: this.havenNightsWithOneMore(extra || 0), reserveNights: reserve0, reserveShown: (function (d) { return d > 0 ? Math.ceil((living0 + (extra || 0)) * 2000 * reserve0 / d) : null; })(this.havenDrawWithMore(extra || 0)), shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed, newcomerWork: Math.round(newWork) };
+    },
+
+    // newcomerExpectedDaily(p): what one newcomer should bring home a day on
+    // arriving, by the residents' own reader (villagerExpectedDaily): their
+    // trade and age, Haven's plants they know (none yet), the stranger's
+    // first-day settling (strangerFactor at 0 days: the game's model of the
+    // time a new body needs), whole health. Pure; reads only the card's facts.
+    newcomerExpectedDaily(p) {
+      var q = p || {};
+      try {
+        return this.villagerExpectedDaily({ formerOccupation: q.formerOccupation || q.occupation, age: q.age }, null, this.state.village || {}, 0);
+      } catch (e) { console.warn('[membership] newcomer work', e && e.message); return 0; }
     },
 
     growthStatus() {
@@ -633,7 +661,7 @@
           var face = (ov.roster || []).find(function (q) { return q && q.id === app.faceId; }) || null;
           var t = this.villageTroubleFor(ov, face); trouble = t ? t.kind : null;
         }
-        var fs = this.foodSupports(1);
+        var fs = this.foodSupports(1, [app]);
         var shown = null;
         try { shown = this.pantryDaysEstimate ? this.pantryDaysEstimate() : null; } catch (e1) { console.warn('[membership] join log days', e1 && e1.message); }
         return this.joinLogNote(app, {
@@ -773,10 +801,19 @@
       var v = this.state.village || {};
       var pk = 0;
       for (var i = 0; i < (v.pantry || []).length; i++) pk += (v.pantry[i].kcalEach || 0) * (v.pantry[i].units || 1);
-      var add = (extra || 0) * 2000, draw;
-      if (!(v.burnHistory || []).length) draw = (((v.roster || []).length) || 12) * 2000 + add;
-      else { var b = null; try { b = this.pantryNetBurn ? this.pantryNetBurn() : null; } catch (e) { console.warn('[membership] burn', e && e.message); } draw = (b == null ? 0 : b) + add; }
+      var draw = this.havenDrawWithMore(extra);
       return draw > 0 ? Math.floor(pk / draw) : null;
+    },
+    // havenDrawWithMore(extra): the draw the evening header divides by
+    // (the measured net burn, or heads x 2000 before any day is measured),
+    // with the newcomers' own need added. Pure.
+    havenDrawWithMore(extra) {
+      var v = this.state.village || {};
+      var add = (extra || 0) * 2000;
+      if (!(v.burnHistory || []).length) return (((v.roster || []).length) || 12) * 2000 + add;
+      var b = null;
+      try { b = this.pantryNetBurn ? this.pantryNetBurn() : null; } catch (e) { console.warn('[membership] burn', e && e.message); }
+      return (b == null ? 0 : b) + add;
     },
     // applicationFoodWords(fs): what the card says about feeding one more,
     // from the real stores (foodSupports(1)): the nights the stores hold with
@@ -790,8 +827,16 @@
       var held = (fs.stores | 0) <= 0 ? 'there are no stores' : n == null ? 'the stores are not being drawn on' : 'the stores hold ' + (n === 1 ? '1 night' : n + ' nights') + ' with them in';
       if (fs.ok && fs.dailyOk) return 'The day\'s food carries one more; ' + held + '.';
       if (fs.ok) return 'The day\'s food falls short, but ' + held + '.';
-      if (fs.hardSeason && fs.dailyOk) return 'A hard season is ahead and Haven has not put by enough for one more: ' + held + '.';
-      return 'Haven cannot carry one more: the day\'s food falls short, and ' + held + '.';
+      // The reserve the answer wants (the lead's c, 2026-12-24), in the
+      // header's own nights: the put-by (reserveNights of everyone's eating,
+      // the newcomer too) over the header's draw with them in, so the card
+      // carries one kind of night and the two counts compare.
+      var want = fs.reserveShown > 0 ? 'Haven keeps ' + fs.reserveShown + ' nights put by before it takes one more' : 'Haven has not put by enough for one more';
+      if (fs.hardSeason && fs.dailyOk) return 'A hard season is ahead and ' + want + '; ' + held + '.';
+      // In a hard season a short day is a no whatever the stores hold
+      // (foodSupports): the card says that, not a reserve it may already have.
+      if (fs.hardSeason) return 'Haven cannot carry one more: the day\'s food falls short, and with a hard season ahead the stores are not spent on another mouth; ' + held + '.';
+      return 'Haven cannot carry one more: the day\'s food falls short and ' + want + '; ' + held + '.';
     },
     // judgeApplication: the pipeline. Reputation, skills, mouths, roof —
     // and, for village-to-village applicants, the home village's standing.
@@ -809,8 +854,8 @@
         if (occ.indexOf(NEEDY_OCC[i]) >= 0) { needy = true; break; }
       }
       if (needy) { score += 10; reasons.push('A ' + app.formerOccupation + ' — the village could use one.'); }
-      // FOOD: another mouth the pantry can (or can't) feed
-      var fs = this.foodSupports(1);
+      // FOOD: another mouth the pantry can (or can't) feed, with their work
+      var fs = this.foodSupports(1, [app]);
       if (fs.ok) score += 15; else score -= 20;
       var fed = !!fs.ok;
       reasons.push(this.applicationFoodWords(fs));
