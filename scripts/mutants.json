@@ -2971,8 +2971,8 @@
    "area": "food",
    "why": "feeding costs no food: growth from nothing",
    "file": "src/js/foodStore.js",
-   "find": "else { const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken; }",
-   "replace": "else { paid = t.kcal; }",
+   "find": "          const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken;",
+   "replace": "          paid = t.kcal;",
    "checks": [
     {
      "cmd": "scripts/test-feed-ability.js"
