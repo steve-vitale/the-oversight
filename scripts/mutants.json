@@ -7154,7 +7154,7 @@
    "area": "food",
    "why": "a raw ration packed at dawn counts as cooked, so uncooked meat carries no dose; test-food-sickness-causes.js must see the raw-meat dose",
    "file": "src/js/game.js",
-   "find": "      if (item.diseaseRisk && !cookedByVillage && item.foodState !== 'cooked')\n",
+   "find": "      if (item.diseaseRisk && !this.fireCooked(item, cookedByVillage))\n",
    "replace": "      if (false)\n",
    "checks": [
     {
@@ -22396,8 +22396,8 @@
    "area": "food",
    "why": "Disease the village fire never reached vanished from the leftovers.",
    "file": "src/js/game.js",
-   "find": "if (it.diseaseRisk && !cookedLike) out.diseaseRisk",
-   "replace": "if (false) out.diseaseRisk",
+   "find": "if (it.diseaseRisk && !cookedLike) {",
+   "replace": "if (false) {",
    "checks": [
     {
      "cmd": "scripts/test-honest-draw.js"
@@ -23476,6 +23476,45 @@
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only b1-missed"
+    }
+   ]
+  },
+  {
+   "id": "onefire-needscooking-raw",
+   "area": "food",
+   "why": "The village fire left raw-food disease on a piece that needed cooking, while your own fire cleans it.",
+   "file": "src/js/game.js",
+   "find": "(atVillageFire && item.needsCooking)",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "onefire-draw-unwired",
+   "area": "food",
+   "why": "The village meal draw did not ask the one fire reader whether it cooked the piece.",
+   "file": "src/js/game.js",
+   "find": "if (opts.cook) cooked = this.fireCooked(item, cooked, true);",
+   "replace": "if (false) cooked = this.fireCooked(item, cooked, true);",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "onefire-leftover-uncookable",
+   "area": "food",
+   "why": "A leftover of food the fire never reached lost its need for cooking, so no fire could clean it.",
+   "file": "src/js/game.js",
+   "find": "if (it.needsCooking) out.needsCooking = true;",
+   "replace": "if (false) out.needsCooking = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-fire.js"
     }
    ]
   }
