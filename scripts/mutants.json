@@ -19689,6 +19689,58 @@
      "cmd": "scripts/screen-truth-check.js --only b1-missed"
     }
    ]
+  },
+  {
+   "id": "departure-never-noted",
+   "area": "conversation",
+   "why": "Every removal names who left or died and why (blind study 1, B3: 12 to 11 and nobody said). Not noting it at removeVillager loses the night's 'Gone from Haven'; test-departures.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "    try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
+  },
+  {
+   "id": "departure-ambush-named-killed",
+   "area": "conversation",
+   "why": "An ambush victim only 'did not come back' until the murder is heard of (keep to what Haven would know). Saying it as a killing leaks the case; test-departures.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "      case 'ambushed': return `${n} went out and did not come back.`;",
+   "replace": "      case 'ambushed': return `${n} was killed in an ambush.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
+  },
+  {
+   "id": "departure-cause-dropped",
+   "area": "conversation",
+   "why": "A death says how they died when Haven knows it (registerDeath's cause). Dropping the cause leaves a bare 'died'; test-departures.js must see it.",
+   "file": "src/js/corpses.js",
+   "find": "      if (opts.villagerId) this._deathCause = { vid: opts.villagerId, cause: opts.cause || null };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
+  },
+  {
+   "id": "night-gone-section-hidden",
+   "area": "conversation",
+   "why": "The night shows who left or died today (B3). Hiding the section leaves the count dropping in silence; screen-truth-check b3-departures must see it.",
+   "file": "src/js/playloop.js",
+   "find": "        ${listOpen ? '' : goneSec}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b3-departures"
+    }
+   ]
   }
  ]
 }
