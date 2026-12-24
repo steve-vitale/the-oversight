@@ -44132,6 +44132,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const m of liveMonsters) if (!best || (m.hp || 0) < (best.hp || 0)) best = m;
         return best;
       };
+      // Who a stare or a word could reach at all (tbUnmoved).
+      const movable = liveMonsters.filter(m => !this.tbUnmoved(m));
       const cheb = (m) => Math.max(Math.abs((m.mx || 0) - (v.mx || 0)), Math.abs((m.my || 0) - (v.my || 0)));
 
       // WAR CRY (losing): the full bellow, sharing _warCried with the
@@ -44178,7 +44180,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // turn is spent either way, like the player's.
       if (!v._vStared) {
         if (this.npcHasAbility(vid, 'intimidating_presence')) {
-          const m = weakest();
+          const m = movable.slice().sort((a, b) => (a.hp || 0) - (b.hp || 0))[0];
           if (m) offer('intimidating_presence', { knownFearless: !!(v.speciesFought === true && (m.fearless || (m.mdef && m.mdef.fearless))) }, () => {
             v._vStared = true;
             const fearless = m.fearless || (m.mdef && m.mdef.fearless);
@@ -44200,7 +44202,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // for villagers). Success ends the fight for non-elders; failure
       // exposes (tbDamage's dodge block reads exposedTurns on any fighter).
       if (losing && !v._vWalkedIn) {
-        if (this.npcHasAbility(vid, 'peacemaker')) offer('peacemaker', {}, () => {
+        if (movable.length === liveMonsters.length && this.npcHasAbility(vid, 'peacemaker')) offer('peacemaker', {}, () => {
           v._vWalkedIn = true;
           const talkable = liveMonsters.filter(m => !m.elderCalm);
           if (talkable.length && Math.random() * 100 < 35) {
@@ -46693,6 +46695,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // example). Players, animals, and alien players keep their own
     // flight; mdef-less hostile fighters never fled through this path
     // (their fleeAt reads 0) and still don't. Called from tbMonsterTurn.
+    // UNMOVED (w14 2026-12-24): a mast, a limb or the heart of the Network, and
+    // the Finale's crew and credits, are built things. Nothing in them can be
+    // frightened, talked down, calmed or bought. A titan you have marched on
+    // holds the same way (War Cry and Buy Passage already said so of titans).
+    // It mattered: a stare that "worked" sent the last body off, the fight
+    // ended as a rout with the piece alive, and the march was lost.
+    tbUnmoved(m) {
+      const md = (m && m.mdef) || {};
+      if (md.campaignOnly) return true;
+      const tf = this.state && this.state.titans && this.state.titans._fight;
+      return !!(tf && (tf.titan || tf.campaign) && md.id && this.isTitan && this.isTitan(md.id));
+    },
     monsterMayFlee(m) {
       return !!(m && m.mdef && m.mdef.flee);
     },

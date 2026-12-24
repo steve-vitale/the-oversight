@@ -2848,7 +2848,7 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2) {
               abStared = true;
               ffFired('intimidating_presence');
-              if (mdef.fearless) {
+              if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
               } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
@@ -2865,7 +2865,7 @@
             // kill and no loot of war. Failure: exposed — the next blow
             // lands a quarter harder (monster phase above). Round 1
             // only: you walk into a fight as it starts, not as it ends.
-            } else if (!abPeaced && vHasAb('peacemaker') && round === 1) {
+            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1) {
               abPeaced = true;
               ffFired('peacemaker');
               if (RR() < 0.35) {

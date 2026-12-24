@@ -1458,6 +1458,7 @@
       const C = actorCtx(actor), f = Game.tbfight, p = C.p;
       const m = pickMonster(f, p, target);
       if (!m) { if (C.isP) Game.say('No one to pay off.'); return false; }
+      if (Game.tbUnmoved && Game.tbUnmoved(m)) { if (C.isP) Game.say(`There is no one in ${nm(m)} to pay. (Bribe)`); return false; }
       if (isTitanish(m)) { if (C.isP) Game.say(`${nm(m)} looks at the food and then at you. The big ones don't haggle. (Bribe: not titans.)`); return false; }
       const hes = (a.hesitate || 2) + (lvlC(C, ab.id) >= 3 ? 1 : 0);
       Game.applyControl(m, 'hesitate', hes, { mode: 'max' });
@@ -1547,6 +1548,7 @@
           if (f && per && (fightUses(f)[key] || 0) >= per) return { ok: false, why: `${act.name}: ${per === 1 ? 'once' : per + ' times'} per fight.` };
           if (act.perDay) { const s = game.state.scholar; if (((s._gpDay || {})[key]) === (s.day || 0)) return { ok: false, why: `${act.name}: once a day.` }; }
           if (f && /^(pull|push|pack|swap|bribe|wall)$/.test(act.do) && !liveMons(f).length) return { ok: false, why: 'No monster to use it on.' };
+          if (f && act.do === 'bribe' && game.tbUnmoved && liveMons(f).every(m => game.tbUnmoved(m))) return { ok: false, why: 'There is no one here to pay.' };
           if (f && /^(aegis|command)$/.test(act.do) && !liveAllies(f).length) return { ok: false, why: 'No ally in the fight.' };
           if (act.do === 'feed_camp') {
             // Paid before dispatch, so refuse a pot with no one to eat it.

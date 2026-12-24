@@ -21448,6 +21448,45 @@
      "cmd": "scripts/godpath/test-death-count.js"
     }
    ]
+  },
+  {
+   "id": "mast-can-be-stared-off",
+   "area": "combat",
+   "why": "Nothing in a mast, a limb or the heart can be frightened, talked down or bought. Without the rule a stare that lands sends the piece off, the fight ends as a rout with it still standing, and the player's march is lost by their own button.",
+   "file": "src/js/game.js",
+   "find": "if (md.campaignOnly) return true;",
+   "replace": "if (md.campaignOnly) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pieces-hold.js"
+    }
+   ]
+  },
+  {
+   "id": "walk-in-past-a-mast",
+   "area": "combat",
+   "why": "Talk ends a whole fight, so it needs everyone in it able to listen. Offered beside a mast, one press sends the mast or every escort away.",
+   "file": "src/js/abilityActions.js",
+   "find": "if (game.tbUnmoved && game.tbUnmoved(m)) return { ok: false, why: 'There is no one in '",
+   "replace": "if (false) return { ok: false, why: 'There is no one in '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pieces-hold.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-your-own-blade",
+   "area": "abilities",
+   "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
+   "file": "src/js/abilityActions.js",
+   "find": "if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.kind === 'ally')",
+   "replace": "if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pieces-hold.js"
+    }
+   ]
   }
  ]
 }
