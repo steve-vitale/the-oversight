@@ -1184,7 +1184,10 @@
     const p = isP ? Game.tbFighter('p') : actor;
     return { p, isP, vid: isP ? null : (actor.villagerId || actor.key), hold: isP ? Game.state.scholar : actor, name: isP ? 'You' : (actor.name || 'Someone') };
   }
-  function lvlC(C, id) { return C.isP ? lvl(id) : 1; }
+  function lvlC(C, id) { return C.isP ? lvl(id) : vLvl(C.vid, id); }
+  function vLvl(vid, id) { return (Game.npcAbilityLevel && Game.npcAbilityLevel(vid, id)) || 1; }
+  // Deepened to 3, these come twice in a fight (blink three times).
+  const extraUse = (level, act) => (level >= 3 && /^(wall|pack|command|blink)$/.test(act.do) ? 1 : 0);
   function hasC(C, id) {
     try { return C.isP ? !!(Game.hasAbility && Game.hasAbility(id)) : !!(Game.npcHasAbility && Game.npcHasAbility(C.vid, id)); }
     catch (e) { warn('hasC', e); return false; }
@@ -1547,7 +1550,7 @@
           const f = game.tbfight;
           if (act.context === 'combat' && !f) return { ok: false, why: 'Only in a fight.' };
           let per = act.perFight;
-          if (per && game.abilityLevel && game.abilityLevel(ab.id) >= 3 && /^(wall|pack|command|blink)$/.test(act.do)) per += 1;
+          if (per && game.abilityLevel) per += extraUse(game.abilityLevel(ab.id), act);
           if (f && per && (fightUses(f)[key] || 0) >= per) return { ok: false, why: `${act.name}: ${per === 1 ? 'once' : per + ' times'} per fight.` };
           if (act.perDay) { const s = game.state.scholar; if (((s._gpDay || {})[key]) === (s.day || 0)) return { ok: false, why: `${act.name}: once a day.` }; }
           if (f && /^(pull|push|pack|swap|bribe|wall)$/.test(act.do) && !liveMons(f).length) return { ok: false, why: 'No monster to use it on.' };
@@ -1698,6 +1701,7 @@
         (person.items = person.items || []).push({ itemId: pick, name: def.name || pick, units: 1, salvaged: true });
         game.say(`${who} went under where the creek runs deep and came up with something. They keep it. (Dive Deep)`);
       } else return null;
+      if (game.practiceGift) game.practiceGift(vid, 'water_breathing', 2);
       try { game.tele && game.tele('godpath_verb', { ability: 'water_breathing', verb: 'dive_deep', who: vid, item: pick, shared: shares }); } catch (e) { warn('tele dive', e); }
       return pick;
     } catch (e) { warn('villagerDive', e); return null; }
@@ -1758,8 +1762,10 @@
         vPay(vid, kcal);
         const pot = shareThePot(game, others, kcal, want => (game.ownStoreDraw ? game.ownStoreDraw(vid, want) : 0));
         v._longTableDay[vid] = day;
+        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2);
         game.say(`${game.displayName(vid)} sets the pot in the middle with what they carry, and everyone at the fire eats from it. ${pot.fed} bellies fuller tonight, theirs a little emptier. (Long Table)`);
         try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: pot.fed, hungry: hungry.length, kcal: pot.kcal }); } catch (e) { warn('tele vfeed', e); }
+        if (vLvl(vid, 'long_table') >= 3 && game.bondAdd) for (const id of others) { try { game.bondAdd(id, vid, 1, 'the long table'); } catch (e) { warn('long table bond', e); } }
         n++;
       }
     } catch (e) { warn('villagerFeedCamp', e); }
@@ -1877,10 +1883,11 @@
         if (!game.npcHasAbility(vid, ab.id)) continue;
         const key = ab.id + '.' + act.id;
         const used = uses[key] || 0;
-        if (act.perFight && used >= act.perFight) continue;
+        const more = extraUse(vLvl(vid, ab.id), act);
+        if (act.perFight && used >= act.perFight + more) continue;
         const plan = kit ? kit.plan : V_PLAN[act.do];
         if (!plan) continue;
-        I.n = used;
+        I.n = Math.max(0, used - more);
         const sc = plan(I);
         if (sc == null) continue;
         const kcal = vKcal(act, ab);
@@ -1898,6 +1905,7 @@
       if (ok === false) { uses[best.key] = (uses[best.key] || 0) + 1; return false; } // tried and found no use: don't loop on it
       uses[best.key] = (uses[best.key] || 0) + 1;
       vPay(vid, best.kcal);
+      if (game.practiceGift) game.practiceGift(vid, best.ab.id, 2);
       try { game.tele && game.tele('godpath_verb', { ability: best.ab.id, verb: best.kit ? best.kit.do : best.act.do, who: vid }); } catch (e) { warn('tele vverb', e); }
       try { if (game.npcWitnessAbility) game.npcWitnessAbility(best.ab.id, allies.map(a => a.villagerId).filter(Boolean), vid); } catch (e) { warn('witness', e); }
       return (best.kit || (best.act.cost && best.act.cost.turn)) ? true : 'free';
@@ -1917,7 +1925,7 @@
         if (v._nextStrikes.n <= 0) delete v._nextStrikes;
       }
       // data modifiers held (adrenaline_control: combat.strike_damage x1.3)
-      if (v.villagerId) { const sm = modSum((game.state.village.npcAbilities || {})[v.villagerId] || [], 'combat.strike_damage'); if (sm) m *= sm; }
+      if (v.villagerId) { const sm = modSum((game.state.village.npcAbilities || {})[v.villagerId] || [], 'combat.strike_damage', v.villagerId); if (sm) m *= sm; }
       // their pairings (villager-magic.js magicFight)
       if (v.villagerId && game.magicFights && game.magicFights(v.villagerId)) {
         const f = game.tbfight || {}, up = (f.fighters || []).filter(x => x && x.alive && !x.fled && x !== v);
@@ -1927,7 +1935,7 @@
       }
       if (target && v.villagerId && game.npcHasAbility && game.npcHasAbility(v.villagerId, 'misdirection')) {
         const confused = (target.blind || 0) > 0 || (target._turncoatRounds || 0) > 0 || (target.hesitate || 0) > 0 || (target._frozen || 0) > 0 || (target._bound || 0) > 0 || (target.stunned || 0) > 0;
-        if (confused) m *= 1.5;
+        if (confused) m *= vLvl(v.villagerId, 'misdirection') >= 2 ? 1.75 : 1.5;
       }
       return m;
     } catch (e) { warn('villagerStrikeMult', e); return 1; }
@@ -1940,11 +1948,11 @@
       if (t.villagerId && game.magicTarget) final = Math.round(game.magicTarget(t.villagerId, 'combat.damage_taken', final));
       const f = game.tbfight;
       if (f && t.villagerId && (t._foresightUntil || f._foresightUntil || 0) >= (f.round || 1) && game.npcHasAbility && game.npcHasAbility(t.villagerId, 'prophecy')) {
-        if (Math.random() < 0.35) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); return 0; }
+        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); return 0; }
       }
       // combat.dodge_chance held (adrenaline_surge +15%)
       if (t.villagerId) {
-        const dg = modSum((game.state.village.npcAbilities || {})[t.villagerId] || [], 'combat.dodge_chance');
+        const dg = modSum((game.state.village.npcAbilities || {})[t.villagerId] || [], 'combat.dodge_chance', t.villagerId);
         if (dg && Math.random() < Math.min(0.5, dg)) { game.say(`${t.name} is already moving: it misses. (Adrenaline Surge)`); return 0; }
       }
       const ab = t._absorb;
@@ -1992,24 +2000,26 @@
   // adrenaline_control strikes x1.3, adrenaline_surge +15% dodge,
   // chitin_skin +30 armor). Same numbers as the player's cards.
   const FIELD_KIT = ['rage', 'pocket_sand', 'fear_aura', 'static_toss', 'cheese_wheel', 'bird_strike', 'turncoat', 'retribution', 'second_wind', 'molt'];
-  function modSum(ids, target) {
+  function modSum(ids, target, vid) {
     try {
       const M = S.modifiers;
       const mods = [];
-      for (const id of ids) { const d = defOf(id); if (d && d.lane === 'magic') for (const m of (d.modifiers || [])) if (m && m.target === target && !m.condition) mods.push(m); }
+      for (const id of ids) { const d = defOf(id); if (d && d.lane === 'magic') for (const m of (d.modifiers || [])) if (m && m.target === target && !m.condition) mods.push(deep(m, vid, id)); }
       if (!mods.length) return null;
       return M && M.resolve ? M.resolve(target === 'combat.strike_damage' ? 1 : 0, target, mods, {}) : null;
     } catch (e) { warn('modSum', e); return null; }
   }
+  // A modifier at the level this villager has deepened its gift to.
+  function deep(m, vid, id) { return m.scale === 'level' && vid ? { ...m, value: S.modifiers.scaledValue(m, vLvl(vid, id)) } : m; }
   function fieldBegin(game, vid, vAbs) {
     try {
       const held = {};
       for (const id of FIELD_IDS.concat(FIELD_KIT)) if ((vAbs || []).indexOf(id) >= 0) held[id] = true;
       let tier = 'secure';
       try { tier = game.villageFoodTier ? game.villageFoodTier() : 'secure'; } catch (e) { warn('tier', e); }
-      const strike = modSum(vAbs || [], 'combat.strike_damage');
-      const dodge = modSum(vAbs || [], 'combat.dodge_chance');
-      const armor = modSum(vAbs || [], 'armor.flat');
+      const strike = modSum(vAbs || [], 'combat.strike_damage', vid);
+      const dodge = modSum(vAbs || [], 'combat.dodge_chance', vid);
+      const armor = modSum(vAbs || [], 'armor.flat', vid);
       const power = villagerPowerMult(game, vid);
       // monster.detect_chance: adds are the holder's own eyes (bird_whisperer
       // +0.2, third_eye +0.3); a multiply under 1 is the world not noticing
@@ -2018,7 +2028,8 @@
       for (const id of (vAbs || [])) {
         const d = defOf(id);
         if (!d || d.lane !== 'magic') continue;
-        for (const m of (d.modifiers || [])) {
+        for (const raw of (d.modifiers || [])) {
+          const m = raw && deep(raw, vid, id);
           if (!m || (m.target !== 'monster.detect_chance' && m.target !== 'animal.notice_mult') || m.condition) continue;
           if (m.op === 'add') detAdd += m.value || 0;
           else if (m.op === 'multiply' && m.value < 1) detMul *= m.value;
@@ -2070,6 +2081,7 @@
     }
     vPay(G.vid, kcal);
     G.used[id] = (G.used[id] || 0) + 1;
+    if (Game.practiceGift) Game.practiceGift(G.vid, id, 2);
     try { Game.tele && Game.tele('godpath_verb', { ability: id, verb: act.do || id, who: G.vid, field: true }); } catch (e) { warn('tele field', e); }
     return true;
   }
@@ -2088,25 +2100,27 @@
       const packN = (c.members || []).filter(m => m.hp > 0).length;
       if (G.tier === 'tight' && packN < 2 && c.vHp > c.vHpMax * 0.4) { foodgateTierBlock(G, 'tight', c.round); return out; }
       const h = G.held, u = (id) => G.used[id] || 0;
+      // The cards' own deepenings (abilities.json), as VERBS reads them on the board.
+      const L2 = (id) => vLvl(G.vid, id) >= 2, L3 = (id) => vLvl(G.vid, id) >= 3;
       const hp = c.vHp / Math.max(1, c.vHpMax);
       const L = c.log;
       const strong = c.lead.maxHp >= c.vHpMax * 0.8 || packN >= 2;
       // free actions first (no turn): Foresight, Coin Guard, Stoke
       if (h.foresight && !u('foresight') && (strong || h.prophecy) && fieldPay(G, 'foresight', 'foresee')) {
-        G.missUntil = c.round + 2; G.missP = h.prophecy ? 0.35 : 0.1;
+        G.missUntil = c.round + (L2('foresight') ? 3 : 2); G.missP = h.prophecy ? (L2('prophecy') ? 0.45 : 0.35) : 0.1;
         L.push('R' + c.round + ': ' + c.vName + '\'s eyes go distant — they call the ' + c.mName + '\'s moves a breath early. (Foresight' + (h.prophecy ? ' + Prophecy' : '') + ')');
       }
       if (h.coin_guard && !u('coin_guard') && hp < 0.8 && fieldPay(G, 'coin_guard', 'coins')) {
-        G.absorb = 3; G.absorbCap = 15;
-        L.push('R' + c.round + ': three coins of hard light orbit ' + c.vName + '. (Coin Guard)');
+        G.absorb = L2('coin_guard') ? 4 : 3; G.absorbCap = L3('coin_guard') ? 25 : 15;
+        L.push('R' + c.round + ': ' + (G.absorb > 3 ? 'four' : 'three') + ' coins of hard light orbit ' + c.vName + '. (Coin Guard)');
       }
       if (h.stoke && u('stoke') < 2 && !G.nextN && fieldPay(G, 'stoke', 'stoke')) {
-        G.nextMult = 1.6; G.nextN = 2;
-        L.push('R' + c.round + ': ' + c.vName + ' throws calories on the fire. (Stoke: next 2 strikes +60%)');
+        G.nextMult = L2('stoke') ? 1.8 : 1.6; G.nextN = L3('stoke') ? 3 : 2;
+        L.push('R' + c.round + ': ' + c.vName + ' throws calories on the fire. (Stoke: next ' + G.nextN + ' strikes +' + Math.round((G.nextMult - 1) * 100) + '%)');
       }
       // turn actions: the best one, if any
       if (h.mending_hands && hp < 0.5 && u('mending_hands') < 2 && fieldPay(G, 'mending_hands', 'mend')) {
-        const amt = c.lroll([12, 18]);
+        const amt = c.lroll(L2('mending_hands') ? [16, 24] : [12, 18]);
         out.vHp = Math.min(c.vHpMax, c.vHp + amt);
         // GEARTIER-A (abilities pass): the mend runs to the fighting
         // ally too, when the ally is wounded — two bodies kept up,
@@ -2173,25 +2187,25 @@
         out.consumed = true; return out;
       }
       if (h.landslide && !u('landslide') && (strong || hp < 0.7) && fieldPay(G, 'landslide', 'quake')) {
-        const d = Math.round(c.lroll([14, 22]) * pw);
+        const d = Math.round(c.lroll(L3('landslide') ? [22, 30] : [14, 22]) * pw);
         c.lead.hp -= d; out.dealt = d; if (c.lead.hp <= 0) c.lead.alive = false;
         out.abStun = 1;
         L.push('R' + c.round + ': the ground heaves outward from ' + c.vName + ' — the ' + c.mName + ' slams into a trunk for ' + d + ', stunned. (Landslide)');
         out.consumed = true; return out;
       }
-      if (h.pack_hunt && !u('pack_hunt') && fieldPay(G, 'pack_hunt', 'sic')) {
-        out.abStun = 2; G.harry = 3;
+      if (h.pack_hunt && u('pack_hunt') < (L3('pack_hunt') ? 2 : 1) && fieldPay(G, 'pack_hunt', 'sic')) {
+        out.abStun = L2('pack_hunt') ? 3 : 2; G.harry = 3;
         L.push('R' + c.round + ': ' + c.vName + ' whistles once — wings, teeth, claws on the ' + c.mName + '. Pinned. (Pack Hunt)');
         out.consumed = true; return out;
       }
       if (h.bribe && !u('bribe') && (hp < 0.6 || packN >= 2) && fieldPay(G, 'bribe', 'pay_off')) {
-        out.abStun = 2;
+        out.abStun = L3('bribe') ? 3 : 2;
         let extra = '';
         if (h.sweetener && packN >= 2) { const d = c.lroll([6, 12]); c.lead.hp -= d; out.dealt = d; if (c.lead.hp <= 0) c.lead.alive = false; extra = ' Its packmate takes the bite instead: ' + d + '. (Sweetener)'; }
         L.push('R' + c.round + ': ' + c.vName + ' holds out the food. The ' + c.mName + ' takes it and backs off, reconsidering. (Bribe)' + extra);
         out.consumed = true; return out;
       }
-      if (h.raise_earth && !u('raise_earth') && (hp < 0.6 || packN >= 2) && fieldPay(G, 'raise_earth', 'raise')) {
+      if (h.raise_earth && u('raise_earth') < (L3('raise_earth') ? 2 : 1) && (hp < 0.6 || packN >= 2) && fieldPay(G, 'raise_earth', 'raise')) {
         out.abStun = 2;
         L.push('R' + c.round + ': ' + c.vName + ' slams a palm down and the earth STANDS UP between them. (Raise Earth)');
         out.consumed = true; return out;
@@ -2207,12 +2221,12 @@
         L.push('R' + c.round + ': the ' + c.mName + ' slides toward ' + c.vName + ' and lands staggered. (Gravity Well)');
         // a pull sets up the strike: not a whole turn off-screen
       }
-      if (h.blink && u('blink') < 2 && hp < 0.3 && fieldPay(G, 'blink', 'blink')) {
+      if (h.blink && u('blink') < (L3('blink') ? 3 : 2) && hp < 0.3 && fieldPay(G, 'blink', 'blink')) {
         out.abStun = Math.max(out.abStun || 0, 1);
         L.push('R' + c.round + ': ' + c.vName + ' is somewhere else, between one heartbeat and the next. (Blink)');
       }
       if (c.allyIn && c.allyHp > 0) {
-        if (h.the_crowd_moves && !u('the_crowd_moves') && fieldPay(G, 'the_crowd_moves', 'command')) {
+        if (h.the_crowd_moves && u('the_crowd_moves') < (L3('the_crowd_moves') ? 2 : 1) && fieldPay(G, 'the_crowd_moves', 'command')) {
           out.extraAlly = 2;
           L.push('R' + c.round + ': ' + c.vName + ' says one word. "NOW." (The Crowd Moves)');
         } else if (h.live_broadcast && !u('live_broadcast') && fieldPay(G, 'live_broadcast', 'go_live')) {
@@ -2221,10 +2235,10 @@
           // strike once. fieldFights' ally block consumes the
           // counter (broadcastN); the call round is round one of
           // the two. Same kcal, same turn, same once-per-fight gate.
-          G.broadcastN = 2;
+          G.broadcastN = L2('live_broadcast') ? 3 : 2;
           L.push('R' + c.round + ': ' + c.vName + ' goes LIVE — the ally fights louder. (Live Broadcast)');
         } else if (h.aegis_link && !u('aegis_link') && c.allyHp < (c.allyMax || 70) * 0.5 && fieldPay(G, 'aegis_link', 'link')) {
-          G.aegis = 3;
+          G.aegis = L2('aegis_link') ? 4 : 3;
           L.push('R' + c.round + ': a thread of light runs from ' + c.vName + ' to their ally. (Aegis Link)');
         }
       }
@@ -2250,7 +2264,7 @@
         if (!G.pairTold) { G.pairTold = true; Game.magicFightTold(G.vid, 'field'); }
       }
       if (G.nextN > 0) { m *= G.nextMult; G.nextN--; }
-      if (G.held.misdirection && c.mStunned) m *= 1.5;
+      if (G.held.misdirection && c.mStunned) m *= vLvl(G.vid, 'misdirection') >= 2 ? 1.75 : 1.5;
       if (G.harry > 0 && c.lead && c.lead.hp > 0) { G.harry--; const hd = c.lroll([2, 4]); c.lead.hp -= hd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the pack harries it for ' + hd + '.'); }
       if (G.birds > 0 && c.lead && c.lead.hp > 0) { G.birds--; const bd = c.lroll([8, 12]); c.lead.hp -= bd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the birds tear at it for ' + bd + '.'); }
       return Math.round(vd * m);
@@ -2330,8 +2344,9 @@
     const has = id => game.npcHasAbility(vid, id), syn = id => (v.npcSynergies?.[vid] || []).includes(id);
     const uses = survivalUses(vid), max = syn('refuses_death') ? 2 : 1;
     let hp, ability, shedGear = false;
-    if (c.emberAvailable && has('ember_heart') && vCanPay(vid, 360)) {
-      vPay(vid, 600); hp = Math.max(1, Math.ceil(c.maxHp * 0.2)); ability = 'ember_heart';
+    const ember = vLvl(vid, 'ember_heart'), burn = ember >= 3 ? 450 : 600;
+    if (c.emberAvailable && has('ember_heart') && vCanPay(vid, burn * 0.6)) {
+      vPay(vid, burn); hp = Math.max(1, Math.ceil(c.maxHp * (ember >= 2 ? 0.3 : 0.2))); ability = 'ember_heart';
     } else if (has('molt') && (uses.moltWeek === week ? uses.moltUses || 1 : 0) < max) {
       uses.moltUses = (uses.moltWeek === week ? uses.moltUses || 1 : 0) + 1; uses.moltWeek = week;
       shedNpcGear(person); hp = c.maxHp; ability = 'molt'; shedGear = true; saveSurvivalUses(vid, uses);
@@ -2346,9 +2361,9 @@
     const name = game.displayName(vid), line = ability === 'molt'
       ? name + ' sheds their skin and stands whole, but loses all equipped gear. (Molt)'
       : ability === 'second_wind' ? name + ' should be down — and refuses. Second wind: ' + hp + ' HP. (Second Wind)'
-        : name + ' should be down — the furnace burns 600 kcal and stands them up at ' + hp + ' HP. (Ember Heart)';
+        : name + ' should be down — the furnace burns ' + burn + ' kcal and stands them up at ' + hp + ' HP. (Ember Heart)';
     if (c.log) c.log.push(line); else game.say(line);
-    if (ability === 'ember_heart') game.tele('godpath_ember', { kcal: 600, who: vid });
+    if (ability === 'ember_heart') game.tele('godpath_ember', { kcal: burn, who: vid });
     else game.tele('godpath_verb', { ability, verb: ability === 'molt' ? 'shed' : 'refuse_death', who: vid, field: c.scene === 'field' });
     recordDeathRefusal(vid, ability, c.scene);
     return { hp, ability, shedGear };
@@ -2364,7 +2379,7 @@
       G.cheated = true;
       if (r.ability === 'ember_heart') G.used.ember_death = 1;
       if (r.shedGear) G.shedGear = true;
-      if (!r.held && G.held.back_from_the_brink) { G.nextMult = Math.max(G.nextMult || 0, 1.5); G.nextN = Math.max(G.nextN || 0, 3); c.log.push(c.vName + ' comes back ANGRY. (Back from the Brink)'); }
+      if (!r.held && G.held.back_from_the_brink) { const b = vLvl(G.vid, 'back_from_the_brink'); G.nextMult = Math.max(G.nextMult || 0, b >= 2 ? 1.75 : 1.5); G.nextN = Math.max(G.nextN || 0, b >= 3 ? 5 : 3); c.log.push(c.vName + ' comes back ANGRY. (Back from the Brink)'); }
       return r.hp;
     } catch (e) { warn('fieldCheatDeath', e); return null; }
   }
@@ -2414,14 +2429,14 @@
         t.hp = saved.hp;
         if (saved.ability === 'ember_heart') t._emberUsed = true;
         if (saved.shedGear) { t.wbonus = 0; t.varmor = 0; }
-        if (!saved.held && game.npcHasAbility(t.villagerId, 'back_from_the_brink')) t._nextStrikes = { mult: 1.5, n: 3, label: 'BACK FROM THE BRINK' };
+        if (!saved.held && game.npcHasAbility(t.villagerId, 'back_from_the_brink')) { const b = vLvl(t.villagerId, 'back_from_the_brink'); t._nextStrikes = { mult: b >= 2 ? 1.75 : 1.5, n: b >= 3 ? 5 : 3, label: 'BACK FROM THE BRINK' }; }
         return true;
       }
       const hs = sideHolders(game, f, 'lifeline', t);
       if (!hs.length) return false;
       f._lifelineUsedBy = f._lifelineUsedBy || {};
       for (const h of hs) {
-        const L = h.isP ? game.abilityLevel('lifeline') : 1;
+        const L = h.isP ? game.abilityLevel('lifeline') : vLvl(h.f.villagerId, 'lifeline');
         const max = L >= 3 ? 2 : 1;
         // Charges belong to a person, including after a body is reconstructed.
         const k = h.isP ? game.villagerId : h.f.villagerId;
@@ -2452,9 +2467,10 @@
           if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between you and the next ${hits} blows.${grown ? ` (${grown} keepsake${grown === 1 ? '' : 's'} +2 bond.)` : ''} (Last Rites)`);
         } else {
-          const v = h.f;
-          v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + 2, cap: 999, label: 'Last Rites' };
-          game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next 2 blows. (Last Rites)`);
+          const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;
+          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
+          v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
+          game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next ${hits} blows. (Last Rites)`);
         }
       }
     } catch (e) { warn('onAllyFell', e); }
@@ -2597,7 +2613,7 @@
         const f = this.tbfight;
         // RALLY AURA: whoever holds it, player or villager (parity).
         for (const h of (f ? sideHolders(this, f, 'rally_aura', null).filter(h => this.giftOn('rally_aura', h.isP ? null : h.f.villagerId)) : [])) {
-          const L = h.isP ? this.abilityLevel('rally_aura') : 1;
+          const L = h.isP ? this.abilityLevel('rally_aura') : vLvl(h.f.villagerId, 'rally_aura');
           const rad = L >= 3 ? 5 : 3;
           const rounds = L >= 2 ? 3 : 2;
           const near = this.tbOtherAllies(h.f).filter(v => cheb(v, h.f) <= rad);

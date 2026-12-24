@@ -1059,7 +1059,9 @@
       // cast writes anywhere else (a brace, a cry or a tag off-screen was
       // used, and nothing said so).
       var ffFired = function (id) {
-        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true }); }
+        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true });
+          // a gift used is practice (villager-magic.js); hearing them coming is not a use
+          if (id !== 'echo_location') G.practiceGift(vid, id, 2); }
         catch (e) { console.warn('[fieldAbilities] fired record', e); }
       };
       // "Controlled" in the tactical engine's own terms (tbPlayerShove /

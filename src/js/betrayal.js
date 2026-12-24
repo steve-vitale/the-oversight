@@ -3208,7 +3208,7 @@
   carryPersonKnowledge(old, v, id) {
     if (!old || !v || !id) return 0;
     const copyOf = (x) => { try { return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; } catch (e) { console.warn('[adopt] carry copy', e); return x; } };
-    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGodhood', 'npcGodpath', 'npcKnow',
+    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcGodhood', 'npcGodpath', 'npcKnow',
       'npcKnacks', 'npcKnackSlotted', 'npcSynergies', 'npcSynergyDays', 'npcBuild', 'npcSecondWind',
       'familiar', 'taught', 'taughtByPlayer', 'plantKnowledge', 'mapmem'];
     let n = 0;
