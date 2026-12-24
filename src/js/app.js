@@ -13893,6 +13893,10 @@
     if (!chatView) return;
     const vid = chatView.vid;
     chatView = null;
+    // "All replies…" put the replies in the Actions panel; the talk is over,
+    // so the panel goes with it (blind study 1, VERDICTS C2: an empty
+    // Actions box was left over the room).
+    fieldPanel = null;
     if (sayGoodbye !== false) { try { Game.endConvo(vid, 'left'); } catch (e) {} }
     refresh();
   }
@@ -17597,7 +17601,7 @@
     // Inline interaction slot: person panels, assignment, pantry — no overlays.
     renderInlineSlot(st);
     mountPhoneField(st);
-    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic(); } catch (e) { console.warn('[playloop] classic pill', e); }
+    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic({ chat: !!chatView, inline: !!inlineView }); } catch (e) { console.warn('[playloop] classic pill', e); }
     // Pending offers (ability/relic choices) queue as sheets — no screen takeover.
     processPendingSheets();
     // SCROLL PIN (restore): keep the world where the player's eyes were.
@@ -20985,6 +20989,10 @@
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
     rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
+    // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
+    packActionFeedback, ksPips,
+    leaveClassicPanels() { if (chatView) closeChat(true); inlineView = null; fieldPanel = null; },
     selfBarHTML, wireSelfBar, evolutionOffer,
   });
 })();

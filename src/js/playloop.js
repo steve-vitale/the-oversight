@@ -11,7 +11,7 @@
 //   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
 //   - Scattering.PlayLoop.render(root, st): draws the current moment into root
 //   - Scattering.PlayLoop.sceneSVG(kind, part, x, y, opts): the place's painted scene (playloop-fight.js draws the fight in it)
-//   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
+//   - Scattering.PlayLoop.afterClassic(ctx): shows the "Back to the day" pill when the classic view is open by choice or a classic card or talk ({chat, inline}) holds it; the pill closes that card or talk as its ✕ would
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
 //   - evening_fire: one line per village the player knows, Haven's stores one line, an ask a line, Haven's people one line (a villager's word on their own road on their row), the titan, the Table, the show, the relay and the work around Haven a line each; a line opens alone, at rest the list fits (asks share a line, then the quietest villages fold) (code: fireLines, fitFire; Game.havenFireLines)
@@ -1350,7 +1350,9 @@
       if (k === 'classic') { ui.classic = true; rerender(); return; }
       rerender();
       try {
-        if (k === 'pack' && u.invSheet) u.invSheet();
+        // The pack opens in the play loop's own look (playloop-pack.js); the classic one stays in Classic view.
+        if (k === 'pack' && S.PlayLoopPack) { S.PlayLoopPack.open(ui); rerender(); }
+        else if (k === 'pack' && u.invSheet) u.invSheet();
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
@@ -1365,7 +1367,10 @@
       el = document.createElement('button');
       el.id = 'pl-return'; el.type = 'button'; el.className = 'pl-return hidden';
       el.textContent = 'Back to the day';
-      el.onclick = () => { ui.classic = false; el.classList.add('hidden'); rerender(); };
+      // An open classic card or talk would keep the classic view (takes() refuses
+      // while one is open) and hide this pill with it (blind study 1, VERDICTS
+      // C1): it closes as its own ✕ would, then the day comes back.
+      el.onclick = () => { try { const u = UI(); if (u.leaveClassicPanels) u.leaveClassicPanels(); } catch (e) { console.warn('[playloop] leave classic', e); } ui.classic = false; el.classList.add('hidden'); rerender(); };
       document.body.appendChild(el);
     }
     return el;
@@ -1532,16 +1537,19 @@
       try { table = PLH() ? PLH().tableScreen(st) : ''; } catch (e) { console.warn('[playloop] table', e); }
       // A scattered party's dawn and camp (playloop-scatter.js).
       const sc = S.PlayLoopScatter, kit = sc && sc.takes(st, m) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, walkOn, ensureSnap, rerender, decisionCard, troubleCard, sceneSVG } : null;
-      const html = table ? table : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      // The pack, opened from the ••• menu, is its own play-loop screen (playloop-pack.js).
+      const PK = S.PlayLoopPack, pack = !table && PK && PK.takes(ui) ? { counterCard, menuSheet, rerender } : null;
+      const html = table ? table : pack ? PK.screen(st, pack) : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
-      if (m === 'evening' && !table && !kit) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
-      if (kit) sc.wire(root, kit);
+      if (pack) PK.wire(root, pack);
+      if (m === 'evening' && !table && !kit && !pack) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
+      if (kit && !pack) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;
     },
-    afterClassic() {
+    afterClassic(ctx) {
       document.body.classList.remove('playloop');
       const g = G();
       const fight = this.enabled() && !ui.classic && !!(g && g.tbfight && !g.tbfight.over);
@@ -1556,7 +1564,9 @@
       }
       if (!fight) { const h = document.querySelector('.pl-fhead'); if (h) h.remove(); }
       else { try { fightChrome(); } catch (e) { console.warn('[playloop] fight', e); } }
-      const show = this.enabled() && ui.classic;
+      // The pill shows whenever the classic view is up by choice, or because a
+      // classic card or talk opened from the play loop holds it (VERDICTS C1).
+      const show = this.enabled() && !fight && (ui.classic || !!(ctx && (ctx.chat || ctx.inline)));
       pill().classList.toggle('hidden', !show);
     },
   };

@@ -1,0 +1,126 @@
+// test-pack-talk: the pack and one-to-one talk in the play loop's own look
+// (docs/prototypes/pack-talk; Steve "Address all gaps identified"; blind study
+// 1, 2026-12-23: the classic screens "felt like a different game").
+//
+// 1. The pack's lines cover every canonical inventory row exactly once, in
+//    index order (AGENTS "Pack view maintenance": one copy per row), on the
+//    real game with a fixture pack of every kind of item.
+// 2. Each item's verbs are the classic pack's, behind the same gates
+//    (app.js renderInvInline): food, a stack, a lump, unknown meat, a carcass
+//    without a knife, a nut in its shell, a book, a weapon, armour, a keepsake,
+//    a material. Controls: a bonded food item has no Eat, Give or Leave; a
+//    keepsake has no Leave.
+// 3. Each verb calls the same Game function with the same arguments as the
+//    classic button (spied on the real Game); nothing is written to the item.
+// 4. The talk card: their name opens their card and "Back to talking" returns;
+//    "What was said" shows the whole talk; havenTalkState gives the full
+//    transcript (the real game).
+// 5. Blind study 1, VERDICTS C (app.js and playloop.js are DOM-only, read as
+//    source): closeChat clears the Actions panel; Back to the day closes a
+//    classic card or talk first and shows while one holds the classic view.
+//
+// Run: node scripts/godpath/test-pack-talk.js
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const K = require('./lib');
+const T = K.reporter('test-pack-talk');
+const src = f => fs.readFileSync(path.join(K.ROOT, 'src', 'js', f), 'utf8');
+
+function loadInto(file, S, extra) {
+  const box = Object.assign({ console, document: {}, window: { S: {} }, Scattering: S }, extra || {});
+  box.globalThis = box;
+  vm.runInNewContext(src(file), box, { filename: file });
+  return box;
+}
+
+(async () => {
+  const G = await K.load({ seed: 7 });
+  const S = globalThis.Scattering;
+  K.newRun(G);
+  const sc = G.state.scholar;
+  // A fixture pack: one of each kind the classic pack treats differently.
+  sc.inventory = [
+    { id: 'berries', name: 'Berries', units: 3, kg: 0.1, kcalEach: 60, edible: true, foodKind: 'plant', foodState: 'ready' },   // 0 food stack
+    { id: 'lump_x', name: 'Unsorted bag', units: 1, kg: 0.3, lump: true },                                                       // 1 lump
+    { id: 'meat_x', name: 'Strange flesh', units: 1, kg: 0.5, kcalEach: 200, edible: false, foodKind: 'meat', foodState: 'raw' }, // 2 unknown meat
+    { id: 'deer_carcass', name: 'Deer carcass', units: 1, kg: 20, kcalEach: 0, foodKind: 'meat', foodState: 'carcass' },         // 3 carcass
+    { id: 'acorns', name: 'Acorns', units: 2, kg: 0.2, kcalEach: 80, edible: true, foodKind: 'nut', foodState: 'in_shell' },     // 4 nut
+    { id: 'book_x', name: 'A handbook', units: 1, kg: 0.4, bookId: 'handbook' },                                                 // 5 book
+    { id: 'stone_knife', name: 'Stone knife', units: 1, kg: 0.3 },                                                               // 6 weapon
+    { id: 'good_boots', name: 'Good boots', units: 1, kg: 1 },                                                                   // 7 armour
+    { id: 'phase_shawl', name: 'Phase Shawl', units: 1, kg: 0.2 },                                                               // 8 accessory
+    { id: 'relic', name: 'Grown relic', units: 1, kg: 0.2, kcalEach: 50, edible: true, bonded: true, bond: 2 },                  // 9 bonded food
+    { id: 'vine', name: 'Vine', units: 1, kg: 0.1, material: 'vine' },                                                           // 10 material
+  ];
+  const before = JSON.stringify(sc.inventory);
+  const box = loadInto('playloop-pack.js', S);
+  const P = S.PlayLoopPack;
+
+  T.section('1. every row on exactly one line');
+  T.ok('fixture: playloop-pack loads', P && typeof P.lines === 'function' && typeof P.verbs === 'function');
+  const L = P.lines();
+  const all = L.flatMap(l => l.items).sort((a, b) => a - b);
+  T.ok('every inventory index is on one line, once', JSON.stringify(all) === JSON.stringify(sc.inventory.map((_, i) => i)), JSON.stringify(L));
+  const on = id => L.find(l => l.id === id).items;
+  T.ok('a lump and unknown meat are "Not known yet"', on('unknown').join() === '1,2', on('unknown').join());
+  T.ok('food, a carcass and nuts are Food', [0, 3, 4].every(i => on('food').includes(i)), on('food').join());
+  T.ok('a weapon, armour and an accessory are Gear', [6, 7, 8].every(i => on('gear').includes(i)), on('gear').join());
+  T.ok('each line keeps index order', L.every(l => l.items.every((v, k) => !k || l.items[k - 1] < v)));
+
+  T.section('2. the classic gates');
+  const ks = i => P.verbs(i).map(v => v.k).join(',');
+  T.ok('a food stack: Eat, Give to the pantry, Leave it', ks(0) === 'eat,donate,drop', ks(0));
+  T.ok('a lump: the four honest tests, then Leave it', ks(1) === 'test,nibble,rush,watch,drop', ks(1));
+  T.ok('unknown meat: Test cautiously, no Eat', ks(2) === 'meattest,drop', ks(2));
+  const knows = G.knowsTechnique('clean'), knife = G.hasCuttingTool();
+  const butcher = (G.specialistsHere ? G.specialistsHere('butcher') : [])[0];
+  T.ok('a carcass: Clean with a knife, else Ask the butcher here, else the classic words (no button)', knows ? (knife ? P.verbs(3).some(v => v.k === 'clean') : P.verbs(3).some(v => v.k === 'note' && v.off)) : butcher ? P.verbs(3).some(v => v.k === 'ask' && v.vid === butcher.id) : P.verbs(3).some(v => v.k === 'note' && v.off), JSON.stringify(P.verbs(3)));
+  T.ok('nuts in the shell: Eat, Shell, Give, Leave', ks(4) === 'eat,shell,donate,drop', ks(4));
+  T.ok('a book: Read', P.verbs(5)[0].k === 'read', ks(5));
+  T.ok('a weapon: Equip', P.verbs(6).some(v => v.k === 'equipw'), ks(6));
+  T.ok('armour: Wear', P.verbs(7).some(v => v.k === 'equipa'), ks(7));
+  T.ok('an accessory: Wear (the four places)', P.verbs(8).some(v => v.k === 'wearacc'), ks(8));
+  T.ok('control: a bonded food item has no Eat, no Give, no Leave', !/eat|donate|drop/.test(ks(9)), ks(9));
+  T.ok('a material: Stash', P.verbs(10).some(v => v.k === 'stashmat'), ks(10));
+
+  T.section('3. the same engine calls');
+  const spy = (fn, run) => { const orig = G[fn]; let got = null; G[fn] = function (...a) { got = a; return { ok: true }; }; try { run(); } finally { G[fn] = orig; } return got; };
+  // Drive verbs through the module's own press path with packActionFeedback absent (fn() then fallback).
+  const press = (k, idx, vid) => { const el = { dataset: { pkV: k, vid } }; P.ui.item = idx; P.ui.open = 'food'; const root = { querySelectorAll: sel => (sel === '[data-pk-v]' ? [el] : []) }; P.wire(root, { rerender() {} }); el.onclick({ preventDefault() {} }); };
+  T.ok('Shell calls shellNuts(idx)', JSON.stringify(spy('shellNuts', () => press('shell', 4))) === '[4]');
+  T.ok('Test cautiously calls testCautiously(idx, {}, the pack)', (a => a && a[0] === 1 && JSON.stringify(a[1]) === '{}' && a[2] === sc.inventory)(spy('testCautiously', () => press('test', 1))));
+  T.ok('Rush it calls testCautiously(idx, {rush:true}, the pack)', (a => a && a[1].rush === true)(spy('testCautiously', () => press('rush', 1))));
+  T.ok('Nibble calls experimentWith(idx, the pack)', (a => a && a[0] === 1 && a[1] === sc.inventory)(spy('experimentWith', () => press('nibble', 1))));
+  T.ok('Watch calls watchFauna(idx, the pack)', (a => a && a[0] === 1)(spy('watchFauna', () => press('watch', 1))));
+  T.ok('unknown meat calls testMonsterMeat(idx, the pack)', (a => a && a[0] === 2 && a[1] === sc.inventory)(spy('testMonsterMeat', () => press('meattest', 2))));
+  T.ok('Read calls readBook(bookId)', JSON.stringify(spy('readBook', () => press('read', 5))) === '["handbook"]');
+  T.ok('Equip routes a weapon to its slot', (a => a && a[0] === 6 && /melee|ranged/.test(a[1]))(spy('equip', () => press('equipw', 6))));
+  T.ok('Wear routes armour to its slot (not melee)', (a => a && a[0] === 7 && !/melee|ranged/.test(a[1]))(spy('equip', () => press('equipa', 7))));
+  T.ok('Stash a material calls donateMaterial(material, units)', JSON.stringify(spy('donateMaterial', () => press('stashmat', 10))) === '["vine",1]');
+  T.ok('Leave it calls dropItem(idx)', JSON.stringify(spy('dropItem', () => press('drop', 0))) === '[0]');
+  T.ok('Eat on a stack opens the stepper, nothing eaten yet', (() => { let ate = false; const o = G.eatOne, p2 = G.eatPortions; G.eatOne = G.eatPortions = () => { ate = true; }; press('eat', 0); G.eatOne = o; G.eatPortions = p2; return !ate && P.ui.sub === 'eat' && P.ui.pick && P.ui.pick.idx === 0; })());
+  P.ui.sub = null; P.ui.pick = null;
+  T.ok('nothing the screen did was written into the inventory rows', JSON.stringify(sc.inventory) === before);
+
+  T.section('4. the talk card');
+  const people = (G.havenPeople && G.havenPeople()) || [];
+  const vid = (people[0] || {}).vid;
+  let st = null;
+  if (vid) { G.havenTalk(vid); st = G.havenTalkState(vid); }
+  T.ok('fixture: a real talk opens with someone at Haven', st && st.active, JSON.stringify(st && { active: st.active }));
+  T.ok('havenTalkState gives the whole talk, not only the last three', st && Array.isArray(st.said) && st.said.length >= st.last.length);
+  const hv = src('playloop-haven.js');
+  T.ok('the name on the talk card opens their card (talk-person)', /data-plh="talk-person">Talking with \$\{esc\(t\.name\)\} ›/.test(hv) && /on\('\[data-plh="talk-person"\]', \(\) => \{ ui\.open = 'person';/.test(hv));
+  T.ok('their card, opened from a talk, says Back to talking', /talking\(p\.vid\) \? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking<\/button>'/.test(hv) && /on\('\[data-plh="talk-back"\]', \(\) => \{ ui\.open = 'talk';/.test(hv));
+  T.ok('What was said shows every line said', /const said = \(t\.said \|\| t\.last\)\.map/.test(hv) && /\$\{ui\.hist \? said :/.test(hv));
+  if (vid) G.havenTalkEnd(vid);
+
+  T.section('5. blind study 1, VERDICTS C');
+  const app = src('app.js'), pl = src('playloop.js');
+  const close = app.slice(app.indexOf('function closeChat(sayGoodbye) {'), app.indexOf('function closeChat(sayGoodbye) {') + 600);
+  T.ok('C2: closeChat clears the Actions panel', /chatView = null;[\s\S]*fieldPanel = null;[\s\S]*refresh\(\);/.test(close), close.slice(0, 200));
+  T.ok('C1: Back to the day closes an open classic card or talk first', /leaveClassicPanels\(\) \{ if \(chatView\) closeChat\(true\); inlineView = null; fieldPanel = null; \}/.test(app) && /if \(u\.leaveClassicPanels\) u\.leaveClassicPanels\(\);[^\n]*ui\.classic = false;/.test(pl));
+  T.ok('C1: the pill shows while a classic card or talk holds the classic view', /const show = this\.enabled\(\) && !fight && \(ui\.classic \|\| !!\(ctx && \(ctx\.chat \|\| ctx\.inline\)\)\);/.test(pl) && /PL\.afterClassic\(\{ chat: !!chatView, inline: !!inlineView \}\)/.test(app));
+  T.ok('the ••• menu\'s Pack opens the play loop\'s pack', /if \(k === 'pack' && S\.PlayLoopPack\) \{ S\.PlayLoopPack\.open\(ui\); rerender\(\); \}/.test(pl));
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

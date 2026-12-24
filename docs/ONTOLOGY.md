@@ -1844,6 +1844,19 @@ Held places on the play loop's screens (ledger C10; Steve
 
 **Consumes:** —
 
+### playloop-pack (`playloop-pack.js`)
+The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
+
+**Provides:** Scattering.PlayLoopPack.open(PLui) / close(PLui) / takes(PLui) -> the pack screen is up while PLui.pack is set (the ••• menu's Pack), Scattering.PlayLoopPack.screen(st, kit) -> the pack screen's HTML (kit: {counterCard, menuSheet}), Scattering.PlayLoopPack.wire(root, kit) -> wires its buttons (kit: {rerender}), Scattering.PlayLoopPack.lines() -> [{id, name, items:[idx]}]: the pack's lines over the canonical inventory (tests read it), Scattering.PlayLoopPack.verbs(idx) -> [{k, label, sub}]: one item's verbs, by the classic pack's gates, Scattering.PlayLoopPack.ui -> this screen's state
+
+**Rules:**
+- classic_parity: every verb of the classic pack (app.js renderInvInline) and the You sheet's Take off / Channel is here, behind the same gate, calling the same Game function (code: verbs, DO, wornRows, wire)
+- canonical_rows: lines and verbs read Game.state.scholar.inventory by index, one shallow copy per row; nothing the screen adds enters the save; a stepper re-checks the live item before it eats or gives (code: rows, stepCurrent)
+- said_in_full: what a press says (the classic pack's own feedback: new lines, time spent, the save note) is shown in full in the line pressed (code: run, screen)
+- one_screen: the page never scrolls; an opened line scrolls inside the list; Back to the day stays on screen (code: screen; css .pl-pack)
+
+**Consumes:** Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, canShow, isKeepsake, keepsakeEffectText, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, modTarget, inCombat, Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft, Scattering.ui.packActionFeedback/ksPips (app.js), PlayLoop counterCard (playloop.js)
+
 ### playloop-roads (`playloop-roads.js`)
 Villagers' own roads, told in their own words at the evening
 

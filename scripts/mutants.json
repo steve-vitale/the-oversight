@@ -19624,6 +19624,110 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "pack-bonded-eat",
+   "area": "food",
+   "why": "A bonded relic is never eaten from the pack (the classic gate). Dropping the gate must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "if (edible(i) && !i.bonded) v.push({ k: 'eat'",
+   "replace": "if (edible(i)) v.push({ k: 'eat'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-lump-no-tests",
+   "area": "food",
+   "why": "An unknown lump keeps the four honest tests in the play loop's pack. Losing them must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "    if (i.lump) v.push(\n",
+   "replace": "    if (false) v.push(\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-test-wrong-container",
+   "area": "food",
+   "why": "Test cautiously acts on the pack itself, as the classic button. Another container must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "test: idx => [() => G().testCautiously(idx, {}, inv()), 'Tested.'],",
+   "replace": "test: idx => [() => G().testCautiously(idx, {}, []), 'Tested.'],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-row-twice",
+   "area": "food",
+   "why": "Every canonical row is on exactly one line (AGENTS pack view). A row shown twice must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop-pack.js",
+   "find": "for (const r of rows()) out.find(l => l.id === kind(r.i)).items.push(r.idx);",
+   "replace": "for (const r of rows()) { out.find(l => l.id === kind(r.i)).items.push(r.idx); out[3].items.push(r.idx); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "talk-no-history",
+   "area": "conversation",
+   "why": "What was said shows the whole talk; havenTalkState must give it. Dropping it must be seen. (test-pack-talk.js)",
+   "file": "src/js/havenLife.js",
+   "find": "said: ts.map(t => ({ who: t.who, text: strip(t.text) })),",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "closechat-leaves-panel",
+   "area": "conversation",
+   "why": "Blind study 1 C2: closing a talk clears the Actions panel. Leaving it must be seen. (test-pack-talk.js)",
+   "file": "src/js/app.js",
+   "find": "    // Actions box was left over the room).\n    fieldPanel = null;\n",
+   "replace": "    // Actions box was left over the room).\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pill-keeps-classic-card",
+   "area": "conversation",
+   "why": "Blind study 1 C1: Back to the day closes an open classic card or talk first. Not closing it must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop.js",
+   "find": "if (u.leaveClassicPanels) u.leaveClassicPanels();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "menu-pack-classic",
+   "area": "food",
+   "why": "The menu's Pack opens the play loop's pack, not the classic card. Falling back must be seen. (test-pack-talk.js)",
+   "file": "src/js/playloop.js",
+   "find": "if (k === 'pack' && S.PlayLoopPack) { S.PlayLoopPack.open(ui); rerender(); }",
+   "replace": "if (false) { S.PlayLoopPack.open(ui); rerender(); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
   }
  ]
 }

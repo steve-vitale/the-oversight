@@ -263,8 +263,8 @@
    "file": "encounters.js",
    "reach": "play-loop",
    "functions": 21,
-   "playLoop": 1,
-   "classicOnly": 3
+   "playLoop": 2,
+   "classicOnly": 2
   },
   {
    "system": "ending-key",
@@ -277,10 +277,10 @@
   {
    "system": "equipment",
    "file": "equipment.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 23,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 4,
+   "classicOnly": 0
   },
   {
    "system": "examine-recognition",
@@ -415,8 +415,8 @@
    "file": "food.js",
    "reach": "play-loop",
    "functions": 30,
-   "playLoop": 10,
-   "classicOnly": 2
+   "playLoop": 12,
+   "classicOnly": 0
   },
   {
    "system": "foodPower",
@@ -455,8 +455,8 @@
    "file": "game.js",
    "reach": "play-loop",
    "functions": 89,
-   "playLoop": 13,
-   "classicOnly": 19
+   "playLoop": 15,
+   "classicOnly": 17
   },
   {
    "system": "game-state",
@@ -583,8 +583,8 @@
    "file": "keepsakes.js",
    "reach": "play-loop",
    "functions": 26,
-   "playLoop": 2,
-   "classicOnly": 3
+   "playLoop": 3,
+   "classicOnly": 2
   },
   {
    "system": "ladder",
@@ -867,6 +867,14 @@
    "classicOnly": 0
   },
   {
+   "system": "playloop-pack",
+   "file": "playloop-pack.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "playloop-roads",
    "file": "playloop-roads.js",
    "reach": "play-loop",
@@ -917,10 +925,10 @@
   {
    "system": "progression",
    "file": "progression.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 16,
-   "playLoop": 0,
-   "classicOnly": 3
+   "playLoop": 2,
+   "classicOnly": 1
   },
   {
    "system": "raid-sources",
@@ -1239,8 +1247,8 @@
    "file": "storage.js",
    "reach": "play-loop",
    "functions": 42,
-   "playLoop": 7,
-   "classicOnly": 13
+   "playLoop": 14,
+   "classicOnly": 6
   },
   {
    "system": "tracks",
@@ -1449,8 +1457,8 @@
    "line": 3139,
    "reach": "play-loop",
    "methods": 28,
-   "playLoop": 3,
-   "classicOnly": 5
+   "playLoop": 4,
+   "classicOnly": 4
   },
   {
    "area": "THEFT & INTIMIDATION",
@@ -1505,24 +1513,24 @@
    "line": 9540,
    "reach": "play-loop",
    "methods": 110,
-   "playLoop": 20,
-   "classicOnly": 30
+   "playLoop": 25,
+   "classicOnly": 25
   },
   {
    "area": "DISEASE REWORK",
    "line": 14944,
    "reach": "play-loop",
    "methods": 28,
-   "playLoop": 1,
-   "classicOnly": 11
+   "playLoop": 2,
+   "classicOnly": 10
   },
   {
    "area": "LINE OF SIGHT",
    "line": 15750,
    "reach": "play-loop",
    "methods": 105,
-   "playLoop": 18,
-   "classicOnly": 29
+   "playLoop": 24,
+   "classicOnly": 23
   },
   {
    "area": "ALIVE: needs-driven villagers",
@@ -1657,16 +1665,16 @@
    "line": 27734,
    "reach": "play-loop",
    "methods": 49,
-   "playLoop": 2,
-   "classicOnly": 8
+   "playLoop": 3,
+   "classicOnly": 7
   },
   {
    "area": "1. FAN CARE PACKAGE",
    "line": 29252,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 2,
-   "playLoop": 0,
-   "classicOnly": 1
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "area": "2. THE QUIET WOODS",
@@ -1713,8 +1721,8 @@
    "line": 30577,
    "reach": "play-loop",
    "methods": 18,
-   "playLoop": 1,
-   "classicOnly": 4
+   "playLoop": 3,
+   "classicOnly": 2
   },
   {
    "area": "ABILITY LANES",
@@ -1833,8 +1841,8 @@
    "line": 51295,
    "reach": "play-loop",
    "methods": 74,
-   "playLoop": 7,
-   "classicOnly": 11
+   "playLoop": 8,
+   "classicOnly": 10
   }
  ],
  "content": [
@@ -2227,6 +2235,7 @@
     "ledger.js",
     "lifeseed.js",
     "party.js",
+    "playloop-pack.js",
     "progression.js",
     "sigW3a.js",
     "sigW3b.js",
@@ -2435,7 +2444,7 @@
    "keys": [
     "plants"
    ],
-   "reach": "classic",
+   "reach": "play-loop",
    "readers": [
     "app.js",
     "betrayal.js",
@@ -2451,6 +2460,7 @@
     "journal.js",
     "nomad-wild.js",
     "perceive.js",
+    "playloop-pack.js",
     "rivals.js",
     "sprites.js",
     "table.js",
@@ -2482,6 +2492,7 @@
     "fieldStores.js",
     "game.js",
     "journeys.js",
+    "playloop-pack.js",
     "skill-teaching.js",
     "villager-build.js",
     "villager-objectives.js"

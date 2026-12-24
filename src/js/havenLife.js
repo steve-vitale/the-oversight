@@ -635,7 +635,7 @@
     havenTalkState(vid) {
       const c = this.convoUI(vid);
       const ts = (c.transcript || []).filter(t => t && t.text);
-      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id) })) };
+      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id) })) };
     },
     havenTalkReply(vid, choiceId) {
       const L = this.havenLifeLog();
