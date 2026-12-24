@@ -22,6 +22,8 @@
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
+//   - havenTakeWords(kcal) -> "Haven has food for N nights; this leaves M." in the header's own whole nights (game.js pantryNightsFor); havenDaysAfter(kcal) -> M, 999 when its people cover it
+//   - pantryTakeNote(kcal) -> {before, after, words, past, mark, allow, taken}: what a take of kcal leaves Haven and whether it goes past the day's allowance (read only); pantryTakeOpen(), pantryTakeJudge(kcal, spoke) -> {past, by, line} | null
 //   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
 //   - full_plate_on_flow: the bigger plate opens on food that keeps coming in above what Haven eats, with a cushion, no hunger stretch, no ration vote and no hard season unprovided for; never on a full shelf alone; an old save with no record stays shut (code: wellFedPlate, wellFedIntake)
@@ -43,6 +45,8 @@
 //   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
 //   - food_reach: how far a person walks for food is their own range, one tile more when the near ground is picked bare, and a homebody goes out once Haven is half short; no drawn distance (code: foodReach; villager-objectives.js objPick)
 //   - lean_known_through_people: Haven's people put food by for a hard season still ahead only when the bearer told them (the evening's Put food by) or Haven has lived a lean season on this land; once it is here everyone sees it (code: havenKnowsLean, winterPutByOpen, putByAskDue, answerPutBy; havenLife.js ASKS putby)
+//   - take_leaves_haven: a take from Haven's stores is priced by what it leaves Haven, in the same whole nights as the evening's stores line, never a second count (code: havenTakeWords, havenDaysAfter; game.js pantryNightsFor, pantryDaysEstimate)
+//   - take_past_plenty: each day the bearer may take a day's food (fullLine) plus the stores' plenty (feedHeadroomKcal), read at the day's first take; past it the take is marked before it is made, and someone at Haven who saw it says so by who they are, every time, trust -2 (the old silent notice, no new penalty); nobody near, nobody reacts (agent decision 2026-12-24, OPEN-QUESTIONS.md) (code: pantryTakeNote, pantryTakeOpen, pantryTakeJudge; game.js takeFromPantry, takeFromPantryBulk)
 //   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
 // consumes:
 //   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.characterGen.storageBuild, Game.data.tracks.feed
@@ -54,6 +58,10 @@
   const warn = (where, e) => { try { console.warn('[foodStore] ' + where, e); } catch (e2) { /* no console */ } };
   const pot = () => (((Game.data || {}).characterGen || {}).sharingPot) || {};
   const feedCfg = () => (((Game.data || {}).tracks || {}).feed) || {};
+  const takeCfg = () => (feedCfg().take) || {};
+  // Days of the bearer's own food a day's takes may hold before they reach
+  // into what Haven needs (tracks.json feed.take.allowDays).
+  const allowDays = () => { const d = +takeCfg().allowDays; return d > 0 ? d : 1; };
   const dayOf = (g) => ((g.state || {}).scholar || {}).day || 0;
   const UNIT = 200; // kcal per kept unit before drying, as the pot's units
 
@@ -733,7 +741,14 @@
         // the food, from the stores: never the eater's own body
         let paid = 0;
         if (gate.from === 'own') paid = this.ownStoreDraw(who, t.kcal);
-        else { const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken; }
+        else {
+          // The bearer's Feed it from the stores is a take: it counts toward
+          // the day's takes here, once (pantryTakeNote reads it), and is not
+          // judged here; Feed it keeps its own gate, the plenty line.
+          const rec = player ? this.pantryTakeOpen() : null;
+          const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken;
+          if (rec) rec.taken += Math.max(0, Math.round(paid));
+        }
         if (paid < t.kcal * 0.9) return { ok: false, reason: 'not enough to spare', kcal: paid };
         v.fedDay[player ? 'player' : who] = dayOf(this);
         let done = false;
@@ -1323,6 +1338,100 @@
         }
         return true;
       } catch (e) { warn('storageBuildWork', e); return false; }
+    },
+    // ---------- A TAKE FROM HAVEN'S STORES ----------
+    // What a take leaves Haven, in the evening header's own whole nights
+    // (pantryNightsFor: the draw on the stores, eating minus what its people
+    // bring in). One rule, so a take, a gift and the header never disagree.
+    havenDaysAfter(kcal) {
+      try {
+        if (this.pantryDaysEstimate() === 999) return 999;
+        const v = this.state.village || {};
+        const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+        return Math.max(0, this.pantryNightsFor(Math.max(0, pk - Math.max(0, kcal || 0))));
+      } catch (e) { warn('havenDaysAfter', e); return null; }
+    },
+    havenTakeWords(kcal) {
+      try {
+        const T = takeCfg().words || {};
+        const before = this.pantryDaysEstimate();
+        if (before === 999) return T.covered || "Haven's people bring in what it eats.";
+        const after = this.havenDaysAfter(kcal);
+        const nw = n => n < 1 ? (T.underNight || 'under a night') : n === 1 ? '1 night' : n + ' nights';
+        const head = (T.has || 'Haven has food for {n}').replace('{n}', nw(before));
+        if (after === before) return head + '; ' + (T.lessThanNight || "this takes less than a night of Haven's food") + '.';
+        return head + '; ' + (T.leaves || 'this leaves {n}').replace('{n}', after < 1 ? (T.underNight || 'under a night') : String(after)) + '.';
+      } catch (e) { warn('havenTakeWords', e); return ''; }
+    },
+    // The day's allowance: a day's food for the bearer (the fed line) plus
+    // the stores' plenty (feedHeadroomKcal), read at the day's first take,
+    // before the stores move. Saved with the village (v.takeDay), so a save
+    // and Continue mid-day keeps it; an old save simply opens a new day.
+    pantryTakeOpen() {
+      const v = this.state.village || {};
+      const day = dayOf(this);
+      if (v.takeDay && v.takeDay.day === day) return v.takeDay;
+      const fed = this.fullLine ? this.fullLine() : 2400;
+      let plenty = 0;
+      try { plenty = Math.max(0, this.feedHeadroomKcal() || 0); } catch (e) { warn('take plenty', e); }
+      v.takeDay = { day, taken: 0, allow: Math.round(fed * allowDays(this) + plenty), past: false };
+      return v.takeDay;
+    },
+    pantryTakeNote(kcal) {
+      try {
+        const v = this.state.village || {};
+        const day = dayOf(this);
+        const rec = (v.takeDay && v.takeDay.day === day) ? v.takeDay : null;
+        const fed = this.fullLine ? this.fullLine() : 2400;
+        const allow = rec ? rec.allow : Math.round(fed * allowDays(this) + Math.max(0, this.feedHeadroomKcal() || 0));
+        const taken = rec ? rec.taken : 0;
+        const k = Math.max(0, kcal || 0);
+        const past = k > 0 && taken + k > allow;
+        return { before: this.pantryDaysEstimate(), after: this.havenDaysAfter(k), words: this.havenTakeWords(k), past,
+          mark: past ? ((takeCfg().words || {}).mark || 'More than your share for today') : '', allow, taken };
+      } catch (e) { warn('pantryTakeNote', e); return null; }
+    },
+    // After a take: past the day's allowance for the first time today,
+    // someone at Haven who saw it says so, by who they are (the one with the
+    // most nerve, theftNerve; ties by id), every time the same. The trust
+    // change is the old notice's -2, said aloud. Nobody near: nobody reacts.
+    // A confrontation already spoken (theftConfrontation) is not repeated.
+    pantryTakeJudge(kcal, spoke) {
+      const v = this.state.village || {};
+      const rec = this.pantryTakeOpen();
+      rec.taken += Math.max(0, Math.round(kcal || 0));
+      if (rec.past || rec.taken <= rec.allow) return null;
+      rec.past = true;
+      const T = takeCfg();
+      const log = (v.takeJudge = v.takeJudge || { past: 0, seen: 0, alone: 0, spoke: 0 });
+      ['away', 'thief'].forEach(k => { if (log[k] == null) log[k] = 0; });
+      log.past++;
+      if (spoke) { log.spoke++; return { past: true, by: null, line: null }; }
+      if (this.hasAbility && this.hasAbility('thief')) { log.thief++; return { past: true, by: null, line: null }; }
+      // Only a take made in the hall can be seen there: from afar (the
+      // System's reach) the bearer's hall position is stale, and nobody
+      // watches the hand that takes.
+      if (!this.havenStoresAccess || this.havenStoresAccess() !== 'inside') { log.away++; return { past: true, by: null, line: null }; }
+      const wit = ((this.witnesses && this.witnesses(6)) || []).filter(id => id !== this.villagerId && (v.roster || []).includes(id)).sort();
+      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }
+      let by = null, best = -Infinity;
+      for (const id of wit) { const n = this.theftNerve ? this.theftNerve(id, false) : 0; if (n > best) { best = n; by = id; } }
+      log.seen++;
+      const t = this.npcTemper ? this.npcTemper(by) : 'steady';
+      const L = T.lines || {};
+      const pool = L[t] || L.default || ['{name} sees how much you take. It will be remembered.'];
+      const name = this.displayName ? this.displayName(by) : 'Someone';
+      const nl = this.pantryDaysEstimate(), TW = T.words || {};
+      const leaves = nl === 999 ? (TW.covered || "Haven's people bring in what it eats.") : (TW.has || 'Haven has food for {n}').replace('{n}', nl < 1 ? (TW.underNight || 'under a night') : nl === 1 ? '1 night' : nl + ' nights') + '.';
+      const cost = Math.max(0, T.trust == null ? 2 : T.trust);
+      v.trust = v.trust || {};
+      const vid = this.state.scholar.villagerId;
+      const cur = v.trust[vid] === undefined ? 15 : v.trust[vid];
+      v.trust[vid] = Math.max(0, cur - cost);
+      // A stranger's description ("A person, maybe 50s") is lower case inside a sentence.
+      const line = pool[rec.day % pool.length].replace(/\{name\}/g, (m, at) => (at > 0 && /^(A|An|The) /.test(name)) ? name[0].toLowerCase() + name.slice(1) : name).replace(/\{haven\}/g, leaves) + (cost ? ` (Trust -${cost}.)` : '');
+      this.say(line);
+      return { past: true, by, line };
     },
     storageBuildActive() { const b = (this.state.village || {}).storageBuild; return !!(b && !b.doneDay); },
   };
