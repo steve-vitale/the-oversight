@@ -33266,7 +33266,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // been drawn yet, in which case the indivisible piece gets eaten
         // whole (no fractionating, Steve 2026-10-08).
         let units;
-        if (opts.round === 'floor1') {
+        if (opts.round === 'near') {
+          // the nearest whole number of pieces, or none: a smaller piece may fit
+          units = Math.min(item.units, Math.round(need / effectiveKcal));
+        } else if (opts.round === 'floor1') {
           units = Math.floor(need / effectiveKcal);
           if (units <= 0) {
             // THE NEAREST PIECE (work food, 2026-12-17): a villager still
@@ -34650,7 +34653,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // plate from the pantry; it eats the cushion, so overreaching closes it.
       const _plate = (!away && this.wellFedPlate) ? this.wellFedPlate() : 1;
       const burned = this.burnOwed ? Math.min(need, this.burnOwed(vid)) : 0; // a full plate grows the body, not what a gift burned
-      let dayWant = (need - burned) * _plate + burned - ownEat;
+      // The body's food and the burn's are drawn apart (foodPower.js burnFood):
+      // food comes in whole pieces, and one draw would lose a small burn in
+      // the body's rounding, or take a whole piece for it night after night.
+      const bodyFood = (need - burned) * _plate;
+      let dayWant = Math.max(0, bodyFood - ownEat);
+      let burnWant = burned - Math.max(0, ownEat - bodyFood), burnWaits = 0;
       // rhythm first: a fasting gorge draws nothing today
       const rhythm = this.mealRhythm(vid);
       let meals = rhythm === 'grazer' ? (Math.random() < 0.5 ? 4 : 3) : rhythm === 'gorge' ? 1 : 2;
@@ -34662,6 +34670,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!potSharer && !away && !fasting && dayWant > 50 && this.ownStoreDraw) {
         storeAte = this.ownStoreDraw(vid, dayWant);
         dayWant -= storeAte;
+      }
+      if (burnWant > 0 && !potSharer && !away && !fasting && this.ownStoreDraw) {
+        const own = this.ownStoreDraw(vid, burnWant);
+        storeAte += own; burnWant -= own;
       }
       const parts = rhythm === 'grazer' ? ['dawn', 'midday', 'dusk', 'dusk']
         : rhythm === 'gorge' ? ['dusk'] : ['dawn', 'dusk'];
@@ -34683,6 +34695,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           pile.taken = this.packMeal(vid, dayWant, exposure);
         }
       }
+      if (!fasting && burnWant > 0) {
+        const extra = this.pantryDraw(v, burnWant, { cook: !away, exposure, round: 'near' });
+        pile.taken += extra.taken; burnWant -= extra.taken;
+        if (!away) pile.items = pile.items.concat(extra.items);
+        else if (extra.taken > 0) this.recordHarvestDraw(this.captureIntakeEater(vid), { items: extra.items }, 'ration', extra.taken);
+        if (!extra.shortOfFresh) burnWaits = Math.max(0, burnWant); // under half a piece: it waits, nobody went without
+      }
+      const burnPaid = burned - burnWant;
       // Capture before meal consequences can kill or replace the eater.
       const intakeEater=this.captureIntakeEater(vid);
       const freshTaken=pile.items.reduce((n,d)=>n+d.units*d.effectiveKcal,0);
@@ -34798,7 +34818,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // not unfed — the starvation judgment reads true intake. Off: ateAll === ate.
       const ateAll = capdoorOn ? (ate + (refused - refusedKept) + dgEased) : (ate + dgEased);
       // past a full plate, the day's practice grows (no deed, no growth)
-      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, ateAll / need, (this.state.scholar || {}).day || 0);
+      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, (ateAll - burnPaid) / Math.max(1, need - burned), (this.state.scholar || {}).day || 0);
       if (_plate > 1 && pile.taken > 0) { try { this.tele('food_plate', { who: vid, extra: Math.round(Math.max(0, pile.taken - Math.max(0, need - ownEat - storeAte))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       this.recordHarvestIntake(intakeEater,[{kcal:ownEat,nourishment:ownEat}],'personal-work');
       if (storeAte > 0) this.recordHarvestIntake(intakeEater,[{kcal:storeAte,nourishment:storeAte}],'own-store');
@@ -34813,9 +34833,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // real intake (same honesty contract as the capdoor's refused-surplus).
       if (dgEased > 0) this.recordHarvestIntake(intakeEater,[{kcal:dgEased,
         nourishment:Math.min(dgEased,Math.max(0,need-ate))}],'depositgate-eased');
-      if (this.burnEaten) this.burnEaten(vid, ateAll, need); // what their gifts burned, eaten back (foodPower.js)
-      if (this.settleGifts && !fasting) this.settleGifts(vid, ateAll, need); // went hungry: a gift lies still (villager-magic.js)
-      if (ateAll < need * 0.6 && !fasting) {
+      if (this.burnEaten) this.burnEaten(vid, burnPaid); // what their gifts burned, eaten back (foodPower.js)
+      // what a whole piece gave past the burn is tomorrow's burn, not today's supper
+      const fedAll = ateAll - Math.max(0, burnPaid - burned), dueAll = need - burnWaits;
+      if (this.settleGifts && !fasting) this.settleGifts(vid, fedAll, dueAll); // went hungry: a gift lies still (villager-magic.js)
+      if (fedAll < dueAll * 0.6 && !fasting) {
         this.hurtFromStarvation(vid, 8);
         if (Math.random() < 0.3 && !person.dead && this.playerAtHaven()) {
           const first = String(person.name || 'Someone').split(' ')[0];

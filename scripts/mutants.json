@@ -24332,6 +24332,34 @@
    "find": "          _G.burnFood(vid, kcal);",
    "replace": "          ;",
    "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-round-up",
+   "why": "a small burn takes a whole piece of food night after night",
+   "file": "src/js/foodPower.js",
+   "find": "if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];",
+   "replace": "if (book >= 1) B[vid] = book; else delete B[vid];",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-crumb-lost",
+   "why": "a burn under half a piece is forgotten",
+   "file": "src/js/game.js",
+   "find": "      const burnPaid = burned - burnWant;\n",
+   "replace": "      const burnPaid = burned - burnWant + burnWaits;\n",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
   }
  ]
 }

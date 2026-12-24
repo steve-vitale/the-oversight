@@ -63,6 +63,23 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   fresh([], need + 100); G.burnFood(id, 360); supper(); v.pantry = [{ name: 'Prepared stores', units: 100000, kcalEach: 1, safe: true, spoilDay: 9999 }];
   const later = supper(); T.ok('until a day the stores can', later === gone[0] + 260 && G.burnOwed(id) === 0, later + ' ' + G.burnOwed(id));
 
+  // ---- ten evenings, food in whole pieces ----
+  // What left the stores over ten suppers with a small burn each day, against
+  // ten without, is the burns, less what is still owed or already ahead.
+  function tenNights(kcal, piece, how) {
+    fresh(); how = how || {}; if (how.need) G.vpOf(id).kcalPerDay = how.need; if (how.away) v.away = { [id]: { until: 9999, reason: 'fishing' } };
+    v.pantry = [{ name: 'Prepared stores', units: 4000, kcalEach: piece, safe: true, spoilDay: 9999 }];
+    let took = 0, most = 0; const nights = [];
+    for (let i = 0; i < 10; i++) { s.day++; v.health[id] = 100; G.npcNeeds(id).hunger = 20; if (kcal) G.burnFood(id, kcal); const t = supper(); took += t; nights.push(t); most = Math.max(most, Math.abs(G.burnBook(id))); }
+    return { took, book: G.burnBook(id), most, nights };
+  }
+  for (const [name, piece, how] of [['pieces of 500', 500], ['pieces of 500, a body that rounds down', 500, { need: 2200 }], ['pieces of 500, a body that rounds up', 500, { need: 1800 }], ['pieces of 180', 180], ['out with a pack', 500, { away: true }]]) {
+    const none = tenNights(0, piece, how), bad = [];
+    for (const kcal of [20, 40, 120, 360]) { const r = tenNights(kcal, piece, how); if (r.took - none.took !== 10 * kcal - r.book || r.most > piece / 2 + 1e-6) bad.push([kcal, r.took - none.took, r.book, r.most]); }
+    T.ok(`ten evenings, ${name}: every kcal burned leaves the stores, and no more`, none.took > 10000 && !bad.length, JSON.stringify([none.took, bad]));
+  }
+  fresh(); v.pantry = [{ name: 'Prepared stores', units: 4000, kcalEach: 500, safe: true, spoilDay: 9999 }]; G.burnFood(id, 300); supper(); { const ahead = G.burnBook(id), h = belly(id); G.burnFood(id, 100); T.ok('what a piece gave past the burn pays for the next', ahead === -200 && G.burnBook(id) === -100 && G.burnOwed(id) === 0 && belly(id) === h, ahead + ' ' + G.burnBook(id)); }
+
   // ---- every way of paying ----
   function board() {
     const m = K.fight(G, 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 }); m.hp = m.maxHp = 5000;

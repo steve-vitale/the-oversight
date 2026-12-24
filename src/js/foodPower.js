@@ -6,7 +6,7 @@
 //   - assemblyPriceMult(path, who)
 //   - foodPowerGate()
 //   - canFeedUse(who, id, act), feedUse(who, id, act) -> a use outside useAbility: the bearer's price from the asker's own body, or it does not happen
-//   - burnFood(vid, kcal), burnOwed(vid), burnEaten(vid, ate, need) -> what a villager's gifts burned, owed to and eaten at their next meal
+//   - burnFood(vid, kcal), burnBook(vid), burnOwed(vid), burnEaten(vid, paid) -> what a villager's gifts burned, owed to and eaten at their next meal; the book goes below zero when a whole piece gave more than was owed
 //   - overcharged()
 //   - abilityPowerMult()
 //   - overchargeMult()
@@ -181,26 +181,30 @@
     // the body alone, wiped it: no food ever left the pantry. Now they are
     // hungrier until they eat, and owe their next meal that much, kcal for
     // kcal (game.js villagerMealDay, burnEaten). A negative kcal gives it back.
+    // Food comes in whole pieces, so the book runs both ways: a burn too small
+    // for a piece waits, and what a piece gave past the burn (book below zero)
+    // pays for the next one. They feel only what they still owe.
     burnFood(vid, kcal) {
       try {
         const v = this.state.village, n = this.npcNeeds(vid);
         if (!v || !n || !kcal) return;
-        n.hunger = Math.max(0, Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)));
-        const B = v.npcBurn = v.npcBurn || {};
-        B[vid] = Math.max(0, (B[vid] || 0) + kcal);
+        const B = v.npcBurn = v.npcBurn || {}, was = this.burnOwed(vid);
+        B[vid] = (B[vid] || 0) + kcal;
         if (!B[vid]) delete B[vid];
+        n.hunger = Math.max(0, Math.min(100, (n.hunger || 0) + Math.round((this.burnOwed(vid) - was) / 25)));
       } catch (e) { console.warn('[foodPower] burnFood', e); }
     },
-    burnOwed(vid) { return Math.max(0, (((this.state.village || {}).npcBurn || {})[vid]) || 0); },
+    burnBook(vid) { return (((this.state.village || {}).npcBurn || {})[vid]) || 0; },
+    burnOwed(vid) { return Math.max(0, this.burnBook(vid)); },
     // The day's eating is done: the body eats first, so what is short is short
     // of the burn, stays owed, and stays felt. What was covered eases the
     // hunger the burn itself put on, once.
-    burnEaten(vid, ate, need) {
+    burnEaten(vid, paid) {
       const owed = this.burnOwed(vid);
       if (!owed) return 0;
-      const left = Math.max(0, Math.min(owed, need - ate)), eaten = owed - left;
+      const book = owed - paid, left = Math.max(0, book), eaten = owed - left;
       const B = this.state.village.npcBurn, n = this.npcNeeds(vid);
-      if (left >= 1) B[vid] = left; else delete B[vid];
+      if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];
       n.hunger = Math.max(Math.round(left / 25), (n.hunger || 0) - Math.round(eaten / 25));
       if (eaten > 0) this.tele('gift_eaten', { who: vid, kcal: Math.round(eaten), left: Math.round(left) });
       return eaten;
