@@ -469,14 +469,15 @@
     if (node === 'finale_heart') {
       // titans.js titanResolveFight owned victory/defeat + grief for the
       // heart (it keys off tf.titan='finale'); the campaign just closes.
-      if (snap.result === 'won') {
+      if (snap.result === 'won' || snap.fell) {
         try { titanSt().campaigns.finale = { started: false, crew: false, opening: false, done: true }; } catch (e) {}
       }
       return;
     }
     finaleGrieve(snap);
     var c = finaleCampaign();
-    if (snap.result === 'won') {
+    if (snap.result === 'won' || snap.fell) {
+      if (Game.titanFellSaid) Game.titanFellSaid(snap, node === 'finale_crew' ? 'the commercial break' : 'the opening credits');
       // the cleared node's world monster leaves the map (the next node spawns
       // further east) — like titanVictory does for the heart. On defeat/flee
       // it stays: the node is re-faceable.
@@ -527,6 +528,12 @@
               .filter(function (f) { var id = (f.mdef || {}).id || f.monsterId; return f.kind === 'monster' && id !== 'finale_crew' && f.alive && (f.hp || 0) > 0; })
               .map(function (f) { return { id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) }; }),
           };
+          // The crew is the whole production staff; the other nodes are one body.
+          if (Game.titanFellNote) {
+            if (tf.campaign === 'finale_crew') Game.titanFellNote(result, this.tbfight, null, snap);
+            else if (tf.campaign === 'finale_opening') Game.titanFellNote(result, this.tbfight, ['finale_opening'], snap);
+            else if (tf.campaign === 'finale_heart') Game.titanFellNote(result, this.tbfight, ['finale'], snap);
+          }
         }
       } catch (e) { console.warn('finale snap', e); }
       var r = orig.apply(this, arguments);
@@ -535,7 +542,7 @@
           try { Game.state.titans._fight = null; } catch (e) {}
           finaleResolveNode(snap);
         }
-      } catch (e) {}
+      } catch (e) { console.warn('finale resolve', e); }
       return r;
     };
     wrapped.__finaleWrapped = true;
@@ -781,7 +788,7 @@
       var origSac = Game.tbFiSacrifice;
       var sacWrapped = function (kind) {
         var m = fiHeartMonster(this);
-        if (m && m.fiEncore && kind === 'memory') {
+        if (m && m.fiEncore && /^memor/.test(kind)) {
           this.say('🎁 You reach for a food memory — the finale turns away. "TASTED THOSE. They tasted like cake. This time I want the REAL thing." (The encore takes items only.)');
           return false;
         }

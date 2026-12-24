@@ -418,6 +418,14 @@
       var hx = v.px ?? 4, hy = v.py ?? 4;
       var roster = v.roster || [];
       var playerAtHaven = (this.map.px === hx && this.map.py === hy);
+      // What raw meat brings in at night travels by telling, both ways.
+      if (playerAtHaven) {
+        try {
+          if (v.meatTale) this.meatTale(v.meatTale);
+          else if (this.knowsMeatSmell && this.knowsMeatSmell()) v.meatKnown = v.meatKnown || (this.state.scholar.day || 1);
+          else if (v.meatKnown) this.state.scholar.meatLesson = this.state.scholar.day || 1;
+        } catch (e) { console.warn('[agency] meat known', e); }
+      }
       for (var i = 0; i < roster.length; i++) {
         var rid = roster[i];
         if (rid === this.villagerId) continue;
@@ -772,55 +780,29 @@
       a.xp[vid].survival += mult;
       // VILLAGER XP (Steve 2026-10-09): ranging the wild is field work.
       try { if (this.creditDeed) this.creditDeed(vid, 'discovery'); } catch (e) { console.warn('[tracks] expedition deed', e); }
-      // one encounter roll per leg, weighted by distance
+      // one draw per leg: what else the leg turns up (cache, sign,
+      // stranger) when no monster on this ground hears them.
       var roll = R();
-      var mChance = 0.10 + dist * 0.035;
-      // SIGNWEIGHT (sim-signweight-a): a directed wave-4 trio
-      // (expedition stamped seekSign from a perceived sign,
-      // SEEKCONTACT) working the sign ground — within 1 node
-      // of the sign, sign age <=21d (fresh <=14 at launch +
-      // the 20-part trip) — meets something likelier: they
-      // are hunting where a beast was seen, not wandering.
-      // mChance +0.25 capped 0.55. Default ON layered
-      // on SEEKCONTACT + VETASK (sim-seekflip-a flip);
-      // any of the three =0: exact old chance, no stat.
-      // Browser = ON. Perception-clean: only the
-      // walker's own stamp + the node they stand on.
-      try {
-        var _swLegOn = !(typeof process !== 'undefined' && process.env &&
-          (process.env.SIGNWEIGHT === '0' || process.env.SEEKCONTACT === '0' ||
-           process.env.VETASK === '0'));
-        var _swEx = _swLegOn && ex && ex.seekSign;
-        if (_swEx && Math.abs(nx - _swEx.x) <= 1 && Math.abs(ny - _swEx.y) <= 1 &&
-            (((this.state || {}).scholar || {}).day || 0) - _swEx.day <= 21) {
-          // SEEKDECAY (sim-seekdecay-a): after this launch's
-          // first SEEK contact (stamp from win-plan gate),
-          // the sign leg boost decays to zero for the walk.
-          var _sdLeg = (!(typeof process !== 'undefined' && process.env &&
-            process.env.SEEKDECAY === '0') && (_swEx.seekDecayContacts || 0) >= 1);
-          if (_sdLeg) {
-            try {
-              var _sdV = this.state.village || {};
-              _sdV.winPlanStats = _sdV.winPlanStats || {};
-              _sdV.winPlanStats.seekDecayLegsSkipped = (_sdV.winPlanStats.seekDecayLegsSkipped || 0) + 1;
-            } catch (e) {}
-          } else {
-            mChance = Math.min(0.55, mChance + 0.25);
-            try {
-              var _swV = this.state.village || {};
-              _swV.winPlanStats = _swV.winPlanStats || {};
-              _swV.winPlanStats.signWeightLegBoosts = (_swV.winPlanStats.signWeightLegBoosts || 0) + 1;
-            } catch (e) {}
-          }
-        }
-      } catch (e) {}
       // WHAT THEY MEET IS WHAT IS THERE (Steve 2026-12-17: "ver few
       // things in this should be 'dice3 driven"): a monster on the ground
       // they stand on that hears them (party.js villagersHeard: the
       // walkers, the ground's cover, its senses; got-away-today kept), not
-      // a per-leg coin and a pick from the wave pool. mChance stays as the
-      // record of how risky the leg's distance was (SIGNWEIGHT counts it).
-      void mChance;
+      // a per-leg coin and a pick from the wave pool. The live game's
+      // SIGNWEIGHT leg-chance boost and SEEKDECAY's leg decay raised and
+      // lowered that coin; with no coin they change no leg outcome, so
+      // they no longer count anything here (merge review 2026-12-23).
+      // The directed sign walk that fed them (VETASK seekSign) is
+      // unreachable until it is rebound to the calendar (agent/w13-vetask).
+      // RAW MEAT AT NIGHT (party.js villagerNightScent, 2026-12-23): the rule
+      // you sleep under. Woken with it there, they meet it as they meet
+      // anything; if it is still standing after, the meat is its.
+      var _sc = null;
+      try { _sc = this.villagerNightScent ? this.villagerNightScent(vid, nx, ny) : null; } catch (e) { console.warn('[agency] night scent', e); }
+      if (_sc && _sc.kind === 'woke') {
+        this.expeditionMonster(vid, dist, playerAtHaven, _sc.m);
+        if (st.exped[vid] === ex && this.worldMonsters().indexOf(_sc.m) >= 0) { ex.meat = []; ex.meatLost = _sc.m.id; }
+        return;
+      }
       var _met = this.expeditionMonsterHere ? this.expeditionMonsterHere(vid, nx, ny) : null;
       if (_met) { this.expeditionMonster(vid, dist, playerAtHaven, _met); return; }
       if (roll < 0.14) { this.expeditionCache(vid, dist); return; }
@@ -1613,6 +1595,8 @@
       try { if (this.winPlanMeetReturn) this.winPlanMeetReturn(vid, ex); } catch (e) {}
       var nm = '';
       try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
+      // Their meat was taken in the night: told now, or when you are next home.
+      if (ex.meatLost) { try { if (playerAtHaven) this.meatTale(vid); else this.state.village.meatTale = vid; } catch (e) { console.warn('[agency] meat tale', e); } }
       // bring home the food
       var total = 0;
       for (var i = 0; i < (ex.finds || []).length; i++) total += ex.finds[i].kcal || 0;
@@ -2737,9 +2721,11 @@
       } finally {
         // All handlers, including gesture, invitation and confrontation
         // shortcuts, record exactly the choice the player actually selected.
+        // An entry marked actual holds the words said for a stage-direction
+        // choice ("(try your Italian)"); those words stay.
         if (selectedWords) {
           const spoken = (menuConvo.transcript || []).find(e => e.who === 'you' && !priorEntries.has(e));
-          if (spoken) spoken.text = selectedWords;
+          if (spoken && !spoken.actual) spoken.text = selectedWords;
         }
       }
     };

@@ -53,6 +53,7 @@
 // r194 COMPETENT_PIN: the endgame (l) A/B pins the frozen r127 policy.
 // Default (env unset) is the live competent.js — byte-identical behavior.
 const C = require(process.env.COMPETENT_PIN === 'r127' ? './competent-r127' : './competent');
+const AMMO = require('./ammo-stock');
 const {conversationDiagnostics}=require('./conversation-pages');
 const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
@@ -1880,6 +1881,10 @@ const capable = Object.assign({}, BASE, {
     wearKeepsakes(Game, ctx);
     ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
+    // Ammo before the bow (ammo-stock.js): stones from the stash for a
+    // sling, arrows or bolts made at the Craft row, before the base's
+    // gearUp picks the weapon to carry.
+    try { AMMO.stockAmmo(Game, ctx); } catch (e) { note(ctx, 'ammo: ' + e.message); }
     withEnv(() => BASE.daily(Game, ctx));
     capableTalk(Game, ctx);
     withEnv(() => commonsRoad(Game, ctx));

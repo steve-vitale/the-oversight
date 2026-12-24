@@ -1228,14 +1228,26 @@
     s += `<circle cx="${16 - shoulderW/2 - 0.6}" cy="21" r="1.1" fill="${skin}"/><circle cx="${16 + shoulderW/2 + 0.6}" cy="21" r="1.1" fill="${skin}"/>`;
     // neck + head
     s += `<rect x="14.8" y="10.5" width="2.4" height="3" fill="${skinShade}"/>`;
+    // Hair the game has described (v.hair, game.js personHair) wins over the
+    // figure's own: a shaved head has none, a buzz cut a shadow, a braid falls
+    // behind the shoulder, a grey streak shows in whatever they have.
+    const said = v.hair || '';
+    if (said === 'braid') {
+      s += `<path d="M${hx + 2} ${hy + 1} Q${hx + 5.4} ${hy + 4} ${hx + 4.4} ${hy + 11}" stroke="${hairC}" stroke-width="2.2" fill="none" stroke-linecap="round" data-hair="braid"/>`;
+      s += `<path d="M${hx + 3.4} ${hy + 4.6} l2.2 -0.6 M${hx + 3.7} ${hy + 6.8} l2.2 -0.4 M${hx + 3.5} ${hy + 9} l2 -0.2" stroke="${shade(hairC, -20)}" stroke-width="0.6" fill="none"/>`;
+    }
     // long hair goes BEHIND the head
-    if (gender === 'f') {
+    if (gender === 'f' && !said.match(/shaved|buzz|braid/)) {
       // rounded fall of hair to the shoulders (was a flat trapezoid that read as a veil/hood)
       s += `<path d="M${hx - 4.2} ${hy - 1} Q${hx - 5.2} ${hy + 4} ${hx - 4.8} ${hy + 6.4} L${hx - 2.6} ${hy + 6} L${hx - 1.5} ${hy + 3} L${hx + 1.5} ${hy + 3} L${hx + 2.6} ${hy + 6} L${hx + 4.8} ${hy + 6.4} Q${hx + 5.2} ${hy + 4} ${hx + 4.2} ${hy - 1} Z" fill="${hairC}"/>`;
     }
     s += `<circle cx="${hx}" cy="${hy}" r="${young ? 3.6 : 4}" fill="${skin}"/>`;
     // hair
-    if (gender === 'f') {
+    if (said === 'shaved') {
+      s += `<path d="M${hx - 1.8} ${hy - 2.6} Q${hx - 0.4} ${hy - 3.5} ${hx + 1} ${hy - 3.1}" stroke="#fff" stroke-opacity="0.28" stroke-width="0.7" fill="none" stroke-linecap="round" data-hair="shaved"/>`;
+    } else if (said === 'buzz') {
+      s += `<path d="M${hx - 3.8} ${hy - 1} A3.9 3.9 0 0 1 ${hx + 3.8} ${hy - 1} Q${hx} ${hy - 2.6} ${hx - 3.8} ${hy - 1} Z" fill="${hairC}" fill-opacity="0.6" data-hair="buzz"/>`;
+    } else if (gender === 'f') {
       // top cap only — the back mass is already behind the head
       s += `<path d="M${hx - 4} ${hy - 0.5} A4 3.6 0 0 1 ${hx + 4} ${hy - 0.5} L${hx + 4} ${hy - 2} A4 3.6 0 0 0 ${hx - 4} ${hy - 2} Z" fill="${hairC}"/>`;
       s += `<ellipse cx="${hx}" cy="${hy - 2.6}" rx="3.9" ry="2" fill="${hairC}"/>`;
@@ -1244,6 +1256,7 @@
     } else {
       s += `<ellipse cx="${hx}" cy="${hy - 2.8}" rx="3.9" ry="2.4" fill="${hairC}"/>`;
     }
+    if (said === 'streaked') s += `<path d="M${hx - 2.2} ${hy - 4.4} Q${hx - 3} ${hy - 3} ${hx - 3.2} ${hy - 1.4} M${hx + 0.8} ${hy - 4.9} Q${hx + 2.2} ${hy - 3.8} ${hx + 2.9} ${hy - 1.8}" stroke="${elder ? '#f0f0f0' : '#b4b4b4'}" stroke-width="0.8" fill="none" stroke-linecap="round" data-hair="streaked"/>`;
     // face: eyes (understudy echo = blank, no mouth)
     if (echo !== 'understudy') {
       s += `<circle cx="${hx - 1.4}" cy="${hy}" r="0.45" fill="#1a1a1a"/><circle cx="${hx + 1.4}" cy="${hy}" r="0.45" fill="#1a1a1a"/>`;

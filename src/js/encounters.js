@@ -6,6 +6,8 @@
 //   - encHabitKnown(id): its habit is known: by name, or read from its sign (Read Sign records it, codex.animalHabits; sense review 2026-12-17 #14)
 //   - encAnimalLevel(id)     (codex depth 0-4; deep vectors gate on it)
 //   - encWeaponMethod()      (bow > spear > hands — spear is a real method)
+//   - encMethodToolReady(m, animal), encMethodToolName(m), encTrapKnown(animal): what a hunt method needs and whether you have it (a trap: a recipe you learned that works where the animal lives, or one in hand)
+//   - encHuntWeapon()        (the weapon a hunt really uses: a ranged weapon with no ammo is hands, .dry names it)
 //   - encDescribeAnimal(adef)
 //   - encIdentifyAnimal(id)
 //   - encDescribeMonster(mdef)
@@ -870,9 +872,22 @@
   // SPEAR LADDER (Steve 2026-10-09, bear rework): bow > spear > knife/hands.
   // A spear is a real hunting weapon with reach — the method system can now
   // tell it apart from a knife. Knives and bare hands stay 'hands'.
+  // DRY SHOT (w11 2026-12-22): a sling with no stones, a bow with no
+  // arrows, cannot shoot. The hunt uses what the person can really do: the
+  // hand reads melee before ranged (equippedWeapon), so a ranged weapon in
+  // hand means no blade is worn, and the fallback is the hands. .dry is the
+  // weapon that could not shoot, for the card's "No stone for it.".
+  G.encHuntWeapon = function () {
+    var w = null;
+    try { w = this.equippedWeapon(); } catch (e) { console.warn('[hunt] weapon', e); }
+    if (w && !w.unarmed && w.ammo && this.ammoCount && this.ammoCount(w.ammo) < 1) {
+      return { name: 'your hands', bonus: 0, type: 'melee', range: 1, ammo: null, unarmed: true, itemId: null, item: null, def: null, dry: w };
+    }
+    return w;
+  };
   G.encWeaponMethod = function () {
     var w = null;
-    try { w = this.equippedWeapon(); } catch (e) {}
+    try { w = this.encHuntWeapon(); } catch (e) { console.warn('[hunt] method', e); }
     if (!w || w.unarmed) return 'hands';
     if (w.type === 'ranged' || (w.range || 1) >= 3) return 'bow';
     var wname = '';
@@ -884,11 +899,11 @@
     return { snare: 'a snare', chase: 'running it down', trap: 'a trap', bow: 'a bow', spear: 'a spear', hands: 'your hands', line: 'a fishing line', net: 'a fishing net', stick: 'a forked stick' }[m] || m;
   };
   // TOOL READINESS (Steve 2026-10-06): tool-gated hunting. Each hunt method
-  // names what it needs: snare -> snare wire in the pack; trap -> the
-  // trapping skill (or a cage); line -> fishing line; bow -> a real ranged
+  // names what it needs: snare -> snare wire in the pack; trap -> a trap
+  // recipe you have learned (or a trap or cage in hand); line -> fishing line; bow -> a real ranged
   // weapon equipped; hands/chase -> always available (chase is a condition,
   // not a tool). encMethodToolName names the missing piece honestly.
-  G.encMethodToolReady = function (m) {
+  G.encMethodToolReady = function (m, animal) {
     var s = null;
     try { s = this.state.scholar; } catch (e) {}
     if (m === 'hands' || m === 'chase' || m === 'stick') return true; // sticks are everywhere
@@ -908,16 +923,28 @@
     }
     if (m === 'line') return has(/fishing[ _]?line|fishing[ _]?pole/i);
     if (m === 'trap') {
-      var sk = false;
-      try { sk = this.skillKnown && this.skillKnown('trapping'); } catch (e) {}
-      return sk || has(/trap|cage/i);
+      // Knowing how to make one is being ready to trap (blind study 1,
+      // 2026-12-23: a player who knew three traps was told he had none).
+      // No knowledge entry is called 'trapping', so the recipes decide.
+      return this.encTrapKnown(animal) || has(/trap|cage/i);
     }
     // Unknown methods are not evidence of a usable tool. There is no net
     // action/item yet; do not silently count it as hunt preparation.
     return false;
   };
+  // A trap this person knows how to make: the recipe book's own (a recipe
+  // that catches something, learned), or the trapping skill if one exists.
+  // For an animal in front of you, one that works where it lives: a minnow
+  // trap says nothing about a raccoon.
+  G.encTrapKnown = function (animal) {
+    var self = this;
+    var known = ((this.state || {}).codex || {}).recipes || {};
+    if ((this.data.recipes || []).some(function (r) { return r.catches && r.catches.length && ((known[r.id] || {}).level || 0) >= 1 &&
+      (!animal || r.catches.indexOf(animal.id) >= 0 || (!/fish|minnow|trotline/.test(r.id) && !self.encWaterPrey(animal.id))); })) return true;
+    return !!(this.skillKnown && this.skillKnown('trapping'));
+  };
   G.encMethodToolName = function (m) {
-    return { snare: 'snare wire', trap: 'the trapping skill or a cage', line: 'a fishing line', net: 'a fishing net', bow: 'a bow or sling', spear: 'a spear', hands: 'your hands', chase: 'running it down', stick: 'a forked stick' }[m] || m;
+    return { snare: 'snare wire', trap: 'a trap you know how to make', line: 'a fishing line', net: 'a fishing net', bow: 'a bow or sling', spear: 'a spear', hands: 'your hands', chase: 'running it down', stick: 'a forked stick' }[m] || m;
   };
   // The flop. Shared by the strike path and the awareness path — one text,
   // one fiction. Pre-knowledge the player sees a dead opossum; post, they
@@ -2304,13 +2331,17 @@
     var px = (s.mx == null ? 4 : s.mx), py = (s.my == null ? 4 : s.my);
     var dist = Math.max(Math.abs(a.mx - px), Math.abs(a.my - py));
     var w = null;
-    try { w = this.equippedWeapon(); } catch (e) {}
+    try { w = this.encHuntWeapon(); } catch (e) { console.warn('[hunt] strike weapon', e); }
     var range = (w && w.range) || 1;
     // WEAPON NAME HYGIENE: the unarmed fallback is literally called "your
     // hands" — composing it after "your" doubles the word ("your your hands").
     // Strip a leading "your " so every composition reads clean.
     var wname = (w && w.name) || 'hands';
     wname = String(wname).replace(/^your\s+/i, '');
+    if (dist > range && w && w.dry && dist <= (w.dry.range || 1)) {
+      this.feedback('No ' + w.dry.ammo + ' for your ' + String(w.dry.name || 'weapon').toLowerCase() + '.');
+      return null;
+    }
     if (dist > range) {
       this.feedback('Too far. Get closer' + (range > 1 ? ' (your ' + wname + ' reaches ' + range + ')' : '') + '.');
       return null;
@@ -2343,7 +2374,7 @@
     // (see G.encHuntXPBonus / G.encHuntPracticed above).
     var practiceBonus = this.encHuntXPBonus(villager);
     var wbonus = 0;
-    try { wbonus = this.weaponBonus() / 100; } catch (e) {}
+    try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) { console.warn('[encounters] weaponBonus', e); }
     var trackLvl = 0;
     try { trackLvl = this.abilityLevel ? this.abilityLevel('tracker') : 0; } catch (e) {}
     var trackBonus = trackLvl >= 2 ? 0.5 : trackLvl >= 1 ? 0.3 : 0;
@@ -2429,7 +2460,7 @@
     if (!unarmedHunt) {
       var hmethods = animal.method || [];
       var self2 = this;
-      var anyReady = hmethods.some(function (m) { return self2.encMethodToolReady(m); });
+      var anyReady = hmethods.some(function (m) { return self2.encMethodToolReady(m, animal); });
       if (!anyReady && hmethods.length) {
         chance *= 0.4;
         if (!a._unprepTold) {
@@ -2437,9 +2468,10 @@
           var missing = [];
           for (var ui = 0; ui < hmethods.length; ui++) {
             var hm = hmethods[ui];
-            if (!self2.encMethodToolReady(hm)) missing.push(self2.encMethodToolName(hm));
+            if (!self2.encMethodToolReady(hm, animal)) missing.push(self2.encMethodToolName(hm));
           }
-          this.feedback('You don\'t have the right tool for this one — no ' + missing.join(', no ') +
+          var wants = missing.length > 1 ? missing.slice(0, -1).join(', ') + ' or ' + missing[missing.length - 1] : missing[0];
+          this.feedback('You don\'t have the right tool for this one. It wants ' + wants +
             '. Your ' + wname + (/^hands$/i.test(wname) ? ' are' : ' is') + ' a real long shot.');
         }
       }
@@ -2585,7 +2617,7 @@
       // charred remains, no hide/bones. You can't hunt with a searcaster.
       var charsMeat = false;
       try {
-        var wdef = this.equippedWeapon().def;
+        var wdef = this.encHuntWeapon().def;
         charsMeat = !!(wdef && wdef.weapon && wdef.weapon.charsMeat);
       } catch (e) {}
       // UNIFIED TRACKS (2026-10-14): a kill is a hunt deed — field, like a villager's.

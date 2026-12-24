@@ -52,26 +52,29 @@ function envAll() {
 }
 
 (async () => {
-  await aok('gate form: damp needs ALL THREE gates =1', async () => {
+  // sim-capflip-a (0d9d535aec) flipped CAPSPEND+CAPRESERVE+CAPDAMP to
+  // shipped default ON; each layer's =0 is the exact opt-out.
+  await aok('gate form (capflip): damp ON by default, any of the three =0 turns it off', async () => {
     const Game = await fresh();
     delete process.env.CAPSPEND; delete process.env.CAPRESERVE;
     delete process.env.CAPDAMP;
-    assert.strictEqual(Game._capDampOn(), false);
-    process.env.CAPDAMP = '1';
-    assert.strictEqual(Game._capDampOn(), false, 'damp alone = off');
-    process.env.CAPSPEND = '1';
+    assert.strictEqual(Game._capDampOn(), true, 'absent = shipped ON');
+    process.env.CAPDAMP = '0';
+    assert.strictEqual(Game._capDampOn(), false, 'CAPDAMP=0 = off');
+    delete process.env.CAPDAMP; process.env.CAPRESERVE = '0';
     assert.strictEqual(Game._capDampOn(), false, 'no reserve = off');
-    process.env.CAPRESERVE = '1'; process.env.CAPDAMP = '0';
-    assert.strictEqual(Game._capDampOn(), false);
+    delete process.env.CAPRESERVE; process.env.CAPSPEND = '0';
+    assert.strictEqual(Game._capDampOn(), false, 'no spend = off');
+    process.env.CAPSPEND = '1'; process.env.CAPRESERVE = '1';
     process.env.CAPDAMP = 'yes';
-    assert.strictEqual(Game._capDampOn(), false, 'other value = off');
+    assert.strictEqual(Game._capDampOn(), true, 'only =0 opts out');
     process.env.CAPDAMP = '1';
     assert.strictEqual(Game._capDampOn(), true);
   });
 
   await aok('CAPDAMP off = exact CAPRESERVE: consecutive-dawn voices, ceiling 8', async () => {
     process.env.CAPSPEND = '1'; process.env.CAPRESERVE = '1';
-    delete process.env.CAPDAMP;
+    process.env.CAPDAMP = '0'; /* capflip: =0 is off */
     delete process.env.CAPVOICE; delete process.env.CAPVOICETRUTH;
     const Game = await fresh();
     const states = [[W5, CAP], [STAND, CAP], [CRISES, CAP], [W5, STAND, CAP],

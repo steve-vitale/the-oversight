@@ -298,14 +298,72 @@ function cannedRec(outcome, vTaken) {
     }
     check('strong+armed vs bulldozer: wins some real fights', wins > 20, wins + '/' + trials);
     check('no free wins: every win cost blood in the record', freeWins === 0, 'free=' + freeWins);
-    // Highbeam Deer benchmark: nobody kills it alone
-    const deer = byId['gallowdeer'];
-    let deerKills = 0;
-    for (let i = 0; i < 100; i++) {
-      v.health[vid] = 100;
-      if (Game.fieldFight(vid, deer, null, {}).outcome === 'vKill') deerKills++;
-    }
-    check('Highbeam Deer: 0 solo kills in 100 (benchmark holds)', deerKills === 0, 'kills=' + deerKills);
+    // THE HIGHBEAM DEER, MEASURED (2026-12-23). The old check here, "nobody
+    // kills it alone" (0 solo kills), was an agent's benchmark, never
+    // Steve's words. It held only while the villager it used fought
+    // without armor. Steve's words are "It should be a fight. A hard one."
+    // His call (2026-12-23): leave armored solo fights as they are. So the
+    // proof holds what was measured (evidence/2026-12-23/w12-armored-solo):
+    // - bare, spear alone or bark alone: the villager never kills it;
+    // - bark armor and a spear: usually kills it, and is badly hurt doing it;
+    // - the best craftable kit (hide armor, spear) still never kills a
+    //   wave-3 Gavel alone.
+    // Each kit is the villager's whole pack for these fights (items, worn by
+    // autoEquip), HP 100 at the start of each fight, full-HP monster.
+    // A villager with no fighting skills: section 5 taught this one
+    // patient_aim and haymaker (tracks.js npcSkills), and a skilled fighter
+    // is a different claim. Measured with those skills, seeds 101-108 and
+    // the default seed: a spear alone kills the deer 0-3 times in 100, and
+    // hide armor with a spear kills a Gavel 0-12 times in 100 (reported in
+    // evidence/2026-12-23/w12-deer-truth, not asserted). The skills and the
+    // fighting record are set aside for these fights and put back after.
+    const vSkillsAll = Game.state.village.npcSkills = Game.state.village.npcSkills || {};
+    const vxAll = Game.state.village.npcXp = Game.state.village.npcXp || {};
+    const vSkillsSaved = vSkillsAll[vid], vxSaved = vxAll[vid];
+    delete vSkillsAll[vid]; delete vxAll[vid];
+    const DEER_N = 100;
+    const kitBatch = (kit, monsterId) => {
+      const vrec = Game.vpOf(vid);
+      const savedItems = (vrec.items || []).slice(), savedEq = vrec.equipped;
+      const EQK = globalThis.Scattering.equipment;
+      const out = { n: DEER_N, vKill: 0, mFlee: 0, vFlee: 0, vDie: 0, evade: 0, hpLost: 0, worn: [] };
+      try {
+        vrec.items = kit.slice();
+        vrec.equipped = {};
+        EQK.autoEquip(vrec, Game.data.items);
+        out.worn = Object.values(vrec.equipped || {}).filter(Boolean).map(sl => sl.itemId).sort();
+        const mdefK = (Game.data.monsters || []).find(x => x.id === monsterId);
+        for (let i = 0; i < DEER_N; i++) {
+          v.health[vid] = 100;
+          const r = Game.fieldFight(vid, mdefK, null, {});
+          out[r.outcome] = (out[r.outcome] || 0) + 1;
+          out.hpLost += r.vTaken || 0;
+        }
+      } finally { vrec.items = savedItems; vrec.equipped = savedEq; }
+      out.meanHpLost = out.hpLost / DEER_N;
+      return out;
+    };
+    const kitSays = (o) => `kills ${o.vKill}/${o.n}, died ${o.vDie}, fled ${o.vFlee}, drove off ${o.mFlee}, mean HP lost ${o.meanHpLost.toFixed(1)}, worn ${o.worn.join('+') || 'nothing'}`;
+    const bareK = kitBatch([], 'gallowdeer');
+    const spearK = kitBatch(['hunting_spear'], 'gallowdeer');
+    const barkK = kitBatch(['bark_armor'], 'gallowdeer');
+    const bothK = kitBatch(['bark_armor', 'hunting_spear'], 'gallowdeer');
+    const gavelK = kitBatch(['hide_armor', 'hunting_spear'], 'gavel');
+    for (const [nm, o] of [['bare', bareK], ['spear', spearK], ['bark', barkK], ['bark+spear', bothK], ['hide+spear vs gavel', gavelK]]) console.log('  ' + nm + ': ' + kitSays(o));
+    check('Highbeam Deer: bare-handed, the villager never kills it alone', bareK.vKill === 0 && bareK.worn.length === 0, kitSays(bareK));
+    check('Highbeam Deer: a spear alone never kills it', spearK.vKill === 0 && spearK.worn.includes('hunting_spear'), kitSays(spearK));
+    check('Highbeam Deer: bark armor alone never kills it', barkK.vKill === 0 && barkK.worn.includes('bark_armor'), kitSays(barkK));
+    // Bounds from the measured grid (seeds 101-108 and default, both tests):
+    // bark+spear killed 95-100% of the time, mean HP lost 53-67. 85% sits
+    // about 4.6 sd under a 95% rate at N=100; 40 HP sits 13 under the
+    // lowest mean. Halving the deer's damage drops the mean to about 27.
+    check('Highbeam Deer: bark armor and a spear usually kill it (at least 85%)',
+      bothK.worn.includes('bark_armor') && bothK.worn.includes('hunting_spear') && bothK.vKill >= Math.ceil(DEER_N * 85 / 100), kitSays(bothK));
+    check('Highbeam Deer: and it is a hard fight (mean HP lost at least 40 of 100)', bothK.meanHpLost >= 40, kitSays(bothK));
+    check('Gavel (wave 3): the best craftable kit (hide armor, spear) never kills it alone',
+      gavelK.vKill === 0 && gavelK.worn.includes('hide_armor') && gavelK.worn.includes('hunting_spear'), kitSays(gavelK));
+    if (vxSaved === undefined) delete vxAll[vid]; else vxAll[vid] = vxSaved;
+    if (vSkillsSaved === undefined) delete vSkillsAll[vid]; else vSkillsAll[vid] = vSkillsSaved;
   }
 
   const terminal = execFileSync(process.execPath, [path.join(__dirname, 'test-fieldfight-terminal-20261017.js')],

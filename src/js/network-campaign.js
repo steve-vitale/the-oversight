@@ -53,6 +53,8 @@
     return n;
   }
   function current() { const c = camp(); return nodes()[c.idx] || null; }
+  // A place said the way people say it, never map coordinates (titans.js).
+  function where(t) { return Game.titanSiteWords ? Game.titanSiteWords(t.x, t.y) : 'out in the wild'; }
   function nodeById(id) { return nodes().find(n => n.id === id) || null; }
 
   // One piece per 3x3 sector of the 9x9 world; prefer the sector's centre,
@@ -89,7 +91,7 @@
     try { Game.sysSay('WE INTERRUPT THIS PROGRAM. ...No. We ARE this program. Folks — meet THE NETWORK. It was never on the map. It IS the map. (Ratings: off the chart. The chart is also the Network.)'); } catch (e) { console.warn('network sysSay', e); }
     const first = nodes()[0];
     const ft = first ? c.tiles[first.id] : null;
-    Game.say(`📡 THE NETWORK — ${d.threat || 'nine pieces across the map.'} First: ${first ? first.title : '?'}${ft ? ` (tile ${ft.x},${ft.y})` : ''}. The march needs ${d.minAllies || 20} blades. Sound the call. Sit at the Table and the march is over.`);
+    Game.say(`📡 THE NETWORK — ${d.threat || 'nine pieces across the map.'} First: ${first ? first.title : '?'}${ft ? ` (${where(ft)})` : ''}. The march needs ${d.minAllies || 20} blades. Sound the call. Sit at the Table and the march is over.`);
     try { if (Game.recordMoment) Game.recordMoment('The Network was summoned. The whole map is one monster.'); } catch (e) { console.warn('network moment', e); }
     try { Game.tele('network_summoned', { tier: Game.overtimeTier ? Game.overtimeTier() : null }); } catch (e) { console.warn('network tele', e); }
     try { if (Game.save) Game.save(); } catch (e) { console.warn('network save', e); }
@@ -134,7 +136,7 @@
     try { if (Game.titanReleaseCommitted) Game.titanReleaseCommitted(NET); } catch (e) { console.warn('network release', e); }
     removePieces();
     Game.say('🌅 THE NETWORK FALLS. Every screen in the sky goes to static, then to sky. For the first time since the Scattering, nobody is watching. The show is off the air.');
-    Game.say('The coalition walks home across a map that is only a map again. Whatever the Table offers now, it cannot price you: the thing that did the pricing is dead.');
+    if (!Game.over) Game.say('The coalition walks home across a map that is only a map again. Whatever the Table offers now, it cannot price you: the thing that did the pricing is dead.');
     try { if (Game.recordMoment) Game.recordMoment('The Network fell. The show went off the air.'); } catch (e) { console.warn('network moment', e); }
     try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + NET); } catch (e) { console.warn('network ledger', e); }
     try { Game.tele('network_fallen', { day: (Game.state.scholar || {}).day || 0, survivors: survivors() }); } catch (e) { console.warn('network tele', e); }
@@ -158,7 +160,8 @@
     if (!node) return;
     try { if (Game.campaignGrieve) Game.campaignGrieve(snap, NET); } catch (e) { console.warn('network grieve', e); }
     const n = survivors();
-    if (snap.result === 'won' || (snap.result === 'routed' && snap.pieceDead)) {
+    if (snap.result === 'won' || (snap.result === 'routed' && snap.pieceDead) || snap.fell) {
+      if (Game.titanFellSaid) Game.titanFellSaid(snap, node.title);
       removePieces(node.id);
       c.cleared.push(node.id);
       c.idx++;
@@ -166,7 +169,7 @@
       try { if (Game.campaignCamp) Game.campaignCamp(NET); } catch (e) { console.warn('network camp', e); }
       const nx = current();
       const t = nx ? c.tiles[nx.id] : null;
-      Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}). The coalition camps: you heal half of what you lost, the blades a quarter. ${n} blades march on. Next: ${nx ? nx.title : '?'}${t ? ` (tile ${t.x},${t.y})` : ''}.`);
+      Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}). The coalition camps: you heal half of what you lost, the blades a quarter. ${n} blades march on. Next: ${nx ? nx.title : '?'}${t ? ` (${where(t)})` : ''}.`);
       try { if (Game.recordMoment) Game.recordMoment(`The Network: ${node.title} fell (${n} blades left).`); } catch (e) { console.warn('network moment', e); }
       return;
     }
@@ -223,7 +226,7 @@
     const node = here || cur;
     if (!cur || node.id !== cur.id) {
       const t = cur ? c.tiles[cur.id] : null;
-      return { msg: `⛔ ${node.title} will not engage yet. The march goes in order: next is ${cur ? cur.title : '?'}${t ? ` (tile ${t.x},${t.y})` : ''}.`, why: 'It will not engage yet: the march goes in order' };
+      return { msg: `⛔ ${node.title} will not engage yet. The march goes in order: next is ${cur ? cur.title : '?'}${t ? ` (${where(t)})` : ''}.`, why: 'It will not engage yet: the march goes in order' };
     }
     const d = def() || {};
     if (!c.started) {
@@ -290,6 +293,7 @@
                 .map(f => ({ id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) })),
             } : null,
           };
+          if (Game.titanFellNote) Game.titanFellNote(result, this.tbfight, [pmid], snap);
         }
       } catch (e) { console.warn('network snap', e); }
       const r = orig.apply(this, arguments);
@@ -352,7 +356,7 @@
       if (c.lost) return '📡 The Network stays on the air. The key is lost.';
       const cur = current();
       const t = cur ? c.tiles[cur.id] : null;
-      return `📡 THE NETWORK — node ${c.idx + 1}/${nodes().length}: ${cur ? cur.title : '?'}${t ? ` (tile ${t.x},${t.y})` : ''}${c.started ? ` · ${survivors()} blades` : ''}.`;
+      return `📡 THE NETWORK — node ${c.idx + 1}/${nodes().length}: ${cur ? cur.title : '?'}${t ? ` (${where(t)})` : ''}${c.started ? ` · ${survivors()} blades` : ''}.`;
     },
   });
   Game._networkTest = { resolve: networkResolve, survivors, fall: networkFall, restorePieces: networkRestorePieces };

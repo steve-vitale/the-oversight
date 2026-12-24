@@ -147,6 +147,12 @@
   function _links(self) {
     try { return self.villageLinks(HOME); } catch (e) { return []; }
   }
+  // The bond as a word on screen, never the number (hierarchy.js trustWord).
+  function _trustWord(self, t) {
+    try { if (typeof self.trustWord === 'function') return self.trustWord(t); } catch (e) { console.warn('[comms] trust word', e && e.message); }
+    return (t || 0) >= 50 ? 'steady' : 'thin';
+  }
+
   function _otherId(self, link) {
     return link.primary === HOME ? link.subordinate : link.primary;
   }
@@ -663,7 +669,7 @@
       }
       // STANDING >= THE ASK.
       if ((link.trust || 0) < AID_ASK_TRUST) {
-        this.say('"' + vn + ' asks a lot for trust ' + (link.trust || 0) + '," says ' + sp + '. "Come back with more than ' + (via === 'signal' ? 'smoke' : 'words') + '." They stay home.');
+        this.say('"Haven asks a lot, and trust between us is ' + _trustWord(this, link.trust) + '," says ' + sp + ' of ' + vn + '. "Come back with more than ' + (via === 'signal' ? 'smoke' : 'words') + '." They stay home.');
         try { this._linkNote(link, 'aid', 'Refused Haven\'s call (' + via + '): trust ' + (link.trust || 0) + ' < ask ' + AID_ASK_TRUST + '.'); } catch (e) {}
         return 'refused';
       }
@@ -711,7 +717,7 @@
       var debt = partySize * 1200;
       if ((link.trust || 0) >= 60) {
         link.trust = Math.min(100, (link.trust || 0) + 3);
-        this.say('"Old friends don\'t count the grain," says ' + leader.name + ' of ' + vn + '. "' + partySize + ' of us — we\'re coming. Hold the door." (Trust ' + link.trust + ' — the cost lands in trust, not tribute.)');
+        this.say('"Old friends don\'t count the grain," says ' + leader.name + ' of ' + vn + '. "' + partySize + ' of us — we\'re coming. Hold the door." (Their trust runs ' + _trustWord(this, link.trust) + ' — the cost lands in trust, not tribute.)');
       } else {
         link.aidDebtKcal = (link.aidDebtKcal || 0) + debt;
         try { this._linkNote(link, 'aid', 'Sent ' + partySize + ' to Haven\'s aid (' + via + '). Debt +' + debt + ' kcal — foragers off their fields.'); } catch (e) {}

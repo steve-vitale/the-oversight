@@ -833,7 +833,7 @@ scripts/test-wave5-confirm-20261013.js
 scripts/test-wave5cond-20261014.js
 scripts/test-wave5posture-20261014.js
 scripts/test-weird-dead-trust-20261010.js
-scripts/test-wincensus-20261014.js
+scripts/test-wincensus-20261014.js slow
 scripts/test-winpath-crisis-kinds-20261011.js
 scripts/test-winpath-lesser-invite-20261011.js
 scripts/test-wiring-fixes-20261007.js
@@ -1098,6 +1098,82 @@ scripts/test-board-line-honesty.js quick
 scripts/test-goals-fed-arm.js quick
 scripts/test-bulk-pantry-honest.js quick
 scripts/test-playloop-arrival-save.js quick
+# Live-game tests (merged by f1871449bf, 2026-12-23): all pass on the merged tree.
+scripts/test-answer-react-r20-20261017.js
+scripts/test-askwarm-b.js slow
+scripts/test-cabinet-b.js
+scripts/test-charterready-b.js
+scripts/test-courtprice-b.js
+scripts/test-courtwarm-b.js slow
+scripts/test-delaythird-b.js slow
+scripts/test-healhands-b.js
+scripts/test-journey-crisis-r375-resume-priority-20261218.js
+scripts/test-journey-endgame-r369-analyzer-20261213.js
+scripts/test-journey-endgame-r369-tableowns-20261218.js
+scripts/test-journey-endgame-r384-analyzer-20261219.js
+scripts/test-journey-endgame-r384-nvopener-20261219.js
+scripts/test-journey-scale-r370-analyzer-20261212.js
+scripts/test-journey-scale-r374-analyzer-20261218.js
+scripts/test-journey-scale-r378-analyzer-20261219.js
+scripts/test-journey-scale-r382-analyzer-20261219.js
+scripts/test-journey-scale-r387-analyzer-20261219.js
+scripts/test-journey-social-r373-blindask-20261218.js
+scripts/test-journey-succession-r368-nv-speakback.js
+scripts/test-journey-succession-r379-witness-reach.js
+scripts/test-landing-r371-commit-offer.js
+scripts/test-landing-r375-naming-ghost.js
+scripts/test-landing-r375-roster.js
+scripts/test-landing-r383-secret-plain-20261219.js
+scripts/test-longdeadline-b.js slow
+scripts/test-medadmin-b.js
+scripts/test-medadminconfirm-b.js
+scripts/test-medbehind-b.js
+scripts/test-meddedup-b.js
+scripts/test-meddepart-b.js
+scripts/test-medsupply-b.js
+scripts/test-opinionrejudge-b.js slow
+scripts/test-opinionwarm-b.js
+scripts/test-restraintrelease-b.js slow
+scripts/test-shapecommit-b.js slow
+scripts/test-sickconfirm-b.js
+scripts/test-sim-askflip-a.js
+scripts/test-sim-askgate-a.js
+scripts/test-sim-askneed-a.js
+scripts/test-sim-askscreen-a.js
+scripts/test-sim-bundle-a.js
+scripts/test-sim-bundlesheet-a.js
+scripts/test-sim-capdamp-a.js
+scripts/test-sim-capdamp124-a.js
+scripts/test-sim-capdamp16-a.js
+scripts/test-sim-capdampscreen-a.js
+scripts/test-sim-capflip-a.js
+scripts/test-sim-capreserve-a.js
+scripts/test-sim-dawnask-a.js
+scripts/test-sim-deliverysuppress-a.js
+scripts/test-sim-feastgate-a.js
+scripts/test-sim-feasttiming-a.js
+scripts/test-sim-feastverb-a.js
+scripts/test-sim-fullprice-a.js
+scripts/test-sim-launchsupply-a.js
+scripts/test-sim-seekcontact-a.js
+scripts/test-sim-seekdecay-a.js
+scripts/test-sim-seekflip-a.js
+scripts/test-sim-signflip-a.js
+scripts/test-sim-signweight-a.js
+scripts/test-sim-tributeroster-a.js
+scripts/test-sim-vetpair-census-a.js
+scripts/test-thirdfire-b.js
+scripts/test-thirdpace-b.js slow
+scripts/test-thirdsupply-b.js slow
+scripts/test-speak-it-back.js quick
+scripts/godpath/test-dry-shot.js quick
+scripts/godpath/test-ammo-stock.js quick
+scripts/godpath/test-loot-sources.js quick
+scripts/test-garden-glaze-build.js quick
+scripts/godpath/test-contest-place.js
+scripts/godpath/test-night-word.js quick
+scripts/test-analyzers-read-gz.js quick
+scripts/test-goals-pair-window.js quick
 scripts/test-playloop-knack.js quick
 scripts/test-phone-fixes-browser.js slow
 scripts/test-policy-diplomacy.js quick

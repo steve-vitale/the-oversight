@@ -1491,7 +1491,7 @@
           ? `${spec.name}${this.specOccLabel(spec)} cleans it in minutes — neat cuts, nothing wasted. ${units2 * per} kcal in honest portions. You watch closely.`
           : `${spec.name}${this.specOccLabel(spec)} cleans it in minutes — neat cuts, nothing wasted. But they won't vouch for the flesh: "Never seen its like. Test it before you trust it."`);
         // AUDIO (Steve 2026-10-06): the specialist's knife work — same beat as self-clean.
-        if (!hands) { try { this.audioEvent('animalButcher'); } catch (e) {} }
+        if (!hands) { try { this.audioEvent('animalButcher'); } catch (e) { console.warn('[food] audioEvent', e); } }
       } else if (task === 'cook') {
         if (it.rawKcal) {
           // DIGESTIBILITY: the specialist's fire uses the same honest math —
@@ -2738,8 +2738,11 @@
     },
 
     // stashClock(it): the visible spoilage clock.
+    // What never spoils (no spoilDay, or the 9999 "keeps" mark: shell, bone,
+    // stone) shows no clock at all (w10 2026-12-23: "Shell · spoils in 9911d").
     stashClock(it) {
-      const left = (it.spoilDay ?? 9999) + this.spoilBonusDays() - this.state.scholar.day;
+      if (!it || it.spoilDay == null || it.spoilDay >= 9999) return ''; // keeps: no clock
+      const left = it.spoilDay + this.spoilBonusDays() - this.state.scholar.day;
       if (left <= 0) return 'spoiled'; // same honesty fix as spoilClockShort
       if (left === 1) return 'spoils tomorrow';
       return `spoils in ${left}d`;

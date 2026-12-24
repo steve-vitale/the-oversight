@@ -20,8 +20,15 @@ const DR = require(path.join(__dirname, 'signflip-driver-20261212'));
 let pass = 0;
 function ok(n, f) { f(); pass++; console.log('ok ' + pass + ' - ' + n); }
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'js',
-  'villager-agency.js'), 'utf8');
+// MERGE NOTE (2026-12-23): in the merged game this stack is unreachable in
+// ordinary play until the VETASK rebind lands (agent/w13-vetask): VETASK's
+// trigger read the retired standingDeferral(5) (exam calendar, 1ade0a9617),
+// so no trio is stamped with a seekSign, and expedition meetings come from
+// the ground (70ed63687c), so the weighted pick below runs only when called
+// directly. These checks prove the functions, not that play reaches them.
+// applyMutants: scripts/mutants.json mutants reach this vm load too.
+const SRC = require('./sim-harness').applyMutants('src/js/villager-agency.js',
+  fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-agency.js'), 'utf8'));
 const ON = { SIGNWEIGHT: '1', SEEKCONTACT: '1', VETASK: '1' };
 
 function fixture(over) {
@@ -166,22 +173,31 @@ ok('stale sign (>21d) and off-ground (>1 node) weight nothing', () => {
   assert.deepStrictEqual(edge.gatePicks, ['beast4b']);
 });
 
-ok('leg chance boost: roll 0.50 meets monster on sign ground only when ON', () => {
-  for (const [env, want] of [[ON, 'monster'],
-      [{ SIGNWEIGHT: '0' }, 'sign']]) {
-    const f = run({ queue: [0.50] }, env);
-    const seen = [];
-    f.Game.expeditionMonster = () => seen.push('monster');
-    f.Game.expeditionCache = () => seen.push('cache');
-    f.Game.expeditionSign = () => seen.push('sign');
-    f.Game.expeditionStranger = () => seen.push('stranger');
-    f.Game.agencyTierCheck = () => seen.push('tier');
-    f.Game.expeditionLeg('cand', 4, 4, false); // dist 6, base 0.31
-    assert.deepStrictEqual(seen, [want], JSON.stringify(env));
-    if (want === 'monster')
-      assert.strictEqual(stats(f.Game).signWeightLegBoosts, 1);
-    else assert.deepStrictEqual(stats(f.Game), {});
-  }
+ok('leg outcome comes from the ground (70ed63687c): SIGNWEIGHT changes no leg, counts nothing', () => {
+  // Steve 2026-12-17 ("ver few things in this should be 'dice3 driven"):
+  // a monster is met only when one on this ground hears the walkers
+  // (expeditionMonsterHere); the per-leg monster coin is gone, so the
+  // sign-ground boost and its decay have nothing to move. Same roll, same
+  // outcome, under every flag; one draw per leg; no leg counters.
+  const envs = [ON, null, { SIGNWEIGHT: '0' }, { SEEKCONTACT: '0' }, { VETASK: '0' }];
+  const band = r => r < 0.14 ? 'cache' : r < 0.36 ? 'sign' : r < 0.43 ? 'stranger' : 'tier';
+  for (const env of envs) for (const over of [{}]) for (const r of [0.05, 0.20, 0.31, 0.40, 0.50, 0.54])
+    for (const heard of [false, true]) {
+      const f = run(Object.assign({}, over, { queue: [r] }), env);
+      const seen = [];
+      f.Game.expeditionMonsterHere = () => heard ? { id: 'beast4', tx: 7, ty: 1 } : null;
+      f.Game.expeditionMonster = (vid, d, h, world) => seen.push(world ? 'monster' : 'coin-monster');
+      f.Game.expeditionCache = () => seen.push('cache');
+      f.Game.expeditionSign = () => seen.push('sign');
+      f.Game.expeditionStranger = () => seen.push('stranger');
+      f.Game.agencyTierCheck = () => seen.push('tier');
+      f.Game.expeditionLeg('cand', 4, 4, false); // dist 6, on the sign node
+      const tag = JSON.stringify({ env, over, r, heard });
+      assert.deepStrictEqual(seen, [heard ? 'monster' : band(r)], tag);
+      assert.strictEqual(f.draws.n, 1, tag);
+      const st = stats(f.Game) || {};
+      assert.ok(!('signWeightLegBoosts' in st) && !('seekDecayLegsSkipped' in st), tag + ' ' + JSON.stringify(st));
+    }
 });
 
 ok('analyzer bars bite: wall primary/mechanism/cost/pilot', () => {

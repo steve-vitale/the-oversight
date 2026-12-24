@@ -187,6 +187,20 @@
       if (link.history.length > 40) link.history.shift();
     },
 
+    // TRUST IN WORDS (Steve: "If you don't know, it doesn't show."): the
+    // bond's number stays in the engine; the screen says how it feels.
+    trustWord(t) {
+      t = +t || 0;
+      return t >= 70 ? 'firm' : t >= 50 ? 'steady' : t >= 30 ? 'cooling' : 'fraying';
+    },
+    trustShiftWords(n) {
+      n = +n || 0;
+      if (!n) return 'trust holds';
+      return n > 0 ? (n >= 8 ? 'trust grows' : 'trust grows a little') : (n <= -8 ? 'trust falls' : 'trust falls a little');
+    },
+
+    _trustShiftSay(n) { const w = this.trustShiftWords(n); return w.charAt(0).toUpperCase() + w.slice(1); },
+
     villageLinks(villageId) {
       var id = villageId || HOME;
       return this.hierarchyState().filter(function (l) {
@@ -1233,6 +1247,9 @@
           removed += need; need = 0;
         }
       }
+      // The cached total follows the items, as depositPantryPieces keeps it
+      // (w12 2026-12-23): a route's upkeep left v.pantryKcal 400 high.
+      if (removed > 0 && v.pantry) v.pantryKcal = pantry.reduce(function (t, x) { return t + (x.kcalEach || 0) * (x.units || 1); }, 0);
       return Math.round(removed);
     },
 
@@ -1402,12 +1419,12 @@
       // at the ACTUAL paid amount (partial pantries aid partially).
       try {
         var _sov = this._otherVillage(other);
-        if (_sov && paid > 0) _sov.pantryKcal = Math.max(0, (_sov.pantryKcal || 0)) + paid;
+        if (_sov && paid > 0) { _sov.pantryKcal = Math.max(0, (_sov.pantryKcal || 0)) + paid; if (this.fedVillage) this.fedVillage(other, paid); }
       } catch (e) {}
       var onm = this._ovName(other);
       this._linkNote(link, 'tended', 'Haven sent grain (' + paid.toLocaleString() + ' kcal, trust +' + tGain + '); the bond is fed.');
-      if (frac >= 1) this.say(`🌾 Haven sends ${paid.toLocaleString()} kcal of grain to ${onm}'s fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (Trust +${tGain}.)`);
-      else this.say(`🌾 Haven sends ${paid.toLocaleString()} of 1,500 kcal to ${onm} — all the pantry holds. They count the gap, and they count the trying. (Trust +${tGain}.)`);
+      if (frac >= 1) this.say(`🌾 Haven sends ${paid.toLocaleString()} kcal of grain to ${onm}'s fire — not tribute, the other way around. Someone's grandmother over there will remember who fed her. (${this._trustShiftSay(tGain)}.)`);
+      else this.say(`🌾 Haven sends ${paid.toLocaleString()} of 1,500 kcal to ${onm} — all the pantry holds. They count the gap, and they count the trying. (${this._trustShiftSay(tGain)}.)`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'tended:' + other); } catch (e) {}
       return paid;
     },
@@ -2364,11 +2381,11 @@
         // trust math and the verb's beats untouched.
         try {
           var _gsov = this._otherVillage(link.subordinate);
-          if (_gsov && paid > 0) _gsov.pantryKcal = Math.max(0, (_gsov.pantryKcal || 0)) + paid;
+          if (_gsov && paid > 0) { _gsov.pantryKcal = Math.max(0, (_gsov.pantryKcal || 0)) + paid; if (this.fedVillage) this.fedVillage(link.subordinate, paid); }
         } catch (e) {}
         this._linkNote(link, 'renegotiation', 'Met grief with grain (' + paid.toLocaleString() + ' kcal, trust +' + tGain + '); the tribute leverage never landed.');
-        if (frac >= 1) this.say(`🕊️ Haven sends ${paid.toLocaleString()} kcal to ${onm}'s fire — grief met with grain. The new speaker eats with Haven's people and the tribute stays where it was. (Trust +${tGain}.)`);
-        else this.say(`🕊️ Haven sends ${paid.toLocaleString()} of 1,500 kcal — all the pantry holds. ${onm} counts the gap, but counts the gesture too. (Trust +${tGain}.)`);
+        if (frac >= 1) this.say(`🕊️ Haven sends ${paid.toLocaleString()} kcal to ${onm}'s fire — grief met with grain. The new speaker eats with Haven's people and the tribute stays where it was. (${this._trustShiftSay(tGain)}.)`);
+        else this.say(`🕊️ Haven sends ${paid.toLocaleString()} of 1,500 kcal — all the pantry holds. ${onm} counts the gap, but counts the gesture too. (${this._trustShiftSay(tGain)}.)`);
         try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'renegotiated-gift:' + other); } catch (e) {}
         if (_sgBeat) link.mourningUntil = _sgMourn;
         return 'gift';

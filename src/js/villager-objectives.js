@@ -1320,7 +1320,12 @@
       // Haven runs short of food for its people (havenFoodNeed), the hall's
       // other work (sweeping, mending, visits, lessons, wandering, hauling
       // salvage) gives way: nobody sweeps while the bins are bare. Food work,
-      // water, cooking, the bins and the garden keep their weight.
+      // water, cooking, the bins and the garden keep their weight. So does
+      // hall work that is tending the sick (sickCare: the live game's
+      // FRAGILEFLOOR=3 / HEALHANDS care floor, opt-in): nursing is not
+      // sweeping, and a hungry hall with sick in it still keeps a carer.
+      // (Merge review 2026-12-23: the food lean had pulled the floor's 3.6
+      // to 0.54.)
       try {
         if (this.workFoodOn && this.workFoodOn() && this.havenFoodNeed) {
           var _hn = this.havenFoodNeed(pantry);
@@ -1328,7 +1333,7 @@
             var _keep = Math.max(0.15, 1 - _hn);
             for (var _hi = 0; _hi < cands.length; _hi++) {
               var _hc = cands[_hi];
-              var _side = (_hc.kind === 'HAVEN_CHORE' && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
+              var _side = (_hc.kind === 'HAVEN_CHORE' && !_hc.sickCare && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
                 _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || _hc.kind === 'HAUL';
               if (_side) _hc.w = _hc.w * _keep;
             }
@@ -3120,7 +3125,7 @@
         if (playerAtHaven) this.say(n >= carry ? `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`
           : n <= 0 ? `💧 ${nm} is back from the creek with ${carry}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
           : `💧 ${nm} is back from the creek with ${carry}L; the cistern takes ${n}L, and the rest goes to the cook pot and the wash tubs.`);
-        try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) {}
+        try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) { console.warn('[villager-objectives] bumpTrust', e); }
         // WORK FOOD: a water run is real work for Haven (pulling weight), so
         // the one who gathers water is never read as idle for bringing no food.
         try {
@@ -3152,7 +3157,7 @@
         if (_knowsSnare) {
           _snareR = R();
           _snareRoll = _snareR < _snareCh;
-          try { this.luckRoll('snare', _snareCh, _snareRoll); } catch (e) {}
+          try { this.luckRoll('snare', _snareCh, _snareRoll); } catch (e) { console.warn('[villager-objectives] luckRoll', e); }
           try { if (this.npcSkillUse) this.npcSkillUse(vid, 'snare_wire', 1); } catch (eU) { console.warn('[objectives] snare use', eU); }
         }
         if (_snareRoll) {

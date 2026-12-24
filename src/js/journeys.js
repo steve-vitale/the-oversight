@@ -25,7 +25,7 @@
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
-//   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
+//   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
@@ -526,7 +526,8 @@
     journeyPlanTo(kind, target) {
       const from = { x: G.map.px, y: G.map.py };
       if (!target || (target.x === from.x && target.y === from.y)) return null;
-      const p = route(from, target, false) || route(from, target, true);
+      // Someone who knows the way is walking with you (nightWord.js): ground you have not seen is no wall.
+      const p = route(from, target, false) || route(from, target, true) || (target.outing ? route(from, target, true, true) : null);
       return p && p.length && p.length <= MAX_REACH ? plan(kind, target, p) : null;
     },
 
@@ -835,9 +836,10 @@
       const readyIdx = stash.findIndex(it => it && G.isFinishedFood && G.isFinishedFood(it) && !spoiled(it) && !it.bonded && (it.units ?? 1) > 0 && !(G.isKeepsake && G.isKeepsake(it)));
       if (readyIdx >= 0) batch.push({ verb: 'packfood', idx: readyIdx, label: 'Pack food for the road', detail: (G.itemDisplayName ? G.itemDisplayName(stash[readyIdx]) : 'Food') + ' · 2 ticks' });
       // Hauls still in your pack go onto the counter.
+      let packed = [];
       try {
-        const unprocessed = (G.state.scholar.inventory || []).some(it => it && (it.lump || it.foodState === 'carcass' || it.foodState === 'in_shell' || (it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking));
-        if (unprocessed) batch.push({ verb: 'stage', idx: -1, label: 'Unpack hauls onto the counter', detail: 'From your pack' });
+        packed = (G.state.scholar.inventory || []).filter(it => it && (it.lump || it.foodState === 'carcass' || it.foodState === 'in_shell' || (it.foodKind === 'meat' && it.foodState === 'cleaned') || it.needsCooking));
+        if (packed.length) batch.push({ verb: 'stage', idx: -1, label: 'Unpack hauls onto the counter', detail: 'From your pack' });
       } catch (e) { console.warn('[journeys] stage', e); }
       const n = f => stash.filter(it => it && !spoiled(it) && f(it)).length;
       const nClean = n(it => it.foodState === 'carcass');
@@ -857,7 +859,13 @@
       // The standing choice sits with the counter's other choices.
       const anything = putAway || batch.length || full || hands.waiting;
       batch.push(...hands.modes);
-      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, clock: '', needs: '', options: [], batch, putAway, full, hands } : null;
+      // With nothing raw on the counter, the card says what is there: finished
+      // food, or hauls still in your pack (foraging at Haven leaves them
+      // there; only a walk home unpacks them). Never "food, ready" over an
+      // empty counter (blind play 2026-12-23).
+      const packName = packed.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(packed[0]) : (packed[0].name || 'A haul')) : '';
+      const head = full || (ready.length ? 'Food, ready to eat.' : packed.length ? `In your pack: ${packed.length === 1 ? packName : packed.length + ' hauls'}, not food yet.` : '');
+      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, clock: '', needs: '', head, options: [], batch, putAway, full, hands } : null;
       const { it, idx } = order[0];
       const options = [];
       const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });

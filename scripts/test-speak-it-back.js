@@ -168,12 +168,21 @@ function ok(name, cond) {
   v.trust[vid] = 40; // rapport high -> endearing
   const c = Game.convoGet(vid); delete c.speakBackDone;
   const t0 = v.trust[vid], ex0 = Game.langExposure('italian');
+  // SAID, NOT LABELED (w12 2026-12-23): the menu offers "(try your
+  // Italian)"; the transcript must hold what was actually said. Each tier
+  // is reached from the real menu, so the selected-words rule runs.
+  // This sitting has no shared words, so every tier here is the nvSpeak
+  // (nonverbal) branch of speakBack.
+  const lastYou = () => (Game.convoGet(vid).transcript || []).filter(e => e.who === 'you').slice(-1)[0] || {};
+  const offersSpeak = () => Game.convoChoices(vid).some(x => x.id === 'speak_back');
+  ok('low tier: the menu offers speak_back', offersSpeak());
   const resLow = Game.convoTurn(vid, 'speak_back');
   ok('low tier returns a beat', !!(resLow && resLow.line));
   // convoTurn pushes the player's attempt into the transcript as a 'you'
   // entry (it is not on the return object) — check the real surface.
   const trLow = (Game.convoGet(vid).transcript || []);
   ok('low tier: transcript shows the attempt', trLow.some(e => e.who === 'you' && /try it in italian/i.test(e.text || '')));
+  ok('low tier: the label is not what you said', !/^\(try your/i.test(lastYou().text || ''), lastYou().text);
   ok('low tier: exposure grew (correction teaches)', Game.langExposure('italian') > ex0);
   ok('low tier: trust +1 with rapport (human path, unhalved)', v.trust[vid] === t0 + 1);
   ok('one attempt per conversation', !Game.convoChoices(vid).map(x => x.id).includes('speak_back'));
@@ -183,8 +192,10 @@ function ok(name, cond) {
   s.langExposure = { italian: 15 };
   v.trust[vid] = 40;
   const t1 = v.trust[vid];
+  ok('mid tier: the menu offers speak_back', offersSpeak());
   const resMid = Game.convoTurn(vid, 'speak_back');
   ok('mid tier returns a beat', !!(resMid && resMid.line));
+  ok('mid tier: transcript shows what you said', /one word veers off/.test(lastYou().text || ''), lastYou().text);
   ok('mid tier: trust +2', v.trust[vid] === t1 + 2);
 
   // LEVEL tier (25+)
@@ -192,8 +203,10 @@ function ok(name, cond) {
   s.langExposure = { italian: 26 };
   v.trust[vid] = 40;
   const t2 = v.trust[vid];
+  ok('level tier: the menu offers speak_back', offersSpeak());
   const resHi = Game.convoTurn(vid, 'speak_back');
   ok('level tier returns a beat', !!(resHi && resHi.line));
+  ok('level tier: transcript shows what you said', /comes out right/.test(lastYou().text || ''), lastYou().text);
   ok('level tier: trust +3', v.trust[vid] === t2 + 3);
   // r368: unmediated comm=none level reaction no longer quotes English
   // ("grandmother") — NV variant reads as success by gesture/tongue.
@@ -211,6 +224,26 @@ function ok(name, cond) {
   ok(`mediated reaction fires once (${band})`, reacted && c2._mediatedReacted === true);
   const nr2 = Game.nvRespond(vid, 'nod');
   ok('mediated reaction does not repeat', !/through it|audience in your head|teeth on edge|unsettles them/.test(nr2));
+
+  console.log('=== 11. watching them: the words you say, not the label ===');
+  // Prepared case: observePerson is stubbed to find something, and the
+  // offered label is set as the menu sets it. When the watching finds a
+  // tell, the player SAYS "I've been watching you. Keep talking." and the
+  // transcript must keep those words, not "(watch them for a while)".
+  {
+    const op = Game.observePerson;
+    Game.observePerson = () => ({ ok: true, found: true, text: 'Their hands do not match their story.' });
+    try {
+      const cw = Game.convoGet(vid);
+      cw.offeredReplies = Object.assign({}, cw.offeredReplies, { observe: '(watch them for a while)' });
+      Game.convoTurn(vid, 'observe');
+      ok('observe (found): transcript shows what you said', /watching you\. Keep talking/.test(lastYou().text || ''));
+      cw.offeredReplies = Object.assign({}, cw.offeredReplies, { observe: '(watch them for a while)' });
+      Game.observePerson = () => ({ ok: true, found: false, text: 'Nothing stands out.' });
+      Game.convoTurn(vid, 'observe');
+      ok('observe (nothing found): the stage direction stays', lastYou().text === '(watch them for a while)');
+    } finally { Game.observePerson = op; }
+  }
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

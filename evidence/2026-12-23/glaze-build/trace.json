@@ -1,0 +1,327 @@
+{
+ "seed": 4242,
+ "heights": [
+  736,
+  844
+ ],
+ "pass": 26,
+ "fail": 0,
+ "trace": [
+  {
+   "height": 736,
+   "scene": "build-step",
+   "prepared": "new run through newGame/depart, play loop on"
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "prepared": "one bed, wood and two rawhides at Haven, a resident with Green Thumb seen casting it, a keeper; screen redrawn"
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "the garden card has one build row and no light row",
+   "ok": true,
+   "info": {
+    "all": [
+     "sow",
+     "build",
+     "inside",
+     "keeper"
+    ],
+    "shown": [
+     "build",
+     "keeper"
+    ]
+   }
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "the build row is on screen",
+   "ok": true,
+   "info": [
+    "build",
+    "keeper"
+   ]
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "the card fits the phone",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "ok": true
+   }
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "a touch on the build row opens a new bed and the light",
+   "ok": true,
+   "info": [
+    "make",
+    "glaze"
+   ]
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "the light reads what it is and who finishes it",
+   "ok": true,
+   "info": "Build a light over bed 1 · a day's work\nUnder it A person, maybe 50s, with a gap-toothed grin's garden magic grows in the cold. You start it; A person, maybe 50s, with grey-streaked hair finishes it (1 more day)"
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "the open build step fits the phone",
+   "ok": true,
+   "info": {
+    "page": 736,
+    "inner": 736,
+    "ok": true
+   }
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "the touch is the player's day on the light",
+   "ok": true,
+   "info": {
+    "lights": 0,
+    "work": 1,
+    "mat": {
+     "use": {
+      "hide": 2
+     },
+     "work": 2,
+     "wood": 6
+    }
+   }
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "then nothing more to press for the light",
+   "ok": true,
+   "info": [
+    "sow",
+    "make",
+    "make/make",
+    "inside",
+    "keeper"
+   ]
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "build-step",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "magic-unseen",
+   "prepared": "new run through newGame/depart, play loop on"
+  },
+  {
+   "height": 736,
+   "scene": "magic-unseen",
+   "prepared": "one bed, wood and two rawhides at Haven, a resident with Green Thumb never seen, a keeper; screen redrawn"
+  },
+  {
+   "height": 736,
+   "scene": "magic-unseen",
+   "check": "control: magic never seen, the plain New bed row and no light anywhere",
+   "ok": true,
+   "info": [
+    "sow",
+    "make",
+    "make/make",
+    "inside",
+    "keeper"
+   ]
+  },
+  {
+   "height": 736,
+   "scene": "magic-unseen",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "magic-unseen",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "prepared": "new run through newGame/depart, play loop on"
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "prepared": "one bed, wood and two rawhides at Haven, a resident with Green Thumb seen casting it, a keeper; screen redrawn"
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "the garden card has one build row and no light row",
+   "ok": true,
+   "info": {
+    "all": [
+     "sow",
+     "build",
+     "inside",
+     "keeper"
+    ],
+    "shown": [
+     "build",
+     "keeper"
+    ]
+   }
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "the build row is on screen",
+   "ok": true,
+   "info": [
+    "build",
+    "keeper"
+   ]
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "the card fits the phone",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "ok": true
+   }
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "a touch on the build row opens a new bed and the light",
+   "ok": true,
+   "info": [
+    "make",
+    "glaze"
+   ]
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "the light reads what it is and who finishes it",
+   "ok": true,
+   "info": "Build a light over bed 1 · a day's work\nUnder it A person, maybe 50s, with a gap-toothed grin's garden magic grows in the cold. You start it; A person, maybe 50s, with grey-streaked hair finishes it (1 more day)"
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "the open build step fits the phone",
+   "ok": true,
+   "info": {
+    "page": 844,
+    "inner": 844,
+    "ok": true
+   }
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "the touch is the player's day on the light",
+   "ok": true,
+   "info": {
+    "lights": 0,
+    "work": 1,
+    "mat": {
+     "use": {
+      "hide": 2
+     },
+     "work": 2,
+     "wood": 6
+    }
+   }
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "then nothing more to press for the light",
+   "ok": true,
+   "info": [
+    "sow",
+    "make",
+    "make/make",
+    "inside",
+    "keeper"
+   ]
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "build-step",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "magic-unseen",
+   "prepared": "new run through newGame/depart, play loop on"
+  },
+  {
+   "height": 844,
+   "scene": "magic-unseen",
+   "prepared": "one bed, wood and two rawhides at Haven, a resident with Green Thumb never seen, a keeper; screen redrawn"
+  },
+  {
+   "height": 844,
+   "scene": "magic-unseen",
+   "check": "control: magic never seen, the plain New bed row and no light anywhere",
+   "ok": true,
+   "info": [
+    "sow",
+    "make",
+    "make/make",
+    "inside",
+    "keeper"
+   ]
+  },
+  {
+   "height": 844,
+   "scene": "magic-unseen",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "magic-unseen",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ]
+}

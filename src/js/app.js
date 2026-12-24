@@ -65,7 +65,9 @@
         }
       } catch (e) {}
       if (!vp || !S.Sprites || !S.Sprites.villagerSprite) return '';
-      const svg = S.Sprites.villagerSprite(vp);
+      // Hair said in words is the hair that is drawn (game.js personHair).
+      const hair = Game && Game.state && Game.personHair ? Game.personHair(vp.id) : null;
+      const svg = S.Sprites.villagerSprite(hair ? Object.assign({}, vp, { hair }) : vp);
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
@@ -17621,6 +17623,9 @@
     try {
       if (document.querySelector('.system-arrival-overlay')) return;
     } catch (e) {}
+    // A contest on the place screen is read first; its "Go on" redraws and
+    // the offers open then (playloop-contest.js showing).
+    try { const CX = globalThis.Scattering.PlayLoopContest; if (CX && CX.showing()) return; } catch (e) { console.warn('[playloop] contest offers', e); }
     // SPAWN KNACK (2026-10-11): the quiet pre-System choice queues first —
     // it fills slot 1 and must be named before the System's gift arrives.
     // It opens only with a free slot (Game.knackDue): full, it waits whole
@@ -18587,7 +18592,7 @@
       wieldBtns = wc.map(c => {
         const lbl = c.key === 'hands' ? 'Fists' : (c.from === 'pack' ? 'Draw ' : 'Switch to ') + String(c.name).toLowerCase();
         const why = c.key === 'hands' ? 'Put the weapon down and fight with your hands' : (c.ready ? (c.from === 'pack' ? 'From your pack: it goes on, your old one goes in' : 'Worn: swap it into your hand') : `No ${c.ammo || 'ammo'} for it`);
-        return `<button class="self-btn"${c === promote ? ' id="c-swap"' : ''} data-wield="${esc(c.key)}" title="${esc(why + ' · free, costs no move or action')}">⇄ ${esc(lbl)}</button>`;
+        return `<button class="self-btn"${c === promote ? ' id="c-swap"' : ''}${c.ready ? '' : ' disabled'} data-wield="${esc(c.key)}" title="${esc(why + ' · free, costs no move or action')}">⇄ ${esc(lbl)}</button>`;
       }).join('');
     } catch (e) { console.warn('[weapon] choices', e); }
     const canScream = Game.hasAbility('scream_cheese') && Game.state.scholar.screamDay !== Game.state.scholar.day;

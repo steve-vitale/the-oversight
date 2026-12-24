@@ -1,0 +1,12 @@
+  ok   the bearer is home for the fire
+  ok   three open places near Haven
+  ok   each place you foraged today was told
+  FAIL the grove: what you got is said (no kcal known, the nuts counted) — {"x":5,"y":4,"act":"forage","gave":0,"ground":"picked","story":0,"to":["gen_i41hl0r","gen_61ohq79","gen_lv70n9a","gen_gop6ltg","gen_0q52soz","elena_petrova","naran_tumen","theo_lindqvist","henry_zhang","dale_hoffman","priya_nair"]}
+  FAIL the ruin: the book found there is what it gave — {"x":4,"y":5,"act":"forage","gave":0,"ground":null,"story":0,"to":["gen_i41hl0r","gen_61ohq79","gen_lv70n9a","gen_gop6ltg","gen_0q52soz","elena_petrova","naran_tumen","theo_lindqvist","henry_zhang","dale_hoffman","priya_nair"]}
+  ok   bare ground: nothing to say it gave
+  FAIL the grove line never says it gave nothing — You told a person, maybe 60s, a person, maybe 30s, and 9 more it gave nothing, and you left it picked over
+  FAIL the ruin line names the book — You told a person, maybe 60s, a person, maybe 30s, and 9 more it gave nothing
+  ok   bare ground still says it gave nothing
+
+fire told haul: 5 passed, 4 failed, 0 todo (phase 0)
+failing: the grove: what you got is said (no kcal known, the nuts counted) | the ruin: the book found there is what it gave | the grove line never says it gave nothing | the ruin line names the book

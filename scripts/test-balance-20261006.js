@@ -188,8 +188,8 @@ function freshHunt() {
     rr = Math.random; Math.random = () => 0.99;
     Game.huntAnimal(); Math.random = rr;
     const rl = Game.log.join('\n');
-    ok(/don't have the right tool/.test(rl) && /trapping skill or a cage/.test(rl),
-      'trap-only animal with no skill/cage: names "the trapping skill or a cage" (long shot)');
+    ok(/don't have the right tool for this one\. It wants a trap you know how to make\./.test(rl),
+      'trap-only animal with no trap known: names "a trap you know how to make" (long shot)');
   }
 
   // ---- 7. KNOWLEDGE-GATED tracking ----

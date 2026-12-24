@@ -248,12 +248,13 @@
       if (!c) return '';
       const L = c.lost || {};
       const list = (a, none) => (a && a.length) ? esc(a.join(', ')) : `<span style="opacity:.8">${none}</span>`;
-      const trk = t => (t || []).filter(x => x.level > 0).map(x => `${x.icon || ''}${esc(x.label)} ${x.level}`).join(' · ');
       const oldF = esc(first(c.oldName));
       const lostBits = [];
       if (L.abilities && L.abilities.length) lostBits.push(`Abilities: ${esc(L.abilities.join(', '))}`);
-      if (L.classLine) lostBits.push(`Class: ${esc(L.classLine)}`);
-      if (L.tracks && L.tracks.length) lostBits.push(`${oldF}'s tracks: ${trk(L.tracks)}`);
+      // GROWTH IS FELT, NOT NAMED (Steve 2026-12-14: "Yes probably stop
+      // showing that."): no class, track or level number on the sheet; what
+      // the old body had grown into is said as a feeling.
+      if (L.classLine || (L.tracks && L.tracks.length)) lostBits.push(`What ${oldF} had grown into goes with ${oldF}; this body leans its own way.`);
       if ((L.gear && L.gear.length) || L.carried) lostBits.push(`On ${oldF}'s body (take it or leave it): ${L.gear && L.gear.length ? esc(L.gear.join(', ')) : 'nothing worn'}${L.carried ? ` + ${L.carried} carried` : ''}`);
       if (L.keepsakes) lostBits.push(`${L.keepsakes} keepsake${L.keepsakes === 1 ? '' : 's'} buried with ${oldF}`);
       if (L.languages && L.languages.length) lostBits.push(`Tongues this body never learned: ${esc(L.languages.join(', '))}`);
@@ -261,9 +262,9 @@
       return `<div class="wake-card" data-wake-card>
         <p class="small"><i>You wake in another body. Day ${c.day}.</i></p>
         <h3 style="margin:4px 0">${esc(c.name)}${c.age ? ', ' + c.age : ''}</h3>
-        <p class="small">${esc(c.occupation)}${c.classLine ? ' · ◈ ' + esc(c.classLine) : ' · no class recognised yet'}</p>
+        <p class="small">${esc(c.occupation)}</p>
         <p class="small"><b>Abilities:</b> ${list(c.abilities, 'none yet')}</p>
-        <p class="small"><b>Tracks:</b> ${trk(c.tracks) || '<span style="opacity:.8">no levels yet</span>'}${c.pendingSheets ? ` · <b>${c.pendingSheets} level-up${c.pendingSheets === 1 ? '' : 's'} waiting</b>` : ''}</p>
+        ${c.pendingSheets ? '<p class="small"><i>Something in this body is waiting to change.</i></p>' : ''}
         <p class="small"><b>Wearing:</b> ${list(c.gear, 'nothing')}${c.carried ? ` · ${c.carried} in the pack` : ''}</p>
         <p class="small"><b>Speaks:</b> ${esc(c.languages || '—')}</p>
         <p class="small" style="margin-top:6px"><b>Gone with ${oldF}:</b></p>

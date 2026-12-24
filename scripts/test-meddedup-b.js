@@ -35,7 +35,9 @@ const ok = (c, m) => { assert(c, m); n++; };
   ok(typeof Game.medSupplyCandidate === 'function', 'medSupply lever present');
   const roster = (v.roster || []).filter(id => id !== Game.villagerId);
   ok(roster.length >= 8, 'village present (average encounter, not solo)');
-  const medic = roster.find(id => Game.isMedicDutyEligible(id));
+  // d4c5237311 changed the seed's roster draw; name the tender if it has none.
+  const medic = require('./lib/med-fixture').stagePerson(Game, roster, id => Game.isMedicDutyEligible(id),
+    id => !Game.isMedicDutyEligible(id), 'paramedic');
   ok(medic, 'duty tender present');
   let ruin = null;
   for (let y = 0; y < 9 && !ruin; y++) for (let x = 0; x < 9; x++) {

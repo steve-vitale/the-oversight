@@ -160,7 +160,12 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     v.gardenKeeper = null; v.gardenKeeperDeclined = true; v.npcAbilities[caster] = [];
     s.abilities = (s.abilities || []).filter(a => !['green_thumb', 'green_whisper'].includes(a && (a.id || a)));
     G.map.px = G.gardenHome().x; G.map.py = G.gardenHome().y; s.insideHaven = false;
-    const glazeOf = () => ((G.gardenChoices() || {}).choices || []).find(c => c.id === 'glaze');
+    // The light is built from the garden's build step (w11 2026-12-23,
+    // changed on purpose: "glaze" is no longer a row of its own in the
+    // garden list): read it among the build step's options.
+    const rows = () => ((G.gardenChoices() || {}).choices || []);
+    const glazeOf = () => { const b = rows().find(c => c.id === 'build'); return b && (b.options || []).find(c => c.id === 'glaze'); };
+    const glazeRow = () => rows().find(c => c.id === 'glaze');
     // a. If you don't know, it doesn't show: with nobody at Haven working
     // garden magic a light grows nothing, so the card offers none (the old
     // card offered it whenever a bed could be roofed).
@@ -171,6 +176,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('a resident\'s garden magic the player never saw: no light on the card', !glazeOf(), JSON.stringify(glazeOf()));
     v.gardenMagicSeen[caster] = true;
     ok('once the player has seen it cast, the card offers the light', !!glazeOf(), JSON.stringify(glazeOf()));
+    ok('the light is in the build step, not a row of its own', !glazeRow(), JSON.stringify(rows().map(c => c.id)));
     v.npcAbilities[caster] = []; v.gardenMagicSeen = {};
     s.abilities = (s.abilities || []).concat([{ id: 'green_thumb', level: 1 }]);
     // b. With nobody to finish it, the choice says so rather than asking a
@@ -183,7 +189,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('with a keeper, the card offers the light and names who finishes it', !!offer && offer.ok && offer.reason.indexOf(G.displayName(keeper)) >= 0, JSON.stringify(offer));
     v.gardenKeeperDay = s.day; // the keeper's own garden day is already spent today: the press is seen on its own
     const t0 = s.dayTicks || 0, d0 = s.day;
-    G.gardenDo('glaze');
+    G.gardenDo('build', 'glaze');
     ok('the player\'s press is a day\'s work on the light', v.greenhouse.work === 1 && (s.day > d0 || (s.dayTicks || 0) > t0), JSON.stringify({ gh: v.greenhouse, d0, day: s.day }));
     ok('one press: while the keeper is on it, the card offers nothing more to press', !glazeOf() && !G.gardenGate('glaze').ok, JSON.stringify(glazeOf()));
     ok('the light\'s first day set its wood and glazing aside', v.wood === 0 && st.hide === 0 && !!v.greenhouse.mat, JSON.stringify({ wood: v.wood, hide: st.hide, gh: v.greenhouse }));
