@@ -20,7 +20,7 @@ SCENES['d-time-on-button'] = async (P, ok) => {
   });
   await P.tap('[data-pl-line="stores"]');
   const test = await P.page.evaluate(() => [...document.querySelectorAll('button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).filter(t => /^Test cautiously|^Rush it|^Nibble/.test(t)));
-  ok('"Test cautiously" says its time on the counter, as Nibble does', test.some(t => /^Test cautiously.*up to \d+ ticks/.test(t)) && test.some(t => /^Nibble.*8 ticks/.test(t)), test);
+  ok('"Test cautiously" says its time on the counter, as Nibble does', test.some(t => /^Test cautiously.*up to (a few minutes|half an hour|about an hour|a couple of hours|a few hours|a day-part)$/.test(t)) && test.some(t => /^Nibble.*half an hour$/.test(t)) && !test.some(t => /tick/.test(t)), test);
   await P.shot('d2-test-time');
   const feastRow = await P.has('[data-plh-gather="feast"]');
   ok('the feast row is in the stores', feastRow);
@@ -28,7 +28,7 @@ SCENES['d-time-on-button'] = async (P, ok) => {
   await P.tap('[data-plh-gather="feast"]');
   const card = await P.page.evaluate(() => { const c = document.querySelector('.pl-feast'); return c && { text: c.textContent.replace(/\s+/g, ' '), host: !!c.querySelector('[data-plh="feast-host"]') }; });
   ok('the row opens the feast card, hosting nothing yet', card && card.host && (await P.page.evaluate(() => Scattering.Game.pantryKcal())) === pantry0, card);
-  ok('the card names who comes, the cost and the time', card && /Coming: /.test(card.text) && /kcal from the pantry/.test(card.text) && /(ends the day|takes \d+ ticks)/.test(card.text), card);
+  ok('the card names who comes, the cost and the time', card && /Coming: /.test(card.text) && /kcal from the pantry/.test(card.text) && /(ends the day|It takes (a few minutes|half an hour|about an hour|a couple of hours|a few hours))/.test(card.text) && !/tick/.test(card.text) && !/Coming: [^.]*, (A|An) [a-z]/.test(card.text), card);
   const fit = await P.page.evaluate(() => { const b = document.querySelector('[data-plh="feast-host"]'); const r = b && b.getBoundingClientRect(); return r && { bottom: r.bottom, inner: innerHeight }; });
   ok('"Host it" is on screen', fit && fit.bottom <= fit.inner, fit);
   await P.shot('d3-feast-card');

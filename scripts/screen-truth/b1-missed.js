@@ -2,7 +2,8 @@
 // B1 (blind study 1, all four players): a line cut short says "more", and
 // words never read in full come back at night under "You may have missed".
 const { SCENES } = require('../screen-truth-check');
-const LONG = 'PREPARED LINE: Someone by the fire tells you a long story about the river, the people who came before, the tools they left in the mud, and where the fish run when the water turns cold, and then tells it again from the start because you looked away.';
+// A line that matters (an ask, a loss): only those are offered as missed (2026-12-24).
+const LONG = 'PREPARED LINE: Someone by the fire asks you to look at the snares by the river: one was torn open in the night and the catch lost, and they want to know if it was a beast or a person, and where the tracks go when the water turns cold.';
 SCENES['b1-missed'] = async (P, ok) => {
   await P.tap('[data-pl="stay"]'); await P.sheets();
   await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});

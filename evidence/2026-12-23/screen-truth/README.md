@@ -211,3 +211,57 @@ any state past that is PREPARED and labelled in the scene).
 - Not changed: test-favor-staleopener-20261023.js and
   test-wantopener-stale-20261017.js (on no list) fail the same way on the
   base.
+
+## Merge with lead/next and the lead's review (2026-12-24)
+
+- Merged lead/next 46c75f9a97 into this branch (a merge, no rebase). Two
+  places in playloop.js needed both sides:
+  - First light: one strip and one list. The first line is who died or
+    left, then the night word, then the broadcast, then missed lines; the
+    "+N more" counts them all once. The opened list has the sections in
+    the same order (Gone from Haven, First light with the night word's
+    buttons, On the broadcast overnight, Said overnight). New scene
+    `b3-gone-and-word` (a death and a snare's catch on the same night):
+    `b3-gone-and-word.png`, `b3-gone-and-word-list.png`.
+  - The place line keeps the contests' `lately` filter. The lines it
+    holds back are never drawn, so they stay unread and count as missed.
+  - mutants.json keeps both sides' entries; the census was regenerated
+    from the merged tree.
+- "+49 more": the missed lists now offer only what matters to a decision
+  or to a person at Haven, best first, at most five (systemFeed.js
+  missWeight: an ask, harm or loss, your own things, a warning, a person
+  by name; Haven's routine, such as gossip at the fire or who walks out,
+  is 0). The rest stay in Messages, marked dropped. Measured by touch over
+  days 1-10 of an unprepared run (`screen-truth-check.js --only
+  missed-count`, the same seed both times): before, dawn offered 35-93
+  lines (12 on day 1; most mornings 55-70) and night 28-64 (most nights
+  30-40). After: dawn 1-5 (most mornings 2-3), night 0-4 (most nights
+  1-2). The 49 was not caused by a prepared scene: an ordinary morning
+  carried that many.
+- Ticks: the counter and the feast say time in words (`Game.timeWords`:
+  a tick is about three minutes, a day 512 ticks): "Nibble · half an
+  hour", "Test cautiously · up to a few hours", "Rush it · about an
+  hour", "Render: Half an hour · keeps ~3 months". The feast takes 48 ticks, about two
+  hours: the card and its row say "a couple of hours", or "it ends the
+  day" when it runs past daylight. The row's old "one evening" was not
+  true of a daytime feast.
+- The feast card names up to three people Haven knows and counts the
+  rest ("Vera and 10 others"); strangers are never listed by description.
+- Q: rounded to two figures, in kcal ("about 20,000 kcal a day more").
+  R: water for under a day says "under a day". The dig line now reads
+  "While Haven is hungry nobody digs the cistern deeper: food comes
+  first. Water runs still go out." Water runs are not stopped by hunger:
+  villager-objectives.js ranks a water run above food once the cistern
+  holds under a day ("thirst outranks hunger now"); only digging and the
+  carriers wait (havenWork.js food_first). The old line claimed more
+  than the code does.
+- monsters.json: the three broken status labels ("\u0001F4A8",
+  "\u0001F32B") are single glyphs now (💨 WINDED, 💨 SPENT, 😶 SPENT), and
+  test-screen-words.js fails if any data file holds a control-character
+  escape.
+- test-occupation-panels failed once (in the first quick run) and passed
+  in the next and in four runs alone. Its CLI (balance-panel.js) refuses
+  a panel whose sources changed while it ran (`sourcesStable`), and I was
+  editing src/js during that quick run. That is the guard working, not a
+  race; it needs no fix.
+- screen-truth-check.js takes `--height 736` for the shorter phone.

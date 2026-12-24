@@ -14,6 +14,7 @@
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
 //   - feastPlan(heads) -> planning data for the feast UI (no mutation)
 //   - feastInvite(opts) -> {ok, why, invited, showed, skipped, cost, ticks}: hostFeast's own guest list, cost and time, read before the press (the feast card, blind study 1 D3)
+//   - timeWords(ticks) -> 'a few minutes' | 'half an hour' | 'about an hour' | ... | 'most of the day': time on a button, never ticks
 //   - craftRead(recipeId) -> {level, blind, chance, odds, needs:[{mat, need, have}], short}: the craft card's honest read, craft's own reckoning (blind study 1 F); craftMatMatches(item, mat)
 //   - advanceAbilityPractice(ab, amount)
 //   - spendCombatAction(kind)
@@ -17801,7 +17802,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     pantryTrendText() {
       const t = this.pantryTrend();
       if (!t) return '';
-      const f = (n) => Math.abs(n).toLocaleString('en-US');
+      // Rounded to two figures, in kcal: "about" with five digits is false precision (2026-12-24).
+      const f = (n) => { const a = Math.abs(n), k = Math.pow(10, Math.max(0, Math.floor(Math.log10(a || 1)) - 1)); return (Math.round(a / k) * k).toLocaleString('en-US') + ' kcal'; };
       const eats = t.net > 0 ? `Haven eats about ${f(t.net)} a day more than its people bring in` : 'Its people bring in what Haven eats';
       if (t.change == null) return eats + '.';
       const over = t.days === 1 ? 'yesterday' : `over ${t.days} days`;
@@ -34977,6 +34979,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return out;
     },
     FEAST_TICKS: 48,
+    // timeWords(ticks): a length of time as the play loop says it, never in
+    // ticks (players do not know what a tick is; 2026-12-24). A day is 512
+    // ticks (four parts of 128, about six hours each), so a tick is about
+    // three minutes.
+    timeWords(ticks) {
+      const t = Math.max(0, Number(ticks) || 0);
+      return t <= 6 ? 'a few minutes' : t <= 14 ? 'half an hour' : t <= 28 ? 'about an hour' : t <= 50 ? 'a couple of hours'
+        : t <= 96 ? 'a few hours' : t <= 150 ? 'a day-part' : t <= 300 ? 'most of the day' : 'a day or more';
+    },
     hostFeast(opts) {
       opts = opts || {};
       const inv = this.feastInvite(opts);
@@ -50569,6 +50580,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // resolveWildMonsterEncounter, as at a raid's door). If it is still
     // standing at Haven after that, it lingers at the treeline and eats from
     // the stores each night until driven off (havenGrowthDaily).
+    // AN ESCAPE IS GROUND COVERED (blind study 1, 2026-12-23: "It says I got
+    // away but it's standing 3 paces from me"): from where the fight left you
+    // both, you end up off it (standoff.js standoffApart). Only while the two
+    // of you are still on the same place.
+    escapeApart(f, o, foe) {
+      // A coalition arena has its own larger squares and its own way home (titanLeaveArena).
+      if (f.coalitionArena) return;
+      if (!this.standoffApart || o.tx !== this.map.px || o.ty !== this.map.py) return;
+      const p = (f.fighters || []).find(x => x && x.key === 'p');
+      if (p && p.mx != null) { this.state.scholar.mx = p.mx; this.state.scholar.my = p.my; }
+      if (foe && foe.mx != null) { o.mx = foe.mx; o.my = foe.my; }
+      this.standoffApart(o);
+    },
     havenLeftBehind(f) {
       f = f || this.tbfight;
       const lh = f && f.leftHaven;
@@ -50595,6 +50619,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         o.hp = Math.max(1, Math.min(pre, Math.round((standing[0] && standing[0].hp) || pre)));
         if (!door) {
           o.lostYou = true; o.warned = false; o.warnTurns = 0;
+          this.escapeApart(f, o, standing[0]);
           wms.push(o);
           this.touchTileScene(o.tx, o.ty);
           this.syncMonsterAlias();
@@ -50731,6 +50756,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // lost you (monsterTurn) until you leave its place. A loss is
               // no escape.
               if ((result === 'fled' || result === 'routed') && !isLingerer) { o.lostYou = true; o.warned = false; o.warnTurns = 0; }
+              if (result === 'fled' && !isLingerer) this.escapeApart(f, o, standing[0]);
               this.worldMonsters().push(o);
               this.touchTileScene(o.tx, o.ty);
               this.syncMonsterAlias();

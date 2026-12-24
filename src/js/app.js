@@ -17635,6 +17635,9 @@
     try {
       if (document.querySelector('.system-arrival-overlay')) return;
     } catch (e) {}
+    // A contest on the place screen is read first; its "Go on" redraws and
+    // the offers open then (playloop-contest.js showing).
+    try { const CX = globalThis.Scattering.PlayLoopContest; if (CX && CX.showing()) return; } catch (e) { console.warn('[playloop] contest offers', e); }
     // SPAWN KNACK (2026-10-11): the quiet pre-System choice queues first —
     // it fills slot 1 and must be named before the System's gift arrives.
     // It opens only with a free slot (Game.knackDue): full, it waits whole

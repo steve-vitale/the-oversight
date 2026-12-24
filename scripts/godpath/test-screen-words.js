@@ -45,6 +45,13 @@ const K = require('./lib'), T = K.reporter('screen words');
   }
   T.ok('M6: no animal or monster glyph is a joined emoji sequence', !bad.length, bad.join(', '));
   T.ok('M6: the toucan is one glyph', ((G.data.animals || []).find(a => a.id === 'toco_toucan') || {}).emoji === '\u{1F99C}');
+  // A broken escape ("\u0001F4A8": a control character then "F4A8")
+  // shows as junk; no data file may hold a control-character escape.
+  const fs = require('fs'), path = require('path');
+  const broken = [];
+  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.json$/.test(f) && /\\u00[01][0-9a-fA-F]/.test(fs.readFileSync(p, 'utf8'))) broken.push(path.relative(K.ROOT, p)); } };
+  walk(path.join(K.ROOT, 'src', 'data'));
+  T.ok('no data file holds a broken control-character escape', !broken.length, broken.join(', '));
   // The told list's comma: "You told A, B and 1 more, it gave ...", from
   // playloop.js's own toldText (read from source: playloop.js is not loaded
   // in node; the same way test-fire-told-haul.js runs it).

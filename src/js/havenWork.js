@@ -334,12 +334,12 @@
         let hungry = false;
         try { hungry = !!(this.havenHungerLevel && this.havenHungerLevel() > 0); } catch (e) { console.warn('[havenWork] hunger', e); }
         const extra = Math.max(0, living - this.havenUpkeepBase());
-        digWhy = hungry ? 'Nobody digs the cistern deeper or carries for it while Haven is hungry: food comes first.'
+        digWhy = hungry ? 'While Haven is hungry nobody digs the cistern deeper: food comes first. Water runs still go out.'
           : extra <= 0 ? 'Haven is small enough that the cistern is not dug deeper yet.'
           : 'The cistern is dug deeper on days someone has the hands for it.';
       }
-      const dayWord = days === 1 ? 'day' : 'days';
-      const text = `Water: ${litres} of ${capL} L, ${days} ${dayWord} at 2 L a head.` +
+      const lasts = days < 1 ? 'under a day' : `${days} ${days === 1 ? 'day' : 'days'}`;
+      const text = `Water: ${litres} of ${capL} L, ${lasts} at 2 L a head.` +
         (rationed ? ' Half rations: the cistern will not cover a full cup each.' : '') + (digWhy ? ' ' + digWhy : '');
       return { litres, capL, days, rationed, digWhy, text };
     },

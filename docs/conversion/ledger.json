@@ -365,7 +365,8 @@
     "capable.js doorBarTerm/doorMargin: the bots read the bar from a fitted price slope per door before choosing; test-table-door-bar.js, mutants table-bot-ignores-bar and table-bot-bar-unclamped killed; paths-win records barChanged/barPicks and bearer deaths",
     "Villager System refusal (tracks.json systemRefusal, villager-build.js villagerRefusesSystem; gates in spawn-knack.js, villagerResolveLevelUps, npcGrantAbility, party-bond, the pellet pass): test-system-refusal.js, mutants refusal-grant-gate-gone, refusal-knack-gate-gone, refusal-sheet-taken, refusal-ignores-curiosity, refusal-pellet-to-refuser killed; paths-win records heirsFree per bearer",
     "doorseek policy (scripts/policies/doorseek.js; capable.js ctx.capReadBar/capDoorPref), registered in sweep-compare and paths-win (door:relay, door:storm, door:defiant, door:assimilated): test-table-door-bar.js check 5, mutants doorseek-reads-bar, doorseek-no-door-pref, capable-ignores-read-bar-flag killed",
-    "Physical bot courts the magic-free (ambition.js courtFree/courtGift, capable.js ctx.capCourt; COURT_FREE=0 the counterfactual); paths-win records heirTrust/heirFreeTrust: test-court-free.js, mutants court-physical-unset, court-holder-courted, capable-ignores-court, court-gift-never-run, court-gift-past-the-top, court-gift-ignores-off killed"
+    "Physical bot courts the magic-free (ambition.js courtFree/courtGift, capable.js ctx.capCourt; COURT_FREE=0 the counterfactual); paths-win records heirTrust/heirFreeTrust: test-court-free.js, mutants court-physical-unset, court-holder-courted, capable-ignores-court, court-gift-never-run, court-gift-past-the-top, court-gift-ignores-off killed",
+    "The road to the Network is said and its heart is played in the place screen (w14, evidence/2026-12-23/network-road): the System says which of the three climaxes fell and what waiting brings (overtime.js networkKeyLine), a fed camp night mends allied blades 3 a day (titans.json _camp.restHp), titan pieces near Haven are fought in the place screen with the title card's count on the card and the feeding up front. Trying bot, 16 seeds x 180 days before the change: all three climaxes down 3/16, march started 3/16, heart met 0/16. The heart from a prepared scene: fell in 8 of 12 tries with 28 fresh blades, the bearer living through it in 2. Proof: scripts/godpath/test-network-road.js, scripts/network-heart-browser.js."
    ],
    "proof": [
     "scripts/test-table-evening.js",
@@ -639,10 +640,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "favor-water": {
-   "status": "engine",
+   "status": "native",
    "work": "C12",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "The creek promise is walked from the dawn screen (nightWord.js), and Haven's cistern is filled or asked for from the evening's Stores line (havenLife.js)."
   },
   "feastSurge": {
    "status": "classic-only",
@@ -1425,6 +1426,12 @@
    "disposition": "keep",
    "why": "Built for the play loop (fieldStores.js): snares set in the wild only, every haven's snares checked and marked, theft of a catch both ways, stashes buried and dug from the place."
   },
+  "night-word": {
+   "status": "native",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Built for the play loop (nightWord.js): dawn tells what the traps took and who waits for you, and the walk you promised someone can be taken from there."
+  },
   "loot-claims": {
    "status": "engine",
    "work": "C9",
@@ -2042,7 +2049,7 @@
   "items": {
    "monsters:network_heart": {
     "kind": "gate",
-    "why": "The Network's heart is fought only at the end of the network campaign (titans.json the_network), after overtime tier 3 and the herald, nielsen and finale slain. In 2560 runs the Network gave an omen in 1 and mustered in 1; its heart was never met.",
+    "why": "The Network's heart is fought only at the end of the network campaign (titans.json the_network), after overtime tier 3 and the herald, nielsen and finale slain. In 2560 runs the Network gave an omen in 1 and mustered in 1; its heart was never met. 2026-12-23 (evidence/2026-12-23/network-road): a bot that keeps the Table waiting and answers the titans opens the gate in 3 of 16 runs and takes 2 to 3 of the 9 pieces before its coalition is spent; still never met in a whole run, played only from a prepared scene.",
     "wired": "check-wired src/js/network-campaign.js: 18 functions, 0 unwired",
     "work": "C13"
    },

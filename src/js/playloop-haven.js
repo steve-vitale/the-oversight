@@ -220,15 +220,23 @@
     let f = null;
     try { f = G().havenFeastCard(); } catch (e) { console.warn('[playloop-haven] feast card', e); }
     if (!f) return '';
-    const list = (xs) => xs.length <= 4 ? xs.join(', ') : `${xs.slice(0, 3).join(', ')} and ${xs.length - 3} more`;
+    // Names Haven knows, up to three; strangers are counted, not described
+    // ("Vera and 10 others", 2026-12-24).
+    const stranger = (n) => /^(A|An|The|Someone)\b/.test(String(n));
+    const and = (xs) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+    const list = (xs, tag) => {
+      const known = xs.filter(x => !stranger(tag ? tag(x) : x)), shown = known.slice(0, 3).map(x => (typeof x === 'string' ? x : x.text));
+      const others = xs.length - shown.length;
+      return others ? (shown.length ? `${shown.join(', ')} and ${others} ${others === 1 ? 'other' : 'others'}` : `${others} ${others === 1 ? 'person' : 'people'}`) : and(shown);
+    };
     const body = f.ok ? [
       `<p>Coming: ${esc(list(f.come))}.</p>`,
-      f.stay.length ? `<p>Staying away: ${esc(list(f.stay.map(x => `${x.name} (${x.why})`)))}.</p>` : '',
+      f.stay.length ? `<p>Staying away: ${esc(list(f.stay.map(x => ({ name: x.name, text: `${x.name} (${x.why})` })), x => x.name))}.</p>` : '',
       `<p>It costs ${esc(f.cost.toLocaleString())} kcal from the pantry, which holds about ${esc(f.have.toLocaleString())}. ${esc(f.timeText)}</p>`,
     ].join('') : `<p>${esc(f.why)}</p>`;
     return `<div class="pl-card pl-decision pl-feast"><div class="pl-eyebrow">Host a feast</div>
       <div class="pl-body">${body}</div>
-      ${f.ok ? `<div class="pl-choices">${btn('data-plh="feast-host"', 'Host it', `${f.cost.toLocaleString()} kcal · ${f.endsDay ? 'ends the day' : `${f.ticks} ticks`}`)}</div>` : ''}
+      ${f.ok ? `<div class="pl-choices">${btn('data-plh="feast-host"', 'Host it', `${f.cost.toLocaleString()} kcal · ${f.endsDay ? 'ends the day' : f.timeWord}`)}</div>` : ''}
       ${foot('', '<button type="button" class="pl-text" data-plh="feast-back">Back</button>')}</div>`;
   }
   const feastSaid = () => ui.feastSaid && ui.feastSaid.day === day() ? `<p class="pl-result">${esc(ui.feastSaid.text)}</p>` : '';
@@ -291,7 +299,7 @@
     // setTrap.
     try { if ((g.fieldChoices ? g.fieldChoices() : []).some(c => c.id === 'snare')) acts = acts.filter(a => a.id !== 'set:snare'); } catch (e) { console.warn('[playloop-haven] field choices', e); }
     const row = a => btn(`data-plh-field="${esc(a.id)}"`, a.label, a.sub, a.risky ? 'risky' : '');
-    const now = a => /^(set|dig):/.test(a.id);
+    const now = a => /^(set|dig):/.test(a.id) || !!a.now; // your own trap, not looked at since it was set (fieldStores.js)
     return { top: acts.filter(now).map(row), later: acts.filter(a => !now(a)).map(row) };
   }
   function mapMarks(known) {

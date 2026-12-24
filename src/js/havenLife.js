@@ -685,6 +685,15 @@
     },
     havenGatherings() {
       const G = this, out = [];
+      // WATER (favor-water.js, blind study 1): what you carry can go into the
+      // cistern; when it runs short, someone can be asked to fetch it.
+      try {
+        const w = G.waterToPour ? G.waterToPour() : null;
+        if (w && w.bottles.length) out.push({ id: 'pour', group: 'stores', label: `Pour your water into the cistern (${num(w.clean + w.dirty)}L)`, sub: w.dirty ? (w.clean ? `${num(w.dirty)}L of it needs boiling` : 'It needs boiling') : 'Clean', ok: true });
+        const a = G.waterAsk ? G.waterAsk() : null;
+        if (a) out.push(a.vid ? { id: 'fetchwater', group: 'stores', label: `Ask ${a.name} to fetch water`, sub: 'Each day, until you say otherwise', ok: true }
+          : { id: 'fetchwater', group: 'stores', label: 'Ask someone to fetch water', sub: a.why, ok: false, why: a.why });
+      } catch (e) { console.warn('[havenLife] water', e && e.message); }
       // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the table
       // is set, priced live until you sit (the Haven panel's seat row).
       try {
@@ -725,7 +734,7 @@
       // the time), never the feast itself (blind study 1, D3).
       try {
         const fc = G.havenFeastCard();
-        out.push({ id: 'feast', label: fc.cost ? `Host a feast (${num(fc.cost)} kcal)` : 'Host a feast', sub: 'Everyone at Haven tonight, one evening', ok: true, opens: true });
+        out.push({ id: 'feast', label: fc.cost ? `Host a feast (${num(fc.cost)} kcal)` : 'Host a feast', sub: fc.endsDay ? 'Everyone at Haven; it ends the day' : `Everyone at Haven, ${fc.timeWord}`, ok: true, opens: true });
       } catch (e) { console.warn('[havenLife] feast', e && e.message); }
       try {
         for (const g of (G.graves ? G.graves() : [])) {
@@ -917,7 +926,7 @@
       for (const v of ovs) if (!v.extinct && knows(v)) lineFor(v.id);
       const LINK_KEYED = ['tribute', 'grain', 'arrears', 'forgive', 'repay', 'aidreq', 'renegotiate', 'bid', 'breakaway'];
       const VILLAGE_KEYED = ['bow', 'askbow', 'covenant', 'trade', 'muster', 'understanding', 'famine'];
-      const HOME = { pool: 'stores', feast: 'stores', storage: 'stores', buyout: 'stores', respects: 'fire', markers: 'fire', shelter: 'fire', capstone: 'fire', table: 'table', back: 'table', wave: 'show', relay: 'relay' };
+      const HOME = { pour: 'stores', fetchwater: 'stores', pool: 'stores', feast: 'stores', storage: 'stores', buyout: 'stores', respects: 'fire', markers: 'fire', shelter: 'fire', capstone: 'fire', table: 'table', back: 'table', wave: 'show', relay: 'relay' };
       const haven = { stores: [], fire: [], table: [], titan: [], show: [], relay: [] };
       for (const g of gathers || []) {
         const [k, a] = String(g.id).split(':');
@@ -1020,7 +1029,7 @@
       return {
         ok: !!inv.ok, why: inv.why || '', cost: inv.cost || 0, have: plan.have || 0,
         come: (inv.showed || []).map(nm), stay: (inv.skipped || []).map(x => ({ name: x.name || nm(x.vid), why: x.why })),
-        ticks, endsDay, timeText: endsDay ? 'It ends the day.' : `It takes ${ticks} ticks.`,
+        ticks, endsDay, timeWord: G.timeWords ? G.timeWords(ticks) : 'a couple of hours', timeText: endsDay ? 'It ends the day.' : `It takes ${G.timeWords ? G.timeWords(ticks) : 'a couple of hours'}.`,
       };
     },
     havenGatherDo(id, arg) {
@@ -1038,6 +1047,8 @@
         if (r && !r.ok && r.why) G.say(r.why);
         return { ok: !!(r && r.ok), result: r };
       }
+      if (k === 'pour') return { ok: G.pourWater().ok };
+      if (k === 'fetchwater') return { ok: G.askForWater().ok };
       if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }

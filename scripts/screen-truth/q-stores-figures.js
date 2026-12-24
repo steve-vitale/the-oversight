@@ -19,8 +19,8 @@ SCENES['q-stores-figures'] = async (P, ok) => {
   });
   await P.tap('[data-pl-line="stores"]');
   const shown = await P.page.evaluate(() => [...document.querySelectorAll('.pl-trend')].map(p => p.textContent));
-  ok('both food figures are on the stores panel', shown.some(t => /eats about 20,431 a day more than its people bring in; with what you bring, the pantry went up about 12,050 a day over 2 days/.test(t)), shown);
-  ok('the water is in litres, one decimal, with half rations', shown.some(t => /^Water: 3 of \d+ L, \d+(\.\d)? days? at 2 L a head\. Half rations/.test(t)), { shown, st });
+  ok('both food figures are on the stores panel', shown.some(t => /eats about 20,000 kcal a day more than its people bring in; with what you bring, the pantry went up about 12,000 kcal a day over 2 days/.test(t)), shown);
+  ok('the water is in litres, under a day said so, with half rations', shown.some(t => /^Water: 3 of \d+ L, under a day at 2 L a head\. Half rations/.test(t)), { shown, st });
   await P.page.evaluate(() => { const p = document.querySelector('.pl-trend'); if (p) p.scrollIntoView({ block: 'center' }); });
   await P.shot('q-stores-figures');
 };

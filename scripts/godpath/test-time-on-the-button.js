@@ -2,7 +2,8 @@
 // What a press costs is said before the press (blind study 1): D2, "Test
 // cautiously" said nothing of its time while Nibble did; D3, a stray tap on
 // the feast row hosted a feast that spent the pantry and the afternoon. The
-// counter's test choices name their ticks, and the test never takes more;
+// counter's test choices say their time in words (never ticks: players do
+// not know what a tick is, 2026-12-24), and the test never takes more;
 // the feast card (havenFeastCard) names who comes, the cost and the time,
 // by the same reckoning hostFeast spends.
 // Prepared scene (labelled): a new run at Haven, day 3, a bag of unknown
@@ -20,11 +21,12 @@ const K = require('./lib'), T = K.reporter('time on the button');
   for (const id of v.roster || []) if (id !== G.villagerId) Object.assign(G.objOf(id), { kind: 'REST', purpose: 'rest', state: 'indoor', indoor: true, partsLeft: 9 });
   const c = G.counterOptions();
   const opt = (verb) => c && c.options.find(o => o.verb === verb);
-  const ticksOf = (o) => { const m = o && /(\d+) ticks/.exec(o.detail); return m ? +m[1] : null; };
+  const saysTime = (o, ticks) => !!o && o.detail.endsWith(G.timeWords(ticks)) && !/tick/.test(o.detail);
+  const most = G.testCautiouslyTicks(c.item, false);
   T.ok('prepared: the bag is the counter\'s item', c && c.item && c.item.lump, JSON.stringify(c && c.options.map(o => o.verb)));
   const test = opt('test'), rush = opt('rush'), nib = opt('nibble');
-  T.ok('"Test cautiously" says its time, as Nibble does', ticksOf(test) > 0 && ticksOf(nib) === 8, test && test.detail);
-  T.ok('"Rush it" says its time', ticksOf(rush) === 16, rush && rush.detail);
+  T.ok('"Test cautiously" says its time in words, as Nibble does', most > 0 && saysTime(test, most) && / up to /.test(test.detail) && saysTime(nib, 8), test && test.detail + ' | ' + (nib && nib.detail));
+  T.ok('"Rush it" says its time in words', saysTime(rush, G.testCautiouslyTicks(c.item, true)), rush && rush.detail);
   // The test takes no more than it said (the careful protocol can end sooner).
   const clock = () => (s.day * 512) + (s.dayTicks || 0);
   let t0 = clock();
@@ -32,7 +34,7 @@ const K = require('./lib'), T = K.reporter('time on the button');
   G.counterDo('test', c.idx);
   T.ok('prepared: the plant was unknown, so the test ran', !known0, 'known before');
   const took = clock() - t0;
-  T.ok('the careful test takes no more than the label says, and most of it', took > 0 && took <= ticksOf(test) && took >= 4, `took ${took}, said ${ticksOf(test)}`);
+  T.ok('the careful test takes no more than the label says, and most of it', took > 0 && took <= most && took >= 4, `took ${took}, said up to ${most} (${G.timeWords(most)})`);
 
   // D3: the feast card, then the feast.
   K.newRun(G);
@@ -53,11 +55,13 @@ const K = require('./lib'), T = K.reporter('time on the button');
   T.ok('it came as the card said: the same guests', r && r.result && r.result.showed.length === card.come.length, `${r && r.result && r.result.showed.length} vs ${card.come.length}`);
   T.ok('it takes the ticks the card said', s2.day * 512 + (s2.dayTicks || 0) - clk0 === card.ticks, `${s2.day * 512 + (s2.dayTicks || 0) - clk0} vs ${card.ticks}`);
   T.ok('and the day is past its daylight, as the card said', G.dayPart >= 2, 'part ' + G.dayPart);
-  // Early in the day the card says the ticks instead.
+  // Early in the day the card says how long, in words.
   K.newRun(G);
   G.map.px = G.state.village.px ?? 4; G.map.py = G.state.village.py ?? 4;
   G.dayPart = 0; G.state.scholar.dayTicks = 10;
   const early = G.havenFeastCard();
-  T.ok('early in the day the card gives the ticks, not "ends the day"', !early.endsDay && /takes 48 ticks/.test(early.timeText), early.timeText);
+  T.ok('early in the day the card says how long in words, not "ends the day"', !early.endsDay && early.timeText === `It takes ${G.timeWords(early.ticks)}.` && !/tick/.test(early.timeText), early.timeText);
+  const erow = G.havenGatherings().find(x => x.id === 'feast');
+  T.ok('the feast row says the same time as the card', erow && erow.sub === `Everyone at Haven, ${G.timeWords(early.ticks)}`, erow && erow.sub);
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,7 +4,7 @@
 // scene starts a real new game from the title screen; any state set up past
 // that is PREPARED and labelled in the scene. Writes screenshots to
 // $SHOTS (default <temp>/screen-truth) and nothing into the repo.
-//   PLAYWRIGHT=<playwright package> CHROME=<chromium exe> node scripts/screen-truth-check.js [--only name,name]
+//   PLAYWRIGHT=<playwright package> CHROME=<chromium exe> node scripts/screen-truth-check.js [--only name,name] [--height 736]
 // On no check list (it needs a browser); the godpath node tests carry the
 // engine side, this carries what the page draws.
 'use strict';
@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'screen-truth');
 const arg = (k) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
 const ONLY = (arg('only') || '').split(',').filter(Boolean);
+const HEIGHT = Number(arg('height')) || 844; // 390x844, or --height 736 for the shorter phone
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 let pass = 0, fail = 0;
 const ok = (scene, name, cond, info) => { if (cond) { pass++; console.log(`ok   ${scene}: ${name}`); } else { fail++; console.log(`FAIL ${scene}: ${name}${info === undefined ? '' : ' — ' + JSON.stringify(info).slice(0, 500)}`); } };
@@ -28,7 +29,7 @@ function serve() {
 }
 
 async function phone(browser, base) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
   await page.addInitScript(() => {
@@ -49,7 +50,7 @@ async function phone(browser, base) {
           return { x: b.x + b.width / 2, y: b.y + b.height / 2, top: b.top, bottom: b.bottom, hit: !!at && (at === e || e.contains(at) || at.contains(e)) };
         }, [sel, text || '']);
         if (!r) throw Error('missing ' + sel + ' ' + (text || ''));
-        if (r.top >= 0 && r.bottom <= 844) {
+        if (r.top >= 0 && r.bottom <= HEIGHT) {
           if (!r.hit && i < 8) { await page.waitForTimeout(600); continue; } // a sheet still fading out covers it
           return P.tapAt(r.x, r.y);
         }

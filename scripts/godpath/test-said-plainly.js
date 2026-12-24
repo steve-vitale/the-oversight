@@ -67,7 +67,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     const q = G.pantryTrend();
     T.ok('Q: the net draw and the pantry\'s own change are both measured', q && q.net === 20431 && q.change === 12050 && q.days === 2, JSON.stringify(q));
     const words = G.pantryTrendText();
-    T.ok('Q: the words name both: what Haven eats beyond its people, and the store going up with yours', /eats about 20,431 a day more than its people bring in/.test(words) && /with what you bring, the pantry went up about 12,050 a day over 2 days/.test(words), words);
+    T.ok('Q: the words name both: what Haven eats beyond its people, and the store going up with yours', /eats about 20,000 kcal a day more than its people bring in/.test(words) && /with what you bring, the pantry went up about 12,000 kcal a day over 2 days/.test(words) && !/20,431/.test(words), words);
     v.pantryHist = [];
     const n0 = (v.burnHistory || []).length;
     G.endDay();
@@ -82,16 +82,16 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     const living = Math.max(1, G.npcIds().length);
     const w = G.havenWaterRead();
     const days = Math.floor(40 / (2 * living) * 10) / 10;
-    T.ok('R: litres of the cistern and days to one decimal', w.litres === 40 && w.capL === cap && w.days === days && w.text.indexOf(`Water: 40 of ${cap} L, ${days} day`) === 0, w.text);
+    T.ok('R: litres of the cistern and days to one decimal', w.litres === 40 && w.capL === cap && w.days === days && w.text.indexOf(`Water: 40 of ${cap} L, ${days < 1 ? 'under a day' : days + ' day'}`) === 0, w.text);
     v.water = { clean: 3, dirty: 0 }; v.waterRationed = true;
     const r2 = G.havenWaterRead();
-    T.ok('R: half rations are said where the stores are', /Half rations/.test(r2.text), r2.text);
+    T.ok('R: half rations are said where the stores are, and under a day says so', /Half rations/.test(r2.text) && /, under a day at 2 L a head/.test(r2.text), r2.text);
     const hl = G.havenHungerLevel;
     G.havenHungerLevel = () => 1; // fixture: Haven is hungry
     let r3;
     try { r3 = G.havenWaterRead(); } finally { G.havenHungerLevel = hl; }
     const small = cap / (2 * living) < 3;
-    T.ok('R: why the cistern waits while Haven is hungry', !small || /while Haven is hungry: food comes first/.test(r3.text), r3.text);
+    T.ok('R: why the cistern waits while Haven is hungry', !small || /While Haven is hungry nobody digs the cistern deeper: food comes first\. Water runs still go out\./.test(r3.text), r3.text);
     v.water = { clean: 20, dirty: 0 }; v.waterRationed = false;
   }
 

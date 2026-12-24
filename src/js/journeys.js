@@ -810,6 +810,8 @@
     counterOptions() {
       if (!G.prepStash || !G.atCamp || !G.atCamp()) return null;
       const stash = G.prepStash();
+      // Time in words, never ticks (Game.timeWords).
+      const tw = (t) => (G.timeWords ? G.timeWords(t) : 'a while'), cap1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
       const spoiled = it => { try { return !!(G.isSpoiled && G.isSpoiled(it)); } catch (e) { console.warn('[journeys] spoiled', e); return false; } };
       // What Haven's hands will see to this part is not yours to press.
       let plan = [];
@@ -837,7 +839,7 @@
       const batch = [];
       // Food for the road: a finished portion into your pack (2 ticks).
       const readyIdx = stash.findIndex(it => it && G.isFinishedFood && G.isFinishedFood(it) && !spoiled(it) && !it.bonded && (it.units ?? 1) > 0 && !(G.isKeepsake && G.isKeepsake(it)));
-      if (readyIdx >= 0) batch.push({ verb: 'packfood', idx: readyIdx, label: 'Pack food for the road', detail: (G.itemDisplayName ? G.itemDisplayName(stash[readyIdx]) : 'Food') + ' · 2 ticks' });
+      if (readyIdx >= 0) batch.push({ verb: 'packfood', idx: readyIdx, label: 'Pack food for the road', detail: (G.itemDisplayName ? G.itemDisplayName(stash[readyIdx]) : 'Food') + ' · ' + tw(2) });
       // Hauls still in your pack go onto the counter.
       let packed = [];
       try {
@@ -872,12 +874,12 @@
       const { it, idx } = order[0];
       const options = [];
       const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });
-      if (G.isPrepMaterial && G.isPrepMaterial(it)) opt('takemat', 'Take to pack', 'Crafting material · 2 ticks');
+      if (G.isPrepMaterial && G.isPrepMaterial(it)) opt('takemat', 'Take to pack', 'Crafting material · ' + tw(2));
       // Unknown monster flesh: the village's cautious test (gap round 2026-11-02).
       try {
         const mid = String(it.plantId || '').replace(/^meat_/, '');
         if (it.foodKind === 'meat' && it.edible === false && (it.foodState === 'cleaned' || it.foodState === 'cooked' || it.foodState === 'preserved')
-            && mid && G.monsterMeatGated && G.monsterMeatGated(mid) && !(G.monsterFoodSafe && G.monsterFoodSafe(mid))) opt('meattest', 'Test cautiously', 'Small taste, wait: food or poison · 8 ticks');
+            && mid && G.monsterMeatGated && G.monsterMeatGated(mid) && !(G.monsterFoodSafe && G.monsterFoodSafe(mid))) opt('meattest', 'Test cautiously', 'Small taste, wait: food or poison · ' + tw(8));
       } catch (e) { console.warn('[journeys] meattest', e); }
       if (it.lump) {
         const canName = Object.keys(it.lump || {}).some(pid => (G.plantKnown && G.plantKnown(pid)) || (G.plantFieldClick && G.plantFieldClick(pid)));
@@ -887,9 +889,9 @@
         // Each says what it costs in time, as Nibble does (blind study 1, D2).
         const tt = (r) => { try { return G.testCautiouslyTicks ? G.testCautiouslyTicks(it, r) : 0; } catch (e) { console.warn('[journeys] test ticks', e); return 0; } };
         const tMost = tt(false), tRush = tt(true);
-        opt('test', 'Test cautiously', 'Small taste, then wait' + (tMost ? ` · up to ${tMost} ticks` : ''));
-        opt('nibble', 'Nibble', 'How filling, and does your body object · 8 ticks');
-        opt('rush', 'Rush it', 'Faster, riskier' + (tRush ? ` · ${tRush} ticks` : ''));
+        opt('test', 'Test cautiously', 'Small taste, then wait' + (tMost ? ` · up to ${tw(tMost)}` : ''));
+        opt('nibble', 'Nibble', 'How filling, and does your body object · ' + tw(8));
+        opt('rush', 'Rush it', 'Faster, riskier' + (tRush ? ` · ${tw(tRush)}` : ''));
         opt('watch', 'Watch the fauna', it.hint ? `Animals ${it.hint.kind === 'safe' ? 'eat it' : 'avoid it'}, not proof` : 'What eats it?');
         if (G.state.systemArrived) opt('system', 'Ask the System', '');
       }
@@ -899,7 +901,7 @@
           else if (o.id && o.id.indexOf('spec:') === 0) opt('askclean', o.label, o.detail, o.id.slice(5));
         }
       }
-      if (it.foodState === 'in_shell') opt('shell', 'Shell them', '4 ticks · net 75%');
+      if (it.foodState === 'in_shell') opt('shell', 'Shell them', cap1(tw(4)) + ' · net 75%');
       if ((it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.foodState === 'cooked')) || it.needsCooking) {
         for (const o of ((G.howFarOptions && G.howFarOptions(it)) || [])) {
           if (o.id === 'raw') opt('raw', o.label, o.detail);
@@ -916,16 +918,16 @@
           }
         }
       }
-      if (it.foodKind === 'fat' && it.foodState === 'raw') opt('render', 'Render', '12 ticks · keeps ~3 months');
+      if (it.foodKind === 'fat' && it.foodState === 'raw') opt('render', 'Render', cap1(tw(12)) + ' · keeps ~3 months');
       // A plant that must be detoxed (bitter manioc): two steps, days apart.
       try {
         const dx = G.detoxOf && G.detoxOf(it);
         if (dx) {
           const day = G.state.scholar.day || 1;
-          if (it.detoxFrom == null) opt('detox', 'Grate and ferment it', `The first step of the detox · ferments ${dx.days || 2} days · ${dx.startTicks || 24} ticks`);
+          if (it.detoxFrom == null) opt('detox', 'Grate and ferment it', `The first step of the detox · ferments ${dx.days || 2} days · ${tw(dx.startTicks || 24)}`);
           else {
             const ready = it.detoxFrom + (dx.days || 2);
-            opt('detox', 'Press and roast it', `${dx.finishTicks || 32} ticks · keeps ~${Math.max(1, Math.round((dx.keepsDays || 30) / 30))} ${Math.round((dx.keepsDays || 30) / 30) > 1 ? 'months' : 'month'}`, null, day < ready ? `fermenting until day ${ready}` : null);
+            opt('detox', 'Press and roast it', `${cap1(tw(dx.finishTicks || 32))} · keeps ~${Math.max(1, Math.round((dx.keepsDays || 30) / 30))} ${Math.round((dx.keepsDays || 30) / 30) > 1 ? 'months' : 'month'}`, null, day < ready ? `fermenting until day ${ready}` : null);
           }
         }
       } catch (e) { console.warn('[journeys] detox', e); }

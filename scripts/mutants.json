@@ -19745,9 +19745,9 @@
   {
    "id": "counter-test-label-no-time",
    "area": "food",
-   "why": "'Test cautiously' says its time, as Nibble does (blind study 1, D2). Dropping the ticks from the label hides an afternoon's cost; test-time-on-the-button.js must see it.",
+   "why": "'Test cautiously' says its time, as Nibble does (blind study 1, D2). Dropping the time from the label hides an afternoon's cost; test-time-on-the-button.js must see it.",
    "file": "src/js/journeys.js",
-   "find": "        opt('test', 'Test cautiously', 'Small taste, then wait' + (tMost ? ` · up to ${tMost} ticks` : ''));",
+   "find": "        opt('test', 'Test cautiously', 'Small taste, then wait' + (tMost ? ` · up to ${tw(tMost)}` : ''));",
    "replace": "        opt('test', 'Test cautiously', 'Small taste, then wait');",
    "checks": [
     {
@@ -20103,6 +20103,451 @@
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only q-stores-figures"
+    }
+   ]
+  },
+  {
+   "id": "dawn-tells-the-traps",
+   "area": "prey",
+   "why": "What the traps did overnight went only to the log, which no play-loop screen reads (blind study 1, P and W). Dropping the listener must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "      for (const t of said) note('trap', t);",
+   "replace": "      for (const t of said) void t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-meeting-stays-behind-the-door",
+   "area": "conversation",
+   "why": "A partner inside the hall and a bearer outside could never set out: the play loop has no door (blind study 1, U). Leaving them on their side must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "    if (atHome() && G.npcInside(vid) !== (s.insideHaven !== false)) G.npcSetInside(vid, s.insideHaven !== false);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-missed-unanswered",
+   "area": "conversation",
+   "why": "If you don't go with someone who waited for you at sunup, they say so the next dawn. Silence must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "{ missedLines(); }",
+   "replace": "{ void 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "snare-not-checkable",
+   "area": "prey",
+   "why": "The game says to check the snare tomorrow; standing at it there was nothing to press (blind study 1, W).",
+   "file": "src/js/fieldStores.js",
+   "find": "        if (tr.owner) return;\n        const r = this._trapRecipes()",
+   "replace": "        if (tr) return;\n        const r = this._trapRecipes()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-ready-by-a-skill-nobody-has",
+   "area": "prey",
+   "why": "someone who knows trap recipes is told they have no trap again",
+   "file": "src/js/encounters.js",
+   "find": "      return this.encTrapKnown(animal) || has(/trap|cage/i);",
+   "replace": "      return has(/trap|cage/i);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-ready.js"
+    }
+   ]
+  },
+  {
+   "id": "tool-refusal-no-a",
+   "area": "prey",
+   "why": "the refusal strings the missing tools together with 'no' again",
+   "file": "src/js/encounters.js",
+   "find": "missing.slice(0, -1).join(', ') + ' or ' + missing[missing.length - 1]",
+   "replace": "missing.join(', no ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-ready.js"
+    }
+   ]
+  },
+  {
+   "id": "escape-without-ground",
+   "area": "combat",
+   "why": "a clean escape leaves you standing where you were again",
+   "file": "src/js/game.js",
+   "find": "              if (result === 'fled' && !isLingerer) this.escapeApart(f, o, standing[0]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-clean-escape.js"
+    }
+   ]
+  },
+  {
+   "id": "pour-spills-over-the-brim",
+   "area": "food",
+   "why": "carried water goes in past what the cistern holds",
+   "file": "src/js/favor-water.js",
+   "find": "for(const b of own)if(b.liters<=room)",
+   "replace": "for(const b of own)if(b)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    }
+   ]
+  },
+  {
+   "id": "risky-water-pours-clean",
+   "area": "food",
+   "why": "creek water skips the hearth on its way into the cistern",
+   "file": "src/js/favor-water.js",
+   "find": "vw.clean=(vw.clean||0)+clean;vw.dirty=(vw.dirty||0)+dirty;",
+   "replace": "vw.clean=(vw.clean||0)+clean+dirty;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-water-favor.js"
+    }
+   ]
+  },
+  {
+   "id": "water-ask-asks-again",
+   "area": "brain",
+   "why": "the person who said no is asked again the same day",
+   "file": "src/js/favor-water.js",
+   "find": "&&!no.includes(id)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-reads-the-village-meal",
+   "area": "contests",
+   "why": "While a contest is on, only its own lines are read; a meal, a thing fetched, a plant learned waits until after it. Treating every line as the contest's puts them back in its text; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (!ownLine(log[i], t)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-loses-what-waited",
+   "area": "contests",
+   "why": "What a contest kept back is told in the usual place after Go on, all of it. Handing on nothing loses the carcass and the meal; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "g.playHold(s8.other, s8.first)",
+   "replace": "g.playHold([], s8.first)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "banner-crosses-the-ending",
+   "area": "contests",
+   "why": "A keepsake's card or a System banner said while a contest ends waits for Go on. Drawing it at once covers the ending's words; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (!ending() || ",
+   "replace": "if (true || ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-opens-over-the-contest",
+   "area": "contests",
+   "why": "The System's gift sheet waits until a contest's ending has been read. If showing() says no, the sheet covers the verdict; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "return takes(g, view);",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "network-road-never-said",
+   "area": "combat",
+   "why": "Nothing in play told a player that three climaxes must fall while the Table waits, so the last boss could only be met by accident. Dropping the line when a climax falls leaves the road unsaid; test-network-road.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "var keyLine = Game.networkKeyLine ? Game.networkKeyLine() : null;",
+   "replace": "var keyLine = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "network-road-names-the-unheard",
+   "area": "combat",
+   "why": "If you don't know, it doesn't show: a climax nobody has named stays unnamed in the System's own road line. Naming every one still left spoils it; test-network-road.js must see it.",
+   "file": "src/js/overtime.js",
+   "find": "const named = left.filter(t => omens[t] && omens[t].stage >= 1);",
+   "replace": "const named = left.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "camp-night-mends-no-ally",
+   "area": "combat",
+   "why": "A fed night in camp mends an allied blade as it mends anyone at Haven. Without it an ally's wound is for life and waiting between two fights of a march only costs food; test-network-road.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "b.rec.hp = Math.min(100, b.rec.hp + (C.restHp || 0));",
+   "replace": "b.rec.hp = Math.min(100, b.rec.hp);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "network-heart-on-the-old-grid",
+   "area": "combat",
+   "why": "The Network's heart always stands one step from Haven, so reading it as a raid on Haven sent the last boss to the classic grid every time. Dropping the titan reading does that again; test-network-road.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (R && R.foes.some(m => familyOf(m) === 6)) return",
+   "replace": "if (R && false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "title-card-countdown-unsaid",
+   "area": "combat",
+   "why": "The finale's title card cannot be dodged, only fed: its count stays on the card until it lands. Dropping the strip leaves the player to remember a line that scrolled away; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "out.push(strip('🌌 TITLE CARD: '",
+   "replace": "void (strip('🌌 TITLE CARD: '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "feeding-behind-more",
+   "area": "combat",
+   "why": "While the title card counts down, feeding it is the only answer, and the card shows one signature up front. Leaving the signatures in the monsters' order hides the feeding behind More choices; test-network-road.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "sigActions(R).slice().sort((a, b) => due(a) - due(b))",
+   "replace": "sigActions(R)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-prize-waits",
+   "area": "contests",
+   "why": "KNOWLEDGE DUMP is a contest's own prize and stands in the ending with the plant it read. Sent to the waiting lines, the win is read without its prize; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "['_cxPrizeKnowledgeDump', prize]",
+   "replace": "['_cxPrizeKnowledgeDump', aside]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "double-fall-scored-as-standing",
+   "area": "combat",
+   "why": "A bearer who dies with the coalition's target dead brings it down. Without the note the heart stands again at 1 health, or the key is lost for the run; test-double-fall.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "    snap.fell = true;",
+   "replace": "    snap.fell = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-double-fall.js"
+    }
+   ]
+  },
+  {
+   "id": "double-fall-standing-target-counts",
+   "area": "combat",
+   "why": "Only a target at 0 health that did not run has fallen. If any loss counted, dying would win the Network; test-double-fall.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "return !x.fled && !((x.hp || 0) > 0); });",
+   "replace": "return true; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-double-fall.js"
+    }
+   ]
+  },
+  {
+   "id": "heart-feeds-an-unnamed-thing",
+   "area": "combat",
+   "why": "Feeding the title card costs a real thing from the pack; the button names it. Without the name a player gives away a keepsake unseen; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "'🎁 Feed it: ' + nm",
+   "replace": "'🎁 Feed: item'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-reads-any-system-line",
+   "area": "combat",
+   "why": "A fight's screen reads the System only when it speaks of a foe on the field. If every line passes, the village's news sits in the last boss's fight; test-network-road.js must see it.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (!/^\\u{1F4FA}/u.test(t)) return true;",
+   "replace": "if (t) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-routine-offered",
+   "area": "conversation",
+   "why": "Haven's routine (gossip at the fire, who walks out) stays in Messages, not on the missed list (2026-12-24, '+49 more'). test-missed-lines.js must see routine offered.",
+   "file": "src/js/systemFeed.js",
+   "find": "      if (MISS_ROUTINE.some(re => re.test(t))) return 0;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-list-uncapped",
+   "area": "conversation",
+   "why": "At most five missed lines are offered, the weightiest first. test-missed-lines.js must see the cap gone.",
+   "file": "src/js/systemFeed.js",
+   "find": ".sort((a, b) => b.w - a.w || a.i - b.i).slice(0, MISS_SHOW).map(r => r.x);",
+   "replace": ".map(r => r.x);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-time-in-ticks",
+   "area": "food",
+   "why": "The counter says time in words, never ticks (2026-12-24: players do not know what a tick is). test-time-on-the-button.js must see ticks.",
+   "file": "src/js/journeys.js",
+   "find": "      const tw = (t) => (G.timeWords ? G.timeWords(t) : 'a while'),",
+   "replace": "      const tw = (t) => t + ' ticks',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-card-time-in-ticks",
+   "area": "food",
+   "why": "The feast card says how long in words. test-time-on-the-button.js must see ticks.",
+   "file": "src/js/havenLife.js",
+   "find": "timeText: endsDay ? 'It ends the day.' : `It takes ${G.timeWords ? G.timeWords(ticks) : 'a couple of hours'}.`,",
+   "replace": "timeText: endsDay ? 'It ends the day.' : `It takes ${ticks} ticks.`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-trend-false-precision",
+   "area": "food",
+   "why": "'about' with a five-digit figure is false precision; the trend rounds to two figures, in kcal. test-said-plainly.js must see the raw figure.",
+   "file": "src/js/game.js",
+   "find": "return (Math.round(a / k) * k).toLocaleString('en-US') + ' kcal'; };",
+   "replace": "return a.toLocaleString('en-US'); };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "water-under-a-day-as-decimal",
+   "area": "food",
+   "why": "Water for under a day says so, not '0.1 days'. test-said-plainly.js must see the decimal.",
+   "file": "src/js/havenWork.js",
+   "find": "const lasts = days < 1 ? 'under a day' :",
+   "replace": "const lasts = false ? 'under a day' :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "monster-label-broken-escape",
+   "area": "prey",
+   "why": "No data file holds a broken control-character escape (monsters.json had '\\u0001F4A8', shown as junk). test-screen-words.js must see one.",
+   "file": "src/data/monsters.json",
+   "find": "\" \\ud83d\\udca8 WINDED\"",
+   "replace": "\" \\ud83d\\ude2e\\u200d\\u0001F4A8 WINDED\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-card-describes-strangers",
+   "area": "food",
+   "why": "The feast card names those Haven knows and counts strangers ('Vera and 10 others'), never a list of long descriptions. screen-truth-check d-time-on-button must see descriptions listed.",
+   "file": "src/js/playloop-haven.js",
+   "find": "    const stranger = (n) => /^(A|An|The|Someone)\\b/.test(String(n));",
+   "replace": "    const stranger = (n) => false;",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only d-time-on-button"
+    }
+   ]
+  },
+  {
+   "id": "dawn-word-before-the-dead",
+   "area": "conversation",
+   "why": "First light leads with who died or left, then the night word (the merge of B3 with the contests' night word). screen-truth-check b3-gone-and-word must see the word first.",
+   "file": "src/js/playloop.js",
+   "find": "    const first = gone.length ? gone[0] : word.length ? word[0].text :",
+   "replace": "    const first = word.length ? word[0].text : gone.length ? gone[0] :",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b3-gone-and-word"
     }
    ]
   }
