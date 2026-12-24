@@ -388,6 +388,14 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pf-foot { display: flex; gap: 8px; flex: none; }
 .pf-foot .pl-secondary { flex: 0 0 38%; min-height: 50px; color: var(--pl-text); }
 .pf-foot .pl-primary { flex: 1; min-height: 50px; }
+/* The night's list folds, then scrolls in its own box; Sleep and Not yet stay on screen (fitNight). */
+.pl-night { height: 100dvh; min-height: 0; }
+.pl-night > .pl-art { flex-shrink: 0; }
+.pl-night .pl-pad { min-height: 0; }
+.pl-night-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: inherit; }
+.pl-night-list > * { flex-shrink: 0; }
+.pl-nwrap { display: contents; }
+.pl-nwrap > * { flex-shrink: 0; }
 .pl-night .pf-warn { border-left: 3px solid var(--pl-coral); padding-left: 10px; }
 .pl-fire .pl-line.open { max-height: 30dvh; }
 /* Go to the fire while daylight is left says what it costs (blind study 1). */

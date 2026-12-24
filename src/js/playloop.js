@@ -1117,6 +1117,19 @@
   }
   // At rest the list fits: Haven's asks share a line first, then the least
   // pressing villages fold; room to spare goes to the scene.
+  // The night's list folds before its buttons leave the screen: one section
+  // at a time, the least needed first; past every fold the list scrolls.
+  const NIGHT_FOLD = ['learned', 'roads', 'told', 'cast'];
+  function fitNight(root) {
+    const list = root.querySelector('.pl-night-list');
+    const nf = ui.nightFold;
+    if (!list || !nf || (ui.nightOpen && ui.nightOpen.day === nf.day)) return;
+    if (list.scrollHeight <= list.clientHeight + 1) return;
+    const k = NIGHT_FOLD.find(x => nf.keys.indexOf(x) < 0 && root.querySelector(`.pl-nwrap[data-nk="${x}"]`));
+    if (!k) return;
+    nf.keys.push(k);
+    rerender();
+  }
   function fitFire(root) {
     const list = root.querySelector('#pf-lines');
     if (!list) return;
@@ -1324,19 +1337,41 @@
     try { meat = listOpen || !g.sleepPreview ? '' : g.sleepPreview().meatWarn || ''; } catch (e) { console.warn('[playloop] meat', e); }
     // The raw-meat warning and the courted allies share one heading.
     const warnSec = courted.length || meat ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${meat ? `<p class="pl-line">${esc(meat)}</p>` : ''}${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
+    // The list gives way, never the buttons (lead 2026-12-24, after a night
+    // that pushed Not yet off a 736 screen): sections fold to one row, the
+    // least needed first (fitNight: the map learned, their own roads, told at
+    // the fire, the broadcast), and a folded row opens its section whole in
+    // the list's place. What you feel, who left and what to do before you
+    // sleep never fold; past every fold the list scrolls in its own box.
+    const nf = ui.nightFold && ui.nightFold.day === st.day ? ui.nightFold : (ui.nightFold = { day: st.day, keys: [] });
+    const nOpen = ui.nightOpen && ui.nightOpen.day === st.day ? ui.nightOpen.k : null;
+    const learnRow = l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`;
+    learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0));
+    const toldSec = n => told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, n).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : '';
+    const learnSec = n => learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.slice(0, n).map(learnRow).join('')}</div>` : '';
+    const roadsN = (() => { try { return (g.villagerRoadsTonight ? g.villagerRoadsTonight() : []).length; } catch (e) { console.warn('[playloop] roads count', e); return 0; } })();
+    const SECS = {
+      learned: { name: 'The map learned', n: learned.length, short: listOpen ? '' : learnSec((felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)), whole: () => learnSec(learned.length) },
+      roads: { name: 'Their own roads', n: roadsN, short: roads, whole: () => (S.PlayLoopRoads ? S.PlayLoopRoads.nightSec(g, esc, roadsN) : '') },
+      told: { name: 'Told at the fire', n: told.length, short: listOpen ? '' : toldSec(roomy ? 2 : 1), whole: () => toldSec(told.length) },
+      cast: { name: 'On the broadcast', n: cast.top.length + cast.rest.length, short: missMore ? '' : castSec, whole: () => castSec },
+    };
+    const sec = k => { const x = SECS[k]; if (!x.short) return ''; return nf.keys.indexOf(k) >= 0 ? `<div class="pl-sec pl-nfold" data-nk="${k}"><div class="pl-foot-row"><button type="button" class="pl-text left" data-pl-nopen="${k}">${esc(x.name)}${x.n > 1 ? ` (${x.n})` : ''}</button><span></span></div></div>` : `<div class="pl-nwrap" data-nk="${k}">${x.short}</div>`; };
+    const list = nOpen && SECS[nOpen] ? `${SECS[nOpen].whole()}<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="nfewer">Fewer</button><span></span></div>`
+      : `${felt.length && !listOpen ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${warnSec}
+        ${listOpen ? '' : goneSec}
+        ${sec('cast')}
+        ${castMore ? '' : missSec}
+        ${sec('told')}
+        ${sec('roads')}
+        ${sec('learned')}
+        ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}`;
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
-        ${felt.length && !listOpen ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
-        ${listOpen ? '' : goneSec}
-        ${warnSec}
-        ${missMore ? '' : castSec}
-        ${castMore ? '' : missSec}
-        ${listOpen ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
-        ${roads}
-        ${listOpen ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, (felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
-        ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
+        <div class="pl-night-list">${list}</div>
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
       </div></div>`;
   }
@@ -1518,6 +1553,8 @@
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
     on('[data-pl="cast-more"]', () => { ui.castMore = !ui.castMore; ui.missMore = false; rerender(); });
     on('[data-pl="miss-more"]', () => { ui.missMore = !ui.missMore; ui.castMore = false; rerender(); });
+    on('[data-pl-nopen]', el => { ui.nightOpen = { day: (G().state.scholar || {}).day, k: el.dataset.plNopen }; ui.castMore = false; ui.missMore = false; rerender(); });
+    on('[data-pl="nfewer"]', () => { ui.nightOpen = null; rerender(); });
     on('[data-pl="dawn-cast"]', () => { ui.dawnCastOpen = !ui.dawnCastOpen; rerender(); });
     on('[data-pl="sleep"]', () => {
       const day = g.state.scholar.day;
@@ -1733,6 +1770,7 @@
       wire(root);
       if (pack) PK.wire(root, pack);
       if (m === 'evening' && !table && !kit && !pack) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
+      if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); } catch (e) { console.warn('[playloop] night fit', e); } }
       if (kit && !pack) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }

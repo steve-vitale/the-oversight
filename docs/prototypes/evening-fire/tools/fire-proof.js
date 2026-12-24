@@ -172,6 +172,8 @@ async function continueMid(H, scene, key) {
       const night = await H.page.evaluate(() => ({ night: !!document.querySelector('.pl-night'), warn: /Before you sleep/.test(document.body.innerText), decides: /decides in/.test(document.body.innerText), page: document.documentElement.scrollHeight, inner: innerHeight }));
       check(scene, 'Go to the fire opens the night', night.night, night);
       check(scene, r.court ? 'the night says the courted ally decides soon (Before you sleep)' : 'no courting, no warning at night', r.court ? night.warn && night.decides : !night.warn, night);
+      const nb = await H.page.evaluate(() => { const l = document.querySelector('.pl-night-list'); const bs = ['[data-pl="sleep"]', '[data-pl="night-x"]'].map(q => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }); return { buttons: bs.every(Boolean), folded: [...document.querySelectorAll('[data-pl-nopen]')].map(b => b.dataset.plNopen), scrolls: !!l && l.scrollHeight > l.clientHeight + 1 }; });
+      check(scene, 'the night keeps Sleep and Not yet on screen (folded: ' + (nb.folded.join(',') || 'none') + (nb.scrolls ? '; the list scrolls in its box' : '') + ')', nb.buttons, nb);
       await H.shot(scene + '-night');
       await H.tap('[data-pl="night-x"]', 'Not yet'); check(scene, 'Not yet comes back to the fire', await H.has('.pl-fire'), null);
       if (r.tag === 'd1') {
