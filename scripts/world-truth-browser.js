@@ -398,6 +398,40 @@ const SCENES = {
       await H.shot(name); await H.fits(name);
     }
   },
+  // Somebody of yours bleeding: said while it lasts, and held by touch.
+  async bleed(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+      G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+      G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+      s.kcal = 2200; s.activeQuest = null; s.mx = 4; s.my = 4;
+    });
+    await H.sheets();
+    await H.page.evaluate(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      G.genDetail = () => Array.from({ length: 9 }, () => Array(9).fill('grass'));
+      G.tbfight = null; G.state.alienEncounter = null; G.state.tbfight = null;
+      G.apStartEncounter('howl', { at: { mx: 3, my: 4 }, met: true });
+      const f = G.tbfight, m = f.fighters.find(o => o.alienPid === 'howl'), p = G.tbFighter('p');
+      const id = G.state.village.roster.find(x => x !== G.villagerId);
+      const b = { key: 'v_' + id, kind: 'villager', villagerId: id, name: G.displayName(id), hp: 6, maxHp: 100, speed: 4, ai: 'brave', mx: 5, my: 4, alive: true, fled: false };
+      f.fighters = [p, b, m]; f.order = ['p', b.key, m.key]; f.turnIdx = 0; f.terraform = {}; m.abilities = []; m.telegraph = null; p.stunned = 0;
+      Object.assign(p, { mx: 4, my: 4 }); Object.assign(m, { mx: 1, my: 4 }); p.hp = s.health = 100;
+      G.applyStatus(b, 'bleed', { source: "the Stranger's screaming knife", by: m.key });
+      G.tbBeginTurn(); for (let i = 0; i < 4; i++) G.say('The grass moves.');
+      Scattering.ui.rerender();
+    });
+    await H.page.waitForTimeout(1200); // the shake of the blow that opened it
+    const log = (await H.text('.pl-fc-log')) || '';
+    H.check('the card still says who is bleeding, after other lines', /is bleeding, and has little left/.test(log), log);
+    H.check('and offers to hold it, up front', /Hold .*wound/.test((await H.text('.pl-fc-list')) || ''), await H.text('.pl-fc-list'));
+    await H.fits('the bleeding'); await H.shot('bleeding');
+    await H.tap('[data-pl-fc^="act:hold:v_"]');
+    H.check('it stops', await H.page.evaluate(() => { const f = Scattering.Game.tbfight; const b = f && f.fighters.find(o => o.kind === 'villager'); return !!b && b.alive && !Scattering.Game.hasStatus(b, 'bleed'); }));
+    await H.shot('held');
+  },
 };
 
 (async () => {

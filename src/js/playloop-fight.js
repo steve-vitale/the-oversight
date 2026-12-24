@@ -109,6 +109,9 @@
     const main = [];
     const clear = moves.find(c => c.id === 'move:clear');
     if (clear) main.push(clear);
+    // Somebody within reach is bleeding their last: that is offered up front.
+    const hold = acts.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
+    if (hold) main.push(hold);
     // What you know works on it comes first after the dodge.
     for (const c of list) if (c.counter && (c.group === 'move' || c.group === 'act') && !main.includes(c) && main.length < max) main.push(c);
     const sig = acts.filter(c => /^act:sig:/.test(c.id) && !main.includes(c));
@@ -118,6 +121,8 @@
     for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && main.length < max) main.push(c); }
     const close = moves.find(c => /^move:close:/.test(c.id));
     if (close && !strike.length && main.length < max) main.push(close);
+    const together = moves.find(c => c.id === 'move:together');
+    if (together && together.check && together.check.bleeds && main.length < max && !main.includes(together)) main.push(together);
     const fill = moves.concat(acts).filter(c => !main.includes(c));
     while (main.length < 3 && fill.length) main.push(fill.shift());
     main.splice(max);
@@ -178,7 +183,7 @@
     const lines = newLines(g, sc.foes.filter(f2 => f2.name));
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = (ar && ar.gate ? [ar.gate] : []).concat(sc.signs || []);
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the

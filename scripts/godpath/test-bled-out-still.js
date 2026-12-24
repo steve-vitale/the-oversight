@@ -28,7 +28,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     try { G[act](who); } finally { G.tbDamage = d0; }
     return { blows, over: !G.tbfight || G.tbfight.over };
   }
-  const bleed = (o) => { G.applyStatus(o, 'bleed', { source: 'a test', by: 'x', silent: true }); return o; };
+  const bleed = (o) => { G.applyStatus(o, 'bleed', { source: 'a test', by: 'x', silent: true }); o.statuses.find(x => x.id === 'bleed').ticked = true; return o; }; // an old wound: a new one's first tick finishes nobody
 
   T.section('a friend');
   let b = bleed(pal(a1)), r = turn(b, [beast('m_0')], 'tbVillagerTurn');

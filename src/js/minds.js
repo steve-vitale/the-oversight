@@ -18,6 +18,7 @@
 //   - apStrikeMod(m, t, base) -> {base, skip, line}: kit passives and persona restraint on the melee strike
 //   - apAfterStrike(m, t, landed) -> what the blow leaves (slow, bleed) and persona beats after a strike (savoring)
 //   - apHasGear(m, id), apGearLands(m), apGearShows(m, t), apGearNotes(m) -> what the strangers' gear does, shown one turn and landing the next (encounters.js tbAlienTurn)
+//   - tbHoldTurn(v) -> true when they spent the turn stopping a bleed that would finish one of ours, themself included
 //   - apHoldFeet(o, why), tbStepsOf(v) -> feet held a turn, hands free; the steps a friend really has (held, slowed)
 //   - apStrideOf(m, t), apThrowBack(m, o), apMayClose(m, x, y), apStampMarks, apStampLands, apUnfile() -> the read stride, the scream's throw, the closed square and its guards
 //   - apBeamKept(m, t) -> '' or the line that shows they are holding the beam back; apShown(m) -> what they visibly prepare (fight screen)
@@ -613,6 +614,40 @@
       const base = v.speed || 0;
       return Math.max(0, Math.floor(base * (this.seMoveMod ? this.seMoveMod(v) : 1)));
     },
+    // A FRIEND'S HANDS (2026-12-24): somebody of ours will bleed out. Whoever
+    // can get there on this turn's steps, without walking into a blow, stops it,
+    // for the turn. Who they are decides: a hot head goes on swinging with their
+    // own wound open, and nobody kneels for someone they are set against.
+    tbHoldTurn(v) {
+      const f = this.tbfight;
+      if (!f || f.over || !v || !v.alive || v.fled || (v.stunned || 0) > 0 || v._gpCommanded || !this.bleedOf) return false; // a command is not theirs to weigh
+      const cheb = (a, x, y) => Math.max(Math.abs(a.mx - x), Math.abs(a.my - y));
+      const would = (o) => {
+        if (o === v) return !(v.villagerId && this.lureTemper && this.lureTemper(v.villagerId) === 'hot');
+        if (!v.villagerId) return true;
+        if (o.kind === 'player') { // below what anybody arrives with, they have been given a reason
+          const t = (this.state.village.trust || {})[v.villagerId];
+          return t == null || t >= 5;
+        }
+        return !o.villagerId || !this.pairAffinity || this.pairAffinity(v.villagerId, o.villagerId) >= 0;
+      };
+      const need = f.fighters.filter(o => ['player', 'villager', 'ally'].includes(o.kind) && o.alive && !o.fled && (this.bleedOf(o) || {}).ends && would(o))
+        .sort((a, b) => (a.hp - b.hp) || (cheb(a, v.mx, v.my) - cheb(b, v.mx, v.my)));
+      if (!need.length) return false;
+      const danger = this.tbDangerCells(null, v), blocked = (x, y) => !this.tbCanOccupy(v, x, y);
+      for (const o of need) {
+        const way = []; let x = v.mx, y = v.my;
+        for (let i = this.tbStepsOf(v); i > 0 && cheb(o, x, y) > 1; i--) {
+          const to = S.combat.stepToward(x, y, o.mx, o.my, blocked, danger, this.tbGridMax());
+          if (!to || (danger && danger.has(to.x + ',' + to.y))) break;
+          x = to.x; y = to.y; way.push(to);
+        }
+        if (cheb(o, x, y) > 1) continue;
+        if (way.length) { v.mx = x; v.my = y; if (v.kind === 'villager') this.tbVillagerSyncPos(v); }
+        if (this.holdWound(v, o)) return true;
+      }
+      return false;
+    },
     // Before anything else on their turn: what was shown last turn lands, and
     // who has walked out of their reach since.
     apGearLands(m) {
@@ -949,10 +984,16 @@
   const _turnHeld = Game.tbVillagerTurn;
   if (typeof _turnHeld === 'function') {
     Game.tbVillagerTurn = function (v) {
+      // Their bleeding comes first, however the turn is taken: an order or a
+      // role used to skip it, and the card said they were dying when they were not.
+      if (v && v.alive && !v.fled) {
+        if (this.seTickFighter && this.seTickFighter(v)) return;
+        v._ticked = true;
+      }
       const held = v && (v.heldFeet || 0) > 0;
       if (held && v.alive && !v.fled) this.say(`${v.name} cannot lift a foot. Their hands are free.`);
-      try { return _turnHeld.apply(this, arguments); }
-      finally { if (held) v.heldFeet = Math.max(0, v.heldFeet - 1); }
+      try { return this.tbHoldTurn(v) ? undefined : _turnHeld.apply(this, arguments); }
+      finally { if (v) delete v._ticked; if (held) v.heldFeet = Math.max(0, v.heldFeet - 1); }
     };
   }
 

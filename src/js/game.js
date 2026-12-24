@@ -41979,6 +41979,42 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return true;
     },
 
+    // A WOUND CAN BE HELD (2026-12-24): bleeding killed friends with nothing on
+    // the screen to say so and nothing you could do. Within reach, your hands on
+    // it stop it; it takes the action a blow would have. Yours or a friend's.
+    tbHoldWound(key) {
+      const f = this.tbfight;
+      if (!f || !this.tbIsPlayerTurn()) return false;
+      const p = this.tbFighter('p'), t = this.tbFighter(key);
+      if (!p || !p.alive || !t || !t.alive || t.fled || !this.bleedOf(t)) return false;
+      if (p.acted) { this.say('Already acted this turn.'); return false; }
+      if (t !== p && Math.max(Math.abs(t.mx - p.mx), Math.abs(t.my - p.my)) > 1) { this.say(`${t.name} is out of reach.`); return false; }
+      if (!this.holdWound(p, t)) return false;
+      p.acted = true;
+      this.tbAfterPlayerAction();
+      return true;
+    },
+    // holdWound: the hold itself, the same for you and for anyone of yours
+    // (minds.js tbHoldTurn). The price, a turn's action, is the caller's.
+    holdWound(by, t) {
+      const own = by === t, you = by.kind === 'player', yours = t.kind === 'player';
+      if (!this.cureStatus(t, 'bleed', own ? 'a hand, hard on it' : 'two hands, hard on it')) return false;
+      this.say(you ? (own ? 'You press until it stops.' : `You get both hands on it and lean. ${t.name} goes white, and it stops.`)
+        : own ? `${by.name} presses their own wound until it stops.` : `${by.name} gets both hands on ${yours ? 'your' : t.name + "'s"} wound and leans. It stops.`);
+      const who = you ? this.villagerId : by.villagerId;
+      if (who && this.creditDeed) this.creditDeed(who, 'healing');
+      return true;
+    },
+    // bleedOf: null, or what a bleeding body still has coming: {left, ends};
+    // ends when that is all they have.
+    bleedOf(o) {
+      const st = ((o && o.statuses) || []).find(x => x.id === 'bleed');
+      if (!st || !o.alive) return null;
+      const def = this.seDef('bleed') || {}, left = ((def.tick || {}).hp || 0) * (st.stacks || 1) * Math.max(0, st.turnsLeft || 0);
+      // the first tick never finishes anyone, so one that is also the last cannot
+      return { left, ends: left >= (o.hp || 0) && (!def.firstTickSpares || !!st.ticked || (st.turnsLeft || 0) > 1) };
+    },
+
     // COMBAT HP ROUTING (Steve 2026-10-08, break-it round 2): the live HP pool
     // in a fight is the player fighter's (p.hp) — scholar.health is synced
     // FROM it by tbDamage/tbEnd. Writing scholar.health directly mid-fight

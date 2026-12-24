@@ -25,7 +25,7 @@
 // provides:
 //   - Game.fightChoices() -> {mine, fight, round, moveLeft, acted, blocked:{move?, strike?}, choices:[{id, group, label, promise, risky, steps, dest, cost, check, counter?}], scene}
 //   - Game.fightChoose(id) -> {ok, why}: runs the choice through the engine's own verb
-//   - Game.fightScene() -> {foes:[...], allies:[...], you, signs:[text]}: what the place scene draws (the tell: phase, line, sound; the signature's pinned signs)
+//   - Game.fightScene() -> {bleeding:[{key, ends, text}], foes:[...], allies:[...], you, signs:[text]}: what the place scene draws (the tell: phase, line, sound; the signature's pinned signs)
 //   - Game.fightClearSquare(m, tg, x, y, path) -> true | false | null: would this square be out of tg if it lands before your next turn (null: not dodgeable by moving)
 //   - Game.fightEscapePlan(mode) -> {ok, why, mode, blows, caught, lost, outrun, take, clear}: the priced escape, no side effects
 //   - Game.fightEscape(mode) -> {ok, clear, caught}: runs it
@@ -37,6 +37,7 @@
 //   - shown_before_commit: each choice states its promise (steps, where it ends, what it costs) before it is pressed
 //   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
 //   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
+//   - bleeding_shown: who of yours is bleeding stays on the card while it lasts, and says when it is all they have; within reach the wound can be held (game.js tbHoldWound), and 'Beside X' goes to them first
 //   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again in that fight
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
 //   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs
@@ -365,13 +366,15 @@
     }
     // TOGETHER: beside the most hurt ally.
     if (allies.length) {
-      const a = allies.slice().sort((x, y) => (x.hp / (x.maxHp || 1)) - (y.hp / (y.maxHp || 1)))[0];
+      // Whoever is bleeding their last comes first: beside them it can be held.
+      const last = o => { const b = G.bleedOf ? G.bleedOf(o) : null; return b && b.ends ? 1 : 0; };
+      const a = allies.slice().sort((x, y) => (last(y) - last(x)) || (x.hp / (x.maxHp || 1)) - (y.hp / (y.maxHp || 1)))[0];
       if (cheb(a.mx, a.my, p.mx, p.my) > 1) {
         const ok = sq.filter(c => cheb(c.x, c.y, a.mx, a.my) <= 1);
         if (ok.length) {
           const c = fewest(ok);
           out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends next to ${a.name}.`,
-            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key } });
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key, bleeds: !!last(a) } });
         }
       }
     }
@@ -535,6 +538,11 @@
     }
     if (allies.length && !f.rallyUsed) out.push({ id: 'act:rally', group: 'act', label: 'Rally them', promise: 'Your people regroup on you and take your target. Once a fight.' });
     if (allies.length && !f.warCryUsed) out.push({ id: 'act:warcry', group: 'act', label: 'War cry', promise: 'Staggers them, steadies yours. Once a fight.' });
+    if (G.bleedOf) for (const o of [p].concat(allies)) {
+      const b = G.bleedOf(o);
+      if (!b || cheb(o.mx, o.my, p.mx, p.my) > 1) continue;
+      out.push({ id: 'act:hold:' + o.key, group: 'act', label: o === p ? 'Hold your wound' : `Hold ${o.name}'s wound`, promise: `${b.ends ? 'It would finish ' + (o === p ? 'you' : 'them') + '. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'hold', key: o.key, ends: b.ends } });
+    }
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
@@ -763,7 +771,14 @@
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
-    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
+    // Who is bleeding, for as long as they are; and when it is all they have.
+    const bleeding = [];
+    if (G.bleedOf) for (const o of [p].concat(allies)) {
+      const b = G.bleedOf(o);
+      if (b) bleeding.push({ key: o.key, ends: b.ends, text: `${o === p ? 'You are' : o.name + ' is'} bleeding${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
+    }
+    bleeding.sort((a, b) => b.ends - a.ends);
+    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
   }
 
   // ---------- what you know works ----------
@@ -905,6 +920,7 @@
       if (parts[1] === 'talk') return { ok: !!G.tbPlayerTalk(parts[2], parts[3]), choice: c };
       if (parts[1] === 'rally') return { ok: !!G.tbPlayerRally(), choice: c };
       if (parts[1] === 'warcry') return { ok: !!G.tbPlayerWarCry(), choice: c };
+      if (parts[1] === 'hold') return { ok: !!G.tbHoldWound(parts[2]), choice: c };
       if (parts[1] === 'eat') return { ok: !!G.tbEatRations(), choice: c };
       if (parts[1] === 'study') return { ok: G.tbPlayerStudy() !== false, choice: c };
     } catch (e) { warn('choose ' + id, e); return { ok: false, why: String(e && e.message) }; }

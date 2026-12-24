@@ -23104,6 +23104,110 @@
      "cmd": "scripts/godpath/test-bled-out-still.js"
     }
    ]
+  },
+  {
+   "id": "bleed-not-shown",
+   "area": "combat",
+   "why": "A friend bleeds out with nothing on the fight card to say so; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (b) bleeding.push({",
+   "replace": "if (false) bleeding.push({",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-hold-does-nothing",
+   "area": "combat",
+   "why": "Holding a wound takes your action and the bleeding goes on; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!this.cureStatus(t, 'bleed', own",
+   "replace": "if (false && !this.cureStatus(t, 'bleed', own",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-beside-the-wrong-one",
+   "area": "combat",
+   "why": "Beside X leads to the worst hurt while somebody else bleeds out; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "return b && b.ends ? 1 : 0; };",
+   "replace": "return 0; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-first-tick-kills",
+   "area": "combat",
+   "why": "A new wound finishes someone before their side has had a turn; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (def.firstTickSpares && !st.ticked &&",
+   "replace": "if (false && !st.ticked &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-never-finishes",
+   "area": "combat",
+   "why": "Every tick stops short, so no wound ever kills; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "              st.ticked = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-friends-walk-by",
+   "area": "combat",
+   "why": "Nobody but the player ever stops a wound; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "        if (this.holdWound(v, o)) return true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-friends-hold-for-anyone",
+   "area": "combat",
+   "why": "They kneel for someone they are set against, and for a bearer who gave them a reason not to; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "&& (this.bleedOf(o) || {}).ends && would(o))",
+   "replace": "&& (this.bleedOf(o) || {}).ends)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-order-skips-the-tick",
+   "area": "combat",
+   "why": "Someone acting on an order does not bleed though the card says they are; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (this.seTickFighter && this.seTickFighter(v)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
   }
  ]
 }

@@ -35,6 +35,7 @@
 //   - diagnosis_gated: the true name unlocks only via diagnoseDisease — medical ability, herb lore, or stethoscope (code: diagnoseDisease)
 //   - two_pools: EVERY disease def carries pool 'mundane' (earthly vectors: water/food/wounds/ticks/mosquitoes) or 'alien' (monster bites, monster meat). The pools NEVER mix — seIsDisease admits mundane only; contractDisease refuses alien; cureStatus/diagnoseDisease/easeDisease refuse alien (mundane medicine never touches alien biology); alien diseases keep their own effects and transformations. (code: seIsDisease, contractDisease, cureStatus, diagnoseDisease, easeDisease)
 //   - bridge: stun-family writes legacy stunned/stunFull fields; poison/disease mirror s.poisons/s.diseases (code: applyStatus)
+//   - first_tick_spares: a bleed's first tick never finishes anyone, friend, stranger or beast (def.firstTickSpares); a cut that deepens a wound already ticking is not a new one
 //   - legacy_countdown: stun-family turn countdown stays with existing consumption sites; engine tracks parallel turnsLeft (code: seTickFighter)
 //   - resistible: resistMod is read via modTarget as an apply-chance multiplier (code: applyStatus)
 //   - control_plumbing: the control states (frozen/bound/blind/hesitate) are statuses whose legacy fighter field stays authoritative — every write goes through applyControl, the old readers and countdowns are untouched, and the engine entry is dropped when the field runs out (code: applyControl, seSyncControl)
@@ -580,6 +581,13 @@
                 self.say(self.seFill(def.spasm.text || '{name} {verb} seizing. (-{n} HP)', target, { n: sd }));
               }
             } else if (target && typeof target === 'object') {
+              // A NEW WOUND IS NOT A DEATH YET (first_tick_spares): whoever it
+              // is, its first tick stops short, so their side has had a turn.
+              if (def.firstTickSpares && !st.ticked && target.hp > 0 && n >= target.hp) {
+                n = target.hp - 1;
+                if (def.nearText) self.say(self.seFill(def.nearText, target, {}));
+              }
+              st.ticked = true;
               if (n > 0) {
                 if (target.kind === 'player' || target.kind === 'villager') {
                   n = self.wornDamage(target.kind === 'player' ? self.villagerId : target.villagerId, n, { scene: 'status', body: target });
@@ -679,7 +687,7 @@
 
     // Combat tick for one fighter at turn start. Returns true if the fight ended.
     seTickFighter: function (f) {
-      if (!f || !f.alive) return false;
+      if (!f || !f.alive || f._ticked) return false; // _ticked: this turn's is done (minds.js)
       f._slowSteps = 0; // a new turn: the slowed step budget starts over
       this.tickStatuses(f, 'combat');
       try {

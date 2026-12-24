@@ -219,7 +219,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[a2] = held; G.npcNeeds(a2).hunger = 0;
     fight(you(), m, b);
     G.applyStatus(b, 'bleed', { source: 'a test', by: m.key });
-    G.seTickFighter(b);
+    G.seTickFighter(b); G.seTickFighter(b); // the first tick finishes nobody (first_tick_spares)
     if (!held.length) { T.ok('control: holding nothing, they fall, off the roster and on record', !b.alive && !v.roster.includes(a2) && v.fallen.some(x => x.villagerId === a2)); }
     else T.ok('Molt is asked, and they stand', b.alive && b.hp > 0 && v.roster.includes(a2), b.alive + ' ' + b.hp);
   }
