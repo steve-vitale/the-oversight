@@ -2805,3 +2805,19 @@ Measured on 84001-84016 (non-goal), playloop and capable, 30 iterations:
 Lever decision: kept. It has a cause, it is said beforehand (the sleep
 preview), and each way out of it is ordinary play: smoke it, feed the fire,
 leave it, sleep at home.
+
+## Food shared is food that left Haven (2026-12-23, w15, blind study 1 item O)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| foodShared (the Table's food price, food stance, stage texts) | ledger.js shareFood, fedVillage | every 200 kcal or more put in Haven's own pantry, and any gift to a Havener, 1 a 1,000 kcal, no ceiling; village aid a flat 1 | only food that reaches another village or a non-Havener, 1 a 1,000 kcal, at most 5 a delivery |
+
+Measured on 84001-84016, playloop and capable, 30 iterations, against item N:
+foodShared at the end fell from 97 to 37 a run (`playloop`) and 53 to 43
+(`capable`); what is left is mostly plants taught, which counts as before. All
+32 runs survived in both. People at the end 11.4 to 12.8 and 11.2 to 11.1,
+fights 108 to 100 and 168 to 188: the runs part company early, so these are
+within what a changed run does by itself, not a measured effect.
+Lever decision: kept. The count now means what the texts and the Table say it
+means. It makes the food side of a seat harder for someone who only ever fed
+their own.

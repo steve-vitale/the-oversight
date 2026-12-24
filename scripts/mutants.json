@@ -19848,6 +19848,58 @@
      "cmd": "scripts/godpath/test-meat-scent.js"
     }
    ]
+  },
+  {
+   "id": "own-pantry-counts-as-shared",
+   "area": "food",
+   "why": "food put in Haven's own pantry counts as shared outward",
+   "file": "src/js/game.js",
+   "find": "      // Haven's own pantry is home: what you put by here is not food shared\n",
+   "replace": "      this.shareFood(kcal, 'Haven');\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-shared.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-forgets-who-was-fed",
+   "area": "food",
+   "why": "aid that arrives is not remembered as food shared",
+   "file": "src/js/villageAgency.js",
+   "find": "try { if (this.fedVillage) this.fedVillage(villageId, removed); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-shared.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-line-names-anyone",
+   "area": "food",
+   "why": "the winter you fed them is told by a village you never fed",
+   "file": "src/js/ledger.js",
+   "find": "if (ov && ov.name) return ov.name;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-shared.js"
+    }
+   ]
+  },
+  {
+   "id": "taught-is-not-fed",
+   "area": "food",
+   "why": "teaching a plant earns the text for feeding a village through winter",
+   "file": "src/js/ledger.js",
+   "find": "if (beat && beat.fed && Object",
+   "replace": "if (false && Object",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-shared.js"
+    }
+   ]
   }
  ]
 }

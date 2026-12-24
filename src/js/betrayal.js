@@ -3507,6 +3507,7 @@
     if (gift < 700) { this.say(`You don't carry enough to make a gift of it — the pack wouldn't divide. (Eat up, pack more, come back.)`); return null; }
     const wasLean = (ov.pantryKcal || 0) <= 0;
     ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+    try { if (this.fedVillage) this.fedVillage(ov.id, gift); } catch (e) { console.warn('[ledger] fed', e); }
     // trust: a 700 gift is a day of your food (+10); a 1500 feast is a statement
     // (+18). An empty pot doubles the memory (+4). Same-day repeats are
     // welcomed, not worshipped.

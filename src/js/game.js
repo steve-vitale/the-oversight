@@ -4382,7 +4382,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // gift is sharing the food outward — the moral ledger records it.
       // (The live path is carexplore.js's giveFood override; this base
       // stays honest for partial-load harnesses.)
-      try { if (typeof this.shareFood === 'function') this.shareFood(giftKcal, this.displayName(vid)); } catch (e) {}
+      try { if (typeof this.shareFood === 'function' && !(this.state.village.roster || []).includes(vid)) this.shareFood(giftKcal, this.displayName(vid)); } catch (e) {}
       // ACTION CLOCK: a handoff is 1 tick (time-only — the food is the real cost).
       this.tickAction(1);
       return true;
@@ -17547,11 +17547,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // PLAYSTYLE: the game notices generosity. Not the stat — the pattern.
       if (kcal >= 200) this.notePlaystyle('generous');
-      // THE FOOD TRUTH, OUTWARD (journey-endgame r3 2026-10-11): the
-      // ledger's shareFood was unwired — donations built trust but never
-      // the moral ledger the table prices on. A deliberate pantry gift is
-      // sharing the food outward. (shareFood gates crumbs itself.)
-      try { if (typeof this.shareFood === 'function') this.shareFood(kcal, "Haven's pantry"); } catch (e) {}
+      // Haven's own pantry is home: what you put by here is not food shared
+      // outward (ledger.js fedVillage; blind study 1 item O, 2026-12-23).
       return null;
     },
     // dropItem(idx): leave it for the woods. The pack is honest about space;

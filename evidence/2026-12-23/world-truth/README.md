@@ -41,3 +41,15 @@ of the same runs, on how much of the wild ground raw meat would bring
 something: 9% of it with a rabbit's worth, 12% with a whole carcass, none
 without. A night out with meat is a risk about one time in eight or ten, not
 every night.
+
+## O: food shared is food that left Haven
+`ledger.js` fedVillage, called where food really arrives. `test-food-shared.js`
+(12 checks), four mutants. Two tests said the opposite on purpose and were
+changed with the reason in each: `test-sharefood-wiring-20261011.js` and one
+line of `test-counter-gift.js`.
+16 seeds, 84001-84016, 30 iterations, against item N (`panel-O.json.gz`):
+foodShared at the end fell from 97 to 37 a run (`playloop`) and 53 to 43
+(`capable`); what is left is mostly plants taught, which counts as before. All
+32 runs survived in both. People at the end 11.4 to 12.8 and 11.2 to 11.1,
+fights 108 to 100 and 168 to 188: the runs part company early, so these are
+within what a changed run does by itself, not a measured effect.

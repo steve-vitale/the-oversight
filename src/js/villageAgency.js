@@ -1245,6 +1245,7 @@
       var nm = v.name || 'them';
       this.say(`A runner leaves Haven with ${removed.toLocaleString()} kcal for ${nm}. ${famineEnded ? 'Their jars fill. The famine breaks — they will not forget who fed them.' : 'Every kcal of it real.'} (Opinion +10${link ? ', trust +5' : ''}.)`);
       try { if (this.journalNote) this.journalNote('village', 'aid', `Sent ${removed} kcal to ${nm}${famineEnded ? ' — famine broken' : ''}.`); } catch (e) {}
+      try { if (this.fedVillage) this.fedVillage(villageId, removed); } catch (e) { console.warn('[ledger] fed', e); }
       try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'aid:' + villageId + ':' + removed); } catch (e) {}
       return true;
     },
@@ -1363,6 +1364,7 @@
           var inner = this._vaInner(v);
           inner.tension = Math.max(0, inner.tension - 12);
           if (v.famine && (v.pantryKcal || 0) > 6000) v.famine = null;
+          try { if (this.fedVillage) this.fedVillage(pb.villageId, removed); } catch (e) { console.warn('[ledger] fed', e); }
         }
         try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, 10); } catch (e) {}
         var link = null;

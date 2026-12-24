@@ -1243,6 +1243,7 @@
           return 'short';
         }
         try { if (ov) ov.pantryKcal = (ov.pantryKcal || 0) + paid; } catch (e) {}
+        try { if (this.fedVillage) this.fedVillage(beg.villageId, paid); } catch (e) { console.warn('[ledger] fed', e); }
         led.givenKcal = (led.givenKcal || 0) + paid;
         if (link) {
           link.trust = Math.min(100, (link.trust || 0) + 4);
