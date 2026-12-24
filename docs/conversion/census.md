@@ -89,7 +89,7 @@ Systems: 180. Reached from the play loop: 79. Classic screens only: 34. Engine o
 | membership | `membership.js` | play-loop | 9/31 | 3 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | classic | 0/33 | 2 |
-| minds | `minds.js` | engine | 0/18 | 0 |
+| minds | `minds.js` | engine | 0/22 | 0 |
 | modifier-pipeline | `engine/modifiers.js` | play-loop | 1/11 | 3 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 1/10 | 8 |
@@ -237,16 +237,16 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY SYNERGIES | 32074 | play-loop | 3 | 4 | 58 |
 | THE FEAST BUNDLE | 34816 | play-loop | 4 | 2 | 36 |
 | TURN-BASED GRID COMBAT | 37447 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39338 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39396 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39737 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40343 | play-loop | 5 | 17 | 76 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44844 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45349 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46269 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46563 | classic | 0 | 1 | 13 |
-| BATCH 3 (2) | 47842 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51595 | play-loop | 8 | 11 | 74 |
+| earned knowledge | 39339 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39397 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39738 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40344 | play-loop | 5 | 17 | 77 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44860 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45365 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46285 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46579 | classic | 0 | 1 | 13 |
+| BATCH 3 (2) | 47858 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51611 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
