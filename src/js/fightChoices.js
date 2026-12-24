@@ -500,7 +500,9 @@
         if (a.needsTarget) {
           const tc = G.abilityTargetChoices ? G.abilityTargetChoices(a.aid, a.act) : { choices: [] };
           for (const t of (tc.choices || []).slice(0, 3)) {
-            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
+            const look = a.act === 'stare_down' ? stareNote(t.key) : { ok: true, text: '' };
+            if (!look.ok) continue;
+            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.${look.text}`, cost: { kcal: a.kcal || 0 } });
           }
         } else out.push({ id: `act:ability:${a.aid}.${a.act}`, group: 'act', label: a.name, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
       }
@@ -530,6 +532,18 @@
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
+  }
+
+  // What a look would meet, before you try it: a stranger's bearing, seen
+  // (alienPlayers.js apBearing). ok false: it would do nothing now.
+  function stareNote(key) {
+    try {
+      const m = G.tbFighter(key);
+      if (!m || !m.alienPid || !G.apBearing) return { ok: true, text: '' };
+      const menace = G.apMenace();
+      const plan = G.apStarePlan(m, 'p', menace).does;
+      return { ok: plan !== 'nothing', text: ` They look ${G.apBearing(m, menace)}.` };
+    } catch (e) { warn('stare', e); return { ok: true, text: '' }; }
   }
 
   // ---------- the priced escape ----------
@@ -639,8 +653,12 @@
       let haven = '';
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
       if (haven) bits.push(haven);
+      // Getting clear of a titan ends the assault for everyone who came.
+      let assault = '';
+      try { assault = e.clear && G.assaultLeaveNote ? G.assaultLeaveNote(R.f) : ''; } catch (err) { warn('assault note', err); }
+      if (assault) bits.push(assault);
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven, endsAssault: !!assault } });
     }
     return out;
   }
@@ -728,6 +746,8 @@
         // Its health: the bar once you have survived what it does (known),
         // before that only how it looks (coordinator's call from canon,
         // 2026-12-16: "If you don't know, it doesn't show.").
+        // A stranger is a person: how they carry themselves shows (apBearing).
+        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace()) : null,
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.

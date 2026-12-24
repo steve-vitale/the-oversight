@@ -119,6 +119,10 @@ async function freshGame(seed, mode) {
   const { Game, loadFails } = await loadGame({ seed, mode });
   check('harness loads (' + mode + ')', !loadFails || loadFails.length === 0, JSON.stringify(loadFails || []));
   await quietLog(async () => { await setupGame(Game); });
+  // These are the Table-known voices: before the Table is set, the capstone
+  // lines do not name it (no spoilers, 2026-12-24; their own checks are in
+  // scripts/godpath/test-table-unnamed.js).
+  Game.tableKnown = () => true;
   return Game;
 }
 

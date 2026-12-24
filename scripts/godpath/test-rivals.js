@@ -137,6 +137,17 @@ const T = K.reporter('test-rivals');
   for (let i = 0; i <= R0.seatDays; i++) tick();
   T.ok('CONTROL: once Haven has sat, no seat first', !G.rivalFirsts().some(f => f.what === 'seat'));
   G.progState().tableDone = false;
+  // No spoilers: until Haven's Table is set, the news does not name one.
+  const seatNews = (set) => {
+    fresh(); G._rivalOf(ov).xp = big; G.progState().tableAnnounced = set;
+    const said = [], n0 = G.sayHavenNews, k0 = G.knowsVillage;
+    G.sayHavenNews = m => { said.push(String(m)); }; G.knowsVillage = () => true;
+    try { for (let i = 0; i <= R0.seatDays; i++) tick(); } finally { G.sayHavenNews = n0; G.knowsVillage = k0; G.progState().tableAnnounced = false; }
+    return said.filter(m => m.includes('taken a seat') || m.includes('raised above'));
+  };
+  const unset = seatNews(false), known = seatNews(true);
+  T.ok('before Haven knows of the Table, the news names neither table nor seat', unset.length === 1 && !/table|seat/i.test(unset[0]), JSON.stringify(unset));
+  T.ok('CONTROL: once it is set, the news says so', known.length === 1 && /a seat at the Table/.test(known[0]), JSON.stringify(known));
 
   T.section('6. tribute');
   fresh();

@@ -831,7 +831,10 @@
           const pelletQuote = detail.foodDeeds
             ? '"WE PRICED THE RUN. THE FIRE BURNED BEFORE THE PELLET, AND WHAT IT BANKED STANDS — BUT THE PELLET HUMS WHERE THE FIRE SHOULD BE, AND NO NEW FEAST CAN CARRY THE SURGE."'
             : '"WE PRICED THE RUN. NO HUNGER ON THE RECORD — THE PELLET HUMS WHERE THE FIRE SHOULD BE. NO FEAST, NO SURGE, NOTHING HERE WE CAN PRICE. A COLD SPOT AT EVERY TABLE: THE WORDS WERE ON THE WRAPPER."';
-          this.say('◈ THE TABLE — the ring of pale light flickers at the edge of the sky... and does not come. The System does not apologize this time. ' + pelletQuote + missTxt + ' The mantle may pass to hungrier hands; the table will still be here.');
+          // Before the Table is set it does not exist for the player (tableKnown): the
+          // same line without its name.
+          if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light flickers at the edge of the sky... and does not come. The System does not apologize this time. ' + pelletQuote + missTxt + ' The mantle may pass to hungrier hands; it will still be there.');
+          else this.say('◈ THE TABLE — the ring of pale light flickers at the edge of the sky... and does not come. The System does not apologize this time. ' + pelletQuote + missTxt + ' The mantle may pass to hungrier hands; the table will still be here.');
           try { this.save(); } catch (e) {}
         }
       }

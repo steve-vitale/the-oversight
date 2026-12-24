@@ -15,6 +15,7 @@
 //   - feastPlan(heads) -> planning data for the feast UI (no mutation)
 //   - feastInvite(opts) -> {ok, why, invited, showed, skipped, cost, ticks}: hostFeast's own guest list, cost and time, read before the press (the feast card, blind study 1 D3)
 //   - timeWords(ticks) -> 'a few minutes' | 'half an hour' | 'about an hour' | ... | 'most of the day': time on a button, never ticks
+//   - partWords(n) -> timeWords for n day-parts (a runner's road, a late word)
 //   - craftRead(recipeId) -> {level, blind, chance, odds, needs:[{mat, need, have}], short}: the craft card's honest read, craft's own reckoning (blind study 1 F); craftMatMatches(item, mat)
 //   - advanceAbilityPractice(ab, amount)
 //   - spendCombatAction(kind)
@@ -3849,7 +3850,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // job (96 ticks, about a fifth of the day); staking a snare is quick
       // (16). Expensive buttons name their cost.
       if (recipeId === 'pit_trap') {
-        this.say(`You dig the pit — hard labor, most of a day-part, stakes at the bottom, brushed over with leaves. Mark it well. Check it tomorrow.`);
+        this.say(`You dig the pit — hard labor, ${this.timeWords(96)}, stakes at the bottom, brushed over with leaves. Mark it well. Check it tomorrow.`);
         this.tickAction(96);
       } else {
         this.say(`You set ${this.indefArt(recipe.name)} ${recipe.name} here. Check it tomorrow.`);
@@ -5164,6 +5165,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               : `${first}: "They're saying ${wname} died in ${cname}. The fire was quiet last night."`;
             this.say(cline);
           }
+          // Left for dead by a stranger, and alive: what was seen, no more.
+          else if (g.action === 'near_miss') this.say(self
+            ? `${first}: "I met a stranger and barely walked away."`
+            : g.dims.who === 'player' ? `${first}: "You met a stranger and barely walked away. People are talking about it."`
+            : `${first}: "Did you hear? ${wname} met a stranger and barely walked away."`);
           else this.say(self
             ? `${first}: "People are talking about me. Take it for what it's worth."`
             : `${first}: "People are talking about ${wname}. Take it for what it's worth."`);
@@ -5186,6 +5192,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               : g.action === 'generous' ? `Rumor: they've been generous, sharing around.`
               : g.action === 'departure' ? _depJournal
               : g.action === 'return' ? `They're back from wherever they went.`
+              : g.action === 'near_miss' ? `They met a stranger and barely walked away.`
               : g.action === 'rescue' ? `They ran into the treeline when someone screamed. Didn't hesitate.`
               : g.action === 'contest_won' ? `Won ${((g.dims || {}).contest) || 'a contest'} on the cameras.`
               : g.action === 'contest_survived' ? `Walked out of ${((g.dims || {}).contest) || 'a contest'} alive.`
@@ -17539,6 +17546,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // donateToPantry: give food to the village. Builds trust.
     // Generosity is remembered. This is how you earn your place.
+    // kcalShown(item): whether the player knows this food's kcal ("If you
+    // don't know, it doesn't show."): not for meat not yet known as food, nor
+    // a plant whose kcal canShow keeps hidden. The pack rows, both Give
+    // steppers and the donation line read it. Pure.
+    kcalShown(item) {
+      if (!item) return false;
+      if (item.foodKind === 'meat' && item.edible === false) return false;
+      try {
+        if (item.plantId && !String(item.plantId).startsWith('meat_') && (this.data.plants || []).some(x => x.id === item.plantId) && !this.canShow('plant', item.plantId, 'kcal')) return false;
+      } catch (e) { console.warn('[pantry] kcal shown', e && e.message); }
+      return true;
+    },
     pantryDonationOptions(idx) {
       const fail = why => ({ ok: false, why, maxUnits: 0 });
       if (this.over || this.won) return fail('This expedition has ended.');
@@ -17629,7 +17648,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // +25 via single takes: the old -5 sting was smaller than the grant).
       v.giveTrust = v.giveTrust || {};
       v.giveTrust[vid] = (v.giveTrust[vid] || 0) + trustGain;
-      this.say(`Donated ${item.name} (+${kcal} kcal). Trust +${trustGain}. They'll remember this.`);
+      this.say(`Donated ${item.name} (+${this.kcalShown(item) ? kcal : '?'} kcal). Trust +${trustGain}. They'll remember this.`);
       this.observe('donate');
       if (this.state.scholar.week1) this.state.scholar.week1.donate++;
       // GENEROUS XP needs a REAL gift (>= 200 kcal). token 1-kcal donations don't count.
@@ -19726,6 +19745,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         'useless': { competent: -10 },
         'departure': {}, // not a rep effect, just news
         'rescue': { brave: 10 }, // running toward screams is reputation (canon: gossip moves REP, never trust)
+        'near_miss': {}, // news, not a rep effect
         'death': {}, // not a rep effect
         'deed': {}, // generic, dims should be provided
       };
@@ -29103,7 +29123,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // is EARNED through deepening. L2 unlocks working on others; L3
         // transcends the diagnosis gate per ability; Fever's End (synergy)
         // ends all of it.
-        herbal_remedy: { 2: 'Your teas bite deeper — easing lasts 5 day-parts, not 3.', 3: 'MASTER HERBALIST: you read sickness like a book. Your cures no longer need a diagnosis first.' },
+        herbal_remedy: { 2: 'Your teas bite deeper — easing lasts about 30 hours, not 18.', 3: 'MASTER HERBALIST: you read sickness like a book. Your cures no longer need a diagnosis first.' },
         field_medicine: { 2: 'You can work on others now — treat sick villagers, not just yourself. (Costs you 150 kcal: food becomes healing.)', 3: 'Your hands know infection — bacterial sicknesses yield to you even unnamed.' },
         triage: { 2: 'You diagnose at a glance — examination always succeeds, and fast.', 3: 'BATTLEFIELD MASTER: your supportive care can turn even the severe cases, and you read any sickness at a touch — no diagnosis needed.' },
       };
@@ -29420,7 +29440,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('📦 INCOMING: a crate thumps down outside your door, trailing parachute silk and the smell of glitter. Stenciled on the side, in enormous cheerful letters: FOR LUCK.');
       try { this.audioEvent('fanPackageDrop'); } catch (e) {}
       this.say('📺 SYSTEM: "A viewer sent this. A FAN. We checked. It is not dinner." A pause. "We checked twice. The fans are very insistent that you open it ON CAMERA."');
-      this.say('The package sits in your pack, unopened. Opening it takes a day-part — the fans demand the full unboxing. (Use it from your pack when you have a morning to spend.)');
+      this.say('The package sits in your pack, unopened. Opening it takes ' + this.timeWords(128) + ' — the fans demand the full unboxing. (Use it from your pack when you have a morning to spend.)');
     },
     // openFanPackage: the unboxing ceremony. Costs the day-part; the fans watch.
     openFanPackage() {
@@ -29490,7 +29510,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       s.quietWoods = { day: s.day || 1, pack: n };
       this.say(`Three shapes at the treeline — dog-shaped silences, circling. (A real pack is out there now: ${n} of them. No names yet — nobody's lived to argue about one.)`);
-      this.say('Investigate and the morning is gone — tracking them costs a full day-part. Bar the door and you learn nothing. Your call.');
+      this.say('Investigate and the morning is gone — tracking them costs ' + this.timeWords(128) + '. Bar the door and you learn nothing. Your call.');
       try { this.audioEvent('horrorSting'); } catch (e) {}
     },
     // investigateQuietWoods: spend the day-part tracking the pack. Branches on
@@ -29501,7 +29521,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!s.quietWoods && !pack.length) { this.say('The woods are just woods today. Whatever was out there has moved on.'); return null; }
       // THE COST, named up front: the morning goes to the treeline.
       this.tickAction(128);
-      this.say('🌲 You spend the morning working the treeline — bent grass, a print too big for any dog you know, tufts of grey fur on the blackberries. (A day-part, gone to the quiet.)');
+      this.say('🌲 You spend the morning working the treeline — bent grass, a print too big for any dog you know, tufts of grey fur on the blackberries. (' + this.timeWords(128).replace(/^./, c => c.toUpperCase()) + ', gone to the quiet.)');
       const mdef = (this.data.monsters || []).find(m => m.id === 'hushwolf') || {};
       const tactics = ((mdef.encounter || {}).knownTactics) || '';
       if ((this.nearFire && this.nearFire())) {
@@ -29600,7 +29620,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('🐪 A trader from the downriver village walks into Haven, pack heavy, smile practiced. River-mud on their boots, river-gossip on their tongue.');
       this.say('"Heard you people eat REGULARLY now," they say. "Heard the sky talks to you. I have news — some of it might even be true."');
       try { this.audioEvent('traderArrive'); } catch (e) {}
-      this.say('Feed a guest: about 600 kcal from the stores. Trading takes a full day-part. Rudeness is free — but the river remembers. (They\'ll be here till dusk.)');
+      this.say('Feed a guest: about 600 kcal from the stores. Trading takes ' + this.timeWords(128) + '. Rudeness is free — but the river remembers. (They\'ll be here till dusk.)');
     },
     // feedRiverTrader: the feast. Pantry first, your own pack second.
     feedRiverTrader() {
@@ -29700,7 +29720,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.creditGoodsTrade(buyerId, pick.price);
       rt.greeted = true;
       this._evTrustAll(2);
-      this.say(`🤝 Done. The ${pick.label.toLowerCase()} is yours — ${pick.price} kcal of trade-goods, a day-part of haggling, and a fair deal honestly struck. (Village trust +2. The river notes that Haven trades fair.)`);
+      this.say(`🤝 Done. The ${pick.label.toLowerCase()} is yours — ${pick.price} kcal of trade-goods, ${this.timeWords(128)} of haggling, and a fair deal honestly struck. (Village trust +2. The river notes that Haven trades fair.)`);
       this.tickAction(128);
       return true;
     },
@@ -29748,7 +29768,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       options.forEach((o, i) => {
         this.say(`  ${i + 1}. ${o.label} — ${o.desc}`);
       });
-      this.say('Each trial takes a FULL day-part and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
+      this.say('Each trial takes ' + this.timeWords(128) + ', all of it, and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
       try { this.drama('contest', { type: 'announce', name: 'SYSTEM TRIAL' }); } catch (e) {}
       try { this.audioEvent('trialFanfare'); } catch (e) {}
     },
@@ -29764,7 +29784,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // THE COSTS, named: a full day-part, and you are wrung out after.
       this.tickAction(128);
       s.kcal = Math.max(0, (s.kcal || 0) - 250);
-      this.say('(A day-part, gone to the trial. −250 kcal. Your hands are shaking. The fans loved it.)');
+      this.say('(' + this.timeWords(128).replace(/^./, c => c.toUpperCase()) + ', gone to the trial. −250 kcal. Your hands are shaking. The fans loved it.)');
       const say = (m) => this.say(m);
       // HONESTY (Steve 2026-10-08): the victory sting fires only on TRIUMPH.
       // Failed trials get the "failed BEAUTIFULLY" text beat — not a fanfare.
@@ -35128,6 +35148,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const t = Math.max(0, Number(ticks) || 0);
       return t <= 6 ? 'a few minutes' : t <= 14 ? 'half an hour' : t <= 28 ? 'about an hour' : t <= 50 ? 'a couple of hours'
         : t <= 96 ? 'a few hours' : t <= 150 ? 'about six hours' : t <= 300 ? 'most of the day' : 'a day or more';
+    },
+    // partWords(n): n day-parts as the player hears it (w11 2026-12-24).
+    partWords(n) {
+      const per = (this.TIME && this.TIME.TICKS_PER_PART) || 128;
+      return this.timeWords((Number(n) || 0) * per);
     },
     hostFeast(opts) {
       opts = opts || {};
@@ -40850,6 +40875,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'lockpick_raccoon') return 3;
       return 2;
     },
+    // Would this chaser give up at the next edge crossing? One read, used by
+    // the crossing itself and by what is said before it (tbExitEnds).
+    tbPursuitLeft(m) {
+      const md = (m && m.mdef) || {};
+      if (md.relentless) return Infinity;
+      let left = (m._pursuit === undefined || m._pursuit === null ? this.chasePersistence(md) : m._pursuit) - 1;
+      // ANCHOR KEEPSAKE (Steve 2026-10-14): L1 — chasers tire one crossing
+      // faster; L2 Hold — your flee can't be cut off (the relentless still
+      // come: only Haven or a kill ends them).
+      try { if (this.keepsakeAnchorPursuit) left -= this.keepsakeAnchorPursuit(); } catch (e) { console.warn('[keepsakes] anchor pursuit: ' + e.message); }
+      return left;
+    },
+    // Does leaving by this edge end the fight, or does it follow you over?
+    tbExitEnds(dx, dy) {
+      const f = this.tbfight;
+      if (!f || f.over || this.travelBlockage(this.map.px + dx, this.map.py + dy)) return false;
+      const t = this.tileAt(this.map.px + dx, this.map.py + dy);
+      if (t && (t.type === 'haven' || t.isHaven)) return true;
+      return !f.fighters.some(m => (m.kind === 'monster' || m.kind === 'hostile') && m.alive && !m.fled &&
+        (m.mdef || {}).follows !== false && this.tbPursuitLeft(m) > 0);
+    },
     tbBarrierExit(dx, dy) {
       const f = this.tbfight;
       if (!f || f.over || !this.tbIsPlayerTurn()) return false;
@@ -40968,12 +41014,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       for (const m of chasers) {
         const md = m.mdef || {};
         if (md.relentless) { relentlessHere = true; stillChasing.push(m); continue; }
-        if (m._pursuit === undefined || m._pursuit === null) m._pursuit = this.chasePersistence(md);
-        m._pursuit -= 1;
-        // ANCHOR KEEPSAKE (Steve 2026-10-14): L1 — chasers tire one crossing
-        // faster; L2 Hold — your flee can't be cut off (the relentless still
-        // come: only Haven or a kill ends them).
-        try { if (this.keepsakeAnchorPursuit) m._pursuit -= this.keepsakeAnchorPursuit(); } catch (e) { console.warn('[keepsakes] anchor pursuit: ' + e.message); }
+        m._pursuit = this.tbPursuitLeft(m);
         if (m._pursuit <= 0) { m.fled = true; gaveUp.push(m); }
         else stillChasing.push(m);
       }
@@ -42633,6 +42674,54 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
 
+    // tbWouldFall(t): asked of one of ours at 0 HP before they are called dead.
+    // Their own refusals of death (Ember Heart, Molt, Second Wind, a phoenix
+    // link), then a friend's Lifeline: once per fight an ally that would fall
+    // holds instead (godpath.js allyWouldFall). The bearer's are asked in
+    // tbEndCheck. True when they stand.
+    tbWouldFall(t) {
+      if (!t || t.hp > 0 || !(t.kind === 'villager' || t.kind === 'ally')) return false;
+      try { const GPl = S.Godpath; if (GPl) GPl.allyWouldFall(this, t); }
+      catch (e) { console.warn('[godpath] lifeline', e); }
+      if (t.hp > 0) t._nearMiss = true; // told afterwards (alienPlayers.js apNearMiss)
+      return t.hp > 0;
+    },
+
+    // tbPersonFalls(t, {cause, byPerson}): THE fall of the bearer, a villager
+    // or an ally in a tactical fight, whatever felled them (a blow through
+    // tbDamage, a stranger's beam through apBeamHit): last rites, the roster
+    // and the fallen, the death on record. False for anyone else.
+    tbPersonFalls(t, o) {
+      o = o || {};
+      if (!t || !['player', 'villager', 'ally'].includes(t.kind)) return false;
+      t.alive = false;
+      const _byPerson = o.byPerson || null;
+      // LAST RITES (god-path 2026-10-14, keeper): the fallen stand guard.
+      if (t.kind === 'villager' || t.kind === 'ally') {
+        try { const GPr = (globalThis.Scattering || {}).Godpath; if (GPr) GPr.onAllyFell(this, t); }
+        catch (e) { console.warn('[godpath] last rites', e); }
+      }
+      if (t.kind === 'player') {
+        this.say('You go down.');
+        // the bearer's death is registered later (playerDeath); the hand is kept for it
+        this._bearerFellTo = _byPerson && _byPerson !== this.villagerId ? { id: _byPerson, day: (this.state.scholar || {}).day || 0, seenBy: this.fightWitnesses(this.villagerId) } : null;
+      }
+      else if (t.kind === 'villager') { this.say(`☠ ${t.name} falls.`); this.tbVillagerFalls(t);
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
+      else if (t.kind === 'ally') {
+        // ALLIED FACE FALLS (2026-10-13): person-honoring, never the
+        // monster branch's loot glint. Haven's own go through
+        // tbVillagerFalls (off Haven's roster, into the fallen); foreign
+        // faces are marked dead in their home roster by titanResolveFight
+        // at tbEnd (trust −10, grief aloud). registerDeath kind 'person'
+        // keeps them in the Callback's face pool — they were people.
+        this.say(`☠ ${t.name} falls.`);
+        if (t.villageId === 'haven' && t.villagerId) this.tbVillagerFalls(t);
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+      }
+      return true;
+    },
+
     tbDamage(targetKey, dmg, sourceLabel, sourceKey, opts) {
       try { S.Godpath?.observeApexHunt(this, this.tbfight, targetKey); } catch (e) { console.warn('[godpath] encounter damage', e); }
       const t = this.tbFighter(targetKey);
@@ -43405,12 +43494,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.drama('enrage', t.mx, t.my, t.encWound || 'enraged');
         } catch (e) {}
       }
-      // LIFELINE (god-path 2026-10-14, healer): once per fight an ally that
-      // would fall holds instead (godpath.js allyWouldFall).
-      if (t.hp <= 0 && (t.kind === 'villager' || t.kind === 'ally')) {
-        try { const GPl = (globalThis.Scattering || {}).Godpath; if (GPl) GPl.allyWouldFall(this, t); }
-        catch (e) { console.warn('[godpath] lifeline', e); }
-      }
+      this.tbWouldFall(t);
       if (t.hp <= 0) {
         // TB KILL ATTRIBUTION (sim-tricktag 2026-10-16, finding #405): stamp
         // the killing blow's source on a dying monster fighter, so the TB
@@ -43434,11 +43518,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) {}
         }
         t.alive = false;
-        // LAST RITES (god-path 2026-10-14, keeper): the fallen stand guard.
-        if (t.kind === 'villager' || t.kind === 'ally') {
-          try { const GPr = (globalThis.Scattering || {}).Godpath; if (GPr) GPr.onAllyFell(this, t); }
-          catch (e) { console.warn('[godpath] last rites', e); }
-        }
         // SNAKE SPLIT (Steve 2026-10-05): kill a middle segment and the snake
         // splits at the break. The tail-side becomes a new snake with its own
         // head. Kill sequentially (tail first) to avoid this.
@@ -43448,24 +43527,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // KILL XP (2026-12-18): the person whose blow it was, if a person
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
-        if (t.kind === 'player') {
-          this.say('You go down.');
-          // the bearer's death is registered later (playerDeath); the hand is kept for it
-          this._bearerFellTo = _byPerson && _byPerson !== this.villagerId ? { id: _byPerson, day: (this.state.scholar || {}).day || 0, seenBy: this.fightWitnesses(this.villagerId) } : null;
-        }
-        else if (t.kind === 'villager') { this.say(`☠ ${t.name} falls.`); this.tbVillagerFalls(t);
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
-        else if (t.kind === 'ally') {
-          // ALLIED FACE FALLS (2026-10-13): person-honoring, never the
-          // monster branch's loot glint. Haven's own go through
-          // tbVillagerFalls (off Haven's roster, into the fallen); foreign
-          // faces are marked dead in their home roster by titanResolveFight
-          // at tbEnd (trust −10, grief aloud). registerDeath kind 'person'
-          // keeps them in the Callback's face pool — they were people.
-          this.say(`☠ ${t.name} falls.`);
-          if (t.villageId === 'haven' && t.villagerId) this.tbVillagerFalls(t);
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
-        }
+        if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
         else if (t.kind === 'hostile') {
           // KILLING A PERSON: the text depends on who they were and why.
           // Self-defense, a monster in human skin, an innocent — different deaths.
@@ -44072,7 +44134,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       const day = (this.state.scholar || {}).day || 0;
       const liveMonsters = (f.fighters || []).filter(m => m.kind === 'monster' && m.alive && !m.fled);
-      if (!liveMonsters.length) return false;
+      // A stranger is no monster: what follows is for beasts. A look is for
+      // people too, one rule with the bearer's (alienPlayers.js).
+      if (!liveMonsters.length) return !!(this.apVillagerLook && this.apVillagerLook(v));
       const nearest = (fx, fy) => {
         let best = null, bestD = 1e9;
         for (const m of liveMonsters) {
@@ -50147,6 +50211,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!link || link.bearerIsPlayer === false) {
           try {
             if (S.Godpath?.allyWouldFall(this, p) && p.hp > 0) {
+              p._nearMiss = true;
               p.alive = true;
               this.state.scholar.health = p.hp;
               return false;

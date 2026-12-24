@@ -2854,7 +2854,17 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2) {
               abStared = true;
               ffFired('intimidating_presence');
-              if (mdef.fearless || mdef.campaignOnly) {
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              if (_sr) {
+                // A stranger answers by who they are and how hurt (alienPlayers.js).
+                if (_sr.turns) {
+                  rec.outcome = 'mFlee'; rec.staredDown = true;
+                  rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. They back off, and go. (Stare Down)');
+                  break;
+                }
+                abStun = Math.max(abStun, 1);
+                rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
+              } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
               } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
@@ -4086,7 +4096,10 @@
         }
         // SYNERGY (2026-11-05): a fight won with an ability in play teaches
         // more — the deed for the win, the bonus for the ability that fired.
-        if (vid && vid !== 'player' && rec.outcome === 'vKill' && (rec.ffFired || []).length && this.creditSynergy) {
+        // The gifts they paid for (godpath.js fieldAct: Rage, Static Toss...)
+        // are kept on gpF.used, not ffFired, and count the same: the bearer's
+        // and an ally's do on the board.
+        if (vid && vid !== 'player' && rec.outcome === 'vKill' && ((rec.ffFired || []).length || (gpF && Object.keys(gpF.used || {}).length)) && this.creditSynergy) {
           try { this.creditSynergy(vid, 'fight_with_ability'); } catch (e) { console.warn('[tracks] fight synergy', e); }
         }
         // VILLAGER KNOWLEDGE (parity 2026-10-14): whoever fought beside them

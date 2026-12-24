@@ -3021,7 +3021,7 @@
       var count = ['none', 'one', 'two'][bonds] || String(bonds);
       var variants = [
         speaker + ': "The charter road is sitting there unbuilt. ' + peerName + ' knows our name and thinks well enough of Haven to hear an offer — we hold ' + count + ' of three trade bonds, and three seasoned routes are what seal a charter. Tariff 1,000 kcal a week per route, and the clause in plain ink: no mutual defense. Nobody owes anybody swords; the roads just pay."',
-        speaker + ': "We keep saying the table wants a deed. The charter road is a deed: ' + count + ' of three trade bonds held, and ' + peerName + ' is known to us and warm enough to ask. Three routes kept a season and kept warm seal the charter — tariff 1,000 kcal a week, no mutual defense promised to anyone."',
+        speaker + ': "We keep saying ' + (this.tableKnown && this.tableKnown() ? 'the table wants a deed' : 'Haven needs a deed') + '. The charter road is a deed: ' + count + ' of three trade bonds held, and ' + peerName + ' is known to us and warm enough to ask. Three routes kept a season and kept warm seal the charter — tariff 1,000 kcal a week, no mutual defense promised to anyone."',
         speaker + ': "' + peerName + ' would hear a trade offer from us — they know Haven and their opinion of us is earned, not cold. That is the charter road: ' + count + ' of three bonds so far, three seasoned routes to seal it, 1,000 kcal a week in tariff, and no mutual defense written into it. Trade, not an alliance. We should ask before someone else does."',
         speaker + ': "Count our roads: ' + count + ' of three trade bonds. The charter road needs three seasoned routes, and ' + peerName + ' is a known fire that thinks well of Haven with no bond between us yet. The terms are honest ones — tariff 1,000 kcal a week, pooled routes, no mutual defense. It is sitting there waiting for someone to propose it."',
         speaker + ': "If we want the charter road, ' + peerName + ' is where it starts — known to us, warm toward Haven, no link yet. We hold ' + count + ' of three trade bonds; three routes seasoned a full season seal the charter. Tariff 1,000 kcal a week comes in, and no mutual defense goes out. That is the whole bargain, said plainly."',
@@ -3522,7 +3522,7 @@
     stageGlobalBeat(v) {
       if (this.state.globalLive || this.state.pendingGlobal) return null;
       this.state.pendingGlobal = { viewership: Math.round(v || 0), day: (this.state.scholar || {}).day || 0 };
-      this.say(`◈ SYSTEM: "${Math.round(v)}. You see the number. THE WORLD IS WATCHING. Broadcast tier: planetary — the audience has picked its favorite fire and it is YOURS. This is not the table. The table comes later. Tonight, the galaxy wants a show."`);
+      this.say(`◈ SYSTEM: "${Math.round(v)}. You see the number. THE WORLD IS WATCHING. Broadcast tier: planetary — the audience has picked its favorite fire and it is YOURS. ${this.tableKnown && this.tableKnown() ? 'This is not the table. The table comes later. ' : ''}Tonight, the galaxy wants a show."`);
       this.say(`📡 The feed floods in — fan art, messages in languages nobody speaks, a countdown that isn't yours. The audience demands Haven for the world feed: SEND your speaker into the light, FEAST the cameras with a grand showing, or DECLINE and let the galaxy watch you say no.`);
       try { if (this.journalNote) this.journalNote('village', 'global', 'The Watchers: the world feed wants Haven.'); } catch (e) {}
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'global-beat'); } catch (e) {}
@@ -3553,7 +3553,7 @@
         try { if (this.recordMoment) this.recordMoment('Haven sent its champion to the world feed.'); } catch (e) {}
       } else if (how === 'feast') {
         var paid = this._removePantryKcal(5000);
-        this.say(`📡 Haven feasts for the cameras — ${paid.toLocaleString()} kcal of theater, every fire of the realm at the table. The chat eats it up. Somewhere, the table makes a note.`);
+        this.say(`📡 Haven feasts for the cameras — ${paid.toLocaleString()} kcal of theater, every fire of the realm at the table. The chat eats it up. Somewhere, ${this.tableKnown && this.tableKnown() ? 'the table makes a note' : 'someone makes a note'}.`);
         try { if (this.recordMoment) this.recordMoment('Haven feasted the world feed.'); } catch (e) {}
       } else {
         var vv = this.state.village || {};
@@ -3565,8 +3565,8 @@
       }
       this.state.globalLive = true;
       this.state.globalDay = day;
-      this.say(`◈ SYSTEM: "Species agency: unlocked. You are not at the table yet. But the table has your name now."`);
-      try { if (this.journalNote) this.journalNote('village', 'global', 'Haven is global — the world is watching. The table comes later.'); } catch (e) {}
+      this.say(this.tableKnown && this.tableKnown() ? `◈ SYSTEM: "Species agency: unlocked. You are not at the table yet. But the table has your name now."` : `◈ SYSTEM: "Species agency: unlocked. Somebody out there has your name now."`);
+      try { if (this.journalNote) this.journalNote('village', 'global', 'Haven is global — the world is watching.' + (this.tableKnown && this.tableKnown() ? ' The table comes later.' : '')); } catch (e) {}
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'global-live'); } catch (e) {}
       return true;
     },
