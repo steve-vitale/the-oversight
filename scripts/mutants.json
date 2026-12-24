@@ -19913,6 +19913,45 @@
      "cmd": "scripts/godpath/test-fire-told-haul.js"
     }
    ]
+  },
+  {
+   "id": "camp-voices-repeat",
+   "area": "conversation",
+   "why": "two camps give the same first talk",
+   "file": "src/js/campVoices.js",
+   "find": "if (!said.includes(t)) { said.push(t); return t; }",
+   "replace": "return t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-camp-voices.js"
+    }
+   ]
+  },
+  {
+   "id": "camp-hunger-unsaid",
+   "area": "conversation",
+   "why": "a starving camp talks like any other",
+   "file": "src/js/campVoices.js",
+   "find": "if (ov.famine || days <= 0) out.push(STATE.hungry);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-camp-voices.js"
+    }
+   ]
+  },
+  {
+   "id": "first-sit-fixed-paragraph",
+   "area": "conversation",
+   "why": "the first sit is one fixed paragraph again",
+   "file": "src/js/betrayal.js",
+   "find": "this.campFirstSit ? this.campFirstSit(ov) :",
+   "replace": "false ? '' :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-camp-voices.js"
+    }
+   ]
   }
  ]
 }

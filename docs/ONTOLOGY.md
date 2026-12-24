@@ -190,6 +190,17 @@ Build-around ability engine (Steve 2026-10-14 ability coherency rework). The 10 
 
 **Consumes:** —
 
+### camp-voices (`campVoices.js`)
+The first sight of another camp and the first sit at its fire, in words that fit what that camp is and how it is doing (blind study 1 item L, 2026-12-23: the first talk with every camp was one fixed paragraph). The two old lines are kept among the new ones.
+
+**Provides:** campFirstSight(ov, facts) -> the line said when you first see a camp (game.js checkVillageProximity), campFirstSit(ov) -> the line said when you sit there as a stranger (betrayal.js villageTalk)
+
+**Rules:**
+- said_of_them: which lines fit is read from what the camp lives by (knowledgeProfile.focus), its stores per head, its hunger, its number, its quarrels and what it thinks of Haven; nothing is invented about it (code: stateLines)
+- never_twice: a piece used in a run is not used again while a fitting one is left; the choice is the camp's own, no dice (code: pick)
+
+**Consumes:** state.otherVillages[].knowledgeProfile, pantryKcal, population, famine, opinion, inner.tension; faces (villageAgency.js); state.campSaid
+
 ### care-explore (`carexplore.js`)
 Care and exploration decisions. Care was a vending machine — now it requires real choices.
 

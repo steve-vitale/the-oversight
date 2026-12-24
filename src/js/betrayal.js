@@ -3449,7 +3449,8 @@
       }
     } else {
       // first sit: stories, not secrets. They're sizing you up.
-      this.say(`You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
+      // Each camp in its own words, by what it is and how it is doing (campVoices.js).
+      this.say(this.campFirstSit ? this.campFirstSit(ov) : `You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
       try { this.seedGossip('visit_' + ov.id + '_' + s.day, { trustworthy: 2 }, (this.npcIds ? this.npcIds() : []).slice(0, 3)); } catch (e) {}
     }
     // YOU TEACH THEM: the exchange goes both ways — and generosity is remembered.

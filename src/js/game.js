@@ -11789,7 +11789,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const knowNote = nPlants > 0 ? ` They know ${this.pluralize(nPlants, 'plant')}${theirNew > 0 ? ` — ${theirNew} new to you` : ''}.` : '';
           // DRIFTER: you can read a village at a glance. Lean ones look lean.
           const leanNote = (v.pantryKcal || 0) <= 0 ? ' They look lean — hungry, even. Food would talk here.' : '';
-          this.say(`You see smoke on the horizon. ${v.name} — ${v.population} people, ${v.day} day${v.day === 1 ? '' : 's'} in. ${focusWord}, by the look of it.${knowNote}${leanNote} They've been here the whole time.`);
+          const facts = `${v.name} — ${v.population} people, ${v.day} day${v.day === 1 ? '' : 's'} in. ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)}, by the look of it.${knowNote}${leanNote}`;
+          // Each camp is first seen in its own words (campVoices.js).
+          this.say(this.campFirstSight ? this.campFirstSight(v, facts) : `You see smoke on the horizon. ${facts} They've been here the whole time.`);
         }
       }
     },

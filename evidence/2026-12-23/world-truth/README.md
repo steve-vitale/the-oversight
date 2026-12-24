@@ -61,3 +61,9 @@ People at the end 12.8 to 12.5 (`playloop`) and 11.1 to 10.8 (`capable`), all 32
 runs survived in both, fights 100 to 101 and 188 to 174, food hoarded 5.7 to
 0.1 a run in `playloop` (two seeds). Nothing here is clear of run-to-run noise
 at 16 seeds: no sign of harm, and no claim of a gain.
+
+## L: every camp in its own words
+`campVoices.js`, called from checkVillageProximity and villageTalk.
+`test-camp-voices.js`, three mutants. `test-drifter.js` and
+`test-explorer-adv-travel-20261008.js` looked for the old fixed opening and now
+look for the facts line that every sighting carries. Screens: `camp-*`.
