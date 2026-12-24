@@ -93,10 +93,36 @@ const K = require('./godpath/lib'), T = K.reporter('asked foraging');
     G.objDepart(R, o); return o.partsLeft; };
   const free = tripLeft(false), after = tripLeft(true);
   T.ok('a trip begun after a morning\'s duty is the rest of that day', free === 3 && after === 2 && G.state.village.dutyTrip[R].left === 0, `${free} then ${after}`);
+  // One patch a day, however the day is split between the ask and the trip.
+  {
+    reset(); const s1 = stockSum(); work([0]);
+    G.objDepart(R, { purpose: 'forage', foodRole: 'gather', tx: ground().x, ty: ground().y, partsLeft: 3 });
+    const aw = G.state.village.away[R]; G.foodTripHaul(R, aw, 2, 0.5);
+    const took = s1 - stockSum();
+    reset(); const s2 = stockSum();
+    G.objDepart(R, { purpose: 'forage', foodRole: 'gather', tx: now.at.x, ty: now.at.y, partsLeft: 3 });
+    G.foodTripHaul(R, G.state.village.away[R], 3, 0.5);
+    T.ok('the ask and the trip after it wear one patch, as an own trip does', took === 1 && s2 - stockSum() === 1, `${took} and ${s2 - stockSum()}`);
+  }
   reset(); G.state.village.workedToday[R] = { day: 10, task: 'forage' };
   T.ok('home at night from their own foraging: nothing more is paid', sum(work([3])) === 0);
   reset(); work([0]); const g1 = G.state.village.dutyTrip[R].day; G.state.scholar.day = 11; work([0]);
   T.ok('a new day sets out again', g1 === 10 && G.state.village.dutyTrip[R].day === 11 && G.state.village.dutyTrip[R].left === 2);
+
+  // An asked forager who walks out goes as far as on a trip of their own
+  // (foodReach); the old two-tile cap sent them back to bare ground.
+  {
+    reset();
+    const save = { l: G.vbrainLastLog, c: G.vbrainCommit, r: G.foodReach, p: G.vbrainSpatialTarget };
+    let asked = null;
+    G.vbrainLastLog = () => ({ override: true });
+    G.vbrainCommit = () => ({ kind: 'ASSIGN', assignTask: 'forage', dutyTask: 'forage', day: G.state.scholar.day });
+    G.foodReach = () => 4;
+    G.vbrainSpatialTarget = function (id, purpose, hx, hy, reach) { asked = { purpose, reach }; return save.p.apply(this, arguments); };
+    const o = G.vbrainAlignObjective(R, { kind: 'REST', state: 'ready', tx: 4, ty: 4 }, 4, 4);
+    G.vbrainLastLog = save.l; G.vbrainCommit = save.c; G.foodReach = save.r; G.vbrainSpatialTarget = save.p;
+    T.ok('an asked trip reaches as far as their own', o.purpose === 'forage' && asked && asked.purpose === 'forage' && asked.reach === 4, JSON.stringify({ asked, purpose: o.purpose }));
+  }
 
   // A split commons deal: asked crews keep off the neighbour's ground.
   reset(); work([0]); const a0 = ground();

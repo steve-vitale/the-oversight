@@ -2323,6 +2323,9 @@
       };
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
       if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
+      // The morning's duty already took the day's patch (foodStore.js dutyForage):
+      // the rest of that day takes no second one.
+      if (_dt && _dt.day === s.day && _dt.at) v.away[vid].patchTaken = true;
       // STANDING ASKS (w13 2026-12-18, agreed with w9): the day's work is
       // stamped when the person commits to it, so a trip of several days
       // still counts and resolveAssignments does not pay a standing ask for

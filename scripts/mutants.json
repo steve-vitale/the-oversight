@@ -23027,6 +23027,32 @@
      "cmd": "scripts/test-asked-forage.js"
     }
    ]
+  },
+  {
+   "id": "asked-forage-short-reach",
+   "area": "food",
+   "why": "An asked forager walks as far for food as on their own trip, not back to the bare ground within two tiles.",
+   "file": "src/js/villager-brain.js",
+   "find": "if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach",
+   "replace": "if (false) reach",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-wears-two-patches",
+   "area": "food",
+   "why": "A morning worked for an ask and the trip after it wear one patch of ground, as one own trip does.",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.stripGround && !(away && away.patchTaken)) this.stripGround(t, 1);",
+   "replace": "if (this.stripGround) this.stripGround(t, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
   }
  ]
 }

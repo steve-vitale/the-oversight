@@ -2076,6 +2076,9 @@
           var reach = 2;
           try { reach = Math.max(1, Math.min(2, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { reach = 2; }
           if (purpose === 'explore') { try { reach = Math.max(reach, Math.min(3, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { brainWarn('duty reach', e); } }
+          // Food: as far as they walk for it on a trip of their own (foodStore.js
+          // foodReach), asked or not.
+          if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach = Math.max(1, this.foodReach(vid, hx, hy));
           var spot = this.vbrainSpatialTarget(vid, purpose, hx, hy, reach);
           if (spot) {
             o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;

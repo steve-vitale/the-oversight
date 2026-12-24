@@ -1112,7 +1112,7 @@
       if (t && t.maxStock > 0) {
         try { place *= this.vigorYieldMult ? this.vigorYieldMult(t.vigor) : 1; } catch (e) { warn('trip vigor', e); }
         if ((t.stock || 0) <= 0) { place *= 0.3; bare = true; }
-        try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }
+        try { if (this.stripGround && !(away && away.patchTaken)) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }
       }
       // WHAT THE GROUND GAVE (2026-12-17): the forager remembers this ground
       // by what it actually gave them, picked bare or not, so the next
