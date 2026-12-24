@@ -24156,6 +24156,19 @@
      "cmd": "scripts/test-stranger-standoff.js"
     }
    ]
+  },
+  {
+   "id": "a-person-named-like-a-beast",
+   "why": "w15 2026-12-24: The fight card keeps the capital in a person's name and calls a lone attacker them",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "m.kind === 'hostile' ? 'them' : 'it'}`",
+   "replace": "'it'}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
   }
  ]
 }

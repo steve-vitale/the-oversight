@@ -92,6 +92,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   }
   G.tbEnd = te; G.npcTemper = nt; G.tbAfterPlayerAction = after;
 
+  const strike = (...foes) => { fight(...foes); return G.fightChoices().choices.filter(c => c.id.startsWith('act:strike:')).map(c => c.label); };
+  const c1 = person(a2, 'hostile', { mx: 5, my: 4 }), c2 = person(a3, 'hostile', { mx: 4, my: 5 }), one = strike(c1), two = strike(c1, c2);
+  T.ok('the card calls one attacker "them", and names two as people are named', one.length === 1 && /^\S+ them\b/.test(one[0]) && two.length === 2 && two.every((l, i) => l.includes([c1, c2][i].name)), JSON.stringify([one, two]));
+
   G.lureTemper = temper; G.pairAffinity = aff; G.tbDamage = hit; G.tbfight = null;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
