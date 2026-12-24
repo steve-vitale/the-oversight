@@ -23627,10 +23627,10 @@
     {
       "id": "cistern-creek-no-dose",
       "area": "food",
-      "why": "Creek water from the cistern carries no body load, unlike a risky bottle. Must be seen by test-cistern-creek.js.",
+      "why": "Creek water drunk at the cistern carries no body load, unlike a resident's day on the same water. Must be seen by test-cistern-creek.js.",
       "file": "src/js/game.js",
-      "find": "if (this.riskyWaterDose('the cistern\\'s creek water')) sick = true;",
-      "replace": "if (false) sick = true;",
+      "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
+      "replace": "if (false) {",
       "checks": [
         {
           "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -23725,6 +23725,45 @@
       "checks": [
         {
           "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+        }
+      ]
+    },
+    {
+      "id": "cistern-cup-bottle-dose",
+      "area": "food",
+      "why": "The bearer drinking at the cistern takes a risky bottle's 0.3 a litre instead of a resident's load for the same litres. Must be seen by test-cistern-creek.js.",
+      "file": "src/js/game.js",
+      "find": "this.cisternCupDose('scholar')",
+      "replace": "this.exposeBody('scholar', 'water', 0.3)",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-cistern-creek.js"
+        }
+      ]
+    },
+    {
+      "id": "cistern-cup-resident-dose",
+      "area": "food",
+      "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
+      "file": "src/js/game.js",
+      "find": "drinksDirty && this.cisternCupDose(vid))",
+      "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-cistern-creek.js"
+        }
+      ]
+    },
+    {
+      "id": "cistern-cup-per-litre",
+      "area": "food",
+      "why": "Every litre at the cistern is a full day's cup. Must be seen by test-cistern-creek.js.",
+      "file": "src/js/game.js",
+      "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
+      "replace": "if (this.cisternCupDose('scholar')) {",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-cistern-creek.js"
         }
       ]
     }

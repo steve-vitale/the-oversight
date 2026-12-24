@@ -2880,7 +2880,7 @@ seed 75901, a bearer dehydrated at Haven beside creek water the residents drank.
 
 | Lever | Read in | Before | Now |
 |---|---|---|---|
-| The bearer's water at Haven with no clean water | game.js cisternOffer, drinkCisternCreek, fillWater(opts), hallCup; havenLife.js havenGatherings (creekdrink, creekfill) | clean only: the cup and Fill refused, Fill said "The cistern is dry" | the stores offer the creek water by choice, said plainly; a litre for each 50 short, each a risky bottle's body load (riskyWaterDose, shared with drinkWater); a bottle stays risky (boilable); never poured unasked |
+| The bearer's water at Haven with no clean water | game.js cisternOffer, drinkCisternCreek, fillWater(opts), hallCup; havenLife.js havenGatherings (creekdrink, creekfill) | clean only: the cup and Fill refused, Fill said "The cistern is dry" | the stores offer the creek water by choice, said plainly; a litre for each 50 short, at a resident's body load for the same litres (cisternCupDose, one reader with villageSicknessTick: 0.10 for each 2 L begun that day, the residents' number unchanged); a bottle filled there stays risky (boilable) and takes drinkWater's 0.3 a drink, as any risky bottle; never poured unasked |
 | The playloop bot at bedtime | scripts/policies/playloop.js bedtime | drank risky bottles under Water 30; nothing from the cistern | the same mark: with no bottles and Water under 30, presses Drink unboiled creek water (PL_NOCREEK=1 is the arm without) |
 
 Proved by scripts/godpath/test-cistern-creek.js and the cistern-* mutants.

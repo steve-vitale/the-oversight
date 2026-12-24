@@ -5,7 +5,7 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
-//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a risky bottle's body load a litre; cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source)
+//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a resident's body load for the same litres (cisternCupDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's 0.3 a drink; cisternCupDose(who) -> a day's cup from the creek side, CISTERN_CUP_DOSE (residents and bearer, one reader); waterSickens(source)
 //   - tickAction(n)
 //   - doAction(actionId)
 //   - sleep()
@@ -17352,12 +17352,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       s.hydration = Math.min(100, (s.hydration || 0) + 50);
       return null;
     },
-    // riskyWaterDose: one drink of unboiled water's body load (BODY LOAD,
+    // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
     // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
-    // Shared by a risky bottle (drinkWater) and the cistern's creek water
-    // (drinkCisternCreek), so the two cost the same. True when it sickened.
+    // drinkWater's. True when it sickened.
     riskyWaterDose(source) {
       if (!this.exposeBody('scholar', 'water', 0.3)) return false;
+      this.waterSickens(source);
+      return true;
+    },
+    // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
+    // same to anyone"): a day's drinking from the cistern's creek side, up to
+    // the CISTERN_CUP_L a resident drinks (villageDrinks), doses
+    // CISTERN_CUP_DOSE: villageSicknessTick's number for a resident's day on
+    // dirty water (BODY LOAD, w5 2026-12-17), unchanged. One reader for
+    // residents and the bearer. A bottle filled there and drunk later is a
+    // risky bottle (riskyWaterDose, 0.3 a drink), as any bottle is; the gap
+    // between cup and bottle is an open question (docs/OPEN-QUESTIONS.md).
+    CISTERN_CUP_DOSE: 0.10,
+    CISTERN_CUP_L: 2,
+    cisternCupDose(who) {
+      return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
+    },
+    // waterSickens: the bearer's gut rot from unboiled water (-5 health).
+    waterSickens(source) {
       this.addHealth(-5);
       this.contractDisease('gutrot', { source: source || 'the creek water' });
       this.state.codex = this.state.codex || {};
@@ -17366,7 +17383,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the learn aid quest can suggest Boiling Water. Records the event;
       // grants nothing.
       this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
-      return true;
     },
     // waterWeight: 1L = 1kg. Counts toward carry limit.
     waterWeight() {
@@ -33177,8 +33193,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // drinkCisternCreek: the bearer's choice to drink unboiled creek water
     // from Haven's cistern, as residents do when clean runs out (villageDrinks:
-    // clean first, then creek). A litre for each 50 short, each with a risky
-    // bottle's body load (riskyWaterDose). One tick.
+    // clean first, then creek). A litre for each 50 short, at a resident's
+    // body load for the same litres (cisternCupDose). One tick.
     drinkCisternCreek() {
       const s = this.state.scholar;
       const o = this.cisternOffer();
@@ -33188,11 +33204,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (o.creek < 1) { this.say('The cistern is dry.'); return null; }
       const vw = this.state.village.water;
       let n = 0, sick = false;
+      // A resident's day: each CISTERN_CUP_L begun today is one cup's dose.
+      const day = s.day || 0;
+      const cup = (s.creekCup && s.creekCup.day === day) ? s.creekCup : (s.creekCup = { day, litres: 0 });
       for (let i = 0; i < o.litres; i++) {
         vw.dirty = Math.max(0, (vw.dirty || 0) - 1);
         s.hydration = Math.min(100, (s.hydration || 0) + 50);
         n++;
-        if (this.riskyWaterDose('the cistern\'s creek water')) sick = true;
+        if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) { this.waterSickens('the cistern\'s creek water'); sick = true; }
+        cup.litres++;
       }
       this.say(`You drink ${n}L of unboiled creek water from the cistern.${sick ? ' Stomach cramps within the hour — something\'s wrong in the gut. (-5 health. Boil it next time.)' : ' Nothing turns in your gut yet.'}`);
       this.tickAction(1);
@@ -36422,7 +36442,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.exposeBody(vid, 'water', 0.10)) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid)) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;
