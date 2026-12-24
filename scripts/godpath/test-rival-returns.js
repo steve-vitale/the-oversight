@@ -5,7 +5,7 @@
 //   - a village that drives a stranger off is rid of them (apDeactivate),
 //     and one it fails to drive off is still there;
 //   - Calm is for animals: it neither offers nor works on a stranger, and a
-//     fight that ends quietly is never written down as you running.
+//     fight that ends quietly is never written down as you running;
 // Usage: node scripts/godpath/test-rival-returns.js [seed]
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -34,16 +34,21 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     G.apActive().countess_sable = { enteredDay: 58, lastActionDay: 60 };
     let fought = 0;
     G.npcTemper = () => 'bold'; G.npcNeeds = () => ({ fear: 0 });
-    G.fieldFight = function () { fought++; return { outcome, mHpStart: 100, mHpLeft: outcome === 'victory' ? 0 : 40 }; };
+    G.fieldFight = function () { fought++; return { outcome, mHpStart: 100, mHpLeft: outcome === 'vKill' ? 0 : 40 }; };
     Math.random = () => 0; // the brave step up: the outcome is what is under test
     try { await quietLog(() => G.apVillagerRetaliate('countess_sable', victim)); }
     finally { G.npcTemper = temper0; G.npcNeeds = needs0; G.fieldFight = ff0; Math.random = rnd0; }
     return { fought, here: !!G.apActive().countess_sable };
   };
-  const won = await retaliate('victory');
-  ok('the village fought back', won.fought === 1, JSON.stringify(won));
-  ok('driven off by the village, a stranger is gone from the map', won.here === false);
-  const lost = await retaliate('defeat');
+  // The engine's own words for an ending: the village used to wait for
+  // 'victory', which no fight ever returns.
+  let real; await quietLog(() => { real = G.fieldFight(roster[1], { id: 'alien_x', name: 'x', hp: [1, 1], attack: { name: 'a', damage: [1, 1] }, speed: 1, wave: 2 }, { name: 'x' }, {}); });
+  ok('a villager who fells them ends the fight vKill', real && real.outcome === 'vKill', real && real.outcome);
+  for (const o of ['vKill', 'mFlee']) {
+    const r = await retaliate(o);
+    ok('felled or run off by the village (' + o + '), a stranger is gone from the map', r.fought === 1 && r.here === false, JSON.stringify(r));
+  }
+  const lost = await retaliate('vFlee');
   ok('control: one the village could not drive off is still about', lost.fought === 1 && lost.here === true, JSON.stringify(lost));
   delete G.apActive().countess_sable;
 

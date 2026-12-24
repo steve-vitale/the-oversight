@@ -20499,6 +20499,19 @@
      "cmd": "scripts/godpath/test-rival-returns.js"
     }
    ]
+  },
+  {
+   "id": "village-win-never-heard",
+   "area": "combat",
+   "why": "A field fight ends vKill or mFlee when the villager wins, never 'victory'; waiting for a word no fight says means no village ever drove a stranger off; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
+   "replace": "if (rec.outcome === 'victory') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
   }
  ]
 }

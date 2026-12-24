@@ -3097,7 +3097,7 @@
         } catch (e2) {}
 
         if (rec) {
-          if (rec.outcome === 'victory') {
+          if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {
             this.say('🎉 They drove ' + aname + ' off! The village cheers — they fought back and won.');
             // Alien retreats, doesn't die (backup bodies per canon)
             this.apDeactivate(pid, 'driven off by villagers');
