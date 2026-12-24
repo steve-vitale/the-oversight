@@ -44,6 +44,6 @@ const only = (deaths) => Object.fromEntries(Object.entries(deaths || {}).filter(
   T.section('the contract says which is which');
   const M = Object.fromEntries(require('../balance-metrics.json').metrics.map(x => [x.id, x]));
   T.ok('both monster-inclusive series say so', ['villageDeaths', 'villageDeaths100Days'].every(id => /including monsters/.test(M[id].label)));
-  T.ok('the people series say people', ['humanDeaths', 'humanDeaths100Days'].every(id => /^People who died/.test(M[id].label) && M[id].direction === 'lower'));
+  T.ok('the people series say people, and that they are not Haven\'s alone', ['humanDeaths', 'humanDeaths100Days'].every(id => /^People who died/.test(M[id].label) && /other villages' together/.test(M[id].label) && M[id].direction === 'lower'));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
