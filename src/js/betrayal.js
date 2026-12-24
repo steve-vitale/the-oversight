@@ -879,11 +879,15 @@
         // who they are and what the village would do (tracks.js harvestPull).
         // Only the one who strikes takes it, so it moves the ringleader alone.
         const h = this.harvestPull ? this.harvestPull(a, b) : null;
+        m.own = m.score; // what is between the two of them, before the harvest
         if (h && h.score > 0) { m.score = Math.min(100, m.score + h.score); m.reasons = m.reasons.concat(h.reasons); }
         // STOOD DOWN: after a plot against this person lost its nerve, only
-        // a stronger motive than the one that failed moves them again.
+        // a stronger motive than the one that failed moves them again, and
+        // it has to be stronger between the two of them: a harvest that grows
+        // a little every week is not a reason to start again (seed 84206,
+        // one person six times in a month on one old vote).
         const sd = (bs.stoodDown || {})[a + '>' + b];
-        if (sd && (m.score <= sd.score || !this.plotNewCause(a, b, sd))) continue;
+        if (sd && (m.score <= sd.score || (sd.own != null && m.own <= sd.own) || !this.plotNewCause(a, b, sd))) continue;
         const threshold = this.isPlayer(b) ? 45 : 35;
         if (m.score >= threshold && (!best || m.score > best.m.score)) best = { a, b, m };
       }
@@ -939,7 +943,7 @@
   plotMotiveNow(p) {
     const m = this.motiveBetween(p.leader, p.target, 'lure_refused');
     const h = this.harvestPull ? this.harvestPull(p.leader, p.target) : null;
-    return { score: Math.min(100, m.score + ((h && h.score > 0) ? h.score : 0)), reasons: m.reasons };
+    return { score: Math.min(100, m.score + ((h && h.score > 0) ? h.score : 0)), own: m.score, reasons: m.reasons };
   },
   // They let it go, for whatever reason, and it is remembered: the same two
   // are not back at it on the motive that has just failed. how: 'nerve' |
@@ -954,9 +958,9 @@
     } catch (e) { console.warn('[plot] invite pending', e); }
     const rq = (this.state.village || {}).talkRequests || {};
     if (how !== 'told' && rq[p.weakest] && rq[p.weakest].plotTold === p.id) delete rq[p.weakest];
-    let score = p.motiveScore || 0, reasons = p.motive || [];
-    try { const now = this.plotMotiveNow(p); score = Math.max(score, now.score); reasons = now.reasons; } catch (e) { console.warn('[plot] stand-down motive', e); }
-    (bs.stoodDown = bs.stoodDown || {})[p.leader + '>' + p.target] = { day: (this.state.scholar || {}).day || 0, score, refusals: p.refusals || 0, how, noQuarrel: !reasons.includes('grievance'), quarrels: this.quarrelCount(p.leader, p.target) };
+    let score = p.motiveScore || 0, own = p.motiveOwn || 0, reasons = p.motive || [];
+    try { const now = this.plotMotiveNow(p); score = Math.max(score, now.score); own = Math.max(own, now.own); reasons = now.reasons; } catch (e) { console.warn('[plot] stand-down motive', e); }
+    (bs.stoodDown = bs.stoodDown || {})[p.leader + '>' + p.target] = { day: (this.state.scholar || {}).day || 0, score, own, refusals: p.refusals || 0, how, noQuarrel: !reasons.includes('grievance'), quarrels: this.quarrelCount(p.leader, p.target) };
   },
   // Has the reason gone? The quarrel mended, the harvest not worth it, or the
   // whole village now stands with the bearer.
@@ -1063,7 +1067,7 @@
     const id = 'plot_' + (++bs.seq);
     const plot = {
       id, leader, accomplices, target,
-      motive: motive.reasons, motiveScore: motive.score,
+      motive: motive.reasons, motiveScore: motive.score, motiveOwn: motive.own,
       day: this.state.scholar.day, active: true, sprung: false, resolved: false,
       inviter: null, weakest: null, tells: [],
     };

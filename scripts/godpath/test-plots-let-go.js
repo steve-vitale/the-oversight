@@ -105,6 +105,20 @@ const T = K.reporter('Plots are let go, told and remembered');
   for (let i = 0; i < 6; i++) G.recordGrievance(lead, tgt, 'lure_refused', 4);
   T.ok('nor do they add to the motive that starts a plot', G.motiveBetween(lead, tgt, 'lure_refused').score === m1 && G.motiveBetween(lead, tgt).score > m1);
 
+  // A harvest that is worth a little more each week is not a stronger motive.
+  {
+    const harvest0 = G.harvestPull, ids0 = G.npcIds, acc0 = G.recruitAccomplices; let pull = 10;
+    G.harvestPull = (a, b) => (a === lead && b === me ? { score: pull, reasons: ['harvest'] } : { score: 0, reasons: [] });
+    G.recruitAccomplices = () => [a1, a2]; const beloved0 = G.bearerBeloved; G.bearerBeloved = () => false;
+    clean(); temper[lead] = 'bold'; G.recordGrievance(lead, me, 'voted_guilty', 70);
+    const tries = () => { bs.plots.forEach(x => { if (x.active) G.plotStandDown(x, 'cooled'); }); const n = bs.plots.length; s.day += 1; bs.brooding = null; G.considerBetrayalPlot(); return bs.plots.slice(n).some(x => x.leader === lead && x.target === me); };
+    const first = tries(); pull = 14; const fatter = tries(); pull = 20; const fatterStill = tries();
+    G.recordGrievance(lead, me, 'theft', 20); const wronged = tries();
+    T.ok('the same old quarrel does not start again because the harvest grew', first && !fatter && !fatterStill, JSON.stringify([first, fatter, fatterStill]));
+    T.ok('control: a fresh wrong does', wronged, String(wronged));
+    G.harvestPull = harvest0; G.npcIds = ids0; G.recruitAccomplices = acc0; G.bearerBeloved = beloved0;
+  }
+
   // 5. The sign with the invitation.
   const sp0 = G.socialPerception;
   const sign = (see, def, plotted) => {

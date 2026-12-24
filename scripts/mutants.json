@@ -15105,7 +15105,7 @@
    "area": "brain",
    "why": "after standing down, only a stronger motive moves them against that person again",
    "file": "src/js/betrayal.js",
-   "find": "if (sd && (m.score <= sd.score || !this.plotNewCause(a, b, sd))) continue;",
+   "find": "if (sd && (m.score <= sd.score || (sd.own != null && m.own <= sd.own) || !this.plotNewCause(a, b, sd))) continue;",
    "replace": "if (sd && !this.plotNewCause(a, b, sd)) continue;",
    "checks": [
     {
@@ -22344,6 +22344,19 @@
    "why": "Someone tells you of a plot and the replies answer a favour instead; scripts/godpath/test-plots-let-go.js must see it.",
    "file": "src/js/conversation.js",
    "find": "(toldCase && ch.id === 'betrayal:moot:' + toldCase.id)?0:",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-harvest-starts-again",
+   "area": "godpath",
+   "why": "A harvest worth a little more each week starts the same failed plot again on the same old quarrel; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "(sd.own != null && m.own <= sd.own) || ",
    "replace": "",
    "checks": [
     {
