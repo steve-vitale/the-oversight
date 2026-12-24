@@ -23612,6 +23612,19 @@
    ]
   },
   {
+   "id": "a-free-press-ends-the-turn",
+   "area": "instruments",
+   "why": "A drawn blade reads as a refused press and the bot loses the blow it was drawn for; scripts/test-playloop-hand-swap.js must see it.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  return /^free:/.test(((st && st.log)",
+   "replace": "  return false && /^free:/.test(((st && st.log)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
    "id": "orders-stop-at-nine",
    "area": "combat",
    "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
