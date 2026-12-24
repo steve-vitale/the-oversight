@@ -1361,7 +1361,7 @@
       const kcal = mine != null ? mine : haven != null ? haven : null;
       if (kcal == null) return { kcal: null, from: null, words: 'Nobody here has spent a day on it yet' };
       const from = mine != null ? 'theirs' : 'others';
-      return { kcal, from, words: `${kcal < 50 ? 'Brings next to nothing' : 'About ' + this.foodAbout(kcal) + ' kcal a day'}${from === 'others' ? ', from others here' : ''}` };
+      return { kcal, from, words: `${kcal < 50 ? 'Next to nothing' : 'About ' + this.foodAbout(kcal) + ' kcal a day'}${from === 'others' ? ', from others here' : ''}` };
     },
     foodAbout(kcal) { return (Math.round(kcal / 100) * 100 || 50).toLocaleString('en-US'); },
     // foodLately(vid) -> kcal a day this person's work has been bringing home

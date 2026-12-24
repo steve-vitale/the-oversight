@@ -48,7 +48,7 @@ const C = require('./policies/competent');
   reset(); set(A, 'fish'); G.map.px = 0; G.map.py = 0; fishDay(A); G.map.px = keep.map.px; G.map.py = keep.map.py;
   T.ok('an evening the bearer was not at Haven for is not known', /Nobody here has spent a day on it yet/.test(card(A, 'fish').sub), card(A, 'fish').sub);
   reset(); set(A, 'fish'); eve(A);
-  T.ok('a day that brought nothing counts, and says so', /next to nothing/.test(card(A, 'fish').sub), JSON.stringify(card(A, 'fish')));
+  T.ok('a day that brought nothing counts, and says so', /^Next to nothing$|\. Next to nothing$/.test(card(A, 'fish').sub), JSON.stringify(card(A, 'fish')));
 
   T.section('the bot reads the card');
   const crew = (fish, ownK, env) => {
