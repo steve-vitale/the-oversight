@@ -23811,8 +23811,8 @@
    "area": "food",
    "why": "Someone doing asked work is not called off it to walk with a forager and gather a second day's food.",
    "file": "src/js/villager-objectives.js",
-   "find": "if ((v.assignments || {})[id]) continue;",
-   "replace": "",
+   "find": "if ((v.assignments || {})[id] || Object.values(v.taskLeads || {}).includes(id)) continue;",
+   "replace": "if (Object.values(v.taskLeads || {}).includes(id)) continue;",
    "checks": [
     {
      "cmd": "scripts/test-asked-day.js"
@@ -23946,6 +23946,71 @@
    "checks": [
     {
      "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-yield-words",
+   "area": "food",
+   "why": "Yielding a kind of work does not promise work at every part of the day.",
+   "file": "src/js/game.js",
+   "find": "They'll work it every day without being asked,",
+   "replace": "They'll work it every part,",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-every-part",
+   "area": "food",
+   "why": "Whoever runs a kind of work does one day of it a day: one hunt, daylight work by day.",
+   "file": "src/js/game.js",
+   "find": "if (!this.standingAskDue(w)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-paid-while-away",
+   "area": "food",
+   "why": "Whoever runs a kind of work is not paid for it at Haven while out on a trip.",
+   "file": "src/js/game.js",
+   "find": "if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-second-hunt",
+   "area": "food",
+   "why": "A hunt a lead walked themselves is the day's hunt.",
+   "file": "src/js/game.js",
+   "find": "if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-not-their-day",
+   "area": "food",
+   "why": "Running a kind of work is that person's day, so no foraging trip is walked on top of it.",
+   "file": "src/js/villager-brain.js",
+   "find": "for (var t in leads) if (leads[t] === vid) return { task: t, via: 'runs it' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
     }
    ]
   }

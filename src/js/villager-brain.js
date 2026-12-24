@@ -527,7 +527,14 @@
       else asg = ((self.state || {}).village || {}).assignments
         ? ((self.state.village.assignments || {})[vid] || null) : null;
     } catch (e) { asg = null; }
-    if (!asg || !asg.task || asg.task === 'rest') return null;
+    if (!asg || !asg.task) {
+      // Whoever runs a kind of work has it as their day, as if asked
+      // (game.js resolveAssignments; w5 2026-12-24).
+      var leads = ((self.state || {}).village || {}).taskLeads || {};
+      for (var t in leads) if (leads[t] === vid) return { task: t, via: 'runs it' };
+      return null;
+    }
+    if (asg.task === 'rest') return null;
     return asg;
   }
   // Player/conversation assignTask as a dawn feeder — binding commitment the

@@ -1330,7 +1330,8 @@
       const v = this.state.village || {}, d = dayOf(this), a = (v.assignments || {})[vid];
       if ((v.askEnded || {})[vid] === d) return null;
       if (a) return a.assignedDay === d && (a.assignedPart || 0) > 0 ? null : a.task;
-      return v.gardenKeeper === vid ? 'garden' : 'own';
+      const runs = Object.keys(v.taskLeads || {}).find(t => v.taskLeads[t] === vid);
+      return runs || (v.gardenKeeper === vid ? 'garden' : 'own');
     },
     noteFoodDay(vid, kcal) {
       try {

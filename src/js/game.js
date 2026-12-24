@@ -5911,7 +5911,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // yieldChallenge: resolve an active leadership challenge by yielding.
-    // The contender runs the domain as task lead — working it every part,
+    // The contender runs the domain as task lead — a day of it every day, unasked,
     // building their own base on your behalf. Trust gains; heat resets.
     // (Moved out of the app.js inline handler so the engine path is
     // testable — UI renders the same lines. Behavior identical to the
@@ -5968,7 +5968,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       ];
       this.say(this.leadPick('yieldChallenge', cid, yieldLines)); // 0 draws: old yield consumed none
       this.save();
-      return { ok: true, result: `You let them lead ${taskName}. They'll work it every part — and build their own base doing it.` };
+      return { ok: true, result: `You let them lead ${taskName}. They'll work it every day without being asked, and build their own base doing it.` };
     },
 
     // standGround: resolve an active leadership challenge by refusing to
@@ -7140,8 +7140,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hurt, refusing or sheltered did not stand it.
       this._nightPatrol = (this.dayPart || 0) === 3 ? [] : null;
       // TASK LEADS: domains you yielded run themselves. The lead works their
-      // domain every part — building their own power base, on your behalf.
+      // domain every day, unasked — building their own power base, on your behalf.
       // That's the trade you made.
+      // ONE DAY'S WORK A DAY (w5 2026-12-24), as for anyone asked: not while
+      // they are out on a trip, daylight work by day, a hunt or the racks once
+      // a day. A lead was paid every part wherever they were: up to four
+      // hunts a day, and wood cut at Haven while out foraging.
+      const leadWork = v.leadWork = v.leadWork || {};
+      const dayNow = this.state.scholar.day || 0, partNow = dayNow * 4 + (this.dayPart || 0);
       for (const [task, leadVid] of Object.entries(v.taskLeads || {})) {
         if (leadVid === this.villagerId) continue;
         if(task==='garden'&&leadVid===v.gardenKeeper&&v.gardenKeeperDay===(this.state.scholar.day||0))continue;
@@ -7149,7 +7155,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((v.assignments || {})[leadVid]) continue;
         // SHELTER (2026-10-16): a mustered lead is inside, not working their domain.
         if (shelteredIdle(leadVid)) continue;
-        try { this.resolveOneAssignment(leadVid, { task }); } catch (e) {}
+        const w = leadWork[task] = (leadWork[task] || {}).vid === leadVid ? leadWork[task] : { vid: leadVid, task };
+        if (!this.standingAskDue(w)) continue;
+        const did = (v.workedToday || {})[leadVid];
+        if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }
+        if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work
+        w.lastDay = dayNow; w.lastPart = partNow;
+        try { this.resolveOneAssignment(leadVid, { task }); } catch (e) { console.warn('[assign] lead', e); }
       }
       const asg = v.assignments || {};
       const ids = Object.keys(asg);
