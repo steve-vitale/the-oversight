@@ -11881,7 +11881,7 @@
    "area": "brain",
    "why": "a plotter lures after their patience in days at Haven, not on a 20% coin",
    "file": "src/js/party.js",
-   "find": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "find": "if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;",
    "replace": "if (Math.random() > 0.2) continue;",
    "checks": [
     {
@@ -23489,6 +23489,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-never-cleared",
+   "area": "brain",
+   "why": "The plotter's lure clears at the next dawn or when they leave you. test-lure-clears.js must see one lure a run again.",
+   "file": "src/js/party.js",
+   "find": "if (((this.state.scholar || {}).day || 0) > L.day || !this.travelingWith().includes(L.vid)) delete v.lure;",
+   "replace": "if (false) delete v.lure;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-wait-shortens",
+   "area": "brain",
+   "why": "The same plotter waits at least as long as the first time before asking again. test-lure-clears.js must see a hungrier day shorten it.",
+   "file": "src/js/party.js",
+   "find": "if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;",
+   "replace": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-names-north",
+   "area": "brain",
+   "why": "The invitation names no place the player cannot go. test-lure-clears.js must see North again.",
+   "file": "src/js/party.js",
+   "find": "`\"Hey — I found something in the woods. Come see? Just us.\"`,",
+   "replace": "`\"Hey — I found something in the woods. North. Come see? Just us.\"`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
     }
    ]
   }

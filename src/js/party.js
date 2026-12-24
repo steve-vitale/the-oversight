@@ -949,7 +949,15 @@
 
     lureCheck() {
       const v = this.partyState();
-      if (v.lure) return; // one lure at a time
+      // One lure at a time, and it passes (w11 2026-12-24; it was never
+      // cleared, so a run saw one lure at most): at the next dawn, or once
+      // the one who asked is no longer with you (left the party, left Haven,
+      // died). Their days at Haven then count again from nothing.
+      if (v.lure) {
+        const L = v.lure;
+        if (((this.state.scholar || {}).day || 0) > L.day || !this.travelingWith().includes(L.vid)) delete v.lure;
+        else return;
+      }
       // HAVEN COORD (fix 2026-10-07): tile type, not coordinates.
       let atHaven = false;
       try { const t = this.playerTile(); atHaven = !!(t && (t.type === 'haven' || t.isHaven)); } catch (e) {}
@@ -963,11 +971,14 @@
         const bs = this.partyBetrayalState(vid);
         if (!bs.intent) continue;
         if (bs.lureDay !== day) { bs.lureDay = day; bs.lureDays = (bs.lureDays || 0) + 1; }
-        if (bs.lureDays < this.lurePatience(vid)) continue;
+        // Never sooner than they waited the first time (not a timer: a
+        // hungrier day later does not shorten the wait).
+        if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;
+        bs.lureWait = Math.max(bs.lureWait || 0, bs.lureDays);
         bs.lureDays = 0;
         const dname = this.displayName(vid);
         const lures = [
-          `"Hey — I found something in the woods. North. Come see? Just us."`,
+          `"Hey — I found something in the woods. Come see? Just us."`,
           `"There's a cache out there, I'm sure of it. Help me carry it back?"`,
           `"Walk with me? I need air. And... I want to show you something."`,
         ];
@@ -977,7 +988,7 @@
         if (li === 0 && (tm === 'anxious' || tm === 'withdrawn' || tm === 'restless')) li = 2;
         v.lure = { vid, day };
         this.say(`🪤 ${dname}: ${lures[li]}`);
-        this.say(`(They want you to go somewhere isolated. With them. You can feel the shape of it — or not.)`);
+        this.say(`(Go out with ${dname.split(' ')[0]}, or stay at Haven.)`);
         break;
       }
     },
