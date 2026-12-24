@@ -4,6 +4,13 @@ Base 954a0592ea against 6c4b84672e. Same seeds, same bots, 90 days, varied
 landings, `scripts/goals-probe.js` with a read-only observer loaded first.
 Per-run records are in `runs.json.gz`.
 
+Seeds: 82001-82016 and 82201-82216 are used. 82101-82164 was set aside for a
+64-pair run that was not needed; three base runs on it finished (capable 82101
+and 82102, playloop 82101), nobody read them, and nothing was compared.
+
+**No effect at all in ordinary runs.** That a villager is saved off the board is
+proven only by the tests, not by any campaign here.
+
 ## Ordinary runs: seeds 82001-82016, 16 pairs a policy
 
 | | capable | playloop |
