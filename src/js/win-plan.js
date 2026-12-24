@@ -2358,22 +2358,29 @@
   // whether they can get away again, by what the witnesses of that kind
   // saw: most of the people who met it came home, and nobody in this
   // party is within the hardest blow seen (one blow like it would drop
-  // them before they could leave). The freshest account of this kind
-  // counts. With no fight seen of this kind, nothing argues against going
-  // (agent decision): first contact is how it is learned. No roll.
-  function meetSignSeenFor(signs, mid) {
-    var best = null;
+  // them before they could leave). Every account of this kind no older than
+  // a sign itself (MEET_SIGN_MAX_AGE) counts together, the sign's own among
+  // them, so one bad meeting is weighed against the others and closes the
+  // kind for at most that long: a fresher account, the bad one ageing out,
+  // the party healing past the blow, another sign, or ordinary ranging (the
+  // launch still goes out, it only stops aiming at this sign) reopen it.
+  // With no fight seen of this kind, nothing argues against going (agent
+  // decision): first contact is how it is learned. No roll.
+  function meetSignAccount(signs, mid, day) {
+    var acc = null;
     for (var i = 0; i < signs.length; i++) {
       var s = signs[i];
       if (!s || s.mid !== mid || !s.seen || !(s.seen.rounds > 0)) continue;
-      if (!best || s.day > best.day) best = s;
+      if (day - s.day > MEET_SIGN_MAX_AGE) continue;
+      acc = acc || { n: 0, died: 0, hardest: 0 };
+      acc.n += Math.max(0, s.seen.n | 0); acc.died += Math.max(0, s.seen.died | 0);
+      acc.hardest = Math.max(acc.hardest, s.seen.hardest | 0);
     }
-    return best ? best.seen : null;
+    return acc;
   }
   function meetSignEscapable(self, signs, sg, members) {
-    var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : meetSignSeenFor(signs, sg.mid);
+    var seen = meetSignAccount(signs, sg.mid, meetDay(self));
     if (!seen) return true;
-    if (seen.outcome === 'vKill') return true;
     var hv = ((self.state && self.state.village) || {}).health || {};
     var n = 0, minHp = Infinity;
     for (var i = 0; i < (members || []).length; i++) {
@@ -2384,9 +2391,9 @@
       n++; if (h < minHp) minHp = h;
     }
     if (!n) return false;
-    var died = Math.max(0, seen.died | 0), home = Math.max(0, (seen.n | 0) - died);
+    var died = seen.died, home = Math.max(0, seen.n - died);
     if (home <= died) return false;
-    if ((seen.hardest | 0) > 0 && minHp <= (seen.hardest | 0)) return false;
+    if (seen.hardest > 0 && minHp <= seen.hardest) return false;
     return true;
   }
   function meetAimSign(self, hx, hy, members) {

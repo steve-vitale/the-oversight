@@ -23508,10 +23508,10 @@
   {
    "id": "signjudge-kind-ignored",
    "area": "brain",
-   "why": "A sign with no fight on it ignored the fight seen with that kind elsewhere.",
+   "why": "A sign was judged on its own account alone, not with every fresh account of that kind.",
    "file": "src/js/win-plan.js",
-   "find": "var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : meetSignSeenFor(signs, sg.mid);",
-   "replace": "var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : null;",
+   "find": "var seen = meetSignAccount(signs, sg.mid, meetDay(self));",
+   "replace": "var seen = meetSignAccount([sg], sg.mid, meetDay(self));",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
@@ -23523,7 +23523,7 @@
    "area": "brain",
    "why": "A party walked to be seen by a beast whose hardest blow would drop one of them before they could leave.",
    "file": "src/js/win-plan.js",
-   "find": "if ((seen.hardest | 0) > 0 && minHp <= (seen.hardest | 0)) return false;",
+   "find": "if (seen.hardest > 0 && minHp <= seen.hardest) return false;",
    "replace": "if (false) return false;",
    "checks": [
     {
@@ -23538,6 +23538,19 @@
    "file": "src/js/win-plan.js",
    "find": "if (home <= died) return false;",
    "replace": "if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-account-never-ages",
+   "area": "brain",
+   "why": "One old bad account closed a kind of Producer for good.",
+   "file": "src/js/win-plan.js",
+   "find": "if (day - s.day > MEET_SIGN_MAX_AGE) continue;",
+   "replace": "if (false) continue;",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"

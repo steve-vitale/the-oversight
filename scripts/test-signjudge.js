@@ -152,6 +152,26 @@ const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.
     v.meetSigns = [Object.assign({}, base, { seen: hard }), { mid: 'editor', x: hx, y: Math.min(8, hy + 1), day: day - 1, source: c, kind: 'met' }];
     const aimN = Game.winPlanMeetAim(a, hx, hy, [a, b]);
     ok(aimN && aimN.sign && aimN.sign.mid === 'editor', 'past a sign they cannot take, they walk the next (' + ((aimN || {}).sign || {}).mid + ')');
+    // Few accounts. One meeting where two of three came home is most.
+    const twoOfThree = { n: 3, rounds: 2, dealt: 100, mHpLeft: 1200, taken: 90, hardest: 30, died: 1, fled: true, outcome: 'vFlee' };
+    v.meetSigns = [Object.assign({}, base, { seen: twoOfThree })];
+    const aimT = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aimT && aimT.sign, 'one meeting where two of three came home: they go');
+    // One bad meeting does not close the kind: every fresh account counts together.
+    const good = { n: 3, rounds: 2, dealt: 100, mHpLeft: 1200, taken: 30, hardest: 20, died: 0, fled: false, outcome: 'mFlee' };
+    v.meetSigns = [Object.assign({}, base, { seen: hard }), Object.assign({}, base, { day: day - 2, x: hx, y: Math.min(8, hy + 2), source: c, seen: good })];
+    const aimP = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aimP && aimP.sign, 'a bad meeting weighed with a good one of that kind: they go (' + ((aimP || {}).sign || {}).day + ')');
+    // ...and a bad account no older than a sign closes the kind only that long.
+    v.meetSigns = [Object.assign({}, base, { kind: 'evaded', day }), Object.assign({}, base, { day: day - 15, x: hx, y: Math.min(8, hy + 2), seen: hard })];
+    const aimOld = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aimOld && aimOld.sign && aimOld.sign.day === day, 'an account older than a sign no longer closes the kind');
+    // The blow closes it only while someone is that hurt.
+    v.meetSigns = [Object.assign({}, base, { seen: big })];
+    v.health[c] = 39;
+    ok(!(Game.winPlanMeetAim(a, hx, hy, [a, b, c, d]) || {}).sign, 'hurt within the blow: they wait');
+    v.health[c] = 100;
+    ok((Game.winPlanMeetAim(a, hx, hy, [a, b, c, d]) || {}).sign, 'healed past it: they go');
     // A party not on a Producer errand is untouched.
     delete v.winPlan[a].w5seek;
     ok(Game.winPlanMeetAim(a, hx, hy, [a, b]) === null, 'no deed party, no aim (as before)');
