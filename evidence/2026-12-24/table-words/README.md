@@ -180,3 +180,19 @@ hours):". The play-loop trader card has its own "Trade a day-part"
 
 screen-truth-check, every scene: 106 passed, 0 failed at 390x844, and 106
 passed, 0 failed at 390x736. world-truth roadmeat: 10 passed, 0 failed.
+
+## missed-count made reliable (lead, 2026-12-24)
+
+w6 saw the scene use up its 400 steps on day 9. The cause: a road fight's
+way out now reads "Run with what you carry" (fightChoices escape). The walker
+only knew the field's "Run for it", so it stood in the fight and spent its
+steps on Wait. Changes:
+- PREPARED, each new day: the bearer starts fed, watered, rested and whole.
+- Each day has its own budget (60 steps; a played day takes about 7), and a
+  day that waits 20 times in a row stops at once and prints its screen.
+  Ten days no longer share one total.
+- The walker takes the fight's escape choice.
+The assertion is as strict as before, and a little stricter: days 1 to 10
+are played by touch, and now no day may stall, day 10 included.
+With the first two changes alone, 736 failed 3 of 5 (stuck in a day-7
+fight). With all three: 5 of 5 at 390x844 and 5 of 5 at 390x736.
