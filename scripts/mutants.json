@@ -21162,6 +21162,32 @@
      "cmd": "scripts/screen-truth-check.js --only night-all"
     }
    ]
+  },
+  {
+   "id": "dawn-fallen-card-dropped",
+   "area": "conversation",
+   "why": "When the bearer dies in the night, first light shows who fell, of what and who carries on, until Carry on (w5, 2026-12-24). The night-fall scene must see the plain plan instead.",
+   "file": "src/js/playloop.js",
+   "find": "if (fallen) return `<div class=\"pl pl-dawn has-card\">",
+   "replace": "if (false) return `<div class=\"pl pl-dawn has-card\">",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only night-fall-hook"
+    }
+   ]
+  },
+  {
+   "id": "bearer-death-said-twice",
+   "area": "conversation",
+   "why": "The bearer's own death is the fallen card's; it is not said again under Gone from Haven. test-departures.js must see it twice.",
+   "file": "src/js/betrayal.js",
+   "find": "told: bearer ? 'fallen' : null };",
+   "replace": "told: null };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
   }
  ]
 }

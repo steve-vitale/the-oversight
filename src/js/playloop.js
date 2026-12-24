@@ -466,6 +466,10 @@
   }
   function dawnScreen(st) {
     const g = G();
+    // The bearer died in the night: who fell comes first, alone, until Carry on.
+    const fallen = fallenCard();
+    if (fallen) return `<div class="pl pl-dawn has-card"><div class="pl-art short">${sceneSVG('haven', 0, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+      <div class="pl-pad"><div class="pl-title"><h1>Day ${esc(st.day)}</h1><span>First light</span></div>${fallen}</div>${menuSheet()}</div>`;
     // Out at dusk (C4): the same choice of a day out, read for the dark.
     const dark = (g.dayPart || 0) >= 2;
     const when = dark ? 'dark' : 'light';
@@ -790,9 +794,18 @@
       const dead = find(/is dead —/).replace(/^\S*\s*/, '').replace(/^.*?is dead — [^.]*\.\s*/, '');
       const pick = find(/picks up the journal/);
       const wake = find(/^\S*\s*You wake up somebody else/).replace(/^\S*\s*/, '').replace(/\s*Their hands know.*$/, '');
+      // Of what (the lineage keeps the cause), and who carries on now.
+      let how = '';
+      try { how = who.name && g.departureText ? g.departureText({ name: who.name, how: 'killed', cause: String(who.cause || '').replace(/^the /, '') }) : ''; } catch (e) { console.warn('[playloop] fallen cause', e); }
+      if (how === `${who.name} died.` && who.cause) how = /night/i.test(who.cause) ? `${who.name} died in the night.` : `${who.name} died: ${who.cause}.`;
+      let next = '';
+      try { next = !pick && g.villagerId && g.displayName ? `${String(g.displayName(g.villagerId))} carries on now.` : ''; } catch (e) { console.warn('[playloop] fallen next', e); }
+      // Whatever the dead bearer was partway through (villageAgency's
+      // spentWord, or a line waiting in ui.msg) is said under it.
+      const unfinished = [typeof g.spentWord === 'string' ? g.spentWord : '', ui.msg || ''].filter((t, i, a) => t && a.indexOf(t) === i);
       return `<div class="pl-card pl-fallen"><div class="pl-eyebrow">${esc(place)} · Day ${esc(lf.day)}</div>
         <h2>${esc(who.name || 'Your bearer')} is dead</h2>
-        <div class="pl-body">${[dead, pick, wake].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}</div>
+        <div class="pl-body">${[how, dead, pick, wake, next].concat(unfinished).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}</div>
         <div class="pl-choices"><button type="button" class="pl-choice" data-pl="fallen"><span>Carry on</span></button></div></div>`;
     } catch (e) { console.warn('[playloop] fallen', e); return ''; }
   }
