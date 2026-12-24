@@ -422,6 +422,17 @@
   };
   // What the day is for, never which track it feeds (growth is felt, not named).
   const KIND_SUB = { forage: 'What grows', hunt: 'What runs', explore: 'What lies past', visit: 'Social' };
+  // What the night brought (nightWord.js): its first line under the day's
+  // header, the rest in an opened list in place of the map, each with the way
+  // to act on it when there is one. The broadcast's lines follow it there.
+  function nightStrip(word, morning, open) {
+    const more = word.length - 1 + morning.top.length + morning.rest.length;
+    return `<button type="button" class="pl-cast-strip pl-night-strip" data-pl="dawn-cast"><span class="pl-cast-line">${esc(word[0].text)}</span><small>${open ? 'Map' : more ? `+${more} more` : 'Read'}</small></button>`;
+  }
+  function nightList(word, morning) {
+    const cast = morning.top.concat(morning.rest);
+    return `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">First light</div><div class="pl-cast-lines scroll">${word.map(w => `<p class="pl-cast-line">${esc(w.text)}</p>${w.go ? `<button type="button" class="pl-choice" data-pl-word="${esc(w.go.kind)}" data-vid="${esc(w.go.vid || '')}"><span>${esc(w.go.label)}</span></button>` : ''}`).join('')}${cast.length ? `<div class="pl-eyebrow">On the broadcast overnight</div>${cast.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}` : ''}</div></div></div>`;
+  }
   function dawnScreen(st) {
     const g = G();
     // Out at dusk (C4): the same choice of a day out, read for the dark.
@@ -429,12 +440,21 @@
     const when = dark ? 'dark' : 'light';
     const kinds = g.journeyKinds();
     const shown = ['forage', 'hunt', 'explore', 'visit'];
-    if (!kinds.find(k => k.id === ui.pick && k.plans.length)) {
+    // Someone is at the door to walk out with you (nightWord.js): theirs is
+    // the first way out shown that morning; the others are under "Another way".
+    let meet = null, word = [];
+    if (!dark) {
+      try { meet = g.dawnMeetingPlan ? g.dawnMeetingPlan() : null; word = g.nightWord ? g.nightWord() : []; }
+      catch (e) { console.warn('[playloop] night word', e); }
+    }
+    if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
+    if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
+    if (!kinds.find(k => k.id === ui.pick && (k.plans.length || (k.id === 'forage' && meet)))) {
       const first = kinds.find(k => shown.includes(k.id) && k.plans.length);
       if (first) { ui.pick = first.id; ui.plan = 0; }
     }
     const kind = kinds.find(k => k.id === ui.pick) || kinds[0];
-    const plans = kind ? kind.plans : [];
+    const plans = (kind && kind.id === 'forage' && meet ? [meet] : []).concat(kind ? kind.plans : []);
     if (ui.plan >= plans.length) ui.plan = 0;
     const plan = plans[ui.plan] || null;
     // The season shows only as well as you know it ("If you don't know, it
@@ -446,7 +466,7 @@
       if (pk && se && se.id && pk.season >= 1) season = cap(se.id) + (pk.season >= 2 ? '' : '?');
     } catch (e) { console.warn('[playloop] season', e); }
     const head = `${season ? esc(season) + ' · ' : ''}${esc(partLabel(g, st))}`;
-    const routeTxt = plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
+    const routeTxt = plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
     let worst = '', nightNew = false;
@@ -470,14 +490,15 @@
       if (a) gives = ` · ${cap(a.word)} ${LORE_ACT[want]}${ly.knownWord ? ', ' + ly.knownWord.toLowerCase() : ''}`;
       else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
       // A spot you found and haven't worked yet (journeys offers it first).
-      if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
+      if (plan && plan.outing) gives = plan.withName === 'them' ? ' · They walk with you' : ` · ${plan.withName} beside you`;
+      else if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
     } catch (e) { console.warn('[playloop] route lore', e); }
     const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
-      const sub = id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')}` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
-      return `<button type="button" class="pl-kind${on ? ' on' : ''}" data-pl-kind="${id}" ${k && k.plans.length ? '' : 'disabled'} aria-pressed="${on}">
+      const sub = id === 'forage' && meet ? `With ${esc(meet.withName)}` : id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')}` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
+      return `<button type="button" class="pl-kind${on ? ' on' : ''}" data-pl-kind="${id}" ${k && (k.plans.length || (id === 'forage' && meet)) ? '' : 'disabled'} aria-pressed="${on}">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_ICON[id]}</svg>
         <span><b>${esc(k ? k.label : id)}</b><small>${sub}</small></span></button>`;
     }).join('');
@@ -488,12 +509,13 @@
     let morning = ui.dawnCast && ui.dawnCast.day === st.day ? ui.dawnCast : null;
     if (dark) morning = { day: st.day, top: [], rest: [] }; // first light's line, not dusk's
     if (!morning) {
-      try { const r = g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
+      // With word from the night, the broadcast is read in the opened list.
+      try { const r = word.length && g.feedTake ? g.feedTake(st.day, 0, 'dawn') : g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
       catch (e) { console.warn('[playloop] dawn broadcast', e); morning = { day: st.day, top: [], rest: [] }; }
     }
-    const castOpen = !!ui.dawnCastOpen && morning.top.length > 0;
-    const strip = morning.top.length ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${morning.rest.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(castBody(morning.top[0]))}</span>${morning.rest.length ? `<small>${castOpen ? 'Fewer' : `+${morning.rest.length} more`}</small>` : ''}</button>` : '';
-    const castList = castOpen ? `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${morning.top.concat(morning.rest).map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div></div>` : '';
+    const castOpen = !!ui.dawnCastOpen && (morning.top.length > 0 || word.length > 0);
+    const strip = word.length ? nightStrip(word, morning, castOpen) : morning.top.length ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${morning.rest.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(castBody(morning.top[0]))}</span>${morning.rest.length ? `<small>${castOpen ? 'Fewer' : `+${morning.rest.length} more`}</small>` : ''}</button>` : '';
+    const castList = castOpen && word.length ? nightList(word, morning) : castOpen ? `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${morning.top.concat(morning.rest).map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div></div>` : '';
     return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
@@ -501,7 +523,7 @@
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
-      <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>Set out</button>
+      <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
       ${menuSheet()}</div>`;
   }
@@ -652,7 +674,10 @@
     // is why you walked here; it comes first, before a crow on a branch.
     const askIn = vRows.filter(r => /data-pl-vc="askin"/.test(r));
     const vRest = vRows.filter(r => !/data-pl-vc="askin"/.test(r));
-    const rows = askIn.concat(held.first, encShown, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    // Someone walked out here with you: what the two of you came to do.
+    let duo = [];
+    try { duo = (!enc && g.outingChoices ? g.outingChoices() : []).map(o => `<button type="button" class="pl-choice" data-pl-duo="${esc(o.vid)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></button>`); } catch (e) { console.warn('[playloop] outing', e); }
+    const rows = askIn.concat(held.first, encShown, duo, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -1221,10 +1246,35 @@
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
     on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; rerender(); });
     on('[data-pl="other"]', () => { ui.plan++; rerender(); });
+    // Out with whoever is at the door: they come to you, and the walk is
+    // aimed at the ground they named (nightWord.js goWithThem).
+    const goMeet = (vid) => {
+      const p = g.dawnMeetingPlan(vid);
+      if (!p) { rerender(); return; }
+      const r = g.goWithThem(p.outing);
+      if (!r.ok) { ui.meetNo = { day: g.state.scholar.day, line: r.line }; rerender(); return; }
+      ensureSnap(g.status());
+      ui.dawnCastOpen = false; ui.duskPick = null; ui.meetNo = null;
+      g.journeyStart(p);
+      walkOn(false);
+    };
+    on('[data-pl-word]', el => {
+      const w = g.nightWord().find(q => q.go && q.go.kind === el.dataset.plWord && (q.go.vid || '') === (el.dataset.vid || ''));
+      if (!w) return;
+      if (w.go.kind === 'meet') { goMeet(w.go.vid); return; }
+      const p = g.journeyPlanTo('explore', w.go.target);
+      if (!p) { rerender(); return; }
+      ensureSnap(g.status());
+      ui.dawnCastOpen = false; ui.duskPick = null;
+      g.journeyStart(p);
+      walkOn(false);
+    });
     on('[data-pl="setout"]', () => {
       ui.dawnCastOpen = false;
       const k = g.journeyKinds().find(kk => kk.id === ui.pick);
-      const p = k && k.plans[ui.plan];
+      const mt = ui.pick === 'forage' && (g.dayPart || 0) < 2 && g.dawnMeetingPlan ? g.dawnMeetingPlan() : null;
+      if (mt && ui.plan === 0) { goMeet(mt.outing); return; }
+      const p = k && k.plans[ui.plan - (mt ? 1 : 0)];
       if (!p) return;
       ensureSnap(g.status());
       ui.duskPick = null;
@@ -1307,6 +1357,7 @@
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
     wireFire(root);
+    on('[data-pl-duo]', el => act(() => g.outingDo(el.dataset.plDuo)));
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {

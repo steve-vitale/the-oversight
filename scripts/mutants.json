@@ -19624,6 +19624,139 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "dawn-tells-the-traps",
+   "area": "prey",
+   "why": "What the traps did overnight went only to the log, which no play-loop screen reads (blind study 1, P and W). Dropping the listener must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "      for (const t of said) note('trap', t);",
+   "replace": "      for (const t of said) void t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-meeting-stays-behind-the-door",
+   "area": "conversation",
+   "why": "A partner inside the hall and a bearer outside could never set out: the play loop has no door (blind study 1, U). Leaving them on their side must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "    if (atHome() && G.npcInside(vid) !== (s.insideHaven !== false)) G.npcSetInside(vid, s.insideHaven !== false);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-missed-unanswered",
+   "area": "conversation",
+   "why": "If you don't go with someone who waited for you at sunup, they say so the next dawn. Silence must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "{ missedLines(); }",
+   "replace": "{ void 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "snare-not-checkable",
+   "area": "prey",
+   "why": "The game says to check the snare tomorrow; standing at it there was nothing to press (blind study 1, W).",
+   "file": "src/js/fieldStores.js",
+   "find": "        if (tr.owner) return;\n        const r = this._trapRecipes()",
+   "replace": "        if (tr) return;\n        const r = this._trapRecipes()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-ready-by-a-skill-nobody-has",
+   "area": "prey",
+   "why": "someone who knows trap recipes is told they have no trap again",
+   "file": "src/js/encounters.js",
+   "find": "      return this.encTrapKnown(animal) || has(/trap|cage/i);",
+   "replace": "      return has(/trap|cage/i);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-ready.js"
+    }
+   ]
+  },
+  {
+   "id": "tool-refusal-no-a",
+   "area": "prey",
+   "why": "the refusal strings the missing tools together with 'no' again",
+   "file": "src/js/encounters.js",
+   "find": "missing.slice(0, -1).join(', ') + ' or ' + missing[missing.length - 1]",
+   "replace": "missing.join(', no ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-ready.js"
+    }
+   ]
+  },
+  {
+   "id": "escape-without-ground",
+   "area": "combat",
+   "why": "a clean escape leaves you standing where you were again",
+   "file": "src/js/game.js",
+   "find": "              if (result === 'fled' && !isLingerer) this.escapeApart(f, o, standing[0]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-clean-escape.js"
+    }
+   ]
+  },
+  {
+   "id": "pour-spills-over-the-brim",
+   "area": "food",
+   "why": "carried water goes in past what the cistern holds",
+   "file": "src/js/favor-water.js",
+   "find": "for(const b of own)if(b.liters<=room)",
+   "replace": "for(const b of own)if(b)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    }
+   ]
+  },
+  {
+   "id": "risky-water-pours-clean",
+   "area": "food",
+   "why": "creek water skips the hearth on its way into the cistern",
+   "file": "src/js/favor-water.js",
+   "find": "vw.clean=(vw.clean||0)+clean;vw.dirty=(vw.dirty||0)+dirty;",
+   "replace": "vw.clean=(vw.clean||0)+clean+dirty;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-water-favor.js"
+    }
+   ]
+  },
+  {
+   "id": "water-ask-asks-again",
+   "area": "brain",
+   "why": "the person who said no is asked again the same day",
+   "file": "src/js/favor-water.js",
+   "find": "&&!no.includes(id)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    }
+   ]
   }
  ]
 }

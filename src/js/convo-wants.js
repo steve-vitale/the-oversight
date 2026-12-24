@@ -455,7 +455,7 @@
         return {
           task: `forage with ${ctx.name} tomorrow to rebuild the pantry`,
           short: 'the pantry run',
-          line, whyLine, commitLine,
+          line, whyLine, commitLine, spot,
           goodbye: `"First light. The pantry's counting on us."`,
           stakes: `The village is ${n} hungry mouths from an empty pantry.`,
         };
@@ -2400,6 +2400,7 @@
         commitLine: parts.commitLine || '"Thank you. Seriously — thank you."',
         goodbye: parts.goodbye || '"Thank you."',
         deadline: day + (def.deadlineDays ?? 2),
+        ...(parts.spot ? { spot: parts.spot } : {}), // the ground they named: the dawn walk is aimed at it (nightWord.js outingSpot)
         ...(need.kind === 'stay_close' ? {companyVersion:1,companyNight:day} : {}),
         state: 'asked', askedDay: day,
       };
