@@ -15761,11 +15761,25 @@
     return null;
   }
 
+  // The craft button says the odds in words, and names what is short
+  // before the press (blind study 1, F: "Make (100%)" then "Need 1 vine").
+  // Game.craftRead is craft's own reckoning.
   function craftButtonHTML(recipe, level) {
-    const base = level < 2 ? 0.35 : 0.85;
-    const chance = Math.round(Math.max(0, Math.min(1, Game.modTarget('craft.success', base))) * 100);
+    const r = Game.craftRead ? Game.craftRead(recipe.id) : null;
     const label = level >= 3 ? 'Make' : level === 2 ? 'Try' : 'Try blind';
-    return `<button class="btn ghost sm" data-craft="${recipe.id}" title="${chance}% chance of success. Materials are used even if crafting fails.">${label} (${chance}%)</button>`;
+    if (r && r.short.length) {
+      const sh = r.short[0];
+      return `<button class="btn ghost sm" data-craft="${recipe.id}" disabled title="Materials are used even if crafting fails.">Need ${sh.need - sh.have} ${sh.mat}${r.short.length > 1 ? ' and more' : ''}</button>`;
+    }
+    const odds = r ? r.odds : '';
+    return `<button class="btn ghost sm" data-craft="${recipe.id}" title="Materials are used even if crafting fails.">${label}${odds ? ' · ' + odds : ''}</button>`;
+  }
+  // have/need per material, once the materials are known (level 2+).
+  function craftMatsHTML(recipe, level) {
+    if (level < 2) return 'materials unknown \u2014 bring your best guess';
+    const r = Game.craftRead ? Game.craftRead(recipe.id) : null;
+    if (!r) return Object.entries(recipe.materials).map(([m, n]) => n + ' ' + m).join(', ');
+    return r.needs.map(n => `${Math.min(n.have, n.need)}/${n.need} ${n.mat}${n.have < n.need ? ' (short)' : ''}`).join(', ');
   }
 
   function renderInvInline(slot, view) {
@@ -15865,7 +15879,7 @@
         ${tools.length ? `<h3 style="margin-top:12px">🔧 Tools</h3>${tools.map(t => `<p class="small"><b>${t.name}</b> (${t.uses} uses left) <button class="btn ghost sm" data-settrap="${t.recipeId}">Set</button></p>`).join('')}` : ''}
         ${craftableRecipes.length ? `<h3 style="margin-top:12px">Craft</h3>${craftableRecipes.map(r => {
           const rlvl = ((Game.state.codex.recipes || {})[r.id] || {}).level || 0;
-          const matStr = rlvl >= 2 ? Object.entries(r.materials).map(([m, n]) => n + ' ' + m).join(', ') : 'materials unknown \u2014 bring your best guess';
+          const matStr = craftMatsHTML(r, rlvl);
           const btn = craftButtonHTML(r, rlvl);
           return `<p class="small"><b>${r.name}</b> \u2014 ${matStr} ${btn}</p>`;
         }).join('')}` : ''}`;
@@ -18086,7 +18100,7 @@
       <div class="card"><h3>🏠 HAVEN — ${st.rosterCount} souls</h3>
       ${pantryReserveHTML(Game.pantryReserveStatus())}
       <p class="small"><i>${v.atmos}</i></p>
-      <div data-haven-resources><p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})</p>
+      <div data-haven-resources><p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after its people's inflows; what you bring is not counted)`})${Game.pantryTrendText && Game.pantryTrendText() ? ' ' + esc(Game.pantryTrendText()) : ''}</p>
       <p class="small">💧 Water: ${st.waterClean}L clean / ${st.waterDirty}L dirty</p></div>
       ${(() => {
         // One entry: controls live in the Garden panel, never duplicated

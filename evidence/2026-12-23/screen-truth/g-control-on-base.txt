@@ -1,0 +1,14 @@
+== node test on base 724e62d479
+  FAIL its promise says the smaller of the time (7) and what the ground holds (3) — ["About 7 patches; unknowns to sort",{"sweeps":7,"until":"midday","parts":1,"unfamiliar":27}]
+  FAIL a longer stay is offered too, until the part after (time for 15, the ground still 3) — Work the ground until dusk / About 15 patches; unknowns to sort
+  FAIL and its account says the pack is full, in the engine's words — You work 2 patches. Into the bag: 58 unknown shoots, 37 unknown berries, 5 Goldenrod and more. Sort the unknowns at camp. The pack is full.
+  FAIL its promise says it leaves the unfamiliar, and how much known green there is (2 sweeps) — Leaves the unfamiliar standing
+  FAIL 8. mixed ground: the whole stay says it takes unknowns, to sort (16 unfamiliar cells) — About 7 patches; unknowns to sort
+  FAIL 8. all known: the whole stay takes nothing to sort, and says nothing of it — Time for about 7 patches, best first
+  FAIL 8. all unfamiliar: the whole stay counts all 27 cells, in one line — About 7 patches; unknowns to sort
+  FAIL 8. five patches, time for 7: the ground holds 5, the count is all 45 (the pack may end the stay sooner, and its account says so) — {"sweeps":7,"until":"dusk","parts":1,"unfamiliar":45}
+Work the ground: 34 passed, 8 failed, 0 todo (phase 0)
+== browser scene on base
+FAIL g-forage-promise: the stay promises what the ground holds, not the clock — "Work the ground until middayAbout 7 patches; unknowns to sort"
+FAIL g-forage-promise: the stay ends in the engine's words, the pack full — "You work 1 patch. Into the bag: 24 unknown shoots, 12 unknown berries. Sort the unknowns at camp. Nothing more comes up."
+screen-truth-check: 2 passed, 2 failed
