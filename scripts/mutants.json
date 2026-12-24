@@ -20004,6 +20004,58 @@
      "cmd": "scripts/godpath/test-hair-matches.js"
     }
    ]
+  },
+  {
+   "id": "table-talk-never-said",
+   "area": "conversation",
+   "why": "nobody wonders who would speak for them",
+   "file": "src/js/tableTalk.js",
+   "find": "this.nightNote('talk', text);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-named-early",
+   "area": "table",
+   "why": "somebody names the table before it can be offered",
+   "file": "src/js/tableTalk.js",
+   "find": "\"If somebody had to stand up and say what we are,\"",
+   "replace": "\"If there was a table and you had to earn the chair,\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "hint-from-far-off",
+   "area": "table",
+   "why": "people hint at what is missing when it is nearly all missing",
+   "file": "src/js/tableTalk.js",
+   "find": "return out.length <= 3 ? out : [];",
+   "replace": "return out;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "hint-places-the-wrong-kind",
+   "area": "table",
+   "why": "the speaker points at a kind that is not the one missing",
+   "file": "src/js/tableTalk.js",
+   "find": "waves.includes(def.wave || 1) && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
   }
  ]
 }

@@ -2386,6 +2386,20 @@ The galactic table — integrated endgame. Prices the run (never gates on godhoo
 
 **Consumes:** state.scholar, state.village, progState(), state.lateWar, state.waveKillLog, livingVeteranIds(), ledger(), deedGateReady(), deedState(), scaleRank(), integrationStage(), havenViewership(), say, sysSay, recordMoment, recordLegend, wipe, save, metaNoteTable(), metaNoteTableChoice() (called directly — metaProgression's wraps bound at ITS load time to ledger.js's versions, so the wraps don't see these overrides), switchboard() (comms.js) for the light/dark axis
 
+### table-talk (`tableTalk.js`)
+People in the world wonder early who would speak for them (blind study 1, 2026-12-23: none of four players could say how you win, or had noticed the Table in the game). Somebody asks at the fire who would be sent if everyone were asked to sit down; somebody half hears a question about us under the jingle; a neighbour keeps a chair. Later, a run that stands a little short of a seat hears what is missing as people would say it, about the world. Nobody says "table" before it can be offered.
+
+**Provides:** tableTalkTonight() -> {id, vid, text} | null: at the day's end, the one thing somebody says for the coming dawn (kept with nightNote), tableTalkBoast(ov) -> '' | the neighbour's boast, once a run (betrayal.js villageTalk), tableTalkMissing() -> [topic] what the seat still wants, as topics people could speak of; [] when it is far off, taken or already earned
+
+**Rules:**
+- could_know: people wonder and guess; nobody knows of anything being arranged (code: BEATS, BOAST)
+- no_spoilers: Steve 2026-10-14 (commit 410818dcd1), "Not just greyed out before 90, nonexistent. Don't spoil the game for them." No line here says "table" or implies a known place or event; no number, no list (code: BEATS, BOAST, GAPS)
+- gaps_are_about_the_world: from day 35, with three things or fewer missing, one topic at a time, nine days apart; a topic comes round again only after the others (code: tableTalkMissing, tableTalkTonight)
+- where_if_known: for the kinds nobody has faced, the speaker says where one was met only if somebody at Haven fought one there and remembers it (code: metOne)
+- one_voice: somebody at Haven that evening who you can hear, someone whose name you know when there is one; no dice, the day and their id choose (code: voice)
+
+**Consumes:** tableSeat (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
+
 ### telemetry-hooks (`telemetry-hooks.js`)
 Telemetry for the run's milestone events, which had none (sim audit 2026-10-14): table entry/path/fail/win, ability use, arc changes, scale rank changes, synergy activation, godhood ascension, titan fight results, village lost. Wraps existing functions; never changes their behaviour or return values. Feeds the sim harness and sweeps; in the browser it only appends to the existing capped telemetry ring.
 

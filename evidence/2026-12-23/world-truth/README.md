@@ -75,3 +75,11 @@ look for the facts line that every sighting carries. Screens: `camp-*`.
 ## M2: the portrait matches the words
 `game.js` personHair, read by `app.js` villagerSpriteHtml and drawn in
 `sprites.js`. `test-hair-matches.js`, two mutants. Screen: `hair-portraits`.
+
+## The Table: who would speak for us
+`tableTalk.js`, at the day's end for the next dawn and in the first talk with a
+neighbour. Where the game spoke of it before: the start screen ("Earn a seat at
+the Table"), the records page, and nothing in the world until a seat can be
+taken (day 90). `test-table-talk.js`, four mutants. Nobody says "table"
+(Steve's no-spoilers rule, now copied into `docs/godpath/STEVE-ANSWERS.md`).
+Screens: `talk-*`.
