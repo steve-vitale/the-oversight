@@ -9712,6 +9712,51 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!v || !v.pantry) return 0;
       return v.pantry.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
     },
+    // drawSpoilBy(drawn): the earliest spoilDay among the pieces a pantry draw
+    // took (undefined when none carries a clock). What goes back keeps it.
+    drawSpoilBy(drawn) {
+      let by;
+      for (const d of ((drawn && drawn.items) || [])) {
+        const sd = d && d.item && d.item.spoilDay;
+        if (Number.isFinite(sd) && (by === undefined || sd < by)) by = sd;
+      }
+      return by;
+    },
+    // drawReturnRisk(drawn): what food going back from a meal carries
+    // (w13 2026-12-24, agent decision: leftovers are exactly as risky as the
+    // meal was to the person who ate it). Mirrors trackMealExposure and
+    // playerMealConsequences: the village fire kills parasites always and
+    // raw-food disease when it cooked the piece; poison, monster meat and
+    // food that stays unsafe after the fire survive. Several pieces: the
+    // worst of each. foodKind stays when every piece shares it (none means
+    // a mixed meal). Fields spread onto the returned pieces.
+    drawReturnRisk(drawn) {
+      const out = {};
+      const kinds = new Set();
+      let monster = null;
+      const worse = (a, b) => (!a || ((b.p || 0) > (a.p || 0))) ? b : a;
+      for (const d of ((drawn && drawn.items) || [])) {
+        const it = d && d.item;
+        if (!it) continue;
+        kinds.add(it.foodKind || '');
+        const cookedLike = !!(d.cooked || it.foodState === 'cooked');
+        if (it.diseaseRisk && !cookedLike) out.diseaseRisk = worse(out.diseaseRisk, it.diseaseRisk);
+        if (it.poisonRisk) out.poisonRisk = worse(out.poisonRisk, it.poisonRisk);
+        const cookedSafe = cookedLike && (it.rawKcal || it.needsCooking);
+        if (it.safe === false && !cookedSafe) out.safe = false;
+        if (it.plantId && String(it.plantId).startsWith('meat_')) {
+          const mid = String(it.plantId).slice(5);
+          const dz = ((this.data.cooking || {}).monsterDiseases || []).some(z => (z.monsters || []).includes(mid));
+          if (!monster || (dz && !monster.dz)) monster = { plantId: it.plantId, dz };
+        }
+      }
+      if (monster) out.plantId = monster.plantId;
+      // Cooked at the village fire, unless a disease the fire never reached
+      // rides along (foodState 'cooked' would clear it for the next diner).
+      if (!out.diseaseRisk) out.foodState = 'cooked';
+      if (kinds.size === 1 && [...kinds][0]) out.foodKind = [...kinds][0];
+      return out;
+    },
     stockPantry(kcal, name, opts) {
       const v = this.state.village;
       v.pantry = v.pantry || [];
@@ -9745,7 +9790,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           spoilDay: day + (opts.keepDays > 0 ? Math.round(opts.keepDays) : 3) + _sgb,
           safe: true, kg: Math.max(0.05, Math.round(pk / 5) / 1000),
         };
-        if (_sgb > 0) item.granaryDays = _sgb;
+        // FOOD KEEPS ITS AGE (w13 2026-12-24): food going BACK in the bins
+        // (meal leftovers, a ration returned) passes opts.spoilBy, the
+        // earliest spoilDay of what was drawn. A returned piece never
+        // outlives the food it came from; a meal can't reset the clock.
+        let _capped = false;
+        if (Number.isFinite(opts.spoilBy) && opts.spoilBy < item.spoilDay) { item.spoilDay = opts.spoilBy; _capped = true; }
+        // ...and the risk of the meal it came from (drawReturnRisk).
+        if (opts.risk) for (const k of Object.keys(opts.risk)) { const r = opts.risk[k]; item[k] = (r && typeof r === 'object') ? { ...r } : r; }
+        if (_sgb > 0 && !_capped) item.granaryDays = _sgb;
         const existing = (this.stacksMatch && v.pantry.find(p => this.stacksMatch(p, item))) || null;
         if (existing) { this.mergeHarvestShares(existing, item, 1); existing.units += 1; }
         else v.pantry.push(item);
@@ -32965,7 +33018,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!biggest || k > biggest.k) biggest = { k, name: (d.item && d.item.name) || 'food' };
         }
         leftoverName = biggest ? biggest.name : 'food';
-        this.stockPantry(excess, 'Meal leftovers', {harvestShares:this.blendHarvestShares(
+        this.stockPantry(excess, 'Meal leftovers', {spoilBy:this.drawSpoilBy(drawn),risk:this.drawReturnRisk(drawn),harvestShares:this.blendHarvestShares(
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))),gardenShares:this.blendGardenShares(
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})))});
       }

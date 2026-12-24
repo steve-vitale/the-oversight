@@ -6,6 +6,13 @@
 // other village's pantry at a joined fire), and the meal line says what was
 // really banked. Cases run in their own process (one harness per process).
 // Failing control: on lead/next 02fab9260a (arm off) haven and joined fail.
+// 'age' (w13 2026-12-24): what goes back keeps the age of the food it came
+// from; a meal or a ration can't reset the spoil clock. Failing control:
+// lead/next cf4615110d gives leftovers and ration returns a fresh 3 days.
+// 'risk' (w13 2026-12-24): leftovers are exactly as risky as the meal was to
+// the person who ate it (the fire kills parasites, and disease where it
+// cooked; poison, monster meat and unsafe food stay), the worst of several
+// pieces; foodKind stays only when the pieces share it.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +21,7 @@ const { loadGame, setupGame, quietLog } = require('./sim-harness');
 let pass = 0, fail = 0;
 function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } }
 
-const CASES = ['haven', 'joined', 'noarm'];
+const CASES = ['haven', 'joined', 'noarm', 'age', 'risk'];
 const which = process.argv[2];
 if (!which) {
   const { spawnSync } = require('child_process');
@@ -41,14 +48,84 @@ const pantryKcal = v => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) 
       .filter(f => /process\.env\.CAPDRAW2/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
     ok(hits.length === 0, 'no source file reads process.env.CAPDRAW2' + (hits.length ? ': ' + hits.join(', ') : ''));
   } else {
-    const { Game } = await loadGame({ seed: which === 'haven' ? 4242 : 4646, mode: 'honest-draw' });
+    const { Game } = await loadGame({ seed: which === 'haven' ? 4242 : which === 'age' ? 4848 : which === 'risk' ? 4949 : 4646, mode: 'honest-draw' });
     await quietLog(async () => { await setupGame(Game); });
     const v = Game.state.village, scholar = Game.state.scholar;
     const cap = Game.kcalCap();
     const said = [];
     const say0 = Game.say;
     Game.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
-    if (which === 'haven') {
+    if (which === 'risk') {
+      const day = scholar.day || 1;
+      v.trust = v.trust || {}; v.trust[Game.villagerId] = 45;
+      delete v.rationing;
+      const left = () => (v.pantry || []).filter(i => i.name === 'Meal leftovers');
+      const meal = async (pieces, room) => {
+        scholar.kcal = cap - room; scholar.health = 100;
+        v.pantry = pieces;
+        await quietLog(async () => { Game.villageMeal(); });
+        return left();
+      };
+      // Poisoned, unsafe food the fire doesn't make safe: it stays so.
+      let L = await meal([{ name: 'Bitter stew', kcalEach: 5900, units: 1, spoilDay: day + 5, safe: false,
+        poisonRisk: { p: 0.3, dmg: 10, note: 'nightshade' }, foodKind: 'plant' }], 2130);
+      ok(L.length > 0 && L.every(i => i.poisonRisk && i.poisonRisk.note === 'nightshade'), 'poison stays in the leftovers');
+      ok(L.every(i => i.safe === false), 'unsafe food stays unsafe (the pantry row still says UNSAFE)');
+      ok(L.every(i => i.foodKind === 'plant'), 'one kind of food keeps its kind');
+      // Disease the fire never reached stays, and the pantry still warns.
+      L = await meal([{ name: 'Raw greens', kcalEach: 5900, units: 1, spoilDay: day + 5, safe: true,
+        diseaseRisk: { p: 0.25, dmg: 8, note: 'raw' } }], 2130);
+      ok(L.length > 0 && L.every(i => i.diseaseRisk && i.diseaseRisk.p === 0.25), 'disease the fire did not reach stays');
+      ok(L.every(i => /Risky/.test(Game.foodMarker(i))), 'the risk warning still shows on the leftovers');
+      // Meat the village cook cooked: the fire killed worms and disease, as it did for the diner.
+      L = await meal([{ name: 'Cleaned venison', kcalEach: 5900, units: 1, spoilDay: day + 5, safe: true, foodKind: 'meat',
+        foodState: 'cleaned', hiddenKcal: 9000, diseaseRisk: { p: 0.3, dmg: 8, note: 'raw' }, parasiteRisk: { id: 'worms', p: 0.35 } }], 2130);
+      ok(L.length > 0 && L.every(i => !i.diseaseRisk && !i.parasiteRisk && i.foodState === 'cooked' && i.foodKind === 'meat'), 'cooked meat leftovers are cooked: no worms, no raw disease, still meat');
+      // Several pieces: the worst of each; a mixed meal has no single kind.
+      L = await meal([{ name: 'Beans', kcalEach: 500, units: 1, spoilDay: day + 1, safe: true, foodKind: 'plant', poisonRisk: { p: 0.1, dmg: 5, note: 'mild' } },
+        { name: 'Smoked haunch', kcalEach: 5900, units: 1, spoilDay: day + 5, safe: true, foodKind: 'meat', poisonRisk: { p: 0.4, dmg: 10, note: 'bad' } }], 2130);
+      ok(L.length > 0 && L.every(i => i.poisonRisk && i.poisonRisk.p === 0.4), 'several pieces: the worst poison rides');
+      ok(L.every(i => !i.foodKind), 'a mixed meal has no single food kind');
+      // Monster meat stays monster meat (its weirdness and disease survive the fire).
+      const dz = ((Game.data.cooking || {}).monsterDiseases || []).find(z => (z.monsters || []).length);
+      if (dz) {
+        const pid = 'meat_' + dz.monsters[0];
+        L = await meal([{ name: 'Monster cut', kcalEach: 5900, units: 1, spoilDay: day + 5, safe: true, foodKind: 'meat', plantId: pid }], 2130);
+        ok(L.length > 0 && L.every(i => i.plantId === pid), 'monster meat leftovers are still that monster meat');
+      } else ok(false, 'fixture: a monster disease exists in data');
+      // Rationing: the half put back carries the meal's risk too.
+      scholar.kcal = cap - 2000;
+      v.pantry = [{ name: 'Bitter beans', kcalEach: 500, units: 8, spoilDay: day + 5, safe: false, foodKind: 'plant', poisonRisk: { p: 0.3, dmg: 10, note: 'nightshade' } }];
+      v.rationing = { until: day + 1 }; v._rationSaidDay = -1;
+      await quietLog(async () => { Game.villageMeal(); });
+      const R = (v.pantry || []).filter(i => i.name === 'Ration returned');
+      ok(R.length > 0 && R.every(i => i.poisonRisk && i.safe === false && i.foodKind === 'plant'), 'a ration put back keeps the poison, the unsafe mark and the kind');
+    } else if (which === 'age') {
+      const day = scholar.day || 1;
+      const clocks = () => (v.pantry || []).filter(i => /Meal leftovers|Ration returned/.test(i.name)).map(i => i.spoilDay);
+      v.trust = v.trust || {}; v.trust[Game.villagerId] = 45;
+      delete v.rationing;
+      // A slab that spoils tomorrow: its leftovers spoil tomorrow too.
+      scholar.kcal = cap - 2130;
+      v.pantry = [{ name: 'Smoked haunch', kcalEach: 5900, units: 1, spoilDay: day + 1, safe: true }];
+      await quietLog(async () => { Game.villageMeal(); });
+      let c = clocks();
+      ok(c.length > 0 && c.every(d => d <= day + 1), 'meal leftovers keep the age of the food: spoil by day ' + (day + 1) + ', got ' + JSON.stringify(c));
+      // A long-keeping slab: cooked leftovers still keep only a few days.
+      scholar.kcal = cap - 2130;
+      v.pantry = [{ name: 'Smoked haunch', kcalEach: 5900, units: 1, spoilDay: day + 30, safe: true }];
+      await quietLog(async () => { Game.villageMeal(); });
+      c = clocks();
+      ok(c.length > 0 && c.every(d => d <= day + 30 && d >= day + 1), 'leftovers of long-keeping food never outlive it: ' + JSON.stringify(c));
+      // Rationing: the half put back keeps the age of the meal it came from.
+      scholar.kcal = cap - 2000;
+      v.pantry = [{ name: 'Prepared beans', kcalEach: 500, units: 8, spoilDay: day + 1, safe: true }];
+      v.rationing = { until: day + 1 };
+      v._rationSaidDay = -1;
+      await quietLog(async () => { Game.villageMeal(); });
+      c = (v.pantry || []).filter(i => i.name === 'Ration returned').map(i => i.spoilDay);
+      ok(c.length > 0 && c.every(d => d <= day + 1), 'a ration put back keeps the age of the meal: spoil by day ' + (day + 1) + ', got ' + JSON.stringify(c));
+    } else if (which === 'haven') {
       // One indivisible 5900-kcal piece, room for 2130: the draw takes it whole.
       v.trust = v.trust || {}; v.trust[Game.villagerId] = 45;
       scholar.kcal = cap - 2130;
