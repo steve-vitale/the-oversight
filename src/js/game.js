@@ -30,6 +30,7 @@
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
 //   - tbAdvance()
+//   - tbTakeTurn(c) (whose turn it is, in every loop); tbTurnFailed(where, key, err) -> turnErrors, counted for the session
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
 //   - tbAfterPlayerAction()
@@ -42354,7 +42355,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const mName = c.name || 'the monster';
           const mEmoji = (c.mdef && c.mdef.emoji) || '👹';
           this.sysSay(`${mEmoji} ${mName}'s turn`);
-          this.tbMonsterTurn(c);
+          this.tbTakeTurn(c);
         }
         if (this.tbEndCheck()) return;
         if (this.tbBeginCommandedPlayerTurn()) return;
@@ -42391,7 +42392,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
             detail: { phase: 'ended', result: f.result || null }
           }));
-        } catch (err) { console.warn('[combat] terminal presentation failed', err); }
+        } catch (err) { this.tbTurnFailed('terminal presentation', null, err); }
       };
       this.tbResumeCommandedTurn();
       if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
@@ -42430,11 +42431,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
           f.actingKey = null;
           f.asyncRunning = false;
-          try { this.tbRefreshTelegraphUI(); } catch (e) {}
+          try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
           try {
             if (typeof window !== 'undefined')
               window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
-          } catch (e) {}
+          } catch (e) { this.tbTurnFailed('your turn shown', 'p', e); }
           return;
         }
         // Monster's turn: highlight, act, pause for drama
@@ -42461,7 +42462,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 turnTotal: f.order.length,
               }
             }));
-        } catch (e) {}
+        } catch (e) { this.tbTurnFailed('turn shown', key, e); }
         // Let the browser PAINT the announced actor before changing the board.
         // Previously announce and resolve shared one task; the only pause was
         // after the hit. Movement/damage appeared before the turn had a beat.
@@ -42471,10 +42472,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try {
             if (c.alive && !c.fled) {
               if (_isPeople) { this.sysSay(`${c.name}'s turn`); this.tbVillagerTurn(c); }
-              else this.tbMonsterTurn(c);
+              else this.tbTakeTurn(c);
             }
           } catch (err) {
-            console.warn('[combat] enemy turn failed', key, err);
+            this.tbTurnFailed('turn', key, err);
             // Release the controller rather than leave an invisible running
             // chain with no scheduled continuation. The next actor still gets
             // a turn; no automatic attack retry can double-charge a hit.
@@ -42486,7 +42487,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
               detail: { phase: 'resolved', key, name: c.name || 'Monster' }
             }));
-          } catch (err) { console.warn('[combat] resolved turn presentation failed', err); }
+          } catch (err) { this.tbTurnFailed('resolved turn presentation', key, err); }
           setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 350);
         }, 200);
         return;
@@ -46885,6 +46886,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // example). Players, animals, and alien players keep their own
     // flight; mdef-less hostile fighters never fled through this path
     // (their fleeAt reads 0) and still don't. Called from tbMonsterTurn.
+    // Whose turn it is decides how it is taken, on the phone as in the sims.
+    // The phone's paced turns gave a person who attacked you a beast's turn:
+    // it threw on every one, and they stood there for the whole fight.
+    tbTakeTurn(c) {
+      if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
+      if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
+      return this.tbMonsterTurn(c);
+    },
+    // A turn that breaks must not end somebody's fight, and must not go unseen
+    // either: it is kept here for the session (never saved), and every phone
+    // scene and the loop test fail on it.
+    tbTurnFailed(where, key, err) {
+      const e = this.turnErrors = this.turnErrors || [];
+      if (e.length < 50) e.push({ where, key, message: String((err && err.message) || err) });
+      console.warn('[combat] ' + where + ' failed', key, err);
+    },
     // UNMOVED (w14 2026-12-24): a mast, a limb or the heart of the Network, and
     // the Finale's crew and credits, are built things. Nothing in them can be
     // frightened, talked down, calmed or bought. A titan you have marched on

@@ -23662,6 +23662,45 @@
      "cmd": "scripts/godpath/test-muster-walk-in.js"
     }
    ]
+  },
+  {
+   "id": "attackers-stand-still-on-the-phone",
+   "area": "combat",
+   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-phone-attackers.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-attackers.js"
+    }
+   ]
+  },
+  {
+   "id": "broken-turn-goes-unseen",
+   "area": "combat",
+   "why": "A turn that threw is only logged, so nothing fails on it; scripts/godpath/test-phone-attackers.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (e.length < 50) e.push({ where, key, message: String((err && err.message) || err) });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-attackers.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-loops-drift-apart",
+   "area": "combat",
+   "why": "On the phone a beast acts twice, which no sim can see; scripts/godpath/test-fight-loops-agree.js must see it.",
+   "file": "src/js/game.js",
+   "find": "else this.tbTakeTurn(c);",
+   "replace": "else { this.tbTakeTurn(c); if (c.mdef && !f.over) this.tbTakeTurn(c); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-loops-agree.js"
+    }
+   ]
   }
  ]
 }
