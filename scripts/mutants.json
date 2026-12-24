@@ -19978,6 +19978,32 @@
      "cmd": "scripts/godpath/test-double-fall.js"
     }
    ]
+  },
+  {
+   "id": "trifle-ends-the-card",
+   "area": "combat",
+   "why": "A trifle buys time and only what matters ends the title card. If anything ends it the cheapest thing is always the answer; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "m.fiCountdown = matters ? null :",
+   "replace": "m.fiCountdown = true ? null :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "anything-held-matters",
+   "area": "combat",
+   "why": "A weapon drawn during the count to be fed is a trifle; only what it saw on you when the card rose matters. Counting anything in hand makes a stone knife the answer; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "return !saw || saw.indexOf(item.itemId || item.id) >= 0;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
   }
  ]
 }

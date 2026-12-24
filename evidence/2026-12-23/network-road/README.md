@@ -69,12 +69,12 @@ it says the blades alone cannot win: 28 of them do about 100 a round against
 to 200, nobody can dodge it) was announced once in a line that scrolled away, and
 feeding it sat behind "More choices". Its count now stays on the card and the
 feeding leads. `scripts/network-heart-browser.js`, trusted touch, prepared scene,
-Continue in the middle of the count: 14 of 14 at 390x736 and at 390x844, with
+Continue in the middle of the count: 16 of 16 at 390x736 and at 390x844, with
 not one pixel past the screen allowed (`shots/`).
 
 ## Tests
 
-`scripts/godpath/test-network-road.js`: 32 passed. Nine mutants killed.
+`scripts/godpath/test-network-road.js`: 42 passed. Eleven mutants killed.
 
 ## Open
 
@@ -100,3 +100,36 @@ to a row, each with its cost, and the memory beside them (`heart-feed-choose-*`)
 Going back costs no turn; a full pack scrolls in that list with the way back in
 sight; one thing alone keeps its single named button. A bot that names nothing
 feeds the first thing, as before.
+
+## What it is fed has to matter (same day)
+
+One arrow of twenty, or 250 kcal, ended the title card for the whole fight, so the
+cheapest thing was always the answer. Now a trifle is chewed and the count starts
+again; something that matters satisfies it for the fight.
+
+"Matters" is read from what the game already keeps, with no new table: a bonded
+thing or a keepsake in its own person's hands (the owner lock, `keepsakeMine`), a
+titan's relic (`titanRelic`), and what you wore or wielded when the card rose. A
+knife drawn during the count to be fed is a trifle, and so is a stranger's
+keepsake. One memory (250 kcal) is a trifle. Half the food in you, at least 500
+kcal, is not. The Finale's encore takes things only, neither kind of memory, and
+there too a trifle only puts it off. The list says which is which over each group
+(`heart-feed-choose-*`), and `heart-chewed-*` is the count after an arrow.
+
+**Prepared fights** (`heart-prepared.js`, `heart-feeding.sh`, `heart-feeding.log.gz`):
+seeds 77-84, up to 12 assaults, the same five rows as above; 32 series with 28
+blades and 8 with 12.
+
+| Hand | 28 blades: fell | Assaults lost | Feedings | 12 blades: fell |
+|---|---|---|---|---|
+| Before; names nothing | 19 of 32 | 4.9 | 4.2 | 2 of 8 |
+| After; names nothing | 19 of 32 | 4.9 | 4.2 | 2 of 8 |
+| After; only ever trifles | 13 of 32 | 6.1 | 28.6 | 0 of 8 |
+| After; gives up its own | 16 of 32 | 5.1 | 3.8 | 1 of 8 |
+
+The hand that names nothing is unmoved because the first thing in its fresh pack
+is its own; in a long run the first thing may be a trifle, and then it plays like
+the third row. Trifles cost a turn every third round and the heart still falls to
+them with a full coalition. Small samples: these spans overlap, and none of them
+says one hand is better than another.
+

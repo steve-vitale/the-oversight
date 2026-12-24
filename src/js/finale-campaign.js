@@ -788,7 +788,7 @@
       var origSac = Game.tbFiSacrifice;
       var sacWrapped = function (kind) {
         var m = fiHeartMonster(this);
-        if (m && m.fiEncore && kind === 'memory') {
+        if (m && m.fiEncore && /^memor/.test(kind)) {
           this.say('🎁 You reach for a food memory — the finale turns away. "TASTED THOSE. They tasted like cake. This time I want the REAL thing." (The encore takes items only.)');
           return false;
         }
