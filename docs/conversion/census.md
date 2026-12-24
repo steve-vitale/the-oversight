@@ -88,7 +88,7 @@ Systems: 180. Reached from the play loop: 79. Classic screens only: 34. Engine o
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
 | membership | `membership.js` | play-loop | 9/31 | 3 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
-| metaProgression | `metaProgression.js` | classic | 0/32 | 2 |
+| metaProgression | `metaProgression.js` | classic | 0/33 | 2 |
 | minds | `minds.js` | engine | 0/18 | 0 |
 | modifier-pipeline | `engine/modifiers.js` | play-loop | 1/11 | 3 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
@@ -148,7 +148,7 @@ Systems: 180. Reached from the play loop: 79. Classic screens only: 34. Engine o
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 10/15 | 0 |
-| table | `table.js` | play-loop | 4/53 | 0 |
+| table | `table.js` | play-loop | 4/54 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
 | table-defiant | `table-defiant.js` | unwired | 0/0 | 0 |

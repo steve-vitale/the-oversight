@@ -1338,7 +1338,10 @@
         if (comp) core = ' is still waiting on a companion';
         else core = ' has no one to walk out with';
       } else if (kind === 'veteran') {
-        core = ' has the kills for the table, but no one to walk out with yet';
+        // No spoilers: the Table is named only once it is set (tableKnown).
+        var tk = false;
+        try { tk = !!(self.tableKnown && self.tableKnown()); } catch (e) { tk = false; }
+        core = tk ? ' has the kills for the table, but no one to walk out with yet' : ' has the kills, but no one to walk out with yet';
       } else if (kind === 'no-trail') {
         core = ' still has no trail to follow';
       } else if (kind === 'no-ammo') {

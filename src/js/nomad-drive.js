@@ -639,7 +639,11 @@
       const now = Date.now();
       if (!this._leaveArmed || now - this._leaveArmed > 120000) {
         this._leaveArmed = now;
-        say(`Walk away from Haven? The village stays and chooses its own leader. Leaving gives up the Table — the road is its own ending, not an addition. Tap again to go.`);
+        // No spoilers: the Table is named only once it is set (Game.tableKnown).
+        let tk = false;
+        try { tk = !!(Game.tableKnown && Game.tableKnown()); } catch (e) { console.warn('[nomad] tableKnown', e); }
+        say(tk ? `Walk away from Haven? The village stays and chooses its own leader. Leaving gives up the Table — the road is its own ending, not an addition. Tap again to go.`
+          : `Walk away from Haven? The village stays and chooses its own leader. Leaving is for good — the road is its own ending, not an addition. Tap again to go.`);
         return;
       }
       this._leaveArmed = 0;
