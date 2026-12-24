@@ -89,10 +89,11 @@ async function side(mode) {
       if (!f0) rec.threw.push('no fight');
       else {
         rec.who = f0.fighters.map(x => x.key); settle(f0);
-        let picks = 0; const st = B.state({}), P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => { deal(name + f0.round + id + ++picks); const q = G.fightChoose(id); settle(f0); return q; } };
+        let picks = 0; const st = B.state({}), P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => { deal(name + f0.round + id + ++picks); const q = G.fightChoose(id); last = id; settle(f0); return q; } }; let last = '';
         for (let g = 0; g < 120 && G.tbfight === f0 && !f0.over && !G.over && f0.round < 40; g++) {
           const at = () => { const p = G.tbFighter('p'); return JSON.stringify([f0.round, p && [p.mx, p.my, p.moveLeft, p.acted]]); }, was = at();
-          const ok = B.turn(P, st); if ((!ok || was === at()) && G.tbfight === f0 && !f0.over && G.tbIsPlayerTurn()) G.tbPlayerWait();
+          // A free press (free:swap, free:order) changes neither place nor turn, and that is right.
+          last = ''; const ok = B.turn(P, st); if ((!ok || (was === at() && !/^free:/.test(last))) && G.tbfight === f0 && !f0.over && G.tbIsPlayerTurn()) G.tbPlayerWait();
           settle(f0);
         }
         if (!rec.end) rec.end = { result: 'still on', round: f0.round, bodies: f0.fighters.map(x => [x.key, Math.round(x.hp), !!x.alive, !!x.fled]) };
