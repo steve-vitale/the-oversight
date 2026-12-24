@@ -1744,6 +1744,10 @@
       // AID (comms 2026-10-10): allied parties already at the door join from
       // round 1 — they came to fight, not to watch. A new combatant, same as
       // the hopeless-branch ally below.
+      // A volley can end it before anybody is in reach: then they came, and
+      // stood ready, and there was nothing left to charge.
+      var _doorLate = ' is already at the door, and it is over before they can close.';
+      var _doorLate2 = ' is already at the door too, and never gets to swing.';
       if (opts.allyFromStart && allies > 0 && allyVids.length) {
         helpCalled = true; allyIn = true;
         allyVid = allyVids.shift(); allies--;
@@ -1768,7 +1772,7 @@
           } catch (e) {}
           rec.ally2Vid = ally2Vid;
           rec.ally2Joined = true;
-          rec.log.push(ally2Name + ' is already at the door too — charges in with ' + vName + '!');
+          rec.log.push(ally2Name + (rec.outcome ? _doorLate2 : ' is already at the door too — charges in with ' + vName + '!'));
           try { if (this.bumpTrust) this.bumpTrust(ally2Vid, 1); } catch (e) {}
         }
         // ALLYSLOT3: with the third slot on, the third ally at the door
@@ -1787,7 +1791,7 @@
           } catch (e) {}
           rec.ally3Vid = ally3Vid;
           rec.ally3Joined = true;
-          rec.log.push(ally3Name + ' is already at the door too — charges in with ' + vName + '!');
+          rec.log.push(ally3Name + (rec.outcome ? _doorLate2 : ' is already at the door too — charges in with ' + vName + '!'));
           try { if (this.bumpTrust) this.bumpTrust(ally3Vid, 1); } catch (e) {}
         }
         try {
@@ -1796,7 +1800,7 @@
         } catch (e) {}
         rec.calledHelp = true;
         rec.allyVid = allyVid;
-        rec.log.push(allyName + ' is already at the door — charges in with ' + vName + '!');
+        rec.log.push(allyName + (rec.outcome ? _doorLate : ' is already at the door — charges in with ' + vName + '!'));
         try { if (this.bumpTrust) this.bumpTrust(allyVid, 1); } catch (e) {}
       }
       _lsNoteShape(); // LEADSHIELD2: entry shape (door party, wounded lead)
