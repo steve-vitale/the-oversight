@@ -23478,6 +23478,19 @@
      "cmd": "scripts/godpath/test-pods-card.js"
     }
    ]
+  },
+  {
+   "id": "pods-tribute-phantom",
+   "area": "conversation",
+   "why": "The Table's pod tribute takes real food off the shelf (12,000 kcal). test-pods-card.js must see the pantry unchanged.",
+   "file": "src/js/pods.js",
+   "find": "const want = Math.min(12000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
   }
  ]
 }

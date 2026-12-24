@@ -414,9 +414,15 @@
       const lines = [];
       if (choice === 'tribute') {
         try {
+          // Real items off the shelf (w11 2026-12-24): the old line wrote
+          // v.pantryKcal, which the pantry recounts from its items, so the
+          // tribute cost nothing. The price stays 12,000 kcal, or what the
+          // shelf holds if less (the 2026-10-11 pods build's number).
           const v = Game.state.village || {};
-          const debit = Math.min(12000, v.pantryKcal || 0);
-          v.pantryKcal = (v.pantryKcal || 0) - debit;
+          const want = Math.min(12000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));
+          const taken = want > 0 && Game._removePantryKcal ? (Game._removePantryKcal(want) || 0) : 0;
+          const debit = Math.round(taken);
+          try { v.pantryKcal = Game.pantryKcal(); } catch (e2) { console.warn('[pods] pantry recount', e2 && e2.message); }
           lines.push(`The table names its price: ${debit.toLocaleString()} kcal, off the village's plate, into the galactic stores. You pay it. The village will eat thin this season — and everyone at the fire knows exactly what the thinness bought.`);
         } catch (e) {}
       } else if (choice === 'favor') {

@@ -73,5 +73,16 @@ const K = require('./lib'), T = K.reporter('pods card');
   G.podIntrude('dangle'); card(G); G.contestChoose(0); card(G);
   G.contestChoose(3);
   T.ok('walking away closes the wheel, no spin, and the history keeps it', G.state.village.pods.jackpot.resolved && hist(G).includes('jackpot-walked') && !hist(G).includes('jackpot-won') && !hist(G).includes('jackpot-lost'));
+  // The Table's pod tribute takes real food: 12,000 kcal, or the shelf if less.
+  G = await fresh();
+  G.stockPantry(20000, 'test');
+  let k0 = G.pantryKcal();
+  G.podDemandCost('tribute');
+  T.ok('the Table\'s pod tribute takes 12,000 kcal off the shelf', k0 >= 12000 && Math.abs(k0 - G.pantryKcal() - 12000) <= 1, JSON.stringify({ k0, k1: G.pantryKcal() }));
+  G = await fresh();
+  G.state.village.pantry = []; G.stockPantry(5000, 'test');
+  k0 = G.pantryKcal();
+  const paid = G.podDemandCost('tribute').join(' ');
+  T.ok('a thinner shelf pays what it holds, and the line says the real amount', G.pantryKcal() <= 1 && paid.indexOf(Math.round(k0).toLocaleString() + ' kcal') >= 0, JSON.stringify({ k0, k1: G.pantryKcal(), paid: paid.slice(0, 80) }));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
