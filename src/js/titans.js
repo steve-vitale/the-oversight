@@ -240,6 +240,10 @@
     } catch (e) {}
     return null;
   }
+  // A climax fell: the show says what is left on the road to the Network (overtime.js networkKeyLine).
+  function titanRoadSaid() {
+    try { var keyLine = Game.networkKeyLine ? Game.networkKeyLine() : null; if (keyLine) Game.sysSay(keyLine); } catch (e) { console.warn('titan key line', e); }
+  }
   function titanReconcileFieldSlain(day) {
     var st = titanState();
     var defs = titanDefs();
@@ -268,6 +272,7 @@
       Game.say(line);
       try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + tid); } catch (e) {}
       try { if (Game.recordMoment) Game.recordMoment(def.title + ' slain in the field.'); } catch (e) {}
+      titanRoadSaid();
       titanRecordOutcome(tid, 'slain-field', { killer: killerId || null });
     });
   }
@@ -1707,7 +1712,7 @@
       var pot = (muster.campStores || 0) + foraged + garden;
       var potEach = pot / blades.length;
       var v = Game.state.village || {};
-      var restocked = [], hungry = 0, fedAll = 0, leave = [];
+      var restocked = [], hungry = 0, fedAll = 0, leave = [], mended = 0;
       blades.forEach(function (b) {
         var ate = Math.min(need, potEach);
         pot -= ate;
@@ -1723,7 +1728,20 @@
         }
         fedAll += ate;
         if (b.kind === 'haven') { try { var n = Game.npcNeeds ? Game.npcNeeds(b.vid) : null; if (n) n.hunger = ate >= need ? Math.max(0, (n.hunger || 0) - 25) : Math.min(100, (n.hunger || 0) + Math.round(25 * (1 - ate / need))); } catch (e) { console.warn('[titans] camp needs', e && e.message); } }
-        if (ate >= need * (C.fedShare || 0.8)) { b.rec.campHungry = 0; return; }
+        if (ate >= need * (C.fedShare || 0.8)) {
+          b.rec.campHungry = 0;
+          // A fed night in camp mends an allied blade as it mends anyone at
+          // Haven (game.js: +3 a day when nobody starves). Haven's own already
+          // mended; an ally's wounds were for life, so waiting between two
+          // fights of a march only cost food (w14 2026-12-23).
+          if (b.kind === 'ally' && (b.rec.hp == null ? 100 : b.rec.hp) < 100) {
+            b.rec.hp = Math.min(100, b.rec.hp + (C.restHp || 0));
+            var theirs = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+            ((theirs && theirs.roster) || []).forEach(function (r) { if (r && r.id === b.vid) r.health = b.rec.hp; });
+            mended++;
+          }
+          return;
+        }
         hungry++;
         b.rec.campHungry = (b.rec.campHungry || 0) + 1;
         var hurt = Math.round((C.hungerHp || 0) * (1 - ate / need));
@@ -1738,6 +1756,7 @@
       muster.lastCamp = { day: day, blades: blades.length, foraged: foraged, garden: garden, packed: packed, packs: Math.round(packs), restocked: restocked.length, hungry: hungry, share: Math.round(fedAll / (blades.length * need) * 100) / 100, land: Math.round(land * 100) / 100 };
       if (packed > 0) Game.say('🎒 The camp against ' + title + ' fills: they come geared up, with ' + packed.toLocaleString() + ' kcal packed from home.');
       if (garden > 0) Game.say('🌿 The Living Garden feeds the camp — ' + garden.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      if (mended) Game.say('🩹 The camp against ' + title + ' eats and sleeps. ' + mended + (mended === 1 ? ' wounded blade mends' : ' wounded blades mend') + ' a little.');
       if (restocked.length) Game.say('🏠 ' + restocked.join(', ') + (restocked.length === 1 ? ' went' : ' went') + ' home to restock and came back with a full pack.');
       if (leave.length) titanCampDesert(titanId, muster, leave, day);
       else if (hungry) Game.say('🍲 The camp against ' + title + ' ate short today: ' + hungry + ' of ' + blades.length + ' went hungry, with nothing left at home to spare. The land nearby is ' + (land < 0.6 ? 'picked over' : 'thinning') + '.');
@@ -2213,6 +2232,8 @@
       if (vv) vv.viewership = (vv.viewership == null && Game.havenViewership ? Game.havenViewership() : (vv.viewership || 0)) + 10;
     } catch (e) {}
     Game.sysSay('"UNBELIEVABLE! ' + def.title + ' — SLAIN! The ratings are HISTORIC! The sponsors are weeping! WE are weeping! (We do not weep. Moving on!)"');
+    // What the fall was a third of: the road to the Network, said out loud.
+    titanRoadSaid();
     // relic drop: apex-tier, LOW rate, on its own terms. Never a fountain.
     if (def.relic && R() < 0.25) {
       titanGrantRelic(def.relic);

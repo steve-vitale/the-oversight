@@ -1336,6 +1336,8 @@
       if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', 'Mug for the camera — +15 viewers, but the next gaze is just watching'));
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {
+        // It said the number out loud; the number stays up until it lands or it is fed.
+        out.push(strip('🌌 TITLE CARD: ' + (fi.fiCountdown === 1 ? 'falls next round' : 'falls in ' + fi.fiCountdown + ' rounds') + ' · nobody can dodge it · feed it and it passes'));
         out.push(btn('tbFiSacrifice', '🎁 Feed: item', 'Feed the finale an item from your pack (real cost)', 'item'));
         out.push(btn('tbFiSacrifice', '🧠 Feed: memory', 'Feed the finale a food memory (−250 kcal)', 'memory'));
       }

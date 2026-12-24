@@ -19809,6 +19809,84 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "network-road-never-said",
+   "area": "combat",
+   "why": "Nothing in play told a player that three climaxes must fall while the Table waits, so the last boss could only be met by accident. Dropping the line when a climax falls leaves the road unsaid; test-network-road.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "var keyLine = Game.networkKeyLine ? Game.networkKeyLine() : null;",
+   "replace": "var keyLine = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "network-road-names-the-unheard",
+   "area": "combat",
+   "why": "If you don't know, it doesn't show: a climax nobody has named stays unnamed in the System's own road line. Naming every one still left spoils it; test-network-road.js must see it.",
+   "file": "src/js/overtime.js",
+   "find": "const named = left.filter(t => omens[t] && omens[t].stage >= 1);",
+   "replace": "const named = left.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "camp-night-mends-no-ally",
+   "area": "combat",
+   "why": "A fed night in camp mends an allied blade as it mends anyone at Haven. Without it an ally's wound is for life and waiting between two fights of a march only costs food; test-network-road.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "b.rec.hp = Math.min(100, b.rec.hp + (C.restHp || 0));",
+   "replace": "b.rec.hp = Math.min(100, b.rec.hp);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "network-heart-on-the-old-grid",
+   "area": "combat",
+   "why": "The Network's heart always stands one step from Haven, so reading it as a raid on Haven sent the last boss to the classic grid every time. Dropping the titan reading does that again; test-network-road.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (R && R.foes.some(m => familyOf(m) === 6)) return",
+   "replace": "if (R && false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "title-card-countdown-unsaid",
+   "area": "combat",
+   "why": "The finale's title card cannot be dodged, only fed: its count stays on the card until it lands. Dropping the strip leaves the player to remember a line that scrolled away; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "out.push(strip('🌌 TITLE CARD: '",
+   "replace": "void (strip('🌌 TITLE CARD: '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "feeding-behind-more",
+   "area": "combat",
+   "why": "While the title card counts down, feeding it is the only answer, and the card shows one signature up front. Leaving the signatures in the monsters' order hides the feeding behind More choices; test-network-road.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "sigActions(R).slice().sort((a, b) => due(a) - due(b))",
+   "replace": "sigActions(R)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
   }
  ]
 }
