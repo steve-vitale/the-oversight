@@ -58,6 +58,7 @@
 //   - stolen_gear_is_lost: the loot law holds. No refunds except by force. (code: titans.js)
 //   - odds_are_entertainment: the System's posted odds are wrong on purpose. That's the joke. (code: titans.js)
 //   - knowledge_gates_titans: omen stages 0 (something) -> 1 (named) -> 2 (located). No name before exposure. (code: titans.js)
+//   - omens_have_causes: an omen starts and advances by a daily pull made of what the titan is and what the run gives it (titans.json _omens), never by a draw; the line that announces it says the strongest cause (code: titanPull, titanMaybeOmen, titanAdvanceOmen)
 //   - garden_army_muster_feed: Living Garden ARMY scale — titanMusterUpkeep honors Game.gardenMusterFeedFor before/alongside playerPackSpend when an ascended Garden holder has harvestDay active; covered kcal skip pack debit and hunger trust bleed (code: titanMusterUpkeep, godverbs.js gardenMusterFeedFor; OVE-116)
 //   - market_army_outfit_lean: Market God ARMY scale — titanOutfit honors Game.marketOutfitLeanFor so the same transferred pieces yield higher force wbonus/varmor/gearValue when an ascended Market holder is active (code: titanOutfit, godverbs.js marketOutfitLeanFor; OVE-120)
 //   - all_seeing_army_council_lean: All-Seeing ARMY scale — titanWarCouncil honors Game.allSeeingCouncilLeanFor so readiness honesty, scout-intel clarity, and counter-hint reveal lean when an ascended All-Seeing holder is active (code: titanWarCouncil, godverbs.js allSeeingCouncilLeanFor; OVE-128)
@@ -293,11 +294,11 @@
       try { rank = Game.scaleRank ? Game.scaleRank() : 'village'; } catch (e) {}
       var rankOk4 = ['regional', 'national', 'global'].indexOf(rank) >= 0;
       var rankOk5 = ['national', 'global'].indexOf(rank) >= 0;
-      if (wave >= 4 && rankOk4) titanMaybeOmen(cast.herald, day, 0.10);
+      if (wave >= 4 && rankOk4) titanMaybeOmen(cast.herald, day);
       // P2 (eggomen 2026-10-26, landed 2026-10-28): the FINALE's omen needs only regional.
       // A nielsen cast keeps the national leg — nielsen omens untouched.
       var rankOkApoc = (cast.apocalypse === 'finale') ? rankOk4 : rankOk5;
-      if (wave >= 5 && rankOkApoc) titanMaybeOmen(cast.apocalypse, day, 0.08);
+      if (wave >= 5 && rankOkApoc) titanMaybeOmen(cast.apocalypse, day);
       // OVERTIME (Steve 2026-10-14: "waiting should have a cost"): a run
       // that keeps the Table waiting gets the OTHER climax too — the
       // apocalypse this run did not cast airs as a rerun. Without it,
@@ -305,9 +306,7 @@
       var live = [cast.herald, cast.apocalypse];
       var third = (typeof Game.overtimeThirdTitan === 'function') ? Game.overtimeThirdTitan() : null;
       if (third) {
-        var otc = 0.25;
-        try { otc = ((Game.data.titans || {})._overtime || {}).thirdTitanOmenChance || 0.25; } catch (e) { console.warn('titans overtime cfg', e); }
-        titanMaybeOmen(third, day, otc);
+        titanMaybeOmen(third, day);
         live.push(third);
       }
       // advance omens, escalation, muster upkeep, turn tick
@@ -330,38 +329,123 @@
       // last, after attemptWaitingOutings, so the line names the pool a
       // call sounded that morning would actually find.
       titanTurnTick(day);
-    } catch (e) {}
+    } catch (e) { console.warn('titan dawn', e); }
   }
 
-  function titanMaybeOmen(titanId, day, p) {
-    var st = titanState();
-    if (st.slain[titanId]) return;
-    var o = st.omens[titanId];
-    if (o) return;
-    if (R() < p) {
-      st.omens[titanId] = { stage: 0, day: day, warned: {} };
-      var def = titanDefs()[titanId];
-      Game.say('🔭 Scouts come back pale. ' + (def ? def.omen0 : 'Something big is moving out there.'));
-      try { if (Game.recordMoment) Game.recordMoment('Titan omen: something stirs.'); } catch (e) {}
-    }
+  // ---------- how near it is ----------
+  // A titan comes closer each dawn by what it is and by what the world gives
+  // it, never by a draw (w14 2026-12-23). titans.json _omens holds, per titan,
+  // what pulls it on and what holds it back; the counts below read the run.
+  // The pull adds up: past `start` something stirs, past `name` it is named,
+  // past `locate` it is found. People out in the world and the allied fires
+  // help to name and find it, but do not bring it on.
+  function titanOmenCfg() { return ((Game.data && Game.data.titans) || {})._omens || {}; }
+  var OMEN_COUNTS = {
+    fires: function () { return titanAlliedLinks().length; },
+    dark: function () { return (Game.state.otherVillages || []).filter(function (v) { return v && v.id !== 'haven' && (v.extinct || v.famine); }).length; },
+    watched: function () { return Math.max(0, Game.havenViewership() - 12); },
+    moments: function (day) { return titanMomentsSince(day - 7).length; },
+    quiet: function (day) { return titanMomentsSince(day - 4).length ? 0 : 1; },
+    fallen: function () { var sl = titanState().slain || {}; return Object.keys(sl).filter(function (k) { return sl[k]; }).length; },
+    standing: function (day, tid) { var st = titanState(); return Object.keys(st.omens).filter(function (k) { return k !== tid && k !== 'the_network' && st.omens[k].stage >= 2 && !st.slain[k]; }).length; },
+    overtime: function () { return Game.overtimeTier ? Game.overtimeTier() : 0; },
+    out: function () { return Object.keys((Game.state.village || {}).away || {}).length; }
+  };
+  // The run's notable events, less the ones the titans themselves make.
+  function titanMomentsSince(from) {
+    return ((Game.progState().moments) || []).filter(function (m) {
+      return m && m.day >= from && !/^Titan omen|located\. The coalition|struck unanswered/.test(m.text || '');
+    });
   }
+  // titanPull(titanId, day) -> { total, parts: [{id, n, say}] }: today's step.
+  // rerun: the climax this run did not cast, brought out by Overtime.
+  function titanPull(titanId, day, rerun) {
+    var cfg = titanOmenCfg(), own = (cfg.pulls || {})[titanId] || [], parts = [], total = cfg.base == null ? 1 : cfg.base;
+    own.concat(rerun ? cfg.rerun || [] : []).forEach(function (c) {
+      var n = 0;
+      try { n = OMEN_COUNTS[c.count](day, titanId) || 0; } catch (e) { console.warn('titan pull ' + c.count, e); }
+      n = Math.min(c.most, n * Math.abs(c.each)) * (c.each < 0 ? -1 : 1);
+      if (n) parts.push({ id: c.count, n: n, say: c.say });
+      total += n;
+    });
+    return { total: Math.max(cfg.least || 0.25, total), parts: parts };
+  }
+  function titanEyes(day) {
+    var n = 0;
+    (titanOmenCfg().eyes || []).forEach(function (c) {
+      try { n += Math.min(c.most, (OMEN_COUNTS[c.count](day) || 0) * c.each); } catch (e) { console.warn('titan eyes ' + c.count, e); }
+    });
+    return n;
+  }
+  // The strongest cause over a stretch, in plain words ('' when it came at its own pace).
+  function titanWhy(why, slow) {
+    var best = null;
+    Object.keys(why || {}).forEach(function (id) {
+      var w = why[id];
+      if (slow === undefined ? (!best || Math.abs(w.n) > Math.abs(best.n)) : ((w.n < 0) === slow && (!best || Math.abs(w.n) > Math.abs(best.n)))) best = w;
+    });
+    return best && best.say ? ' ' + best.say : '';
+  }
+  function titanAddWhy(o, pull) {
+    o.why = o.why || {};
+    pull.parts.forEach(function (p) {
+      var w = o.why[p.id] = o.why[p.id] || { n: 0, say: p.say };
+      w.n = Math.round((w.n + p.n) * 100) / 100;
+    });
+  }
+
+  function titanMaybeOmen(titanId, day) {
+    var st = titanState();
+    if (st.slain[titanId] || st.omens[titanId]) return;
+    st.nearing = st.nearing || {};
+    var near = st.nearing[titanId] = st.nearing[titanId] || { n: 0, why: {} };
+    var pull = titanPull(titanId, day, titanIsRerun(titanId));
+    near.n += pull.total;
+    titanAddWhy(near, pull);
+    if (near.n < titanOmenCfg().start) return;
+    delete st.nearing[titanId];
+    st.omens[titanId] = { stage: 0, day: day, warned: {}, near: 0, why: {} };
+    var def = titanDefs()[titanId];
+    Game.say('🔭 Scouts come back pale. ' + (def ? def.omen0 : 'Something big is moving out there.') + titanWhy(near.why, false));
+    try { if (Game.recordMoment) Game.recordMoment('Titan omen: something stirs.'); } catch (e) { console.warn('titan omen moment', e); }
+  }
+  function titanIsRerun(titanId) { return !!(Game.overtimeThirdTitan && Game.overtimeThirdTitan() === titanId); }
 
   function titanAdvanceOmen(titanId, day) {
     var st = titanState();
     var o = st.omens[titanId];
-    if (!o || st.slain[titanId]) return;
+    if (!o || o.stage >= 2 || st.slain[titanId] || o.day === day) return;
     var def = titanDefs()[titanId];
     if (!def) return;
-    // stage 0 -> 1 (heard/named): gossip names it
-    if (o.stage === 0 && day - o.day >= 4 && R() < 0.35) {
+    var cfg = titanOmenCfg(), pull = titanPull(titanId, day, false);
+    // A save from before the pull was counted: its days so far stand for it.
+    if (o.near == null) o.near = Math.max(0, day - 1 - o.day);
+    o.near += pull.total + titanEyes(day);
+    titanAddWhy(o, pull);
+    // stage 0 -> 1 (heard/named): word of it is put together
+    if (o.stage === 0 && o.near >= cfg.name) {
       o.stage = 1;
-      Game.say('📻 ' + (def.omen1 || ('They name it: ' + def.title + '.')));
+      Game.say('📻 ' + (def.omen1 || ('They name it: ' + def.title + '.')) + titanWhy(o.why));
+      o.why = {}; o.turn = null;
+      return;
     }
     // stage 1 -> 2 (located): scouts find the lair — the titan is placed
-    if (o.stage === 1 && day - o.day >= 9 && R() < 0.4) {
+    if (o.stage === 1 && o.near >= cfg.locate) {
       o.stage = 2;
       o.day = day;
+      delete o.why; delete o.turn;
       titanPlace(titanId);
+      return;
+    }
+    // Between the two: say it when what moves it changes sides.
+    var turn = pull.total > (cfg.base || 1) ? 'on' : pull.total < (cfg.base || 1) ? 'back' : null;
+    if (turn && turn !== o.turn) {
+      if (o.turn) {
+        var today = {};
+        pull.parts.forEach(function (p) { today[p.id] = p; });
+        Game.say((turn === 'on' ? '🔭 The scouts say it is coming on faster.' : '🔭 The scouts say it has slowed.') + titanWhy(today, turn === 'back'));
+      }
+      o.turn = turn;
     }
   }
 
@@ -2600,6 +2684,9 @@
     titanDef: function (mid) { return titanDefs()[mid] || null; },
     titanCast: titanCast,
     titanDawnTick: titanDawnTick,
+    titanPull: titanPull,
+    titanMaybeOmen: titanMaybeOmen,
+    titanAdvanceOmen: titanAdvanceOmen,
     titanWarCouncil: titanWarCouncil,
     soundTitanCall: soundTitanCall,
     titanCommitOwn: titanCommitOwn,
