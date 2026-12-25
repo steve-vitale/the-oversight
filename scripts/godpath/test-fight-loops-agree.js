@@ -48,6 +48,7 @@ async function side(mode) {
   shareDice();
   const G = await K.load({ seed }), B = require('../lib/fight-choice-bot'), out = {};
   const mul = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const L = require('../lib/fight-ledger')(G);
   const real = setTimeout, queue = [];
   let rec = null, o = {}, r = null;
   const deal = (what) => { let h = seed >>> 0; for (const c of what) h = Math.imul(h ^ c.charCodeAt(0), 16777619); r = mul(h); }; dice = () => r(); lent = null; deal('load');
@@ -77,28 +78,36 @@ async function side(mode) {
       if (mode === 'paced') G.tbAdvanceAsync(); else G.tbAdvance();
     }
   };
+  if (only === 'control') {
+    // The count's own control: starts refused in one place, a fight let go with no ending, and the same one begun again.
+    K.newRun(G); G.state.scholar.mx = 4; G.state.scholar.my = 4; L.clear();
+    for (let i = 0; i < 4; i++) G.startCombat('hushwolf');
+    const live = L.read(); G.tbfight = null; G.startCombat('hushwolf'); const lost = L.read(); G.tbEnd('fled');
+    out.control = { live, lost, shut: L.read() };
+  }
   for (const name of Object.keys(SCENES)) {
     if (only && !only.split('+').includes(name)) continue;
     queue.length = 0; G._waitLineCount = 0; G.turnErrors = []; G.over = false; G.tbfight = null; o = {}; rec = null;
     deal(name);
     K.newRun(G); const s = G.state.scholar; s.day = 12; s.knackChosen = true; s.mx = 4; s.my = 4; G.state.systemArrived = true; G.state.village.party = [];
     G.genDetail = () => Array.from({ length: 9 }, () => Array(9).fill('grass'));
-    rec = { name, turns: [], damage: [], says: [], end: null, threw: [] };
+    rec = { name, turns: [], damage: [], says: [], end: null, threw: [] }; L.clear();
     try {
       G.tbHeld(() => SCENES[name](G, o)); const f0 = G.tbfight;
       if (!f0) rec.threw.push('no fight');
       else {
         rec.who = f0.fighters.map(x => x.key); settle(f0);
-        let picks = 0; const st = B.state({}), P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => { deal(name + f0.round + id + ++picks); const q = G.fightChoose(id); settle(f0); return q; } };
+        let picks = 0; const st = B.state({}), P = { fightChoices: () => G.fightChoices(), fightChoose: (id) => { deal(name + f0.round + id + ++picks); const q = G.fightChoose(id); last = id; settle(f0); return q; } }; let last = '';
         for (let g = 0; g < 120 && G.tbfight === f0 && !f0.over && !G.over && f0.round < 40; g++) {
           const at = () => { const p = G.tbFighter('p'); return JSON.stringify([f0.round, p && [p.mx, p.my, p.moveLeft, p.acted]]); }, was = at();
-          const ok = B.turn(P, st); if ((!ok || was === at()) && G.tbfight === f0 && !f0.over && G.tbIsPlayerTurn()) G.tbPlayerWait();
+          // A free press (free:swap, free:order) changes neither place nor turn, and that is right.
+          last = ''; const ok = B.turn(P, st); if ((!ok || (was === at() && !/^free:/.test(last))) && G.tbfight === f0 && !f0.over && G.tbIsPlayerTurn()) G.tbPlayerWait();
           settle(f0);
         }
         if (!rec.end) rec.end = { result: 'still on', round: f0.round, bodies: f0.fighters.map(x => [x.key, Math.round(x.hp), !!x.alive, !!x.fled]) };
       }
     } catch (e) { rec.threw.push(e.stack.split('\n').slice(0, 3).join(' ')); }
-    delete rec.inside; rec.errors = G.turnErrors; out[name] = rec; rec = null;
+    rec.ledger = L.read(); delete rec.inside; rec.errors = G.turnErrors; out[name] = rec; rec = null;
   }
   globalThis.setTimeout = real;
   process.stdout.write('\n@@' + JSON.stringify(out) + '\n', () => process.exit(0));
@@ -129,6 +138,13 @@ else (async () => {
     same('the same words', first(sorted(a.says), sorted(b.says)));
     same('said in the same order', first(a.says, b.says));
     same('the same ending', first([a.end], [b.end]));
+    const l = (x) => x.ledger, kept = (x) => l(x).begun === 1 && !l(x).open.length && !l(x).again.length && !l(x).refused && l(x).ended + l(x).on === 1;
+    T.ok('one beginning, and its ending on record', kept(a) && kept(b), JSON.stringify([l(a), l(b)]).slice(0, 500));
+  }
+  if (!only || only === 'control') {
+    const c = await run('plain', 'control'); T.section('the count of beginnings and endings, by its own control');
+    T.ok('refused starts are counted by place, and are not beginnings', c.live.begun === 1 && c.live.on === 1 && c.live.refused === 3 && c.live.worst.times === 3, JSON.stringify(c.live));
+    T.ok('a fight let go with no ending, and begun again, is caught', c.lost.begun === 2 && c.lost.open.length === 1 && c.shut.ended === 1 && c.shut.open.length === 1, JSON.stringify([c.lost, c.shut]));
   }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
