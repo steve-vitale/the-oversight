@@ -32066,6 +32066,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // trustBand: what does this trust level MEAN?
     // 0-10: hostile, 11-24: distrustful, 25-49: wary, 50-74: friendly,
     // 75-89: loyal, 90-100: devoted
+    // trustLean(t): where in its band a trust level stands, in the band
+    // words (trustBand): "near Wary" in a band's top fifth, "barely
+    // Friendly" in its bottom fifth, else "firmly Distrustful". For Reading
+    // People, in place of the number.
+    trustLean(t) {
+      const B = [[0, 'Hostile'], [11, 'Distrustful'], [25, 'Wary'], [50, 'Friendly'], [75, 'Loyal'], [90, 'Devoted'], [101, null]];
+      t = Math.max(0, Math.min(100, Math.round(+t || 0)));
+      let i = 0; while (i < B.length - 2 && t >= B[i + 1][0]) i++;
+      const lo = B[i][0], hi = B[i + 1][0], w = hi - lo, name = B[i][1], next = B[i + 1][1];
+      if (next && t >= hi - w / 5) return `near ${next}`;
+      if (i > 0 && t < lo + w / 5) return `barely ${name}`;
+      return `firmly ${name}`;
+    },
+    // trustGapWords(t, need, forWhat, scale): where they stand and what is
+    // missing, in words, where a number once told the player what was
+    // needed ("Trust 20+ needed", "Trust N/20"). scale 'ov' is another
+    // village's words (betrayal.js overview); else a person's band words.
+    // The gap: "a little more" within 5, "more" within 15, else "much more".
+    trustGapWords(t, need, forWhat, scale) {
+      t = Math.round(+t || 0);
+      const stand = scale === 'ov'
+        ? (t >= 60 ? 'They trust you deeply' : t >= 30 ? 'They trust you' : t >= 10 ? 'They know your face' : 'They are wary of you')
+        : (t >= 90 ? 'They are devoted to you' : t >= 75 ? 'They are loyal to you' : t >= 50 ? 'They like you' : t >= 25 ? 'They are wary of you' : t >= 11 ? 'They still distrust you' : 'They are hostile to you');
+      if (t >= need) return `${stand}: that is enough ${forWhat}.`;
+      const gap = need - t;
+      return `${stand}: they'd need to trust you ${gap <= 5 ? 'a little more' : gap <= 15 ? 'more' : 'much more'} ${forWhat}.`;
+    },
     trustBand(vid) {
       const v = this.state.village;
       // BREAK-IT (social r1 2026-10-10): unset used to default to 15 here
@@ -32095,8 +32122,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // feeling right now.
       try {
         if (this.modTarget('social.trust_read', 0) > 0) {
+          // In words, never the number (coordinator 2026-12-25: "Growth is
+          // felt" / "If you don't know, it doesn't show"): where in the band
+          // they stand, named by the bands themselves.
           const tv = ((this.state.village || {}).trust || {})[vid];
-          let extra = `${Math.round(tv === undefined ? 10 : tv)}/100`;
+          let extra = this.trustLean ? this.trustLean(tv === undefined ? 10 : tv) : '';
           if (this.techniqueActive('deep_read')) { const md = this.npcMood ? this.npcMood(vid) : null; if (md) extra += `, ${md}`; }
           return `${tone} (${extra})`;
         }
