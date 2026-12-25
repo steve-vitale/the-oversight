@@ -1129,7 +1129,11 @@
     let top = news;
     const at = fire.pressAt;
     if (at && news && !pending) {
-      if (at.id === 'people' && H) { if (H.saidHere(news, at.stamp)) top = ''; }
+      // Keyed by the press that said it (ui.mark: a new one only when a
+      // press runs something), not by the click: opening another person,
+      // Back or the list are clicks in the panel too, and keyed by those the
+      // same words were handed to whoever was opened next (w12 2026-12-25).
+      if (at.id === 'people' && H) { if (H.saidHere(news, ui.mark || 'unmarked')) top = ''; }
       else {
         const l = out.find(x => x.id === at.id && x.panel);
         if (l) { const inner = l.panel; l.panel = () => `<p class="pl-result pf-said">${esc(news)}</p>` + inner(); top = ''; }
