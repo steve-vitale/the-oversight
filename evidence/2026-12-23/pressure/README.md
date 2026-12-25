@@ -213,3 +213,41 @@ People were held to one kind of work each in an audit run (81201), and unasked p
 - **Measures:** Havens lost, resident-days, wins, nights under 60% and 95% of full need, share of rationed nights. Paired differences with bootstrap 95% intervals.
 - **Rule (the lead's):** it merges unless a bot shows clear harm in lost Havens or resident-days, which means an interval that lies wholly on the worse side of zero.
 - Nothing is read until all 256 runs are in. For each Haven lost, one line on what a player could have done with the food that was there. A loss with no way out is reported, not tuned away.
+
+## What that set showed, and what was wrong (2026-12-25)
+
+All 256 runs, seeds 89321-89384. **The set did not merge.**
+
+| Mean a run | Capable, before to after | Play loop, before to after |
+|---|---|---|
+| Havens lost, of 64 | 2 to 11 | 9 to 3 |
+| Resident-days | 864 to 807 | 909 to 1,030 |
+| Nights under 60% of full need | 1.13% to 4.02% | 4.18% to 2.36% |
+| Runs won | | 24 to 32 |
+
+The ask card was at fault. It set a day of asked work beside a day of the person's own without counting which work had brought the food, so the bot, and any player who believed the card, was sent to the poorer day. 39f2331cce counts a day by the work that brought the food; both bots now read the card before they ask (28768f1366, 58712ab90c).
+
+**The mended card on 64 seeds already used** (81101-81164, capable, mended against the old game): Havens lost +0.02 [-0.03, +0.06], resident-days -7.5 [-44.5, +23.8], nights under 60% +0.16 points [-0.08, +0.41], nights under 95% -0.89 [-2.05, +0.28]. No harm shown. Those seeds had been looked at, so this is a reason to run a fresh set, not a result.
+
+## The set taken apart: no part shown to be the harm
+
+Capable, seeds 81101-81132, 90 days. Every arm here still carried the faulty card, so this says nothing about the mended one.
+
+| Arm | Havens lost | Resident-days | Nights under 60% | Nights under 95% |
+|---|---|---|---|---|
+| The old game | 1 | 880.8 | 0.30% | 17.2% |
+| Everything | 2 | 851.0 | 2.76% | 20.3% |
+| Without the asked wood, stone and deadfall day | 1 | 853.8 | 1.52% | 19.2% |
+| Without "no second trip" | 5 | 810.1 | 0.95% | 18.2% |
+| Without the lead's day | 2 | 807.1 | 3.29% | 22.1% |
+
+Leaving a part out against everything: without the wood day, resident-days +2.9 [-35.5, +42.8], nights under 60% -1.24 [-2.84, +0.09]. Without "no second trip", resident-days -40.9 [-124.9, +25.0], nights under 60% -1.81 [-4.08, +0.05]. Without the lead's day, resident-days -43.8 [-103.4, -2.4], nights under 95% +1.80 [+0.19, +3.43]. No part was shown to be the harm, and taking the lead's day out made things worse. Every arm had more nights under 60% than the old game. The mended set is judged whole.
+
+## The mended set, registered before it is run (2026-12-25)
+
+- **Before:** f6a0b46cdd, with only the two bot files from the after arm (scripts/policies/competent.js and playloop.js). On the old game these bots play as the old ones do, byte for byte: 4 of 4 runs (both bots, seeds 81101 and 81104).
+- **After:** 2643800182, the mended set joined with f6a0b46cdd. The commit that adds these terms changes nothing but this file.
+- **Runs:** seeds 89608-89671, 90 days, landing varied, both bots, the same seeds in both arms. 256 runs. No use of these seeds was found in the main line, the 80 newest branches or the workers' scratch folders.
+- **Rule (the lead's):** clear harm for either bot stops it. Clear harm is a 95% range wholly on the worse side of zero in shared-window resident-days or in lost Havens. The shared window is `pairWindow` in scripts/goals-eval.js: the days both runs of a pair lived or were won in, with a fallen Haven counting nobody after its fall. Ranges are bootstrapped over the pairs, 4,000 draws.
+- **Warning, not a stop:** a bot's nights under 60% of full need, when the range is wholly above zero or the rise is 1.0 point or more. That figure is reported beside the rule whatever the result, because every arm of the split had more such nights than the old game.
+- Nothing is read until all 256 runs are in. If it fails, the set is split again with the mended card.
