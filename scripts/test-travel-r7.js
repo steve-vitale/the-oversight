@@ -62,6 +62,10 @@ function rng() { _seed = (_seed * 1103515245 + 12345) % 2147483648; return _seed
 rng.reset = (s) => { _seed = (s === undefined ? SEED : s); };
 rng.reset();
 Math.random = rng;
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.window = global;
 const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
   'engine/forage.js', 'engine/combat.js', 'text.js', '__GAME__', 'encounters.js', 'conversation.js',
