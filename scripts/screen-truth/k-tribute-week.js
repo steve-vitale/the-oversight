@@ -1,0 +1,80 @@
+'use strict';
+// The week's tribute is one card (w8 2026-12-25; tributeWeek.js): pay, one
+// other answer, pay nothing and part, each priced in
+// Haven's nights or people before the press; the master's answer is not on
+// it. PREPARED: Haven bowed to Eichenau, a steady-led fire, with 16,000 kcal
+// on the shelf at 8,000 a night, its first accord already answered. Then real taps: the evening, the tribute's line, Send
+// someone to ask for time. Then the last evening of the week, Go to the fire and Sleep:
+// the wagons come, and the morning says what the master answered.
+const { SCENES } = require('../screen-truth-check');
+SCENES['k-tribute-week'] = async (P, ok) => {
+  const st = await P.prep((G) => {
+    const s = G.state.scholar, v = G.state.village;
+    s.day = 14;
+    const ov = { id: 'vm', name: 'Eichenau', population: 10, day: 1, pantryKcal: 60000, opinion: 10, generated: true, roster: [] };
+    G.state.otherVillages = (G.state.otherVillages || []).filter(o => o.id !== 'vm').concat([ov]);
+    const m = G.mshipState(); m.loaned = null;
+    const l = G._formLink('vm', { asSubordinate: true, tributeKcalPerWeek: 5000 }, null);
+    G.ensureFaces(ov).leaderTemper = 'steady';
+    l.trust = 45;
+    G.state.pendingAccord = null; // the first accord was answered a week ago
+    m.lastLinkWeek = 3; // and the week before this one is already settled
+    s.day = 21;
+    v.pantry = []; G.stockPantry(16000, 'scene stores', { pieceKcal: 500 });
+    v.burnHistory = [8000];
+    return { id: l.id, card: G.tributeWeekCard(l), asks: G.havenAsks().map(a => a.id) };
+  });
+  ok('prepared: the week is due and the card is first', st.asks[0] === 'tributeweek:' + st.id, st.asks);
+  await P.tap('[data-pl="stay"]'); await P.sheets();
+  await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});
+  // The evening fire lists what Haven is waiting on as lines; the tribute's
+  // line opens its card with every answer and Not now.
+  await P.tap(`[data-pl-line="ask:tributeweek:${st.id}"]`); await P.sheets();
+  const sel = `[data-ask="tributeweek:${st.id}"]`;
+  const card = await P.page.evaluate((sel) => {
+    const c = document.querySelector(sel); if (!c) return null;
+    const r = c.getBoundingClientRect();
+    return { text: c.textContent.replace(/\s+/g, ' ').trim(), btns: [...c.querySelectorAll('[data-plh-ask]')].map(b => ({ c: b.dataset.c, text: b.textContent.replace(/\s+/g, ' ').trim(), bottom: b.getBoundingClientRect().bottom })), bottom: r.bottom, inner: innerHeight };
+  }, sel);
+  ok('the evening shows the tribute card', !!card, card);
+  ok('it says what is due and when the wagons come', !!card && /Eichenau's tribute is due this week: 5,000 kcal\. Their wagons come at the week's end\./.test(card.text), card && card.text);
+  ok('four answers: pay, ask for time, pay nothing, part', !!card && card.btns.map(b => b.c).join(',') === 'pay,time,refuse,part', card && card.btns);
+  ok('pay says what it leaves, in the header\'s nights', !!card && /Haven has food for 2 nights/.test((card.btns.find(b => b.c === 'pay') || {}).text || ''), card && card.btns);
+  ok('ask for time says the days and that Haven keeps its food', !!card && /2 days away; Haven keeps its food while they ask/.test((card.btns.find(b => b.c === 'time') || {}).text || ''), card && card.btns);
+  ok('pay nothing says what Haven keeps', !!card && /Haven keeps its 2 nights of food/.test((card.btns.find(b => b.c === 'refuse') || {}).text || ''), card && card.btns);
+  ok('part says what it leaves', !!card && /Pay part: 2,500 kcal/.test((card.btns.find(b => b.c === 'part') || {}).text || '') && /Haven has food for 2 nights/.test((card.btns.find(b => b.c === 'part') || {}).text || ''), card && card.btns);
+  ok('nothing on the card says how the master will answer', !!card && !/steady|turn round|waits|written down/i.test(card.text), card && card.text);
+  ok('the answers are on screen without scrolling', !!card && card.btns.every(b => b.bottom <= card.inner), card);
+  await P.shot('k-tribute-week-card');
+  await P.tap(`[data-plh-ask="tributeweek:${st.id}"][data-c="time"]`); await P.sheets();
+  const after = await P.prep((G) => { const m = G.mshipState(); const l = G.hierarchyState().find(x => x.primary === 'vm' && x.status === 'active'); return { loaned: m.loaned, ans: l && l.weekAnswer, asks: G.havenAsks().map(a => a.id) }; });
+  ok('touched, someone walks to Eichenau for two days', after.loaned && after.loaned.to === 'vm' && after.loaned.untilDay === 23 && after.ans && after.ans.how === 'time', after);
+  ok('and the card is gone for the week', !after.asks.includes('tributeweek:' + st.id), after.asks);
+  const said1 = await P.page.evaluate(() => document.body.innerText);
+  ok('the screen says who went and why', /walks to Eichenau's fire to ask for time/.test(said1), said1.slice(0, 400));
+  await P.shot('k-tribute-week-sent');
+  // The week's end by touch. The weekly tick runs on the first night of the
+  // next week (hierarchy.js linkTick settles the week that ended). PREPARED:
+  // day 28, the speaker home; then Stay, Go to the fire and Sleep. The
+  // wagons come. The week's stores are laid in fresh again (a week-old
+  // scene stock spoils, and five sick residents would rightly outrank the
+  // master's answer at first light).
+  await P.prep((G) => { G.state.scholar.day = 28; const m = G.mshipState(); m.loaned = null; G.state.village.pantry = []; G.stockPantry(16000, 'scene stores', { pieceKcal: 500 }); });
+  await P.tap('[data-pl="stay"]'); await P.sheets();
+  await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});
+  await P.tap('[data-pl="fire"]'); await P.sheets();
+  ok('the night is up', await P.has('[data-pl="sleep"]'));
+  await P.tap('[data-pl="sleep"]'); await P.sheets();
+  const end = await P.prep((G) => { const l = G.hierarchyState().find(x => x.primary === 'vm'); return { day: G.state.scholar.day, settle: l.lastSettle, trust: l.trust, log: (G.log || []).slice(-200).map(e => String(e && e.text || e)).filter(t => /Eichenau/.test(t)), miss: (G._miss || []).filter(x => /Eichenau/.test(x.text)).map(x => ({ t: x.text.slice(0, 60), seen: x.seen, listed: x.listed, dropped: x.dropped, day: x.day, w: G.missWeight(x.text) })) }; });
+  ok('slept, the week ends and the master answers: time given, owed, no trust lost', end.day === 29 && end.settle && end.settle.week === 3 && end.settle.deferred && end.settle.arrears === 5000 && end.trust === 45, end);
+  const fit = await P.page.evaluate(() => ({ page: document.documentElement.scrollHeight, inner: innerHeight }));
+  ok('the morning fits one screen', fit.page <= fit.inner + 1, fit);
+  // The night's news is the morning's strip; tapped, its list opens (a list
+  // opened on purpose may scroll).
+  if (await P.has('[data-pl="dawn-cast"]')) { await P.tap('[data-pl="dawn-cast"]'); await P.sheets(); }
+  const said2 = await P.page.evaluate(() => document.body.innerText);
+  const at = said2.indexOf('Eichenau');
+  ok('the morning\'s list says what Eichenau answered', /Eichenau hears Haven out and gives it time|Eichenau's wagons see Haven's shelves and turn round/.test(said2), at >= 0 ? said2.slice(Math.max(0, at - 100), at + 200) : said2.slice(0, 300));
+  await P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-cast-line')].find(p => /Eichenau/.test(p.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
+  await P.shot('k-tribute-week-answered');
+};

@@ -211,6 +211,9 @@
       if (/\b(died|dead|death|killed|dying|hurt|hurting|wounded|bleed|sick|fever|poison|starv|thirst|stole|stolen|raid|missing|lost|left Haven|ran off)/i.test(t)) w += 4;
       if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
       if (/[\u26A0\u2620\u{1F480}\u{1FA78}]|\b(beast|monster|danger|warning)\b/iu.test(t)) w += 1;
+      // What a master took, waited for or sent back (tributeWeek.js, w8
+      // 2026-12-25): the answer to the week's tribute decides the next one.
+      if (/\b(tribute|owed|arrears)\b|off Haven's shelf|comes the other way/i.test(t)) w += 3;
       try {
         const v = (G.state && G.state.village) || {};
         for (const id of v.roster || []) {

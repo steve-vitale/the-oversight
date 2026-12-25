@@ -1,0 +1,246 @@
+// test-tribute-week.js: the week's tribute, read by who the master is
+// (src/js/tributeWeek.js, w8 2026-12-25; the lead's approval of the
+// famine-tribute proposal).
+//
+//   1. one card when the week is due: at most four answers, each priced in
+//      Haven's nights or people; the master's answer is not on it
+//   2. a steady master and a fed Haven: Haven's nothing is short (trust -6),
+//      said every time, no roll
+//   3. a steady master's wagons see a hungry Haven and wait (no trust lost);
+//      CONTROL: without the master's reading the hungry Haven is charged as
+//      a fed one
+//   4. a hard master takes the shelf down to the nights its leader's temper
+//      leaves, and writes the rest down
+//   5. a starving master takes what it is owed whatever its temper; a
+//      refusal then feeds its resolve to raid
+//   6. hands: a real person away for real days, counted as the week by a fed
+//      master; someone whose temper will not serve a master Haven barely
+//      trusts refuses, and nobody goes
+//   7. asking for time: a steady master gives it
+//   8. grain the other way: only a fed, rich, kindly led master with a long
+//      bond; CONTROL: the same master without the stores sends nothing
+//   9. the master calls on the obligation for a reason: its own food low
+//      (more food); a fed master with a cool bond does not call
+//  10. a bow's counter-offer says what a week of it leaves Haven
+//  11. no roll anywhere in the week's answer
+//
+// Run: node scripts/godpath/test-tribute-week.js
+'use strict';
+const K = require('./lib');
+const T0 = K.reporter('test-tribute-week');
+const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || typeof e === 'string' ? e : JSON.stringify(e)) });
+
+(async () => {
+  const G = await K.load({ seed: 7 });
+  K.newRun(G);
+  const said = K.captureSays(G);
+  const s = G.state.scholar, v = G.state.village;
+  const C = G.tributeWeekCfg();
+  T.ok('the config is loaded', C && C.hungryNights === 3, C);
+
+  // A master village and a link with Haven bowed to it.
+  function setup(o) {
+    o = o || {};
+    s.day = 14;
+    const ov = { id: 'vm', name: 'Eichenau', population: 10, day: 1, pantryKcal: o.mk == null ? 60000 : o.mk, opinion: o.opinion == null ? 10 : o.opinion, generated: true, roster: [] };
+    G.state.otherVillages = [ov];
+    const m = G.mshipState(); m.loaned = null; m.lastLinkWeek = null; m.links = [];
+    try { G.state.raids = null; } catch (e) { console.warn(e.message); }
+    const l = G._formLink('vm', { asSubordinate: true, tributeKcalPerWeek: 5000 }, null);
+    const f = G.ensureFaces(ov); f.leaderTemper = o.temper || 'steady';
+    l.trust = o.trust == null ? 45 : o.trust;
+    s.day = 21;
+    v.pantry = []; G.stockPantry(o.hk == null ? 40000 : o.hk, 'test stores', { pieceKcal: 500 });
+    v.burnHistory = [8000];
+    v.famine = false;
+    said.length = 0;
+    return { ov, l };
+  }
+  const shelf = () => G._tributeShelf();
+  const weekEnd = () => { s.day = 28; G.linkTick(); };
+
+  T.section('1. one card when the week is due, at most four answers, each priced');
+  {
+    const { l } = setup();
+    const asks = G.havenAsks().filter(a => a.kind === 'tributeweek');
+    T.ok('the due week is one card', asks.length === 1, asks.map(a => a.id));
+    const a = asks[0] || { choices: [] };
+    const ids = a.choices.map(c => c.id);
+    T.ok('at most four answers, from pay, part, one other, refuse', ids.length <= 4 && ids.every(x => ['pay', 'part', 'hands', 'time', 'refuse'].includes(x)) && ids.filter(x => x === 'hands' || x === 'time').length <= 1, ids);
+    T.ok('pay and refuse are always there', ids.includes('pay') && ids.includes('refuse'), ids);
+    T.ok('food answers say what they leave Haven in nights', a.choices.filter(c => c.id === 'pay' || c.id === 'part').every(c => /Haven has food for|bring in what it eats/.test(c.sub)), a.choices.map(c => c.sub));
+    T.ok('the other answer says its cost in days and people', a.choices.filter(c => c.id === 'hands' || c.id === 'time').every(c => /days away/.test(c.sub)), a.choices.map(c => c.sub));
+    T.ok('refuse says what Haven keeps', /Haven keeps its|bring in what it eats/.test((a.choices.find(c => c.id === 'refuse') || {}).sub || ''));
+    T.ok('the card shows Haven\'s side only: no master answer, no temper', !/steady|bold|wait|turn round|take .* off|hungry/i.test(a.text + a.choices.map(c => c.label).join(' ')), a.text);
+    T.ok('the old row is gone: no "Pay tribute to" row', !(G.havenGatherings() || []).some(g => /^tribute:/.test(g.id)), (G.havenGatherings() || []).filter(g => /^tribute:/.test(g.id)));
+    G.havenAnswer('tributeweek:' + l.id, 'refuse');
+    T.ok('answered, the card is gone for the week', !G.havenAsks().some(x => x.kind === 'tributeweek'));
+  }
+
+  T.section('2. a steady master and a fed Haven: nothing sent is short');
+  {
+    const { l } = setup({ hk: 40000 });
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('arrears are the week', l.arrears === 5000, l.arrears);
+    T.ok('trust -6', l.trust === 39, l.trust);
+    T.ok('it is said, every time (no roll)', said.some(x => /wagons come for the week and go home short/.test(x)), said.slice(-3));
+    T.ok('nothing is taken from the shelf', shelf() === 40000, shelf());
+  }
+
+  T.section('3. a steady master sees a hungry Haven and waits');
+  {
+    const { l } = setup({ hk: 16000 });
+    T.ok('Haven is hungry to its eyes (2 nights)', G.masterRead(l).havenHungry === true, G.pantryDaysEstimate());
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('the week is written down as owed', l.arrears === 5000, l.arrears);
+    T.ok('no trust lost', l.trust === 45, l.trust);
+    T.ok('the wagons turn round, said', said.some(x => /see Haven's shelves and turn round/.test(x)), said.slice(-3));
+  }
+  {
+    const keep = G.tributeWeekSettle;
+    G.tributeWeekSettle = undefined;
+    const { l } = setup({ hk: 16000 });
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('CONTROL: without the master\'s reading, the hungry Haven is charged as a fed one', l.trust === 39, l.trust);
+    G.tributeWeekSettle = keep;
+  }
+
+  T.section('4. a hard master takes the shelf down to its floor');
+  {
+    const { l } = setup({ temper: 'bold', hk: 20000 });
+    const floor = C.floorNights.bold * 8000;
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('it takes the week while the shelf is above the floor', shelf() === 15000 && l.arrears === 0, { shelf: shelf(), arrears: l.arrears });
+    T.ok('trust -6', l.trust === 39, l.trust);
+    const { l: l2 } = setup({ temper: 'bold', hk: 11000 });
+    G.answerTributeWeek(l2.id, 'refuse');
+    weekEnd();
+    T.ok('it leaves the bold leader\'s floor (1 night) on the shelf and writes the rest down', shelf() === floor && l2.arrears === 5000 - (11000 - floor), { shelf: shelf(), arrears: l2.arrears, floor });
+    const { l: l3 } = setup({ temper: 'hotheaded', hk: 11000 });
+    G.answerTributeWeek(l3.id, 'refuse');
+    weekEnd();
+    T.ok('a hotheaded leader leaves no floor', shelf() === 6000 && l3.arrears === 0, { shelf: shelf(), arrears: l3.arrears });
+    const { l: l4 } = setup({ temper: 'steady', opinion: -30, hk: 11000 });
+    T.ok('a grudge makes a steady master hard', G.masterRead(l4).hard === true);
+  }
+
+  T.section('5. a starving master takes what it is owed');
+  {
+    const { ov, l } = setup({ temper: 'gentle', mk: 2000, hk: 16000 });
+    T.ok('it is hungry itself', G.masterRead(l).mHungry === true);
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('it takes the week off a hungry Haven, gentle or not', shelf() === 11000 && l.arrears === 0, { shelf: shelf(), arrears: l.arrears });
+    const RS = G.raidState();
+    T.ok('the refusal feeds its resolve to raid', ((RS.villages[ov.id] || {}).intent || 0) > 0, RS.villages[ov.id]);
+    T.ok('said', said.some(x => /people are hungry too/.test(x)), said.slice(-3));
+  }
+
+  T.section('6. hands are a real person, away for real days');
+  {
+    const { l } = setup({ temper: 'bold', hk: 40000 });
+    const card = G.tributeWeekCard(l);
+    T.ok('a hard master is answered with hands', card.choices.some(c => c.id === 'hands'), card.choices.map(c => c.id));
+    const r = G.answerTributeWeek(l.id, 'hands');
+    const m = G.mshipState();
+    T.ok('someone went, for the configured days', r.went === true && m.loaned && m.loaned.vid === r.vid && m.loaned.untilDay === 21 + C.handsDays, { r, loaned: m.loaned });
+    T.ok('they are away from Haven', G.awayMembers ? G.awayMembers().some(x => (x.id || x.vid || x) === r.vid) : true);
+    weekEnd();
+    T.ok('a fed master counts their days as the week: no arrears, nothing taken', l.arrears === 0 && shelf() === 40000, { arrears: l.arrears, shelf: shelf() });
+    G.loanedReturnTick();
+    T.ok('they come home when their days are served', !G.mshipState().loaned);
+  }
+  {
+    const { l } = setup({ temper: 'bold', hk: 40000, trust: 22 });
+    const keepT = G.npcTemper;
+    G.npcTemper = () => 'hotheaded';
+    const r = G.answerTributeWeek(l.id, 'hands');
+    G.npcTemper = keepT;
+    T.ok('a hotheaded person will not work the fields of a master Haven trusts this little', r.went === false && !G.mshipState().loaned, r);
+    T.ok('they say so', said.some(x => /will not go/.test(x)), said.slice(-2));
+    weekEnd();
+    T.ok('the week is then short, as nothing sent', l.lastSettle && l.lastSettle.short === 5000 && !l.lastSettle.served, l.lastSettle);
+  }
+  {
+    const { l } = setup({ temper: 'bold', mk: 2000, hk: 40000 });
+    G.answerTributeWeek(l.id, 'hands');
+    weekEnd();
+    T.ok('a starving master wants food, not hands: it takes the week', l.lastSettle && l.lastSettle.took === 5000 && !l.lastSettle.served, l.lastSettle);
+  }
+
+  T.section('7. asking for time');
+  {
+    const { l } = setup({ temper: 'steady', hk: 40000 });
+    const card = G.tributeWeekCard(l);
+    T.ok('a steady master can be asked for time', card.choices.some(c => c.id === 'time'), card.choices.map(c => c.id));
+    const r = G.answerTributeWeek(l.id, 'time');
+    T.ok('the speaker goes for the configured days', r.went && G.mshipState().loaned.untilDay === 21 + C.timeDays, G.mshipState().loaned);
+    weekEnd();
+    T.ok('it gives time: owed, no trust lost', l.arrears === 5000 && l.trust === 45 && l.lastSettle.deferred, l.lastSettle);
+  }
+
+  T.section('8. grain the other way');
+  {
+    const { ov, l } = setup({ temper: 'gentle', mk: 600000, hk: 16000, trust: 65 });
+    const before = ov.pantryKcal;
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('a fed, rich, kindly led master with a long bond sends grain to a hungry Haven', l.lastSettle.grain === 5000 && shelf() === 21000, l.lastSettle);
+    T.ok('out of its own pantry', ov.pantryKcal === before - 5000, ov.pantryKcal);
+  }
+  {
+    const { l } = setup({ temper: 'gentle', mk: 100000, hk: 16000, trust: 65 });
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('CONTROL: the same master without the stores sends nothing', l.lastSettle.grain === 0, l.lastSettle);
+  }
+  {
+    const { l } = setup({ temper: 'steady', mk: 600000, hk: 16000, trust: 65 });
+    G.answerTributeWeek(l.id, 'refuse');
+    weekEnd();
+    T.ok('a steady leader with the stores does not', l.lastSettle.grain === 0, l.lastSettle);
+  }
+
+  T.section('9. the master calls on the obligation for a reason');
+  {
+    const { l } = setup({ temper: 'steady', mk: 20000, trust: 30 });
+    G.payTribute(l.id, 5000);
+    weekEnd();
+    T.ok('its own food low: it calls for more food', l.pendingDemand && l.pendingDemand.kind === 'tribute', l.pendingDemand);
+  }
+  {
+    const { l } = setup({ temper: 'steady', mk: 600000, trust: 30 });
+    G.payTribute(l.id, 5000);
+    weekEnd();
+    T.ok('a fed master with a cool bond does not call', !l.pendingDemand, l.pendingDemand);
+  }
+
+  T.section('10. a bow\'s counter-offer says what a week of it leaves');
+  {
+    setup();
+    G.state.pendingCounter = { targetId: 'vm', asSubordinate: true, tributeKcalPerWeek: 5000, terms: 'Haven bows, 5,000 kcal a week.' };
+    const a = G.havenAsks().find(x => x.kind === 'counter');
+    T.ok('the counter card prices a week in nights', a && /A week of it: 5,000 kcal\. Haven has food for/.test(a.text), a && a.text);
+    G.state.pendingCounter = null;
+  }
+
+  T.section('11. no roll in the week\'s answer');
+  {
+    const runs = [];
+    for (const rnd of [() => 0, () => 0.999]) {
+      const { l } = setup({ temper: 'bold', hk: 11000 });
+      G.answerTributeWeek(l.id, 'refuse');
+      const keep = Math.random;
+      Math.random = rnd;
+      try { weekEnd(); } finally { Math.random = keep; }
+      runs.push(JSON.stringify([l.lastSettle, l.trust, l.arrears, !!l.pendingDemand]));
+    }
+    T.ok('the same week answers the same whatever the dice', runs[0] === runs[1], runs);
+  }
+
+  T.done();
+})().catch(e => { console.error(e && e.stack || e); process.exit(1); });

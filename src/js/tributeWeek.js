@@ -1,0 +1,325 @@
+// @ontology
+// system: tributeWeek
+// description: THE WEEK'S TRIBUTE, READ BY WHO THE MASTER IS (w8 2026-12-25,
+//   the lead's approval of the famine-tribute proposal; GAP-PLAN "famine
+//   tribute"). When Haven serves another fire (hierarchy.js link, Haven the
+//   subordinate), the week's tribute is one card when it falls due: pay, pay
+//   part, one other answer (send hands, or send someone to ask for time,
+//   whichever fits this master and Haven), refuse. Each says what it costs in
+//   Haven's nights (foodStore.js havenTakeWords, the evening header's own
+//   nights) or in people. What the master will answer is not shown before
+//   Haven asks. At the week's end the master's wagons come and see Haven's
+//   shelves, and the master answers by who leads it (raidSources.js
+//   villageLeaderTemper), what it holds against Haven (opinion, link trust)
+//   and what it has (its own days of food, its famine). No roll anywhere.
+//   Before this a Haven in famine was charged as a fat one, a 0.4 roll
+//   decided whether the master said so and a 0.2 roll raised its demands.
+// provides:
+//   - tributeWeekCfg() -> Game.data.migration.tributeWeek
+//   - masterRead(link) -> {ov, temper, bold, hard, mNights, mHungry, havenNights, havenHungry, standing}: what the master is and has, and what its wagons see of Haven (read only)
+//   - tributeWeekDue() -> [link]: Haven-subordinate links whose week is due and unanswered (the card)
+//   - tributeWeekCard(link) -> {eyebrow, text, choices:[{id, label, sub, ok, why}]}: at most four answers
+//   - answerTributeWeek(linkId, how) -> {ok, how, ...}: pay | part | hands | time | refuse
+//   - tributeWeekSettle(link, settledWeek, short): the master's answer at the week's end (hierarchy.js linkTick)
+//   - tributeDemandWhy(link) -> 'tribute' | 'aid' | 'counsel' | null: why the master calls on the obligation this week, if it does
+// rules:
+//   - one_card_four_answers: the week is one card with at most four answers (pay, part, one other, refuse), each priced in Haven's nights or people
+//   - the_answer_is_not_shown: the master's answer comes when its wagons come; the card shows only Haven's side
+//   - who_goes_hungry_is_rationing: a master that takes from the shelves takes food; who goes without is Haven's ordinary rationing, no special hunger rule
+//   - hands_are_people: hands sent are a real person away for real days (membership m.loaned, loanedReturnTick), who may refuse by temperament and trust in the master
+//   - grain_back_is_rare_by_its_causes: a master sends grain to a hungry Haven only from its own pantry, by its own plenty, a kind leader and a long-kept bond
+//   - no_roll: every answer here is the master's temperament, its stores, its regard for Haven and what it sees
+// consumes:
+//   - hierarchyState, _ovName, _otherVillage, _linkNote, _trustGain, _removePantryKcal, payTribute, primaryDemand, mshipState, _availableRepresentative, _repName, linkStanding (hierarchy.js, membership.js)
+//   - villageLeaderTemper (raidSources.js), raidState, Game.data.migration.rivals (dominateBold, hungryDays, refuseIntent)
+//   - pantryDaysEstimate, pantryNetBurn, havenTakeWords, havenDaysAfter, depositPantryPieces, bulkFoodKgPerKcal, npcTemper, displayName, say
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const Game = S.Game;
+  const HOME = 'haven';
+  const warn = (w, e) => console.warn('[tributeWeek] ' + w, e && e.message ? e.message : e);
+  const BOLD = { bold: 0.85, hotheaded: 0.9, reckless: 0.9, steady: 0.5, cautious: 0.2, gentle: 0.25, anxious: 0.15, stoic: 0.5, curious: 0.6, warm: 0.3 };
+  function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+  function today(g) { return ((g.state && g.state.scholar) || {}).day || 0; }
+  function fmt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function rivalsCfg() { return (((Game.data && Game.data.migration) || {}).rivals) || {}; }
+  function firstName(s) { return String(s || '').split(' ')[0]; }
+
+  const methods = {
+    tributeWeekCfg() { return (((this.data && this.data.migration) || {}).tributeWeek) || {}; },
+
+    // What the master is and has, and what its wagons see of Haven.
+    masterRead(link) {
+      const C = this.tributeWeekCfg(), RC = rivalsCfg();
+      const ov = this._otherVillage ? this._otherVillage(link.primary) : null;
+      let temper = null;
+      try { temper = ov && this.villageLeaderTemper ? this.villageLeaderTemper(ov) : null; } catch (e) { warn('leader', e); }
+      const bold = temper && BOLD[temper] != null ? BOLD[temper] : 0.5;
+      const pop = Math.max(1, (ov && ov.population) | 0);
+      const mNights = ov ? Math.max(0, ov.pantryKcal || 0) / (pop * 2000) : 0;
+      const mHungry = !!(ov && ov.famine) || mNights < num(RC.hungryDays, 0.5);
+      const grudge = ((ov && ov.opinion) || 0) <= num(C.grudgeOpinion, -10) || (link.trust || 0) < num(C.grudgeTrust, 20);
+      const hard = bold >= num(RC.dominateBold, 0.85) || grudge;
+      let havenNights = 999;
+      try { havenNights = this.pantryDaysEstimate(); } catch (e) { warn('haven nights', e); }
+      const v = this.state.village || {};
+      const havenHungry = !!v.famine || havenNights < num(C.hungryNights, 3);
+      return { ov, temper, bold, hard, grudge, mNights, mHungry, havenNights, havenHungry };
+    },
+
+    // The weeks that are due and not yet answered: one card each.
+    tributeWeekDue() {
+      const out = [];
+      try {
+        const wk = this._week();
+        for (const l of (this.hierarchyState ? this.hierarchyState() : [])) {
+          if (!l || l.status !== 'active' || l.subordinate !== HOME || l.kind === 'covenant' || l.kind === 'trade') continue;
+          if ((l.tributePaidWeek || -1) >= wk) continue;
+          if (l.weekAnswer && l.weekAnswer.week === wk) continue;
+          // A link formed this week owes nothing for it (linkTick's grace).
+          if ((l.day || 0) > wk * 7) continue;
+          if (!(l.tributeKcalPerWeek > 0)) continue;
+          out.push(l);
+        }
+      } catch (e) { warn('due', e); }
+      return out;
+    },
+
+    // Who could go, and which other answer fits this master and Haven: a
+    // hard master is answered with hands; any other can be asked for time.
+    _tributeOther(link, r) {
+      const m = this.mshipState ? this.mshipState() : {};
+      const day = today(this);
+      if (m.loaned && day < (m.loaned.untilDay || 0)) return null;
+      let rep = null;
+      try { rep = this._availableRepresentative ? this._availableRepresentative() : null; } catch (e) { warn('rep', e); }
+      if (!rep) return null;
+      // A speaker Haven's neighbours already stand for can ask even a hard
+      // master for time; otherwise a hard master is answered with hands.
+      let standing = 0;
+      try { standing = this.linkStanding ? this.linkStanding(rep.id) : 0; } catch (e) { warn('standing', e); }
+      const C = this.tributeWeekCfg();
+      return { kind: (!r.hard || standing >= num(C.timeStanding, 40)) ? 'time' : 'hands', vid: rep.id, standing };
+    },
+
+    // A person's name inside a sentence: a stranger's description ("A
+    // person, maybe 30s") is lower case after the first word.
+    _tributeWho(vid) {
+      let who = 'Someone';
+      try { who = this._repName ? this._repName({ id: vid }) : firstName(this.displayName(vid)); } catch (e) { warn('who', e); }
+      return /^(A|An|The) /.test(who) ? who[0].toLowerCase() + who.slice(1) : who;
+    },
+
+    _tributeShelf() {
+      const v = this.state.village || {};
+      return Math.round((v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0));
+    },
+
+    _tributeWords(kcal, shelf) {
+      let w = '';
+      try { w = this.havenTakeWords ? this.havenTakeWords(kcal) : ''; } catch (e) { warn('words', e); }
+      if (kcal >= shelf && w) w = w.split(';')[0] + '; this leaves the shelf empty.';
+      return w;
+    },
+
+    tributeWeekCard(link) {
+      const C = this.tributeWeekCfg();
+      const nm = this._ovName(link.primary);
+      const owed = Math.max(0, Math.round(link.tributeKcalPerWeek || 0));
+      const paidSoFar = (link.tributeWeek === this._week()) ? (link.tributePaidKcal || 0) : 0;
+      const due = Math.max(0, owed - paidSoFar);
+      const shelf = this._tributeShelf();
+      const r = this.masterRead(link);
+      // The play loop's card shows three answers and the rest under "More
+      // choices": pay, the other answer and pay nothing stay in sight; part
+      // is fourth.
+      const choices = [];
+      const payK = Math.min(due, shelf);
+      choices.push({ id: 'pay', label: payK < due ? `Pay all ${fmt(payK)} kcal on the shelf (they ask ${fmt(due)})` : `Pay ${fmt(due)} kcal`,
+        sub: this._tributeWords(payK, shelf), ok: payK > 0, why: payK > 0 ? '' : 'The shelf is empty.' });
+      const part = Math.min(shelf, Math.round(due * num(C.partShare, 0.5)));
+      if (part > 0 && part < payK) choices.push({ id: 'part', label: `Pay part: ${fmt(part)} kcal`, sub: this._tributeWords(part, shelf), ok: true, why: '' });
+      const o = this._tributeOther(link, r);
+      if (o) {
+        let who = this._tributeWho(o.vid);
+        if (o.kind === 'hands') choices.push({ id: 'hands', label: `Send ${who} to work their fields`, sub: `${fmt(num(C.handsDays, 3))} days away: one pair of hands fewer at Haven.`, ok: true, why: '' });
+        else choices.push({ id: 'time', label: `Send ${who} to ask for time`, sub: `${fmt(num(C.timeDays, 2))} days away; Haven keeps its food while they ask.`, ok: true, why: '' });
+      }
+      let keep = '';
+      try { keep = r.havenNights === 999 ? "Haven's people bring in what it eats." : `Haven keeps its ${r.havenNights < 1 ? 'under a night' : r.havenNights === 1 ? '1 night' : r.havenNights + ' nights'} of food.`; } catch (e) { warn('keep', e); }
+      choices.push({ id: 'refuse', label: 'Pay nothing this week', sub: keep, ok: true, why: '' });
+      const pi = choices.findIndex(c => c.id === 'part');
+      if (pi >= 0) choices.push(choices.splice(pi, 1)[0]);
+      return { eyebrow: 'Tribute due', text: `${nm}'s tribute is due this week: ${fmt(due)} kcal. Their wagons come at the week's end.`, choices };
+    },
+
+    answerTributeWeek(linkId, how) {
+      const C = this.tributeWeekCfg();
+      const l = (this.hierarchyState() || []).find(x => x && x.id === linkId);
+      if (!l || l.status !== 'active' || l.subordinate !== HOME) return { ok: false, why: 'No such tribute.' };
+      const wk = this._week(), day = today(this);
+      if (l.weekAnswer && l.weekAnswer.week === wk) return { ok: false, why: 'Already answered this week.' };
+      const nm = this._ovName(l.primary);
+      const card = this.tributeWeekCard(l);
+      const c = card.choices.find(x => x.id === how);
+      if (!c || !c.ok) return { ok: false, why: (c && c.why) || 'Not offered.' };
+      const ans = { week: wk, day, how };
+      if (how === 'pay' || how === 'part') {
+        const owed = Math.max(0, Math.round(l.tributeKcalPerWeek || 0));
+        const paidSoFar = (l.tributeWeek === wk) ? (l.tributePaidKcal || 0) : 0;
+        const due = Math.max(0, owed - paidSoFar);
+        const want = how === 'pay' ? due : Math.round(due * num(C.partShare, 0.5));
+        ans.kcal = this.payTribute(l.id, want) || 0;
+        l.weekAnswer = ans;
+        return { ok: true, how, kcal: ans.kcal };
+      }
+      if (how === 'hands' || how === 'time') {
+        const r = this.masterRead(l);
+        const o = this._tributeOther(l, r);
+        if (!o || o.kind !== how) return { ok: false, why: 'Nobody can go.' };
+        const who = this._tributeWho(o.vid), Who = who[0].toUpperCase() + who.slice(1);
+        // Hands are a person: someone whose temper will not serve a master
+        // Haven barely trusts says so, and stays (tributeWeek.balk).
+        let t = 'steady';
+        try { t = (this.npcTemper && this.npcTemper(o.vid)) || 'steady'; } catch (e) { warn('temper', e); }
+        const bar = (C.balk || {})[t];
+        if (how === 'hands' && typeof bar === 'number' && (l.trust || 0) < bar) {
+          ans.went = false; ans.vid = o.vid; ans.balked = t;
+          l.weekAnswer = ans;
+          this.say(`${Who} will not go. "Work ${nm}'s fields for nothing? Not for them." Nobody goes this week.`);
+          this._linkNote(l, 'tribute', `${who} would not go to work ${nm}'s fields (${t}).`);
+          return { ok: true, how, went: false };
+        }
+        const days = how === 'hands' ? num(C.handsDays, 3) : num(C.timeDays, 2);
+        const m = this.mshipState();
+        m.loaned = { vid: o.vid, untilDay: day + days, to: l.primary };
+        ans.went = true; ans.vid = o.vid;
+        try { ans.standing = this.linkStanding ? this.linkStanding(o.vid) : 0; } catch (e) { warn('standing', e); ans.standing = 0; }
+        l.weekAnswer = ans;
+        this.say(how === 'hands'
+          ? `${Who} walks out to work ${nm}'s fields for ${days} days, in place of the week's food.`
+          : `${Who} walks to ${nm}'s fire to ask for time. Haven keeps its food while they ask.`);
+        this._linkNote(l, 'tribute', how === 'hands' ? `${who} sent to work their fields (${days} days).` : `${who} sent to ask for time.`);
+        return { ok: true, how, went: true, vid: o.vid };
+      }
+      if (how === 'refuse') {
+        ans.refused = true;
+        l.weekAnswer = ans;
+        this.say(`Haven sends nothing to ${nm} this week. Their wagons will come at the week's end.`);
+        this._linkNote(l, 'tribute', 'Sent nothing this week.');
+        return { ok: true, how };
+      }
+      return { ok: false, why: 'Unknown answer.' };
+    },
+
+    // Haven's measured draw a night (the header's), for a floor of nights.
+    _tributeDraw() {
+      const v = this.state.village || {};
+      let b = null;
+      try { b = this.pantryNetBurn ? this.pantryNetBurn() : null; } catch (e) { warn('burn', e); }
+      if (b == null) b = (((v.roster || []).length) || 12) * 2000;
+      return Math.max(0, b);
+    },
+
+    // The master's answer when its wagons come at the week's end.
+    tributeWeekSettle(link, settledWeek, short) {
+      const C = this.tributeWeekCfg(), RC = rivalsCfg();
+      const r = this.masterRead(link);
+      const nm = this._ovName(link.primary);
+      const ans = (link.weekAnswer && link.weekAnswer.week === settledWeek) ? link.weekAnswer : null;
+      const out = { short, took: 0, arrears: 0, deferred: false, served: false, grain: 0, trust: 0 };
+      if (short > 0) {
+        if (ans && ans.how === 'hands' && ans.went && !r.mHungry) {
+          out.served = true;
+          this._trustGain(link, 1);
+          this._linkNote(link, 'tribute', `${nm} counted a person's days in their fields as the week.`);
+          this.say(`${nm} counts the days Haven's hands worked their fields as the week's tribute.`);
+        } else if (r.mHungry) {
+          // A starving master needs the food, whatever its temper.
+          const took = this._removePantryKcal(short);
+          out.took = took; out.arrears = short - took;
+          link.arrears = (link.arrears || 0) + out.arrears;
+          link.trust = Math.max(0, (link.trust || 0) - 6); out.trust = -6;
+          if (ans && ans.refused) {
+            try {
+              const RS = this.raidState ? this.raidState() : null;
+              if (RS && r.ov) {
+                const s = RS.villages[r.ov.id] = RS.villages[r.ov.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+                s.intent = +(num(s.intent, 0) + num(RC.refuseIntent, 0.3)).toFixed(4);
+              }
+            } catch (e) { warn('intent', e); }
+          }
+          this._linkNote(link, 'arrears', `${nm} is hungry too: took ${fmt(took)} of ${fmt(short)} kcal off the shelf. Arrears ${fmt(link.arrears)} kcal. (trust -6)`);
+          this.say(`${nm}'s people are hungry too. Their wagons take ${fmt(took)} kcal off Haven's shelf${out.arrears > 0 ? `, and count ${fmt(out.arrears)} more owed` : ''}. (Trust -6.)`);
+        } else if (r.hard && !(ans && ans.how === 'time' && ans.went && (ans.standing || 0) >= num(C.timeStanding, 40))) {
+          // A hard master takes the shelf down to the nights its people's
+          // temper leaves a vassal; who eats less is Haven's rationing.
+          const fl = C.floorNights || {};
+          const nights = num(fl[r.temper], num(fl._default, 2));
+          const floorK = nights * this._tributeDraw();
+          const room = Math.max(0, this._tributeShelf() - floorK);
+          const took = this._removePantryKcal(Math.min(short, room));
+          out.took = took; out.arrears = short - took;
+          link.arrears = (link.arrears || 0) + out.arrears;
+          link.trust = Math.max(0, (link.trust || 0) - 6); out.trust = -6;
+          this._linkNote(link, 'arrears', `${nm}'s wagons took ${fmt(took)} kcal, leaving ${nights} night${nights === 1 ? '' : 's'} on the shelf. Arrears ${fmt(link.arrears)} kcal. (trust -6)`);
+          this.say(took > 0
+            ? `${nm}'s wagons come for the week and take ${fmt(took)} kcal off Haven's shelf${out.arrears > 0 ? `; the rest, ${fmt(out.arrears)} kcal, is written down as owed` : ''}. (Trust -6.)`
+            : `${nm}'s wagons come for the week and find nothing they will take. ${fmt(out.arrears)} kcal is written down as owed. (Trust -6.)`);
+        } else if (r.havenHungry || (ans && ans.how === 'time' && ans.went)) {
+          // A master that sees a hungry Haven, or was asked, waits.
+          out.deferred = true; out.arrears = short;
+          link.arrears = (link.arrears || 0) + short;
+          this._linkNote(link, 'arrears', `${nm} saw the shelves and waits: ${fmt(short)} kcal owed, no trust lost.`);
+          this.say(r.havenHungry
+            ? `${nm}'s wagons see Haven's shelves and turn round. "Pay us when you can eat." ${fmt(short)} kcal is written down as owed.`
+            : `${nm} hears Haven out and gives it time: ${fmt(short)} kcal is written down as owed.`);
+        } else {
+          out.arrears = short;
+          link.arrears = (link.arrears || 0) + short;
+          link.trust = Math.max(0, (link.trust || 0) - 6); out.trust = -6;
+          this._linkNote(link, 'arrears', `Tribute short ${fmt(short)} kcal. Arrears ${fmt(link.arrears)} kcal. (trust -6)`);
+          this.say(`⚠️ ${nm}'s wagons come for the week and go home short. Arrears: ${fmt(link.arrears)} kcal. (Trust -6.)`);
+        }
+      } else {
+        this._trustGain(link, 1);
+      }
+      // Grain the other way: a hungry Haven, a fed master far richer than
+      // it, a kind leader and a bond kept long. Out of the master's pantry.
+      if (r.havenHungry && !r.mHungry && r.ov && r.bold <= num(C.giveBold, 0.3) && (link.trust || 0) >= num(C.giveTrust, 60) && r.mNights >= num(C.giveMasterNights, 20)) {
+        const pop = Math.max(1, r.ov.population | 0);
+        const spare = Math.max(0, (r.ov.pantryKcal || 0) - num(C.giveKeepNights, 10) * pop * 2000);
+        const send = Math.round(Math.min(link.tributeKcalPerWeek || 0, spare));
+        if (send > 0) {
+          r.ov.pantryKcal = (r.ov.pantryKcal || 0) - send;
+          try {
+            const v = this.state.village || {}; v.pantry = v.pantry || [];
+            this.depositPantryPieces(v, { name: 'Grain from ' + nm, kcalEach: send, units: 1, spoilDay: today(this) + 21, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);
+            out.grain = send;
+            this._linkNote(link, 'tribute', `${nm} sent ${fmt(send)} kcal of grain to a hungry Haven.`);
+            this.say(`🌾 A wagon from ${nm} comes the other way: ${fmt(send)} kcal of their grain for Haven's hungry. "We eat; you eat."`);
+          } catch (e) { warn('grain', e); r.ov.pantryKcal = (r.ov.pantryKcal || 0) + send; }
+        }
+      }
+      link.lastSettle = Object.assign({ week: settledWeek }, out);
+      return out;
+    },
+
+    // Why the master calls on the obligation this week, if it does: its own
+    // food running low (more food), or, from a bond that leans on Haven,
+    // every few weeks, hands from a hard leader or counsel from another.
+    tributeDemandWhy(link) {
+      const C = this.tributeWeekCfg();
+      const r = this.masterRead(link);
+      if (r.mNights < num(C.demandNights, 3)) return 'tribute';
+      const wk = this._week();
+      const since = link.lastDemandWeek == null ? Math.floor((link.day || 0) / 7) : link.lastDemandWeek;
+      if ((link.trust || 0) >= num(C.leanTrust, 40) && wk - since >= num(C.leanWeeks, 4)) return r.hard ? 'aid' : 'counsel';
+      return null;
+    },
+  };
+
+  Object.assign(Game, methods);
+})();

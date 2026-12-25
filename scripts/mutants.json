@@ -26241,6 +26241,136 @@
      "cmd": "scripts/godpath/test-check-list.js"
     }
    ]
+  },
+  {
+   "id": "tribute-hungry-haven-charged",
+   "area": "food",
+   "why": "A steady master's wagons that see a hungry Haven charge it as a fed one (trust -6) instead of waiting; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "} else if (r.havenHungry || (ans && ans.how === 'time' && ans.went)) {",
+   "replace": "} else if ((ans && ans.how === 'time' && ans.went)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-no-floor",
+   "area": "food",
+   "why": "A hard master takes the whole shelf, leaving none of the nights its leader's temper leaves a vassal; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "const room = Math.max(0, this._tributeShelf() - floorK);",
+   "replace": "const room = this._tributeShelf();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-starving-master-ignored",
+   "area": "food",
+   "why": "A master that is itself starving answers like a fed one by its temper; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "} else if (r.mHungry) {",
+   "replace": "} else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hands-not-counted",
+   "area": "food",
+   "why": "Hands sent to work a fed master's fields do not count as the week; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "if (ans && ans.how === 'hands' && ans.went && !r.mHungry) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hands-never-balk",
+   "area": "food",
+   "why": "Anyone sent goes, whatever their temper and Haven's trust in the master; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "if (how === 'hands' && typeof bar === 'number' && (l.trust || 0) < bar) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-grain-from-nothing",
+   "area": "food",
+   "why": "Grain sent to a hungry Haven is not taken out of the master's own pantry (minted); test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          r.ov.pantryKcal = (r.ov.pantryKcal || 0) - send;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-demand-without-reason",
+   "area": "food",
+   "why": "The master calls on the obligation every week whatever its stores and bond; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "if (r.mNights < num(C.demandNights, 3)) return 'tribute';",
+   "replace": "if (true) return 'tribute';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-card-unpriced",
+   "area": "food",
+   "why": "The week's card offers pay without saying what it leaves Haven; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "sub: this._tributeWords(payK, shelf), ok: payK > 0",
+   "replace": "sub: '', ok: payK > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-settle-unhooked",
+   "area": "food",
+   "why": "The weekly tick never asks the master (tributeWeekSettle), so a hungry Haven is charged as a fed one; test-tribute-week.js must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, short);",
+   "replace": "if (false) self.tributeWeekSettle(link, settledWeek, short);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-counter-unpriced",
+   "area": "food",
+   "why": "A bow's counter-offer does not say what a week of it leaves Haven; test-tribute-week.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "cost = ` A week of it: ${num(p.tributeKcalPerWeek)} kcal. ${G.havenTakeWords(p.tributeKcalPerWeek)}`;",
+   "replace": "cost = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

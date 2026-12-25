@@ -27,7 +27,7 @@
 //   - callInArrears(linkId)
 //   - forgiveArrears(linkId)
 //   - tendLink(linkId)
-//   - primaryDemand(linkId)
+//   - primaryDemand(linkId, why)
 //   - proveWorth(linkId, vid, mag)
 //   - successionCrisis(linkId)
 //   - answerRenegotiation(linkId, how)
@@ -1483,16 +1483,19 @@
                 var existedAllWeek = (link.day || 0) <= settledWeek * 7;
                 var paidK = (!settled && existedAllWeek && link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0;
                 var short = (settled || !existedAllWeek) ? 0 : Math.max(0, link.tributeKcalPerWeek - paidK);
-                if (short > 0) {
-                  link.arrears += short;
-                  link.trust = Math.max(0, link.trust - 6);
-                  self._linkNote(link, 'arrears', 'Tribute short ' + paidK.toLocaleString() + '/' + link.tributeKcalPerWeek.toLocaleString() + ' kcal. Arrears ' + link.arrears.toLocaleString() + ' kcal. (trust -6)');
-                  if (R() < 0.4) self.say(`⚠️ ${self._ovName(link.primary)} notices the missing tribute. Arrears: ${link.arrears.toLocaleString()} kcal. The air changes. (Trust -6.)`);
-                } else {
-                  self._trustGain(link, 1);
-                }
-                // the primary calls, sometimes
-                if (R() < 0.2) self.primaryDemand(link.id);
+                // THE MASTER ANSWERS BY WHO IT IS (tributeWeek.js, w8
+                // 2026-12-25): its wagons come and see Haven's shelves; what
+                // it takes, waits for or sends back is its leader, its regard
+                // for Haven and its own stores. It used to charge a starving
+                // Haven as a fed one, say so on a 0.4 roll and call on the
+                // obligation on a 0.2 roll.
+                if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, short);
+                else if (short > 0) { link.arrears += short; link.trust = Math.max(0, link.trust - 6); }
+                else self._trustGain(link, 1);
+                // the primary calls when it has a reason (tributeDemandWhy)
+                var _why = null;
+                try { _why = self.tributeDemandWhy ? self.tributeDemandWhy(link) : null; } catch (eW) { console.warn('[hierarchy] demand why', eW && eW.message); }
+                if (_why) self.primaryDemand(link.id, _why);
               } else if (link.primary === HOME) {
                 // our subordinate pays us — abstracted, trust-weighted
                 // CONQUEST IS BLOOD (2026-10-10): tribute under duress is a
@@ -1728,12 +1731,15 @@
     // ---------- DEMANDS & OBLIGATIONS ----------
 
     // primaryDemand: "send your best when they call." The primary calls.
-    primaryDemand(linkId) {
+    primaryDemand(linkId, why) {
       var link = null;
       var links = this.hierarchyState();
       for (var i = 0; i < links.length; i++) if (links[i].id === linkId) { link = links[i]; break; }
       if (!link || link.status !== 'active' || link.subordinate !== HOME || link.pendingDemand) return null;
-      var kind = pick(['tribute', 'tribute', 'aid', 'counsel']);
+      // The kind is the master's reason (tributeWeek.js tributeDemandWhy);
+      // a call without one keeps the old mix.
+      var kind = (why === 'tribute' || why === 'aid' || why === 'counsel') ? why : pick(['tribute', 'tribute', 'aid', 'counsel']);
+      link.lastDemandWeek = this._week();
       var d = { kind: kind };
       if (kind === 'tribute') {
         d.costKcal = Math.round(link.tributeKcalPerWeek * 0.5);
