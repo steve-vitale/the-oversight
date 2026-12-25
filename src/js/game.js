@@ -25670,10 +25670,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const short = x => { if (!x.villagerId) return String(x.name || 'someone'); const n = this.displayName(x.villagerId); return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };
       return list.map(short).join(' · ');
     },
-    // What a neighbour has in hand, to anybody's eye: the item, or null for
-    // bare hands. The same gear their blows are reckoned from (tbHumanFighter).
+    // Whose gear can be read: the bearer's, or anyone's with a record of their own.
+    fighterHandKnown(m) {
+      return !m ? null : m.kind === 'player' ? this.state.scholar : m.villagerId ? this.vpOf(m.villagerId) || null : null;
+    },
+    // What a person in a fight has in hand, to anybody's eye: the item, or null
+    // for bare hands. The same gear their blows are reckoned from (tbHumanFighter).
     fighterInHand(m) {
-      const E = S.equipment, p = m && m.villagerId ? this.vpOf(m.villagerId) : null;
+      const E = S.equipment, p = this.fighterHandKnown(m);
       const w = p && E ? E.meleeWeaponOf(p) || E.rangedWeaponOf(p) : null;
       return w ? (this.data.items || []).find(i => i.id === w.itemId) || null : null;
     },
