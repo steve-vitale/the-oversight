@@ -582,8 +582,8 @@
    "area": "combat",
    "why": "footwork never dodges",
    "file": "src/js/game.js",
-   "find": "if (dodgeCh > 0 && Math.random() < dodgeCh) {",
-   "replace": "if (false && dodgeCh > 0 && Math.random() < dodgeCh) {"
+   "find": "if (_slip < dodgeCh) {",
+   "replace": "if (false && _slip < dodgeCh) {"
   },
   {
    "id": "contest-duel-cap-flipped",
@@ -20180,13 +20180,13 @@
   {
    "id": "field-retribution-early",
    "area": "abilities",
-   "why": "Retribution at 20 damage taken returns less than a strike and costs the turn: its holders died more often than people without it. test-field-quiet-abilities.js must see it.",
+   "why": "Retribution let go with little held returns less than a strike and costs the turn: its holders died more often than people without it. test-deep-gifts-1.js must see it.",
    "file": "src/js/godpath.js",
-   "find": "((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp))",
-   "replace": "(c.taken || 0) >= 20",
+   "find": "(held.stored >= 25 || held.stored * pw >= c.lead.hp)",
+   "replace": "held.stored >= 10",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
     }
    ]
   },
@@ -27742,8 +27742,8 @@
    "id": "passive-gift-bearer-unwired",
    "why": "The bearer's gifts must learn by the same rule as a villager's.",
    "file": "src/js/villager-magic.js",
-   "find": "if (me) this.bearerGiftGrows(own); else",
-   "replace": "if (!me)",
+   "find": "return me ? this.bearerGiftGrows(own) :",
+   "replace": "return me ? false :",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
@@ -28162,6 +28162,454 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-wheel-no-smell",
+   "area": "abilities",
+   "why": "Cheese Wheel deep: what it hits must lose a turn.",
+   "file": "src/js/godpath.js",
+   "find": "if (level < 2 || !t.alive || t.fled) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-wheel-no-second",
+   "area": "abilities",
+   "why": "Cheese Wheel deepest: two wheels.",
+   "file": "src/js/godpath.js",
+   "find": "if (level < 3 || !Game.tbfight || Game.tbfight.over) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-turncoat-two-rounds",
+   "area": "abilities",
+   "why": "Turncoat deep holds a round longer.",
+   "file": "src/js/godpath.js",
+   "find": "const n = level >= 2 ? 3 : 2;",
+   "replace": "const n = 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-never-kept",
+   "area": "abilities",
+   "why": "A quarrel outlasts the fight.",
+   "file": "src/js/game.js",
+   "find": "      S.Godpath?.feudKept(this, f);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-never-spent",
+   "area": "abilities",
+   "why": "The quarrel is settled after one meeting.",
+   "file": "src/js/godpath.js",
+   "find": "delete book[k]; f._feudMet = true;",
+   "replace": "f._feudMet = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-not-felt-on-board",
+   "area": "abilities",
+   "why": "The next meeting on the board reads the quarrel.",
+   "file": "src/js/game.js",
+   "find": "      if (GP) GP.feudStirs(this, c);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-no-hush",
+   "area": "abilities",
+   "why": "Freeze Tag deep: no wind-up on its next turn.",
+   "file": "src/js/game.js",
+   "find": "      if (hushed && GP) GP.hushTurn(this, c);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-one-only",
+   "area": "abilities",
+   "why": "Freeze Tag deepest: everything in reach.",
+   "file": "src/js/godpath.js",
+   "find": "const all = level >= 3 ?",
+   "replace": "const all = level >= 9 ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-stops-the-heavy",
+   "area": "abilities",
+   "why": "A beast nothing interrupts stays uninterrupted.",
+   "file": "src/js/godpath.js",
+   "find": "if (!m.telegraph || heavy(m)) return false;",
+   "replace": "if (!m.telegraph) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-same-step",
+   "area": "abilities",
+   "why": "Nowhere Man deep: 7% a tile.",
+   "file": "src/js/buildarounds.js",
+   "find": "(deep >= 2 ? 0.07 : 0.05)",
+   "replace": "0.05",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-same-cap",
+   "area": "abilities",
+   "why": "Nowhere Man deepest: a higher cap.",
+   "file": "src/js/buildarounds.js",
+   "find": "(deep >= 3 ? 0.60 : 0.40)",
+   "replace": "0.40",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-villager-steps-unread",
+   "area": "abilities",
+   "why": "A villager's own steps feed their streak.",
+   "file": "src/js/game.js",
+   "find": "      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(",
+   "replace": "      if (false) S.buildarounds.nowhereMove(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-villager-keeps-streak",
+   "area": "abilities",
+   "why": "A blow that lands ends a villager's streak.",
+   "file": "src/js/godpath.js",
+   "find": "        if (nw) BA.nowhereHit(game, me);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-same-edge",
+   "area": "abilities",
+   "why": "Trophy Room deep: a harder edge.",
+   "file": "src/js/buildarounds.js",
+   "find": "(depthOf(game, L, 'trophy_room') >= 2 ? 0.75 : 0.5) *",
+   "replace": "0.5 *",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-one-place",
+   "area": "abilities",
+   "why": "Trophy Room deepest: room for two.",
+   "file": "src/js/buildarounds.js",
+   "find": "st.trophyMark2 = depthOf(game, L, 'trophy_room') >= 3 && st.trophyMark ? st.trophyMark : null;",
+   "replace": "st.trophyMark2 = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-away-unread",
+   "area": "abilities",
+   "why": "A marked kind is hit harder away from the board too.",
+   "file": "src/js/godpath.js",
+   "find": "if (G.held.trophy_room) m *=",
+   "replace": "if (false) m *=",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-pain-lost",
+   "area": "abilities",
+   "why": "Retribution keeps part of what got through.",
+   "file": "src/js/game.js",
+   "find": "        S.buildarounds.retributionPain(this,",
+   "replace": "        if (false) S.buildarounds.retributionPain(this,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-same-share",
+   "area": "abilities",
+   "why": "Retribution deep keeps three quarters.",
+   "file": "src/js/buildarounds.js",
+   "find": "(depthOf(game, L, 'retribution') >= 2 ? 0.75 : 0.5), true)",
+   "replace": "0.5, true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-villager-foolish",
+   "area": "abilities",
+   "why": "A villager whose own quarter would drop them does not let it go.",
+   "file": "src/js/buildarounds.js",
+   "find": "return h && h.self < hp ? h : null;",
+   "replace": "return h;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-villager-pays-nothing",
+   "area": "abilities",
+   "why": "Letting it go costs a villager a quarter, as it costs the bearer.",
+   "file": "src/js/godpath.js",
+   "find": "      v.hp -= held.self;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-away-free",
+   "area": "abilities",
+   "why": "Away, the quarter is in the wound they bring home.",
+   "file": "src/js/fieldFights.js",
+   "find": "{ vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; }",
+   "replace": "{ }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-no-stagger",
+   "area": "abilities",
+   "why": "Retribution deepest staggers what it hits.",
+   "file": "src/js/godpath.js",
+   "find": "const up = level >= 3 ? hit.filter(",
+   "replace": "const up = level >= 9 ? hit.filter(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-villager-plain",
+   "area": "abilities",
+   "why": "A villager's keepsake grows by the same bond.",
+   "file": "src/js/keepsakes.js",
+   "find": "gain = Math.max(1, Math.round(this.magicTarget(vid, 'keepsake.bond_mult', gain)));",
+   "replace": "gain = Math.max(1, gain);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-villager-no-story",
+   "area": "abilities",
+   "why": "A villager with the bond takes a won fight to heart.",
+   "file": "src/js/keepsakes.js",
+   "find": "if (!player && tag === 'fight_won') this.keepsakeStoryVillager(who, 'victory');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-own-numbers-unread",
+   "area": "abilities",
+   "why": "A card's number for each depth is the one used.",
+   "file": "src/js/engine/modifiers.js",
+   "find": "if (level > 1 && m.at) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-unlearned",
+   "area": "abilities",
+   "why": "A mark that made a blow land harder teaches Trophy Room.",
+   "file": "src/js/buildarounds.js",
+   "find": "      if (mult > 1 && dealt > Math.round(dealt / mult)) BA.learnedInFight(game, L, 'trophy_room', away);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-any-kind",
+   "area": "abilities",
+   "why": "A mark for another kind changed nothing and teaches nothing.",
+   "file": "src/js/buildarounds.js",
+   "find": "const tm = BA.trophyMult(game, ctx.targetFighter, L), st",
+   "replace": "const tm = 1.5, st",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-away-unlearned",
+   "area": "abilities",
+   "why": "Trophy Room learns in fights away from Haven too.",
+   "file": "src/js/godpath.js",
+   "find": "      if (tm > 1) S.buildarounds.trophyLanded(Game, hunter, tm, dealt, G);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-every-blow",
+   "area": "abilities",
+   "why": "A gift nobody presses learns once a fight, not once a blow.",
+   "file": "src/js/buildarounds.js",
+   "find": " || (st.taught && st.taught[id])) return;",
+   "replace": ") return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-nowhere-any-dodge",
+   "area": "abilities",
+   "why": "A villager's blow that would have missed anyway is not Nowhere Man's doing.",
+   "file": "src/js/godpath.js",
+   "find": "if (roll >= plain) BA.learnedInFight",
+   "replace": "BA.learnedInFight",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-nowhere-bearer-any-dodge",
+   "area": "abilities",
+   "why": "The bearer's blow that would have missed anyway is not Nowhere Man's doing.",
+   "file": "src/js/game.js",
+   "find": "if (_steps > 0 && _slip >= dodgeCh - _steps) ",
+   "replace": "if (_steps > 0) ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-bond-unlearned",
+   "area": "abilities",
+   "why": "A keepsake that grew more because of the gift teaches Mourner's Bond.",
+   "file": "src/js/keepsakes.js",
+   "find": "if (this.giftWorked) this.giftWorked(who, 'keepsake'",
+   "replace": "if (false) this.giftWorked(who, 'keepsake'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""

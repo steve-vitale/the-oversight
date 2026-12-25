@@ -5525,7 +5525,8 @@
     const cands = carried.length ? carried : pool;
     const r = cands[Math.floor(Math.random() * cands.length)];
     const risk = (contest && contest.risk) || '';
-    const gain = risk === 'extreme' ? 5 : 3;
+    const story = this.keepsakeStoryBond && defOf(r).class === 'sentimental' ? this.keepsakeStoryBond() : 3;
+    const gain = risk === 'extreme' ? Math.max(5, story) : story;
     if (defOf(r).class === 'sentimental' && typeof this.keepsakeGrow === 'function') {
       // keepsakes.js: bond + level beats + the L3 (bond 50) offer.
       this.keepsakeGrow(r, gain, 'contest');
