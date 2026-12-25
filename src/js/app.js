@@ -16465,13 +16465,16 @@
     const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
       .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
     const choices=scholar.evolutionChoices;
-    return ability&&Array.isArray(choices)&&choices.length ? {ability,choices} : null;
+    const others=Game.evolutionsWaiting?Game.evolutionsWaiting().filter(a=>a!==ability).map(a=>a.name||a.id):[];
+    const behind=others.length?`${others.join(' and ')} ${others.length>1?'are':'is'} waiting too.`:'';
+    return ability&&Array.isArray(choices)&&choices.length ? {ability,choices,behind} : null;
   }
 
   function renderEvolutionOffer() {
     const offer=evolutionOffer();if(!offer)return '';
     return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
       <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+      ${offer.behind?`<p class="small">${esc(offer.behind)}</p>`:''}
       ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
         <p class="small">${esc(c.verb||c.choiceText||'')}</p>
         ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
@@ -16498,7 +16501,7 @@
       id: 'offer-evolution',
       title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
       cls: 'sheet-levelup sheet-evolve',
-      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.</p><div class="lu-cards">${cards}</div></div>`,
+      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
       buttons: offer.choices.map(c => ({
         label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
         onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
