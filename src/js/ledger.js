@@ -4,6 +4,7 @@
 // provides:
 //   - ledger()
 //   - ledgerAdd(entry)
+//   - bearerDies(cause, cheated): the one way in to playerDeath; a death that throws ends the run and its save (w16 2026-12-25)
 //   - recordLegend(text)
 //   - recordMoment(text)
 //   - contestStandings()
@@ -801,6 +802,21 @@
         };
       }
       return null;
+    },
+
+    // bearerDies: every way the bearer dies comes through here. A death that
+    // throws part-way would leave a dead bearer in a run that goes on, or its
+    // last save to come back to; so the error is reported and the run ends, its
+    // save with it. cheated(), if given, has its say first: true and they live.
+    bearerDies(cause, cheated) {
+      try {
+        if (cheated && cheated()) return;
+        this.playerDeath(cause);
+      } catch (e) {
+        console.warn('[death] ' + cause + ': the mantle could not pass, the run ends', e);
+        this.over = true;
+        try { this.wipe(); } catch (e2) { console.warn('[death] the ended run is still saved', e2); }
+      }
     },
 
     // ---------- THE MANTLE PASSES ----------
@@ -1723,7 +1739,7 @@
       // BREAK-IT abilities r5: even this legacy path is a real death -- the
       // cheats get their say first (violent cause). (No live callers; the
       // invariant is that no playerDeath site bypasses the gate.)
-      try { if (!this.maybeCheatDeath()) this.playerDeath('the arena'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+      this.bearerDies('the arena', () => this.maybeCheatDeath());
       return null;
     },
     replayFootage() {

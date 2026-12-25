@@ -28675,51 +28675,12 @@
    ]
   },
   {
-   "id": "ended-road-death-keeps-its-save",
+   "id": "death-throws-run-goes-on",
    "area": "saves",
-   "why": "an ended run cannot be continued: its save goes with it",
-   "file": "src/js/game.js",
-   "find": "this.playerDeath('the expedition'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
-   "replace": "this.playerDeath('the expedition'); } catch (e) { this.over = true; try {  } catch (e2) {} }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
-    }
-   ]
-  },
-  {
-   "id": "ended-night-death-keeps-its-save",
-   "area": "saves",
-   "why": "an ended run cannot be continued: its save goes with it",
-   "file": "src/js/game.js",
-   "find": "this.playerDeath(honestCause); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
-   "replace": "this.playerDeath(honestCause); } catch (e) { this.over = true; try {  } catch (e2) {} }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
-    }
-   ]
-  },
-  {
-   "id": "ended-fight-death-keeps-its-save",
-   "area": "saves",
-   "why": "an ended run cannot be continued: its save goes with it",
-   "file": "src/js/game.js",
-   "find": "this.playerDeath(this.tbFightDeathCause(f)); } catch (e5) { this.over = true; try { this.wipe(); } catch (e6) {} }",
-   "replace": "this.playerDeath(this.tbFightDeathCause(f)); } catch (e5) { this.over = true; try {  } catch (e6) {} }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
-    }
-   ]
-  },
-  {
-   "id": "ended-arena-death-keeps-its-save",
-   "area": "saves",
-   "why": "an ended run cannot be continued: its save goes with it",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
    "file": "src/js/ledger.js",
-   "find": "this.playerDeath('the arena'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
-   "replace": "this.playerDeath('the arena'); } catch (e) { this.over = true; try {  } catch (e2) {} }",
+   "find": "        this.over = true;\n        try { this.wipe(); } catch (e2) { console.warn('[death]",
+   "replace": "        try { this.wipe(); } catch (e2) { console.warn('[death]",
    "checks": [
     {
      "cmd": "scripts/godpath/test-ended-run-is-gone.js"
@@ -28727,12 +28688,207 @@
    ]
   },
   {
-   "id": "ended-contest-death-keeps-its-save",
+   "id": "death-throws-save-stays",
    "area": "saves",
-   "why": "an ended run cannot be continued: its save goes with it",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "try { this.wipe(); } catch (e2) { console.warn('[death] the ended run is still saved', e2); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-throws-unsaid",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "        console.warn('[death] ' + cause + ': the mantle could not pass, the run ends', e);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-cheat-ignored",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "if (cheated && cheated()) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-hurt-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies(cause || 'injuries', () => this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) }));",
+   "replace": "try { if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-road-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the expedition');",
+   "replace": "try { this.playerDeath('the expedition'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-night-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies(honestCause);",
+   "replace": "try { this.playerDeath(honestCause); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-fight-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies(this.tbFightDeathCause(f));",
+   "replace": "try { this.playerDeath(this.tbFightDeathCause(f)); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-pit-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('your own pit trap', () => this.maybeCheatDeath());",
+   "replace": "try { if (!this.maybeCheatDeath()) this.playerDeath('your own pit trap'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-link-broken-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the phoenix link (broken)');",
+   "replace": "try { this.playerDeath('the phoenix link (broken)'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-link-let-go-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the phoenix link');",
+   "replace": "try { this.playerDeath('the phoenix link'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-link-given-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the phoenix link (given)');",
+   "replace": "try { this.playerDeath('the phoenix link (given)'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-arena-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "this.bearerDies('the arena', () => this.maybeCheatDeath());",
+   "replace": "try { if (!this.maybeCheatDeath()) this.playerDeath('the arena'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-contest-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
    "file": "src/js/contests.js",
-   "find": "this.playerDeath('contest'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
-   "replace": "this.playerDeath('contest'); } catch (e) { this.over = true; try {  } catch (e2) {} }",
+   "find": "this.bearerDies('contest', () => this.maybeCheatDeath());",
+   "replace": "try { if (!this.maybeCheatDeath()) this.playerDeath('contest'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-hunt-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/encounters.js",
+   "find": "this.bearerDies(cause || 'the hunt');",
+   "replace": "try { this.playerDeath(cause || 'the hunt'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-trembles-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/statusEffects.js",
+   "find": "self.bearerDies(_knowsDisease('trembles') ? 'the trembles' : 'sickness', () => self.maybeCheatDeath && self.maybeCheatDeath('disease'));",
+   "replace": "if (!self.maybeCheatDeath('disease')) self.playerDeath(_knowsDisease('trembles') ? 'the trembles' : 'sickness');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-lockjaw-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/statusEffects.js",
+   "find": "self.bearerDies(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness', () => self.maybeCheatDeath && self.maybeCheatDeath('disease'));",
+   "replace": "if (!self.maybeCheatDeath('disease')) self.playerDeath(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness');",
    "checks": [
     {
      "cmd": "scripts/godpath/test-ended-run-is-gone.js"

@@ -9315,10 +9315,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // killed the Unkillable with no cheat attempt. Cause is violent
           // (contest/field damage), so the second_wind spite-ration keeps
           // its honest semantics.
-          try {
-            const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
-            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries');
-          } catch (e) { console.warn('[godpath] player world refusal', e); }
+          const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
+          this.bearerDies(cause || 'injuries', () => this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) }));
         }
         return;
       }
@@ -10242,7 +10240,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // path already checks; the expedition return was the one death
         // path that killed the Unkillable with no cheat attempt.
         if (!this.maybeCheatDeath()) {
-          try { this.playerDeath('the expedition'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+          this.bearerDies('the expedition');
         }
       }
       else {
@@ -14189,7 +14187,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // flow — no cheat-death trigger, and endDay blamed "the night".
           // Die here, honestly, with the cause named.
           if (this.state.scholar.health <= 0) {
-            if (!this.maybeCheatDeath()) this.playerDeath('your own pit trap');
+            this.bearerDies('your own pit trap', () => this.maybeCheatDeath());
             return;
           }
         } else {
@@ -37640,7 +37638,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('Death knocked. Something else answered.');
         } else {
           // the village is the protagonist: the mantle passes, the story continues.
-          try { this.playerDeath(honestCause); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+          this.bearerDies(honestCause);
           if (this.over) { this.returnToVillage(); return this.status(); }
           this.returnToVillage();
           // DOUBLE-NIGHT FIX (sim-doublenight-fix-a 2026-11-07): the old code returned
@@ -51929,7 +51927,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // arena deaths out without mislabeling wild losses.
             // tbFightDeathCause is label-only — nothing else here
             // changes (lifeline, co-taken fates, contest resume).
-            try { this.playerDeath(this.tbFightDeathCause(f)); } catch (e5) { this.over = true; try { this.wipe(); } catch (e6) {} }
+            this.bearerDies(this.tbFightDeathCause(f));
           }
         }
       }
@@ -53168,7 +53166,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // They tore free. You die true death -- the clause is spent.
         const vName = this.displayName(L.victim);
         this.say(`🔥 ${vName} tears free of the link -- and it snaps back into YOU. The phoenix got nothing. Your death sticks. (True death: the clause is spent.)`);
-        try { this.playerDeath('the phoenix link (broken)'); } catch (e) {}
+        this.bearerDies('the phoenix link (broken)');
       } else if (L.kind === 'npc-protests') {
         // You let the bearer's link collapse. They die; the victim lives.
         const bName = this.displayName(L.bearer);
@@ -53204,7 +53202,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // distorted coercion gossip is replaced by accurate village-wide
         // knowledge.
         try { this.phoenixBroadcast(false, bearerVid, coercedVid, coercedWit, { coerced: true, victimName: 'you' }); } catch (e) {}
-        try { this.playerDeath('the phoenix link'); } catch (e) {}
+        this.bearerDies('the phoenix link');
         // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): this.state.over
         // was a phantom — read but never written. this.over is the live flag.
         if (this.over) return;
@@ -53227,7 +53225,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const bName = this.displayName(bearer);
       this.say(`🤲 You step into the link. "${bName} -- live." The fire takes you instead. Both bodies explode -- yours, and the death that was waiting for ${bName}. Your gear lies in your ashes -- it belongs to the village now, and the village will remember what anyone does with it.`);
       try { delete (this.state.village.dyingLinks || {})[bearer]; } catch (e) {}
-      try { this.playerDeath('the phoenix link (given)'); } catch (e) {}
+      this.bearerDies('the phoenix link (given)');
       // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): this.state.over
       // was a phantom — read but never written. this.over is the live flag.
       if (this.over) return;

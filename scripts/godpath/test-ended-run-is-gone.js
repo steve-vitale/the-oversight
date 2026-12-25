@@ -6,8 +6,9 @@
 // ending the game no longer has and matched source text that has since changed,
 // so it proved nothing about today's game. This one plays today's: every way
 // the Table ends, pressed through chooseTableOption from a run that was saved
-// and reopened just before the last answer, and every place that catches a
-// death that throws.
+// and reopened just before the last answer, and every place the bearer can die,
+// with the death made to throw. Then the same places with a death that goes
+// through, and with one that is cheated: both must be as they always were.
 // "Gone" means nothing kept on the device still holds the run, and its save
 // does not open.
 // Usage: node scripts/godpath/test-ended-run-is-gone.js
@@ -130,30 +131,74 @@ const K = require('./lib'), T = K.reporter('ended-run-is-gone');
 
   // ---------------------------------------------------------------- 2
   T.section('2. A death that throws');
-  // Each place that catches a death is reached by its own way in, with the
-  // passing of the mantle made to throw. Nothing cheats death here.
-  const dies = (label, go) => {
+  // Each place is reached by its own way in.
+  const roster = () => ((G.state.village || {}).roster || []).filter(id => id !== G.villagerId);
+  const sick = (id) => (s) => { G.applyStatus('scholar', id, {}); const st = G.seList('scholar').find(x => x.id === id); st.dayPartsLeft = 1; s.health = 1; G.tickStatuses('scholar', 'dayPart'); };
+  const link = (kind, stage) => { const b = roster()[0]; G.state.phoenixLink = { stage, kind, bearerIsPlayer: kind === 'villager-protests', bearer: b, victim: kind === 'villager-protests' ? b : G.villagerId, beats: 0, deadline: 99 }; };
+  const WAYS = {
+    'on the way home': (s) => { s.health = 0; G.returnToVillage(); },
+    'in the night': (s) => { s.kcal = 0; s.health = 0; G.endDay(); },
+    'in a fight': (s) => { const kept = G.state.village.roster.slice(); K.fight(G, 'hushwolf'); G.state.village.roster = kept; const p = G.tbFighter('p'); p.hp = 0; p.alive = false; s.health = 0; G.tbEndCheck(); },
+    'in the arena': (s) => { s.health = 0; G.arenaDeath('the arena'); },
+    'in a contest': () => {
+      const c = G.data.contests.find(x => x.id === 'blood_pit') || G.data.contests[0];
+      G.state.activeContest = { contestId: c.id, participant: 'player', participants: ['player'], round: 1, log: [] };
+      G._contestDie(G.state.activeContest, 'the end of it');
+    },
+    'hurt at home': () => { G.hurtVillager('player', 999, 'a raid'); },
+    'on a hunt': (s) => { s.health = 0; G.encScholarDeathGate('the hunt'); },
+    'in their own pit': (s) => {
+      const from = G.map, x = from.px + (from.px > 4 ? -1 : 1), tile = from.tiles[from.py][x], roll = Math.random;
+      s.day = 9; s.health = 1; tile.traps = [{ recipeId: 'pit_trap', setDay: 1, uses: 1 }];
+      Math.random = () => 0.1; try { G.travelTo(x, from.py, true); } finally { Math.random = roll; }
+    },
+    'of the trembles': sick('trembles'),
+    'of lockjaw': sick('lockjaw'),
+    'a link torn free': () => { link('villager-protests', 'struggle'); G.phoenixStruggleRelease(); },
+    'a link let go': () => { link('player-protests', 'struggle'); G.phoenixStruggleRelease(); },
+    'a life given': () => { link('player-protests', 'choice'); G.phoenixChooseGive(); },
+  };
+  const FIRE = ['a link torn free', 'a link let go', 'a life given']; // the fire is the cheat: nothing answers after it
+  const real2 = { pd: G.playerDeath, cheat: G.maybeCheatDeath, warn: console.warn };
+  const go = (label, death, cheat) => {
     fresh();
     G.save();
-    const key = saved()[0];
-    T.ok(`${label}: there was a save to come back to`, !!key && holdsRun().length > 0);
-    const pd = G.playerDeath, cheat = G.maybeCheatDeath;
-    let threw = 0;
-    G.playerDeath = () => { threw++; throw new Error('the mantle broke'); };
-    G.maybeCheatDeath = () => false;
-    try { go(G.state.scholar); } catch (e) { T.ok(`${label}: the error stays inside`, false, e.message); }
-    finally { G.playerDeath = pd; G.maybeCheatDeath = cheat; }
-    T.ok(`${label}: this death was really reached`, threw > 0, String(threw));
-    gone(label, key);
+    const key = saved()[0], who = G.villagerId, warned = [];
+    let deaths = 0;
+    G.playerDeath = function () { deaths++; return death.apply(this, arguments); };
+    G.maybeCheatDeath = cheat;
+    console.warn = (...a) => { warned.push(a.map(String).join(' ')); };
+    let threw = null;
+    try { WAYS[label](G.state.scholar); } catch (e) { threw = e; }
+    finally { G.playerDeath = real2.pd; G.maybeCheatDeath = real2.cheat; console.warn = real2.warn; }
+    return { key, who, deaths, threw, warned };
   };
-  dies('on the way home', (s) => { s.health = 0; G.returnToVillage(); });
-  dies('in the night', (s) => { s.kcal = 0; s.health = 0; G.endDay(); });
-  dies('in a fight', (s) => { K.fight(G, 'hushwolf'); const p = G.tbFighter('p'); p.hp = 0; p.alive = false; s.health = 0; G.tbEnd('lost'); });
-  dies('in the arena', () => { G.arenaDeath('the arena'); });
-  dies('in a contest', () => {
-    const c = G.data.contests.find(x => x.id === 'blood_pit') || G.data.contests[0];
-    G.state.activeContest = { contestId: c.id, participant: 'player', participants: ['player'], round: 1, log: [] };
-    G._contestDie(G.state.activeContest, 'the end of it');
-  });
+  for (const label of Object.keys(WAYS)) {
+    const r = go(label, () => { throw new Error('the mantle broke'); }, () => false);
+    T.ok(`${label}: there was a save, the death was reached, and the error stays inside`, !!r.key && r.deaths > 0 && !r.threw, `${r.deaths} ${r.threw && r.threw.stack}`);
+    T.ok(`${label}: the error is reported`, r.warned.some(w => /the mantle broke/.test(w)), r.warned.join(' / '));
+    gone(label, r.key);
+  }
+
+  // ---------------------------------------------------------------- 3
+  T.section('3. A death that goes through, and one that does not');
+  for (const label of Object.keys(WAYS)) {
+    const r = go(label, real2.pd, () => false);
+    G.save();
+    T.ok(`${label}: the mantle passes once and the run goes on`, r.deaths === 1 && !r.threw && G.over === false && G.villagerId !== r.who && saved().length === 1 && G.load(saved()[0]) === true, JSON.stringify([r.deaths, G.over, G.villagerId, r.who, String(r.threw)]));
+    if (FIRE.includes(label)) continue;
+    const c = go(label, real2.pd, function () { this.state.scholar.health = 1; return true; });
+    T.ok(`${label}: cheated, the same person lives on`, c.deaths === 0 && !c.threw && G.over === false && G.villagerId === c.who && saved().length === 1, JSON.stringify([c.deaths, G.over, G.villagerId, c.who, String(c.threw)]));
+  }
+  // The phoenix's own way back, uncheated: the clause burns a willing neighbour.
+  {
+    fresh(); G.save();
+    const who = G.villagerId, v = G.state.village;
+    K.giveAbility(G, 'phoenix_clause');
+    for (const id of roster()) { v.trust[id] = 100; (v.trustIn = v.trustIn || {})[id] = 100; }
+    const had = v.roster.length;
+    G.hurtVillager('player', 999, 'a raid');
+    T.ok('the phoenix brings the bearer back, and someone burned for it', G.over === false && G.villagerId === who && G.state.scholar.health > 0 && G.state.village.roster.length === had - 1, JSON.stringify([G.over, G.villagerId === who, G.state.scholar.health, had, G.state.village.roster.length, G.state.phoenixLink]));
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
