@@ -35,3 +35,43 @@ Everything else is descriptive.
 Intervals are a paired bootstrap over seeds, 95%. A crashed run is retried
 once; if it crashes twice its pair is dropped in both arms and listed by seed
 and error. More than two such pairs: stop and tell the lead.
+
+---
+
+## What came back (64 runs, no crash, 77 minutes on two lanes)
+
+Fix less base, 95% intervals. The observer was checked first: the game plays
+the same with and without it, on both arms.
+
+| | capable | playloop |
+|---|---|---|
+| shared-window resident-days, % | -0.1 [-6.2, 5.5] | -1.6 [-10.1, 7.3] |
+| lost Havens, of 16 | 0 to 0 | 0 to 1 (+6.3 points [0, 18.8]) |
+| food eaten per resident-day, kcal | +32 [-28, 91] | +146 [-11, 306] |
+| suppers under a rationing vote, points | 0 [0, 0] | 0.0 [-0.1, 0.1] |
+| **meals under 95%, points** | **-1.7 [-3.3, -0.2]** (19.0 to 17.2) | -0.6 [-2.9, 1.9] |
+| meals under 60%, points | -0.2 [-1.7, 1.2] | +0.6 [0.0, 1.9] |
+| days of food in store | -1.3 [-3.5, 0.9] | +1.2 [-1.6, 4.7] |
+| **nights with short stores, points** | +1.3 [-5.8, 8.7] | **+2.6 [0.6, 5.3]** (3.5 to 6.1) |
+| kept in packs, kcal per run | 10,961 | 11,846 |
+| lost with packs, kcal per run | 27,871 to 19,813 | 41,882 to 26,285 |
+| spoiled in the pantry, kcal per resident-day | +35 [-23, 138] | +68 [-44, 225] |
+| deaths per run | +0.4 [-0.3, 1.3] | +0.4 [-1.0, 2.0] |
+
+**Against the terms.** Nothing blocks it: resident-days span zero in both
+policies, and one lost Haven in 16 is not clearly up. One tripwire is hit:
+capable's meals under 95% fell and the interval is wholly below zero, so it
+goes to the lead as food being less of a limit.
+
+**How far to trust that.** The size is 1.7 meals in 100; 17 in 100 are still
+short. Eleven of 16 seeds moved that way. The other half of the same worry
+went the opposite way: nights with short stores rose in both policies, clearly
+so in playloop. Between them that does not read as food ceasing to matter.
+
+**Not explained.** Why stores were short on more nights (11 seeds more, 2
+fewer, over both policies) when less food was lost. And the lost Haven:
+playloop 85708, lost with the fix, 28 starving nights, not lost without it.
+Two runs of one seed drift apart after the first difference, so one Haven
+proves nothing either way; it is named here so it can be looked for again.
+
+Per run: `summary.json.gz`.
