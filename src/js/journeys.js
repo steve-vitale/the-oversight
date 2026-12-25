@@ -203,18 +203,23 @@
     return Object.keys(m).length ? m : null;
   }
 
-  function backBy(ticksNeeded) {
+  // What the walk there and back takes, in words that stay true whatever
+  // is done at the far end ("Back by midday", Steve's call 2026-12-23,
+  // lead: change the wording to what is true, leave the clock alone). The
+  // clock turns with the day's work, not with a plan's guess at it: "back
+  // by midday" counted an assumed 96 ticks of work, so a bearer home after
+  // a short trip still saw First light. A walk that reaches night, or past
+  // the day's end, still says so (C4: the last quarter of the day is night).
+  function backBy(walkTicks) {
     const s = G.state.scholar;
-    const T = G.TIME || { TICKS_PER_DAY: 512 };
-    const at = (s.dayTicks || 0) + ticksNeeded;
-    const f = at / T.TICKS_PER_DAY;
-    // Honest past dusk (C4): the last quarter of the day is night, and a
-    // walk past the day's end means a night out there.
-    if (f >= 1) return 'not tonight';
-    if (f >= 0.75) return 'after dark';
-    if (f < 0.4) return 'by midday';
-    if (f < 0.7) return 'by afternoon';
-    return 'by dusk';
+    const T = G.TIME || { TICKS_PER_DAY: 512, TICKS_PER_PART: 128 };
+    const part = T.TICKS_PER_PART || 128;
+    const at = (s.dayTicks || 0) + walkTicks;
+    if (at >= T.TICKS_PER_DAY) return 'not tonight';
+    if (at >= 3 * part) return 'after dark';
+    if (walkTicks < part / 4) return 'a short walk';
+    if (walkTicks < part) return 'a long walk';
+    return "a day-part's walk";
   }
 
   // The seen blocks a route crosses, with what each takes (blockCrossing):
@@ -241,9 +246,9 @@
     const kcalStep = (G.walkStepKcal ? G.walkStepKcal() : 2);
     const crossings = crossingsOn(path);
     const crossTicks = crossings.reduce((a, c) => a + c.ticks, 0), crossKcal = crossings.reduce((a, c) => a + c.kcal, 0);
-    // There and back, plus about a day-part of work at the far end, plus
-    // the crossings it knows of (once: crossed, the way stays open).
-    const ticks = legs * 2 * LEG_STEPS + (kind === 'tend' ? 0 : 96) + crossTicks;
+    // There and back, plus the crossings it knows of (once: crossed, the
+    // way stays open). The work at the far end is the bearer's to choose.
+    const ticks = legs * 2 * LEG_STEPS + crossTicks;
     return {
       kind, target, path, legs,
       ticks: legs * LEG_STEPS + crossTicks, kcal: Math.round(legs * LEG_STEPS * kcalStep) + crossKcal,
