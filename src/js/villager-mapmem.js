@@ -67,7 +67,8 @@
   // the bar is a little higher — but personal hunger always qualifies.
   var HAUL_PANTRY_GATE = 5000;
   var MIN_LOAD_KCAL = 1500; // a second back is not sent for scraps
-  var MAX_HAULERS_PER_CORPSE = 3; // two or three together; each only while there is a load left for them (mapmemHaulLoad)
+  var MAX_HAULERS_PER_CORPSE = 2;
+  var MAX_HAULERS_KNOWN = 3; // known meat: two or three together, each only while there is a load left for them (mapmemHaulLoad)
 
   var methods = {
 
@@ -325,7 +326,6 @@
       for (var i = 0; i < sites.length; i++) {
         var s = sites[i];
         if (s.kind !== 'corpse') continue;
-        if ((claimed[s.ref] || 0) >= MAX_HAULERS_PER_CORPSE) continue;
         var dist = Math.max(Math.abs(s.nx - hx), Math.abs(s.ny - hy));
         if (dist > maxD) continue;
         // the corpse must still hold known-safe meat — check the real thing
@@ -338,6 +338,7 @@
         } catch (e) {}
         if (!corpse) continue;
         if (!this.mapmemMeatItem(corpse)) continue;
+        if ((claimed[s.ref] || 0) >= (this.mapmemFoodKnown(corpse) ? MAX_HAULERS_KNOWN : MAX_HAULERS_PER_CORPSE)) continue;
         // HAUL-UNREVEALED (Steve 2026-10-16): no mapmemFoodKnown gate here.
         // Villagers target unknown flesh too — the knowledge law gates eating,
         // not hauling. (The at-the-body check in mapmemHaulAt handles the

@@ -30127,7 +30127,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     packCapacity() { return this.carryCapacity(); },
     packWeight() {
       // hollow_bones: birdlike bones — you weigh 30% less for carry calculations.
-      const raw = this.state.scholar.inventory.reduce((t, i) => t + (i.units * (i.kg || 0.1)), 0);
+      const raw = this.state.scholar.inventory.reduce((t, i) => t + ((i.units == null ? 1 : i.units) * (i.kg || 0.1)), 0); // a row with no count is one of it, not NaN
       // water has mass: 1L = 1kg. it counts.
       const waterKg = (this.state.scholar.water || []).reduce((t, b) => t + (b.liters || 1), 0);
       return (raw + waterKg) * this.modTarget('carry.weight_mult', 1);

@@ -709,6 +709,7 @@ function fieldHunt(P, ctx, turn) {
     if (!res || !res.ok) break;
     acted++; bump(ctx, 'plActions');
   }
+  acted += carryKill(P, ctx);
   if (packKg(s) > kg0) bump(ctx, 'plHuntGot_p' + P.part());
   return acted;
 }
@@ -762,8 +763,26 @@ function fieldFish(P, ctx, turn) {
     bump(ctx, 'plField_cast');
     if (!r || !r.ok) break;
     n++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Fish');
+    // a fish too big for the pack lies on the bank: carry what fits, and go
+    if ((P.fieldChoices() || []).some(x => /^kill:/.test(x.id))) { bump(ctx, 'plFishGot'); n += carryKill(P, ctx); break; }
     if (packKg(s) === kg0) { bump(ctx, 'plEmptyTries'); break; }
     bump(ctx, 'plFishGot');
+  }
+  return n;
+}
+// A kill too big to carry lies here (killCarry.js): put down what is worth
+// less than the meat, take what fits, and mean to tell Haven of the rest. The
+// card's own rows, as a player reads them; on a game without the card nothing
+// is offered and nothing happens.
+function carryKill(P, ctx) {
+  let n = 0;
+  const row = id => (P.fieldChoices() || []).find(c => c.id === id && c.ok !== false);
+  for (const id of ['kill:drop', 'kill:drop', 'kill:take', 'kill:tell']) {
+    if (P.over() || P.inCombat() || monsterOnYou(P)) break;
+    if (!row(id)) continue;
+    const r = P.fieldDo(id);
+    bump(ctx, 'plKill_' + id.split(':')[1]);
+    if (r && r.ok) { n++; bump(ctx, 'plActions'); }
   }
   return n;
 }

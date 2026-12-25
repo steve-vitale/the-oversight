@@ -146,7 +146,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('untrained bare hands land no tambaqui, even with the day and the carry for it', noGear.takes === 0 && ft.wildlife.tambaqui === 3, JSON.stringify(noGear));
     ft.wildlife = { rohu: 60 };
     const big = G.takeGameNear(a, fx, fy, 'fish', 8, 0.99, 3);
-    ok('a day lands and carries only so much', big.kcal > 0 && big.kcal <= W.fish.carryKcal && big.kcal <= 8 * W.fish.landKcalPerPart * 3, JSON.stringify(big));
+    ok('a day lands and carries only so much', big.kcal > 0 && big.kcal <= G.carryRoomKcal(a) + 1 && G.carryRoomKcal(a) <= 60000 && big.kcal <= 8 * W.fish.landKcalPerPart * 3, JSON.stringify(big));
     ft.wildlife = { rohu: 20, creek_chub: 20 };
     G.simEcology();
     ok('a water holds big fish few: rohu at most 6 a tile, small fish 24', (ft.wildlife.rohu || 0) <= 6 && (ft.wildlife.creek_chub || 0) > 6, JSON.stringify(ft.wildlife));

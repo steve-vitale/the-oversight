@@ -94,17 +94,24 @@
     c.kill = true;
     return c;
   }
+  // Too heavy for anyone's empty pack, or only for what is in yours today.
+  function tooMuch(item, animal, where) {
+    const n = bare(animal && animal.name);
+    return (item.kg || 0) * units(item) > capacityOf(G.villagerId)
+      ? `The ${n} is ${kgWord(item.kg)}, more than you can lift whole. ${where}`
+      : `Your pack has no room for the ${n} (${kgWord(item.kg)}). ${where}`;
+  }
   function landKill(item, animal, at) {
     const s = G.state.scholar;
     const x = at && at.x != null ? at.x : G.map.px, y = at && at.y != null ? at.y : G.map.py;
     if (G.canCarry((item.kg || 0) * units(item))) { s.inventory.push(item); return { where: 'pack', body: null }; }
     // Haven's own ground: the counter is steps away and there are hands.
-    if (G.isSafeTile(x, y)) { G.prepStash().push(item); return { where: 'counter', body: null }; }
+    if (G.isSafeTile(x, y)) { G.prepStash().push(item); G.say(tooMuch(item, animal, 'It goes to the counter.')); return { where: 'counter', body: null }; }
     const body = onGround(item, animal || { id: String(item.plantId || '').replace(/^meat_/, ''), name: item.name }, x, y, G.villagerId);
     if (!body) { warn('land', new Error('no body')); return { where: 'none', body: null }; }
     if (x === G.map.px && y === G.map.py) {
       const n = body.items.filter(raw).length;
-      G.say(n > 1 ? `The ${bare(animal && animal.name)} goes down beside the others. It is more than you can lift.` : `The ${bare(animal && animal.name)} is ${kgWord(item.kg)}, more than you can lift whole. It lies where it fell.`);
+      G.say(n > 1 ? `The ${bare(animal && animal.name)} goes down beside the others. It is more than you can lift.` : tooMuch(item, animal, 'It lies where it fell.'));
     } else G.say(`The ${bare(animal && animal.name)} is too heavy to bring in whole. It lies where it was taken.`);
     return { where: 'ground', body };
   }
