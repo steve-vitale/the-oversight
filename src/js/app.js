@@ -692,19 +692,20 @@
     // QUARANTINE NOTICE (break-it persistence r7 2026-10-09): corrupt saves
     // are set aside, never destroyed — but the expedition vanished from this
     // list with no word. Say so honestly, once.
-    try {
-      const n = Game.takeQuarantineNotice && Game.takeQuarantineNotice();
-      if (n) toast('One saved expedition\u2019s data was damaged and was set aside (not deleted).');
-    } catch (e) {}
     // STALE-VERSION HONESTY (break-it persistence 2026-10-09): saves from an
     // older version can't load, but hiding them pretends the expedition never
     // existed. Render them greyed with an honest line instead — Delete only.
     // MIGRATABLE (break-it persistence r7 2026-10-09): willMigrate entries
     // have a registered upgrade path — Continue works, the save upgrades on
     // load. Say so.
+    // Reading the list is what finds a damaged save, so ask for the notice after.
     const saves = Game.listSaves({ includeStale: true });
-    if (!saves.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
+    const damaged = Game.takeQuarantineNotice();
+    const lost = !damaged || saves.some(sv => sv.earlier && sv.key === damaged.key) ? '' : '<p class="small" style="margin:18px 0 6px;color:#e0b060">' + (damaged.empty
+      ? 'A saved expedition was empty and can\u2019t be opened.'
+      : 'A saved expedition was damaged and can\u2019t be opened. It was set aside (not deleted).') + '</p>';
+    if (!saves.length) { el.innerHTML = lost; return; }
+    el.innerHTML = lost + `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
       if (sv.stale) {
         const name = sv.runName || `Expedition · ${sv.villagerName || 'unknown'}`;
         return `<div class="card" style="text-align:left;opacity:.55">
@@ -718,6 +719,7 @@
       return `<div class="card" style="text-align:left">
         <h3 style="margin:0 0 4px">${esc(name)}</h3>
         <p class="small" style="margin:0 0 2px">${esc(sub)}</p>
+        ${sv.earlier ? `<p class="small" style="margin:0 0 2px;color:#e0b060">The last save was damaged${sv.setAside ? ' and set aside (not deleted)' : ''}. This is the save before it: you are back to day ${sv.day || 1}.</p>` : ''}
         ${sv.willMigrate ? '<p class="small" style="margin:0 0 2px;opacity:.8">from an older version — upgrades on load</p>' : ''}
         <p class="small" style="margin:0 0 8px;opacity:.8">last played ${fmtWhen(sv.lastPlayed)}</p>
         <button class="btn sm" data-load="${esc(sv.key)}">Continue</button>
@@ -806,7 +808,7 @@
       <h1 class="title">THE OVERSIGHT</h1>
       <div class="subtitle">a system-apocalypse survival roguelite<br>hunger is the final boss</div>
       <button class="btn" id="b-new">New Expedition</button>
-      ${Game.hasSave() ? '<div id="saves"></div>' : ''}
+      <div id="saves"></div>
       <button class="btn ghost" id="b-codex0">Codex</button>
       <button class="btn ghost" id="b-records">🏆 Records</button>
       ${(Game.state && Game.state.telemetry && Game.state.telemetry.length) ? '<button class="btn ghost" id="b-tel">📊 Telemetry</button>' : ''}
@@ -822,8 +824,7 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    const savesDiv = document.getElementById('saves');
-    if (savesDiv) renderSaves(savesDiv);
+    renderSaves(document.getElementById('saves')); // always: a damaged save must be said even when none is left
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');

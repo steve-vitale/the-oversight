@@ -3034,6 +3034,7 @@
       // as earned memory AFTER. The player must care before they learn.
       this.location = 'village'; this.departed = false;
       this.wipe();
+      S.state.dropEarlierCopies(); // no other run's earlier copy may load from here on
       this.genMap(this._pendingWorldSeed);
       this.genVillages();
       // MAP KNOWLEDGE (Steve 2026-10-06): the map starts showing only home.
@@ -10544,9 +10545,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.departed) return 'the wild';
         return (this.state.village && this.state.village.name) || 'Haven';
       } catch (e) { return null; }
-    },
-    hasSave() {
-      try { return S.state.listSaves().length > 0; } catch (e) { return false; }
     },
     listSaves(opts) {
       try { return S.state.listSaves(opts); } catch (e) { return []; }

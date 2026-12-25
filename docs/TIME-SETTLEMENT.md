@@ -42,6 +42,26 @@ clock to call that save recovered. Existing optional hooks that swallow their
 own errors remain a separate audit; the transaction does not claim to identify
 every possible semantic failure inside those hooks.
 
+## The save before this one
+
+`state.save` keeps one earlier copy per run: the bytes of the last committed
+save, moved to `scattering-earlier-save-<run>` when the next one replaces it. Only
+whole saves are ever written, so a copy is never the middle of a night.
+
+- It is read only when the current save cannot be: spoiled, cut short, empty or
+  with a part missing. A save from a newer version is not damaged and is left
+  alone. The title offers it with its own day, and the damaged bytes are set
+  aside, not deleted. It is not an undo.
+- `wipe()` (death, win, delete), `wipeAll()` and a new run remove it, and a
+  tombstone refuses it even if the bytes are still there.
+- The current save and the index come first. With storage full the copies are
+  given up, other runs' first; if the save still does not fit they are put back
+  and `save` returns `false` as before.
+
+Do not read the copy anywhere else, and do not write to it except from `save`.
+Proof: `test-earlier-save.js`, a fresh process for each reload; the
+`save-damaged` and `save-lost` scenes of `screen-truth-check.js` press Continue.
+
 The shared-kit tests run automatically in quick/full:
 
 - `test-time-save-settlement.js`: real pre/post-core writes, direct/part/clock/

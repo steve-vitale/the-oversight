@@ -594,7 +594,7 @@ console.log('\n--- M: dead code + migration registry ---');
   check('M1. every S.state persistence export has a live caller (no dead machinery)',
     dead.length === 0, dead.join(', ') || 'all wired');
   // M3: Game entry points reachable
-  for (const m of ['save', 'load', 'wipe', 'deleteSave', 'wipeAllSaves', 'hasSave', 'listSaves',
+  for (const m of ['save', 'load', 'wipe', 'deleteSave', 'wipeAllSaves', 'listSaves',
     'takeQuarantineNotice', 'listQuarantines', 'restoreQuarantine']) {
     check('M3. Game.' + m + ' defined', typeof Game[m] === 'function');
   }

@@ -28569,6 +28569,279 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "earlier-save-never-kept",
+   "area": "saves",
+   "why": "the save before the last one is kept",
+   "file": "src/js/engine/state.js",
+   "find": "    try { localStorage.setItem(copyKey(key), raw); }",
+   "replace": "    try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-used-as-undo",
+   "area": "saves",
+   "why": "the earlier copy is never opened while the current save can be read",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw !== null && !isDamaged(parseSave(raw))) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-after-the-end",
+   "area": "saves",
+   "why": "an ended run's earlier copy no longer loads, even if its bytes are still there",
+   "file": "src/js/engine/state.js",
+   "find": "      if (isTombstoned(key)) return null;\n      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "replace": "      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-left-at-the-end",
+   "area": "saves",
+   "why": "the end of a run removes its earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(copyKey(k)); // an ended run",
+   "replace": "      // an ended run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damaged-run-undeleted",
+   "area": "saves",
+   "why": "deleting a run whose save was damaged ends it for good",
+   "file": "src/js/engine/state.js",
+   "find": "      const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;",
+   "replace": "      const existed = localStorage.getItem(k) !== null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-outlives-new-run",
+   "area": "saves",
+   "why": "a new run leaves no other run an earlier copy",
+   "file": "src/js/game.js",
+   "find": "      S.state.dropEarlierCopies(); // no other run",
+   "replace": "      // no other run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-wipe-all-forgets",
+   "area": "saves",
+   "why": "wiping every save takes the copies",
+   "file": "src/js/engine/state.js",
+   "find": "    dropEarlierCopies();\n    const hadLegacy",
+   "replace": "    const hadLegacy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-costs-the-save",
+   "area": "saves",
+   "why": "a full phone gives the room to the current save, not the copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(c);\n      try { localStorage.setItem(k, v); return; }",
+   "replace": "      localStorage.removeItem(c);\n      try { throw failure; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-spent-for-nothing",
+   "area": "saves",
+   "why": "a save that cannot fit at all puts the copy back",
+   "file": "src/js/engine/state.js",
+   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
+   "replace": "      try { } catch (e) { warnCopy('an earlier",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copies-damage",
+   "area": "saves",
+   "why": "damaged bytes never replace the good copy",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw === null || !isWhole(was)) return;",
+   "replace": "    if (raw === null) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damage-overwritten",
+   "area": "saves",
+   "why": "damaged bytes are set aside before a save writes over them",
+   "file": "src/js/engine/state.js",
+   "find": "      if (raw !== null && (copy || !was)) quarantineKey(key, true);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-false-alarm",
+   "area": "saves",
+   "why": "a run that lost nothing is not told its save was damaged",
+   "file": "src/js/engine/state.js",
+   "find": "quarantineKey(key, true);",
+   "replace": "quarantineKey(key);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-unsaid",
+   "area": "saves",
+   "why": "the list says it is offering an earlier save",
+   "file": "src/js/engine/state.js",
+   "find": "    e.earlier = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-old-aside-claimed",
+   "area": "saves",
+   "why": "bytes set aside for an older damage are not claimed for this one",
+   "file": "src/js/engine/state.js",
+   "find": "      forgetLastAside(key); // what was set aside before belongs to older damage\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-aside-claimed",
+   "area": "saves",
+   "why": "the player is told the damaged save was set aside only when it was",
+   "file": "src/js/engine/state.js",
+   "find": "    e.setAside = listQuarantines().some(q => q.origKey === key && q.last);",
+   "replace": "    e.setAside = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-empty-unsaid",
+   "area": "saves",
+   "why": "an empty save is announced too",
+   "file": "src/js/engine/state.js",
+   "find": "        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now(), empty: true }));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-newer-version",
+   "area": "saves",
+   "why": "a save from a newer version is never answered with an earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "    return !s || typeof s.version !== 'number' || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": "    return !isWhole(s);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-part-missing",
+   "area": "saves",
+   "why": "a save with a part missing counts as damaged",
+   "file": "src/js/engine/state.js",
+   "find": " || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copy-unchecked",
+   "area": "saves",
+   "why": "a damaged copy is not offered",
+   "file": "src/js/engine/state.js",
+   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-older-tab",
+   "area": "saves",
+   "why": "an older tab cannot write over a run whose newer copy is known",
+   "file": "src/js/engine/state.js",
+   "find": "((copy || was) || {}).saveSeq || 0;",
+   "replace": "(was || {}).saveSeq || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-lost-with-index",
+   "area": "saves",
+   "why": "the copy is found when the index is gone",
+   "file": "src/js/engine/state.js",
+   "find": "          if (known.has(k) || earlierKeys.has(k)) continue;",
+   "replace": "          continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
   }
  ]
 }
