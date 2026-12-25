@@ -653,7 +653,8 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
 .vportrait { display: inline-block; width: 44px; height: 44px; vertical-align: middle; margin-right: 8px; }
 .vportrait svg.sprite { width: 100%; height: 100%; display: block; }
 /* Somebody of yours who has come at you: themselves, with the knife out. */
-.cell .vent .foe-knife { position: absolute; right: 0; top: 0; font-size: .5em; line-height: 1; }
+.cell .vent .foe-hand .itemsprite { width: 1.5em; height: 1.5em; margin: 0; vertical-align: top; }
+.cell .vent .foe-hand { position: absolute; right: 0; top: 0; font-size: .5em; line-height: 1; }
 .cell.creature .vent { position: relative; }
 .cell.villager .vname, .cell.me .vname {
   font-size: .39em; color: #9a9a9a;

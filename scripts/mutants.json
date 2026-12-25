@@ -25344,6 +25344,19 @@
      "cmd": "scripts/godpath/test-foes-by-name.js"
     }
    ]
+  },
+  {
+   "id": "bare-hands-shown-armed",
+   "why": "The board shows what a neighbour who comes at you really holds: bare hands are bare.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return w ? (this.data.items || []).find(i => i.id === w.itemId) || null : null;",
+   "replace": "return (this.data.items || []).find(i => i.id === (w ? w.itemId : 'kitchen_knife')) || null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
   }
  ]
 }

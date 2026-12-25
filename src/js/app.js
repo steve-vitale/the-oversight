@@ -18663,7 +18663,7 @@
       const maxHp = g.reduce((s, x) => s + (x.maxHp || 1), 0);
       const frac = Math.max(0, Math.min(1, hp / maxHp));
       const _mspr2 = monsterSpriteHtml(m.id || m.monsterId, true);
-      return `${_mspr2 || m.emoji} <span class="combat-enemy-label" title="${esc(name)}">${esc(name)}</span> <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>`;
+      return `${_mspr2 || (m.villagerId ? '⚔' : m.emoji)} <span class="combat-enemy-label" title="${esc(name)}">${esc(name)}</span> <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>`;
     }).join(' · ');
     // PARTY PANEL (Steve 2026-10-09): allied fighters read in the same visual
     // language as the enemy line — name + HP bar, live fighter HP. Downed
@@ -18753,7 +18753,7 @@
           if (odds) telExtra += ` <span class="cs-odds" title="System intent estimate">🎯 ${esc(odds)}</span>`;
         }
       }
-      return `<span class="cs-mon">${_mspr3 || m.emoji} <b>${esc(name)}</b>` +
+      return `<span class="cs-mon">${_mspr3 || (m.villagerId ? '⚔' : m.emoji)} <b>${esc(name)}</b>` +
         `<span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>${hpNum}` +
         `${(g.some(x => x.telegraph) && known) ? ' ⚠' : ''}${badge}${telExtra}</span>`;
     }).join(' · ');
@@ -19501,11 +19501,11 @@
               // will-change:transform containing block; at 0 width the
               // multi-tile sprite collapsed to 0x0 and the body vanished.)
               // A neighbour who comes at you has the face and the name you know
-              // them by, and a knife out; not a knife standing on its own.
+              // them by, and what is really in their hand; not a knife standing alone.
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
-                const _pf = Game.displayName(mf.villagerId);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-knife" aria-hidden="true">🔪</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;

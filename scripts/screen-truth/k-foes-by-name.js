@@ -15,6 +15,7 @@ const setUp = (G) => {
   G.startVillageUprising('the thefts');
   const hs = G.tbfight.fighters.filter(x => x.kind === 'hostile');
   v.knownNames = v.knownNames || {};
+  hs.forEach((x, i) => { G.vpOf(x.villagerId).equipped = i % 2 ? {} : { melee: { itemId: i ? 'hunting_spear' : 'hatchet' } }; });
   hs.forEach((x, i) => { if (i < 2) v.knownNames[x.villagerId] = true; else delete v.knownNames[x.villagerId]; });
 };
 SCENES['foes-by-name'] = async (P, ok) => {
@@ -24,11 +25,12 @@ SCENES['foes-by-name'] = async (P, ok) => {
   await P.shot('foes-by-name');
   const w = await P.page.evaluate(() => {
     const G = Scattering.Game, hs = G.tbfight.fighters.filter(x => x.kind === 'hostile' && x.alive && !x.fled), line = document.querySelector('.combat-enemy-label');
-    return { grid: !G.fightInPlace(), line: line ? line.textContent : '', foes: hs.map(x => { const el = document.querySelector(`[data-ent="creature:${x.key}"]`); return { known: G.nameKnown(x.villagerId), first: G.npcName(x.villagerId).split(' ')[0], shown: G.displayName(x.villagerId), face: !!(el && el.querySelector('.vtoken svg')), under: el && el.querySelector('.vname') ? el.querySelector('.vname').textContent : '', said: el ? el.getAttribute('aria-label') : '', inside: (() => { const n = el && el.querySelector('.vname'), c = el && el.closest('.cell'); if (!n || !c) return null; const a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.top >= b.top && n.scrollWidth <= n.clientWidth + 1; })() }; }) };
+    return { grid: !G.fightInPlace(), line: line ? line.textContent : '', foes: hs.map(x => { const el = document.querySelector(`[data-ent="creature:${x.key}"]`); const w = G.fighterInHand(x), hand = el && el.querySelector('.foe-hand'); return { holds: w && w.name, drawn: hand ? (hand.querySelector('svg') ? 'item' : hand.textContent) : null, known: G.nameKnown(x.villagerId), first: G.npcName(x.villagerId).split(' ')[0], shown: G.displayName(x.villagerId), face: !!(el && el.querySelector('.vtoken svg')), under: el && el.querySelector('.vname') ? el.querySelector('.vname').textContent : '', said: el ? el.getAttribute('aria-label') : '', inside: (() => { const n = el && el.querySelector('.vname'), c = el && el.closest('.cell'); if (!n || !c) return null; const a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.top >= b.top && n.scrollWidth <= n.clientWidth + 1; })() }; }) };
   });
   ok('beside Haven, on the grid, with four of them', w.grid && w.foes.length === 4, w);
   ok('nobody of yours is "something"', !!w.line && !/something/i.test(w.line), w.line);
   ok('each is drawn as a person', w.foes.every(x => x.face), w.foes);
+  ok('each holds what they hold: two a weapon, two bare fists', w.foes.filter(x => x.holds && x.drawn === 'item' && x.said.includes(x.holds.toLowerCase())).length === 2 && w.foes.filter(x => !x.holds && x.drawn === '✊' && /bare-handed/.test(x.said)).length === 2, w.foes);
   ok('those you know are named, on the board and in the line', w.foes.filter(x => x.known).length === 2 && w.foes.filter(x => x.known).every(x => x.under === x.first && w.line.includes(x.first)), w);
   ok('their names stand whole inside their own squares', w.foes.filter(x => x.known).every(x => x.inside), w.foes);
   ok('those you do not are as they look, and unnamed', w.foes.filter(x => !x.known).every(x => !x.under && x.said.startsWith(x.shown) && !w.line.includes(x.first)), w);

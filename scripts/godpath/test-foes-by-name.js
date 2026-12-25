@@ -26,6 +26,15 @@ const seed = Number(process.argv[2]) || 7;
   T.ok('a stranger is what their fighter says', G.fighterShownNames([{ kind: 'hostile', alienPid: 'x', name: 'Stranger' }]) === 'Stranger');
   T.ok('nobody is "something"', !/something/.test(two));
 
+  T.section('what is in their hand');
+  const p = G.vpOf(ids[0]), was = p.equipped, hand = eq => { p.equipped = eq; const f = foe(ids[0]); return [G.fighterInHand(f), f.wbonus]; };
+  let [w, b] = hand({});
+  T.ok('control: bare hands are bare', w === null && b === 0, w && w.id);
+  [w, b] = hand({ melee: { itemId: 'hatchet' } });
+  T.ok('the hatchet they hold, and their blows are reckoned from', w && w.id === 'hatchet' && b === w.weapon.bonus, [w && w.id, b]);
+  T.ok('a beast holds nothing', G.fighterInHand(beast('hushwolf')) === null);
+  p.equipped = was;
+
   T.section('beasts, as before');
   T.ok('control: by the gated name, never the true one', G.fighterShownNames([beast('hushwolf')]) === G.monsterDisplayName('hushwolf') && G.monsterDisplayName('hushwolf') !== beast('hushwolf').name);
   T.ok('with how many', G.fighterShownNames([beast('hushwolf'), beast('hushwolf')]) === G.monsterDisplayName('hushwolf') + ' ×2');
