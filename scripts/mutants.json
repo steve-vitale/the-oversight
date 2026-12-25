@@ -29963,8 +29963,8 @@
    "area": "abilities",
    "why": "only the bearer's own eyes warn the road",
    "file": "src/js/party.js",
-   "find": "return this.travelingWith().find(id => here.includes(id) && this.giftOn('eyes_in_back', id)) || null;",
-   "replace": "return null;",
+   "find": "return this.travelingWith().find(id => { const n = this.groundOf(id);",
+   "replace": "return [].find(id => { const n = this.groundOf(id);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-eyes.js"
@@ -29977,8 +29977,8 @@
    "area": "abilities",
    "why": "somebody on other ground warns you",
    "file": "src/js/party.js",
-   "find": "find(id => here.includes(id) && this.giftOn('eyes_in_back', id))",
-   "replace": "find(id => this.giftOn('eyes_in_back', id))",
+   "find": "n.nx === this.map.px && n.ny === this.map.py && this.giftOn('eyes_in_back', id)",
+   "replace": "this.giftOn('eyes_in_back', id)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-eyes.js"
