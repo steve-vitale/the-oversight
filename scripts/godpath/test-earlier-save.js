@@ -63,6 +63,22 @@ const first = { // what happened before the app was closed
     ok(blobs.has(k) && !blobs.has(COPY + k), 'a new run leaves the old run its save, not its earlier copy');
     blobs.set(k, 'x');
   },
+  async newRunBesideDamaged() { // only the copy is left of the first run when a second begins
+    const G = await play(), k = runKey(); blobs.set(k, 'x'.repeat(50));
+    K.newRun(G); G.state.scholar.day = 2; G.save(); G.save();
+    ok(G.state.runKey !== k && blobs.has(COPY + k), 'a new run leaves the copy that is all that is left of another');
+  },
+  async fullBesideDamaged() { // and when the second needs the room
+    const G = await play(), k = runKey(); blobs.set(k, 'x'.repeat(50));
+    K.newRun(G); G.state.scholar.day = 2; G.save(); G.save();
+    const own = COPY + G.state.runKey;
+    ok(blobs.has(COPY + k) && blobs.has(own), 'the second run has a spare, the first only its copy');
+    limit = used() + 100; G.state.big = 'y'.repeat(5000); G.state.scholar.day = 3;
+    ok(G.save() === true && !blobs.has(own) && blobs.has(COPY + k), 'a full store takes the spare, never the copy that is the run');
+    limit = used(); G.state.big = 'y'.repeat(20000);
+    ok(G.save() === false && blobs.has(COPY + k) && JSON.parse(blobs.get(G.state.runKey)).scholar.day === 3, 'with no spare left the save fails and says so, and both runs keep what they had');
+    limit = Infinity;
+  },
   async playedOn() { // the bytes went bad while the run was still open
     const G = await play(), k = runKey(); blobs.set(k, 'x'.repeat(50)); G.state.scholar.day = 8;
     ok(G.save() === true, 'a damaged save on disk never stops the next one');
@@ -108,6 +124,11 @@ const then = { // a fresh process opens what is left
   },
   async none(G, how) { const k = runKey(), l = list(G); ok(!l.length && !G.load(k), how + ': nothing is offered and nothing loads', l); },
   async onlyNew(G) { const old = [...blobs].find(([k, v]) => k.startsWith(RUN) && v === 'x')[0], l = list(G); ok(l.length === 1 && l[0].key !== old && !l[0].earlier && !G.load(old), 'with a new run begun, a damaged old one has no copy to come back from', l); },
+  async bothRuns(G, how) {
+    const l = list(G), old = l.find(s => s.earlier), now = l.find(s => !s.earlier);
+    ok(l.length === 2 && old && old.day === 6 && now, how + ': both runs are offered, the damaged one from its copy', l);
+    ok(G.load(old.key) && G.state.scholar.day === 6, how + ': and it opens');
+  },
   async bothBad(G) {
     const k = runKey(), bytes = blobs.get(k), l = list(G), n = G.takeQuarantineNotice();
     ok(!l.length && !G.load(k), 'both damaged: no expedition is offered', l);
@@ -119,7 +140,7 @@ const then = { // a fresh process opens what is left
 const cur = f => () => { const k = runKey(); blobs.set(k, f(blobs.get(k))); };
 const SCENES = {
   readable: ['plain', null, 'readable'], night: ['night'], 'played-on': ['playedOn'], 'other-tab': ['otherTab'], full: ['full'], 'wiped-all': ['wipedAll'],
-  ended: ['ended', null, 'none'], 'deleted-damaged': ['deletedDamaged', null, 'none'], 'new-run': ['newRun', null, 'onlyNew'],
+  ended: ['ended', null, 'none'], 'deleted-damaged': ['deletedDamaged', null, 'none'], 'new-run': ['newRun', null, 'onlyNew'], 'new-run-beside-damaged': ['newRunBesideDamaged', null, 'bothRuns'], 'full-beside-damaged': ['fullBesideDamaged', null, 'bothRuns'],
   'both-bad': ['plain', () => { const k = runKey(); blobs.set(k, 'x'); blobs.set(COPY + k, blobs.get(COPY + k).slice(0, 500)); }, 'bothBad'],
   newer: ['plain', cur(v => JSON.stringify(Object.assign(JSON.parse(v), { version: 999 }))), 'newer'],
   'lost-index': ['plain', () => { blobs.delete(runKey()); blobs.delete('scattering-saves-index'); }, 'lostIndex'],

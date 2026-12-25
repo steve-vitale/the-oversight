@@ -58,10 +58,11 @@ written and the copy is given up, so an iPhone's late run may still have none.
 ## Proof
 
 - `scripts/godpath/test-earlier-save.js` (quick): corrupt, cut and empty saves; a
-  spoiled copy too; a full store; an ended run; a new run. A fresh process each
+  spoiled copy too; a full store; an ended run; a new run; a new run and a full store beside a damaged one,
+  whose copy is all that is left of it. A fresh process each
   time.
 - `save-damaged` and `save-lost` in `scripts/screen-truth/earlier-save.js`: the
   title and Continue by touch at 390x844 and 390x736.
-- Twenty-one mutants, `earlier-save-*`.
+- Twenty-three mutants, `earlier-save-*`.
 
 Not checked: a real phone, and a run past day 124.

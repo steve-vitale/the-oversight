@@ -28653,7 +28653,7 @@
    "area": "saves",
    "why": "wiping every save takes the copies",
    "file": "src/js/engine/state.js",
-   "find": "    dropEarlierCopies();\n    const hadLegacy",
+   "find": "    for (const k of copyKeys()) localStorage.removeItem(k);\n    const hadLegacy",
    "replace": "    const hadLegacy",
    "checks": [
     {
@@ -28745,6 +28745,32 @@
    "why": "bytes set aside for an older damage are not claimed for this one",
    "file": "src/js/engine/state.js",
    "find": "      forgetLastAside(key); // what was set aside before belongs to older damage\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-new-run-takes-the-run",
+   "area": "saves",
+   "why": "a new run never removes the copy that is all that is left of another",
+   "file": "src/js/engine/state.js",
+   "find": "if (isSpare(k)) localStorage.removeItem(k);",
+   "replace": "localStorage.removeItem(k);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-full-takes-the-run",
+   "area": "saves",
+   "why": "a full store never takes the copy that is all that is left of another run",
+   "file": "src/js/engine/state.js",
+   "find": " && isSpare(x)",
    "replace": "",
    "checks": [
     {

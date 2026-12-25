@@ -52,9 +52,12 @@ whole saves are ever written, so a copy is never the middle of a night.
   with a part missing. A save from a newer version is not damaged and is left
   alone. The title offers it with its own day, and the damaged bytes are set
   aside, not deleted. It is not an undo.
-- `wipe()` (death, win, delete), `wipeAll()` and a new run remove it, and a
-  tombstone refuses it even if the bytes are still there.
-- The current save and the index come first. With storage full the copies are
+- `wipe()` (death, win, delete) and `wipeAll()` remove it, and a tombstone
+  refuses it even if the bytes are still there. A new run removes other runs'
+  spares.
+- A copy standing in for a save that cannot be read is not a spare: it is all
+  that is left of that run. Neither a new run nor a full store removes it.
+- The current save and the index come first. With storage full the spares are
   given up, other runs' first; if the save still does not fit they are put back
   and `save` returns `false` as before.
 

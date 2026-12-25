@@ -17,7 +17,7 @@
 //   - takeQuarantineNotice(): one-shot {key, at} for the title screen toast (break-it 2026-10-09 r7)
 //   - listQuarantines(): restorable snapshots [{qkey, origKey, at}] (break-it 2026-10-09 r7)
 //   - restoreQuarantine(qkey) -> true | 'occupied' | 'corrupt' | 'unusable' | false (break-it 2026-10-09 r7; 'unusable' added break-it persistence r1 2026-10-10: parseable but never-loadable snapshots refuse instead of lying "restored")
-//   - dropEarlierCopies(): a new run begins; no run's earlier copy may load any more (w16 2026-12-25)
+//   - dropEarlierCopies(): a new run begins; other runs' spare copies go, but never one that is all that is left of a run (w16 2026-12-25)
 //   - MIGRATIONS: {targetVersion: (state)=>state} forward-migration registry; the runner owns version stamping, fns must not set version (break-it 2026-10-09 r7)
 //   - migrateSave(state): run registered migrations forward; null when no path or version > SAVE_VERSION (break-it 2026-10-09 r7)
 //   - hasMigrationPath(fromVersion): dry-run path check, no mutation (break-it 2026-10-09 r7)
@@ -187,14 +187,17 @@
     }
     return found;
   }
-  // The current save always comes first. When storage is full, earlier copies
+  // A spare can go. A copy standing in for a save that cannot be read is not a
+  // spare: it is all that is left of that run, and only the player ends it.
+  function isSpare(copy) { return !standIn(copy.slice(COPY_PREFIX.length)); }
+  // The current save always comes first. When storage is full, spare copies
   // go, other runs' before this one's; if that is still not enough they are
   // put back and the failure is reported as it always was.
   function putMakingRoom(k, v, key) {
     let failure;
     try { localStorage.setItem(k, v); return; } catch (e) { failure = e; }
     const own = copyKey(key), dropped = [];
-    for (const c of copyKeys().filter(x => x !== own).concat(own)) {
+    for (const c of copyKeys().filter(x => x !== own && isSpare(x)).concat(own)) {
       const held = localStorage.getItem(c);
       if (held === null) continue;
       dropped.push([c, held]);
@@ -218,9 +221,9 @@
     if (raw === null || !isWhole(was)) return;
     try { localStorage.setItem(copyKey(key), raw); } catch (e) { warnCopy('no room to keep the save before this one', e); }
   }
-  // A new run begins: only the run being played keeps an earlier copy.
+  // A new run begins: only the run being played keeps a spare.
   function dropEarlierCopies() {
-    try { for (const k of copyKeys()) localStorage.removeItem(k); }
+    try { for (const k of copyKeys()) if (isSpare(k)) localStorage.removeItem(k); }
     catch (e) { console.warn('[save] dropEarlierCopies: ' + (e && e.message)); }
   }
   function save(state) {
@@ -642,7 +645,7 @@
       localStorage.removeItem(copyKey(i.key));
       keys.push(i.key);
     }
-    dropEarlierCopies();
+    for (const k of copyKeys()) localStorage.removeItem(k);
     const hadLegacy = localStorage.getItem(SAVE_KEY) !== null;
     localStorage.removeItem('scattering-saves-index');
     localStorage.removeItem(SAVE_KEY);
