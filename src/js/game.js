@@ -17977,6 +17977,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       ];
       this.say(lines[Math.floor(Math.random() * lines.length)]);
       const tr = v.trust || {};
+      // v.trust[id] is how much that person trusts you (the person card's
+      // trustTone reads it so): the one who calls you out trusts you less.
       tr[confronter] = Math.max(0, (tr[confronter] || 10) - 8);
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
@@ -18311,9 +18313,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Nothing stops your hand — but someone may stop your nerve.
       // totalKcal is THIS pack (one take); the rate check inside reads
       // takeHist (recorded above, before the trust bar).
+      // LIGHT FINGERS first, as on the single take (foodStore.js lightFingersTake).
+      let lfB = null;
+      try { lfB = this.lightFingersTake ? this.lightFingersTake(totalKcal) : null; } catch (e) { console.warn('[pantry] light fingers', e); }
       let spokeB = false;
-      try { spokeB = !!this.theftConfrontation(totalKcal); } catch (e) { console.warn('[pantry] theft confrontation', e); }
-      try { if (this.pantryTakeJudge) this.pantryTakeJudge(totalKcal, spokeB); } catch (e) { console.warn('[pantry] take judge', e); }
+      if (!lfB) {
+        try { spokeB = !!this.theftConfrontation(totalKcal); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+        try { if (this.pantryTakeJudge) this.pantryTakeJudge(totalKcal, spokeB); } catch (e) { console.warn('[pantry] take judge', e); }
+      }
       // TAKE-BACK (miser break-it 2026-10-08): the single-take path penalizes
       // taking back what you gave; the bulk path never did — donate 5000 /
       // bulk-take 5000 cycled +trust for free at zero food cost (measured
@@ -18415,23 +18422,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // above, so the rate includes it.)
       const netRate7 = this.takeRate7(vid) - this.giveRate7(vid);
       if (netRate7 >= 3000) {
-        // THIEF (Light Fingers): 50% chance to steal without trust loss.
-        // If caught, -20 trust (worse than the normal -2).
-        if (this.hasAbility('thief')) {
-          if (Math.random() < 0.5) {
-            this.say('You palm the food cleanly. No one sees.');
-          } else {
-            // CAUGHT-LIFT FIX (sim-caughtlift-fix-b 2026-10-28): same
-            // booking as the ability lift — the old direct write never
-            // fired tele('trust') and never called observe(). Route
-            // through bumpTrust with a reason (50 -> 30 exactly; unset
-            // still floors at 0, see abilityActions.js note) and let
-            // witnesses read it via observe. Narration line unchanged.
-            try { this.bumpTrust(vid, -20, 'caught stealing from the pantry'); } catch (e) {}
-            try { this.observe('caught_you_stealing'); } catch (e) {}
-            this.say('Caught red-handed! They saw you steal. Trust -20.');
-          }
-        }
+        // THIEF (Light Fingers) LEFT THIS BAR (w9 2026-12-25, agent decision,
+        // OPEN-QUESTIONS.md): the 50% coin went. Whether a lift is seen is
+        // who is in the hall and how sharp they are for what was lifted past
+        // the day's allowance (foodStore.js lightFingersTake, below); caught
+        // still costs -20 through bumpTrust (sim-caughtlift-fix-b 2026-10-28).
         // THE NOTICE MOVED (w9 2026-12-24): the silent trust -2 and its 30%
         // line are now pantryTakeJudge's, below (foodStore.js): someone who
         // saw a take past the stores' plenty says so, every time.
@@ -18440,9 +18435,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // cumulative lifetime total, so ~2 days of ordinary communal eating
       // tripped the "2x in one take" bar. Sustained small-take hoarding is
       // caught by the trailing-7d rate check inside theftConfrontation.
+      // LIGHT FINGERS first: with the gift, whether the take is seen is
+      // settled there, and it is the only reaction to this take (unseen:
+      // nobody confronts what nobody saw; seen: caught, -20).
+      let lf1 = null;
+      try { lf1 = this.lightFingersTake ? this.lightFingersTake(item.kcalEach || 0) : null; } catch (e) { console.warn('[pantry] light fingers', e); }
       let spoke1 = false;
-      try { spoke1 = !!this.theftConfrontation(item.kcalEach || 0); } catch (e) { console.warn('[pantry] theft confrontation', e); }
-      try { if (this.pantryTakeJudge) this.pantryTakeJudge(item.kcalEach || 0, spoke1); } catch (e) { console.warn('[pantry] take judge', e); }
+      if (!lf1) {
+        try { spoke1 = !!this.theftConfrontation(item.kcalEach || 0); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+        try { if (this.pantryTakeJudge) this.pantryTakeJudge(item.kcalEach || 0, spoke1); } catch (e) { console.warn('[pantry] take judge', e); }
+      }
       // EXPLOIT: donate-then-take-back. If net goes negative after donating, big penalty.
       // (They remember you gave. They remember you took it back. That's worse.)
       const gave = v.gives[vid] || 0;

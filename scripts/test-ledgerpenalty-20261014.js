@@ -20,9 +20,18 @@
 //     T7  thief branch rides the same gate: hostile cumulative + honest rate,
 //         thief always caught -> pristine -20, fixed silent.
 //   GUARD tests (PASS on both — the teeth stay):
-//     T3  genuine drain: 4000/day net rate -> -2 on both builds.
-//     T5  boundary: net rate 3000.4/day -> -2 on both builds.
 //     T8  accounting untouched: v.takes still records the take on both.
+//   2026-12-25 (w9): the per-take -2 left the take paths on 2026-12-24 (agent
+//   decision, OPEN-QUESTIONS.md). It is pantryTakeJudge's now: someone at
+//   Haven who saw a take past the day's allowance says so, trust -2; nobody
+//   near, nobody reacts. The 3000/day bar still gates the thief branch. So:
+//     T3  genuine drain (4000/day), nobody near: no silent sting.
+//     T3w the same drain, seen in the hall past the allowance: -2, said by the
+//         one who saw it (pantryTakeJudge, through the real take).
+//     T5  boundary 3000.4/day, thief, nobody near: no sting (since
+//         2026-12-25 the gift is judged by who is in the hall, never the
+//         rate; test-light-fingers.js).
+//     T5b boundary 2999.4/day, thief: no sting either.
 //
 // Usage: node scripts/test-ledgerpenalty-20261014.js
 'use strict';
@@ -111,8 +120,26 @@ async function main() {
   v.takes[vid] = 28000; v.gives[vid] = 0;
   seedRate(4000, 0, 7, 60);
   const t3 = pantryTake(500, 10);
-  ok('T3: 4000/day net rate still stings -2', t3 === 8,
+  ok('T3: 4000/day net rate, nobody near: no silent sting', t3 === 10,
     `trust 10 -> ${t3}; rate=${netRate7().toFixed(1)}/day`);
+
+  console.log('== T3w (GUARD): the same drain, seen past the allowance ==');
+  resetLedger(); setDay(65);
+  v.takes[vid] = 28000; v.gives[vid] = 0;
+  seedRate(4000, 0, 7, 65);
+  // PREPARED: one resident sees it in the hall; the day's allowance is spent;
+  // the louder confrontation is held back so the judge's own line is tested.
+  const watcher = (v.roster || []).find(id => id !== vid);
+  const realAccess = Game.havenStoresAccess, realConf = Game.theftConfrontation;
+  Game.witnesses = () => [watcher];
+  Game.havenStoresAccess = () => 'inside';
+  Game.theftConfrontation = () => false;
+  v.takeDay = { day: 65, taken: 0, allow: 0, past: false };
+  const t3w = pantryTake(500, 10);
+  const saidBy = said.some(l => /\(Trust -2\.\)/.test(l));
+  Game.witnesses = () => []; Game.havenStoresAccess = realAccess; Game.theftConfrontation = realConf;
+  ok('T3w: seen past the allowance stings -2, said aloud', !!watcher && t3w === 8 && saidBy,
+    `trust 10 -> ${t3w}; said=${JSON.stringify(said.slice(-2))}`);
 
   console.log('== T4 (RED): boundary — 2999.4/day net (incl. the take) ==');
   resetLedger(); setDay(70);
@@ -126,9 +153,21 @@ async function main() {
   resetLedger(); setDay(80);
   v.takes[vid] = 30000; v.gives[vid] = 0;
   seedRate(2929, 0, 7, 80); // (7*2929 + 500)/7 = 3000.43 once the take lands
+  Game.hasAbility = (id) => id === 'thief'; // always caught: Math.random = 0.99
   const t5 = pantryTake(500, 10);
-  ok('T5: 3000.4/day net rate still stings -2', t5 === 8,
+  Game.hasAbility = realHasAbility;
+  ok('T5: 3000.4/day net rate, thief, nobody near: no sting', t5 === 10,
     `trust 10 -> ${t5}; rate=${netRate7().toFixed(2)}/day`);
+
+  console.log('== T5b (GUARD): boundary — 2999.4/day net, thief ==');
+  resetLedger(); setDay(85);
+  v.takes[vid] = 30000; v.gives[vid] = 0;
+  seedRate(2928, 0, 7, 85);
+  Game.hasAbility = (id) => id === 'thief';
+  const t5b = pantryTake(500, 10);
+  Game.hasAbility = realHasAbility;
+  ok('T5b: 2999.4/day net rate, thief: no sting', t5b === 10,
+    `trust 10 -> ${t5b}; rate=${netRate7().toFixed(2)}/day`);
 
   console.log('== T6 (RED+GUARD): contributor netting; take-back guard untouched ==');
   resetLedger(); setDay(90);
