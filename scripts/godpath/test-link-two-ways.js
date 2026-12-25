@@ -17,10 +17,30 @@
 //
 // Run: node scripts/godpath/test-link-two-ways.js
 'use strict';
+const { execFileSync } = require('child_process');
 const K = require('./lib');
 const T = K.reporter('test-link-two-ways');
 
+// One harness per process: the next draws of the shared stream after a
+// villager weighs the link aloud 20 times, after nothing, or after 20 rolled
+// judgeLink calls (the failing control).
+async function streamProbe(mode) {
+  const G = await K.load({ seed: 64302 });
+  K.newRun(G);
+  const S = G.state;
+  const ov = (S.otherVillages || []).find(o => o && !o.extinct && o.id !== 'haven');
+  ov.generated = true; ov.opinion = 30;
+  const vid = (S.village.roster || []).find(id => id !== G.villagerId);
+  S.village.linkRaises = { [vid]: { villageId: ov.id, day: S.scholar.day } };
+  for (let i = 0; i < 20; i++) {
+    if (mode === 'ask') { G.linkRaiseLine(vid); G.linkRaiseWays(vid); G.bondChoices(vid); }
+    if (mode === 'roll') G.judgeLink(ov.id, {});
+  }
+  return [Math.random(), Math.random(), Math.random()];
+}
+
 (async () => {
+  if (process.argv[2] === 'stream') { console.log('RESULT ' + JSON.stringify(await streamProbe(process.argv[3]))); return; }
   const G = await K.load({ seed: 64302 });
   K.newRun(G);
   const S = G.state;
@@ -134,6 +154,12 @@ const T = K.reporter('test-link-two-ways');
   for (let i = 0; i < 40; i++) { stage(); seenWays.add(G.linkRaiseWays(vid).bind); seenRoll.add(G.judgeLink(ov.id, {}).score); }
   T.ok('near the line, the same state gives the same answer every time', seenWays.size === 1, [...seenWays]);
   T.ok('control: judgeLink with its day roll does move', seenRoll.size > 1, [...seenRoll]);
+
+  T.section('6. asking the villager draws nothing from the shared stream');
+  const run = mode => { try { const out = execFileSync(process.execPath, [__filename, 'stream', mode], { encoding: 'utf8', maxBuffer: 64 << 20 }); const m = /RESULT (.*)/.exec(out); return m ? m[1] : null; } catch (e) { console.warn('[test] stream probe', e && e.message); return null; } };
+  const quiet = run('none'), asked = run('ask'), rolled = run('roll');
+  T.ok('20 asks (line, ways, answers) leave the next draws as they were', !!quiet && asked === quiet, JSON.stringify({ quiet, asked }));
+  T.ok('control: 20 rolled judgeLink calls move the stream', !!quiet && !!rolled && rolled !== quiet, JSON.stringify({ quiet, rolled }));
 
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });
