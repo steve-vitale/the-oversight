@@ -129,6 +129,7 @@ globalThis.localStorage = { getItem: k => store.has(String(k)) ? store.get(Strin
     if (SCENES[name].ready) SCENES[name].ready(G);
     G.tbfight.id = G.tbfight.id || 'fight'; // fights between people start without one, and get one when read back
     T.ok('nothing in it is of a kind a save cannot hold', !unsavable(G.tbfight).length, unsavable(G.tbfight).join());
+    const start = G.tbfight.fighters.filter(x => x.alive && !x.fled && (x.kind === 'monster' || x.kind === 'hostile')).map(x => ({ key: x.key, kind: x.kind }));
     const command = G.commandAfter, key = G.state.runKey;
     G.save(); const bytes = [...store];
 
@@ -155,9 +156,13 @@ globalThis.localStorage = { getItem: k => store.has(String(k)) ? store.get(Strin
       const out = { turns: rec.turns, blows: rec.blows, ends: rec.ends, ...at(), stuck: !stop() };
       rec = null; return { saved, n, out };
     };
+    G.turnErrors = [];
     const alone = play(-1), kinds = { 'said, not done': 0, 'done, the next not said': 0 };
     const twice = play(-1);
     T.ok('the comparison repeats itself when nothing is interrupted', !differ(alone.out, twice.out), differ(alone.out, twice.out));
+    // A person who attacks you takes their turn too (it stopped on an error once, on a phone only).
+    const against = start.filter(x => x.kind === 'hostile').map(x => x.key);
+    T.ok(`every foe still standing took a turn, and none broke off${against.length ? ` (${against.length} of them people)` : ''}`, start.every(x => alone.out.over || alone.out.fight === 'over' || alone.out.fight.fighters.some(f => f.key === x.key && (!f.alive || f.fled)) || alone.out.turns.some(q => q.endsWith(' ' + x.key))) && !(G.turnErrors || []).length, JSON.stringify([start.map(x => x.key), alone.out.turns, (G.turnErrors || []).slice(0, 2)]));
     let bad = null, held = 0;
     for (let at = 0; at < alone.n; at++) {
       const p = play(at); if (!p) continue;
