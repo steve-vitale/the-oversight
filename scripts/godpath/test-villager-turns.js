@@ -43,6 +43,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   const use = (g, n, kind) => { for (let i = 0; i < n && !(rec(g) || {}).evo; i++) G.practiceGift(id, g, 2, kind); };
   const turnTo = (g, e) => { v.npcGifts[id] = { [g]: { level: 3, xp: 0, evo: e } }; };
   function board() {
+    // beside it from the start: a fight nobody is near can break off before anyone acts
+    v.positions = { [id]: { mx: 5, my: 5 }, [other]: { mx: 5, my: 3 } };
     const m = K.fight(G, 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 });
     m.hp = m.maxHp = 5000;
     const at = x => G.tbfight.fighters.find(f => f.villagerId === x), n = at(id), o = at(other);

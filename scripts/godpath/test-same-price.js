@@ -34,6 +34,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     said.length = 0;
   }
   function board(beast) {
+    // beside it from the start: a fight nobody is near can break off before anyone acts
+    v.positions = { [id]: { mx: 5, my: 5 }, [other]: { mx: 5, my: 3 } };
     const m = K.fight(G, beast || 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 });
     m.hp = m.maxHp = 5000;
     const at = x => G.tbfight.fighters.find(f => f.villagerId === x), n = at(id), o = at(other), p = G.tbFighter('p');
