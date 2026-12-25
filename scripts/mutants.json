@@ -26774,6 +26774,45 @@
      "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
+  },
+  {
+   "id": "hierarchy-short-tribute-free",
+   "area": "conversation",
+   "why": "a week of unpaid tribute costs nothing",
+   "file": "src/js/hierarchy.js",
+   "find": "                  link.arrears += short;",
+   "replace": "                  link.arrears += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hierarchy.js"
+    }
+   ]
+  },
+  {
+   "id": "hierarchy-young-bond-pressed",
+   "area": "conversation",
+   "why": "a bond a few days old is pressed for more at a funeral",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (day0 - (link.day || 0) < 21) {\n        link.trust",
+   "replace": "      if (false) {\n        link.trust",
+   "checks": [
+    {
+     "cmd": "scripts/test-succession-snap-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "hierarchy-dawn-too-soon",
+   "area": "conversation",
+   "why": "the network goes live with a bond of a few days",
+   "file": "src/js/hierarchy.js",
+   "find": "if (l.status === 'active' && (day - (l.day || 0)) >= 21) {",
+   "replace": "if (l.status === 'active') {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hierarchy-break-20261010.js"
+    }
+   ]
   }
  ]
 }
