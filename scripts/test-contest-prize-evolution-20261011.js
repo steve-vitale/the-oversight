@@ -99,7 +99,7 @@ async function main() {
   const b0 = keep.bond || 0;
   ok(Game._cxPrizeEvolutionAssist(CONTEST) === true, 'assist returns true');
   ok(keep.bond === b0 + 3, 'story moment = +3 bond (canon value)', keep.bond);
-  ok(lines.some(t => /SYSTEM/i.test(t) && /\+3 bond/.test(t)), 'announcement says what happened (+3 bond)');
+  ok(lines.some(t => /SYSTEM/i.test(t) && /the cameras kept finding it.*Meaning is fuel/.test(t) && !/\d+ bond/.test(t)), 'announcement says what happened, with no count');
   ok(lines.some(t => /cameras kept finding it/.test(t)), 'announcement has the show frame');
   ok(teleCount('prize_evolution_assist') === 1, 'prize_evolution_assist tele fired');
 

@@ -722,8 +722,7 @@
       kcal = Math.round(kcal * costMultFor(C));
       if (C.isP) { const s = Game.state.scholar; s.kcal = Math.max(0, (s.kcal || 0) - kcal); return; }
       if (!C.vid) return;
-      const n = Game.npcNeeds && Game.npcNeeds(C.vid);
-      if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25));
+      Game.burnFood(C.vid, kcal);
     } catch (e) { warn('pay', e); }
   }
 
@@ -1262,11 +1261,11 @@
         if (!canPay(C, kcal)) return false;
         const voice = id === 'rally_cry';
         const needs = voice && C.vid && game.npcNeeds ? game.npcNeeds(C.vid) : null;
-        const beforeHunger = needs && needs.hunger;
+        const beforeHunger = needs && needs.hunger, owed = C.vid && game.burnBook ? game.burnBook(C.vid) : 0;
         if (voice) { markUsed(f, v, k); pay(C, kcal); }
         const r = VERB_IMPL[implKey](v, act, target);
         if (!voice) markUsed(f, v, k);
-        if (r === false) { if (voice && needs) needs.hunger = beforeHunger; return false; }
+        if (r === false) { if (voice && needs) { game.burnFood(C.vid, owed - game.burnBook(C.vid)); needs.hunger = beforeHunger; } return false; }
         if (!voice) pay(C, kcal);
         try { game.npcWitnessAbility && game.npcWitnessAbility('god_' + gid, liveOurs(f).map(a => a.villagerId).filter(Boolean), C.vid); } catch (e) { warn('witness', e); }
         if (voice && !game.over && !game.won) { try { game.save(); } catch (e) { warn('settled NPC Voice save', e); } }
@@ -1556,9 +1555,9 @@
     const kcal = godPlay('unkillable').passive?.kcal || 500;
     const C = { isP: false, vid, name: game.displayName(vid) };
     if (!canPay(C, kcal) || !game.phoenixLivingVillagers().some(id => id !== vid)) return false;
-    const needs = game.npcNeeds(vid), before = needs.hunger;
+    const needs = game.npcNeeds(vid), before = needs.hunger, owed = game.burnBook(vid);
     pay(C, kcal);
-    if (!game.phoenixVillagerTrigger(vid)) { needs.hunger = before; return false; }
+    if (!game.phoenixVillagerTrigger(vid)) { game.burnFood(vid, owed - game.burnBook(vid)); needs.hunger = before; return false; }
     tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: vid, scene: 'world' });
     return true;
   }

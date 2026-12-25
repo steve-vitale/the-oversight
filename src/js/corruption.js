@@ -4,7 +4,7 @@
 // provides:
 //   - corruptionOf(who), addCorruption(n, reason), addNpcCorruption(vid, n, reason)
 //   - villageCorruption(), cannibalNorm(), starvingVillage()
-//   - corpseButcher(cid), eatCannibal(idx), humanMeatItem()
+//   - corpseButcher(cid), eatCannibal(idx), humanMeatItem(), butcherPortions(c) -> 2-4 portions from the body (size, freshness) and the cutter's skill, no roll
 //   - fearOf(vid, target), addFear(vid, target, n), avgFearOf(target), fearWeakness(target)
 //   - psychoIntro(char), mantleWatch()
 //   - onWatchIds(exclude) -> ids on watch at home now (a posted patrol, or who stood the night watch)
@@ -207,6 +207,23 @@
         prionRisk: { p: 0.15, id: 'trembles', note: 'prions — cooking doesn\'t kill them' },
       };
     },
+    // butcherPortions(c): how much the knife takes, from causes, not a roll
+    // (w9 2026-12-25, the lead: the body's size, how fresh it is, and the
+    // skill of the one cutting). Two at least; one more for a big body (one
+    // who ate more than most, their kcalPerDay at or over BIG_EATER), one
+    // more for hands that know how to clean a kill (the 'clean' technique,
+    // butcherYieldFrac's skill); a bloating body loses one, a rotting one or
+    // bones lose two. Never outside the old 2-4. The blade is the gate above.
+    butcherPortions(c) {
+      const BIG_EATER = 2200;
+      let big = false;
+      try { const p = c && c.villagerId && this.vpOf ? this.vpOf(c.villagerId) : null; big = !!p && (p.kcalPerDay || 0) >= BIG_EATER; } catch (e) { console.warn('[corruption] body size', e); }
+      let skilled = false;
+      try { skilled = !!(this.knowsTechnique && this.knowsTechnique('clean')); } catch (e) { console.warn('[corruption] skill', e); }
+      const stage = this.corpseStage ? this.corpseStage(c) : 0; // 0 fresh, 1 stiff, 2 bloating, 3 rotting, 4 bones
+      const lost = stage >= 3 ? 2 : stage === 2 ? 1 : 0;
+      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));
+    },
     // corpseButcher(cid): butcher a PERSON corpse for meat. The enabler, not
     // the act — but desecration has its own weight and its own witnesses.
     corpseButcher(cid) {
@@ -232,7 +249,7 @@
       if (this.hasCuttingTool && !this.hasCuttingTool()) {
         this.say('You need a blade for this. Your hands aren\'t enough — thank whatever\'s left of your conscience for that.'); return null;
       }
-      const units = 2 + Math.floor(R() * 3); // 2-4
+      const units = this.butcherPortions(c); // 2-4, from the body and the hands
       const meat = this.humanMeatItem(units);
       // merge into an identical stack only (fungibility rule)
       const inv = s.inventory;

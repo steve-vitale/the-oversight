@@ -153,7 +153,10 @@ async function main() {
   const full = meal(false), half = meal(true);
   v.rationing = null;
   ok(half.ate < full.ate, `the rationed eat less (${Math.round(half.ate)} vs ${Math.round(full.ate)} kcal)`);
-  ok(half.hunger >= full.hunger + 15, `and stay hungrier (hunger ${half.hunger} vs ${full.hunger})`);
+  // Judged by the food they went without, not by a fixed gap: a whole need eases
+  // 70 hunger, so missing most of a meal must show as most of that.
+  const missed = 70 * (full.ate - half.ate) / full.ate;
+  ok(half.hunger >= full.hunger + Math.max(15, 0.8 * missed), `and stay hungrier by what they went without (hunger ${half.hunger} vs ${full.hunger}, short ${Math.round(missed)})`);
 
   // ---- 7. the detector sees no gain at any relief press ----
   G.state.relief = null;

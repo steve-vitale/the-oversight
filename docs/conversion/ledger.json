@@ -339,13 +339,15 @@
    ],
    "sim": "Existing social metrics per policy.",
    "done": [
-    "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)"
+    "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)",
+    "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
     "scripts/test-haven-talk-asks.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
-    "evidence/2026-12-16/haven-life-coverage/README.md"
+    "evidence/2026-12-16/haven-life-coverage/README.md",
+    "scripts/test-bodies-playloop.js"
    ]
   },
   {
@@ -563,13 +565,13 @@
    "status": "partial",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest. The person dead are played in the play loop (C12, the human dead on the map); the rest still to port is animals' carcasses only."
   },
   "corruption": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C8",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The play loop reaches its desecration (Butcher the body, corpseButcher, through the human dead on the map, C12; w9 2026-12-24); the rest is reached only through the classic view. Port its other decisions; its content and rules stay."
   },
   "day-engine": {
    "status": "engine-core",
@@ -1462,6 +1464,18 @@
    "work": "C8",
    "disposition": "keep",
    "why": "Built for the play loop (nightWord.js): dawn tells what the traps took and who waits for you, and the walk you promised someone can be taken from there."
+  },
+  "stand-or-run": {
+   "status": "native",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Built for the play loop (standOrRun.js): who will stand beside you and who will run, said under the invitation, on the plan when they walk out with you and on the person card, for people you know or have seen in a fight."
+  },
+  "seen-word": {
+   "status": "unwired",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Live: it wraps advancePart, sleep, placeLoreHearFire, registerDeath, villagersHeard, fieldFight, villageTalk and the arrival hooks (the census cannot see wrappers). Built for the play loop (seenWord.js, w13 2026-12-25): every beast leaves sign; people off Haven find it by causes; news passes through Haven by people and is told at the fire or as a day line, one a day, the most pressing first."
   },
   "loot-claims": {
    "status": "engine",

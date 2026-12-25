@@ -155,7 +155,7 @@
     const said = (t.said || t.last).map(l => `<p class="${l.who === 'you' ? 'pl-you' : ''}">${esc(l.who === 'you' ? 'You: ' + l.text : l.text)}</p>`).join('');
     return `<div class="pl-card pl-decision pl-talk"><div class="pl-talk-head"><button type="button" class="pl-eyebrow pl-talk-who" data-plh="talk-person">Talking with ${esc(t.name)} ›</button><button type="button" class="pl-text" data-plh="talk-hist">${ui.hist ? 'Now' : 'What was said'}</button></div>
       <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc(them || t.line || '…')}</p>${seen && seen.who === 'narr' ? `<p>${esc(seen.text)}</p>` : ''}`}</div>
-      <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, '')).join('')}</div>
+      <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, c.sub || '')).join('')}</div>
       ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
   }
   function eveningCard(st) {
@@ -356,7 +356,12 @@
       ui.open = ui.feastFrom || null; ui.feastSaid = { day: day(), text };
       if (ui.open === 'list') ui.result = text;
     }));
-    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; }));
+    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => {
+      // A body by the fire: Search opens the pack sheet on the body (w9 2026-12-24).
+      const sm = /^body:(.+):search$/.exec(el.dataset.plhGather);
+      if (sm) { const PL = S.PlayLoop && S.PlayLoop.ui; if (PL && S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(PL, sm[1]); rr(); } return; }
+      run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; });
+    });
     on('[data-plh-do]', el => {
       const id = el.dataset.plhDo, arg = el.dataset.arg;
       const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);

@@ -1098,7 +1098,8 @@
       }
       if (!v.partyUnlocked) return html;
       if (this.inParty(vid)) {
-        html += ` <span class="small" style="opacity:.8">👥 in your party</span>`;
+        const word = this.standWord ? this.standWord(vid) : '';
+        html += ` <span class="small" style="opacity:.8">👥 in your party${word ? ' · out there: ' + word : ''}</span>`;
         html += ` <button class="btn sm ghost" data-act="dismissParty">🚶 Ask to leave</button>`;
         // NOTE: no Attack button here anymore — attack lives on the person
         // card as a deliberate two-tap action. No duplication.
@@ -1136,7 +1137,7 @@
     partyMemberStatus(vid) {
       const v = (this.state || {}).village || {};
       let hp = (v.health || {})[vid];
-      let maxHp = 100;
+      let maxHp = Math.max(100, Math.round(hp || 0)); // someone sound reads whole; a bigger body reads bigger, never as a hurt one
       try {
         const tf = this.tbfight;
         if (tf && tf.fighters) {
