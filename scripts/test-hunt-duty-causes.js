@@ -36,7 +36,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   v.health = v.health || {};
   G.villagerGearUp = () => {}; // both go out with what is in their hands
   const day = (vid, n0, n1) => {
-    setGround(n0, n1); v.huntStalk = { [vid]: 0.6 }; v.dutyTrip = {}; v.workedToday = {}; v.away = {}; v.health[vid] = 100; v.foodBrought = {};
+    setGround(n0, n1); v.huntStalk = { [vid]: { [(n1 >= n0 ? land[1] : land[0]).id]: { n: 0.6, day: G.state.scholar.day } } }; v.dutyTrip = {}; v.workedToday = {}; v.away = {}; v.health[vid] = 100; v.foodBrought = {};
     const rnd = Math.random, said = []; let draws = 0; const say = G.say;
     G.say = t => { said.push(String(t)); };
     Math.random = function () { draws++; return rnd(); };
@@ -50,7 +50,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('the hunter works the commonest game on the ground', a.ids[0] === land[1].id && day(plain, 40, 2).ids[0] === land[0].id, JSON.stringify(a.ids));
   const h = day(hunter, 2, 40);
   // from the same trail, the trade ends the day further on
-  const on = vid => day(vid, 2, 40).ids.length && v.huntStalk[vid] + G.foodBroughtToday(vid) / a.kcal, further = [on(plain), on(hunter)];
+  const on = vid => day(vid, 2, 40).ids.length && G.huntTrail(vid, land[1].id) + G.foodBroughtToday(vid) / a.kcal, further = [on(plain), on(hunter)];
   ok('a hunter by trade takes at least as much in the same day, and is further on after it', h.kcal >= a.kcal && further[1] > further[0], JSON.stringify({ hunter: h.kcal, plain: a.kcal, further }));
   // the trade itself, apart from the body and the day: the same ground, longer
   const takes = id => { setGround(2, 40); v.huntStalk = {}; return G.takeGameNear(id, (v.px ?? 4) + 1, v.py ?? 4, 'hunt', 30, 0.5, 1).takes; };

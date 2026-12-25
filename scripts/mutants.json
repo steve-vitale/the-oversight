@@ -10464,8 +10464,8 @@
    "area": "food",
    "why": "a hunter by trade takes no more than anyone",
    "file": "src/js/foodStore.js",
-   "find": "(base + (tier >= 1.4 ? Number(C.trade) || 0 : 0) + (wb || 0))",
-   "replace": "(base + (wb || 0))",
+   "find": "(tier >= 1.4 ? Number(C.trade) || 0 : 0)",
+   "replace": "0",
    "checks": [
     {
      "cmd": "scripts/test-hunt-duty-causes.js"
@@ -28577,8 +28577,8 @@
    "area": "food",
    "why": "an empty day of hunting is lost, not kept for the next",
    "file": "src/js/foodStore.js",
-   "find": "(V.huntStalk = V.huntStalk || {})[vid] = Math.max(0, all - Math.floor(all + 1e-9));",
-   "replace": "(V.huntStalk = V.huntStalk || {})[vid] = 0;",
+   "find": "mine[first.id] = { n: Math.max(0, all - Math.floor(all + 1e-9)), day: dayOf(this) };",
+   "replace": "mine[first.id] = { n: 0, day: dayOf(this) };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-hunt-rate.js"
@@ -28618,6 +28618,45 @@
    "file": "src/js/foodStore.js",
    "find": "days = parts / (Number((cfg.hunt || {}).dayParts) || 3) * mult;",
    "replace": "days = mult;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-trail-never-fades",
+   "area": "food",
+   "why": "a half-tracked animal of the spring is brought home in autumn",
+   "file": "src/js/foodStore.js",
+   "find": "return r.n * Math.max(0, 1 - idle /",
+   "replace": "return r.n * Math.max(1, 1 - idle /",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-trail-any-animal",
+   "area": "food",
+   "why": "days spent after hares bring a hunter their warthog",
+   "file": "src/js/foodStore.js",
+   "find": "first = commonest(on);",
+   "replace": "first = commonest();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-tracker-dropped",
+   "area": "food",
+   "why": "the tracker's gift does nothing on a hunt",
+   "file": "src/js/foodStore.js",
+   "find": "+ (tracker ? Number(C.tracker) || 0 : 0))",
+   "replace": ")",
    "checks": [
     {
      "cmd": "scripts/godpath/test-hunt-rate.js"

@@ -2,7 +2,7 @@
 // How much a day's hunting brings (foodStore.js huntRate, takeGameNear; the lead
 // 2026-12-25): one rule for a hunt they chose and one they were asked for. A day adds
 // part of an animal by how hard it is, the hunter's trade, weapon and tracking; what is
-// short of a whole one is kept (village.huntStalk) and counts next time. Nothing is
+// short of a whole one is kept for that animal (huntTrail) and counts next time. Nothing is
 // rolled. Until then a chosen hunt took half an animal a part, a hare or a warthog alike.
 // Usage: node scripts/godpath/test-hunt-rate.js [seed]
 const K = require('./lib');
@@ -40,12 +40,26 @@ const K = require('./lib');
   const hogs = days(hog, 5);
   ok(hogs[0] === 0 && hogs.filter(n => !n).length >= 2 && sum(hogs) === 2, 'somebody after warthog comes home empty more than every other day', hogs);
   v.huntStalk = {}; ground(hog); G.takeGameNear(vid, X, Y, 'hunt', 3, 0.5, 1);
-  ok(Math.abs(v.huntStalk[vid] - (H.perDay.medium + w)) < 1e-9, 'an empty day is kept: they are that much closer', v.huntStalk[vid]);
+  ok(Math.abs(G.huntTrail(vid, hog) - (H.perDay.medium + w)) < 1e-9, 'an empty day is kept: they are that much closer', v.huntStalk[vid]);
   ok(JSON.stringify(days(hog, 5, 0.01)) === JSON.stringify(days(hog, 5, 0.99)), 'nothing is rolled: the draw a trip carries changes nothing');
   const rnd = Math.random; let draws = 0; Math.random = () => { draws++; return rnd(); }; days(hog, 5); Math.random = rnd; ok(draws === 0, 'and no die is touched', draws);
   ok(sum(days(hog, 15, 0.5, 1)) === sum(days(hog, 5, 0.5, 3)), 'three short days are worth one whole one');
   v.huntStalk = {}; ground(); G.takeGameNear(vid, X, Y, 'hunt', 3, 0.5, 1);
   ok(!v.huntStalk[vid], 'control: ground with no game brings nobody closer to anything', v.huntStalk);
+
+  // The trail is their own, that animal's, and fades.
+  const at = d => { G.state.scholar.day = d; return G.huntTrail(vid, hog); }, other = v.roster.find(x => x !== vid && x !== G.villagerId);
+  v.huntStalk = {}; ground(hog); G.takeGameNear(vid, X, Y, 'hunt', 3, 0.5, 1); const n0 = at(5), n1 = at(6), n4 = at(9), n9 = at(5 + 1 + H.trailDays);
+  ok(n0 > 0 && n1 === n0 && n4 > 0 && n4 < n0 && n9 === 0, 'left alone it fades, and after some days there is nothing of it', { n0, n1, n4, n9 }); G.state.scholar.day = 5;
+  ok(G.huntTrail(other, hog) === 0 && G.huntTrail(vid, hare) === 0, 'it is theirs alone, and a warthog\'s trail is no hare\'s');
+  v.huntStalk = { [vid]: { [hare]: { n: 0.99, day: 5 } } }; ground(hog); const hogDay = G.takeGameNear(vid, X, Y, 'hunt', 3, 0.5, 1);
+  ok(hogDay.takes === 0 && G.huntTrail(vid, hare) === 0.99, 'work on hares brings nobody a warthog', hogDay.takes);
+  const both = (n, m) => { ground(hog, n); G.tileAt(X, Y).wildlife[hare] = m; };
+  v.huntStalk = { [vid]: { [hog]: { n: 0.7, day: 5 } } }; both(3, 40); const kept = G.takeGameNear(vid, X, Y, 'hunt', 3, 0.5, 1);
+  ok(kept.takes === 1 && kept.ids[0] === hog, 'they finish the hunt they are closest to, with commoner game about', kept.ids);
+  v.huntStalk = {}; both(3, 40); G.takeGameNear(vid, X, Y, 'hunt', 3, 0.5, 1); ok(G.huntTrail(vid, hare) > 0 && !G.huntTrail(vid, hog), 'control: with no trail they go after the commonest');
+  G.npcHasAbility = (id, a) => a === 'tracker'; const nTrack = sum(days(hog, 20)); G.npcHasAbility = () => false;
+  ok(nTrack === Math.floor(20 * (H.perDay.medium + H.tracker + w) + 1e-9), 'the tracker\'s gift is worth what it was on the asked hunt', nTrack);
 
   // 3. One rule for a chosen hunt and an asked one.
   const chosen = days(hog, 5), asked = [];
@@ -55,7 +69,7 @@ const K = require('./lib');
 
   // 4. What is said of an empty day, by how close they are, and what they make of hunting after it.
   const back = near => {
-    ground(hog); said.length = 0; v.away = {}; v.pantry = []; v.foodReturns = {}; v.huntStalk = { [vid]: near }; G.map.px = hx; G.map.py = hy; G.dayPart = 1;
+    ground(hog); said.length = 0; v.away = {}; v.pantry = []; v.foodReturns = {}; v.huntStalk = { [vid]: { [hog]: { n: near, day: G.state.scholar.day - 1 } } }; G.map.px = hx; G.map.py = hy; G.dayPart = 1;
     for (const id of v.roster) if (id !== vid && id !== G.villagerId) v.away[id] = { purpose: 'explore', nx: 0, ny: 0, sinceDay: G.state.scholar.day, sincePart: G.dayPart, duration: 90 };
     v.away[vid] = { purpose: 'forage', role: 'hunt', nx: X, ny: Y, sinceDay: G.state.scholar.day - 1, sincePart: G.dayPart, duration: 3 };
     G.npcNodeTravel(); return { line: said.find(s => /Warthog/.test(s)) || '', worth: ((v.foodReturns || {})[vid] || {}).hunt };

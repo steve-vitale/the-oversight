@@ -22,7 +22,7 @@ const K = require('./godpath/lib'), T = K.reporter('asked hunt');
   G.map.px = hx; G.map.py = hy;
   // Everybody is most of the way to a kill already (a hunt is worked towards,
   // godpath/test-hunt-rate.js), so a day here is one that brings something.
-  v0.huntStalk = {}; for (const id of R) v0.huntStalk[id] = 0.6;
+  v0.huntStalk = {}; for (const id of R) v0.huntStalk[id] = { cottontail_rabbit: { n: 0.6, day: 10 } };
   const RABBIT = 'cottontail_rabbit';
   const stock = (id, n) => { for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') t.wildlife = id ? { [id]: n } : {}; } };
   stock(RABBIT, 40);
@@ -111,7 +111,7 @@ const K = require('./godpath/lib'), T = K.reporter('asked hunt');
   const done = () => { G.regionAnimalPool = pool0; G.gameInHand = hand0; G.villagerCompetence = comp0; };
   scene(0.7, [BOAR, RABBIT]); const risky = card(A).sub, hp = +((/up to (\d+) health/.exec(risky) || [])[1] || 0);
   // the day they close with it (a boar takes them days to get near)
-  const near = () => { G.state.village.huntStalk[A] = 0.95; };
+  const near = () => { G.state.village.huntStalk[A] = { [BOAR]: { n: 0.95, day: G.state.scholar.day } }; };
   near(); stock(BOAR, 5); ask(A); const h0 = G.state.village.health[A]; const hurtDay = duty(A, [0, 1, 2]); const lost = h0 - G.state.village.health[A]; const wounded = G.foodBroughtToday(A), ended = G.state.village.dutyTrip[A].left;
   T.ok('a hunt that can hurt them says so on the option, and how badly at most', /Could come home hurt/.test(risky) && hp > 0, risky);
   T.ok('and the wound, when it comes, is no worse than was said', lost > 0 && lost <= hp, JSON.stringify({ lost, hp }));

@@ -43,7 +43,7 @@ function ok(cond, name) {
   // T1 and T2: a day of the hunt duty itself (w5 2026-12-25: an asked hunt is
   // a hunt of their own; game.js askedHuntHome), and what Haven then knows.
   // A hunt is worked towards (godpath/test-hunt-rate.js): the day they close with it.
-  Game.state.village.huntStalk = { [hunter]: 0.9 };
+  Game.state.village.huntStalk = { [hunter]: { cottontail_rabbit: { n: 0.9, day: Game.state.scholar.day } } };
   Game.dayPart = 0;
   Game.resolveOneAssignment(hunter, { task: 'hunt' });
   const got = (((Game.state.village || {}).dutyTrip || {})[hunter] || {}).got || {};

@@ -19,7 +19,7 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
-//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find) -> how much of one a day's hunting brings; huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
+//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find, tracker) -> how much of one a day's hunting brings; huntTrail(vid, animalId) -> 0..1 how close they are to one; huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
@@ -46,6 +46,8 @@
 //   - haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
 //   - work_food: a villager's food is what their work brought home: the parts worked, the ground's stock and vigor, the season, the person's skill, age and health; a hunter takes the game actually on the tiles walked, a fisher the fish in the water; the one draw moves a trip by no more than workFood.spread; no flat day (code: foodTripCatch, takeGameNear, workerBody; game.js villagerMealDay, npcNodeTravel)
 //   - food_roles: who gathers, hunts, fishes or cooks leans by job, path, temperament and range; Haven's need sets how hard they go (code: foodRoleLean, havenFoodNeed, foodWorkPick; villager-objectives.js objPick)
+//   - hunt_difficulty_twice: how hard an animal is counts twice on purpose, for two questions: can these hands take it at all, and how long does it take them (code: gameInHand, huntRate)
+//   - hunt_trail_kept: progress on a hunt is the person's own, for that kind of animal only, and fades without hunting it (code: huntTrail, takeGameNear)
 //   - what_pays: a person weighs each food role by what it has brought home per part (their own trips, else Haven's); cooks put food by only while a hard season is still ahead, and each cook already at the racks halves the pull on the next (code: noteFoodReturn, foodReturnExpect, foodWorkPick; game.js npcNodeTravel)
 //   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
 //   - asked_as_own: someone asked to forage, hunt or fish, and whoever runs that work, is paid as for a trip of their own on the same ground: no draw, one day's work a day, home by night (code: dutyFood, foodTripHaul; game.js resolveOneAssignment)
@@ -1465,23 +1467,35 @@
     // they had already worked towards (v.huntStalk); for a fisher, parts x
     // takesPerPart x their skill. Which: the commonest they can take. Each
     // take leaves the tile's wildlife.
-    // huntRate(animal, tier, wb, find) -> how much of one of these a day's
-    // hunting brings this person: the animal's difficulty, a hunting trade,
-    // their weapon, then what they know of tracking. One rule for a hunt they
+    // huntRate(animal, tier, wb, find, tracker) -> how much of one of these a
+    // day's hunting brings this person: the animal's difficulty, a hunting
+    // trade, their weapon, the tracker's gift, then what they know of tracking.
+    // The difficulty has already said whether they can take it at all
+    // (gameInHand); here it says how long that takes them. One rule for a hunt they
     // chose and one they were asked for (the lead 2026-12-25). It was the asked
     // hunt's own (w9 2026-12-18); a chosen hunt took half an animal a part of
     // anything it was allowed to take at all, a hare or a warthog alike.
-    huntRate(animal, tier, wb, find) {
+    huntRate(animal, tier, wb, find, tracker) {
       const C = this.workFoodCfg().hunt || {}, per = C.perDay || {};
       const base = Number(per[this.huntHardness(animal)]) || 0;
-      return Math.min(Number(C.most) || 1, (base + (tier >= 1.4 ? Number(C.trade) || 0 : 0) + (wb || 0)) * (find || 1));
+      return Math.min(Number(C.most) || 1, (base + (tier >= 1.4 ? Number(C.trade) || 0 : 0) + (wb || 0) + (tracker ? Number(C.tracker) || 0 : 0)) * (find || 1));
+    },
+    // huntTrail(vid, animalId) -> 0..1: how close this person is to one of these,
+    // from the days they have already spent after it (village.huntStalk[vid]
+    // [animalId] = {n, day}). It is theirs, and that animal's: hares bring
+    // nobody closer to a buffalo. Left alone it fades over hunt.trailDays.
+    huntTrail(vid, aid) {
+      const r = (((this.state.village || {}).huntStalk || {})[vid] || {})[aid];
+      if (!r || !(r.n > 0)) return 0;
+      const idle = Math.max(0, dayOf(this) - (r.day || 0) - 1);
+      return r.n * Math.max(0, 1 - idle / (Number((this.workFoodCfg().hunt || {}).trailDays) || 6));
     },
     // huntTrailLine(vid, animalId) -> what a hunter who came home without the
     // kill says of the day. The hunt is not lost: how close they are to that
-    // animal is kept (v.huntStalk), and the end of the line says how close.
+    // animal is kept (huntTrail), and the end of the line says how close.
     huntTrailLine(vid, aid) {
       const first = this.displayName(vid), a = (this.data.animals || []).find(q => q.id === aid), an = (a && a.name) || 'animal', it = `${this.indefArt(an)} ${an}`;
-      const near = ((this.state.village || {}).huntStalk || {})[vid] || 0;
+      const near = this.huntTrail(vid, aid);
       const line = this.leadPick('stalkfail', vid, [
         `${first} stalks ${it} all morning — the wind turns mid-stalk and it winds them. Nothing to bring home.`,
         `${first} stalks ${it} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
@@ -1509,10 +1523,8 @@
         let find = 1;
         try { if (role === 'hunt' && this.knowTarget) find = this.knowTarget('hunt.find_chance', 1, vid) || 1; } catch (e) { warn('take know', e); }
         // Their gifts in the field, as the player's own hunt reads them: a
-        // tracker finds more game (never twice with tracking learned), Game
-        // Sense more again, and Field Dressing keeps more of the carcass.
+        // tracker finds more game (huntRate), Game Sense more again, and Field Dressing keeps more of the carcass.
         const gift = id => role === 'hunt' && !!(this.npcHasAbility && this.npcHasAbility(vid, id));
-        if (gift('tracker')) find = Math.max(find, 1.3);
         if (gift('game_sense')) { find *= 1.4; try { this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { warn('take game sense', e); } }
         out.gear = wb;
         const canTake = this.huntFit(vid);
@@ -1552,7 +1564,7 @@
         // A HUNT IS WORKED TOWARDS, NOT ROLLED: a day adds huntRate of an
         // animal, more or less by the season, their body, their magic and wire
         // set on the way, and what is short of a whole one is kept for the next
-        // hunt (v.huntStalk: the trails and habits they have learned).
+        // hunt of the same animal (huntTrail: its trails and habits, as they know them).
         const V = this.state.village || {}, days = parts / (Number((cfg.hunt || {}).dayParts) || 3) * mult;
         let first = null, had = 0, rate = 0;
         const hunted = m => Math.floor(had + days * rate * m + 1e-9);
@@ -1580,11 +1592,11 @@
         try { const mate = this.objOf && (this.objOf(vid) || {}).companion; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
         let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry) : carry;
         const names = {};
-        const commonest = () => {
+        const commonest = only => {
           let best = null;
           for (const tt of tiles) {
             for (const id of Object.keys(tt.wl)) {
-              if (!((tt.wl[id] || 0) > 0)) continue;
+              if (!((tt.wl[id] || 0) > 0) || (only && id !== only)) continue;
               if ((role === 'fish') !== isFish(id)) continue;
               const a = (this.data.animals || []).find(q => q.id === id);
               if (!canTake(a)) continue;
@@ -1595,9 +1607,13 @@
           }
           return best;
         };
-        if (role === 'hunt' && (first = commonest())) {
-          had = (V.huntStalk || {})[vid] || 0;
-          rate = this.huntRate(first.a, tier, wb, find);
+        // They keep after what they are closest to, if it is on this ground, else
+        // the commonest; and a day's hunting is after one kind of animal.
+        if (role === 'hunt') {
+          let on = null;
+          for (const id of Object.keys((V.huntStalk || {})[vid] || {})) { const n = this.huntTrail(vid, id); if (n > had && commonest(id)) { had = n; on = id; } }
+          first = commonest(on);
+          if (first) rate = this.huntRate(first.a, tier, wb, find, gift('tracker'));
         }
         const want = role === 'fish' ? Math.floor(parts * per * skill + roll) : hunted(snare);
         out.bySnare = snare > 1 ? want - hunted(1) : 0;
@@ -1618,7 +1634,7 @@
         // a hunt that ended short of a kill still walked up on something
         if (first && want < 1) out.faced.push(first.id);
         for (let i = 0; i < want; i++) {
-          const best = commonest();
+          const best = commonest(first && first.id);
           if (!best || room < 200) break;
           best.tt.wl[best.id]--;
           if (best.tt.wl[best.id] <= 0) delete best.tt.wl[best.id];
@@ -1633,7 +1649,9 @@
         }
         if (first) {
           const worked = days * rate * snare, all = had + worked;
-          (V.huntStalk = V.huntStalk || {})[vid] = Math.max(0, all - Math.floor(all + 1e-9));
+          const mine = (V.huntStalk = V.huntStalk || {})[vid] = (typeof (V.huntStalk || {})[vid] === 'object' && V.huntStalk[vid]) || {};
+          mine[first.id] = { n: Math.max(0, all - Math.floor(all + 1e-9)), day: dayOf(this) };
+          for (const id of Object.keys(mine)) if (!(this.huntTrail(vid, id) > 0)) delete mine[id];
           // What the day was worth to them, for the next choice of work: the
           // share of an animal it brought closer, not only the meat in hand.
           // Game that ran out is worth what was carried home.
