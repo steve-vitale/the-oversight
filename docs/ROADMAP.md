@@ -2224,7 +2224,7 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
   cheap observation verb rather than harvesting. Shared-Game red/green proof and
   ordinary390×844 play verify this on codex/mobile-action-repair. Quick111/0;
   full833/51 still gates publication. See `evidence/2026-10-17/mobile-actions-audit.md`.
-- World map overlay: the close button sits in an oversized empty bordered box (presentation pass B tokens). Showcase of the pass: https://claude.ai/artifact/9Vr2HxjbHyCTShDdDxkzYf (private to Steve).
+- World map overlay: fixed on agent/w11-screens. The close button is a 44px square on the title's row and no empty info bar sits under the map (`scripts/screen-truth/m-worldmap-close.js`, `scripts/godpath/test-journey-map-close.js`). Was: the close button sat in an oversized empty bordered box (presentation pass B tokens). Showcase of the pass: https://claude.ai/artifact/9Vr2HxjbHyCTShDdDxkzYf (private to Steve).
 - Name cultures without a `fem` list fall back to they/them for some names (german, vietnamese, moroccan, and others): add fem lists (data only). A broader code fallback was tried and dropped — it shifts seeded RNG.
 - Lifeseed grammar: "X's grandchildren Yarina" (one name for a plural relation), first-person lines inside third-person bios ("He taught me to swim"), "still understand more than he can say" (agreement).
 - Monster-naming vote: fixed on agent/w11-naming-vote. When the scholar died, the heir's earlier villager vote counted double as the player's backing; now only a vote cast as the player (backMonsterName records who) counts twice, in the settling tally and at the fire (`scripts/godpath/test-talk-naming-vote-heir.js`, through the real succession). A save from before the record doubles only the bearer's vote for the name the player backed.
@@ -2241,7 +2241,7 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
   (watch for crowding).
 - Villagers don't track their own "where are we" knowledge yet; locals simply
   know.
-- About 13 broadcast monster sprites contain words that are illegible at 36px.
+- Broadcast monster sprites with words illegible at 36px: fixed on agent/w11-screens [needs-eyes]. Twelve monster and titan sprites drew words under 7 units ("STARRING YOU" 3.6, "ON AIR" 2.6, "VIEWERS" 4.5); each word is now 7 units or more and fits, or a shape says it (a star, an on-air light, a tally light). Three item sprites (bus_schedule 42, mixtape A, trail_compass N) keep single small glyphs (`scripts/godpath/test-fight-sprite-words.js`).
 - Load-flaky tests under the parallel full check (they pass alone):
   simopt-trajectory, deterministic-clock, scale-lead-fix, intraviol,
   enter-building-guard, examine-recognition, item-use, blocked-travel-feedback,
