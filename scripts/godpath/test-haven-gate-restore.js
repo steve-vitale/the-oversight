@@ -18,6 +18,12 @@
 //      heal), across a save and Continue between the fights
 //   9. the words: "still out there" when it is; "the wild goes quiet" only
 //      when nothing chased
+//  10. the cap thins unhurt wanderers nobody has met first; a wounded or
+//      met one only when nothing else is left (order only; same cap)
+//  11. nothing thins in view: a monster within the ground you can see stays
+//      until you are out of sight of it
+//  12. the step out past monsters put back at the gate: that one step is
+//      quiet; the next step near one meets it as usual
 //
 // Run: node scripts/godpath/test-haven-gate-restore.js
 'use strict';
@@ -127,5 +133,84 @@ const T = K.reporter('test-haven-gate-restore');
   f.fighters.filter(x => x.kind === 'monster').forEach(x => { x.alive = false; x.hp = 0; });
   f.fighters.find(x => x.kind === 'monster').alive = true; f.fighters.find(x => x.kind === 'monster').hp = 0;
   T.ok('a monster at 0 hp is not reported as still out there', G.havenGateBack(f) === null);
+  T.section('10. the cap thins unhurt strangers first');
+  const capWas = G.worldMonsterCap, nodeWas = G.npcNode;
+  G.npcNode = () => null;
+  fresh(); G.map.px = hx(); G.map.py = hy();
+  const far = [[0, 0], [8, 0], [0, 8], [8, 8]].filter(([x, y]) => Math.abs(x - hx()) + Math.abs(y - hy()) > 2);
+  const mk = (at, extra) => { const o = Object.assign({ id: 'whisperling', tx: at[0], ty: at[1], hp: 30, maxHp: 30 }, extra || {}); G.state.worldMonsters.push(o); return o; };
+  const C = mk(far[0], { hp: 12, keptWounds: true }), D = mk(far[1], { lostYou: true }), A = mk(far[2]), B = mk(far[3]);
+  G.worldMonsterCap = () => 2;
+  let gone = G.thinRoaming();
+  T.ok('two over the cap: the two unmet, unhurt ones move on', gone.length === 2 && gone.includes(A) && gone.includes(B), gone.map(m => [m.tx, m.ty, m.hp]));
+  T.ok('the wounded one and the one you ran from stay', G.state.worldMonsters.includes(C) && G.state.worldMonsters.includes(D));
+  G.worldMonsterCap = () => 1;
+  gone = G.thinRoaming();
+  T.ok('nothing else left: then a met one goes, the oldest first', gone.length === 1 && gone[0] === C, gone.map(m => [m.tx, m.ty, m.hp]));
+
+  T.section('11. nothing thins in view');
+  fresh(); G.map.px = hx(); G.map.py = hy();
+  const near = mk([hx() + 1, hy()]), farOne = mk(far[0]);
+  G.worldMonsterCap = () => 1;
+  gone = G.thinRoaming();
+  T.ok('one over: the one out of sight goes, not the one beside you', gone.length === 1 && gone[0] === farOne && G.state.worldMonsters.includes(near), gone.map(m => [m.tx, m.ty]));
+  G.worldMonsterCap = () => 0;
+  gone = G.thinRoaming();
+  T.ok('still over, but the only one left is in view: it waits', gone.length === 0 && G.state.worldMonsters.includes(near));
+  G.map.px = far[0][0]; G.map.py = far[0][1];
+  gone = G.thinRoaming();
+  T.ok('out of sight of it: then it moves on', gone.length === 1 && gone[0] === near);
+  G.worldMonsterCap = capWas; G.npcNode = nodeWas;
+
+  T.section('12. the step out past monsters put back at the gate');
+  // Two runs in through the gate leave two monsters back outside, side by
+  // side; then the bearer walks out onto one and on to the other.
+  function stirs(m, n) {
+    const was = [m.mx, m.my, !!m.warned];
+    // Only this monster counts: a tile's own creature may start its own fight.
+    const itsFight = () => !!(G.tbfight && (G.tbfight.fighters || []).some(x => x.kind === 'monster' && (((x.mdef || {}).id || x.monsterId || x.id) === m.id)));
+    for (let i = 0; i < n && !G.tbfight; i++) G.monsterTurn();
+    return itsFight() || !!m.warned || m.mx !== was[0] || m.my !== was[1];
+  }
+  function gateTwo() {
+    fresh();
+    const a = place([hx() - 1, hy()]); let f1 = start(); wound(f1, 100); push(1, 0);
+    const b = place([hx(), hy() + 1]); f1 = start(); wound(f1, 100); push(0, -1);
+    G.map.px = hx(); G.map.py = hy();
+    return [a, b];
+  }
+  function walk(x, y) {
+    G.tbfight = null;
+    G.travelTo(x, y);
+    const s = G.state.scholar;
+    return s;
+  }
+  let [ga, gb] = gateTwo();
+  T.ok('both are back outside, both lost you', inWorld().length === 2 && ga.lostYou && gb.lostYou && ga.lostAtGate && gb.lostAtGate, inWorld().map(m => [m.tx, m.ty, m.lostYou]));
+  walk(ga.tx, ga.ty);
+  T.ok('stepping out onto the first: it still has lost you for this step', ga.lostYou && !ga.lostAtGate);
+  T.ok('the other one no longer has: the step out ended it', !gb.lostYou && !gb.lostAtGate, gb);
+  const sc = G.state.scholar; ga.mx = Math.min(8, (sc.mx ?? 4) + 1); ga.my = sc.my ?? 4;
+  T.ok('the one whose ground you stepped onto stays quiet this step', !stirs(ga, 4) && !G.tbfight, { warned: ga.warned, fight: !!G.tbfight });
+  // It wandered in the night to the square below you (the next step).
+  gb.tx = ga.tx; gb.ty = ga.ty + 1;
+  walk(gb.tx, gb.ty);
+  T.ok('leaving the first one\'s ground ends its lost-you as well', !ga.lostYou);
+  // The arrival's world step may drift it a square; it is the meeting on
+  // this ground that is tested, so it is here, beside you.
+  gb.tx = G.map.px; gb.ty = G.map.py; G.syncMonsterAlias();
+  gb.mx = Math.min(8, (G.state.scholar.mx ?? 4) + 1); gb.my = G.state.scholar.my ?? 4;
+  T.ok('the next step near one meets it as usual (it warns, closes or fights)', stirs(gb, 6), JSON.stringify({ at: [G.map.px, G.map.py], gb: [gb.tx, gb.ty, gb.mx, gb.my, gb.lostYou], s: [G.state.scholar.mx, G.state.scholar.my], warned: gb.warned, fight: !!G.tbfight }));
+  // Control: the same second step with its lost-you left in place is quiet;
+  // the contrast is the clearing, not the scene.
+  [ga, gb] = gateTwo();
+  walk(ga.tx, ga.ty); gb.lostYou = true;
+  gb.tx = ga.tx; gb.ty = ga.ty + 1;
+  walk(gb.tx, gb.ty);
+  // The arrival's world step may drift it a square; it is the meeting on
+  // this ground that is tested, so it is here, beside you.
+  gb.tx = G.map.px; gb.ty = G.map.py; G.syncMonsterAlias();
+  gb.mx = Math.min(8, (G.state.scholar.mx ?? 4) + 1); gb.my = G.state.scholar.my ?? 4;
+  T.ok('control: had it kept lost-you, the same step would stay quiet', !stirs(gb, 6), JSON.stringify({ lost: gb.lostYou, warned: gb.warned, fight: G.tbfight && (G.tbfight.fighters || []).map(x => x.key + ':' + (x.mdef || {}).id), here: G.state.worldMonsters.filter(m => m.tx === G.map.px && m.ty === G.map.py).map(m => m.id + ':' + !!m.lostYou) }));
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

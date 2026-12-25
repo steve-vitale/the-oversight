@@ -27346,6 +27346,45 @@
      "cmd": "scripts/godpath/test-haven-gate-restore.js"
     }
    ]
+  },
+  {
+   "id": "roam-thin-ignores-met",
+   "area": "combat",
+   "why": "The cap thins in plain list order again, taking a monster you wounded or ran from before unhurt strangers; test-haven-gate-restore.js section 10 must see it.",
+   "file": "src/js/game.js",
+   "find": "      const order = counted.filter(m => !met(m)).concat(counted.filter(met));",
+   "replace": "      const order = counted.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "roam-thin-in-view",
+   "area": "combat",
+   "why": "A monster beside you blinks out when the cap thins; test-haven-gate-restore.js section 11 must see it.",
+   "file": "src/js/game.js",
+   "find": "        if (inView(m)) continue;\n",
+   "replace": "        \n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "gate-lostyou-outlasts-step",
+   "area": "combat",
+   "why": "Monsters put back at the gate stay lost-you past the step out, so the next step near one is quiet; test-haven-gate-restore.js section 12 must see it.",
+   "file": "src/js/game.js",
+   "find": "            if (!(wm.tx === x && wm.ty === y)) delete wm.lostYou;",
+   "replace": "            if (false) delete wm.lostYou;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
   }
  ]
 }

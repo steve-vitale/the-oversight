@@ -84,7 +84,7 @@
 //   - nearestWorldMonster(tx, ty) -> monster | null
 //   - worldMonsterCap() -> int (3 base, 5 arrived, 8 deep, +1 night)
 //   - maintainWorldMonsters(), wanderWorldMonsters(), villagerMonsterTick(), worldTick() (living-world step on tile entry)
-//   - thinRoaming() -> the plain wanderers that moved on to bring the wild back under worldMonsterCap (oldest first)
+//   - thinRoaming() -> the plain wanderers that moved on to bring the wild back under worldMonsterCap (unhurt, unmet ones first, oldest first within; never one in view of you)
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
 //   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
@@ -14139,6 +14139,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // back is meeting it again.
       try {
         for (const wm of this.worldMonsters()) if (wm && wm.lostYou && wm.tx === fromX && wm.ty === fromY) delete wm.lostYou;
+        // PUT BACK AT THE GATE (havenGateRestore): it lost you while you were
+        // inside, for the one step out. The step out ends that for every one
+        // but the one whose ground you step onto (that one ends as you leave
+        // its place, as above), so the next step near one meets it as usual.
+        const _hv = this.state.village || {};
+        if (fromX === (_hv.px ?? 4) && fromY === (_hv.py ?? 4)) {
+          for (const wm of this.worldMonsters()) {
+            if (!wm || !wm.lostAtGate) continue;
+            delete wm.lostAtGate;
+            if (!(wm.tx === x && wm.ty === y)) delete wm.lostYou;
+          }
+        }
       } catch (e) { console.warn('[monsters] lost-you clear', e); }
       this.map.px = x; this.map.py = y;
       this.state.scholar.facing = { x: odx || 0, y: ody || 1 };
@@ -22576,14 +22588,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         busy.add(this.map.px + ',' + this.map.py);
         for (const rid of (v.roster || [])) { if (rid === this.villagerId) continue; const n = this.npcNode(rid); if (n) busy.add(n.nx + ',' + n.ny); }
       } catch (e) { console.warn('[roam] busy', e); }
+      // WHO MOVES ON (lead 2026-12-25, haven gate): unhurt wanderers nobody
+      // has met go first; one you wounded, ran from or were warned by only
+      // when nothing else is left. Order only; the cap is unchanged. Within
+      // each group the old list order (oldest first) holds.
+      const met = m => !!(m.keptWounds || m.lostYou || m.lostAtGate || m.warned || m.seen || (m.maxHp > 0 && m.hp != null && m.hp < m.maxHp));
+      const order = counted.filter(m => !met(m)).concat(counted.filter(met));
+      // NOT IN VIEW: moving on is leaving, not vanishing. Nothing goes from
+      // the ground you can see (the diamond reveal() lights round you); it
+      // waits until it is out of sight.
+      const ppx = this.map.px, ppy = this.map.py;
+      const inView = m => ppx != null && ppy != null && (Math.abs(m.tx - ppx) + Math.abs(m.ty - ppy)) <= 2;
       const gone = [];
-      for (const m of counted.slice()) {
+      for (const m of order) {
         if (over <= 0) break;
         // A den's brood keeps its ground (raidSources.js _bindBrood); it is
         // not a wanderer, so it never moves on (w8 2026-12-18: thinning took
         // the brood dens had gathered, and no den grew past three).
         if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;
         if (busy.has(m.tx + ',' + m.ty)) continue;
+        if (inView(m)) continue;
         let pulled = null;
         try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[roam] trail', e); }
         if (pulled) continue;
@@ -51467,7 +51491,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (!at) return null;
       o.tx = at[0]; o.ty = at[1];
-      o.lostYou = true; o.warned = false; o.warnTurns = 0;
+      o.lostYou = true; o.lostAtGate = true; o.warned = false; o.warnTurns = 0;
       wms.push(o);
       try { this.touchTileScene(o.tx, o.ty); } catch (e) { console.warn('[haven] gate scene', e); }
       this.syncMonsterAlias();
