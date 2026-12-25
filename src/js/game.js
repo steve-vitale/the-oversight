@@ -51012,6 +51012,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // bearer's own retreat, never the engine's inference.
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
+          // Nor is anything that stands with the Finale's march pieces (the
+          // Spoiler and the Network Note, w14 2026-12-25): with most helpers
+          // gone and the rest a step out of reach, 16 of 32 crew fights ended
+          // with nobody having run. It ends when they fall or you leave.
+          if (/^finale_/.test(String((((this.state || {}).titans || {})._fight || {}).campaign || ''))) return false;
           if ((m.mdef || {}).follows !== false) return false;
           const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;

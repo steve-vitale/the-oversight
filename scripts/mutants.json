@@ -20432,7 +20432,7 @@
    "area": "combat",
    "why": "The Network's heart always stands one step from Haven, so reading it as a raid on Haven sent the last boss to the classic grid every time. Dropping the titan reading does that again; test-network-road.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "if (R && R.foes.some(m => familyOf(m) === 6)) return",
+   "find": "if (R && R.foes.length && (march || R.foes.some(m => familyOf(m) === 6))) return",
    "replace": "if (R && false) return",
    "checks": [
     {
@@ -30831,6 +30831,84 @@
    "file": "src/js/abilityActions.js",
    "find": "      var chance = game.walkInChance();",
    "replace": "      var chance = 50;"
+  },
+  {
+   "id": "finale-runner-said-as-your-retreat",
+   "area": "combat",
+   "why": "One of the Finale's crew got away and the screen says the coalition fell back, as it did in 77 of 128 staged crew fights (2026-12-25); scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "      if (away.length) Game.say(",
+   "replace": "      if (false) Game.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-ends-out-of-reach",
+   "area": "combat",
+   "why": "A crew fight ends, with the Spoiler and the Network Note alive, because the last of your side stand a step out of their reach (16 of 32 staged fights, 2026-12-25); scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (/^finale_/.test(",
+   "replace": "if (/^never_/.test(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-break-comes-back",
+   "area": "combat",
+   "why": "The Commercial Break, killed in an assault that did not finish the crew, is whole again when you come back; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "      if (c.breakDead) dropBreak(Game.tbfight);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-place-lost",
+   "area": "combat",
+   "why": "With the Break dead the crew's place is off the map till dawn, then somewhere else; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "            wm.push(o);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "network-dead-mast-returns-if-you-leave",
+   "area": "combat",
+   "why": "A mast or limb killed in the assault stands whole again because you left before its escort was dead; scripts/godpath/test-network-end.js must see it.",
+   "file": "src/js/network-campaign.js",
+   "find": "(snap.result === 'routed' || snap.result === 'fled') && snap.pieceDead",
+   "replace": "snap.result === 'routed' && snap.pieceDead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-flips-to-the-grid",
+   "area": "combat",
+   "why": "Near Haven the crew fight leaves the place screen for the old grid the moment the Break falls, because only its two helpers are left; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "(march || R.foes.some(",
+   "replace": "(R.foes.some(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
   }
  ]
 }
