@@ -26777,7 +26777,7 @@
   },
   {
    "id": "deep-wheel-no-smell",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Cheese Wheel deep: what it hits must lose a turn.",
    "file": "src/js/godpath.js",
    "find": "if (level < 2 || !t.alive || t.fled) return;",
@@ -26791,7 +26791,7 @@
   },
   {
    "id": "deep-wheel-no-second",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Cheese Wheel deepest: two wheels.",
    "file": "src/js/godpath.js",
    "find": "if (level < 3 || !Game.tbfight || Game.tbfight.over) return;",
@@ -26805,7 +26805,7 @@
   },
   {
    "id": "deep-turncoat-two-rounds",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Turncoat deep holds a round longer.",
    "file": "src/js/godpath.js",
    "find": "const n = level >= 2 ? 3 : 2;",
@@ -26819,7 +26819,7 @@
   },
   {
    "id": "deep-feud-never-kept",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A quarrel outlasts the fight.",
    "file": "src/js/game.js",
    "find": "      S.Godpath?.feudKept(this, f);\n",
@@ -26833,7 +26833,7 @@
   },
   {
    "id": "deep-feud-never-spent",
-   "area": "instruments",
+   "area": "abilities",
    "why": "The quarrel is settled after one meeting.",
    "file": "src/js/godpath.js",
    "find": "delete book[k]; f._feudMet = true;",
@@ -26847,7 +26847,7 @@
   },
   {
    "id": "deep-feud-not-felt-on-board",
-   "area": "instruments",
+   "area": "abilities",
    "why": "The next meeting on the board reads the quarrel.",
    "file": "src/js/game.js",
    "find": "      if (GP) GP.feudStirs(this, c);\n",
@@ -26861,7 +26861,7 @@
   },
   {
    "id": "deep-tag-no-hush",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Freeze Tag deep: no wind-up on its next turn.",
    "file": "src/js/game.js",
    "find": "      if (hushed && GP) GP.hushTurn(this, c);\n",
@@ -26875,7 +26875,7 @@
   },
   {
    "id": "deep-tag-one-only",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Freeze Tag deepest: everything in reach.",
    "file": "src/js/godpath.js",
    "find": "const all = level >= 3 ?",
@@ -26889,7 +26889,7 @@
   },
   {
    "id": "deep-tag-stops-the-heavy",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A beast nothing interrupts stays uninterrupted.",
    "file": "src/js/godpath.js",
    "find": "if (!m.telegraph || heavy(m)) return false;",
@@ -26903,7 +26903,7 @@
   },
   {
    "id": "deep-nowhere-same-step",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Nowhere Man deep: 7% a tile.",
    "file": "src/js/buildarounds.js",
    "find": "(deep >= 2 ? 0.07 : 0.05)",
@@ -26917,7 +26917,7 @@
   },
   {
    "id": "deep-nowhere-same-cap",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Nowhere Man deepest: a higher cap.",
    "file": "src/js/buildarounds.js",
    "find": "(deep >= 3 ? 0.60 : 0.40)",
@@ -26931,7 +26931,7 @@
   },
   {
    "id": "deep-nowhere-villager-steps-unread",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A villager's own steps feed their streak.",
    "file": "src/js/game.js",
    "find": "      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(",
@@ -26945,7 +26945,7 @@
   },
   {
    "id": "deep-nowhere-villager-keeps-streak",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A blow that lands ends a villager's streak.",
    "file": "src/js/godpath.js",
    "find": "        if (nw) BA.nowhereHit(game, me);\n",
@@ -26959,7 +26959,7 @@
   },
   {
    "id": "deep-trophy-same-edge",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Trophy Room deep: a harder edge.",
    "file": "src/js/buildarounds.js",
    "find": "(depthOf(game, L, 'trophy_room') >= 2 ? 0.75 : 0.5) *",
@@ -26973,7 +26973,7 @@
   },
   {
    "id": "deep-trophy-one-place",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Trophy Room deepest: room for two.",
    "file": "src/js/buildarounds.js",
    "find": "st.trophyMark2 = depthOf(game, L, 'trophy_room') >= 3 && st.trophyMark ? st.trophyMark : null;",
@@ -26987,7 +26987,7 @@
   },
   {
    "id": "deep-trophy-away-unread",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A marked kind is hit harder away from the board too.",
    "file": "src/js/godpath.js",
    "find": "if (G.held.trophy_room) m *=",
@@ -27001,7 +27001,7 @@
   },
   {
    "id": "deep-retribution-pain-lost",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Retribution keeps part of what got through.",
    "file": "src/js/game.js",
    "find": "        S.buildarounds.retributionPain(this,",
@@ -27015,7 +27015,7 @@
   },
   {
    "id": "deep-retribution-same-share",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Retribution deep keeps three quarters.",
    "file": "src/js/buildarounds.js",
    "find": "(depthOf(game, L, 'retribution') >= 2 ? 0.75 : 0.5), true)",
@@ -27029,7 +27029,7 @@
   },
   {
    "id": "deep-retribution-villager-foolish",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A villager whose own quarter would drop them does not let it go.",
    "file": "src/js/buildarounds.js",
    "find": "return h && h.self < hp ? h : null;",
@@ -27043,7 +27043,7 @@
   },
   {
    "id": "deep-retribution-villager-pays-nothing",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Letting it go costs a villager a quarter, as it costs the bearer.",
    "file": "src/js/godpath.js",
    "find": "      v.hp -= held.self;\n",
@@ -27057,7 +27057,7 @@
   },
   {
    "id": "deep-retribution-away-free",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Away, the quarter is in the wound they bring home.",
    "file": "src/js/fieldFights.js",
    "find": "{ vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; }",
@@ -27071,7 +27071,7 @@
   },
   {
    "id": "deep-retribution-no-stagger",
-   "area": "instruments",
+   "area": "abilities",
    "why": "Retribution deepest staggers what it hits.",
    "file": "src/js/godpath.js",
    "find": "const up = level >= 3 ? hit.filter(",
@@ -27085,7 +27085,7 @@
   },
   {
    "id": "deep-bond-villager-plain",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A villager's keepsake grows by the same bond.",
    "file": "src/js/keepsakes.js",
    "find": "gain = Math.max(1, Math.round(this.magicTarget(vid, 'keepsake.bond_mult', gain)));",
@@ -27099,7 +27099,7 @@
   },
   {
    "id": "deep-bond-villager-no-story",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A villager with the bond takes a won fight to heart.",
    "file": "src/js/keepsakes.js",
    "find": "if (!player && tag === 'fight_won') this.keepsakeStoryVillager(who, 'victory');",
@@ -27113,7 +27113,7 @@
   },
   {
    "id": "deep-bond-own-numbers-unread",
-   "area": "instruments",
+   "area": "abilities",
    "why": "A card's number for each depth is the one used.",
    "file": "src/js/engine/modifiers.js",
    "find": "    if (m.levels) return m.levels[Math.min(level, m.levels.length) - 1];\n",
