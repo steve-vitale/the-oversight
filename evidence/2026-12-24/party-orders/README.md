@@ -287,3 +287,22 @@ separate stories make a common cause less likely. They do not rule out a small o
   Arrivals at each spot are counted for every run.
 - **Known gap, for later:** the grid's bot gives no orders. Nothing about it is
   changed for this panel.
+
+### Standing fast against small blows: prepared fights, terms fixed before they ran
+
+Seed 714658 showed that one word to stand fast cost a helper every strike for the rest
+of the fight. fa30eeef18 makes them weigh each blow. The lead's order: no new 64; three
+prepared fights instead.
+
+- `stand.js`: a hushwolf that nips (6-10), a murkcap with a big slow blow (16-22), and
+  both at once; one helper and three, all at full health; every blow known. The foes
+  have four times their usual health, so that a word given early has time to matter.
+  With the usual health these fights are over in two or three rounds.
+- Seeds 716601-716632, before (f2d14b8a7c) and after (fa30eeef18): 384 fights.
+- Read: rounds, helpers fallen, bearer health lost, and beside them won, helper health
+  lost, and turns spent standing.
+- It merges if helpers fallen and bearer health lost are not clearly worse (95%
+  interval, resampled over seeds, not wholly above zero) over the six cells together,
+  and in the nipping fights turns spent standing fall and rounds are not clearly more.
+- **What it can't say:** the bearer is the fight-choice bot, which steps back for ever
+  from a nip it cannot place. That is the bot's limit and is the same in both arms.
