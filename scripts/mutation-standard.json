@@ -108,6 +108,12 @@
    "why": "the bearer's journeys: routes over known ground, what a block takes (blockCrossing), the way home and saying when there is none",
    "name": "journey|stranded|playloop-roads",
    "content": "journeyHomePlan|journeyHeadHome|journeyNoWayHome|blockCrossing|journeyLeg"
+  },
+  "words": {
+   "why": "what the player reads about people: name genders from each culture's lists, pronoun agreement in backstories, lifeseed bios in one narrator's voice, and the content gate (scripts/validate-data.js) reaching a verdict instead of crashing",
+   "name": "name-genders|pronoun-agreement|lifeseed-grammar|validate-data",
+   "content": "^$",
+   "files": "^scripts/validate-data\\.js$"
   }
  },
  "unmeasured": {

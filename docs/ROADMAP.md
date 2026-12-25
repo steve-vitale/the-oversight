@@ -2160,8 +2160,10 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
 - **Never trust 8 seeds.**
 
 ## 3. Known issues (small, logged)
-- Wrong-label Journal description (native2026-10-17, open): Cattail as taught
-  correctly retains the false belief, but its unverified entry description
+- Wrong-label Journal description (native2026-10-17): the false label is the
+  point and stays until verified; the level line no longer names the true
+  plant (fixed on agent/w11-text-core, `scripts/godpath/test-journal-plant-taught-wrong.js`;
+  phone screenshot still to take). Was: Cattail as taught correctly retains the false belief, but its unverified entry description
   names Dandelion. Repair claimed/earned-name presentation with actual UI and
   known/unknown/verified contrasts. See drifter-presence-native-home-journal.txt
   and phone-persisted.png. Other remote NPC skill-note reporting and away-NPC
@@ -2226,13 +2228,13 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
   full833/51 still gates publication. See `evidence/2026-10-17/mobile-actions-audit.md`.
 - World map overlay: the close button sits in an oversized empty bordered box (presentation pass B tokens). Showcase of the pass: https://claude.ai/artifact/9Vr2HxjbHyCTShDdDxkzYf (private to Steve).
 - Name cultures without a `fem` list fall back to they/them for some names (german, vietnamese, moroccan, and others): add fem lists (data only). A broader code fallback was tried and dropped — it shifts seeded RNG.
-- Lifeseed grammar: "X's grandchildren Yarina" (one name for a plural relation), first-person lines inside third-person bios ("He taught me to swim"), "still understand more than he can say" (agreement).
+- Lifeseed grammar: fixed on agent/w11-text-core. A plural relation reads "X's grandchildren, Yarina and the others, ..."; a fate in the survivor's own voice is quoted in a bio ("was taken. \"He taught me to swim.\"") and still spoken as-is in conversation; the heritage line reads "he understands more of it than he can say" (`scripts/godpath/test-lifeseed-grammar.js`).
 - Monster-naming vote: if the scholar dies, a vote they cast earlier as a villager counts double as the player's backing.
 - Origins follow-ups (Muse content): São Paulo sits in pampas/patagonia (it's Atlantic forest — maybe a coastal-Brazil region later); Kathmandu/Ulaanbaatar need Nepali/Mongolian languages (the 25-language test pins the count); Florida panther and Burmese python need a Florida/Everglades landing variant; some cities borrow a neighbour's name culture (Dakar, Dar es Salaam, Quito, La Paz, Montevideo, Sydney, Melbourne).
 - Sounds need a human listen (synth cues can't be judged headless). The pods and knack beats of the day-7 cinematic have no recorded lines yet.
 - The handwriting font falls back to serif on Linux/headless Chromium (script faces on iOS/Windows/Android).
 - Load-order hazard: some old tests load only the first 80 scripts of index.html — add new script tags after position 80.
-- `scripts/validate-data.js` crashes (`spec.endsWith is not a function`).
+- `scripts/validate-data.js` no longer crashes (nested shapes and non-array files, `scripts/godpath/test-validate-data-runs.js`). It now reaches its verdict: 2667 schema errors, mostly fields the data grew that `schemas.json` never learned (plants taxon/seasons/form, abilities slotRole/role/lane/deepening, animals diseaseVector/regions, background survivors, monsters size, items slot/tier, events.json not an array). Repair the schema; do not waive it.
 - Balance-check the new job → background skills (soldier, police officer,
   firefighter, rancher, mortician, locksmith, bartender, hunting guide,
   exterminator get 1–2 extra skills): compare those jobs' runs in a 64-seed
