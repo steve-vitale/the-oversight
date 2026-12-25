@@ -71,8 +71,8 @@ Beside it, not deciding:
 
 What it does not say:
 
-- **Little about fights with people.** They came about once in five runs for one bot and
-  once in ten or more for the other, and two or more attackers four times in 256 runs. The
+- **Little about fights with people.** They came about once in three runs for one bot and
+  once in twelve for the other, and two or more attackers four times in 256 runs. The
   changes to how people falter, bleed and come at you together were hardly played here. The
   people set (people-16) and the drills are what speak to those.
 - It does not show no harm: the intervals still allow a loss of about 48 and 66
