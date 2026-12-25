@@ -3170,7 +3170,7 @@
         try {
           var _dreadSrc = "the stranger's dread projector";
           if (this.apKnowsAlien && this.apKnowsAlien('countess_sable')) _dreadSrc = "Sable's dread projector";
-          this.applyStatus(t, 'fear', { chance: 1, source: _dreadSrc });
+          this.applyStatus(t, 'fear', { chance: 1, source: _dreadSrc, by: m.key });
         } catch (e4t) {}
       }
       try { this.audioEvent('meleeHit'); } catch (e) {}

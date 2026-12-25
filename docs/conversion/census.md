@@ -246,9 +246,9 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45491 | classic | 0 | 3 | 31 |
 | MONSTER BATCH 2: bespoke encounter behavior | 46003 | classic | 0 | 6 | 21 |
 | BATCH 3 | 46921 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47215 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48510 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52290 | play-loop | 8 | 11 | 74 |
+| MULTI-MOVE ENGINE | 47216 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48511 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52291 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

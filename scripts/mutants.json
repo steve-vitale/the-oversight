@@ -28842,6 +28842,32 @@
      "cmd": "scripts/godpath/test-foes-by-name.js"
     }
    ]
+  },
+  {
+   "id": "status-blind-sourceless",
+   "why": "A blind the bearer throws must say who caused it, or no by-self trigger (Sand and Knuckles) can answer it.",
+   "file": "src/js/abilityActions.js",
+   "area": "combat",
+   "find": "game.applyControl(best, 'blind', 2, { by: 'p' });",
+   "replace": "game.applyControl(best, 'blind', 2);",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-source.js"
+    }
+   ]
+  },
+  {
+   "id": "pair-op-unknown",
+   "why": "A pair whose op the engine does not know fails silently in play; the data check must catch it.",
+   "file": "src/data/synergies.json",
+   "area": "abilities",
+   "find": "\"op\": \"mult\",",
+   "replace": "\"op\": \"multiply\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-source.js"
+    }
+   ]
   }
  ]
 }
