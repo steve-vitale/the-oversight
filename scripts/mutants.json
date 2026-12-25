@@ -23987,6 +23987,32 @@
      "cmd": "scripts/test-competent-haven-putdown.js"
     }
    ]
+  },
+  {
+   "id": "cli-help-runs-anyway",
+   "area": "instruments",
+   "why": "mutation.js --help read --help as nothing and started the whole catalog; --help must print usage and stop.",
+   "file": "scripts/lib/cli-flags.js",
+   "find": "    if (a === '--help' || a === '-h') { process.stdout.write(usage.trim() + '\\n'); return 0; }",
+   "replace": "    if (a === '--help' || a === '-h') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-cli-flags.js"
+    }
+   ]
+  },
+  {
+   "id": "cli-unknown-flag-runs-anyway",
+   "area": "instruments",
+   "why": "An unknown flag must stop a long tool before it runs, not be ignored.",
+   "file": "scripts/lib/cli-flags.js",
+   "find": "    process.stderr.write(`unknown option ${a}\\n${usage.trim()}\\n`);\n    return 2;",
+   "replace": "    continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-cli-flags.js"
+    }
+   ]
   }
  ]
 }
