@@ -148,3 +148,49 @@ written beside their hashes.
   which did not list the harness and the road bot as instruments (now it does).
 - One pair (seed 82501, not in the panel) was run and read for every number
   named above; all were there.
+
+### Result of the 64 (2026-12-25): it merges by the terms
+
+64 pairs, none missing. Differences are `new` less `base`; intervals are 95%.
+
+| | base | new | a run | |
+|---|---|---|---|---|
+| **Resident-days, shared window** | 71,890 | 72,306 | **+6.5 [-24, 36]** | decides: not wholly below zero |
+| **Lost Havens** | 1 | 4 | +0.05 [0.00, 0.11] | up, but not clearly: see below |
+| Resident-days, whole run | 75,725 | 73,196 | -40 [-90, 9] | a won run stops counting |
+| Table wins | 15 | 25 | +0.16 [0.02, 0.31] | |
+| Deaths, everyone | 114 | 106 | -0.13 [-0.53, 0.27] | |
+| Bearer deaths in a fight | 34 | 17 | -0.27 [-0.45, -0.05] | |
+| Helper deaths in a party fight | 11 | 8 | -0.05 [-0.14, 0.05] | |
+| Deaths to the Spoiler | 0 | 1 | +0.02 [0.00, 0.05] | |
+
+Win days without: 97 101 105 106 107 115 115 119 120 125 125 125 125 125 125.
+With: 88 89 90 94 100 100 102 103 110 110 112 113 113 114 114 115 115 116 119 121
+122 125 125 125 126.
+
+**Lost Havens.** One seed lost it in both arms (714264). Three lost it only with
+the branch (714243, 714253, 714259) and none only without. Three of three one way
+happens by chance one time in four (two-sided), so this can't be called a clear
+rise, and it can't be called harmless either. All five were famine: the people
+scattered after the stores stood empty, between days 81 and 106. Hunger did not
+rise over the 64: 8,480 hungry person-days without, 8,006 with; a resident-day,
+-0.003 [-0.016, 0.009]; days with a low pantry 57 and 31. Why those three went
+hungry was not traced. The later capable panel (714501-714564) has this branch in
+neither arm and can't settle it.
+
+**More wins** prompt a question, not a cheer. Fewer bearer deaths is the likely
+reason, and that is a guess: no run was replayed to test it.
+
+**Fight length and stalls.** Stalled rounds 404 without, 214 with [-9.0, 3.4 a
+run]; shut-in rounds 1,205 and 648 [-25, 0.1]. Rounds in all, 6,453 and 25,638:
+one fight is 20,801 of the second number. In 714228, day 100, one bearer and five
+helpers met the Rerun, whose own rule sets both sides' health back every fifth
+round, and the bot neither won nor left. The branch did not write that rule, and
+the bot, not a player, stayed; but nothing in the game ended it. Without that one
+fight the new arm has 4,837 rounds. Most fights with the Rerun last one round.
+
+**Masts and limbs.** 14 and 18 fights, too few to say anything. One of 165 rounds
+with a limb makes most of the new arm's stalled rounds there (155 against 4).
+Splitting out other mustered titans gave no fights: this bot musters none.
+
+Per run, both arms: `pairs-64.jsonl.gz`.
