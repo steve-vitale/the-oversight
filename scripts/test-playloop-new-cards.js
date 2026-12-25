@@ -64,5 +64,33 @@ ok('merit is judged, not the first choice (keep drawn first)', pick(deep, meritK
 // Put food by.
 // Put food by: always (the stores exception lost 64001; see playloop.js).
 ok('put-by: food is put by, the woodpile low or not', pick(haven({ days: 10, kcal: 50000, people: 4, stores: { water: 6, wood: 1 } }), putby) === 'putby');
+// The week's tribute with an old debt (tributeWeek.js 'paydebt', w8
+// 2026-12-25): cleared once the stores have read comfortable (DEBT_NIGHTS)
+// for DEBT_DAYS days with nobody at Haven hungry, and only if what it leaves
+// still reads comfortable.
+{
+  const st = { scholar: { health: 90, day: 40 }, village: { roster: ['me', 'a', 'b'], needs: { a: { hunger: 10 }, b: { hunger: 20 } } }, villagerId: 'me' };
+  const H = Object.assign(haven({ days: 30, kcal: 300000, people: 3 }), { st: () => st });
+  const ctx = {};
+  for (let d = 40; d < 45; d++) { st.scholar.day = d; PL.sense.debtComfort(H, ctx); PL.sense.debtComfort(H, ctx); }
+  ok('five comfortable days with nobody hungry count five (once a day)', ctx.plComfortRun === 5, ctx.plComfortRun);
+  const week = (debtLeaves) => ({ kind: 'tributeweek', text: "Eichenau's tribute is due this week: 5,000 kcal. Haven still owes Eichenau 4,000 kcal from past weeks.",
+    choices: [ { id: 'pay', label: 'Pay 5,000 kcal', sub: 'Haven has food for 30 nights; this leaves 29.', ok: true },
+      { id: 'refuse', label: 'Pay nothing this week', sub: 'Haven keeps its 30 nights of food.', ok: true },
+      ...(debtLeaves == null ? [] : [{ id: 'paydebt', label: 'Pay the week and the old debt: 9,000 kcal', sub: `Haven has food for 30 nights; this leaves ${debtLeaves}.`, ok: true }]) ] });
+  ok('comfortable five days: the old debt is paid with the week', pick(H, week(28), null, ctx) === 'paydebt' && ctx.plTributeWeek_paydebt === 1);
+  ok('if paying it leaves under DEBT_NIGHTS, only the week is paid', pick(H, week(PL.sense.DEBT_NIGHTS - 1), null, ctx) === 'pay');
+  ok('control: four comfortable days are not enough, the week is paid', pick(H, week(28), null, { plComfortRun: PL.sense.DEBT_DAYS - 1 }) === 'pay');
+  st.scholar.day = 45; st.village.needs.b.hunger = 45;
+  PL.sense.debtComfort(H, ctx);
+  ok('someone at Haven on short food starts the count again', ctx.plComfortRun === 0, ctx.plComfortRun);
+  ok('and the debt waits', pick(H, week(28), null, ctx) === 'pay');
+  const lean = Object.assign(haven({ days: PL.sense.DEBT_NIGHTS - 1, kcal: 90000, people: 3 }), { st: () => ({ scholar: { day: 46 }, village: { roster: [], needs: {} } }) });
+  PL.sense.debtComfort(lean, ctx);
+  ok('stores under DEBT_NIGHTS start the count again', ctx.plComfortRun === 0, ctx.plComfortRun);
+  let threw = null, got = null;
+  try { got = pick(H, week(null), null, { plComfortRun: 9 }); } catch (e) { threw = e.message; }
+  ok('a card with no old-debt answer (the base game) is answered as before, without a throw', !threw && got === 'pay', threw || got);
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

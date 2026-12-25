@@ -1879,6 +1879,22 @@ function leavesNights(text) {
   const k = /keeps its (\d+) night/.exec(s); if (k) return +k[1];
   return null;
 }
+// CLEARING AN OLD DEBT (w8 2026-12-25, the lead): a sensible player pays
+// down what Haven owes a master once the stores have been comfortable for
+// some days and nobody at Haven is on short food. Comfortable: the header's
+// nights at DEBT_NIGHTS or more; short food: anyone at Haven at 40 hunger
+// or more (the Haven screen shows who is hungry). Counted once a day; the
+// debt is paid only if what is left after it still reads comfortable.
+const DEBT_NIGHTS = AFFORD_DAYS * 2, DEBT_DAYS = 5;
+function debtComfort(P, ctx) {
+  const s = P.st().scholar || {}, v = P.st().village || {}, needs = v.needs || {}, me = P.st().villagerId;
+  if (ctx.plComfortDay === s.day) return ctx.plComfortRun || 0;
+  ctx.plComfortDay = s.day;
+  const H = havenView(P);
+  const short = (v.roster || []).some(id => id !== me && !(v.away || {})[id] && ((needs[id] || {}).hunger || 0) >= 40);
+  ctx.plComfortRun = (H.days >= DEBT_NIGHTS && !short) ? (ctx.plComfortRun || 0) + 1 : 0;
+  return ctx.plComfortRun;
+}
 function havenView(P) {
   const st = P.status() || {};
   let people = 0;
@@ -1967,6 +1983,8 @@ function askChoice(P, a, ctx) {
     case 'tributeweek': {
       if (NEWCARDS_OLD()) return by('pay') || open[0];
       const fine = c => !!c && (leavesNights(c.sub) ?? -1) >= AFFORD_DAYS;
+      const debt = by('paydebt');
+      if (debt && (ctx.plComfortRun || 0) >= DEBT_DAYS && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) { bump(ctx, 'plTributeWeek_paydebt'); return debt; }
       const pick = (fine(by('pay')) && by('pay')) || (fine(by('part')) && by('part')) || by('hands') || by('time') || by('refuse');
       if (pick) bump(ctx, 'plTributeWeek_' + pick.id);
       return pick;
@@ -2611,6 +2629,7 @@ const playloop = {
         talkAtHaven(Game, P, ctx);
         if (!process.env.PL_NOHAVEN) evening(P, ctx);
         eatIfHungry(P, ctx);
+        debtComfort(P, ctx);
         bedtime(P, ctx);
         feed(P, ctx);
         const told = P.fireEvening() || [];
@@ -2651,4 +2670,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

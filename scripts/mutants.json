@@ -27034,6 +27034,32 @@
      "cmd": "scripts/godpath/test-titan-debt-words.js"
     }
    ]
+  },
+  {
+   "id": "playloop-paydebt-ignores-comfort-days",
+   "area": "food",
+   "why": "The play-loop bot pays old debt without the stores having been comfortable for days; test-playloop-new-cards.js must see it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (debt && (ctx.plComfortRun || 0) >= DEBT_DAYS && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) {",
+   "replace": "      if (debt && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-paydebt-ignores-hunger",
+   "area": "food",
+   "why": "The play-loop bot counts a day as comfortable with someone at Haven on short food; test-playloop-new-cards.js must see it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  ctx.plComfortRun = (H.days >= DEBT_NIGHTS && !short) ? (ctx.plComfortRun || 0) + 1 : 0;",
+   "replace": "  ctx.plComfortRun = (H.days >= DEBT_NIGHTS) ? (ctx.plComfortRun || 0) + 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
   }
  ]
 }
