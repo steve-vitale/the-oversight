@@ -10621,6 +10621,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // expedition either.
       if (!s || !s.run || !s.scholar || !s.run.map) return false;
       this.state = s;
+      this.tbfight = null; // a fight of the game being left is not this one's; its own opens below
       // Remove only the legacy phantom recipient, never real resident standing.
       if (s.village && s.village.trust) delete s.village.trust.null;
       // BROADCAST FRAME (break-it shows r3 2026-10-10): a mid-show save keeps

@@ -323,6 +323,10 @@ async function childMain() {
   const again = deepDiff(JSON.parse(stateJSON_B2), JSON.parse(JSON.stringify(Game.state)));
   check('T1.2b synergy recompute is deterministic across loads',
     JSON.stringify(Game.state) === stateJSON_B2, again.slice(0, 8).join('; '));
+  // The save just opened over a fight that was still live: this body's limits
+  // must be read all the same (that fight was the game being left).
+  check('T1.2c opened over a live fight, the body limits are this body\'s',
+    !!Game.tbfight && !Game.tbfight.over && (Game._bodyCapsSeen || {}).sch === Game.state.scholar);
   // Game-level props: everything must survive except documented transforms
   const gB = snapGame();
   const gA = snapA.game;
