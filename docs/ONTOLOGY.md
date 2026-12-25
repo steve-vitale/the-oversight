@@ -1603,6 +1603,7 @@ THE NETWORK — the key to the best human ending (Steve 2026-10-14: "Something e
 - one_coalition: soundTitanCall for the network refuses once the march starts (code: soundTitanCall wrap)
 - dead_stay_dead: campaignGrieve removes the fallen from the muster after every node (code: networkResolve)
 - coalition_must_survive: a loss leaving fewer than floor blades ends the campaign; the key is lost (code: networkResolve)
+- wild_is_not_a_node: a mast or limb that walks the map (wildFromWave) is fought like any monster; only the piece that carries a networkNode is the march's (code: wildPiece)
 - pieces_hold_their_ground: network pieces never wander and do not crowd the roaming cap (code: wanderWorldMonsters / worldMonsterCap wraps)
 
 **Consumes:** titanDef, titanMusterReady, titanMusterState, soundTitanCall, titanInjectAllies, titanReleaseCommitted (titans.js), campaignGrieve, campaignCamp, campaignInjectMonster, campaignSurvivors (finale-campaign.js), spawnWorldMonster, removeWorldMonster, worldMonsters, isSafeTile, monsterAt, playerMonster, startCombat, tbEnd (game.js)

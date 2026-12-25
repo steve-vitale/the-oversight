@@ -116,8 +116,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('it walks with them to another house', moved.npcGifts[id].stoke.level === 2 && moved.npcGifts[id].stoke !== v.npcGifts[id].stoke);
   G.save(); const loaded = G.load(G.state.runKey); s = G.state.scholar; v = G.state.village;
   T.ok('and through Continue', loaded && G.npcAbilityLevel(id, 'stoke') === 2);
-  G.npcRevokeAbility(id, 'stoke'); G.npcGrantAbility(id, 'stoke');
-  T.ok('a gift lost and given again starts over', G.npcAbilityLevel(id, 'stoke') === 1);
+  const refuses = G.villagerRefusesSystem; G.villagerRefusesSystem = () => ({ refuses: false }); // some people take nothing from the System; this one does
+  G.npcRevokeAbility(id, 'stoke'); const lost = !G.npcHasAbility(id, 'stoke'), again = G.npcGrantAbility(id, 'stoke') === true; G.villagerRefusesSystem = refuses;
+  T.ok('a gift lost and given again starts over', lost && again && G.npcAbilityLevel(id, 'stoke') === 1, lost + ' ' + again + ' ' + G.npcAbilityLevel(id, 'stoke'));
   deepen('the_touch', 3); G.state.scholar.evoFlags = { intercept_ally: 'combat__iron_warden' }; { const old = G.villagerId; G.villagerId = id; G.mantleBecome(old, id); }
   T.ok('they carry it into the mantle', G.abilityLevel('the_touch') === 3 && !(v.npcGifts || {})[id]);
   T.ok('and what the dead bearer\'s gifts had turned into ends with them', !G.hasEvoFlag('intercept_ally'));

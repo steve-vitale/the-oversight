@@ -9906,8 +9906,8 @@
    "area": "combat",
    "why": "a titan whose fight a lone bearer cannot start cuts them off at the edge again (the pin w6 found: 99 streaks in 16 runs)",
    "file": "src/js/standoff.js",
-   "find": "    if (d <= reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', why: 'It does not stop one person. Slip out at the edge' };\n",
-   "replace": "",
+   "find": "    if (fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true,",
+   "replace": "    if (cheb(you().x, you().y, m.mx, m.my) > reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true,",
    "checks": [
     {
      "cmd": "scripts/test-titan-pin.js"
@@ -24533,8 +24533,21 @@
    "area": "journeys",
    "why": "a block on unseen ground is planned around (the plan knows what the bearer does not)",
    "file": "src/js/journeys.js",
-   "find": "        if (known(nx, ny)) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "find": "        if (known(nx, ny) || (avoid && avoid[k])) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
    "replace": "        if (true) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-unseen-wall-named",
+   "area": "journeys",
+   "why": "the no-way-home line names a wall on ground the bearer has not seen",
+   "file": "src/js/journeys.js",
+   "find": "        const cc = (known(nx, ny) || (met && met[k])) ? crossCost(nx, ny, c.x, c.y) : null;",
+   "replace": "        const cc = crossCost(nx, ny, c.x, c.y);",
    "checks": [
     {
      "cmd": "scripts/test-stranded.js"
@@ -24642,19 +24655,6 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
-    }
-   ]
-  },
-  {
-   "id": "acute-ask-buried",
-   "area": "conversation",
-   "why": "w16 2026-12-24: a bleeding or starving person's ask lost the opening to a morning's small talk (dawn leans add up to +4)",
-   "file": "src/js/convo-wants.js",
-   "find": "!(acuteAsk && id !== 'ask_favor')",
-   "replace": "true",
-   "checks": [
-    {
-     "cmd": "scripts/test-favor-system-20261011.js"
     }
    ]
   },
@@ -25103,8 +25103,8 @@
    "area": "brain",
    "why": "A party judged a walk by an account nobody had brought home.",
    "file": "src/js/win-plan.js",
-   "find": "      if (!signHeardBy(s, members)) continue;",
-   "replace": "      if (false) continue;",
+   "find": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });",
+   "replace": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return true; });",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
@@ -25225,6 +25225,110 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-home-around-block.js"
+    }
+   ]
+  },
+  {
+   "id": "visit-out-no-body",
+   "area": "brain",
+   "why": "A visit to someone out on the land is a walk out; without the body weighing it a villager at 17 health goes visiting and dies away. scripts/godpath/test-visit-body.js must see it.",
+   "file": "src/js/villager-brain.js",
+   "find": "|| (cc.cls === 'social' && visitWalksOut(self, c))",
+   "replace": "|| (false && cc.cls === 'social' && visitWalksOut(self, c))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-visit-body.js"
+    }
+   ]
+  },
+  {
+   "id": "visit-home-weighed-as-walk",
+   "area": "brain",
+   "why": "A visit to someone at Haven is an indoor call; weighing every visit as a walk out keeps a hurt villager from sitting with a friend at the fire. scripts/godpath/test-visit-body.js must see it.",
+   "file": "src/js/villager-brain.js",
+   "find": "return !!(tn && (tn.nx !== hx || tn.ny !== hy));",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-visit-body.js"
+    }
+   ]
+  },
+  {
+   "id": "wild-limb-read-as-a-march-node",
+   "why": "A mast or limb that walks the map refuses its fight as the march's own (seed 84711)",
+   "file": "src/js/network-campaign.js",
+   "area": "combat",
+   "find": "if (!mid || !pieceIds()[mid] || wildPiece(mid)) return null;",
+   "replace": "if (!mid || !pieceIds()[mid]) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-static-piece.js"
+    }
+   ]
+  },
+  {
+   "id": "refused-fight-still-holds-you",
+   "why": "A monster that cannot be fought holds you in place anywhere but an edge",
+   "file": "src/js/standoff.js",
+   "area": "combat",
+   "find": "    if (fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true,",
+   "replace": "    if (false) return { ok: true, kind: 'edge', refused: true,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-static-piece.js"
+    }
+   ]
+  },
+  {
+   "id": "opening-over-before-a-turn",
+   "why": "A fight begun from across the ground is not over before anybody has a turn.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
+  },
+  {
+   "id": "opening-never-comes-apart",
+   "why": "One nobody goes near still comes apart, after a whole round.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach && a.met;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
+  },
+  {
+   "id": "opening-unmet-teaches-its-moves",
+   "why": "One nobody got near to shows nobody its moves.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (_m.approach && !_m.approach.met) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
+  },
+  {
+   "id": "acute-ask-buried",
+   "area": "conversation",
+   "why": "w16 2026-12-24: a bleeding or starving person's ask lost the opening to a morning's small talk (dawn leans add up to +4)",
+   "file": "src/js/convo-wants.js",
+   "find": "!(acuteAsk && id !== 'ask_favor')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-favor-system-20261011.js"
     }
    ]
   },
