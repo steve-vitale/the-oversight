@@ -1478,7 +1478,7 @@
     if (havenN) line += ' ' + havenN + ' of Haven\u2019s own come' + (havenN === 1 ? 's' : '') + ' home.';
     if (answered) {
       line += ' ' + answered + ' allied fire' + (answered === 1 ? '' : 's') +
-        ' walk' + (answered === 1 ? 's' : '') + ' home thinner (trust \u22125 \u2014 they bled for a fight that never came).';
+        ' walk' + (answered === 1 ? 's' : '') + ' home thinner (trust \u22125' + (marching ? ').' : ' \u2014 they bled for a fight that never came).');
     } else {
       line += ' No one answered the call, so no one carries the cost \u2014 except the realm the titan still feeds on.';
     }
