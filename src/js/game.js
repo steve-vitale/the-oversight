@@ -7579,8 +7579,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const BAForage = S.buildarounds;
         if (BAForage) BAForage.onForage(this, true, vid);
         const cornucopia = BAForage ? BAForage.forageMult(this, vid) : 1;
-        const _bare = R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3), kcal = Math.round(_bare * cornucopia);
+        const _bare = R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3) * dep.fedMult, kcal = Math.round(_bare * cornucopia);
         if (kcal > Math.round(_bare) && this.giftTaught) this.giftTaught(vid, 'cornucopia', 'gather');
+        if (dep.fedMult > 1) this.tele('compost_gave', { who: vid, kcal: Math.round(kcal * (1 - 1 / dep.fedMult)) });
         // less to find when the land is stripped — scarcity is real
         this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
         try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
@@ -9626,8 +9627,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     villagerDepleteTiles(vid, amount) {
       const zone = this.forageZone(vid);
       const tiles = this.forageTilesInZone(zone, amount, vid);
-      let barren = 0, eroded = 0, vigorSum = 0;
+      let barren = 0, eroded = 0, vigorSum = 0, fed = 0;
       for (const { t, x, y } of tiles) {
+        if (t.compost) fed++; else this.villagerFeedsGround(vid, t); // Compost King (food.js)
         const r = this.stripGround(t, 1);
         eroded += r.eroded;
         vigorSum += (t.vigor == null ? 100 : t.vigor);
@@ -9635,7 +9637,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((t.stock || 0) === 0) barren++;
       }
       const avgVigor = tiles.length ? vigorSum / tiles.length : 100;
-      return { depleted: tiles.length, barren, eroded, avgVigor, zone: zone.label };
+      return { depleted: tiles.length, barren, eroded, avgVigor, zone: zone.label, fedMult: 1 + (tiles.length ? 0.1 * fed / tiles.length : 0) };
     },
 
     // vigorYieldMult(avgVigor): tired ground feeds fewer mouths per press.
@@ -28856,17 +28858,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // purify branch — purifying poison buried your food, and "Bury Food"
         // had no branch at all (a dead button granting free XP). Split out.
         // Only food that has gone bad, never a good meal (rotToBury, food.js).
-        const idx = this.rotToBury();
-        if (idx === -1) { this.say('You carry nothing that has gone bad.'); return false; }
+        if (this.rotToBury() === -1) { this.say('You carry nothing that has gone bad.'); return false; }
         if (this.playerTile().compost) { this.say('This ground is already fed. More would only stink.'); return false; }
-        const it = s.inventory[idx];
-        // UNIT COERCION (break-it camps-4 2026-10-08): same miser class as
-        // buryCache/takeFromCache — a unit-less item went `it.units -= 1` ->
-        // NaN and was never consumed (`NaN <= 0` is false).
-        it.units = Math.max(1, Math.floor(it.units || 1));
-        it.units -= 1; if (it.units <= 0) s.inventory.splice(idx, 1);
-        this.playerTile().compost = true;
-        this.say(`You bury the ${it.name}. The ground here gives more from now on. (+10% when you gather here)`);
+        const buried = this.buryRot(this.playerTile());
+        if (!buried) return false;
+        this.say(`You bury the ${buried.toLowerCase()}. The ground here gives more from now on. (+10% when you gather here)`);
       } else if (id === 'cannibal_frenzy') {
         // RED HUNGER (Steve 2026-10-09): no longer conjures calories — it runs
         // the real pipeline. Butcher the nearby dead, then eat, with every
@@ -30783,6 +30779,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (fn.startsWith('~')) this.say(`Some of these ${formName} are starting to look familiar — sort them at camp in good light and the name might come to you.`);
           else this.say(`Unfamiliar ${formName} — into the bag. (Unknowns lump together; sort them at camp.)`);
         }
+        // Ground somebody fed gives a tenth more (Compost King; food.js fedMore).
+        for (const pid of Object.keys(bySpecies)) {
+          const e = bySpecies[pid], more = this.fedMore(t, e.units);
+          if (more) { e.units += more; this.tele('compost_gave', { who: 'player', kcal: more * (e.plant.caloriesPerUnit || 0) }); }
+        }
         // pack it: known species → named haul (you knew what you were taking).
         // Unknown → the lump. The bag is honest about what you don't know.
         const packedBits = [];
@@ -30899,6 +30900,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } else {
           msg = `You work the patch: ${knownBits.join(', ')} — and ${unknownBits.join(', ')} you can't name yet.${woodBit}${recoverBit}`;
         }
+        // What went bad goes into the ground as you gather: no press of its own.
+        const _dug = this.hasAbility('compost_king') ? this.buryRot(t) : null;
+        if (_dug) { msg += ` You dig the ${_dug.toLowerCase()} in as you go. This ground gives more from now on.`; this.noteAbilityUse('compost_king'); }
         // (forager break-it 2026-10-10: the branch used to say(msg) here AND
         // fall through to doAction's generic tail say — every sweep narrated
         // twice. The tail owns the single narration; the branch just sets msg.)
@@ -31456,7 +31460,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { this.journalNote && this.journalNote('village', 'stranger', `The ${it.name} I bought rotted in a day — sold as fresh. Scam confirmed.`); } catch (e) {}
         }
       } catch (e) {}
-      scholar.inventory = scholar.inventory.filter(i => !isSpoiled(i) || (this.rotKept && this.rotKept(i)));
+      scholar.inventory = scholar.inventory.map(i => isSpoiled(i) && this.rotKept && this.rotKept(i) ? this.asRot(i) : i).filter(i => !isSpoiled(i));
       const spoiled = before - scholar.inventory.length;
       const spoilNote = spoiled ? ` Spoiled and discarded: ${[...new Set(spoiledNames)].join(', ')}. The Codex notes the waste.` : '';
       // FOOD REALITY: distinguish "full" from "nothing edible" (unknown/

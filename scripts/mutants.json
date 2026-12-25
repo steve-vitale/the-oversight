@@ -29427,6 +29427,132 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "eyes-companion",
+   "area": "abilities",
+   "why": "Somebody travelling with you is beside you, wherever the map keeps them.",
+   "file": "src/js/party.js",
+   "find": "(!away && this.travelingWith().includes(id))",
+   "replace": "(false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-rot-is-food",
+   "area": "abilities",
+   "why": "Kept rot must hold no food, or every meal, gift and count takes it for some.",
+   "file": "src/js/food.js",
+   "find": "kg: it.kg || 0.1, kcalEach: 0, edible: false",
+   "replace": "kg: it.kg || 0.1, kcalEach: it.kcalEach, edible: it.edible",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-own-press",
+   "area": "abilities",
+   "why": "Gathering must bury it: a walk from tile to tile to empty a bag is a chore.",
+   "file": "src/js/game.js",
+   "find": "const _dug = this.hasAbility('compost_king') ? this.buryRot(t) : null;",
+   "replace": "const _dug = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-fed-gives",
+   "area": "abilities",
+   "why": "Fed ground must give more in the gather the game really runs.",
+   "file": "src/js/food.js",
+   "find": "if (!t || !t.compost) return 0;",
+   "replace": "return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-carried-forever",
+   "area": "abilities",
+   "why": "Rot with no fresh ground for it must not be carried for good.",
+   "file": "src/js/food.js",
+   "find": "(it.rotDay || 0) >= 5",
+   "replace": "(it.rotDay || 0) >= 999",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-pantry-rot",
+   "area": "abilities",
+   "why": "What goes bad in the pantry is put by for a villager who will carry it out.",
+   "file": "src/js/food.js",
+   "find": "if (carried) v.rotHeap =",
+   "replace": "if (false) v.rotHeap =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-villager-duty",
+   "area": "abilities",
+   "why": "A villager with it feeds the ground they work.",
+   "file": "src/js/game.js",
+   "find": "else this.villagerFeedsGround(vid, t); // Compost King (food.js)",
+   "replace": "else void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-villager-trip",
+   "area": "abilities",
+   "why": "And the ground they walk to.",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.villagerFeedsGround) this.villagerFeedsGround(vid, t);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-trip-gives",
+   "area": "abilities",
+   "why": "A trip to fed ground brings more home.",
+   "file": "src/js/foodStore.js",
+   "find": "if (t.compost) { place *= 1.1; fed = true; }",
+   "replace": "if (t.compost) { fed = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "card-words-offer",
    "area": "abilities",
    "why": "A quiet week's offers must say what the cards say.",
@@ -29473,8 +29599,8 @@
    "area": "abilities",
    "why": "A meal must not throw out the rot its holder kept.",
    "file": "src/js/game.js",
-   "find": "filter(i => !isSpoiled(i) || (this.rotKept && this.rotKept(i)));",
-   "replace": "filter(i => !isSpoiled(i));",
+   "find": ".map(i => isSpoiled(i) && this.rotKept && this.rotKept(i) ? this.asRot(i) : i)",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-compost-rot.js"
