@@ -114,19 +114,16 @@ Not looked at: whether a person finds the asks worth reading.
   before this branch was measured, the seeds are fresh, and winning sooner is not
   harm.
 
-### Added before the first run: a third arm (the lead's, 2026-12-24)
+### A third arm, added and taken back before any run (2026-12-24)
 
-Making way for the bearer (agent/w14-make-way-2) joins as its own arm, because
-the trading panel never recorded resident-days
-(evidence/2026-12-24/trade-places). Now 192 runs on the same seeds: `base`,
-`new` (base + orders set) and `way` (base + make-way). They share the base arm.
+Making way for the bearer was to join as a third arm. The one-run recorder check
+showed why it should not: this bot almost never fights a titan (15 and 8 fights
+with a titan-size enemy in the 16 pairs, none of them a mast, limb, Herald,
+Finale or Nielsen, none with a mustered crew), and titan fights are where making
+way matters. A level number here would have been false clearance. So the 64 is
+`base` and `new` again, 128 runs, terms unchanged, and making way is measured
+with the bot that marches on titans, on its own seeds (714301-714332; terms in
+evidence/2026-12-24/make-way/README.md).
 
-- There are now TWO comparisons, `new` against `base` and `way` against `base`.
-  Each is judged alone, by the same number and the same rule as above. Nothing is
-  corrected for there being two, and the shared base ties them: an unlucky base
-  arm moves both. `new` against `way` is not a comparison we asked for.
-- Also printed for every arm, in total and per fight: rounds the bearer is shut
-  in (titan fights, and all fights), rounds in runs of three or more in which
-  nobody acts, and rounds in titan fights with the number of them. That tells
-  longer fights from more fights.
-- One run is checked for every measure named here before the 192 start.
+The same goes for the orders set: this panel speaks for ordinary play. It says
+nothing about orders in a mustered titan fight.
