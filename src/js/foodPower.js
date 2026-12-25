@@ -209,9 +209,10 @@
       if (eaten > 0) this.tele('gift_eaten', { who: vid, kcal: Math.round(eaten), left: Math.round(left) });
       return eaten;
     },
-    // A HUMAN SKILL IS NOT A GIFT (Steve: "let's not confuse human skills and
-    // alien abilities"): a villager's haymaker, stare or bandage is their own
-    // hands, so it has no gift's price here and hunger never refuses it.
+    // A VILLAGER'S HUMAN SKILL IS NOT PRICED AS A GIFT (our decision, the lead's,
+    // 2026-12-25): a haymaker, a stare or a bandage has no gift's price here and
+    // hunger does not refuse it. What a human skill should cost anybody is an
+    // open question for Steve; until he answers, the bearer pays as before.
     useKcalFor(who, id, act) {
       const me = who === 'p' || who === 'player' || who === this.villagerId;
       if (!me && this.isSkillLane(id)) return 0;

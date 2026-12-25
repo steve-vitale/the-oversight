@@ -6,9 +6,9 @@
 //   - on the board, each of the seven takes the bearer's price from a
 //     villager's belly, once, and one who cannot pay does not use it;
 //   - in a fight away from the bearer, the gifts that were free are paid there;
-//   - a human skill is no gift (Steve: "let's not confuse human skills and
-//     alien abilities"): a villager's takes no gift's food and is not refused
-//     for hunger, on the board or away, each of them;
+//   - our decision for now, open with Steve: a villager's human skill is not
+//     priced as a gift, so it takes no food and is not refused for hunger, on
+//     the board or away, each of them;
 //   - deep in one path, a villager's price is still what the bearer pays;
 //   - Blood Frenzy's double blow burns the 50 its card says, from either, and
 //     a body with nothing to burn strikes plain;
@@ -84,7 +84,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     const beast = skill === 'peacemaker' ? 'hushwolf' : null; // a machine cannot be talked down
     fresh([], [skill]); let { n, m } = board(beast); stage(n, m);
     const did = G.tbVillagerAbility(n) === true, paid = belly(id) - 20;
-    T.ok(`${skill}: a human skill takes no gift's food`, did && G.isSkillLane(skill) && paid === 0 && G.burnOwed(id) === 0, `did ${did} hunger +${paid}`);
+    T.ok(`${skill}: a villager's human skill is not priced as a gift`, did && G.isSkillLane(skill) && paid === 0 && G.burnOwed(id) === 0, `did ${did} hunger +${paid}`);
     fresh([], [skill]); ({ n, m } = board(beast)); stage(n, m); G.npcNeeds(id).hunger = 79.5;
     T.ok(`${skill}: and hunger does not refuse it`, G.tbVillagerAbility(n) === true && belly(id) === 79.5, String(belly(id)));
   }

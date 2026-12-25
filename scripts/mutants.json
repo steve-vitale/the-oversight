@@ -27945,8 +27945,8 @@
   },
   {
    "id": "skill-priced-as-gift",
-   "area": "instruments",
-   "why": "A human skill is not a gift: a villager's takes no gift's food.",
+   "area": "abilities",
+   "why": "Our decision, open with Steve: a villager's human skill is not priced as a gift.",
    "file": "src/js/foodPower.js",
    "find": "      if (!me && this.isSkillLane(id)) return 0;\n",
    "replace": "",
@@ -27959,8 +27959,8 @@
   },
   {
    "id": "skill-refused-for-hunger",
-   "area": "instruments",
-   "why": "A human skill is not a gift: hunger never refuses a villager's.",
+   "area": "abilities",
+   "why": "Our decision, open with Steve: hunger does not refuse a villager's human skill.",
    "file": "src/js/foodPower.js",
    "find": "        if (!kcal) return true; // nothing asked of the body\n",
    "replace": "",
