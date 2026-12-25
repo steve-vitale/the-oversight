@@ -3,6 +3,7 @@
 // description: The pack in the play loop's own look (ledger C8 parity; Steve "I kinda hate changing views … One mobile screen."; blind study 1, 2026-12-23: the classic pack "felt like a different game"). One screen of lines like the evening fire: Water, Food, Not known yet, Gear, Things, Worn, Tools, Make, The counter. A line opens its items, an item opens its verbs in place, Eat and Give to the pantry open a how-many stepper in place. Every verb is the classic pack's, behind the same gate, calling the same engine function through the classic pack's own feedback and save (Scattering.ui.packActionFeedback). Back to the day is always on screen.
 // provides:
 //   - Scattering.PlayLoopPack.open(PLui) / close(PLui) / takes(PLui) -> the pack screen is up while PLui.pack is set (the ••• menu's Pack)
+//   - Scattering.PlayLoopPack.openBody(PLui, cid) -> the same sheet over a body's things (Search the body; journeys bodyItems/bodyDo)
 //   - Scattering.PlayLoopPack.screen(st, kit) -> the pack screen's HTML (kit: {counterCard, menuSheet})
 //   - Scattering.PlayLoopPack.wire(root, kit) -> wires its buttons (kit: {rerender})
 //   - Scattering.PlayLoopPack.lines() -> [{id, name, items:[idx]}]: the pack's lines over the canonical inventory (tests read it)
@@ -35,9 +36,12 @@
     pick: null,   // {idx, item, sig}: what the stepper was opened on
     said: null,   // what the last press said, in full
     saidLine: null,
+    body: null,   // a body's id: the sheet shows what they carried (openBody)
   };
-  function open(PLui) { PLui.pack = true; Object.assign(ui, { open: null, item: null, sub: null, pick: null, said: null, saidLine: null }); }
-  function close(PLui) { PLui.pack = false; ui.sub = null; ui.pick = null; }
+  function open(PLui) { PLui.pack = true; Object.assign(ui, { open: null, item: null, sub: null, pick: null, said: null, saidLine: null, body: null }); }
+  // Search the body (w9 2026-12-24): the same sheet, over what they carried.
+  function openBody(PLui, cid) { open(PLui); ui.body = cid; }
+  function close(PLui) { PLui.pack = false; ui.sub = null; ui.pick = null; ui.body = null; }
   // A fight takes the screen; the pack closes with it.
   function takes(PLui) { if (PLui && PLui.pack && safe(() => G().inCombat(), false)) close(PLui); return !!(PLui && PLui.pack); }
 
@@ -77,8 +81,8 @@
       String(safe(() => g.foodMarker(i), '') || '').replace(/<[^>]+>/g, '').trim(),
       i.spoilDay != null && i.spoilDay + gb === day + 1 && (i.kcalEach || 0) > 0 ? 'going bad' : '',
       safe(() => g.isSpoiled(i), false) ? 'spoiled' : '',
-      i.bonded ? `bond ${i.bond || 0}${(i.enhancements || []).length ? ' · ' + i.enhancements.join(', ') : ''}` : '',
-      keepsake(i) ? 'keepsake' + (pips ? ' ' + pips : '') : '',
+      i.bonded ? [keepsake(i) ? '' : safe(() => g.keepsakeFelt(i), '')].concat(i.enhancements || []).filter(Boolean).join(' · ') : '',
+      keepsake(i) ? 'keepsake' + (pips ? ', ' + pips : '') : '',
     ].filter(Boolean).join(' · ');
   }
   // One item's verbs: the classic pack's buttons, same gates, in the same order.
@@ -176,7 +180,7 @@
       if (blocked.indexOf(slot) >= 0) { out.push(`<div class="pl-choice dim pk-slot"><span>${esc(label(slot))}</span><small>covered by ${esc((eq.torso || {}).name || 'full-body gear')}</small></div>`); continue; }
       if (!it) continue;
       const ks = keepsake(it);
-      out.push(btn(`data-pk-off="${esc(slot)}"`, it.name, `${label(slot)} · take off${it.bonded ? ` · bond ${it.bond || 0}${it.heirloom ? ' · heirloom' : ''}` : ''}`));
+      out.push(btn(`data-pk-off="${esc(slot)}"`, it.name, `${label(slot)} · take off${it.bonded ? ` · ${safe(() => G().keepsakeFelt(it), '')}${it.heirloom ? ' · heirloom' : ''}` : ''}`));
       if (ks && safe(() => g.sentimentTaught(), false)) out.push(btn(`data-pk-chan="${esc(slot)}"`, safe(() => (g.channelLabel ? g.channelLabel() : 'Channel'), 'Channel').replace(/^\W+\s*/u, '') + ' · ' + it.name, ''));
     }
     return out;
@@ -209,8 +213,59 @@
       <div class="pl-choices">${verbs(idx).map(v => v.off ? `<div class="pl-choice dim"><span>${esc(v.label)}</span><small>${esc(v.sub || '')}</small></div>` : btn(`data-pk-v="${v.k}"${v.vid ? ` data-vid="${esc(v.vid)}"` : ''}`, v.label, v.sub || '')).join('')}</div>
       <div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`;
   }
+  // ---------- a body's things (Search the body; w9 2026-12-24) ----------
+  // The classic loot view (app.js renderLootInline) in the pack's lines:
+  // Take all (never the human meat), and per item Take, Use, Eat, Leave,
+  // each by its classic gate, through journeys bodyDo. The first handling
+  // of the body takes time (said before the press); the takes after do not.
+  const BODY_VERB = { take: 'Take', use: 'Use', eat: 'Eat', leave: 'Leave' };
+  function bodyScreen(st, kit) {
+    const g = G(), cid = ui.body;
+    const b = safe(() => g.bodiesHere().find(x => x.id === cid), null);
+    const c = safe(() => g.corpses().find(x => x.id === cid), null);
+    const items = b ? safe(() => g.bodyItems(cid), []) : [];
+    const said = ui.said ? `<p class="pl-result pf-said">${esc(ui.said)}</p>` : '';
+    const first = b && b.who ? String(b.who).split(' ')[0] : '';
+    const title = !b ? 'Nothing there' : b.ash ? (first ? `${first}'s ashes` : 'The ashes') : (first ? `${first}'s things` : 'What they carried');
+    const out = [];
+    if (b && c) {
+      const note = b.ash ? 'What they carried belongs to the village now, not to whoever\'s standing here. Pocket it, or bring it home. The village will remember.'
+        : 'Take what you want. What\'s left stays, and meat rots where it lies.';
+      const touch = c._touched ? '' : ` ${cap1(safe(() => g.timeWords(8), 'a while'))} the first time you handle ${b.ash ? 'them' : 'the body'}.`;
+      out.push(`<p class="pk-note">${esc(note + touch)}</p>`);
+      if (items.length) out.push(`<div class="pl-choices">${btn('data-pkb="all"', 'Take all', items.some(r => r.item.plantId === 'meat_human') ? 'Not the human meat' : '')}</div>`);
+      for (const [id, name] of LINES) {
+        const mine = items.filter(r => kind(r.item) === id);
+        if (!mine.length) continue;
+        const names = mine.map(r => safe(() => g.itemDisplayName(r.item), r.item.name || 'something'));
+        out.push(line(id, name, names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : ''), '', false));
+        if (ui.open !== id) continue;
+        const top = ui.saidLine === id ? said : '';
+        if (top) ui.placed = true;
+        const open = ui.item != null ? mine.find(r => r.idx === ui.item) : null;
+        const inner = open
+          ? `<div class="pf-sec">${esc(names[mine.indexOf(open)])} · ${esc(facts(open.item))}${open.item._left ? ' · left' : ''}</div><div class="pl-choices">${open.verbs.map(v => btn(`data-pkb-v="${v}"`, BODY_VERB[v], v === 'eat' ? 'On the spot' : v === 'use' ? 'On the spot' : v === 'leave' ? 'It stays with them' : '')).join('')}</div><div class="pl-foot-row"><span></span><button type="button" class="pl-text" data-pk="back">Back</button></div>`
+          : `<div class="pl-choices">${mine.map((r, i) => btn(`data-pkb-item="${r.idx}"`, names[i], facts(r.item) + (r.item._left ? ' · left' : ''))).join('')}</div>`;
+        out.push(`<div class="pf-panel" data-pk-panel="${esc(id)}">${top}${inner}</div>`);
+      }
+      if (!items.length) out.push('<p class="pk-note">Nothing left worth taking.</p>');
+    } else out.push('<p class="pk-note">Nothing there.</p>');
+    const loose = ui.said && !ui.placed ? said : '';
+    const s = g.status() || {};
+    const kg = s.carryKg != null ? Math.round(s.carryKg * 10) / 10 : null, capKg = safe(() => Math.round(g.carryCapacity() * 10) / 10, null);
+    return `<div class="pl pl-evening pl-fire pl-pack pl-body-sheet">
+      <div class="pl-pad">
+        <div class="pf-head"><h1>${esc(title)}</h1><span>${esc(kg != null ? `Your pack ${kg}${capKg ? ' of ' + capKg : ''} kg` : '')}</span></div>
+        ${loose}
+        <div class="pf-lines" id="pf-lines">${out.join('')}</div>
+        <div class="pf-foot"><button type="button" class="pl-primary" data-pk="close">Back to the place</button></div>
+      </div>${kit && kit.menuSheet ? kit.menuSheet() : ''}</div>`;
+  }
+  const cap1 = (w) => { w = String(w || ''); return w.charAt(0).toUpperCase() + w.slice(1); };
   function screen(st, kit) {
     const g = G();
+    ui.placed = false;
+    if (ui.body) return bodyScreen(st, kit);
     const said = ui.said ? `<p class="pl-result pf-said">${esc(ui.said)}</p>` : '';
     const out = [];
     const panel = (id, html) => { const top = ui.saidLine === id ? said : ''; if (top) ui.placed = true; return `<div class="pf-panel" data-pk-panel="${esc(id)}">${top}${html}</div>`; };
@@ -326,6 +381,17 @@
     on('[data-pk-chan]', el => { run(() => G().channelSentiment(el.dataset.pkChan), 'Channeled.'); rr(); });
     on('[data-pk-set]', el => { run(() => G().setTrap(el.dataset.pkSet), 'Trap set.'); rr(); });
     on('[data-pk-craft]', el => { run(() => G().craft(el.dataset.pkCraft), 'Crafted.'); rr(); });
+    // A body's things: each through bodyDo, with the pack's own feedback.
+    const bodyRun = (verb, idx) => run(() => { const r = G().bodyDo(ui.body, verb, idx); if (r && r.ok === false && r.why) G().say(r.why); return r; }, null);
+    on('[data-pkb="all"]', () => { bodyRun('takeall'); ui.item = null; rr(); });
+    on('[data-pkb-item]', el => { ui.item = +el.dataset.pkbItem; ui.said = null; rr(); });
+    on('[data-pkb-v]', el => {
+      const v = el.dataset.pkbV, idx = ui.item;
+      // Through run, so the press settles; the item closes when it is gone or left.
+      run(() => { const r = G().bodyDo(ui.body, v, idx); if (r && r.ok === false && r.why) G().say(r.why); return r; }, null);
+      if (!safe(() => G().bodyItems(ui.body).some(r => r.idx === idx), false) || v === 'leave') ui.item = null;
+      rr();
+    });
   }
-  S.PlayLoopPack = { ui, open, close, takes, screen, wire, lines, verbs };
+  S.PlayLoopPack = { ui, open, openBody, close, takes, screen, wire, lines, verbs };
 })();

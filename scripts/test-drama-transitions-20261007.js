@@ -109,21 +109,33 @@ Game.drama = function (kind, ...args) {
   // === 3. ABILITY LEVEL-UP: gainAbilityXP fires levelUp drama ===
   clearCalls();
   Object.values(methodSpies).forEach(sp => sp.calls.length = 0);
-  // give the scholar a real ability at xp threshold
-  const abId = 'forager';
-  let ab = (s.abilities || []).find(a => a.id === abId);
-  if (!ab) {
+  // A real gift whose second depth gives something. This used a made-up id
+  // ('forager', no card) until 2026-12-25; since growth is felt (w6), a depth
+  // that changes nothing is not cheered, and a gift with no card gives nothing.
+  const cards = Game.data.abilities || [];
+  const deepen = id => {
+    clearCalls();
     s.abilities = s.abilities || [];
-    ab = { id: abId, name: 'Forager', level: 1, xp: 0 };
-    s.abilities.push(ab);
-  }
-  ab.level = 1; ab.xp = 9; // need 10 at L1
-  try { Game.gainAbilityXP(abId, 1); } catch (e) { console.log('gainAbilityXP threw: ' + e.message); }
+    let ab = s.abilities.find(a => a.id === id);
+    if (!ab) { ab = { id, name: cards.find(c => c.id === id).name }; s.abilities.push(ab); }
+    ab.level = 1; ab.xp = 9; // need 10 at L1
+    Game.gainAbilityXP(id, 1);
+    return ab;
+  };
+  ok('steady_hands is a real gift whose second depth gives something', cards.some(c => c.id === 'steady_hands') && Game.giftDepthGives('steady_hands', 2) === true);
+  ok('steady_hands reached its second depth', deepen('steady_hands').level === 2);
   ok('level-up fired levelUp drama', callsOf('levelUp').length >= 1,
     'kinds: ' + dramaCalls.map(c => c.kind).join(','));
   if (callsOf('levelUp').length) {
-    ok('levelUp carried ability name', callsOf('levelUp')[0].args[2] === ab.name, JSON.stringify(callsOf('levelUp')[0].args));
-    ok('levelUp carried new level', callsOf('levelUp')[0].args[3] === 2, JSON.stringify(callsOf('levelUp')[0].args));
+    // Growth is felt, not named (2026-12-24): the burst is given a place and no words.
+    ok('levelUp carries a place, and no name or level', callsOf('levelUp')[0].args.length === 2 && callsOf('levelUp')[0].args.every(a => typeof a === 'number'), JSON.stringify(callsOf('levelUp')[0].args));
+  }
+  // The opposite: a real gift deepens, but that depth changes nothing it does.
+  const still = cards.find(c => c.lane === 'magic' && !Game.giftDepthGives(c.id, 2));
+  ok('there is a real gift whose second depth gives nothing', !!still);
+  if (still) {
+    ok(still.id + ' reached its second depth', deepen(still.id).level === 2);
+    ok('a depth that gives nothing is not cheered', callsOf('levelUp').length === 0, still.id + ' kinds: ' + dramaCalls.map(c => c.kind).join(','));
   }
 
   // === 4. SYNERGY SHIMMER: 2nd tease fires pre-reveal ===

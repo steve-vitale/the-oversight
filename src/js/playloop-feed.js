@@ -11,7 +11,7 @@
 //   - one_screen: the card replaces the evening's actions like the counter and garden cards; its list is the only part that scrolls (PHONE-FRAME) (code: card; playloop.js eveningScreen)
 //   - felt_not_counted: the card names what you hold and what it costs in food, never a level or a number of steps (Steve 2026-12-14) (code: card, offer)
 // consumes:
-//   - Game.feedGate, Game.feedOptions, Game.feedIt (foodStore.js)
+//   - Game.feedGate, Game.feedOptions, Game.feedIt (foodStore.js); Game.giftAhead (villager-magic.js)
 (function () {
   'use strict';
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -47,8 +47,8 @@
       if (!o) { st.open = false; return ''; }
       const btns = o.opts.map(t => {
         const ok = t.kcal <= o.gate.room;
-        const what = t.kind === 'skill' ? 'Practice' : 'Deepen';
-        return `<button type="button" class="pl-choice${ok ? '' : ' dim'}" data-pl-feed="do" data-id="${esc(t.id)}"${ok ? '' : ' disabled'}><span>${what} ${esc(t.name)}</span><small>${ok ? kcalWord(t.kcal) : 'More than the stores can spare'}</small></button>`;
+        const what = t.kind === 'skill' ? 'Practice' : 'Feed', ahead = ok && t.kind === 'ability' ? G().giftAhead(t.id, t.level) : '';
+        return `<button type="button" class="pl-choice${ok ? '' : ' dim'}" data-pl-feed="do" data-id="${esc(t.id)}"${ok ? '' : ' disabled'}><span>${what} ${esc(t.name)}</span><small>${ok ? kcalWord(t.kcal) : 'More than the stores can spare'}${ahead ? '<br>' + esc(ahead) : ''}</small></button>`;
       });
       return `<div class="pl-card pl-decision pl-feed"><div class="pl-eyebrow">Feed it · the stores' plenty</div>
         <div class="pl-body"><p>More than Haven will eat before it turns. A good meal can grow what you hold.</p></div>

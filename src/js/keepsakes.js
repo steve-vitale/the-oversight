@@ -6,6 +6,7 @@
 //   - keepsakeLaneDef(item) -> the lane's data ({label, passive, deeds, action, evolution})
 //   - keepsakeLevel(item) -> 0..3 (by bond; 3 = evolution unlocked)
 //   - keepsakePowerLevel(item) -> level its powers answer at (+1 with Keeper's Oath, god-path keeper)
+//   - keepsakeFelt(item) -> how it is to hold one, in a few words (keepsakes.json felt); never a level, bond or next step
 //   - keepsakeLevelText(item) -> short honest line for the item card
 //   - keepsakeIsWorn(item) -> boolean (in acc1-acc4)
 //   - wornKeepsakes(holderId?) -> own keepsakes worn in accessory slots (the bearer's items, or read-only views of a villager's)
@@ -59,7 +60,8 @@
   // Fallback when keepsakes.json has not loaded (a stripped test adapter):
   // the three original lanes on the canon thresholds.
   const FALLBACK = {
-    levels: [0, 10, 25, 50], deedGain: 1, deedCooldownDays: 3, inheritShare: 0.4,
+    levels: [0, 10, 25, 50], deedGain: 1,
+    felt: ['only a thing you carry, so far', 'it sits warm when you wear it', 'it answers when you reach for it', 'it is part of you now'], deedCooldownDays: 3, inheritShare: 0.4,
     slotValue: { keep: 110, keepKin: 40, worn: 10, perLevel: 15, accessory: 30, accessoryAvoidance: 80 },
     fieldReach: { firstBlowMult: 0.5 },
     lanes: {
@@ -303,19 +305,24 @@
         return (item.enhancements || []).indexOf(evo.id) !== -1;
       } catch (e) { warn('keepsakeEvolved: ' + e.message); return false; }
     },
+    // keepsakeFelt(item): how it is to hold one, in a few words (keepsakes.json
+    // felt). Growth is felt, not counted: no level, no bond, no next step.
+    keepsakeFelt(item) {
+      const F = cfg(this).felt || FALLBACK.felt, b = (item && item.bond) || 0;
+      let lv = this.keepsakeLevel(item) || 0;
+      if (!lv) for (const n of levelsOf(this).slice(1)) if (b >= n) lv++; // a relic that is no keepsake
+      return F[Math.min(lv, F.length - 1)] || '';
+    },
     keepsakeLevelText(item) {
       try {
         const lv = this.keepsakeLevel(item);
         const lane = this.keepsakeLaneDef(item);
         const worn = this.keepsakeIsWorn(item);
-        const L = levelsOf(this);
-        const next = L[Math.min(3, lv + 1)];
-        const parts = [`Keepsake level ${lv}/3 (bond ${item.bond || 0}${lv < 3 ? ', next at ' + next : ''})`];
-        if (lv >= 1) parts.push(`L1 ${lane.label}: ${lane.passive}`);
-        if (lv >= 2) parts.push(`L2 action: ${lane.action.name}`);
-        if (lv >= 3) parts.push(this.keepsakeEvolved(item) ? `L3: ${lane.action.name} twice a fight, free` : 'L3: evolved');
-        if (item.inheritedBond) parts.push(`carried on: ${item.inheritedBond} of its bond came with the mantle`);
-        parts.push(worn ? 'worn: growing' : 'in the pack: dormant');
+        const parts = [this.keepsakeFelt(item)];
+        if (lv >= 1) parts.push(lane.passive);
+        if (lv >= 2) parts.push(lv >= 3 && this.keepsakeEvolved(item) ? `${lane.action.name}, twice a fight, free` : `${lane.action.name}, once a fight`);
+        if (item.inheritedBond) parts.push('some of what it is came down to you with the mantle');
+        parts.push(worn ? 'on you, where it can grow' : 'asleep in the pack');
         return parts.join(' · ');
       } catch (e) { warn('keepsakeLevelText: ' + e.message); return ''; }
     },
@@ -576,10 +583,10 @@
       for (let lv = before + 1; lv <= after; lv++) {
         if (lv === 1) {
           this.keepsakeMemoryOpens(r);
-          this.say(`💛 The ${nm} is starting to do something. (Keepsake L1 — ${lane.label}: ${lane.passive}, while worn.)`);
+          this.say(`💛 The ${nm} is starting to do something. While you wear it, ${lane.passive}.`);
         } else if (lv === 2) {
           const a = lane.action;
-          this.say(`💛 The ${nm} has become something you can reach for. (Keepsake L2 — new combat action: ${a.name}. ${a.effect})`);
+          this.say(`💛 The ${nm} has become something you can reach for. In a fight, ${a.name}: ${a.effect}`);
         }
         // L3 is the System's offer (keepsakeMaybeOffer) — it speaks for itself.
       }
@@ -641,7 +648,7 @@
         for (const it of all) it.ksLevelSeen = this.keepsakeLevel(it);
         if (total > 0) {
           const best = got.sort((a, b) => (b.bond || 0) - (a.bond || 0))[0];
-          this.say(`💛 ${oldName || 'They'} held on to things. You watched how. Your own ${best.name || 'keepsake'} sits heavier for it. (Keepsake bond carried on: +${total} across what you wear — level ${this.keepsakeLevel(best)}/3 on the ${best.name || 'keepsake'}.)`);
+          this.say(`💛 ${oldName || 'They'} held on to things. You watched how. Your own ${best.name || 'keepsake'} sits heavier for it.`);
         }
         try { this.tele('keepsake_inherit', { to: this.villagerId, total, from: (legacy || []).length, worn: worn.length }); } catch (e) { warn('tele inherit: ' + e.message); }
       } catch (e) { warn('keepsakeInherit: ' + e.message); }
