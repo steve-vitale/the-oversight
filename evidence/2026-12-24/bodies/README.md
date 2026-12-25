@@ -47,8 +47,9 @@ Eat and Leave, by the classic loot view's gates. It fits one phone screen at
 Animals' carcasses stay in the classic view (ledger systems.corpses: what is
 still to port there is animals only). No bot presses these actions yet, so
 sims are unchanged by the actions themselves. The new account, left when a
-death happens where the bearer stands, does feed placeRisk and so the
-risk-weighted ranking. goals-eval has not been run.
+death happens where the bearer stands, feeds placeRisk: what the dawn row
+says, not what it offers (this branch sits on the reasons without the
+ranking). goals-eval has not been run.
 
 ## Proof
 
