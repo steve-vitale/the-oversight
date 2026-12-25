@@ -1225,3 +1225,12 @@ scripts/godpath/test-opening-holds.js quick
 scripts/godpath/test-foes-by-name.js quick
 scripts/test-fullseat-shortfall-20261102.js quick
 scripts/test-landing-nv-lure-20261012.js quick
+scripts/godpath/test-bot-people.js quick
+# Full run only, with the long limit (w16 2026-12-24): each starts the real panel tool
+# many times over (18 and 4 game loads, all of them the claim) and hit two
+# minutes on a busy machine. Run them when the panel tool or its cache changes.
+scripts/godpath/test-occupation-panels.js slow
+scripts/godpath/test-measurement-cache-flags.js slow
+# Quick runs the short form, godpath/test-living-garden-deed-attainment.js.
+scripts/test-living-garden-16-loads.js slow
+scripts/test-risk-reasons.js quick

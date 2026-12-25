@@ -1267,7 +1267,7 @@
    "area": "food",
    "why": "the day's eating is never recorded",
    "file": "src/js/game.js",
-   "find": "v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);",
+   "find": "v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + this.bearerMealBurn(v)]).slice(-7);",
    "replace": "",
    "checks": [
     {
@@ -20078,8 +20078,8 @@
    "area": "abilities",
    "why": "a fed body wakes near empty, and its gifts are put to rest as if it starved",
    "file": "src/js/game.js",
-   "find": "this.settleGifts('player', scholar.kcal,",
-   "replace": "this.settleGifts('player', scholar.kcal - 2200,",
+   "find": "this.settleGifts('player', scholar.kcal + _tablePaid,",
+   "replace": "this.settleGifts('player', scholar.kcal + _tablePaid - 2200,",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
@@ -22071,8 +22071,8 @@
    "area": "food",
    "why": "the bearer eats an ordinary plate at Haven",
    "file": "src/js/game.js",
-   "find": "      const want = Math.min(share * _plateP, room);",
-   "replace": "      const want = Math.min(share, room);",
+   "find": "      const want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "      const want = Math.min(Math.max(0, due - belly), room);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-well-fed.js"
@@ -22253,7 +22253,7 @@
    "area": "food",
    "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
    "file": "src/js/game.js",
-   "find": "if (taken > room) {",
+   "find": "if (bodyTaken > room) {",
    "replace": "if (false) {",
    "checks": [
     {
@@ -26707,6 +26707,539 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "driver-strikes-beasts-only",
+   "area": "instruments",
+   "why": "the harness driver sees only kind monster again: left beside a hostile person it passes every round (seed 82441)",
+   "file": "scripts/sim-harness.js",
+   "find": "const tgt = foesOf(Game.tbfight)[0];",
+   "replace": "const tgt = Game.tbfight.fighters.find(x => x.kind === 'monster' && (x.hp || 0) > 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "driver-strikes-the-yielded",
+   "area": "instruments",
+   "why": "the harness driver goes on striking someone who has given up",
+   "file": "scripts/sim-harness.js",
+   "find": " && !x.yielded && isFoe(",
+   "replace": " && isFoe(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "road-bot-seals-everyone-in",
+   "area": "instruments",
+   "why": "the road bot shuts its friends into every titan fight again to keep its own bearer standing",
+   "file": "scripts/endgame-reach.js",
+   "find": "function standWithThem(f) { f._roadFight = true; f._roadHold = true; }",
+   "replace": "function standWithThem(f) { f._roadFight = true; f._roadHold = true; f.noFlee = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "road-bearer-runs-at-once",
+   "area": "instruments",
+   "why": "capable no longer reads the road bot's choice to stand, so the bearer walks away from the coalition on turn one",
+   "file": "scripts/policies/capable.js",
+   "find": " || f.noFlee || f._roadHold);",
+   "replace": " || f.noFlee);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "risk-say-killer-unnamed",
+   "area": "journeys",
+   "why": "A bearer's body brought home names what killed them (the fallen card said it); without it a cat's kill reads like any fall.",
+   "file": "src/js/journeys.js",
+   "find": "if (a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(",
+   "replace": "if (false && a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(",
+   "checks": [
+    {
+     "cmd": "scripts/test-risk-reasons.js"
+    }
+   ]
+  },
+  {
+   "id": "risk-teller-always-you",
+   "area": "journeys",
+   "why": "The fear belongs to who heard it: a sight told by another is theirs, not the bearer's own.",
+   "file": "src/js/journeys.js",
+   "find": "      if (a.by && a.by !== G.villagerId) {",
+   "replace": "      if (false && a.by && a.by !== G.villagerId) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-risk-reasons.js"
+    }
+   ]
+  },
+  {
+   "id": "risk-by-not-recorded",
+   "area": "journeys",
+   "why": "Each account keeps who heard it, or a successor cannot tell their own sight from a story.",
+   "file": "src/js/journeys.js",
+   "find": "part: G.dayPart != null ? G.dayPart : null, by: G.villagerId || null }, extra || {}));",
+   "replace": "part: G.dayPart != null ? G.dayPart : null }, extra || {}));",
+   "checks": [
+    {
+     "cmd": "scripts/test-risk-reasons.js"
+    }
+   ]
+  },
+  {
+   "id": "naming-heir-vote-stays-one",
+   "why": "A villager's naming vote stays one vote when that villager takes the mantle; only a vote cast as the player counts double.",
+   "file": "src/js/game.js",
+   "area": "conversation",
+   "find": "    namingVoteWeight(e, pvid) {",
+   "replace": "    namingVoteWeight(e, pvid) { if (pvid === ((this.state.scholar || {}).villagerId || 'player')) return 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-naming-vote-heir.js"
+    }
+   ]
+  },
+  {
+   "id": "naming-settle-uses-weight",
+   "why": "The settling tally weighs votes by who cast them as the player, not by who bears the mantle now.",
+   "file": "src/js/game.js",
+   "area": "conversation",
+   "find": "        votes[name] = (votes[name] || 0) + this.namingVoteWeight(e, vid);",
+   "replace": "        votes[name] = (votes[name] || 0) + (vid === ((this.state.scholar || {}).villagerId || 'player') || vid === 'player' ? 2 : 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-naming-vote-heir.js"
+    }
+   ]
+  },
+  {
+   "id": "naming-converge-uses-weight",
+   "why": "The fire's argument weighs the heir's old vote as one, like the settling tally.",
+   "file": "src/js/game.js",
+   "area": "conversation",
+   "find": "        wtally[pname] = (wtally[pname] || 0) + this.namingVoteWeight(e, pvid);",
+   "replace": "        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-naming-vote-heir.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-meal-new-forever",
+   "area": "food",
+   "why": "The original body stays new to Haven for the whole run (the old lineage-only gate): a known bearer at trust under 30 is back on 1,000 kcal. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      if (lin.length) return false;\n      return (((this.state.scholar || {}).day) || 0) <= 14;\n",
+   "replace": "      if (lin.length) return false;\n      return true;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-meal-no-arrival-day",
+   "area": "food",
+   "why": "newGame never records the original body's arrival day, so the clock does not run from the day it joined Haven. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      if (villager && villager.id) { this.state.village.arrivedDay",
+   "replace": "      if (false && villager && villager.id) { this.state.village.arrivedDay",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-meal-ignores-arrival",
+   "area": "food",
+   "why": "The gate ignores arrivedDay and counts from day 1 of the run. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-meal-old-words",
+   "area": "food",
+   "why": "The half-ration line no longer says the way out (they get to know you with time). Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": " Live among them a little longer and you\\'ll eat as one of them.)",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-no-price",
+   "area": "food",
+   "why": "The bearer's table need leaves out the held abilities' daily price, so a bearer holding abilities eats short. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));",
+   "replace": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-price-twice",
+   "area": "food",
+   "why": "The bearer's table need counts the abilities' price twice. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));",
+   "replace": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + 2 * (this.metabolicDaily ? this.metabolicDaily() : 0)));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-no-injury",
+   "area": "food",
+   "why": "The bearer's table need ignores injuries (a flat 2,200). Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) +",
+   "replace": "return Math.max(0, Math.round(2200 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-fills-bank",
+   "area": "food",
+   "why": "The hall meal fills the bearer's whole bank (Deep Reserves) instead of the need. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "const want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "const want = room;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-ignores-belly",
+   "area": "food",
+   "why": "The hall meal ignores what the bearer's belly still holds. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "const want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "const want = Math.min(Math.max(0, due * _plateP), room);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-no-half",
+   "area": "food",
+   "why": "The newcomer at low trust eats the whole need, not half. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      const _cut = halfRation ? 0.5 : 1;",
+   "replace": "      const _cut = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-table-resident-unhearthed",
+   "area": "food",
+   "why": "The resident's table need loses the longhouse hearth's stretch at home. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) { console.warn('[tableNeed] hearth', e); }\n",
+   "replace": "      need = need * 1.25;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-not-served",
+   "area": "food",
+   "why": "The hall serves no separate part for the abilities' price, so a dear-ability bearer at Haven runs short past the fed line. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      const pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));",
+   "replace": "      const pricePart = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-taken-twice",
+   "area": "food",
+   "why": "endDay takes the abilities' price from the belly even when the hall already paid it. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      const metDrain = Math.max(0, this.metabolicDaily() - _tablePaid);",
+   "replace": "      const metDrain = this.metabolicDaily();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-carried",
+   "area": "food",
+   "why": "What the hall paid for the price is never cleared, so it covers later nights away. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      scholar.tablePrice = 0;\n      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid,",
+   "replace": "      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-unrationed",
+   "area": "food",
+   "why": "Rationing does not cut the abilities' price. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": " * (_ration ? 0.5 : 1));",
+   "replace": " * 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-silent",
+   "area": "food",
+   "why": "The hall meal line no longer says what the abilities took. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-banked",
+   "area": "food",
+   "why": "The abilities' part goes into the belly (banked) instead of being spent that night. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      scholar.tablePrice = pricePaid;",
+   "replace": "      scholar.kcal = (scholar.kcal || 0) + pricePaid; scholar.tablePrice = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-off-clock",
+   "area": "food",
+   "why": "The pantry clocks (burnHistory, the header's nights) leave out the abilities' price the hall served. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      return Math.max(0, v.lastPlayerMeal || 0) + Math.max(0, v.lastPlayerPrice || 0);",
+   "replace": "      return Math.max(0, v.lastPlayerMeal || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-price-clock-unread",
+   "area": "food",
+   "why": "villageEats' burn clock reads the body's part only, not bearerMealBurn. Must be seen by test-bearer-meal.js.",
+   "file": "src/js/game.js",
+   "find": "      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);",
+   "replace": "      const honestNet = Math.max(0, totalDrawn - totalGive) + (v.lastPlayerMeal || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bearer-meal.js"
+    }
+   ]
+  },
+  {
+   "id": "map-close-square",
+   "why": "The world map's close button is a 44px square, not a .btn bar or a tall framed box.",
+   "file": "src/css/main.css",
+   "area": "journeys",
+   "find": ".mapoverlay-head button { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; }",
+   "replace": ".mapoverlay-head button { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-map-close.js"
+    }
+   ]
+  },
+  {
+   "id": "map-info-empty-hidden",
+   "why": "No empty framed bar sits under the world map before a place is tapped.",
+   "file": "src/css/main.css",
+   "area": "journeys",
+   "find": ".map-info:empty { display: none; }",
+   "replace": ".map-info:empty { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-map-close.js"
+    }
+   ]
+  },
+  {
+   "id": "sprite-starring-star",
+   "why": "STARRING YOU at 3.6 units is unreadable at 36px; the star says it.",
+   "file": "src/js/sprites.js",
+   "area": "combat",
+   "find": "<polygon points=\\\"16,21.6 16.9,23.8 19.2,23.9 17.4,25.3 18,27.5 16,26.2 14,27.5 14.6,25.3 12.8,23.9 15.1,23.8\\\" fill=\\\"#ffd54d\\\"/>",
+   "replace": "<text x=\\\"16\\\" y=\\\"25.5\\\" font-size=\\\"3.6\\\" text-anchor=\\\"middle\\\" fill=\\\"#ffd54d\\\" font-family=\\\"sans-serif\\\">STARRING YOU</text>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-sprite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "sprite-titan-count-readable",
+   "why": "The Finale titan's countdown is drawn at a size the phone can read.",
+   "file": "src/js/sprites.js",
+   "area": "combat",
+   "find": "<text x=\"16\" y=\"8.8\" font-size=\"7\" text-anchor=\"middle\" fill=\"#ffd54d\" font-family=\"sans-serif\" font-weight=\"bold\">3…2…1</text>",
+   "replace": "<text x=\"16\" y=\"8.6\" font-size=\"4.6\" text-anchor=\"middle\" fill=\"#ffd54d\" font-family=\"sans-serif\" font-weight=\"bold\">3…2…1</text>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-sprite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "backby-no-guessed-work",
+   "why": "A plan's back-by names the walk, not a guessed 96 ticks of work that made it say 'by midday' over a trip home at first light.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "    const ticks = legs * 2 * LEG_STEPS + crossTicks;",
+   "replace": "    const ticks = legs * 2 * LEG_STEPS + 96 + crossTicks;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-backby.js"
+    }
+   ]
+  },
+  {
+   "id": "backby-night-said",
+   "why": "A walk that reaches night still says after dark.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "    if (at >= 3 * part) return 'after dark';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-backby.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-nested-shape",
+   "why": "A nested shape inside a schema shape is checked, not sent to spec.endsWith (the gate crashed before any verdict).",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "  if (spec && typeof spec === 'object' && !Array.isArray(spec)) {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-runs.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-nonarray-xref",
+   "why": "A data file whose top level is not an array is skipped by the cross-references instead of crashing the gate.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "return Array.isArray(j) ? j : [];",
+   "replace": "return j;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-runs.js"
+    }
+   ]
+  },
+  {
+   "id": "lifeseed-fate-voice-quoted",
+   "why": "A kin fate in the survivor's voice is quoted in a third-person bio, not narrated as me/I.",
+   "file": "src/js/lifeseed.js",
+   "area": "words",
+   "find": "if (tail && /\\b(I|me|my|mine|we|us|our|ours)\\b/.test(tail)) return `${head}. \"${tail}.\"`;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lifeseed-grammar.js"
+    }
+   ]
+  },
+  {
+   "id": "lifeseed-plural-kin-named",
+   "why": "A plural relation names the one drawn and the others, so its plural fate agrees.",
+   "file": "src/js/lifeseed.js",
+   "area": "words",
+   "find": "return /children$/.test(String((person && person.relation) || '')) ? `${pn} and the others` : pn;",
+   "replace": "return pn;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lifeseed-grammar.js"
+    }
+   ]
+  },
+  {
+   "id": "heritage-line-agrees",
+   "why": "The heritage line conjugates with its pronoun: he understands, they understand.",
+   "file": "src/js/game.js",
+   "area": "words",
+   "find": ", and {they} understand more of it than {they} can say'",
+   "replace": ", and still understand more than {they} can say'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lifeseed-grammar.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-taught-wrong-hides-truth",
+   "why": "A plant taught under a false name does not name the true plant in its Journal line.",
+   "file": "src/js/game.js",
+   "area": "gardens",
+   "find": "        if (e.wrongAs && knowledge) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
   }

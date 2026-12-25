@@ -7,6 +7,8 @@
 //   - genPersonalPool(vid)
 //   - lifeseedKin(vid)
 //   - lifeseedText(vid)
+//   - lifeseedFateSentence(fate)
+//   - lifeseedKinCall(person)
 //   - resolveKeepsakeText(item)
 //   - recordLifeseedEvent(vid, kind)
 // rules:
@@ -280,6 +282,29 @@
       return p ? p.name.split(' ')[0] : 'someone';
     },
 
+    // ---------- KIN GRAMMAR ----------
+    // A kin fate is written in the survivor's own voice after its first
+    // clause ("was taken. He taught me to swim."), because conversation
+    // speaks it aloud ("It's my brother, Sam. Was taken. He taught me to
+    // swim."). A third-person bio or journal line quotes that spoken part
+    // instead of narrating "me" (ROADMAP: Lifeseed grammar). Returns the fate
+    // as a finished sentence, ending in a full stop, or a full stop inside the closing quote.
+    lifeseedFateSentence(fate) {
+      const s = String(fate || '').trim().replace(/[.!?]+$/, '');
+      if (!s) return '';
+      const cut = s.search(/[.!?] (?=[A-Z])/);
+      const head = cut < 0 ? s : s.slice(0, cut);
+      const tail = cut < 0 ? '' : s.slice(cut + 2);
+      if (tail && /\b(I|me|my|mine|we|us|our|ours)\b/.test(tail)) return `${head}. "${tail}."`;
+      return `${s}.`;
+    },
+    // A plural relation ("grandchildren") is not one person: name the one
+    // the seed drew and the rest with them, so the plural fates agree.
+    lifeseedKinCall(person) {
+      const pn = String((person && person.name) || 'someone').split(' ')[0];
+      return /children$/.test(String((person && person.relation) || '')) ? `${pn} and the others` : pn;
+    },
+
     // ---------- 4. TEXTURE PARAGRAPH ----------
     // 3-4 sentences woven from the seed, appended to the backstory. Specific
     // people, specific places, a skill with an origin, a wound, a want.
@@ -301,18 +326,20 @@
       seen.set(ls.regionId, nth + 1);
       bits.push(nth === 0 || ls.regionId === 'far_away' ? `${first} grew up in ${ls.hometown}, ${ls.regionLand}.` : nth === 1 ? `${first} grew up in ${ls.hometown}, in ${ls.regionLabel}.` : `${first} grew up in ${ls.hometown}.`);
       if (p0) {
-        const pn = p0.name.split(' ')[0];
+        const pn = this.lifeseedKinCall(p0), fs = this.lifeseedFateSentence(p0.fate);
+        const plural = pn !== p0.name.split(' ')[0];
         const kinLine = [
-          `${first}'s ${p0.relation} ${pn} ${p0.fate}.`,
-          `${pn}, ${first}'s ${p0.relation}, ${p0.fate}.`,
+          plural ? `${first}'s ${p0.relation}, ${pn}, ${fs}` : `${first}'s ${p0.relation} ${pn} ${fs}`,
+          `${pn}, ${first}'s ${p0.relation}, ${fs}`,
         ][Math.floor(R() * 2)];
         bits.push(kinLine.charAt(0).toUpperCase() + kinLine.slice(1));
       }
       if (p1 && R() < 0.7) {
-        const pn = p1.name.split(' ')[0];
+        const pn = this.lifeseedKinCall(p1), fs = this.lifeseedFateSentence(p1.fate);
+        const plural = pn !== p1.name.split(' ')[0];
         const kin2 = [
-          `${first}'s ${p1.relation} ${pn} ${p1.fate}.`,
-          `${pn} — ${first}'s ${p1.relation} — ${p1.fate}.`,
+          plural ? `${first}'s ${p1.relation}, ${pn}, ${fs}` : `${first}'s ${p1.relation} ${pn} ${fs}`,
+          `${pn} — ${first}'s ${p1.relation} — ${fs}`,
         ][Math.floor(R() * 2)];
         bits.push(kin2.charAt(0).toUpperCase() + kin2.slice(1));
       }
