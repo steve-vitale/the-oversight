@@ -24581,6 +24581,45 @@
    ]
   },
   {
+   "id": "ask-food-own-trip-uncounted",
+   "area": "food",
+   "why": "A day someone chose to forage is a day of foraging on the ask card (seed 89356: the card said nobody had).",
+   "file": "src/js/game.js",
+   "find": "this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-gathering-called-fishing",
+   "area": "food",
+   "why": "A fisher who lands nothing and gathers has foraged; the food is not counted as fishing (seed 89334).",
+   "file": "src/js/game.js",
+   "find": "this.noteFoodWork(vid, 'fish', fish ? fkcal : 0);",
+   "replace": "this.noteFoodWork(vid, 'fish', fkcal);",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-fishing-in-empty-water",
+   "area": "food",
+   "why": "With no fish in the water the card gives no figure for fishing.",
+   "file": "src/js/foodStore.js",
+   "find": "if (task === 'fish' && !this.fishWaterNear()) return { kcal: null,",
+   "replace": "if (false) return { kcal: null,",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
    "id": "lead-day-yield-words",
    "area": "food",
    "why": "Yielding a kind of work does not promise work at every part of the day.",

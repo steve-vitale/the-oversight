@@ -39,7 +39,7 @@ const C = require('./policies/competent');
   const s = fishScene(), about = k => (Math.round(k / 100) * 100).toLocaleString('en-US');
   T.ok('a real day of asked fishing becomes the figure on their card', s.k > 0 && s.a.sub.includes(`About ${about(s.k)} kcal a day`) && !/others/.test(s.a.sub), JSON.stringify(s));
   T.ok('for someone who has not fished it is said to be from others here', s.b.sub.includes(`About ${about(s.k)} kcal a day, from others here`), JSON.stringify(s.b));
-  T.ok('beside it, what a day of their own brings', s.b.note === 'Left to themselves, they bring home about 3,100 kcal a day.' && /people here bring home about 3,100/.test(s.a.note), JSON.stringify({ a: s.a.note, b: s.b.note }));
+  T.ok('beside it, what a day of their own brings', s.b.note === 'Left to themselves, they bring home about 3,100 kcal a day, counting days they bring nothing.' && /people here bring home about 3,100/.test(s.a.note), JSON.stringify({ a: s.a.note, b: s.b.note }));
   const rec = G.noteFoodDay; G.noteFoodDay = () => {}; const cut = fishScene(); G.noteFoodDay = rec;
   T.ok('failing control: with the evening record cut, the card has no figure', cut.k > 0 && !/About/.test(cut.a.sub) && !cut.b.note, JSON.stringify(cut));
   reset(); set(A, 'fish', 1, 10); fishDay(A);
@@ -49,7 +49,34 @@ const C = require('./policies/competent');
   reset(); set(A, 'fish'); G.map.px = 0; G.map.py = 0; fishDay(A); G.map.px = keep.map.px; G.map.py = keep.map.py;
   T.ok('an evening the bearer was not at Haven for is not known', /Nobody here has spent a day on it yet/.test(card(A, 'fish').sub), card(A, 'fish').sub);
   reset(); set(A, 'fish'); eve(A);
-  T.ok('a day that brought nothing counts, and says so', /^Next to nothing$|\. Next to nothing$/.test(card(A, 'fish').sub), JSON.stringify(card(A, 'fish')));
+  T.ok('a day they were asked but did none of it is no day of fishing', /Nobody here has spent a day on it yet/.test(card(A, 'fish').sub), card(A, 'fish').sub);
+
+  T.section('by the work that brought it');
+  // Seed 89356: people foraged every day by their own choice, and the card
+  // said nobody had. The trip is the game's own, out at dawn and home by night.
+  const trip = (id, role, x, y) => {
+    G.state.village.away[id] = { nx: x, ny: y, purpose: 'forage', role, sinceDay: 10, sincePart: 0, duration: 3 };
+    G.npcSetNode(id, x, y); G.dayPart = 3; G.npcNodeTravel(); eve(id); return G.foodBroughtToday(id);
+  };
+  const hx = v0.px != null ? v0.px : 4, hy = v0.py != null ? v0.py : 4;
+  let land = null; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = G.tileAt(hx + dx, hy + dy); if ((dx || dy) && t && t.maxStock > 0 && t.stock > 0 && !/creek|pond|wetland/.test(t.type)) land = land || { x: hx + dx, y: hy + dy }; }
+  reset(); const chose = trip(B, 'gather', land.x, land.y);
+  T.ok('a day they chose to forage is a day of foraging', chose > 0 && card(B, 'forage').sub.includes(`About ${about(chose)} kcal a day`) && card(A, 'forage').sub.includes('from others here'), JSON.stringify({ chose, b: card(B, 'forage'), a: card(A, 'forage').sub }));
+  const nw = G.noteFoodWork; G.noteFoodWork = () => {}; reset(); trip(B, 'gather', land.x, land.y);
+  T.ok('failing control: unmarked, nobody seems to have foraged', /Nobody here has spent a day on it yet/.test(card(A, 'forage').sub), card(A, 'forage').sub); G.noteFoodWork = nw;
+  reset(); own(B, 0);
+  T.ok('a day of nothing is no day of foraging, and counts as one of their own', /Nobody here/.test(card(A, 'forage').sub) && /people here bring home next to nothing/.test(card(A, 'forage').note || card(A, 'fish').note), JSON.stringify(card(A, 'fish')));
+  // Seed 89334: no water with fish at all; the asked fishers gathered, and
+  // the card called it fishing.
+  const dry = () => { for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && /creek|pond|wetland/.test(t.type)) t.wildlife = {}; } };
+  reset(); dry(); set(A, 'fish'); G.dayPart = 0; G.resolveOneAssignment(A, { task: 'fish' }); const gat = trip(A, null, land.x, land.y);
+  const d1 = card(A, 'fish').sub, d2 = card(A, 'forage').sub;
+  T.ok('with no fish in the water, fishing has no figure', gat > 0 && /No fish in the water here now/.test(d1) && !/\d/.test(d1), JSON.stringify({ gat, d1 }));
+  T.ok('and what the fisher gathered is foraging', d2.includes(`About ${about(gat)} kcal a day`), d2);
+  // Water that holds only fish nobody here can land: they gather on the bank.
+  const HARD = (G.data.animals || []).find(a => a.waterAffinity === 'in' && a.difficulty === 'hard');
+  reset(); dry(); G.tileAt(hx + 1, hy).wildlife = { [HARD.id]: 5 }; set(A, 'fish'); const bank = fishDay(A);
+  T.ok('a fisher who lands nothing and gathers has fished for nothing and foraged', bank > 0 && /Next to nothing/.test(card(A, 'fish').sub) && card(A, 'forage').sub.includes(`About ${about(bank)} kcal a day`), JSON.stringify({ bank, f: card(A, 'fish').sub, g: card(A, 'forage').sub }));
 
   T.section('the bot that reads the card (its own arm)');
   const crew = (fish, ownK, env) => {

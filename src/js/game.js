@@ -7578,6 +7578,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const kcal = Math.round(trip.kcal * (BAForage ? BAForage.forageMult(this, vid) : 1));
         this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
         try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
+        if (this.noteFoodWork) this.noteFoodWork(vid, 'gather', kcal);
         let landNote = '';
         if (trip.bare) {
           // said in full once a day, however many come back with little
@@ -7659,6 +7660,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (hr.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hr.at, kcal, hr.aid); } catch (eL) { console.warn('[placeLore] hunt', eL); }
         if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
         try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
+        if (this.noteFoodWork) this.noteFoodWork(vid, 'hunt', kcal);
         // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
         // hunt resolves a REAL species from REAL wildlife, but the identity
         // was discarded — the pantry got anonymous 'Game meat' and nobody
@@ -7853,6 +7855,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let glazed = false;
         if (!n && !sown && !tended && !cleared && this.gardenGlazeDue(vid)) glazed = this.gardenGlaze(vid);
         if (kcal > 0) { try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought garden', eB); } }
+        if (this.noteFoodWork) this.noteFoodWork(vid, 'garden', kcal);
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
         if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
         if (n || sown || tended || cleared || glazed) {
@@ -7867,6 +7870,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // their own fishing trip's pay, a part at a time (foodStore.js dutyFood).
         if ((((this.state.village.dutyTrip || {})[vid] || {}).day) !== this.state.scholar.day && !this.fishWaterNear()) {
           this.say(this.firstToday('fishedOut') ? `🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.` : `🎣 ${first} found the water empty too.`);
+          this.noteFoodWork(vid, 'fish', 0);
         } else {
           const trip = this.dutyFood(vid, 'fish');
           if (!trip) return; // the daylight is worked: home by night
@@ -7883,6 +7887,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             else this.stockPantry(fkcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' });
           }
           try { if (fkcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, fkcal); } catch (eB) { console.warn('[workFood] brought fish', eB); }
+          // no fish landed: the fishing brought nothing, and the food was gathered
+          this.noteFoodWork(vid, 'fish', fish ? fkcal : 0);
+          if (!fish) this.noteFoodWork(vid, 'gather', fkcal);
           const names = trip.what ? trip.what.replace(/\b\d+ /g, '') : 'fish';
           this.say(!fkcal ? `🎣 ${first} worked the water and landed nothing they could bring home.`
             : fish ? `🎣 ${first} works the water — ${names}, +${fkcal} kcal to the pantry.`
@@ -18831,6 +18838,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
               const _fWhat = _fCatch && _fCatch.what ? ' (' + _fCatch.what + ')' : '';
               try { if (_wfOn && this.noteFoodBrought) this.noteFoodBrought(rid, kcal); } catch (eB) { console.warn('[workFood] brought', eB); }
+              if (_wfOn && _fCatch && this.noteFoodWork) {
+                if (away.role === 'fish' && _fCatch.role !== 'fish') this.noteFoodWork(rid, 'fish', 0); // landed nothing, gathered instead
+                this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
+              }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
               // PLACE LORE (placeLore.js): a forager who came home tells what
               // the ground gave; heard at the fire.

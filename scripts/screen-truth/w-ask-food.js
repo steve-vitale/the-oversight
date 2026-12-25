@@ -21,7 +21,7 @@ SCENES['w-ask-food'] = async (P, ok) => {
     const wide = [...document.querySelectorAll('.pl-person small, .pl-person p')].filter(e => { const b = e.getBoundingClientRect(); return b.right > innerWidth + 1 || b.left < 0; }).map(e => e.textContent);
     return { cut, wide, note: (document.querySelector('.pl-person .pl-body') || {}).innerText, fish: opt('fish'), forage: opt('forage'), hunt: opt('hunt'), garden: opt('garden'), wood: opt('wood'), page: document.documentElement.scrollHeight <= innerHeight + 1 };
   });
-  ok('a day left to themselves is said above the choices', /Left to themselves, they bring home about 3,100 kcal a day\./.test(r.note || ''), r);
+  ok('a day left to themselves is said above the choices', /Left to themselves, they bring home about 3,100 kcal a day, counting days they bring nothing\./.test(r.note || ''), r);
   ok('fishing says what their own days of it brought', /About 2,400 kcal a day/.test(r.fish) && !/others/.test(r.fish), r.fish);
   ok('foraging says it is from others here', /About 12,500 kcal a day, from others here/.test(r.forage), r.forage);
   ok('a hunt that brings nothing says so', /Next to nothing, from others here/.test(r.hunt), r.hunt);
