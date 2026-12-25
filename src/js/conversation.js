@@ -2129,7 +2129,6 @@
       } catch (e) {}
       return null;
     },
-    // convoSnippetIsRealBeat (journey-social r19 2026-10-16): is this
     // convoSnippetIsFavorAsk: is this snippet the person's favor ask (or its
     // why)? Quoted back on a resumed thread it hangs as a yes/no question
     // ("'Please — have you got anything to spare?'") whose Yes gives
@@ -2146,6 +2145,7 @@
       if (!f) return false;
       return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });
     },
+    // convoSnippetIsRealBeat (journey-social r19 2026-10-16): is this
     // snippet a memory worth quoting? The R17 "real beat" gate tested
     // truthiness — micro-fillers ("Hm.", "So.", "Anyway.") passed and got
     // quoted as memories ("we never finished talking about what scares

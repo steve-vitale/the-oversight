@@ -37,7 +37,7 @@ async function phone(browser, base) {
     localStorage.setItem('oversight.playloop', 'on');
   });
   const cdp = await ctx.newCDPSession(page);
-  const P = { page, errors,
+  const P = { page, errors, panelSwipes: [],
     async tapAt(x, y) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450); },
     // Touch the first visible element matching sel (and text, if given), scrolling it into reach by touch swipes.
     async tap(sel, text) {
@@ -46,13 +46,37 @@ async function phone(browser, base) {
           let els = [...document.querySelectorAll(s)].filter(e => e.getClientRects().length > 0 && !e.disabled && (!t || e.textContent.includes(t)));
           // With text: the deepest such element (a title button may be a div).
           if (t) els = els.filter(e => ![...e.querySelectorAll('*')].some(c => els.includes(c)));
-          const e = els[0]; if (!e) return null; const b = e.getBoundingClientRect(); const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-          return { x: b.x + b.width / 2, y: b.y + b.height / 2, top: b.top, bottom: b.bottom, hit: !!at && (at === e || e.contains(at) || at.contains(e)) };
+          const e = els[0]; if (!e) return null; const b = e.getBoundingClientRect(); const cx = b.x + b.width / 2, cy = b.y + b.height / 2; const at = document.elementFromPoint(cx, cy);
+          // CLIPPED IN A PANEL (w11 2026-12-25): the nearest scroll container
+          // that hides the element's centre, and whether it can scroll to it.
+          let clip = null;
+          for (let a = e.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+            const cs = getComputedStyle(a); if (!/(auto|scroll|hidden)/.test(cs.overflowY)) continue;
+            const ab = a.getBoundingClientRect();
+            if (cy > ab.bottom - 1) clip = { dir: 'down', can: /(auto|scroll)/.test(cs.overflowY) && a.scrollTop + a.clientHeight < a.scrollHeight - 1, x: ab.x + ab.width / 2, top: ab.top, bottom: ab.bottom };
+            else if (cy < ab.top + 1) clip = { dir: 'up', can: /(auto|scroll)/.test(cs.overflowY) && a.scrollTop > 0, x: ab.x + ab.width / 2, top: ab.top, bottom: ab.bottom };
+            if (clip) break;
+          }
+          const atName = at ? (at.id ? '#' + at.id : at.tagName.toLowerCase() + (at.className && typeof at.className === 'string' ? '.' + at.className.split(' ')[0] : '')) : 'nothing';
+          return { x: cx, y: cy, top: b.top, bottom: b.bottom, hit: !!at && (at === e || e.contains(at) || at.contains(e)), clip, atName };
         }, [sel, text || '']);
         if (!r) throw Error('missing ' + sel + ' ' + (text || ''));
         if (r.top >= 0 && r.bottom <= HEIGHT) {
-          if (!r.hit && i < 8) { await page.waitForTimeout(600); continue; } // a sheet still fading out covers it
-          return P.tapAt(r.x, r.y);
+          if (r.hit) return P.tapAt(r.x, r.y);
+          if (r.clip) {
+            // A panel that cannot scroll to it is a fault, not a reason to tap blind.
+            if (!r.clip.can) throw Error('clipped in a panel that cannot scroll to it: ' + sel + ' ' + (text || ''));
+            // A real touch swipe inside that panel, then look again; logged,
+            // because a main action that needs a swipe is a layout fault.
+            P.panelSwipes.push((sel + ' ' + (text || '')).trim());
+            const span = Math.max(40, (r.clip.bottom - r.clip.top) * 0.6), mid = (r.clip.top + r.clip.bottom) / 2;
+            if (r.clip.dir === 'down') await P.swipe(r.clip.x, mid + span / 2, r.clip.x, mid - span / 2);
+            else await P.swipe(r.clip.x, mid - span / 2, r.clip.x, mid + span / 2);
+            continue;
+          }
+          if (i < 8) { await page.waitForTimeout(600); continue; } // a sheet still fading out covers it
+          // Still covered by something else: a fault, never a blind tap.
+          throw Error('covered: ' + sel + ' ' + (text || '') + ' lies under ' + r.atName);
         }
         const down = r.top > 422; await P.swipe(195, down ? 650 : 250, 195, down ? 300 : 600);
       }
@@ -111,6 +135,7 @@ if (require.main === module) (async () => {
     try { await newRun(P); await fn(P, (n, c, i) => ok(name, n, c, i)); }
     catch (e) { ok(name, 'the scene ran', false, e.message); await P.shot(name + '-error').catch(() => {}); }
     ok(name, 'no page errors', P.errors.length === 0, P.errors.slice(0, 3));
+    if (P.panelSwipes.length) console.log(`PANEL-SWIPE ${name}: ${P.panelSwipes.join(' | ')}`);
     await P.close();
   }
   await browser.close(); srv.close();
