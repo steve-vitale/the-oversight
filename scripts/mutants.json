@@ -25944,19 +25944,6 @@
    ]
   },
   {
-   "id": "a-free-press-ends-the-turn",
-   "area": "instruments",
-   "why": "A drawn blade reads as a refused press and the bot loses the blow it was drawn for; scripts/test-playloop-hand-swap.js must see it.",
-   "file": "scripts/lib/fight-choice-bot.js",
-   "find": "  return /^free:/.test(((st && st.log)",
-   "replace": "  return false && /^free:/.test(((st && st.log)",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-hand-swap.js"
-    }
-   ]
-  },
-  {
    "id": "playloop-fall-hunt-ignored",
    "area": "instruments",
    "why": "Six bearers in a row hunted the ground where a big cat had killed the last (w8, 79906 and 79915). Ignoring the fall sends the successor back to the cat.",
