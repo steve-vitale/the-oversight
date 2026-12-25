@@ -15402,16 +15402,9 @@
         const def = defs.find(d => d.id === (ab.id || ab)) || defs.find(d=>d.id===ab.evolvedFrom) || {};
         const name = ab.name || def.name || ab.id || 'Unknown';
         const level = ab.level || 1;
-        const xp = ab.xp || 0;
-        // HONESTY (break-it abilities 2026-10-10): the bar used level*100 --
-        // L1 showed 9% at 9/10 real. The engine's thresholds are 10 (L1) and
-        // 25 (L2) (game.js gainAbilityXP); L3 is maxed.
-        const xpNeed = level === 1 ? 10 : 25;
-        const xpPct = level >= 3 ? 100 : Math.min(100, Math.round((xp / xpNeed) * 100));
         const isActive = !!(def.actions && def.actions.length);
-        // A gift that learns from the work it changes shows no depth and no
-        // count: growth is felt, not named (villager-magic.js giftWorked).
-        const quiet = !!(Game.giftLearnsUnpressed && Game.giftLearnsUnpressed(ab.evolvedFrom || ab.id || ab));
+        // No depth and no count: a gift's growth is felt, not named. The
+        // number below is what it does.
         const badge = isActive
           ? `<span style="background:#4df3ff22;border:1px solid var(--sys-cyan);border-radius:3px;padding:1px 5px;font-size:12px;color:var(--sys-cyan)">ACTIVE</span>`
           : `<span style="background:#8882;border:1px solid var(--muted-2);border-radius:3px;padding:1px 5px;font-size:12px;color:var(--muted)">PASSIVE</span>`;
@@ -15445,8 +15438,7 @@
         // exists in canon; removed rather than left lying.)
         return `<details style="border:1px solid #333;border-radius:6px;padding:6px 8px;margin:4px 0">
           <summary style="cursor:pointer;list-style:none">
-            <b>${esc(name)}</b> ${badge}${quiet ? '' : ` <span style="opacity:.8">L${level}</span>
-            <div style="background:#222;border-radius:3px;height:4px;margin:4px 0"><div style="background:#4df3ff;height:4px;border-radius:3px;width:${xpPct}%"></div></div>`}
+            <b>${esc(name)}</b> ${badge}
             ${paths ? `<div>${paths}</div>` : ''}
           </summary>
           <div style="margin-top:6px">${detail}</div>

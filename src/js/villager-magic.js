@@ -11,7 +11,7 @@
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
-//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftLearnsUnpressed(id) -> its card shows no depth or count
+//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -111,6 +111,16 @@
   const OWN_GROWN = ['You notice you have stopped noticing it. It has been working all day, and you only thought of your hands.',
     'The strange part of you is easier to carry than it was. It leans when you lean.',
     'You wait for the small wrongness that always came with it. It does not come.'];
+  // One reached for on purpose, and one fed from the stores.
+  const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
+    'It used to take a breath to find it. You did not take the breath.',
+    'Your hands shook afterward, every time. You look down at them now. They are still.',
+    'For a moment you could not tell where you stopped. Then it settled, further in than before.',
+    'It came when you called, and it came easily, like a word you have finally stopped translating.',
+    'It cost what it cost. But it did not fight you, and you notice how long it had been fighting you.'];
+  const OWN_FED = ['You eat past full, and past that, and it takes what you give it. It sits warmer in you afterward.',
+    'The meal goes somewhere that is not your stomach. When it is gone you feel wide awake, and larger on the inside.',
+    'You feed it until it stops asking. In the quiet you can hear how close it is.'];
   const sees = (g, who) => !!((g.playerAtHaven && g.playerAtHaven()) || (g.tbfight && (g.tbfight.fighters || []).some(f => f.villagerId === who)));
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
@@ -130,9 +140,6 @@
     hunt: ['hunt.find_chance', 'hunt.success', 'luck.global'],
     fish: ['fishing.yield', 'luck.global'],
   };
-
-  // The numbers a gift can change in food, water and healing work (giftWorked).
-  const WORKED = WORK.gather.concat(WORK.hunt, WORK.fish, ['forage.gift_chance', 'travel.cost_mult', 'water.rain_catch', 'water.purify', 'body.cold_need', 'body.sun_kcal', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount']);
 
   // The pairings' fight numbers, on the player's own terms (abilityActions.js
   // _applyAbilityActionMods, game.js tbStrike).
@@ -261,12 +268,6 @@
       const all = R(mods);
       return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);
     },
-    // A gift that can learn this way, or that nothing presses at all: its card
-    // shows no depth and no count (app.js), growth being felt and not named.
-    giftLearnsUnpressed(id) {
-      const c = cards(this)[id];
-      return !!c && (!(c.actions || []).length || (c.modifiers || []).some(m => m && !m.condition && WORKED.indexOf(m.target) >= 0));
-    },
     // asks: [target, base, read] for each number the work asked for.
     giftWorked(who, work, asks, kind) {
       try {
@@ -292,8 +293,16 @@
       if (!this.advanceAbilityPractice(ab, amount || 1)) return false;
       this.tele('bearer_gift_deepened', { ability: ab.id, level: ab.level });
       if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
-      else this.say(OWN_GROWN[(s => { let n = 0; for (const c of s) n += c.charCodeAt(0); return n; })(ab.id) % OWN_GROWN.length]);
+      else this.giftFelt(ab);
       return true;
+    },
+    // giftFelt(ab, how): what the bearer notices when a gift has settled in
+    // them. how: 'reached' (they pressed it), 'fed', or its own work. No name,
+    // no level, no count. Which line is the gift's own and moves with depth.
+    giftFelt(ab, how) {
+      const L = how === 'reached' ? OWN_REACHED : how === 'fed' ? OWN_FED : OWN_GROWN;
+      let n = ab.level || 1; for (const c of String(ab.id)) n += c.charCodeAt(0);
+      this.say((how === 'fed' ? '🍲 ' : '') + L[n % L.length]);
     },
     giftGrows(who, id, rec, amount) {
       if (!this.advanceAbilityPractice(rec, amount)) return false;

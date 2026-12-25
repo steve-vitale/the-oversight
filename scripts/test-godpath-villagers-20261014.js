@@ -361,7 +361,16 @@ const T = K.reporter('test-godpath-villagers-20261014');
     const src = K.readSrc('src/js/fieldFights.js') + K.readSrc('src/js/game.js');
     T.ok('fieldFights calls fieldBegin/fieldAct/fieldStrike/fieldIncoming/fieldCheatDeath/fieldAllyDown/fieldAllyShare',
       ['fieldBegin', 'fieldAct', 'fieldStrike', 'fieldIncoming', 'fieldCheatDeath', 'fieldAllyDown', 'fieldAllyShare'].every(n => src.includes('GPf.' + n) || src.includes('GPf && GPf.' + n)));
-    T.ok('game.js calls villagerStrikeMult and absorbVillagerHit', /villagerStrikeMult\(this, v, t\)/.test(src) && /absorbVillagerHit\(this, t, final\)/.test(src));
+    T.ok('game.js calls villagerStrikeMult', /villagerStrikeMult\(this, v, t\)/.test(src));
+    // A real blow, watched: the absorb is told who was hit, how hard and by whom
+    // (a dodged blow is booked against the thing that threw it).
+    hold(vidA, ['coin_guard']); needs(vidA);
+    const { m, A } = arena({ ax: 3, ay: 4, mx: 4, my: 4, ahp: 20 });
+    const real = GP.absorbVillagerHit, seen = [];
+    GP.absorbVillagerHit = function (game, t, final, sourceKey) { seen.push([t.key, final, sourceKey]); return real.apply(this, arguments); };
+    try { Game.tbDamage(A.key, 7, 'test', m.key, {}); } finally { GP.absorbVillagerHit = real; }
+    T.ok('a real hit on a villager goes through absorbVillagerHit once, with the attacker named',
+      seen.length === 1 && seen[0][0] === A.key && seen[0][1] > 0 && !!m.key && seen[0][2] === m.key, JSON.stringify(seen));
   }
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

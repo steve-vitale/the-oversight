@@ -47,7 +47,7 @@
       if (!o) { st.open = false; return ''; }
       const btns = o.opts.map(t => {
         const ok = t.kcal <= o.gate.room;
-        const what = t.kind === 'skill' ? 'Practice' : 'Deepen';
+        const what = t.kind === 'skill' ? 'Practice' : 'Feed';
         return `<button type="button" class="pl-choice${ok ? '' : ' dim'}" data-pl-feed="do" data-id="${esc(t.id)}"${ok ? '' : ' disabled'}><span>${what} ${esc(t.name)}</span><small>${ok ? kcalWord(t.kcal) : 'More than the stores can spare'}</small></button>`;
       });
       return `<div class="pl-card pl-decision pl-feed"><div class="pl-eyebrow">Feed it · the stores' plenty</div>

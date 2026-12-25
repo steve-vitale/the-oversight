@@ -43,7 +43,7 @@
 //   - betraySlash: red slash + BETRAYED banner (Steve 2026-10-07, Drama C1)
 //   - playerDeath: slow fade to black + soul wisp + "THE STORY CONTINUES" (Steve 2026-10-07, Drama C2)
 //   - newLife: bright emergence — "A NEW SCHOLAR AWAKENS" (Steve 2026-10-07, Drama C2)
-//   - abilityLevelUp: golden burst + LEVEL UP + ability name (Steve 2026-10-07, Drama C2)
+//   - abilityLevelUp: golden burst, no words (Steve 2026-10-07, Drama C2)
 //   - synergyShimmer: pre-reveal shimmer — "something is happening" (Steve 2026-10-07, Drama C2)
 //   - villageDeath: gray wisp + bell toll (Steve 2026-10-07, Drama C2)
 //   - plantIdentified: leaf unfurl + name reveal (Steve 2026-10-07, Drama D2)
@@ -1391,9 +1391,9 @@
       }, 500);
     },
 
-    // abilityLevelUp: golden burst + LEVEL UP + ability name at the player.
+    // abilityLevelUp: a golden burst at the player, with no words on it.
     // Steve 2026-10-07: transitions drama (Round C2).
-    abilityLevelUp(x, y, abilityName, level, integration) {
+    abilityLevelUp(x, y, integration) {
       integration = integration || 0;
       const c = this.tileCenter(x, y);
       const size = 90 + (integration * 25);
@@ -1402,15 +1402,6 @@
         `position:absolute;left:${c.x - size/2}px;top:${c.y - size/2}px;`,
         'drama-levelup-ring',
         900 + (integration * 150)
-      );
-      this.spawn(
-        `<div style="text-align:center;">
-           <div style="font-size:20px;font-weight:bold;color:#ffd54a;letter-spacing:3px;text-shadow:0 2px 6px rgba(0,0,0,0.9);">LEVEL UP</div>
-           <div style="font-size:15px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,0.9);">${abilityName || ''} → L${level || ''}</div>
-         </div>`,
-        `position:absolute;left:${c.x}px;top:${c.y - 44}px;transform:translate(-50%,-100%);`,
-        'drama-levelup-text',
-        1600 + (integration * 200)
       );
       if (integration >= 3) {
         this.flash('rgba(255,213,74,0.12)', 400);

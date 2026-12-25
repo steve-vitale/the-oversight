@@ -25386,6 +25386,34 @@
    "find": "if (level > 1 && m.at) {",
    "replace": "if (0) {",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-named-pressed",
+   "why": "A pressed gift that has grown must be felt, never named with a level.",
+   "file": "src/js/villager-magic.js",
+   "find": "this.say((how === 'fed' ? '🍲 ' : '') + L[n % L.length]);",
+   "replace": "this.say(`⬆️ ${ab.name} deepened to L${ab.level}!`);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-burst-named",
+   "why": "The burst when a gift grows must carry no name and no level.",
+   "file": "src/js/game.js",
+   "find": "this.drama('levelUp', s.mx, s.my);",
+   "replace": "this.drama('levelUp', s.mx, s.my, ab.name, ab.level);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

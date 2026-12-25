@@ -146,7 +146,6 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   { const cfg = G.wellFedCfg, h = K.captureSays(G); G.wellFedCfg = () => Object.assign(cfg.call(G), { on: true, plate: 2 });
     try { G.wellFedGrow('player', 2, s.day); } finally { G.wellFedCfg = cfg; h.restore(); }
     T.ok('grown by a full plate, it is felt the same way', G.abilityLevel('green_thumb') === 2 && h.length > 0 && h.every(l => !/thumb|level|deepen|\bL[23]\b|XP/i.test(l)), JSON.stringify(h)); }
-  T.ok('its card is to show no depth, and one only pressed is not touched', G.giftLearnsUnpressed('the_touch') && G.giftLearnsUnpressed('green_thumb') && !G.giftLearnsUnpressed('stoke'));
 
   // ---- Green Thumb: one number at each depth, whoever holds it ----
   fresh('green_thumb'); const thumb = lv => { mineAt('green_thumb').level = lv; v.npcGifts = { [id]: { green_thumb: { level: lv, xp: 0 } } };

@@ -438,6 +438,7 @@
   // phrasings (v>1 good-news / v<1 reduction); `noun` is the add phrasing
   // with `chance:true` for probability-point adds (shown as %).
   var MOD_NOUNS = {
+    'forage.yield':            { more: 'from foraging', less: 'from foraging' },
     'travel.cost_mult':        { more: 'travel cost', less: 'travel cost' },
     'travel.encounter_chance': { more: 'run-ins while traveling', less: 'run-ins while traveling' },
     'carry.weight_mult':       { more: 'pack weight', less: 'pack weight' },

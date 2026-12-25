@@ -754,8 +754,8 @@
           const ab = (s.abilities || []).find(a => a && a.id === t.id);
           if (ab && (ab.level || 1) < 3) {
             ab.level = (ab.level || 1) + 1; ab.xp = 0; done = true;
-            if (ab.level >= 3 && !ab.evolution && this.stageEvolution) this.stageEvolution(ab);
-            else this.say(`🍲 You feed it. ${ab.name || ab.id} deepens. ${this.abilityLevelBonus ? this.abilityLevelBonus(ab.id, ab.level) : ''}`.trim());
+            if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
+            else this.giftFelt(ab, 'fed');
           }
         } else if (t.kind === 'skill') {
           done = !!(this.learnSkill && this.learnSkill(t.skillId, (t.level || 1) + 1, 'fed'));

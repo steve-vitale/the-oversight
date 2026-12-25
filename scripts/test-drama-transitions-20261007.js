@@ -122,8 +122,8 @@ Game.drama = function (kind, ...args) {
   ok('level-up fired levelUp drama', callsOf('levelUp').length >= 1,
     'kinds: ' + dramaCalls.map(c => c.kind).join(','));
   if (callsOf('levelUp').length) {
-    ok('levelUp carried ability name', callsOf('levelUp')[0].args[2] === ab.name, JSON.stringify(callsOf('levelUp')[0].args));
-    ok('levelUp carried new level', callsOf('levelUp')[0].args[3] === 2, JSON.stringify(callsOf('levelUp')[0].args));
+    // Growth is felt, not named (2026-12-24): the burst is given a place and no words.
+    ok('levelUp carries a place, and no name or level', callsOf('levelUp')[0].args.length === 2 && callsOf('levelUp')[0].args.every(a => typeof a === 'number'), JSON.stringify(callsOf('levelUp')[0].args));
   }
 
   // === 4. SYNERGY SHIMMER: 2nd tease fires pre-reveal ===

@@ -15782,7 +15782,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.over) return null;
       if (!this.hasAbility(abilityId)) { this.say('You don\'t have that training.'); return null; }
       if (this.abilityLevel(abilityId) < 2) {
-        this.say('You\'re not steady enough to work on someone else yet \u2014 deepen it to L2 first. (Practice on yourself.)');
+        this.say('You\'re not steady enough to work on someone else yet. Practice on yourself first.');
         return null;
       }
       const v = this.state.village || {};
@@ -28769,19 +28769,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } catch (e) {}
         // EVOLUTION (2026-10-11): L3 is no longer a dead end. Mastery stages
         // the evolution choice — the ability becomes something new.
-        if (ab.level >= 3 && !ab.evolution) {
-          this.stageEvolution(ab);
-        } else {
-          const bonus = this.abilityLevelBonus(ab.id, ab.level);
-          this.say(`⬆️ ${ab.name} deepened to L${ab.level}! ${bonus}`);
-        }
+        if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
+        else this.giftFelt(ab, 'reached'); // felt, not named (villager-magic.js)
         // DRAMA (Steve 2026-10-07, Round C2): golden burst — the ability deepens visibly.
-        try { this.drama('levelUp', s.mx, s.my, ab.name, ab.level); } catch (e) {}
+        try { this.drama('levelUp', s.mx, s.my); } catch (e) {}
         // The System finds your growing comprehension entertaining. The gamblers agree.
         const insights = [
           `"Oh! OH! You're starting to GET it! The audience loves the little ah-ha moments! The odds just shifted!"`,
           `"We didn't even explain that part! You figured it out yourself! That's the good stuff! The gamblers are thrilled!"`,
-          `"Your understanding is... deepening! We can see it! Like watching a seed decide to be a tree! Beautiful! Profitable!"`,
+          `"Something in there is... settling IN! We can see it! Like watching a seed decide to be a tree! Beautiful! Profitable!"`,
           `"Yes! YES! That's the comprehension we calibrated for! Keep going! The sponsors are doubling down!"`,
         ];
         this.say(insights[Math.floor(Math.random() * insights.length)]);
@@ -28815,9 +28811,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const choices = this.evolutionChoicesFor(ab.id);
       if (!choices.length) {
-        // No evolutions for this family — fall back to the L3 bonus line.
-        const bonus = this.abilityLevelBonus(ab.id, 3);
-        this.say(`⬆️ ${ab.name} deepened to L3! ${bonus}`);
+        // No evolutions for this family: it settles, and that is all.
+        this.giftFelt(ab, 'reached');
         return;
       }
       s.pendingEvolution = ab.id;
@@ -28832,7 +28827,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (lane === 'alien-dark') this.say('"Oh no. OH NO. The dark one is BLOOMING. ...Ratings are UP though!"');
         else this.say('"IT\u2019S MOLTING! We didn\u2019t program molting! This is YOUR doing! CHOOSE! Choose what it becomes!"');
       } else if (lane === 'human-deep') {
-        this.say(`💭 ${aname} is deepening into something older. Your blood remembers further back than you do. Choose what it remembers.`);
+        this.say(`💭 ${aname} is turning into something older. Your blood remembers further back than you do. Choose what it remembers.`);
       } else {
         this.say(`💭 ${aname} has become second nature. Now it's becoming FIRST nature — something no one taught you. Choose what it becomes.`);
       }
@@ -28844,7 +28839,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     chooseEvolution(evoId) {
       const s = this.state.scholar;
       if (evoId === 'defer') {
-        this.say(`Not yet. ${s.pendingEvolution || 'It'} waits — mastery is patient. (The choice will return.)`);
+        this.say(`Not yet. ${s.pendingEvolution || 'It'} waits. It is patient. (The choice will return.)`);
         s.evolutionDeferred = true;
         return null;
       }
