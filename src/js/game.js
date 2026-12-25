@@ -10534,7 +10534,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // saved this run newer than this tab's in-memory copy — the write was
       // refused so it wouldn't destroy that tab's progress. Propagated
       // verbatim like 'tombstoned'.
-      return S.state.save(this.state);
+      const saved = S.state.save(this.state);
+      // Every attempt is told to the screen: a failed one stays said until one succeeds.
+      if (this.onSave) this.onSave(S.state.noteSave(this.state, saved), saved);
+      return saved;
     },
     // Where the save-list entry says you are. Haven by name; anywhere else is
     // honestly "the wild" — we don't name tiles the codex hasn't earned.
@@ -10552,6 +10555,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // QUARANTINE (break-it persistence r7 2026-10-09): corrupt saves are set
     // aside, never destroyed — the title screen toasts the one-shot notice,
     // the debug panel lists snapshots and restores them.
+    unsavedNote() { return S.state.unsavedNote(); },
     takeQuarantineNotice() { try { return S.state.takeQuarantineNotice(); } catch (e) { return null; } },
     listQuarantines() { try { return S.state.listQuarantines(); } catch (e) { return []; } },
     restoreQuarantine(qkey) { try { return S.state.restoreQuarantine(qkey); } catch (e) { return false; } },

@@ -18,6 +18,8 @@
 //   - listQuarantines(): restorable snapshots [{qkey, origKey, at}] (break-it 2026-10-09 r7)
 //   - restoreQuarantine(qkey) -> true | 'occupied' | 'corrupt' | 'unusable' | false (break-it 2026-10-09 r7; 'unusable' added break-it persistence r1 2026-10-10: parseable but never-loadable snapshots refuse instead of lying "restored")
 //   - dropEarlierCopies(): a new run begins; other runs' spare copies go, but never one that is all that is left of a run (w16 2026-12-25)
+//   - noteSave(state, result) -> null | {key, why, saved, reached}: what the last save attempt left unsaved, written down so the title can say it after a reload (w16 2026-12-25)
+//   - unsavedNote(): that note from storage, or null
 //   - MIGRATIONS: {targetVersion: (state)=>state} forward-migration registry; the runner owns version stamping, fns must not set version (break-it 2026-10-09 r7)
 //   - migrateSave(state): run registered migrations forward; null when no path or version > SAVE_VERSION (break-it 2026-10-09 r7)
 //   - hasMigrationPath(fromVersion): dry-run path check, no mutation (break-it 2026-10-09 r7)
@@ -30,6 +32,7 @@
 //   - index_self_healing: the index is a cache, not truth — listSaves() adopts orphaned save blobs from disk when the index is corrupt or incomplete (code: listSaves, break-it 2026-10-09 r7)
 //   - quarantine_recoverable: quarantines write a one-shot player notice (title screen toast) and a restore manifest (debug panel) — "preserved for recovery" is reachable, not a black hole (code: quarantineKey/takeQuarantineNotice/listQuarantines/restoreQuarantine, break-it 2026-10-09 r7)
 //   - earlier_copy: save() keeps the save before this one, whole and committed, in one copy per run. It is used only when the current save cannot be read, never after the run was wiped, and it never costs the current save its room: with storage full the copy goes first (code: keepEarlierCopy/earlierCopy/putMakingRoom, w16 2026-12-25; the rotation lost in cda7946083)
+//   - unsaved_said: a save that fails is said at once and until one succeeds; the note of it has its room kept beforehand, so a full store can still hold it (code: noteSave/unsavedNote, w16 2026-12-25)
 //   - migrate_forward: old versions upgrade through the registered MIGRATIONS map on load and on save; versions with no path stay stale-surfaced (never destroyed, never silently loaded); future versions refuse (code: migrateSave/hasMigrationPath/load, break-it 2026-10-09 r7)
 // consumes:
 //   - (none documented)
@@ -156,6 +159,19 @@
   function parseSave(raw) {
     try { const s = JSON.parse(raw); return s && typeof s === 'object' ? s : null; } catch (e) { return null; }
   }
+  // What a stored save is, without its contents. A late run's save is 2 MB and
+  // one save looked at it four times over; the same bytes are read only once.
+  const _glanced = new Map();
+  function glance(key, raw) {
+    if (raw === null) return null;
+    const seen = _glanced.get(key);
+    return seen && seen.raw === raw ? seen.is : keepGlance(key, raw, parseSave(raw));
+  }
+  function keepGlance(key, raw, s) {
+    const is = s && { version: s.version, saveSeq: s.saveSeq, village: !!s.village, scholar: s.scholar ? { day: s.scholar.day } : null, run: s.run ? { map: !!s.run.map } : null };
+    _glanced.set(key, { raw, is });
+    return is;
+  }
   // Everything Game.load needs before it will open an expedition.
   function isWhole(s) {
     return !!(s && hasMigrationPath(s.version) && s.village && s.scholar && s.run && s.run.map);
@@ -176,7 +192,7 @@
   // The copy to go on from, or null while the current save can be read.
   function standIn(key) {
     const raw = localStorage.getItem(key);
-    if (raw !== null && !isDamaged(parseSave(raw))) return null;
+    if (raw !== null && !isDamaged(glance(key, raw))) return null;
     return earlierCopy(key);
   }
   function copyKeys() {
@@ -226,6 +242,41 @@
     try { for (const k of copyKeys()) if (isSpare(k)) localStorage.removeItem(k); }
     catch (e) { console.warn('[save] dropEarlierCopies: ' + (e && e.message)); }
   }
+  // ---------- PLAY THAT WAS NOT SAVED (w16 2026-12-25) ----------
+  // A full store must still be able to say so after a reload. Each good save
+  // keeps this little room; a failed one writes the note into it.
+  const UNSAVED = 'scattering-unsaved', ROOM = ' '.repeat(240);
+  function unsavedNote() {
+    try { return parseSave(localStorage.getItem(UNSAVED)); } catch (e) { return null; }
+  }
+  function dropUnsavedNote(key) {
+    const n = unsavedNote();
+    if (n && (!key || n.key === key)) localStorage.removeItem(UNSAVED);
+  }
+  function noteSave(state, result) {
+    if (!state) return null;
+    if (result !== true && result !== false && result !== 'settlement_failed') return result === 'stale' || result === 'tombstoned' ? { key: state.runKey, why: result } : null;
+    try {
+      const held = localStorage.getItem(UNSAVED), note = parseSave(held);
+      if (result === true) {
+        if (held !== ROOM && !(note && note.key !== state.runKey)) localStorage.setItem(UNSAVED, ROOM);
+        return null;
+      }
+    } catch (e) { if (result === true) return null; }
+    const n = { key: state.runKey, why: result === false ? 'room' : result, saved: null, reached: state.scholar.day };
+    try {
+      const kept = glance(state.runKey, localStorage.getItem(state.runKey));
+      if (isWhole(kept)) n.saved = kept.scholar.day;
+      localStorage.setItem(UNSAVED, JSON.stringify(n));
+    } catch (e) { warnUnsaved(e); }
+    return n;
+  }
+  let _unsavedWarned = false;
+  function warnUnsaved(e) {
+    if (_unsavedWarned) return;
+    _unsavedWarned = true;
+    console.warn('[save] the failed save could not be written down for the title: ' + (e && e.message));
+  }
   function save(state) {
     // SAVE STATUS (break-it persistence 2026-10-09): returns true when the
     // save (and index) actually persisted, false on ANY failure (quota,
@@ -259,7 +310,7 @@
           Object.assign(state, m);
         }
       }
-      const raw = localStorage.getItem(key), was = parseSave(raw);
+      const raw = localStorage.getItem(key), was = glance(key, raw);
       const copy = standIn(key); // only when the save on disk cannot be read
       const diskSeq = ((copy || was) || {}).saveSeq || 0;
       // A damaged save is set aside before it is written over (if there is room).
@@ -267,7 +318,9 @@
       const memSeq = state.saveSeq || 0;
       if (diskSeq > memSeq) return 'stale';
       state.saveSeq = Math.max(diskSeq, memSeq) + 1;
-      putMakingRoom(key, JSON.stringify(state), key);
+      const json = JSON.stringify(state);
+      putMakingRoom(key, json, key);
+      keepGlance(key, json, state);
       // upsert the index every save: name, day, last-played stay fresh.
       // includeStale: rebuilding from the default list would silently drop
       // version-mismatched entries from the index (break-it 2026-10-09).
@@ -525,7 +578,8 @@
           if (copy) { earlier.push(earlierEntry(i.key, copy, i)); earlierKeys.add(i.key); return false; }
           const d = localStorage.getItem(i.key);
           if (d === null) { prunedKeys.add(i.key); return false; } // orphan: wiped elsewhere
-          const s = JSON.parse(d);
+          const s = glance(i.key, d);
+          if (!s) return false; // unparseable: quarantined below
           delete i.earlier; delete i.setAside; // readable now
           if (s && s.version === SAVE_VERSION) return true;
           if (s && typeof s.version !== 'undefined') {
@@ -629,6 +683,7 @@
       localStorage.removeItem(k);
       localStorage.removeItem(copyKey(k)); // an ended run has no earlier copy to go back to
       if (existed) writeTombstone(k, reason);
+      dropUnsavedNote(k);
       // remove from index (preserve stale entries — see save())
       if (key) {
         const idx = listSaves({ includeStale: true }).filter(i => i.key !== key);
@@ -649,6 +704,7 @@
     const hadLegacy = localStorage.getItem(SAVE_KEY) !== null;
     localStorage.removeItem('scattering-saves-index');
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(UNSAVED);
     // TOMBSTONES (break-it persistence r7 2026-10-09): wipe-all must leave
     // the same per-key tombstones wipe() does — without them a stale tab's
     // autosave silently resurrected every wiped run (dead runs must stay
@@ -658,5 +714,5 @@
   } catch (e) {} }
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
+  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, noteSave, unsavedNote, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
 })(typeof window !== 'undefined' ? window : globalThis);

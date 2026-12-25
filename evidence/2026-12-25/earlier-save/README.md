@@ -55,6 +55,23 @@ which would leave room for the copy only until about day 60. That was not
 measured: no WebKit browser is installed here. When there is no room the save is
 written and the copy is given up, so an iPhone's late run may still have none.
 
+## A save that fails
+
+Before, with the store full, the game said nothing for 31 seconds, showed one
+message for 2.4 seconds, and after a reload offered day 12 without a word. Now
+the line above the game appears after the first press and stays.
+
+One save of a day-120 run (1.93M characters), four in a row, in milliseconds:
+
+| Browser slowed | reading the stored save four times | reading it once |
+|---|---|---|
+| not at all | 127 to 170 | 93 to 100 |
+| 4 times | 604 to 806 | 169 to 431 |
+| 6 times | 832 to 1347 | 360 to 697 |
+
+The machine was busy, so these are rough. The save after a press waits twenty
+times what the last one cost.
+
 ## Proof
 
 - `scripts/godpath/test-earlier-save.js` (quick): corrupt, cut and empty saves; a
@@ -64,5 +81,9 @@ written and the copy is given up, so an iPhone's late run may still have none.
 - `save-damaged` and `save-lost` in `scripts/screen-truth/earlier-save.js`: the
   title and Continue by touch at 390x844 and 390x736.
 - Twenty-three mutants, `earlier-save-*`.
+- `scripts/godpath/test-unsaved-note.js` (quick), ten mutants `unsaved-*`, and the
+  scenes `unsaved-*` and `saved-between-turns` in `scripts/screen-truth/unsaved.js`.
+- `screen-truth-check.js --unsaved --height 736`: every scene with the line
+  standing on top.
 
 Not checked: a real phone, and a run past day 124.

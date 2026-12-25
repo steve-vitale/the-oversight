@@ -88,6 +88,15 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
+/* The whole height a screen may use: less the standing line, while a save has failed. */
+:root { --full: 100dvh; --unsaved-h: 0px; }
+/* The dawn map gives up the line's height on a short phone. */
+body.has-unsaved { --full: calc(100dvh - var(--unsaved-h)); --map-least: 96px; }
+#unsaved { display: none; }
+body.has-unsaved #unsaved { display: block; position: sticky; top: 0; z-index: 1001; max-width: 520px; margin: 0 auto; padding: 6px 12px; background: #3a2405; color: #ffd48a; border-bottom: 1px solid #f5a524; font: 600 13px/18px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; text-align: center; }
+body.has-unsaved :is(.mapoverlay, .pl-sheet-back, #sheet-root, .system-arrival-overlay, #update-banner) { top: var(--unsaved-h); }
+body.has-unsaved .broadcast-live-bug { margin-top: var(--unsaved-h); }
+body.has-unsaved:has(.field-layout) #app, body.has-unsaved #app:has(.journal-reader) { height: calc(100% - var(--unsaved-h)); }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--font-mono);
@@ -100,7 +109,7 @@ body {
   color-scheme: dark; /* the game is dark by design: native controls match */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#app { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+#app { max-width: 520px; margin: 0 auto; min-height: var(--full); display: flex; flex-direction: column; }
 #screen { flex: 1; padding: 16px 12px 120px; } /* 120px bottom: room for the fixed D-pad bar */
 
 /* The same journal, read within one viewport. Back never scrolls away. */

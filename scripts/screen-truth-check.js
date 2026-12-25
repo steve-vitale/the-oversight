@@ -4,7 +4,7 @@
 // scene starts a real new game from the title screen; any state set up past
 // that is PREPARED and labelled in the scene. Writes screenshots to
 // $SHOTS (default <temp>/screen-truth) and nothing into the repo.
-//   PLAYWRIGHT=<playwright package> CHROME=<chromium exe> node scripts/screen-truth-check.js [--only name,name] [--height 736]
+//   PLAYWRIGHT=<playwright package> CHROME=<chromium exe> node scripts/screen-truth-check.js [--only name,name] [--height 736] [--unsaved]
 // On no check list (it needs a browser); the godpath node tests carry the
 // engine side, this carries what the page draws.
 'use strict';
@@ -30,6 +30,14 @@ function serve() {
 
 async function phone(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  // --unsaved: every scene again with the "Can't save" line standing on top, to
+  // find a screen that does not make room for it.
+  if (process.argv.includes('--unsaved')) await ctx.addInitScript(() => setInterval(() => {
+    const el = document.getElementById('unsaved'); if (!el) return;
+    if (Scattering.Game && Scattering.Game.onSave) Scattering.Game.onSave = () => {}; // or a good save would take it down under a finger
+    if (!document.body.classList.contains('has-unsaved')) { document.body.classList.add('has-unsaved'); el.textContent = 'Can\u2019t save: storage may be full. Last save: day 12.'; }
+    document.documentElement.style.setProperty('--unsaved-h', el.offsetHeight + 'px');
+  }, 30));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
   await page.addInitScript(() => {

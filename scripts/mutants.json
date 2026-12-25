@@ -28588,7 +28588,7 @@
    "area": "saves",
    "why": "the earlier copy is never opened while the current save can be read",
    "file": "src/js/engine/state.js",
-   "find": "    if (raw !== null && !isDamaged(parseSave(raw))) return null;\n",
+   "find": "    if (raw !== null && !isDamaged(glance(key, raw))) return null;\n",
    "replace": "",
    "checks": [
     {
@@ -28775,6 +28775,136 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-not-told",
+   "area": "saves",
+   "why": "every save attempt is told to the screen, so a failed one is said at once",
+   "file": "src/js/game.js",
+   "find": "      if (this.onSave) this.onSave(S.state.noteSave(this.state, saved), saved);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-room-not-kept",
+   "area": "saves",
+   "why": "a full store still has the room to write the note down",
+   "file": "src/js/engine/state.js",
+   "find": "localStorage.setItem(UNSAVED, ROOM);",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-note-not-kept",
+   "area": "saves",
+   "why": "a failed save is still known after a reload",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.setItem(UNSAVED, JSON.stringify(n));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-wrong-day",
+   "area": "saves",
+   "why": "the note names the day really saved, not the day reached",
+   "file": "src/js/engine/state.js",
+   "find": "n.saved = kept.scholar.day;",
+   "replace": "n.saved = state.scholar.day;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-ends",
+   "area": "saves",
+   "why": "a save that succeeds ends the note",
+   "file": "src/js/engine/state.js",
+   "find": "if (held !== ROOM && ",
+   "replace": "if (held === null && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-other-run-hidden",
+   "area": "saves",
+   "why": "another run saving well does not hide what the first one lost",
+   "file": "src/js/engine/state.js",
+   "find": " && !(note && note.key !== state.runKey)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-the-run",
+   "area": "saves",
+   "why": "a run that ends takes its note",
+   "file": "src/js/engine/state.js",
+   "find": "      dropUnsavedNote(k);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-wipe-all",
+   "area": "saves",
+   "why": "wiping every save takes the note",
+   "file": "src/js/engine/state.js",
+   "find": "    localStorage.removeItem(UNSAVED);\n    // TOMB",
+   "replace": "    // TOMB",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-broken-night-quiet",
+   "area": "saves",
+   "why": "a night that broke is told, not kept quiet",
+   "file": "src/js/engine/state.js",
+   "find": " && result !== 'settlement_failed') return",
+   "replace": " ) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-saved-claims-a-day",
+   "area": "saves",
+   "why": "a run never saved is not given a saved day",
+   "file": "src/js/engine/state.js",
+   "find": "saved: null, reached:",
+   "replace": "saved: 1, reached:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
     }
    ]
   },
