@@ -76,11 +76,19 @@ const NAMED = /\blevel|\bL\d\b|\bXP\b|\btier\b|\bbond\b|deepen|\d\+|[●○]|\d\
   const sc = G.state.scholar, keep = [sc.abilities, sc.integration], room = (n, i) => { sc.abilities = Array.from({ length: n }, (_, k) => ({ id: 'x' + k, name: 'x' })); sc.integration = i; return G.giftRoomLine(); };
   const rooms = [room(0, 5), room(1, 36), room(3, 36)], opened = hear(() => { sc.integration = 34.5; G.integrate(1, 'test'); }), shut = hear(() => { sc.integration = 34.5; G.integrate(0.1, 'test'); });
   [sc.abilities, sc.integration] = keep;
-  T.ok('the gifts held and the room for them, as counts', rooms[0] === 'You hold no gifts yet and have room for 1.' && rooms[1] === 'You hold 1 and have room for 3.' && rooms[2] === 'You hold 3 gifts, all you have room for.', rooms.join(' / '));
+  T.ok('the gifts held and the room for them, as counts', rooms[0] === 'You hold no gifts yet and have room for 1.' && rooms[1] === 'You hold 1 gift and have room for 2 more.' && rooms[2] === 'You hold 3 gifts, all you have room for.', rooms.join(' / '));
   T.ok('room opening is felt, and says the room', opened.some(l => /Something in you makes room\..*have room for|makes room\..*all you have room for/.test(l)) && !shut.length, opened.join(' / ') + ' | ' + shut.join(' / '));
   const DEPTH = /neural depth|\/100|next at|\+\S* ?integration\b/i, sources = ['game', 'progression', 'contests', 'comms'].map(f => K.readSrc('src/js/' + f + '.js').replace(/^\s*\/\/.*$/gm, ''));
   const told = sources.flatMap(x => x.match(/say\(`[^`]*`/gi) || []).filter(l => /integration|slot|neural/i.test(l) && DEPTH.test(l));
   T.ok('nothing said gives the System\'s depth as a number', !told.length && !opened.some(l => DEPTH.test(l)), told.join(' / ').slice(0, 300));
+  // ---- before a meal is spent: is it going towards something ----
+  const F = G.data.abilities.filter(a => !G.isSkillLane(a.id)), wrong = [], heard = new Set();
+  for (const a of F) for (const l of [1, 2]) {
+    const said = G.giftAhead(a.id, l), shows = G.giftDepthGives(a.id, l + 1), more = G.evolutionChoicesFor(a.id).length || (l === 1 && G.giftDepthGives(a.id, 3)); heard.add(said);
+    if (shows ? said : !said || NAMED.test(said) || /nothing more/.test(said) !== !more) wrong.push(a.id + l + ': ' + said);
+  }
+  T.ok('every step a meal can buy says so when it will not show, and only then', F.length > 80 && !wrong.length && heard.size >= 3, wrong.slice(0, 4).join(' / '));
+  T.ok('a long way down first, then close', /long way down/.test(G.giftAhead('photosynthesis', 1)) && /touch the bottom/.test(G.giftAhead('photosynthesis', 2)) && G.giftAhead('green_thumb', 1) === '', G.giftAhead('photosynthesis', 1));
   T.ok('control: the old lines are caught', DEPTH.test('YOUR neural integration \u2014 9/100') && DEPTH.test('(+3 integration)') && DEPTH.test('(next at 20)'));
   T.ok('control: the old words are caught', NAMES.test('combat Specialist') && NAMES.test('+25% strike damage') && ['Diplomat 2+', 'Keepsake level 2/3 (bond 40, next at 60)', '★ Cattail (Level 2).', '[L2]', '●●○'].every(l => NAMED.test(l)));
   T.ok('control: ordinary words are not', !NAMED.test("you'd need more practice at talking people round"));

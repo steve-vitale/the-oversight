@@ -25540,6 +25540,62 @@
    "find": "Something in you makes room. ${this.giftRoomLine()}",
    "replace": "Neural depth ${Math.floor(s.integration)}/100. ${this.giftRoomLine()}",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "feed-ahead-silent",
+   "why": "A meal spent on a step that changes nothing must be known for that before it is spent.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (next > 3 || this.giftDepthGives(id, next)) return '';",
+   "replace": "return '';",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "slot-line-total",
+   "why": "The room for gifts is what is left, not the total.",
+   "file": "src/js/game.js",
+   "find": "and have room for ${m - n}${",
+   "replace": "and have room for ${m}${",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-pairing-ignored",
+   "why": "A depth one of the bearer's pairings asks for is growth, once they hold the rest of it.",
+   "file": "src/js/villager-magic.js",
+   "find": "if ((!who || isPlayer(this, who)) && opensPairing(this, id, level)) return true;",
+   "replace": "if (false) return true;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-cornucopia-beds",
+   "why": "Cornucopia's own beds yield more with depth: not an empty step.",
+   "file": "src/js/villager-magic.js",
+   "find": "green_whisper: [2, 3], cornucopia: [2, 3],",
+   "replace": "green_whisper: [2, 3],",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

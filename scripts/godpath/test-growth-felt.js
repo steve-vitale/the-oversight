@@ -52,11 +52,14 @@ const LEVEL = /\bL\s?[123]\b|\blevel|deepen|\bXP\b|\bmaster(y|ed)\b|\brank\b|[â¬
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../../src/js'), ids = new Set(gifts.map(g => g.id)), reads = [];
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'app.js')) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-    for (const m of src.matchAll(/\b(L2|L3|lvl|lvlC|vLvl|abilityLevel|npcAbilityLevel)\([^()]*'([a-z_]+)'\)/g)) if (ids.has(m[2])) reads.push(m[2]);
+    for (const m of src.matchAll(/\b(L2|L3|level|lvl|lvlC|vLvl|abilityLevel|npcAbilityLevel)\([^()]*'([a-z_]+)'\)/g)) if (ids.has(m[2])) reads.push(m[2]);
   }
   const unknown = [...new Set(reads)].filter(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3));
   T.ok('every gift whose depth the code reads counts as doing more', reads.length > 20 && !unknown.length, unknown.join(' '));
   T.ok('a gift that stays the same does not: sunlight, rain and the passenger', ['photosynthesis', 'rain_dancer', 'symbiote'].every(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3)));
+  // Fear Itself asks both cries for their second depth: that depth counts for the bearer who holds both, and only then.
+  const bear = (...ids) => { s.abilities = ids.map(id => ({ id, name: id, level: 1, xp: 0 })); return G.giftDepthGives('fear_aura', 2); };
+  T.ok('a depth a pairing asks for counts once the bearer holds the rest of it', bear('fear_aura', 'war_cry') && !bear('fear_aura') && !bear('fear_aura', 'rain_dancer') && !G.giftDepthGives('fear_aura', 3) && (bear('fear_aura', 'war_cry'), !G.giftDepthGives('fear_aura', 2, 'someone else')), JSON.stringify([bear('fear_aura', 'war_cry'), bear('fear_aura')]));
   T.ok('one that does more, does: Green Thumb, Bloodhound, Stoke', ['green_thumb', 'bloodhound', 'stoke'].every(id => G.giftDepthGives(id, 2)));
   // A villager's growth is seen by others on the same terms.
   const v = G.state.village, who = v.roster.find(x => x !== G.villagerId), seenOf = id => { v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[who] = [id]; v.npcGifts = { [who]: { [id]: { level: 1, xp: 5 } } }; const h = K.captureSays(G); let r; try { r = G.giftGrows(who, id, v.npcGifts[who][id], 1); } finally { h.restore(); } return [r, h.length]; };

@@ -28712,7 +28712,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // to plan by, not how deep the System has grown in you.
     giftRoomLine() {
       const n = ((this.state.scholar || {}).abilities || []).length, m = this.abilitySlots();
-      return n >= m ? `You hold ${n} gift${n === 1 ? '' : 's'}, all you have room for.` : `You hold ${n || 'no gifts yet'} and have room for ${m}.`;
+      return n >= m ? `You hold ${n} gift${n === 1 ? '' : 's'}, all you have room for.` : `You hold ${n ? `${n} gift${n === 1 ? '' : 's'}` : 'no gifts yet'} and have room for ${m - n}${n ? ' more' : ''}.`;
     },
     abilitySlots() {
       const integ = this.state.scholar.integration || 5;

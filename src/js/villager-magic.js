@@ -11,7 +11,7 @@
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
-//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted; giftDepthGives(id, level) -> does that depth change what it does
+//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted; giftDepthGives(id, level, who) -> does that depth change what it does, or what it does beside the bearer's other gifts; giftAhead(id, level) -> before a meal is spent on it, what a player may expect of the next step, '' when it will show
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -115,11 +115,17 @@
   // GROWS: the depths at which the code itself does more for a gift, by verb
   // (godpath.js kit, abilities.json actions.do) or by gift. test-growth-felt.js
   // checks this against every place a depth is read.
+  // Some of the bearer's pairings ask for a depth (synergies.json minLevel).
+  // It counts once they hold the rest of the pairing; a villager's ask for none.
+  const opensPairing = (g, id, level) => (g.data.synergies || []).some(y => (y.minLevel || 1) === level && (y.requires_any || [y.requires || []]).some(p => p.includes(id) && p.every(l => {
+    const [kind, k] = String(l).includes(':') ? l.split(':') : ['', l], cx = g.state.codex || {};
+    return l === id || (kind === 'tech' ? !!(cx.techniques || {})[k] : kind === 'skill' ? !!(cx.skills || {})[k] : kind ? false : g.synergyLegLevel(l) > 0 || (g.state.scholar.synergies || []).includes(l));
+  })));
   const GROWS = {
     aegis: [2], wall: [2, 3], pull: [2, 3], push: [2, 3], pack: [2, 3], heal: [2, 3], blink: [2, 3], swap: [2], foresee: [2],
     broadcast: [2, 3], command: [2, 3], empower: [2, 3], guard: [2, 3], bribe: [3], feed_camp: [3],
     battlefield_grace: [2, 3], lifeline: [3], last_rites: [2, 3], misdirection: [2], prophecy: [2], ember_heart: [2, 3],
-    back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], // the last two: beds they work grow faster (gardenCultivation.js)
+    back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], cornucopia: [2, 3], // the last three: the beds they work (gardenCultivation.js)
   };
   const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
     'It used to take a breath to find it. You did not take the breath.',
@@ -309,14 +315,24 @@
     // gift does? Read from the card's own numbers and actions, and from GROWS
     // for what the code reads by hand. A depth that gives nothing is not
     // announced (the lead, 2026-12-24); the choice at the bottom speaks for itself.
-    giftDepthGives(id, level) {
+    giftDepthGives(id, level, who) {
       if (!(level > 1)) return false;
+      if ((!who || isPlayer(this, who)) && opensPairing(this, id, level)) return true;
       const c = (this.data.abilities || []).find(a => a.id === id); if (!c) return false;
       const V = S.modifiers.scaledValue;
       if ((c.modifiers || []).some(m => V(m, level) !== V(m, level - 1))) return true;
       if ((c.triggers || []).some(t => t.if && t.if.minLevel === level)) return true;
       if ((c.actions || []).some(a => a.rangeUp === level || (GROWS[a.do] || []).includes(level))) return true;
       return (GROWS[id] || []).includes(level);
+    },
+    // giftAhead(id, level): said before the food is spent. A step that changes
+    // nothing still leads to the choice at the bottom, so the card says so.
+    giftAhead(id, level) {
+      const next = (level || 1) + 1;
+      if (next > 3 || this.giftDepthGives(id, next)) return '';
+      const more = this.evolutionChoicesFor(id).length > 0 || (next < 3 && this.giftDepthGives(id, 3));
+      if (!more) return "It has nothing more to show you.";
+      return next < 3 ? "It's still a long way down. You may not feel this one." : 'You can almost touch the bottom. Something waits there.';
     },
     // giftFelt(ab, how): what the bearer notices when a gift has settled in
     // them. how: 'reached' (they pressed it), 'fed', or its own work. No name,
@@ -332,7 +348,7 @@
       this.tele('villager_gift_deepened', { who, ability: id, level: rec.level });
       const lines = GROWN[rec.level] || GROWN[3], name = nameOf(this, who);
       if (rec.level >= 3 && this.giftTurns(who, id, rec)) return true; // the change in them is what is seen
-      if (sees(this, who) && this.giftDepthGives(id, rec.level)) this.say(lines[name.length % lines.length](name));
+      if (sees(this, who) && this.giftDepthGives(id, rec.level, who)) this.say(lines[name.length % lines.length](name));
       return true;
     },
     giftUseKind(who, id) {
