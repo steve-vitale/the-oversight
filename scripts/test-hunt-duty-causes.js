@@ -8,7 +8,8 @@
 // 1. draws nothing from the random stream, and the same day is the same take;
 // 2. works the commonest game on the ground they walk;
 // 3. a better hunter (a hunting trade) takes more in the same day;
-// 4. ground with no game brings nothing, and says so.
+// 4. ground with no game brings no meat, and says so; they gather there
+//    instead, with no luck in it (w15's rule, 2026-12-25).
 // Each claim is broken by a mutant in scripts/mutants.json.
 // Usage: node scripts/test-hunt-duty-causes.js [seed]
 'use strict';
@@ -52,7 +53,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const takes = id => { setGround(2, 40); return G.takeGameNear(id, (v.px ?? 4) + 1, v.py ?? 4, 'hunt', 8, 0.5, 1).takes; };
   { const p = takes(plain), t = takes(hunter); ok('the trade alone finds more game on the same ground', t > p && p > 0, JSON.stringify([p, t])); }
   const none = day(plain, 0, 0);
-  ok('ground with no game brings nothing, and says so', none.kcal === 0 && none.said.some(t => /finds no game they can take/.test(t)), JSON.stringify(none));
+  ok('ground with no game brings no meat, and says so', none.ids.length === 0 && none.draws === 0 && none.said.some(t => /went out to hunt and found no game/.test(t)) && !none.said.some(t => /brings down|Game meat/.test(t)), JSON.stringify(none));
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
