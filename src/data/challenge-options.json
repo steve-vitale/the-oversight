@@ -1,12 +1,157 @@
 {
   "_schema": "challenge-options/1",
   "_doc": "Contests and events read the build (plan Phase 4, 2026-11-14). ONE helper, Game.challengeOptions(ctx) in src/js/challengeOptions.js, reads this file. meters: per contest id, the meter the played choices move and the demand judged at the climax (the Moot/Maw pattern); phases[i][j] is the j-th choice of the i-th played phase as the builder in contests.js authors it: m = meter move, cost = effect keys merged into the choice, judge = a LOSE climax line that is judged instead, fold stays an outright loss. rules: build-gated options (option), meter head starts (base) and changes to authored choices (mod); req keys: ability {path|role|slotRole|pool|subclass|lane|id, count}, track {id, level}, skill {id, level} or {domain, levels}, keepsake {lane, level}, gear {class|slot|id, tier}, god, knows {contest}, hp {min|max}, trauma {min|max}, sick, any [req...]. crises: one played choice beat per crisis kind. sites: build-gated answers for the open village beats. Effects outside contests use the beat vocabulary: note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment.",
-  "labels": {
-    "path": { "hunter": "Hunter", "survivalist": "Survivalist", "brawler": "Brawler", "forager": "Forager", "miser": "Miser", "drifter": "Drifter", "shieldbearer": "Shieldbearer", "explorer": "Explorer", "socialite": "Socialite", "caregiver": "Caregiver" },
-    "domain": { "survival": "Survival lore", "nature": "Nature lore", "navigation": "Navigation lore", "medical": "Medical lore", "crafting": "Crafting lore", "social": "Social lore", "combat": "Combat lore", "psychological": "Mind lore", "spiritual": "Spirit lore" },
-    "lane": { "resolve": "Resolve keepsake", "anchor": "Anchor keepsake", "quiet_luck": "Quiet Luck keepsake" },
-    "pool": { "care": "Care training", "fieldcraft": "Fieldcraft training", "combat": "Combat training", "craft": "Craft training", "social": "Social training", "exploration": "Exploration training", "investigation": "Investigation training" },
-    "gear": { "weapon": "Weapon tier", "armor": "Armor tier" }
+  "why": {
+    "_doc": "WHY A CHOICE IS OPEN OR SHUT, in plain words (challengeOptions.js whyText): can = what lets you; some = you have begun, and it is not enough yet; none = you have hardly tried. No level, track or number (growth is felt, not named). The conditions are in the rules, unchanged.",
+    "track": {
+      "combat": {
+        "can": "you've been in enough fights",
+        "some": "you'd need more fights behind you",
+        "none": "you've hardly been in a fight yet"
+      },
+      "field": {
+        "can": "you've spent enough days on the land",
+        "some": "you'd need more days out on the land",
+        "none": "you've hardly worked the land yet"
+      },
+      "social": {
+        "can": "you've talked enough people round",
+        "some": "you'd need more practice at talking people round",
+        "none": "you've hardly tried talking anyone round yet"
+      },
+      "craft": {
+        "can": "your hands know the work",
+        "some": "your hands would need more practice at making and mending",
+        "none": "you've hardly made or mended anything yet"
+      },
+      "strange": {
+        "can": "it has looked at you before",
+        "some": "you'd need to have stood nearer the strange things",
+        "none": "nothing strange has come near you yet"
+      }
+    },
+    "domain": {
+      "survival": {
+        "can": "you know how people last out here",
+        "some": "you'd need to know more about lasting out here",
+        "none": "you know nothing yet about lasting out here"
+      },
+      "nature": {
+        "can": "you know what lives here",
+        "some": "you'd need to know more of what lives here",
+        "none": "you know nothing yet of what lives here"
+      },
+      "navigation": {
+        "can": "you know how to find your way",
+        "some": "you'd need to know more about finding your way",
+        "none": "you know nothing yet about finding your way"
+      },
+      "medical": {
+        "can": "you know something about bodies",
+        "some": "you'd need to know more about bodies",
+        "none": "you know nothing yet about bodies"
+      },
+      "crafting": {
+        "can": "you know how things are made",
+        "some": "you'd need to know more about how things are made",
+        "none": "you know nothing yet about how things are made"
+      },
+      "social": {
+        "can": "you know how people work",
+        "some": "you'd need to know more about how people work",
+        "none": "you know nothing yet about how people work"
+      },
+      "combat": {
+        "can": "you know how a fight goes",
+        "some": "you'd need to know more about how a fight goes",
+        "none": "you know nothing yet about how a fight goes"
+      },
+      "psychological": {
+        "can": "you know what goes on in a head",
+        "some": "you'd need to know more about what goes on in a head",
+        "none": "you know nothing yet about what goes on in a head"
+      },
+      "spiritual": {
+        "can": "you know what people hold on to",
+        "some": "you'd need to know more about what people hold on to",
+        "none": "you know nothing yet about what people hold on to"
+      }
+    },
+    "path": {
+      "hunter": "something in you hunts",
+      "survivalist": "something in you knows how to last",
+      "brawler": "something in you likes to hit",
+      "forager": "the green answers you",
+      "miser": "something in you counts",
+      "drifter": "something in you slips past",
+      "shieldbearer": "something in you stands in front",
+      "explorer": "something in you goes and looks",
+      "socialite": "people turn toward you",
+      "caregiver": "something in you mends"
+    },
+    "pool": {
+      "combat": "something in you fights", "care": "something in you mends", "fieldcraft": "something in you belongs out there", "craft": "something in you makes things", "social": "people turn toward you", "exploration": "something in you goes and looks",
+      "investigation": "something in you notices"
+    },
+    "subclass": {
+      "beastmaster": "animals listen to you"
+    },
+    "ability": {
+      "can": "you have it in you",
+      "some": "you'd need more of it in you",
+      "none": "you do not have it in you"
+    },
+    "lane": {
+      "resolve": {
+        "can": "what you wear steadies you",
+        "some": "what you wear has not settled into you yet"
+      },
+      "anchor": {
+        "can": "what you wear holds you here",
+        "some": "what you wear has not settled into you yet"
+      },
+      "quiet_luck": {
+        "can": "what you wear is lucky",
+        "some": "what you wear has not settled into you yet"
+      }
+    },
+    "keepsake": {
+      "can": "what you wear means something to you",
+      "some": "what you wear has not settled into you yet",
+      "none": "you'd need to be wearing something that matters to you"
+    },
+    "skill": {
+      "can": "you know {name}",
+      "some": "you'd need more practice at {name}",
+      "none": "you'd need to learn {name}"
+    },
+    "gear": {
+      "can": "you're equipped for it",
+      "some": "you'd need better than what you're wearing",
+      "none": "you'd need to be equipped for it"
+    },
+    "knows": {
+      "can": "you've seen this before",
+      "some": "you'd need to have seen more of these",
+      "none": "you've never seen one of these"
+    },
+    "hp": {
+      "can": "you're in good enough shape",
+      "some": "you'd need to be in better shape"
+    },
+    "trauma": {
+      "can": "you know this feeling",
+      "some": "it's too much for you right now"
+    },
+    "sick": {
+      "can": "you're ill",
+      "some": "you're not ill"
+    },
+    "well": {
+      "can": "you're well",
+      "some": "you'd need to be well"
+    },
+    "god": "you are more than you were"
   },
   "meters": {
     "drop": { "id": "lead", "label": "Lead", "demand": 7, "phases": [

@@ -3208,7 +3208,7 @@
   carryPersonKnowledge(old, v, id) {
     if (!old || !v || !id) return 0;
     const copyOf = (x) => { try { return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; } catch (e) { console.warn('[adopt] carry copy', e); return x; } };
-    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcGodhood', 'npcGodpath', 'npcKnow',
+    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcBurn', 'npcGodhood', 'npcGodpath', 'npcKnow',
       'npcKnacks', 'npcKnackSlotted', 'npcSynergies', 'npcSynergyDays', 'npcBuild', 'npcSecondWind',
       'familiar', 'taught', 'taughtByPlayer', 'plantKnowledge', 'mapmem'];
     let n = 0;
@@ -3671,7 +3671,7 @@
           // reads. Copy now matches the engine.)
           sharedHeadStart: true };
         const pname = p ? p.name : pid;
-        this.say(`You sit with ${ov.name}. ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)} shows you ${pname} — where it grows, what it looks like, the part that won't kill you. (${pname}: knowledge L${lvl}, learned from ${ov.name}.)`);
+        this.say(`You sit with ${ov.name}. ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)} shows you ${pname} — where it grows, what it looks like, the part that won't kill you. (${pname}, learned from ${ov.name}.)`);
       } else {
         // nothing new: deepen something shared, or just trade news
         const shared = Object.keys(theirCodex).filter(pid => mine[pid] && (theirCodex[pid].level || 0) > (mine[pid].level || 0));

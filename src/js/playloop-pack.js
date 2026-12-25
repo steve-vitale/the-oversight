@@ -77,8 +77,8 @@
       String(safe(() => g.foodMarker(i), '') || '').replace(/<[^>]+>/g, '').trim(),
       i.spoilDay != null && i.spoilDay + gb === day + 1 && (i.kcalEach || 0) > 0 ? 'going bad' : '',
       safe(() => g.isSpoiled(i), false) ? 'spoiled' : '',
-      i.bonded ? `bond ${i.bond || 0}${(i.enhancements || []).length ? ' · ' + i.enhancements.join(', ') : ''}` : '',
-      keepsake(i) ? 'keepsake' + (pips ? ' ' + pips : '') : '',
+      i.bonded ? [keepsake(i) ? '' : safe(() => g.keepsakeFelt(i), '')].concat(i.enhancements || []).filter(Boolean).join(' · ') : '',
+      keepsake(i) ? 'keepsake' + (pips ? ', ' + pips : '') : '',
     ].filter(Boolean).join(' · ');
   }
   // One item's verbs: the classic pack's buttons, same gates, in the same order.
@@ -176,7 +176,7 @@
       if (blocked.indexOf(slot) >= 0) { out.push(`<div class="pl-choice dim pk-slot"><span>${esc(label(slot))}</span><small>covered by ${esc((eq.torso || {}).name || 'full-body gear')}</small></div>`); continue; }
       if (!it) continue;
       const ks = keepsake(it);
-      out.push(btn(`data-pk-off="${esc(slot)}"`, it.name, `${label(slot)} · take off${it.bonded ? ` · bond ${it.bond || 0}${it.heirloom ? ' · heirloom' : ''}` : ''}`));
+      out.push(btn(`data-pk-off="${esc(slot)}"`, it.name, `${label(slot)} · take off${it.bonded ? ` · ${safe(() => G().keepsakeFelt(it), '')}${it.heirloom ? ' · heirloom' : ''}` : ''}`));
       if (ks && safe(() => g.sentimentTaught(), false)) out.push(btn(`data-pk-chan="${esc(slot)}"`, safe(() => (g.channelLabel ? g.channelLabel() : 'Channel'), 'Channel').replace(/^\W+\s*/u, '') + ' · ' + it.name, ''));
     }
     return out;
