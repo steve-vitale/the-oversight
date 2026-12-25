@@ -30129,6 +30129,45 @@
      "cmd": "scripts/godpath/test-trust-screen.js"
     }
    ]
+  },
+  {
+   "id": "full-height-ignores-unsaved",
+   "why": "While the not-saved line shows, a full screen gives up its height for it.",
+   "file": "src/css/main.css",
+   "area": "saves",
+   "find": "body.has-unsaved { --full: calc(100dvh - var(--unsaved-h));",
+   "replace": "body.has-unsaved { --full: 100dvh;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-fit.js"
+    }
+   ]
+  },
+  {
+   "id": "people-line-untended-last",
+   "why": "Someone lying sick or hurt untended is said on the people line ahead of a word.",
+   "file": "src/js/playloop.js",
+   "area": "words",
+   "find": "want: untendWant || (word",
+   "replace": "want: (word",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "people-line-keyed-by-click",
+   "why": "What a press said goes to one person, not to whoever is opened next.",
+   "file": "src/js/playloop.js",
+   "area": "words",
+   "find": "H.saidHere(news, ui.mark || 'unmarked')",
+   "replace": "H.saidHere(news, at.stamp)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
   }
  ]
 }
