@@ -64,3 +64,31 @@ famine-tribute 16 led to, against the game before tributeWeek.
    - silent weeks.
 5. Titan calls are not measured here: neither bot sounds the call
    (instrument list).
+
+## Addendum (before the first run): TF is now 8e5b051132
+
+Committed before any 64 run. Nothing has run on either arm.
+
+- **TF is 8e5b051132**, not 4f7d972f1d. The one game change since then:
+  a hungry Haven (under 3 nights) asks for time by sending word. Nobody
+  leaves, no trust is lost, and the week is owed. At 3 nights or more,
+  the speaker is still away timeDays (2). Before, asking took a person
+  for 2 days while silence cost 2 trust, so asking was worse than
+  silence for a hungry Haven (the lead's check).
+- **The bots are unchanged.** scripts/policies/playloop.js and
+  capable-answers.js are the same at 8e5b051132 as at 4f7d972f1d. Base
+  still runs them as declared differences.
+- **Base is unchanged:** ae55464812. Seeds, bots, probe (hprobe11) and
+  the forced-set rule are as above. hprobe11 neutrality against hprobe10
+  is rechecked on the new root (79801, both bots) before the TF arm.
+- **Added to the report:**
+  - Havens serving two masters at once: the count, and how each ended;
+  - person-days away because of tribute (asking for time or sending
+    hands), per bot and arm;
+  - for each Haven that fell, how it was doing for food (shelf nights,
+    hungry days) in the week before its first tribute.
+- **Probe:** hprobe11 gains two read-only daily fields for these:
+  masters.haven [day, Haven nights by pantryDaysEstimate, the card's
+  number] and masters.away [day, to, untilDay] while someone is away at
+  another village's fire. The neutrality check against hprobe10 covers
+  this version.
