@@ -26774,6 +26774,97 @@
      "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
+  },
+  {
+   "id": "spot-skip-never",
+   "area": "instruments",
+   "why": "The bot does not walk back to a found spot whose last visit showed nothing to do (the 77108 lair loop). Never skipping must be caught.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return !!was && was === spotSight(P, t);",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-sight-no-news",
+   "area": "instruments",
+   "why": "News of the place (what the dawn row says of its risk) sends the bot back; ignoring it must be caught.",
+   "file": "scripts/policies/playloop.js",
+   "find": "risk = (r.level || '') + '|' + (r.say || '');",
+   "replace": "risk = '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-sight-no-kit",
+   "area": "instruments",
+   "why": "Gear it did not have sends the bot back; ignoring the pack must be caught.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return [risk, t.spotHeard ? 'heard' : 'seen', kit].join('#');",
+   "replace": "  return [risk, t.spotHeard ? 'heard' : 'seen'].join('#');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-sight-food-counts",
+   "area": "instruments",
+   "why": "Food in the pack is not what it lacked; counting it would send the bot back after every meal.",
+   "file": "scripts/policies/playloop.js",
+   "find": ".filter(i => i && !(i.kcalEach > 0))",
+   "replace": ".filter(i => i)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-press-not-forgotten",
+   "area": "instruments",
+   "why": "A visit where a choice was pressed forgets the spot's nothing-to-do; keeping it must be caught.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (pressed) { delete m[k]; return; }",
+   "replace": "  if (false) { delete m[k]; return; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-workplace-unwired",
+   "area": "instruments",
+   "why": "At the place, a spot that offers nothing pressable is remembered (workPlace).",
+   "file": "scripts/policies/playloop.js",
+   "find": "    spotSeen(P, ctx, ctx.plToday, !!lm);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-leave-unwired",
+   "area": "instruments",
+   "why": "Left unworked under the keeper's eye, the spot is remembered (continueDay leave).",
+   "file": "scripts/policies/playloop.js",
+   "find": "bump(ctx, 'plLeftUnworked'); spotSeen(P, ctx, today, false); }",
+   "replace": "bump(ctx, 'plLeftUnworked'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
   }
  ]
 }
