@@ -135,6 +135,9 @@
     'green_thumb', 'green_whisper',
     // godpath.js villagerLeech (Leech Stance) and villagerDive (the fish duty)
     'leech', 'water_breathing',
+    // godpath.js KIT_TB and fieldFights.js (Freeze Tag); buildarounds.js, held
+    // by either (Trophy Room, Nowhere Man)
+    'freeze_tag', 'trophy_room', 'nowhere_man',
   ];
   // Modifier targets the villager fight engines sum over a villager's
   // abilities (godpath.js field kit: strike, dodge, armor).
@@ -150,6 +153,8 @@
     'travel.cost_mult', 'carry.weight_mult',
     // the hearth
     'fire.heat',
+    // keepsakes.js: what they wear and grieve over
+    'keepsake.bond_mult',
   ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }

@@ -62,6 +62,8 @@
 
   function scaledValue(m, level) {
     if (!m.scale || m.scale !== 'level' || level <= 1) return m.value;
+    // A card may write its own number for each depth: levels: [2, 2, 3].
+    if (m.levels) return m.levels[Math.min(level, m.levels.length) - 1];
     if (m.op === 'multiply') return Math.pow(m.value, level);
     return m.value * level; // add
   }
@@ -411,8 +413,9 @@
     if (!m || !m.target) return null;
     var v = m.value;
     if (m.scale === 'level' && level > 1) {
-      v = (m.op === 'multiply') ? Math.pow(m.value, level) : m.value * level;
+      v = scaledValue(m, level);
     }
+    if (m.op === 'add' && v === 0) return null; // nothing at this depth yet
     var T = MOD_NOUNS[m.target];
     if (!T) {
       // cleaned generic fallback — better than "multiply 0.85"
@@ -472,6 +475,7 @@
     'water.rain_catch':        { more: 'rainwater caught', less: 'rainwater caught', noun: 'L rainwater caught' },
     'armor.flat':              { noun: 'armor' },
     // GOD-PATH (2026-10-14): keeper and dealer modifiers.
+    'keepsake.story_bond':     { custom: function () { return 'what you live through sinks deeper into a worn keepsake'; } },
     'keepsake.bond_mult':      { custom: function (op, v) { return (op === 'multiply' ? trimNum(v) + 'x keepsake growth while worn' : '+' + trimNum(v) + ' keepsake bond'); } },
     'trade.price_mult':        { more: 'trader prices', less: 'trader prices' },
     'trade.tariff_mult':       { more: 'trade-route income', less: 'trade-route income' },

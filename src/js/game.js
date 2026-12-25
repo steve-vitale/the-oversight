@@ -43781,6 +43781,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ALLIES (2026-10-13): kind 'ally' tracks too — their hopeless read
       // (and the rally that suppresses it) needs the same trajectory.
       if ((t.kind === 'villager' || t.kind === 'ally') && final > 0) t._taken = (t._taken || 0) + final;
+      // RETRIBUTION: what got through is kept too, whoever holds it.
+      if ((t.kind === 'villager' || t.kind === 'player') && final > 0 && S.buildarounds)
+        S.buildarounds.retributionPain(this, { id: t.villagerId, isPlayer: t.kind === 'player', fighter: t }, final);
       // REACTIVE FLEE FLOOR (combat-survival 2026-10-13): resolve the flee
       // read when the damage lands, not on the villager's next turn — the
       // field engine's end-of-round check, ported to tactical. Closes the
@@ -45168,6 +45171,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
+      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(this, { id: v.villagerId, isPlayer: false, fighter: v }, dec.moves.length);
       // kind 'ally' never syncs village positions: titan fights happen far
       // from Haven, and foreign allies aren't on our positions map at all.
       if (dec.moves.length && v.kind === 'villager') this.tbVillagerSyncPos(v);
@@ -47360,7 +47364,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbTakeTurn(c) {
       if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
       if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
-      return this.tbMonsterTurn(c);
+      const GP = S.Godpath;
+      if (GP) GP.feudStirs(this, c);
+      const hushed = (c._hushed || 0) > 0; // Freeze Tag, deep: no wind-up this turn
+      const r = this.tbMonsterTurn(c);
+      if (hushed && GP) GP.hushTurn(this, c);
+      return r;
     },
     // A turn that breaks must not end somebody's fight, and must not go unseen
     // either: it is kept here for the session (never saved), and every phone
@@ -47460,7 +47469,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // application. Flag lives on the fight object (fresh per fight),
         // keyed by fighter key, so a new fight re-announces.
         if (!f || !f._stunAnnounced || !f._stunAnnounced[m.key]) {
-          this.say(`${this.encSubject(m)} is still frozen from your scream.`);
+          this.say(`${this.encSubject(m)} is still ${m._stunWhy || 'frozen from your scream'}.`);
           if (f) { (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true; }
         }
         if (this.tbEndCheck()) return;
@@ -51464,6 +51473,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }
       try { S.Godpath?.finishTacticalEscape(this, f); } catch (e) { console.warn('[godpath] escape outcome', e); }
+      S.Godpath?.feudKept(this, f);
       // TITAN PIECES HOLD THEIR GROUND (diagnosis-endgame 2026-10-15):
       // startCombat lifts the piece off the map; a titan or campaign piece
       // that is still standing after a loss, a flee or a rout goes back on
@@ -51697,9 +51707,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const r of this.relicItems()) {
           const rdef = this.data.items.find(i => i.id === (r.itemId || r.id));
           if (rdef && rdef.class === 'sentimental' && typeof this.keepsakeGrow === 'function') {
-            this.keepsakeGrow(r, 3, 'victory');
+            this.keepsakeGrow(r, this.keepsakeStoryBond(), 'victory');
           }
         }
+        this.keepsakeStoryFelt();
         // BOND PERCEPTION (Steve 2026-10-05): the bond grows whether you
         // understand it or not — but you only PERCEIVE it with knowledge.
         // Before the System teaches resonance harmonics, it's just clutching

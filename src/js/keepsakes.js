@@ -15,6 +15,7 @@
 //   - equipAccessory(idx, slot?) -> wear a keepsake or accessory (def.slot 'acc') in a free acc slot
 //   - keepsakeGrow(r, gain, why) -> bond gain (worn only) + level beats + L3 offer
 //   - keepsakeGrowVillager(vid, itemId, gain, why) -> a villager's worn keepsake grows
+//   - keepsakeStoryBond(vid?) -> what a story moment is worth to a worn keepsake; keepsakeStoryVillager(vid, why) -> a won fight taken to heart by a villager with Mourner's Bond; keepsakeStoryFelt() -> the bearer notices, once a day
 //   - keepsakeDeed(who, tag) -> deed bond for worn keepsakes on a matching lane
 //   - keepsakeLegacy() / keepsakeInherit(legacy, oldName) -> bond that passes with the mantle
 //   - relicOfferThresholds(r) -> [L3] for keepsakes, [10, 25, 50] for other relics
@@ -461,6 +462,28 @@
         return gain;
       } catch (e) { warn('keepsakeGrow: ' + e.message); return 0; }
     },
+    // keepsakeStoryBond(vid?): what a story moment (a fight won, a contest)
+    // is worth to a worn keepsake: 3, and more in the hands of someone whose
+    // Mourner's Bond has grown deep (the card's keepsake.story_bond).
+    keepsakeStoryBond(vid) {
+      return Math.round(vid ? this.magicTarget(vid, 'keepsake.story_bond', 3) : this.modTarget('keepsake.story_bond', 3, {}));
+    },
+    // Told once a day, and only to a bearer whose bond has grown deep.
+    keepsakeStoryFelt() {
+      const s = this.state.scholar, worn = this.wornKeepsakes();
+      if (!worn.length || s._storyFeltDay === s.day || this.keepsakeStoryBond() <= 3) return;
+      s._storyFeltDay = s.day;
+      this.say(this.abilityLevel('mourners_bond') >= 3 ? `The ${worn[0].name} is warm before you touch it.`
+        : `It takes you longer than it should to let go of the ${worn[0].name}. It seems to need longer too.`);
+    },
+    // keepsakeStoryVillager(vid, why): a villager who holds Mourner's Bond
+    // takes a won fight to heart, as the bearer does.
+    keepsakeStoryVillager(vid, why) {
+      if (!this.magicBy(vid, 'keepsake.bond_mult').length) return 0;
+      let n = 0;
+      for (const view of this._ksVillagerWorn(vid)) n += this.keepsakeGrowVillager(vid, view.itemId, this.keepsakeStoryBond(vid), why);
+      return n;
+    },
     // keepsakeGrowVillager(vid, itemId, gain, why): the same growth for a
     // villager's worn keepsake. Bond lives on person.ksBond (absent on old
     // saves = 0). Quiet: you do not see inside another person's pocket — a
@@ -473,6 +496,7 @@
         const view = this._ksVillagerWorn(vid).find(x => x.itemId === itemId);
         if (!view) return 0;
         const before = this.keepsakeLevel(view);
+        gain = Math.max(1, Math.round(this.magicTarget(vid, 'keepsake.bond_mult', gain))); // Mourner's Bond, as for the bearer
         p.ksBond = p.ksBond || {};
         p.ksBond[itemId] = (p.ksBond[itemId] || 0) + gain;
         view.bond = p.ksBond[itemId];
@@ -511,6 +535,7 @@
         const worn = this.wornKeepsakes(player ? null : who);
         if (!worn.length) return 0;
         const person = player ? null : this.getPerson(who);
+        if (!player && tag === 'fight_won') this.keepsakeStoryVillager(who, 'victory');
         for (const it of worn) {
           const lane = this.keepsakeLaneDef(it);
           if (!lane || (lane.deeds || []).indexOf(tag) === -1) continue;
