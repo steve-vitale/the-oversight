@@ -25838,6 +25838,19 @@
      "cmd": "scripts/godpath/test-people-bleed.js"
     }
    ]
+  },
+  {
+   "id": "spent-root-clings-a-turn",
+   "why": "A root, a rope or a blinding that ran out on its owner's turn is dropped then, and what watches for a status ending hears it then, not a turn late.",
+   "file": "src/js/statusEffects.js",
+   "area": "combat",
+   "find": "delete f._ticked; this.seSyncControl(f); }",
+   "replace": "delete f._ticked; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-status-currency.js"
+    }
+   ]
   }
  ]
 }
