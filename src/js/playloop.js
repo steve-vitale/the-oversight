@@ -755,9 +755,11 @@
     // The first leads; the rest wait with the place's own under More here.
     let bodies = [];
     try { bodies = g.bodiesHere ? g.bodiesHere() : []; } catch (e) { console.warn('[playloop] bodies', e); }
-    const bodyRows = [];
-    for (const b of bodies) for (const r of b.rows) bodyRows.push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
-    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    // Butcher is the dark one: it waits at the very bottom, never beside
+    // Bury and the words as if it were their equal.
+    const bodyRows = [], bodyDark = [];
+    for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later, bodyDark);
     // A body's line takes a row's room, as a news card does (one phone screen).
     const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);

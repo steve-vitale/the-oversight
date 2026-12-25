@@ -64,6 +64,11 @@ SCENES['r-bodies'] = async (P, ok) => {
   // The rest wait under More here.
   if (!(await P.has(`[data-pl-body="${at.cid}"][data-bv="bury"]`)) && await P.has('[data-pl="more"]')) await P.tap('[data-pl="more"]');
   for (const v of ['search', 'words', 'bury']) ok(`offered: ${v}`, await P.has(`[data-pl-body="${at.cid}"][data-bv="${v}"]`), v);
+  // Butcher is the dark one: last of everything the place offers, never
+  // beside Bury and the words as their equal (the lead, 2026-12-25).
+  const order = await P.page.evaluate(() => [...document.querySelectorAll('.pl-place .pl-choice')].map(e => e.getAttribute('data-bv') || e.getAttribute('data-pl') || 'other'));
+  const bi = order.indexOf('butcher');
+  ok('Butcher waits last, apart from Bury and the words', bi >= 0 && bi === order.length - 1 && order.indexOf('bury') < bi && order.indexOf('words') < bi && order[bi - 1] !== 'bury', order);
   const bsub = await text(P, `[data-pl-body="${at.cid}"][data-bv="bury"] small`);
   ok('Bury says its time first', !!bsub && /^About an hour/.test(bsub), bsub);
   await P.shot('r-bodies-more');

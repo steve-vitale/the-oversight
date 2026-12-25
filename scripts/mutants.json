@@ -25500,6 +25500,97 @@
      "cmd": "scripts/test-bodies-playloop.js"
     }
    ]
+  },
+  {
+   "id": "butcher-portions-rolled",
+   "area": "journeys",
+   "why": "Butcher's portions come from the body and the hands, not a roll (the lead 2026-12-25). Back to the old 2-4 roll; the same body must give the same.",
+   "file": "src/js/corruption.js",
+   "find": "      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));",
+   "replace": "      return 2 + Math.floor(Math.random() * 3);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-size-ignored",
+   "area": "journeys",
+   "why": "A big body gives one more portion; ignoring the body's size must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost",
+   "replace": "2 + (skilled ? 1 : 0) - lost",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-skill-ignored",
+   "area": "journeys",
+   "why": "Hands that know how to clean a kill take one more portion; ignoring the cutter's skill must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost",
+   "replace": "2 + (big ? 1 : 0) - lost",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-rot-ignored",
+   "area": "journeys",
+   "why": "A bloating body loses a portion, a rotting one two; ignoring freshness must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "      const lost = stage >= 3 ? 2 : stage === 2 ? 1 : 0;",
+   "replace": "      const lost = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-range-unbounded",
+   "area": "journeys",
+   "why": "The portions stay within the old 2-4 so the cause makes it no richer; dropping the floor must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));",
+   "replace": "      return Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-beside-bury-haven",
+   "area": "journeys",
+   "why": "At the fire Butcher waits at the bottom of the list, never beside Bury as its equal (the lead 2026-12-25).",
+   "file": "src/js/havenLife.js",
+   "find": "for (const r of b.rows) (r.dark ? late : out).push({ id: `body:",
+   "replace": "for (const r of b.rows) out.push({ id: `body:",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-beside-bury-place",
+   "area": "journeys",
+   "why": "At the place Butcher is the last choice offered, apart from Bury and the words; screen-truth r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(",
+   "replace": "for (const b of bodies) for (const r of b.rows) bodyRows.push(",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
   }
  ]
 }

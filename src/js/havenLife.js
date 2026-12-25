@@ -705,7 +705,9 @@
         why: ok ? '' : `${sub}; the woodpile has ${pile}${pack ? `, your pack ${pack},` : ''} of the 10 wood` };
     },
     havenGatherings() {
-      const G = this, out = [];
+      // late: rows that wait at the bottom of the fire's list (a body's
+      // Butcher, never beside its Bury).
+      const G = this, out = [], late = [];
       // WATER (favor-water.js, blind study 1): what you carry can go into the
       // cistern; when it runs short, someone can be asked to fetch it.
       try {
@@ -764,7 +766,7 @@
       try {
         for (const b of (G.bodiesHere ? G.bodiesHere() : [])) {
           const nm = b.who ? String(b.who).split(' ')[0] : '';
-          for (const r of b.rows) out.push({ id: `body:${b.id}:${r.verb}`, label: r.verb === 'look' ? `Look at ${nm || 'the body'}` : r.verb === 'words' ? `Say a few words for ${nm || 'them'}` : r.verb === 'bury' ? (b.ash ? `Bury ${nm ? nm + "'s" : 'the'} ashes` : `Bury ${nm || 'them'}`) : r.label, sub: r.sub, ok: r.ok !== false, why: r.why || '', opens: r.verb === 'search', dark: !!r.dark });
+          for (const r of b.rows) (r.dark ? late : out).push({ id: `body:${b.id}:${r.verb}`, label: r.verb === 'look' ? `Look at ${nm || 'the body'}` : r.verb === 'words' ? `Say a few words for ${nm || 'them'}` : r.verb === 'bury' ? (b.ash ? `Bury ${nm ? nm + "'s" : 'the'} ashes` : `Bury ${nm || 'them'}`) : r.label, sub: r.sub, ok: r.ok !== false, why: r.why || '', opens: r.verb === 'search', dark: !!r.dark });
         }
       } catch (e) { console.warn('[havenLife] bodies', e && e.message); }
       try {
@@ -920,7 +922,7 @@
           for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: shield`, sub: '', ok: true });
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
-      return out;
+      return out.concat(late);
     },
     // ---- the evening fire: one line per village (w10 2026-12-23) ----
     // Where every ask and every row of the fire lives on the evening's

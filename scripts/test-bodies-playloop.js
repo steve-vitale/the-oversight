@@ -144,10 +144,41 @@ const J = (o) => JSON.stringify(o);
   ok('the dark one is offered as the classic offered it, its blade said first', bRow.dark === true && bRow.ok === blade() && (blade() ? bRow.sub === tw(4) : bRow.sub === 'Needs a blade'), J([bRow, blade()]));
   if (!blade()) s.inventory.push({ name: 'Kitchen knife', itemId: 'kitchen_knife', units: 1, kg: 0.2 });
   ok('scene: a blade in the pack', blade(), J(s.inventory.slice(-1)));
+  // How much the knife takes is caused (butcherPortions), not rolled: the
+  // body's size (who ate more than most), how fresh it is, and whether the
+  // hands know how to clean a kill. Always within the old 2-4.
+  {
+    const vS = pool[0], vBig = pool[1];
+    const pS = Game.vpOf(vS), pBig = Game.vpOf(vBig);
+    const kS = pS.kcalPerDay, kBig = pBig.kcalPerDay, kt = Game.knowsTechnique;
+    pS.kcalPerDay = 1900; pBig.kcalPerDay = 2300;
+    const day = s.day || 0;
+    const body = (vid, age) => ({ id: 'probe', kind: 'villager', villagerId: vid, dayDied: day - age });
+    const with_ = (skilled, f) => { Game.knowsTechnique = (t) => t === 'clean' ? skilled : kt.call(Game, t); try { return f(); } finally { Game.knowsTechnique = kt; } };
+    const got = {
+      smallFresh: with_(false, () => Game.butcherPortions(body(vS, 0))),
+      bigFresh: with_(false, () => Game.butcherPortions(body(vBig, 0))),
+      smallSkilled: with_(true, () => Game.butcherPortions(body(vS, 0))),
+      bigSkilledFresh: with_(true, () => Game.butcherPortions(body(vBig, 0))),
+      bigSkilledStiff: with_(true, () => Game.butcherPortions(body(vBig, 1))),
+      bigSkilledBloating: with_(true, () => Game.butcherPortions(body(vBig, 3))),
+      bigSkilledRotting: with_(true, () => Game.butcherPortions(body(vBig, 5))),
+      smallRotting: with_(false, () => Game.butcherPortions(body(vS, 5))),
+    };
+    ok('butcher portions: a small fresh body, unskilled hands, two', got.smallFresh === 2, J(got));
+    ok('butcher portions: a big body gives one more', got.bigFresh === 3, J(got));
+    ok('butcher portions: hands that know how to clean give one more', got.smallSkilled === 3, J(got));
+    ok('butcher portions: both, fresh or stiff, four', got.bigSkilledFresh === 4 && got.bigSkilledStiff === 4, J(got));
+    ok('butcher portions: a bloating body loses one, a rotting one two', got.bigSkilledBloating === 3 && got.bigSkilledRotting === 2, J(got));
+    ok('butcher portions: never under two (the old floor)', got.smallRotting === 2, J(got));
+    ok('butcher portions: the same body and hands give the same, every time', with_(true, () => [0, 1, 2, 3, 4].every(() => Game.butcherPortions(body(vBig, 0)) === 4)), '');
+    pS.kcalPerDay = kS; pBig.kcalPerDay = kBig;
+  }
+  const expect = Game.butcherPortions(cB);
   t0 = ticks(); const meat0 = s.inventory.filter(i => i.plantId === 'meat_human').reduce((a, i) => a + (i.units || 1), 0);
   const but = Game.bodyDo(cB.id, 'butcher');
   const meat1 = s.inventory.filter(i => i.plantId === 'meat_human').reduce((a, i) => a + (i.units || 1), 0);
-  ok('Butcher the body: corpseButcher, its time, the meat', but.ok && but.ran === 'corpseButcher' && cB.butchered && ticks() - t0 === 4 && meat1 > meat0, J([but.ran, ticks() - t0, meat0, meat1]));
+  ok('Butcher the body: corpseButcher, its time, the meat it was caused to give', but.ok && but.ran === 'corpseButcher' && cB.butchered && ticks() - t0 === 4 && meat1 - meat0 === expect, J([but.ran, ticks() - t0, meat0, meat1, expect]));
   ok('butchered once: the row is gone', !Game.bodiesHere()[0].rows.some(r => r.verb === 'butcher'), J(Game.bodiesHere()[0].rows.map(r => r.verb)));
   // PREPARED: human meat lies with them (a portion cut and left).
   cB.items.push(Game.humanMeatItem(2));
@@ -185,6 +216,9 @@ const J = (o) => JSON.stringify(o);
   const cH = Game.registerDeath({ kind: 'villager', villagerId: vH, name: Game.displayName(vH), cause: 'the Jaguar', node: { x: home.x, y: home.y }, mx: 4, my: 4 });
   cH.recovered = true; cH.deathKnown = true;
   const gs = Game.havenGatherings().filter(x => /^body:/.test(x.id) && x.id.split(':')[1] === cH.id);
+  const allG = Game.havenGatherings().map(x => x.id);
+  const butAt = allG.indexOf(`body:${cH.id}:butcher`);
+  ok('Haven: Butcher waits at the bottom of the fire\'s list, apart from Bury', butAt === allG.length - 1 && allG.indexOf(`body:${cH.id}:bury`) < butAt - 1, J(allG));
   ok('Haven: the fire offers the body\'s actions', gs.length >= 4 && gs.some(x => /:bury$/.test(x.id)) && gs.some(x => /:search$/.test(x.id) ? x.opens === true : false), J(gs.map(x => [x.id, x.label, x.sub])));
   const hb2 = Game.havenGatherDo(`body:${cH.id}:bury`);
   ok('Haven: Bury runs buryCorpse; the marker stands at the fire', hb2.ok && cH.buried && !!(Game.graves().find(g => g.villagerId === vH)), J(hb2));

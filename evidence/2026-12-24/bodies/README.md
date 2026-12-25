@@ -53,19 +53,67 @@ ranking). goals-eval has not been run.
 
 ## Proof
 
-- scripts/test-bodies-playloop.js (quick, green-listed), 40/40. It covers
+- scripts/test-bodies-playloop.js (quick, green-listed), 48/48. It covers
   not yet known, found, told, each action at its classic cost, buried (gone,
   with the marker at the fire), Haven's fire, and four controls: an
   animal's carcass, ashes, no blade, and an unknown name.
 - Mutants, all 11 killed: bodies-known-always, -told-ignored, -name-ungated,
   -butcher-ashes, -butcher-bladeless, -bury-time-wrong, -words-repeat,
   -unprepared, -seen-death-unfound, -haven-absent, -takeall-human.
-- Screen scene r-bodies passes 20/20 at 844 and at 736. In order it shows:
+- Screen scene r-bodies passes 21/21 at 844 and at 736. In order it shows:
   the dawn row names the death; out at the place, the body line; Look
   closely; More here; Search opens the sheet with its time said before the
   press; Take all; Bury; the body is gone and the marker stands.
 - At 736 the body line costs a choice row, as a news card does, to keep one
   phone screen.
+
+## Butcher: a cause, not a roll, and the last row (2026-12-25)
+
+The lead asked for the classic's roll of 2 to 4 portions to be replaced
+by a cause, now that the play loop reaches it, and for Butcher never to
+sit beside Bury as if the two were equal.
+
+How many portions (corruption.js butcherPortions, called by corpseButcher):
+- Start at 2.
+- Add 1 for a big body: the dead person's kcalPerDay is 2200 or more,
+  someone who ate more than most. The game keeps no other body size for a
+  person.
+- Add 1 for skilled hands: the one cutting knows the 'clean' technique,
+  the same skill that raises butcherYieldFrac for a kill.
+- Take 1 away for a bloating body and 2 for a rotting body or bones (the
+  corpse's stage).
+- The result is held within the old 2 to 4, so nothing gets richer.
+- The blade stays a gate, as before: none, no butchering.
+
+The classic callers share corpseButcher: the classic cell's Butcher button
+(app.js) and Red Hunger (cannibal_frenzy in game.js). Both now get the
+caused count, and both no longer draw one R() per butchering, so a classic
+run that butchers draws its later random numbers in a different order. No
+bot butchers. Playloop 77101 and capable 77101 were byte-identical to the
+base before this change, and that is untouched, because nothing on those
+runs calls corpseButcher.
+
+Order: at the place, Butcher is now the last choice of all, after the
+place's own actions. At Haven's fire it is the last row of the list. Bury
+and Say a few words stay where they were.
+
+Proof:
+- test-bodies-playloop has 8 new checks. Seven cover the cause table and
+  that it gives the same every time; one checks Haven's order. The
+  check on what a real butchering gives now asks for exactly the caused
+  count.
+- r-bodies checks that Butcher is the last choice at the place, at both
+  heights.
+- Mutants, all 7 killed: butcher-portions-rolled, butcher-size-ignored,
+  butcher-skill-ignored, butcher-rot-ignored, butcher-range-unbounded,
+  bodies-butcher-beside-bury-haven, and bodies-butcher-beside-bury-place
+  (the last one is killed by screen-truth r-bodies).
+- The other tests that name corpseButcher pass: test-corruption-20261009,
+  test-crisis-slope-kind-20261013 and
+  test-journey-deepening-r52-falsy0-siblings-20261026.
+- test-corruptfirst-a fails the same 3 temptTick/remember checks with and
+  without this change. It is on neither the green list nor the
+  quarantine, and those 3 checks don't touch corpseButcher.
 
 ## Seen on the way (not changed)
 
