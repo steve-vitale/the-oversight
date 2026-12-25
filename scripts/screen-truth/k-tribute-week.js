@@ -4,7 +4,7 @@
 // Haven's nights or people before the press; the master's answer is not on
 // it. PREPARED: Haven bowed to Eichenau, a steady-led fire, with 16,000 kcal
 // on the shelf at 8,000 a night, its first accord already answered. Then real taps: the evening, the tribute's line, Send
-// someone to ask for time. Then the last evening of the week, Go to the fire and Sleep:
+// word to ask for time (under 3 nights, so nobody leaves Haven; w8 2026-12-25). Then the last evening of the week, Go to the fire and Sleep:
 // the wagons come, and the morning says what the master answered.
 const { SCENES } = require('../screen-truth-check');
 // k-tribute-crowded (the lead's ask, 2026-12-25): the same week, but the
@@ -45,7 +45,7 @@ const run = async (P, ok, crowded) => {
   ok('it says what is due and when the wagons come', !!card && /Eichenau's tribute is due this week: 5,000 kcal\. Their wagons come at the week's end\./.test(card.text), card && card.text);
   ok('four answers: pay, ask for time, pay nothing, part', !!card && card.btns.map(b => b.c).join(',') === 'pay,time,refuse,part', card && card.btns);
   ok('pay says what it leaves, in the header\'s nights', !!card && /Haven has food for 2 nights/.test((card.btns.find(b => b.c === 'pay') || {}).text || ''), card && card.btns);
-  ok('ask for time says the days and that Haven keeps its food', !!card && /2 days away; Haven keeps its food while they ask/.test((card.btns.find(b => b.c === 'time') || {}).text || ''), card && card.btns);
+  ok('ask for time says word goes, nobody leaves and Haven keeps its food', !!card && /Send word with .* to ask for time/.test((card.btns.find(b => b.c === 'time') || {}).text || '') && /Nobody leaves Haven; it keeps its food while it asks/.test((card.btns.find(b => b.c === 'time') || {}).text || ''), card && card.btns);
   ok('pay nothing says what Haven keeps', !!card && /Haven keeps its 2 nights of food/.test((card.btns.find(b => b.c === 'refuse') || {}).text || ''), card && card.btns);
   ok('part says what it leaves', !!card && /Pay part: 2,500 kcal/.test((card.btns.find(b => b.c === 'part') || {}).text || '') && /Haven has food for 2 nights/.test((card.btns.find(b => b.c === 'part') || {}).text || ''), card && card.btns);
   ok('nothing on the card says how the master will answer', !!card && !/steady|turn round|waits|written down/i.test(card.text), card && card.text);
@@ -53,14 +53,14 @@ const run = async (P, ok, crowded) => {
   await P.shot(tag + '-card');
   await P.tap(`[data-plh-ask="tributeweek:${st.id}"][data-c="time"]`); await P.sheets();
   const after = await P.prep((G) => { const m = G.mshipState(); const l = G.hierarchyState().find(x => x.primary === 'vm' && x.status === 'active'); return { loaned: m.loaned, ans: l && l.weekAnswer, asks: G.havenAsks().map(a => a.id) }; });
-  ok('touched, someone walks to Eichenau for two days', after.loaned && after.loaned.to === 'vm' && after.loaned.untilDay === 23 && after.ans && after.ans.how === 'time', after);
+  ok('touched, word goes to Eichenau and nobody leaves', !after.loaned && after.ans && after.ans.how === 'time' && after.ans.word === true, after);
   ok('and the card is gone for the week', !after.asks.includes('tributeweek:' + st.id), after.asks);
   const said1 = await P.page.evaluate(() => document.body.innerText);
-  ok('the screen says who went and why', /walks to Eichenau's fire to ask for time/.test(said1), said1.slice(0, 400));
+  ok('the screen says word went and nobody left', /sends word to Eichenau asking for time/.test(said1) && /Nobody leaves/.test(said1), said1.slice(0, 400));
   await P.shot(tag + '-sent');
   // The week's end by touch. The weekly tick runs on the first night of the
   // next week (hierarchy.js linkTick settles the week that ended). PREPARED:
-  // day 28, the speaker home; then Stay, Go to the fire and Sleep. The
+  // day 28 (nobody was away); then Stay, Go to the fire and Sleep. The
   // wagons come. The week's stores are laid in fresh again (a week-old
   // scene stock spoils, and five sick residents would rightly outrank the
   // master's answer at first light).

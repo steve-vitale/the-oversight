@@ -27268,6 +27268,45 @@
      "cmd": "scripts/godpath/test-capable-answers-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-hungry-ask-takes-speaker",
+   "area": "food",
+   "why": "A hungry Haven asking for time loses its speaker for days, worse than silence; test-tribute-week.js section 18 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        if (how === 'time' && r.havenHungry) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-fed-ask-free",
+   "area": "food",
+   "why": "A fed Haven asks for time every week at no cost; test-tribute-week.js section 18 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        if (how === 'time' && r.havenHungry) {",
+   "replace": "        if (how === 'time') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-ask-card-hides-case",
+   "area": "food",
+   "why": "The card does not say before the choice that a hungry Haven's ask sends nobody; test-tribute-week.js section 18 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        else if (r.havenHungry) choices.push({ id: 'time',",
+   "replace": "        else if (false) choices.push({ id: 'time',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

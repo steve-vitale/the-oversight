@@ -40,6 +40,10 @@
 //  17. silence from a hungry Haven: its people ask for time themselves; the
 //      master waits, the debt grows, trust -2, said at first light; worse
 //      than answering; above 3 nights silence is short as before
+//  18. asking for time by Haven's case: under 3 nights word goes and nobody
+//      leaves (never worse than silence at 0, 1 or 2 nights); at 3 nights or
+//      more the speaker walks there for timeDays, every week it is asked,
+//      and the debt grows; the card says which before the choice
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -509,6 +513,44 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     ({ ov, l } = setup({ temper: 'gentle', mk: 2000, hk: 16000 }));
     weekEnd();
     T.ok('a starving master still takes from a silent hungry Haven', shelf() === 11000 && !(l.lastSettle || {}).selfAsked, { shelf: shelf() });
+  }
+
+  T.section('18. asking for time, by Haven\'s case');
+  {
+    const away = () => { const m = G.mshipState(); return !!(m.loaned && s.day < (m.loaned.untilDay || 0)); };
+    for (const n of [0, 1, 2]) {
+      let { ov, l } = setup({ hk: n * 8000 });
+      const card = G.tributeWeekCard(l), tc = card.choices.find(c => c.id === 'time') || {};
+      T.ok(`${n} night(s): the card says word goes and nobody leaves`, /Nobody leaves Haven/.test(tc.sub || '') && /Send word with/.test(tc.label || ''), tc);
+      const r = G.answerTributeWeek(l.id, 'time');
+      const gone = away();
+      weekEnd();
+      const asked = { trust: l.trust, arrears: l.arrears, shelf: shelf(), gone };
+      ({ ov, l } = setup({ hk: n * 8000 }));
+      weekEnd();
+      const silent = { trust: l.trust, arrears: l.arrears, shelf: shelf(), gone: false };
+      T.ok(`${n} night(s): asking is never worse than silence: same wait and debt, trust kept, nobody away`, r.ok && r.word && !asked.gone && asked.arrears === silent.arrears && asked.shelf === silent.shelf && asked.trust === 45 && silent.trust === 43, { asked, silent });
+    }
+    // The line: 3 nights is fed; the speaker walks there.
+    {
+      const { l } = setup({ hk: 24000 });
+      const tc = G.tributeWeekCard(l).choices.find(c => c.id === 'time') || {};
+      T.ok('3 nights: the card says the speaker is away 2 days', /2 days away/.test(tc.sub || '') && !/Nobody leaves/.test(tc.sub || ''), tc);
+      const r = G.answerTributeWeek(l.id, 'time');
+      T.ok('3 nights: the speaker walks there for timeDays', r.ok && !r.word && G.mshipState().loaned && G.mshipState().loaned.untilDay === 21 + C.timeDays, G.mshipState().loaned);
+    }
+    // Waiting while fed still costs something each week.
+    {
+      const { l } = setup({ hk: 60000 });
+      G.answerTributeWeek(l.id, 'time');
+      const first = G.mshipState().loaned && G.mshipState().loaned.untilDay;
+      weekEnd();
+      const r2 = G.answerTributeWeek(l.id, 'time');
+      const second = G.mshipState().loaned && G.mshipState().loaned.untilDay;
+      s.day = 35; G.linkTick();
+      T.ok('fed, asked two weeks running: the speaker is away 2 days each week', first === 23 && r2.ok && second === 30, { first, second, r2 });
+      T.ok('and the debt grows by each week: 10,000 owed', l.arrears === 10000, l.arrears);
+    }
   }
 
   T.done();

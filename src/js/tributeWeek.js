@@ -147,6 +147,10 @@
       if (o) {
         let who = this._tributeWho(o.vid);
         if (o.kind === 'hands') choices.push({ id: 'hands', label: `Send ${who} to work their fields`, sub: `${fmt(num(C.handsDays, 3))} days away: one pair of hands fewer at Haven.`, ok: true, why: '' });
+        // ASKING FOR TIME, BY HAVEN'S CASE (w8 2026-12-25, the lead): a
+        // hungry Haven (under hungryNights) sends word and nobody leaves; a
+        // fed one has to argue its case, and its speaker walks there.
+        else if (r.havenHungry) choices.push({ id: 'time', label: `Send word with ${who} to ask for time`, sub: `Nobody leaves Haven; it keeps its food while it asks.`, ok: true, why: '' });
         else choices.push({ id: 'time', label: `Send ${who} to ask for time`, sub: `${fmt(num(C.timeDays, 2))} days away; Haven keeps its food while they ask.`, ok: true, why: '' });
       }
       let keep = '';
@@ -212,6 +216,17 @@
           this.say(`${Who} will not go. "Work ${nm}'s fields for nothing? Not for them." Nobody goes this week.`);
           this._linkNote(l, 'tribute', `${who} would not go to work ${nm}'s fields (${t}).`);
           return { ok: true, how, went: false };
+        }
+        // A hungry Haven's word for time: nobody leaves (the lead, w8
+        // 2026-12-25). Asking must never be worse than saying nothing,
+        // which costs no person. The speaker's standing still counts.
+        if (how === 'time' && r.havenHungry) {
+          ans.went = true; ans.vid = o.vid; ans.word = true;
+          try { ans.standing = this.linkStanding ? this.linkStanding(o.vid) : 0; } catch (e) { warn('standing', e); ans.standing = 0; }
+          this._keepAnswer(l, ans);
+          this.say(`${Who} sends word to ${nm} asking for time. Nobody leaves; Haven keeps its food while it asks.`);
+          this._linkNote(l, 'tribute', `${who} sent word asking for time.`);
+          return { ok: true, how, went: true, vid: o.vid, word: true };
         }
         const days = how === 'hands' ? num(C.handsDays, 3) : num(C.timeDays, 2);
         const m = this.mshipState();
