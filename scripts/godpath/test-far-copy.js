@@ -48,6 +48,13 @@ const first = {
     ok(day(blobs.get(k)) === 7, 'the save itself is where it always was');
     spoil(k);
   },
+  async plainLetters() {
+    const G = await play([5]), odd = 'caf\u00e9 \u2014 \u201cyes\u201d \ud83d\udd25 \u2028 \\u2014 \ud800 \u0416';
+    G.state.odd = { [odd]: [odd] }; const was = JSON.stringify(G.state.odd); G.save(); const raw = blobs.get(key());
+    ok(!/[^\x00-\xff]/.test(raw), 'a save is written in plain letters');
+    ok(JSON.stringify(JSON.parse(raw).odd) === was && G.load(key()) && JSON.stringify(G.state.odd) === was, 'and every dash, quote and picture reads back as it was');
+    blobs.set(key(), JSON.stringify(JSON.parse(raw))); ok(/[^\x00-\xff]/.test(blobs.get(key())) && G.load(key()) && JSON.stringify(G.state.odd) === was, 'a save from before, written as it came, opens the same');
+  },
   async readable() { await play(); ok(isTicket(near(key())), 'a run with its copy in the far store'); },
   async closedPartWay() {
     const G = await play([5, 6]), k = key(); mode = 'held'; await saveDays(G, [7, 8]);
@@ -116,7 +123,7 @@ const then = {
 };
 const ticketed = () => [...blobs].some(([k, v]) => k.startsWith(COPY) && v.length < 200);
 const SCENES = {
-  kept: ['kept', then.offers(6)], readable: ['readable', then.untouched], 'closed-part-way': ['closedPartWay', then.offers(5)], 'closed-at-the-first': ['closedAtTheFirst', then.offers(6)],
+  kept: ['kept', then.offers(6)], 'plain-letters': ['plainLetters'], readable: ['readable', then.untouched], 'closed-part-way': ['closedPartWay', then.offers(5)], 'closed-at-the-first': ['closedAtTheFirst', then.offers(6)],
   'came-later': ['cameLater', then.offers(6)], missing: ['missing', then.offers(6), 'missing'], refuses: ['refuses', then.offers(8), 'refuses'], fails: ['fails', then.offers(7)], silent: ['silent', then.offers(6)],
   'no-answer': ['kept', then.noAnswer], lost: ['kept', then.lost], ended: ['ended', then.nothing], 'ended-while-keeping': ['endedWhileKeeping'], 'new-run': ['newRun', then.onlyNew],
   'new-run-beside-damaged': ['newRunBesideDamaged', then.both], full: ['full'], 'wiped-all': ['wipedAll'], 'other-tab': ['otherTab'],

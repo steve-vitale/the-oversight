@@ -29141,6 +29141,32 @@
      "cmd": "scripts/godpath/test-far-copy.js"
     }
    ]
+  },
+  {
+   "id": "save-letters-not-plain",
+   "area": "saves",
+   "why": "a save is written in plain letters",
+   "file": "src/js/engine/state.js",
+   "find": "plain(JSON.stringify(state))",
+   "replace": "JSON.stringify(state)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "save-letters-read-back-wrong",
+   "area": "saves",
+   "why": "what a save writes in plain letters reads back as it was",
+   "file": "src/js/engine/state.js",
+   "find": ".toString(16).padStart(4, '0'))",
+   "replace": ".toString(16))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
   }
  ]
 }

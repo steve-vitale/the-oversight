@@ -215,6 +215,9 @@
   }
   function copiesWaiting() { try { return Object.keys(waitingCopies()).length > 0; } catch (e) { return false; } }
   function recallCopies() { return S().farCopy.recall(waitingCopies()); }
+  // One dash or picture anywhere makes a browser free to hold the whole save at
+  // two bytes a letter, so those are written as \u codes. It reads back the same.
+  function plain(json) { return json.replace(/[^\x00-\xff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); }
   // The copy to go on from, or null while the current save can be read.
   function standIn(key) {
     const raw = localStorage.getItem(key);
@@ -351,7 +354,7 @@
       const memSeq = state.saveSeq || 0;
       if (diskSeq > memSeq) return 'stale';
       state.saveSeq = Math.max(diskSeq, memSeq) + 1;
-      const json = JSON.stringify(state);
+      const json = plain(JSON.stringify(state));
       putMakingRoom(key, json, key);
       keepGlance(key, json, state);
       // upsert the index every save: name, day, last-played stay fresh.

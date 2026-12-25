@@ -77,6 +77,10 @@ ticket for it. The save itself has not moved.
 - It is read on the title screen only, and only when a save cannot be read. Until
   it has answered, neither a new run nor a full store removes the ticket.
 
+- A save is written in plain letters: anything past Latin-1 as a `\u` code. It
+  reads back the same and is about 1% longer. Some browsers may then hold it at
+  one byte a letter; no real iPhone has shown that yet.
+
 Do not read the copy anywhere else, and do not write to it except from `save`.
 Proof: `test-earlier-save.js` and `test-far-copy.js`, a fresh process for each
 reload; the `save-damaged`, `save-lost`, `far-copy` and `far-copy-refused` scenes
