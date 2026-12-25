@@ -25318,6 +25318,32 @@
      "cmd": "scripts/godpath/test-opening-holds.js"
     }
    ]
+  },
+  {
+   "id": "neighbours-against-you-unnamed",
+   "why": "The fight board named people through the beasts' table, so your own neighbours stood there as 'something'.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "fighterIsPerson(m) { return !!(m && (m.villagerId || m.alienPid)); },",
+   "replace": "fighterIsPerson(m) { return false; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
+  },
+  {
+   "id": "unmet-neighbour-named-in-a-fight",
+   "why": "If you don't know, it doesn't show: someone never met is as they look, not named by coming at you.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };",
+   "replace": "return String(this.npcName(x.villagerId)).split(' ')[0]; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
   }
  ]
 }

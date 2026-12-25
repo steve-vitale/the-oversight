@@ -25596,6 +25596,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // monsterDisplayName: what the UI calls it. Village-agreed name wins;
     // otherwise the strange descriptor. The TRUE name never shows pre-System.
+    // fighterShownNames(list): what the board calls those on the other side who
+    // are alike, one kind to a call. A beast by its gated name, with how many;
+    // a person by name if you know them, else as they look (displayName), so a
+    // neighbour is never "something". A stranger by what their fighter says.
+    fighterShownNames(list) {
+      const m = list[0] || {}, mid = m.mdef ? m.mdef.id : m.monsterId;
+      if (!this.fighterIsPerson(m)) return this.monsterDisplayName(mid) + (list.length > 1 ? ` ×${list.length}` : '');
+      const short = x => { if (!x.villagerId) return String(x.name || 'someone'); const n = this.displayName(x.villagerId); return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };
+      return list.map(short).join(' · ');
+    },
+    // A person and not a beast, whichever side they are on.
+    fighterIsPerson(m) { return !!(m && (m.villagerId || m.alienPid)); },
     monsterDisplayName(mid) {
       const mdef = (this.data.monsters || []).find(m => m.id === mid);
       if (!mdef) return 'something';
