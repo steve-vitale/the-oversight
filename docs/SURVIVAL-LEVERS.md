@@ -2893,3 +2893,17 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 
 A correctness fix, not tuned. It makes some fights real that used to end free,
 so runs will move; that is not measured yet.
+
+## A kill weighs what it weighs (2026-12-25, w5)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What the bearer brings home of a kill | killCarry.js landKill, killTake | all of it, whatever it weighed | what the pack has room for, and what the people with them can carry |
+| A fishing trip's most | foodStore.js takeGameNear | workFood.fish.carryKcal 12,000 for anyone | their own room: workFood.carry.kg (20) by health, older age, pack and gifts, less their gear, at kcalPerKg (1,000) |
+| A hunting trip's most | foodStore.js takeGameNear | none | the same room, and the companion's; the rest is a body they know of |
+| How many go for known meat | villager-mapmem.js | 1, who took all of it | up to 3, each only while there is a load left |
+| When a known body is too far gone to go for | villager-mapmem.js mapmemHaulCandidate | days left under (2 x distance + 3) / 3 | not reached before the day it turns, at 1.5 parts a tile |
+
+Less food comes home, on purpose, and no other food was raised to make up for
+it. Not yet measured against the old game: the paired runs are registered
+before they start, in evidence/2026-12-23/pressure/README.md.
