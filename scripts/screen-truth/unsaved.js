@@ -87,9 +87,22 @@ SCENES['unsaved-refused'] = async (P, t) => {
   await P.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('prepared', 'SecurityError'); } }));
   await P.page.reload();
   await newRun(P);
-  const s = await look(P);
-  t('a phone with storage switched off plays, and says nothing is saved', s.on && s.seen && !s.over.length && s.text === 'Can\u2019t save: storage may be full. Nothing is saved yet.', s);
+  const why = 'This browser won\u2019t let the game save. ';
+  let s = await look(P);
+  t('a phone with storage switched off plays, and is not called full', s.on && s.seen && !s.over.length && s.text === why + 'Nothing is saved yet.', s);
   await P.shot('unsaved-refused');
+  await P.tap('[data-pl="setout"]'); await wait(P, 900);
+  s = await look(P);
+  t('it stays on the field, with the screen no taller and no button under it', s.on && s.seen && s.top === 0 && !s.over.length && s.tall <= 0 && s.text === why + 'Nothing is saved yet.', s);
+  await P.shot('unsaved-refused-field');
+};
+SCENES['unsaved-blocked-later'] = async (P, t) => {
+  await P.prep(G => { const s = G.state.scholar; s.day = 12; s.kcal = 900; s.inventory.push({ name: 'Oat Cake', units: 2, kcalEach: 300, spoilDay: 99, unit: 'cake', kg: 0.2 }); G.save(); return true; });
+  await P.page.evaluate(() => { Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('prepared', 'SecurityError'); } }); Scattering.ui.runCellAction(() => Scattering.Game.eat()); });
+  await wait(P, 900);
+  const s = await look(P), said = await P.page.evaluate(() => document.body.innerText);
+  t('blocked after a good save: it does not say that nothing was saved', s.on && s.text === 'This browser won\u2019t let the game save. New play isn\u2019t kept.', s);
+  t('and nothing on the screen blames a full phone', !/storage may be full/i.test(said), said.match(/.*may be full.*/gi));
 };
 // The save after a press keeps to whole turns (docs/TIME-SETTLEMENT.md). The
 // fight is PREPARED (startCombat); its enemy turns run at their real speed.

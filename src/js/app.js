@@ -15138,6 +15138,7 @@
   function unsavedLine(n) {
     if (n.why === 'stale') return 'Not saving: another tab has a newer save.';
     if (n.why === 'tombstoned') return 'Not saving: this run ended in another tab.';
+    if (n.why === 'blocked') return 'This browser won\u2019t let the game save. ' + (n.savedBefore ? 'New play isn\u2019t kept.' : 'Nothing is saved yet.');
     const kept = n.saved == null ? 'Nothing is saved yet.' : `Last save: day ${n.saved}.`;
     return n.why === 'settlement_failed' ? `Not saving: reload the page. ${kept}` : `Can\u2019t save: storage may be full. ${kept}`;
   }
@@ -15147,10 +15148,10 @@
     document.body.classList.toggle('has-unsaved', !!n);
     document.documentElement.style.setProperty('--unsaved-h', unsavedEl.offsetHeight + 'px');
   }
-  let askedToKeep = false;
+  let askedToKeep = false, unsavedWhy = null;
   Game.onSave = (n, saved) => {
     if (saved === 'deferred') return; // time is still settling; its own save follows
-    showUnsaved(n);
+    showUnsaved(n); unsavedWhy = n && n.why;
     // LASTING STORAGE: ask the browser not to clear this run when the phone is
     // short of space. A no, or a browser that can't, changes nothing.
     if (askedToKeep) return;
@@ -15735,7 +15736,7 @@
     if(Game.state===state&&!Game.over&&(ate||gifted||acted)){
       const saved=Game.save();
       const action=gifted?'transfer':ate?'meal':'action';
-      if(saved===false)saveNote=`The ${action} finished, but could not be saved. Storage may be full.`;
+      if(saved===false)saveNote=`The ${action} finished, but could not be saved. ${unsavedWhy==='blocked'?'This browser won\u2019t let the game save.':'Storage may be full.'}`;
       else if(saved==='stale')saveNote=`Another tab has a newer save. This ${action} was not saved over it.`;
       else if(saved==='tombstoned')saveNote=`This expedition’s save ended elsewhere. This ${action} was not saved.`;
       else if(saved==='settlement_failed')saveNote='Time could not finish safely. Reload and Continue from the last saved checkpoint.';

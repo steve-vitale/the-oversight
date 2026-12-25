@@ -79,7 +79,12 @@ for (const [name, [set, reports]] of Object.entries(STORES)) first[name] = async
   try { K.newRun(G); G.save(); G.state.scholar.day = 3; G.save(); } finally { console.warn = warn; }
   const saves = said.filter(x => x.startsWith('[save]'));
   ok(reports ? saves.some(x => /dropEarlierCopies/.test(x)) && saves.some(x => /failed save/.test(x)) : said.length === 0, reports ? 'a store that refuses is reported' : 'no store at all is no error: nothing is printed', said);
-  ok(told.length > 0 && told.every(([n, r]) => r === 'deferred' || (r === false && n && n.why === 'room')) && same(last()[0], null, 3), 'and the player is told the run is not saved', told);
+  ok(told.length > 0 && told.every(([n, r]) => r === 'deferred' || (r === false && n && n.why === 'blocked')) && same(last()[0], null, 3) && last()[0].savedBefore === false, 'and the player is told: the browser keeps nothing, and nothing is saved yet', told);
+};
+first.blockedLater = async () => {
+  const G = await run(12), warn = console.warn; STORES.storeRefuses[0]();
+  console.warn = () => {}; try { G.state.scholar.day = 13; G.save(); } finally { console.warn = warn; }
+  ok(last()[1] === false && last()[0].why === 'blocked' && last()[0].savedBefore === true, 'blocked after a good save: it does not claim that nothing was saved', last());
 };
 const then = {
   async night(G) {

@@ -30610,6 +30610,45 @@
      "cmd": "scripts/godpath/test-unsaved-note.js"
     }
    ]
+  },
+  {
+   "id": "no-store-blocked-called-full",
+   "area": "saves",
+   "why": "storage that is switched off is not called full",
+   "file": "src/js/engine/state.js",
+   "find": "isBlocked() ? 'blocked' : 'room'",
+   "replace": "'room'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-full-called-blocked",
+   "area": "saves",
+   "why": "storage that is there and refuses a write is called full, not blocked",
+   "file": "src/js/engine/state.js",
+   "find": "isBlocked() ? 'blocked' : 'room'",
+   "replace": "'blocked'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-blocked-denies-the-save",
+   "area": "saves",
+   "why": "a run saved before storage was blocked is not said to have no save",
+   "file": "src/js/engine/state.js",
+   "find": "n.savedBefore = (state.saveSeq || 0) > 0;",
+   "replace": "n.savedBefore = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
   }
  ]
 }
