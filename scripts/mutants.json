@@ -30109,8 +30109,8 @@
    "why": "What counts as missed is ranked on the original line, not the words.",
    "file": "src/js/systemFeed.js",
    "area": "brain",
-   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text) })).filter(r => r.w >= 3)",
-   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text)) })).filter(r => r.w >= 3)",
+   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)",
+   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text), x.e) })).filter(r => r.w >= 3)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-trust-screen.js"
