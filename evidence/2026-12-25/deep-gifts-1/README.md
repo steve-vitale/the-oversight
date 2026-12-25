@@ -123,3 +123,75 @@ neighbours (docs/EVALUATION.md). It did so in both arms here, and in both arms o
 the gift stack's 64 and its eight-seed runs (evidence/2026-12-24/gifts-eat). It
 can undersell a change to food. How far it moved any of these figures is
 unmeasured.
+
+## After the 16: three gifts could not learn
+
+**The 16 above was run before this change. Only the 64 below covers it.**
+
+Trophy Room, Nowhere Man and Mourner's Bond did their work for a villager and
+learned nothing from it, so no villager could ever reach the depths this batch
+wrote. The tests had set the depth by hand and did not see it. They now learn by
+the rule for gifts nobody presses, the bearer and a villager alike, and no
+threshold moved:
+
+- Trophy Room, once a fight, when the mark made a blow land harder, on the board
+  and away.
+- Nowhere Man, once a fight, when the steps' share of the roll is what turned
+  the blow aside. It reads the roll the fight already makes. It has no squares to
+  walk in a fight away from the board, so it does nothing and learns nothing there.
+- Mourner's Bond, once a day, when a keepsake grew more than it would have.
+
+`scripts/godpath/test-gift-lessons.js` reaches the second depth by play.
+
+### Sizing on eight seeds already seen (86301-86308)
+
+16 runs of the new code alone, none failed. This is sizing, not proof.
+
+| gift | villagers who held it | fights they were in | lessons | reached depth 2 | depth 3 |
+|---|---|---|---|---|---|
+| Mourner's Bond | 12 | 63 | 227 | 12 | 10 |
+| Cheese Wheel | 23 | 134 | 53 | 10 | 2 |
+| Retribution | 7 | 21 | 10 | 2 | 0 |
+| Freeze Tag | 9 | 33 | 8 | 1 | 0 |
+| Trophy Room | 31 | 322 | 2 | 0 | 0 |
+| Nowhere Man | 11 | 73 | 0 | 0 | 0 |
+| Turncoat | 9 | 48 | 0 | 0 | 0 |
+
+- **Mourner's Bond now goes all the way:** every villager who held it reached
+  depth 2, and 10 of 12 depth 3. It learns every day a keepsake is worn.
+- **Trophy Room still barely matters.** Villagers hung 57 marks and two of them
+  ever changed a blow. The mark comes down at dawn, and a villager rarely meets
+  the same kind twice in a day.
+- **Nowhere Man still does nothing for villagers.** In the two runs looked at
+  closely, holders took four walks in 24 board fights and no blow reached them.
+- So for Trophy Room and Nowhere Man the road to depth 2 is open and unused.
+  Their depth 2 and 3 are proved by tests only. So are Turncoat's quarrel, Freeze
+  Tag's depth 3 and Retribution's depth 3.
+
+## Terms of the 64, written before its first run
+
+- **Arms, same seeds:** `dn` = 207da799b2 (lead/next with the gift stack) and
+  `d2b` = this branch at the commit named below. If the lead confirms a different
+  base, both arms are frozen again and named here before the first run.
+- **Seeds 86701-86764**, capable and playloop, 90 days, varied landing: 256 runs,
+  three at a time. None of these seeds has been run.
+- **It merges unless**, in either bot, resident-days over the days both runs lived
+  are wholly below zero, or lost Havens clearly rise: a 95% interval over seeds
+  wholly on the bad side.
+- **Watched, and not a guard: playloop's whole-run resident-days.** The 16 had it
+  wholly below zero (-80 a run [-156, -15]). It cannot be a guard because a run
+  that wins ends early and so has fewer days, and more wins would read as harm.
+  It is reported whatever it shows, with the runs that ended early listed by cause
+  and arm.
+- **What it can settle.** The 16's shared days leaned down in both bots, with
+  intervals across zero. The 16 is not pooled in here. If the 64's interval still
+  spans zero, the size question is still open, and this file will say so.
+- **Also read, deciding nothing:** each gift's days held, uses, lessons and depths
+  reached, bearer and villagers apart; Retribution's own line; quarrels kept and
+  met; deaths; fights away that ended in a death.
+- The read-only counter is proved to change nothing, for both bots, before the
+  first run. Nothing is read before the last run is in. A run that crashes is run
+  once more on its seed; if it crashes again its pair is dropped and named.
+- Playloop's walks to occupied lairs are in both arms, as above.
+- **Said again at the merge:** the depth 2 and 3 work named above is proved by
+  tests only.
