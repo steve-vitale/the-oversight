@@ -347,7 +347,13 @@
     // dropped while it is calm, the same awareness its "Hasn't seen you"
     // reads from (fieldChoices animalRead; w11 2026-12-23).
     var BUSY = ['bolt', 'regroup', 'taunt', 'winded', 'hiding', 'cornered', 'playing_dead'];
-    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\balarm\b[^,]*$/, '');
+    // One whose line says it has seen you ("a tiger, and it has seen you first")
+    // has a second line in animals.json for before it has.
+    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) {
+      var cd = null, cid = a.id;
+      try { cd = (this.data.animals || []).find(function (x) { return x.id === cid; }) || null; } catch (e) { console.warn('[label] animal', e); }
+      label = (cd && cd[this.encAnimalKnown(cid) ? 'descriptionCalm' : 'unknownCalm']) || label.replace(/,[^,]*\balarm\b[^,]*$/, '');
+    }
     if (a && a.pstate === 'playing_dead') label += ' — limp and still';
     if (a && a.pstate === 'taunt') label += ' — watching you, just out of reach';
     if (a && a.pstate === 'cornered') label += ' — cornered, eyes wild';

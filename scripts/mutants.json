@@ -18883,8 +18883,8 @@
    "area": "prey",
    "why": "a deer that has not seen you is still described as raising an alarm",
    "file": "src/js/encounters.js",
-   "find": "    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');\n",
-   "replace": "",
+   "find": " || label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');",
+   "replace": " || label;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-calm-prey-words.js"
@@ -26239,6 +26239,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
+  },
+  {
+   "id": "tiger-sees-you-unseen",
+   "area": "prey",
+   "why": "an animal that has not noticed you is described as having seen you first",
+   "file": "src/js/encounters.js",
+   "find": "label = (cd && cd[this.encAnimalKnown(cid) ? 'descriptionCalm' : 'unknownCalm']) || label.replace(",
+   "replace": "label = label.replace(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-prey-words.js"
     }
    ]
   }
