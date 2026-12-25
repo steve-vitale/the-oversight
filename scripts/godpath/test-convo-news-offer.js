@@ -54,12 +54,21 @@ const FIRST = '"Have you heard? No? Good, I get to tell you first."';
     T.ok(`a real seeded news opener asks "Have you heard?" with ${aid} offered`, !!o);
     if (!o) continue;
     T.ok(`${aid}: the hanging question is marked as the want's story offer`, o.c.genericQ && o.c.genericQ.storyWant === 'share_news');
-    const before = o.c.transcript.length;
+    const before = o.c.transcript.length, trust0 = G.state.village.trust[o.vid];
     G.convoTurn(o.vid, 'gq:yn:' + aid);
+    const dTrust = G.state.village.trust[o.vid] - trust0;
     const said = o.c.transcript.slice(before).filter(x => x.who === 'them').map(x => x.text);
     T.ok(`${aid}: the answer gets news, not an acknowledgment`, said.length > 0 && !said.some(s => ACK.indexOf(s) >= 0), JSON.stringify(said));
     T.ok(`${aid}: the want is engaged (heard), not left hanging`, (o.c.want.stage || 0) >= 2, 'stage ' + o.c.want.stage);
+    // Yes means "I already have": a lead-in says so before the news.
+    if (aid === 'yes') T.ok('yes: a lead-in owns that you have heard, then the news', /^"[^"]*(heard|you have|Have you|Did you)[^"]*" "/.test(said.join(' ')), said.join(' '));
+    else T.ok(`${aid}: no "you've heard" lead-in`, !/heard it wrong|heard half|you have\?|Did you\./.test(said.join(' ')), said.join(' '));
+    // Trust is what the acknowledgment gave: yes/no +1, "I don't know" 0.
+    T.ok(`${aid}: trust moves as the acknowledgment moved it`, dTrust === (aid === 'unsure' ? 0 : 1), 'trust ' + dTrust);
     G.endConvo(o.vid, 'left');
+    // The news was heard, so it is not planted again for next time.
+    const seed = (G.state.village.convoSeeds || {})[o.vid];
+    T.ok(`${aid}: heard news is not saved to be told again`, !seed || seed.wantId !== 'share_news', JSON.stringify(seed));
   }
   // Control: a decline is still a decline. It tells nothing and engages nothing.
   const p = ARG === 'honest_pass' ? open('honest_pass') : null;
@@ -70,6 +79,9 @@ const FIRST = '"Have you heard? No? Good, I get to tell you first."';
     G.convoTurn(p.vid, 'gq:yn:honest_pass');
     T.ok('control: declining is answered by the polite pass, the want stays unheard', (p.c.want.stage || 0) < 2 &&
       p.c.transcript.some(x => x.who === 'them' && /shouldn't have pressed/.test(x.text)));
+    G.endConvo(p.vid, 'left');
+    const seed = (G.state.village.convoSeeds || {})[p.vid];
+    T.ok('control: untold news is saved to be told again', !!seed && seed.wantId === 'share_news', JSON.stringify(seed));
   }
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

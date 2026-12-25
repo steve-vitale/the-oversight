@@ -25350,8 +25350,8 @@
    "area": "conversation",
    "why": "telling the news engages the want, so it is not left hanging",
    "file": "src/js/conversation.js",
-   "find": "              if (resp) { gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }",
-   "replace": "              if (resp) { gqTrust = 1; }",
+   "find": "              if (resp) { if (aid !== 'unsure') gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }",
+   "replace": "              if (resp) { if (aid !== 'unsure') gqTrust = 1; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-convo-news-offer.js"
@@ -25365,6 +25365,32 @@
    "file": "src/js/convo-wants.js",
    "find": "      answerTells: true,",
    "replace": "      answerTells: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "village-talk-names-table-early",
+   "area": "table",
+   "why": "village talk (news, lately lines) does not name the Table before it is set",
+   "file": "src/js/convoTopics.js",
+   "find": "        if (tableEv && typeof this.tableKnown === 'function' && !this.tableKnown()) tableEv = null;",
+   "replace": "        if (false) tableEv = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-yes-no-leadin",
+   "area": "conversation",
+   "why": "Yes to \"Have you heard?\" is owned by a lead-in before the news",
+   "file": "src/js/conversation.js",
+   "find": "              if (resp && aid === 'yes') {",
+   "replace": "              if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-convo-news-offer.js"

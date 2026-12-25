@@ -8418,7 +8418,25 @@
             if (wasGq && wasGq.storyWant && w && w.id === wasGq.storyWant && (w.stage || 0) < 3 &&
                 w.def && typeof w.def.engageBeat === 'function') {
               resp = w.def.engageBeat.call(this, vid) || null;
-              if (resp) { gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }
+              // Yes means "I already have": they say so, in their own
+              // temper, before telling it their way. No and "I don't know"
+              // need no lead-in — the opener already expects them.
+              if (resp && aid === 'yes') {
+                let tm = 'steady';
+                try { tm = (typeof this.npcTemper === 'function' && this.npcTemper(vid)) || 'steady'; } catch (e) { console.warn('[convo] news lead-in temper', e); }
+                const LEAD = {
+                  bold: '"Then you heard it wrong. Here\'s how it went."',
+                  hotheaded: '"Then you heard it wrong. Here\'s how it went."',
+                  reckless: '"Did you. Bet you didn\'t hear this part."',
+                  warm: '"Oh, you have? Then let me tell you the part they leave out."',
+                  gentle: '"Oh, you have? Then let me tell you the part they leave out."',
+                  anxious: '"You have? Who from? Never mind. Here\'s what I heard."',
+                  curious: '"You have? Tell me yours after. Here\'s mine."',
+                };
+                resp = (LEAD[tm] || '"Have you. Then you\'ve heard half of it."') + ' ' + resp;
+              }
+              // Trust as the acknowledgment gave it (yes/no +1, unsure 0).
+              if (resp) { if (aid !== 'unsure') gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }
             }
             if (!resp) {
               const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
