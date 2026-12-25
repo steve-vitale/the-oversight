@@ -1415,6 +1415,7 @@ function foodFavorHeld(G, vid) {
   const c = G && G.convoGet ? G.convoGet(vid) : null;
   return FOOD_FAVORS.includes((((c || {}).want || {}).favor || {}).kind);
 }
+const { readMoot } = require('./moot-wait');
 const foodPromise = id => id === 'dlg:commit' || id === 'dlg:favor_action';
 function staffHaven(Game, P, ctx) {
   if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
@@ -2217,7 +2218,7 @@ function talk(P, ctx, vid) {
   for (let t = 0; t < 6; t++) {
     const ts = P.havenTalkState(vid);
     if (!ts || !ts.active) break;
-    const ch = (ts.choices || []).filter(c => c.id !== 'leave' && !(foodPromise(c.id) && foodFavorHeld(P.game, vid)));
+    const ch = readMoot(P.game, ts.choices || [], ctx).filter(c => c.id !== 'leave' && !(foodPromise(c.id) && foodFavorHeld(P.game, vid)));
     if (!ch.length) break;
     // The conversation's own next thread: the first choice not yet taken
     // with this person (no coin; review 2026-12-17).
