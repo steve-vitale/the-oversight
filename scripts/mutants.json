@@ -28178,6 +28178,32 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "rerun-count-a-round-late",
+   "area": "combat",
+   "why": "the pinned reset count names the round the reset comes; it is one less when the Rerun has yet to act this round",
+   "file": "src/js/sigW5.js",
+   "find": "? turns - 1 : turns;",
+   "replace": "? turns : turns;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rerun-words.js"
+    }
+   ]
+  },
+  {
+   "id": "rerun-reset-hides-who-stays-hurt",
+   "area": "combat",
+   "why": "the reset gives back the bearer's health and its own, never our people's, and says so",
+   "file": "src/js/sigW5.js",
+   "find": "' Your people are not rewound.' : ''",
+   "replace": "'' : ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rerun-words.js"
+    }
+   ]
   }
  ]
 }
