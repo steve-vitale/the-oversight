@@ -313,10 +313,12 @@
           this._linkNote(link, 'arrears', `${nm} is hungry too: took ${fmt(took)} of ${fmt(short)} kcal off the shelf. Arrears ${fmt(link.arrears)} kcal. (trust -6)`);
           this.say(`${nm}'s people are hungry too. Their wagons take ${fmt(took)} kcal off Haven's shelf${out.arrears > 0 ? `, and count ${fmt(out.arrears)} more owed` : ''}. (Trust -6.)`);
         } else if (r.hard && !(ans && ans.how === 'time' && ans.went && (ans.standing || 0) >= num(C.timeStanding, 40))) {
-          // A hard master takes the shelf down to the nights its people's
-          // temper leaves a vassal; who eats less is Haven's rationing.
-          const fl = C.floorNights || {};
-          const nights = num(fl[r.temper], num(fl._default, 2));
+          // A hard master takes what Haven has beyond tonight and tomorrow
+          // (hardKeepNights, w8 2026-12-25, the lead): it never takes the
+          // food that keeps its own vassal alive, so one week's wagons
+          // squeeze Haven but do not kill it. It used to leave a night or
+          // none by its leader's temper. Who eats less is Haven's rationing.
+          const nights = num(C.hardKeepNights, 2);
           const floorK = nights * this._tributeDraw();
           const room = Math.max(0, this._tributeShelf() - floorK);
           const took = this._removePantryKcal(Math.min(short, room));

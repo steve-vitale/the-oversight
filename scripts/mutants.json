@@ -27216,6 +27216,32 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-hard-takes-tonight",
+   "area": "food",
+   "why": "A hard master takes Haven's shelf down to nothing, tonight's food included; test-tribute-week.js section 4 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const nights = num(C.hardKeepNights, 2);",
+   "replace": "          const nights = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-keep-one-night",
+   "area": "food",
+   "why": "A hard master leaves one night, not tonight and tomorrow; test-tribute-week.js section 4 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const nights = num(C.hardKeepNights, 2);",
+   "replace": "          const nights = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

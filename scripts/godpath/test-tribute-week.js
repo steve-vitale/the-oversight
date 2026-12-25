@@ -10,7 +10,7 @@
 //      CONTROL: without the master's reading the hungry Haven is charged as
 //      a fed one
 //   4. a hard master takes the shelf down to the nights its leader's temper
-//      leaves, and writes the rest down
+//      leaves, never below tonight and tomorrow, and writes the rest down
 //   5. a starving master takes what it is owed whatever its temper; a
 //      refusal then feeds its resolve to raid
 //   6. hands: a real person away for real days, counted as the week by a fed
@@ -127,20 +127,21 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
 
   T.section('4. a hard master takes the shelf down to its floor');
   {
-    const { l } = setup({ temper: 'bold', hk: 20000 });
-    const floor = C.floorNights.bold * 8000;
+    const { l } = setup({ temper: 'bold', hk: 24000 });
+    const floor = C.hardKeepNights * 8000;
     G.answerTributeWeek(l.id, 'refuse');
     weekEnd();
-    T.ok('it takes the week while the shelf is above the floor', shelf() === 15000 && l.arrears === 0, { shelf: shelf(), arrears: l.arrears });
+    T.ok('it takes the week while the shelf is above the floor', shelf() === 19000 && l.arrears === 0, { shelf: shelf(), arrears: l.arrears });
     T.ok('trust -6', l.trust === 39, l.trust);
-    const { l: l2 } = setup({ temper: 'bold', hk: 11000 });
+    const { l: l2 } = setup({ temper: 'bold', hk: 19000 });
     G.answerTributeWeek(l2.id, 'refuse');
     weekEnd();
-    T.ok('it leaves the bold leader\'s floor (1 night) on the shelf and writes the rest down', shelf() === floor && l2.arrears === 5000 - (11000 - floor), { shelf: shelf(), arrears: l2.arrears, floor });
+    T.ok('it leaves tonight and tomorrow (2 nights) on the shelf and writes the rest down', shelf() === floor && l2.arrears === 5000 - (19000 - floor), { shelf: shelf(), arrears: l2.arrears, floor });
     const { l: l3 } = setup({ temper: 'hotheaded', hk: 11000 });
     G.answerTributeWeek(l3.id, 'refuse');
     weekEnd();
-    T.ok('a hotheaded leader leaves no floor', shelf() === 6000 && l3.arrears === 0, { shelf: shelf(), arrears: l3.arrears });
+    T.ok('a hotheaded leader too leaves tonight and tomorrow: from 11,000 (under 2 nights) it takes nothing and writes the week down', shelf() === 11000 && l3.arrears === 5000, { shelf: shelf(), arrears: l3.arrears });
+    T.ok('the keep is data: hardKeepNights 2', C.hardKeepNights === 2, C.hardKeepNights);
     const { l: l4 } = setup({ temper: 'steady', opinion: -30, hk: 11000 });
     T.ok('a grudge makes a steady master hard', G.masterRead(l4).hard === true);
   }
