@@ -4,6 +4,8 @@ w13, 2026-12-25. A design page asked for by the lead. Nothing in it is built. Ev
 
 ## The question
 
+**The bar is not lowered from 3 to 2.** That was a mistake in how this question was first put. On ae55464812, before agent/w5-pressure, the lesser seat already asks 2 crises and the full seat 3, and w5-pressure keeps both.
+
 The seat asks for crises weathered:
 - the lesser seat asks two;
 - the full seat asks three (table.js, on ae55464812).
