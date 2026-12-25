@@ -27391,9 +27391,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (this.wanderer && this.map.px === this.wanderer.x && this.map.py === this.wanderer.y) {
         // eyes_in_back: you see behind you. Ambushes never surprise — always a warning first.
-        if (this.giftOn('eyes_in_back') && !this.wanderer.warned) {
+        // The same for somebody walking with you who has them (party.js eyesBehind).
+        const eyes = this.wanderer.warned ? null : this.eyesBehind();
+        if (eyes) {
           this.wanderer.warned = true;
-          this.say('Your back-eyes catch it first — something big, pacing the treeline. It knows you see it. (no ambush)');
+          if (!this.monsterAt(px, py)) this.eyesSaw(eyes); // on claimed ground it would have gone round you anyway
+          this.say(eyes === 'player' ? 'Your back-eyes catch it first — something big, pacing the treeline. It knows you see it. (no ambush)'
+            : `${this.displayName(eyes)} stops dead and turns right round, looking at nothing. Then you see it too, something big, pacing the treeline. It knows it's been seen.`);
           return;
         }
         // EURIKA (alien virus): mosquito-sense — warm bodies register before
@@ -27589,7 +27593,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { mname = this.monsterDisplayName(monsterId) || mname; } catch (e) {}
       // eyes_in_back: ambushes never surprise — you catch it at the flap, and
       // it doesn't get inside. A regular fight, on your feet.
-      if (this.giftOn('eyes_in_back')) {
+      const eyes = this.eyesBehind();
+      if (eyes) {
+        this.eyesSaw(eyes);
         s.insideTent = null;
         s.tentSmoke = 0;
         this.pendingEncounter = true;
@@ -27597,7 +27603,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // RAID-NAMING (sim-raidname-b 2026-10-29): tent-breach
         // pending overwrites any raid pending — clear the shadow.
         this.raidPendingMonsterId = null;
-        this.say(`Your back-eyes catch it first — ${mname}, at the flap, coming IN. You're out the other side before it gets inside. (no ambush)`);
+        this.say(eyes === 'player' ? `Your back-eyes catch it first — ${mname}, at the flap, coming IN. You're out the other side before it gets inside. (no ambush)`
+          : `${this.displayName(eyes)} has you by the arm before you're awake. "Up. Out the back. Now." ${mname.charAt(0).toUpperCase() + mname.slice(1)} comes in at the flap as you go out the other side.`);
         return;
       }
       // EURIKA (alien virus; break-it disease r11 2026-10-10): mosquito-sense —

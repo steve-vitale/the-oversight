@@ -1095,6 +1095,14 @@
         var behaviorMod = { ambush: -0.15, pack: -0.10, swarm: -0.05, snake: -0.05,
           territorial: 0.05, curious: 0.05, drifter: 0.10 }[mBehavior];
         if (behaviorMod === undefined) behaviorMod = 0;
+        // EYES IN THE BACK, theirs or somebody's beside them: what lies in wait
+        // gets nothing for hiding, and deeper on, neither does anything that
+        // comes quietly. It is no easier to see than a thing that never hid.
+        var _hid = 0, _eyes = null;
+        if (behaviorMod < 0) {
+          _eyes = [vid].concat(opts.allyVids || []).find(id => this.giftOn('eyes_in_back', id) && (mBehavior === 'ambush' || this.npcAbilityLevel(id, 'eyes_in_back') >= 2)) || null;
+          if (_eyes) { _hid = behaviorMod; behaviorMod = 0; }
+        }
         var mNotice = (mdef.encounter && mdef.encounter.noticeRange) || 5;
         var mSize = mdef.size || 1;
         var evade = 0.35 + Math.min(0.30, tracking * 0.01) + behaviorMod
@@ -1108,7 +1116,9 @@
         // DETECTION, HELD (godpath-buff 2026-10-14): the monster.detect_chance
         // modifiers a villager holds (bird_whisperer, third_eye, beast_calm)
         // read here the way they read for the player: seen first, given room.
-        var _bareEvade = evade;
+        var _bareEvade = evade, _hidEvade = evade + _hid;
+        if (gpF && _eyes) { try { _hidEvade = GPf.fieldEvade(gpF, _hidEvade); } catch (e) { console.warn('[godpath] fieldEvade hid', e); } }
+        _hidEvade = clamp(_hidEvade, 0.05, 0.90);
         if (gpF) { try { _bareEvade = clamp(GPf.fieldEvade(gpF, evade, true), 0.05, 0.90); evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
         evade = clamp(evade, 0.05, 0.90);
         // WHO SEES WHOM FIRST (Steve 2026-12-17: "ver few things in this
@@ -1127,6 +1137,13 @@
             var _w = (_ag.wary[vid] == null ? 0.5 : Number(_ag.wary[vid]) || 0) + evade;
             _seenFirst = _w >= 1;
             if (_seenFirst && gpF) GPf.fieldSeenFirst(gpF, _w - evade, _bareEvade);
+            // without those eyes, would it have been on them first?
+            if (_seenFirst && _eyes && _w - evade + _hidEvade < 1) {
+              (rec.ffFired || (rec.ffFired = [])).push('eyes_in_back');
+              this.villagerAbilityEffect(_eyes, 'eyes_in_back', { field: true });
+              this.giftTaught(_eyes, 'eyes_in_back', 'road', 'guard');
+              rec.log.push((_eyes === vid ? vName : this.displayName(_eyes)) + ' turned round before there was anything to hear.');
+            }
             _ag.wary[vid] = _seenFirst ? _w - 1 : _w;
           }
         } catch (e) { console.warn('[field] wariness', e); }

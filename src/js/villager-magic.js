@@ -132,6 +132,8 @@
     cheese_wheel: [2, 3], turncoat: [2, 3], freeze_tag: [2, 3], retribution: [2, 3], trophy_room: [2, 3], nowhere_man: [2, 3],
     back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], cornucopia: [2, 3], // the last three: the beds they work (gardenCultivation.js)
   };
+  // what a depth changes in a villager's hands only
+  const GROWS_THEIRS = { eyes_in_back: [2] };
   const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
     'It used to take a breath to find it. You did not take the breath.',
     'Your hands shook afterward, every time. You look down at them now. They are still.',
@@ -350,6 +352,7 @@
       if ((c.modifiers || []).some(m => V(m, level) !== V(m, level - 1))) return true;
       if ((c.triggers || []).some(t => t.if && t.if.minLevel === level)) return true;
       if ((c.actions || []).some(a => a.rangeUp === level || (GROWS[a.do] || []).includes(level))) return true;
+      if (who && !isPlayer(this, who) && (GROWS_THEIRS[id] || []).includes(level)) return true;
       return (GROWS[id] || []).includes(level);
     },
     // giftAhead(id, level): said before the food is spent. A step that changes

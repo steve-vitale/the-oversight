@@ -27,6 +27,7 @@
 //   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - eyesBehind() -> 'player' | villager id | null: who here can't be walked up on; eyesSaw(who) -> their warning on record, and what it taught them
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 //   - meatScent() -> 0-2: how strongly you smell of raw meat, carried or lying dead here
 //   - meatDraw(mdef) -> what that is worth to this monster: all of it to a nose, 1 to a hungry or pack hunter, 0 to the rest
@@ -136,6 +137,21 @@
     },
 
     // everyone traveling with you, formal or informal
+    // eyesBehind(): who here can't be walked up on (Eyes in the Back): the
+    // bearer, or somebody on the road beside you, on the same ground. The beast
+    // is already here when this is asked; it only decides whether it comes as a
+    // surprise. -> 'player', a villager's id, or null.
+    eyesBehind() {
+      if (this.giftOn('eyes_in_back')) return 'player';
+      const here = this.npcsOnNode ? this.npcsOnNode() : [];
+      return this.travelingWith().find(id => here.includes(id) && this.giftOn('eyes_in_back', id)) || null;
+    },
+    // They saw it for the group: on record, and a lesson when nothing else
+    // would have warned you.
+    eyesSaw(who) {
+      if (who !== 'player') this.villagerAbilityEffect(who, 'eyes_in_back', { warned: true });
+      if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught) this.giftTaught(who, 'eyes_in_back', 'road', 'guard');
+    },
     travelingWith() {
       const v = this.partyState();
       const set = new Set([...this.partyMembers(), ...(v.followers || [])]);

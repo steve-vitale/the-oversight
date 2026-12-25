@@ -141,6 +141,8 @@
     // buildarounds.js payoffs that fire in a villager's hands too, and
     // fieldFights.js (Echo Location, away at night)
     'battlefield_grace', 'blood_frenzy', 'feast_engine', 'echo_location',
+    // party.js eyesBehind, on the road with the bearer; fieldFights.js, away
+    'eyes_in_back',
   ];
   // THE EMPTY ONES: magic a villager can hold and nothing they do ever reads.
   // It is still offered and still counts toward a class or a synergy, but it
@@ -150,7 +152,7 @@
   // this list, and starts to cost, in the change that makes it work.
   const NPC_EMPTY = [
     'beard_moss', 'blood_magic', 'cannibal_frenzy', 'cartographers_eye', 'cornered_rat', 'crowd_favorite',
-    'dowsing', 'eyes_in_back', 'haggle', 'harvest_table', 'hive_mind', 'hoarder', 'keepers_oath',
+    'dowsing', 'haggle', 'harvest_table', 'hive_mind', 'hoarder', 'keepers_oath',
     'loud_chewer', 'night_eyes', 'pact', 'taste_vision', 'time_skip', 'translator',
   ];
   // Modifier targets the villager fight engines sum over a villager's

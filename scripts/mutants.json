@@ -29427,6 +29427,132 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "eyes-no-companion",
+   "area": "abilities",
+   "why": "only the bearer's own eyes warn the road",
+   "file": "src/js/party.js",
+   "find": "return this.travelingWith().find(id => here.includes(id) && this.giftOn('eyes_in_back', id)) || null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-from-afar",
+   "area": "abilities",
+   "why": "somebody on other ground warns you",
+   "file": "src/js/party.js",
+   "find": "find(id => here.includes(id) && this.giftOn('eyes_in_back', id))",
+   "replace": "find(id => this.giftOn('eyes_in_back', id))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-teach-warned-anyway",
+   "area": "abilities",
+   "why": "a warning your own skin gave teaches the gift",
+   "file": "src/js/party.js",
+   "find": "if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught)",
+   "replace": "if (this.giftTaught)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-teach-claimed",
+   "area": "abilities",
+   "why": "a beast that would have gone round teaches the gift",
+   "file": "src/js/game.js",
+   "find": "if (!this.monsterAt(px, py)) this.eyesSaw(eyes);",
+   "replace": "this.eyesSaw(eyes);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-hiding-kept",
+   "area": "abilities",
+   "why": "a thing lying in wait keeps its hiding",
+   "file": "src/js/fieldFights.js",
+   "find": "if (_eyes) { _hid = behaviorMod; behaviorMod = 0; }",
+   "replace": "if (_eyes) { _hid = 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-all-at-once",
+   "area": "abilities",
+   "why": "the first depth already undoes every quiet thing",
+   "file": "src/js/fieldFights.js",
+   "find": "(mBehavior === 'ambush' || this.npcAbilityLevel(id, 'eyes_in_back') >= 2)",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-allies-blind",
+   "area": "abilities",
+   "why": "whoever walks beside them gives them nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "_eyes = [vid].concat(opts.allyVids || []).find(",
+   "replace": "_eyes = [vid].find(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-teach-seen-anyway",
+   "area": "abilities",
+   "why": "one they would have seen first anyway teaches it",
+   "file": "src/js/fieldFights.js",
+   "find": "if (_seenFirst && _eyes && _w - evade + _hidEvade < 1) {",
+   "replace": "if (_seenFirst && _eyes) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-depth-told-to-bearer",
+   "area": "abilities",
+   "why": "the bearer is told of a depth only a villager's hands feel",
+   "file": "src/js/villager-magic.js",
+   "find": "if (who && !isPlayer(this, who) && (GROWS_THEIRS[id]",
+   "replace": "if ((GROWS_THEIRS[id]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "empty-gift-charged",
    "area": "abilities",
    "why": "a villager pays food for a gift that does nothing for them",
