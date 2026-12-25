@@ -134,7 +134,18 @@ const K = require('./godpath/lib');
   try { G.takeFromPantry(v.pantry.length - 1); } finally { Math.random = rnd2; }
   const at = said.findIndex(l => /No one sees/.test(l));
   const after = at >= 0 ? said.slice(at + 1) : [];
-  T.ok('"No one sees" is never followed by a confrontation or a judge line in the same take', at < 0 || !after.some(l => /share|hoard|count bites|second pantry|We count|Every day|eaten for two|Trust -/i.test(l)), JSON.stringify(said));
+  T.ok('"No one sees" is never followed by a confrontation or a judge line in the same take', at >= 0 && !after.some(l => /share|hoard|count bites|second pantry|We count|Every day|eaten for two|Trust -/i.test(l)), JSON.stringify(said));
+
+  // The gift's own action (Light Fingers: steal_pantry) goes the same way.
+  s.abilities = s.abilities || []; if (!s.abilities.some(a => a && a.id === 'thief')) s.abilities.push({ id: 'thief' });
+  const ham = () => { v.pantry.push({ name: 'Test Ham', kcalEach: 30000, units: 4, kg: 0.01, foodState: 'cooked', edible: true }); s.inventory = []; };
+  fresh(); eyes = [A]; temper[A] = 'cautious'; ham(); allowance(0);
+  try { G.useAbility('thief', 'steal_pantry'); } catch (e) { T.ok('the lift ran', false, e.message); }
+  T.ok('the gift\'s lift under sharp eyes: caught, -20', v.trust[vid] === 30 && said.some(l => /^Caught red-handed!/.test(l)), JSON.stringify(said));
+  fresh(); eyes = []; ham(); allowance(0);
+  const rnd3 = Math.random; let d3 = 0; Math.random = function () { d3++; return rnd3(); };
+  try { G.useAbility('thief', 'steal_pantry'); } finally { Math.random = rnd3; }
+  T.ok('the gift\'s lift in an empty hall: unseen, no trust lost, no coin', v.trust[vid] === 50 && said.some(l => /No one sees/.test(l)) && d3 === 0, JSON.stringify({ said, d3 }));
 
   G.say = realSay;
   T.done();

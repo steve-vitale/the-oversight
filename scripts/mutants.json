@@ -28334,6 +28334,19 @@
    "file": "src/js/foodStore.js",
    "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
    "replace": "      if (!wit.length) { log.alone++; v.trust = v.trust || {}; const vv = this.state.scholar.villagerId; v.trust[vv] = Math.max(0, (v.trust[vv] === undefined ? 15 : v.trust[vv]) - 2); return { past: true, by: null, line: null }; }"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-steal-unjudged",
+   "why": "the gift's own lift (steal_pantry) is never seen or caught: nobody can see it",
+   "file": "src/js/abilityActions.js",
+   "find": "      try { lf = game.lightFingersTake ? game.lightFingersTake(take * (item.kcalEach || 0)) : null; } catch (e) { console.warn('[thief] lift', e); }",
+   "replace": "      try { lf = null; } catch (e) { console.warn('[thief] lift', e); }"
   }
  ]
 }
