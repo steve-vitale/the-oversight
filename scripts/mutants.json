@@ -26904,6 +26904,71 @@
      "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
+  },
+  {
+   "id": "told-once-stands-for-every-nip",
+   "area": "combat",
+   "why": "One word to stand fast costs that helper every strike for the rest of the fight against a foe that nips every round, as measured on 2026-12-25 (seed 714658: 41 rounds, the bearer dead, the wolf untouched); scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "this.orderBlowComing(v, f) && this.orderWorthStanding(v, f).stand) return 'hold';",
+   "replace": "this.orderBlowComing(v, f)) return 'hold';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "stands-fast-with-nobody-striking",
+   "area": "combat",
+   "why": "The only one hitting it stops hitting it to stand fast against a blow they would live through; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "!o.holding && near(o))) return { stand: false, why: 'alone' };",
+   "replace": "!o.holding && near(o))) return { stand: true, why: 'alone' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "second-word-not-offered",
+   "area": "combat",
+   "why": "Once somebody has chosen to fight on, the card never lets the player ask them to stand fast again; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "(!again(order) || order === 'hold')) asks",
+   "replace": "!again(order)) asks",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "chases-its-back-for-ever",
+   "area": "combat",
+   "why": "Somebody sent round behind it follows its back turn after turn while it keeps turning, and never strikes; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "path.length >= v.flankLeft) {",
+   "replace": "path.length > 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "carrier-stands-idle",
+   "area": "combat",
+   "why": "A carrier who cannot reach the hurt one loses the turn as well, every turn; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "          return false; // so they fight\n",
+   "replace": "          return true;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
   }
  ]
 }

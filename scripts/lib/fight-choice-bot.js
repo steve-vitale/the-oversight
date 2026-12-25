@@ -110,7 +110,7 @@ function pressedFree(st) {
 function askParty(v, st) {
   if (process.env.FB_NOASK === '1') return null;
   if (st.askedTurn !== st.turn) { st.askedTurn = st.turn; st.asked = {}; }
-  const c = (v.choices || []).find(x => /^free:order:/.test(x.id) && !st.asked[x.id]);
+  const c = (v.choices || []).find(x => /^free:order:/.test(x.id) && !x.again && !st.asked[x.id]);
   if (c) { st.asked[c.id] = 1; st.asks = (st.asks || 0) + 1; }
   return c || null;
 }

@@ -475,7 +475,7 @@
     } catch (e) { warn('swap', e); }
     // ASK ONE OF THE PARTY: free to say, before or after your own action.
     try {
-      for (const o of (G.orderOffers ? G.orderOffers() : [])) out.push({ id: `free:order:${o.order}:${o.vid}`, group: 'free', label: o.label, promise: o.promise, risky: false });
+      for (const o of (G.orderOffers ? G.orderOffers() : [])) out.push({ id: `free:order:${o.order}:${o.vid}`, group: 'free', label: o.label, promise: o.promise, risky: false, ...(o.again && { again: true }) });
     } catch (e) { warn('orders', e); }
     if (p.acted) return out;
     // SIGNATURE counters (the monster's own answers).

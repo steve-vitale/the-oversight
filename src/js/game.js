@@ -355,6 +355,8 @@
       // STAGE BEATS (2026-11-15): each progression stage's cohort, headliner
       // and choice (stageBeats.js). Own load: a missing file leaves every
       // stage the banner it was.
+      // Party orders remembered through a fight (party-formal.js). Own load: a missing file keeps the module's own number.
+      try { this.data.partyOrders = await get('party-orders.json'); } catch (e) { console.warn('[party] party-orders.json: ' + (e && e.message)); this.data.partyOrders = null; }
       try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
       // TABLE UNNAMED: lines with a BeforeTable twin wait for the Table (table.js tableGateData).
       try { if (typeof this.tableGateData === 'function') this.tableGateData(); } catch (e) { console.warn('[table unnamed] data', e && e.message); }
