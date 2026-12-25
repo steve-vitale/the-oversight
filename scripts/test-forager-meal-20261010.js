@@ -134,12 +134,22 @@ console.log('== M2. rawKcal staple shortchange ==');
   }];
   withRng(0.999, () => Game.villageMeal()); // rng high: no consequence rolls fire
   // want = min(2200 share, room) ; village-cooked rice = 350/unit, ceil(2200/350)=7u
+  // drawn whole: 7 x 350 = 2450. The bank holds 2400 (kcalCap, empty belly),
+  // so since the honest draw (capdraw, w13 2026-12-24, agent decision) the
+  // 50 the body can't bank goes back in the bins as 'Meal leftovers' instead
+  // of vanishing. Eaten + returned must equal drawn, exactly.
   const expectUnits = Math.ceil(2200 / 350);
-  ok('M2a communal meal values village-cooked rice at 350/unit',
-    v.lastPlayerMeal === expectUnits * 350, `taken=${v.lastPlayerMeal} (raw-value bug: 2200)`);
-  ok('M2b pantry drew 7 units, stack keeps its rawKcal (village cooked the draw, not the stack)',
-    v.pantry.length === 1 && v.pantry[0].units === 65 - expectUnits && v.pantry[0].rawKcal === 200,
-    `units=${v.pantry[0] && v.pantry[0].units} rawKcal=${v.pantry[0] && v.pantry[0].rawKcal}`);
+  const drawnK = expectUnits * 350;
+  const room = Game.kcalCap();
+  const rice = v.pantry.find(p => p.name === 'Rice');
+  const left = v.pantry.filter(p => p.name === 'Meal leftovers');
+  const returned = left.reduce((a, p) => a + (p.units || 0) * (p.kcalEach || 0), 0);
+  ok('M2a communal meal values village-cooked rice at 350/unit: eaten + returned = 7 x 350, eaten = what the bank holds',
+    v.lastPlayerMeal + returned === drawnK && v.lastPlayerMeal === Math.min(drawnK, room) && returned === drawnK - Math.min(drawnK, room),
+    `eaten=${v.lastPlayerMeal} returned=${returned} drawn=${drawnK} room=${room} (raw-value bug: 2200 drawn)`);
+  ok('M2b pantry drew 7 units, stack keeps its rawKcal (village cooked the draw, not the stack); only leftovers beside it',
+    !!rice && rice.units === 65 - expectUnits && rice.rawKcal === 200 && v.pantry.length === 1 + left.length,
+    `units=${rice && rice.units} rawKcal=${rice && rice.rawKcal} stacks=${v.pantry.map(p => p.name).join(',')}`);
 }
 
 console.log('== M3. no laundering of the pantry stack ==');

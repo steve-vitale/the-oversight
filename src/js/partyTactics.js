@@ -346,7 +346,7 @@
       if (!best || best.score < 1) return null;
       var lineC = best.horiz ? Math.round(cy) : Math.round(cx);
       var cells = [];
-      for (i = 0; i <= 8; i++) {
+      for (i = 0; i <= this.tbGridMax(); i++) {
         var x = best.horiz ? i : lineC, y = best.horiz ? lineC : i;
         if (this.tbTerrainAt(x, y)) continue; // first layer wins — warn only what will rise
         cells.push({ cx: x, cy: y });
@@ -384,7 +384,7 @@
           for (var dy = -r; dy <= r && !placed; dy++) {
             for (var dx = -r; dx <= r && !placed; dx++) {
               var nx = o.mx + dx, ny = o.my + dy;
-              if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue;
+              if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
               if (this.tbShutGround(nx, ny)) continue;
               if (this.tbBlockedFor(o, nx, ny)) continue;
               o.mx = nx; o.my = ny; placed = true;

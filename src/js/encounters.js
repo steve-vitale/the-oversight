@@ -2313,7 +2313,7 @@
   G.encScholarDeathGate = function (cause) {
     var s = this.state.scholar;
     if (!s || s.health > 0 || this.over) return false;
-    try { if (this.maybeCheatDeath && this.maybeCheatDeath()) return true; } catch (e) {}
+    try { if (this.maybeCheatDeath && this.maybeCheatDeath(undefined, { blow: true })) return true; } catch (e) {}
     try { this.playerDeath(cause || 'the hunt'); }
     catch (e2) { try { this.over = true; } catch (e3) {} }
     return true;
@@ -3082,7 +3082,7 @@
       var amp = typeof this.apHasGear === 'function' && this.apHasGear(m, 'scream_amp');
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
         var gx = hx + dx, gy = hy + dy;
-        if (gx >= 0 && gx <= 8 && gy >= 0 && gy <= 8) cells.push({ cx: gx, cy: gy });
+        if (gx >= 0 && gx <= this.tbGridMax() && gy >= 0 && gy <= this.tbGridMax()) cells.push({ cx: gx, cy: gy });
       }
       var heavy = Math.round((m.heavyDmg || 18) * (m._enraged ? 1.5 : 1));
       m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: hx, y: hy }, attackName: amp ? 'the scream' : 'heavy strike', turnsLeft: 1 };
