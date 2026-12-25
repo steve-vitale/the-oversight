@@ -138,3 +138,84 @@ No restored monster was thinned before the bearer met it again, and Haven
 was never ringed. The cap's view rule keeps the wild over its cap for
 longer, up to 59 days in one run. A ring needs every open neighbour held.
 Neither arm came close (highest near-Haven count 13).
+
+## Addendum: the second 16 and the probe fix (the lead, 2026-12-25; before any of these runs)
+
+The lead's decisions after the read above:
+- **View rule:** no waiting limit. The excess is small and no larger than
+  before; it lasts longer because monsters no longer vanish in front of
+  people.
+- **Merge:** not yet. Playloop leans the wrong way on both figures, so 16
+  more fresh seeds are played in the same two arms, once, and all 32 are
+  read together. That read is final: merge unless either bot's paired 95%
+  interval lies wholly on the bad side for resident-days or lost Havens.
+
+Runs:
+- **Seeds 82601-82616** (unspent, not goal seeds; the lead moved them from
+  81601-81616, which W5's size test holds). Both bots, both arms,
+  the same frozen roots (73d77a9159 and e4656d6780), 120 days,
+  SIM_LANDING=varied.
+- **Probe gprobe2:** gprobe plus two read-only fields.
+  - `held`: every thin call that leaves the wild over its cap, with each
+    remaining monster classed in thinRoaming's own order (exempt kind, on a
+    person's tile, held by view only, on a trail, free), and whether the
+    bearer was within 2 squares of Haven, or at Haven, at that call. Thin
+    calls run on every tile entry, so this is through the day.
+  - `steps`: per day, the bearer's steps and how many of them ended within
+    2 squares of Haven.
+- **Neutrality:** gprobe2 is checked against hprobe10 on 79801 for both
+  bots before any run.
+- **Order:** the first 16 seeds are run again under gprobe2, after the new
+  16 in each arm, as a neutrality proof only. Their outcomes must match the
+  first read exactly; **any mismatch stops the read.**
+- **Schedule:** after the tribute 64's base arm. k-home-around as planned.
+
+The 32 read is once and final. It reports:
+- the harm intervals over 32 pairs, by the committed outcome rule
+  (resident-days and lost Havens over each run's 120 turns);
+- beside them, labelled as extra, the same comparison over the calendar
+  days both runs of a pair reached. 81310 showed the confound: more turns
+  can reach more calendar days. The rule itself does not change;
+- over-cap days split by the bearer's place through the day;
+- the monsters held by view against those held by exemptions;
+- what 81310 and 81316 were short of, and when (below).
+
+### What 81310 and 81316 were short of (from the day lines; no replay)
+
+- **81310 (candidate lost, base kept).** It was the same long drain in
+  both arms: the winter lean began on day 58 with about 645,000 kcal on the
+  shelf, and Haven ate about 8,000-10,000 kcal a day more than it brought in.
+  - Base reached hunger level 2 on day 115. It was still hungry when its
+    120 turns ended, on calendar day 131.
+  - The candidate's shelf lasted longer: hunger 2 first came on day 128,
+    with 25-28 people after joins. Its 120 turns ran to calendar day 140,
+    and it scattered then, from shortage.
+  - So the candidate was doing better for food over the calendar days both
+    runs covered. Its 120 turns reached 9 more days, and the scatter fell
+    inside them.
+- **81316 (candidate lost, base kept).** The arms had diverged by day 33
+  (11 people against 10).
+  - In the candidate, Peepalwadi, a starving village, was seen counting at
+    Haven's edge on day 55.
+  - The bot answered the raid check with "Send them food (72,000 kcal)" on
+    day 55 and again on day 57. The shelf went from 113,000 to 58,000 to
+    19,000 kcal. The first empty night came on day 60, and Haven stayed
+    hungry until it scattered on day 98.
+  - Base had no threat from Peepalwadi. It threw out spoiled stores on day
+    54, was hungry on days 86-104, and recovered.
+  - The send itself is conserved: it reaches Peepalwadi's pantry. But the
+    card prices it only in kcal, not in the nights it leaves Haven, and
+    the bot sent it twice in three days. On the other-food-paths list, the
+    card will say what the gift leaves Haven in nights, in the pantry's own
+    words.
+  - Neither loss involved a gate restore. 81316 is not a gate effect, and
+    it stays in the count.
+
+### k-home-around (the lead's two-run rule)
+
+- First full 844 run on e4656d6780: 311/312. k-home-around stopped one
+  square short of Haven, blocked by a met boar, with "Go on to haven"
+  offered.
+- Second full 844 run on the gate tip (game identical to e4656d6780):
+  312/312, k-home-around included. Alone it had passed 3/3.
+- So the first failure was load. The scene's prep is unchanged.
