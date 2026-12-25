@@ -30181,6 +30181,175 @@
      "cmd": "scripts/godpath/test-winseek-counter-oath.js"
     }
    ]
+  },
+  {
+   "id": "first-grave-away-ignored",
+   "area": "conversation",
+   "why": "A death far from Haven uses the card's away words; the old card said the grave was dug and filled while the body still lay out.",
+   "file": "src/js/challengeOptions.js",
+   "find": "      const v = ctx && ctx.away && def.away ? def.away : def;",
+   "replace": "      const v = def;",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-where-unread",
+   "area": "conversation",
+   "why": "Where the body lies is read at the death; reading it as always at Haven brings back the untrue burial.",
+   "file": "src/js/corpses.js",
+   "find": "this.fireCrisis('first-grave', { name: nm, away });",
+   "replace": "this.fireCrisis('first-grave', { name: nm, away: false });",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-line-untrue",
+   "area": "conversation",
+   "why": "The crisis line says there is no body to bury yet when the body lies out.",
+   "file": "src/js/progression.js",
+   "find": "      line: (ctx) => ctx.away\n",
+   "replace": "      line: (ctx) => false\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-bearer-tile",
+   "area": "journeys",
+   "why": "A body lies on its own node, not the bearer tile.",
+   "file": "src/js/corpses.js",
+   "find": "      const nx = own ? own.nx : (v.px != null ? v.px : 4), ny = own ? own.ny : (v.py != null ? v.py : 4);\n",
+   "replace": "      const nx = map.px, ny = map.py;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-with-you-ignored",
+   "area": "journeys",
+   "why": "Those travelling with the bearer die on the bearer tile.",
+   "file": "src/js/corpses.js",
+   "find": "      if (withYou.includes(vid)) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };\n",
+   "replace": "      if (false) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-site-node-ignored",
+   "area": "journeys",
+   "why": "A death site that knows the place wins.",
+   "file": "src/js/corpses.js",
+   "find": "      let _node = opts.node || null, _mx = opts.mx, _my = opts.my;\n",
+   "replace": "      let _node = null, _mx = opts.mx, _my = opts.my;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-silent-fallback",
+   "area": "journeys",
+   "why": "An unplaced death is warned about, never silent.",
+   "file": "src/js/corpses.js",
+   "find": "          console.warn('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\\'s tile');\n",
+   "replace": "          void ('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\\'s tile');\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-notify-person-kind-only",
+   "area": "journeys",
+   "why": "Villager-kind dead beside the bearer are told.",
+   "file": "src/js/corpses.js",
+   "find": "      const person = this.corpseIsPerson(corpse);\n",
+   "replace": "      const person = corpse.kind === 'person';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-notify-party-only",
+   "area": "journeys",
+   "why": "Followers beside the bearer count as well as the party.",
+   "file": "src/js/corpses.js",
+   "find": "      try { members = this.travelingWith ? this.travelingWith() : (this.partyMembers ? this.partyMembers() : []); } catch (e) { console.warn('[corpses] party death notify', e && e.message); }\n",
+   "replace": "      try { members = this.partyMembers ? this.partyMembers() : []; } catch (e) { console.warn('[corpses] party death notify', e && e.message); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-raid-node-dropped",
+   "area": "journeys",
+   "why": "The raid dead lie at the fire they raided.",
+   "file": "src/js/roads.js",
+   "find": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "replace": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid' }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-any-distance",
+   "area": "food",
+   "why": "A feeder sees only the bodies lying where they stand.",
+   "file": "src/js/corruption.js",
+   "find": "        const near = (id) => { const pl = placeOf(id); return pl ? corpses.filter(c => c.node && c.node.x === pl.x && c.node.y === pl.y) : []; };\r\n",
+   "replace": "        const near = (id) => { const pl = placeOf(id); return corpses; };\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-where-body-lies.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-any-body",
+   "area": "food",
+   "why": "The feeder takes a body from where they stand, not anywhere.",
+   "file": "src/js/corruption.js",
+   "find": "        const here = near(vid);\r\n",
+   "replace": "        const here = corpses;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-where-body-lies.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-contest-unplaced",
+   "area": "contests",
+   "why": "A contest death names no place and falls back to the bearer's tile with a warning.",
+   "file": "src/js/contests.js",
+   "find": "cause: 'contest', node: { x: this.map.px, y: this.map.py }, killerId:",
+   "replace": "cause: 'contest', killerId:",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
   }
  ]
 }
