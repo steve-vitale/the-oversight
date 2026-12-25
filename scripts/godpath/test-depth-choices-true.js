@@ -9,8 +9,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
 (async () => {
   const G = await K.load({ seed }), E = id => G.data.evolutions.evolutions.find(e => e.id === id), says = id => E(id).verb;
   let s, v;
-  const take = evo => { G.tbfight = null; G.over = false; K.newRun(G); K.openSlots(G, 6); s = G.state.scholar; v = G.state.village; s.evoFlags = {}; s.statuses = []; s.health = 100; s.kcal = 2000;
-    const ab = { id: 'war_cry', name: 'War Cry', level: 3, xp: 0 }; s.abilities = [ab]; if (evo) G.evolveAbility(ab, evo); };
+  const hold = evo => { s.evoFlags = {}; const ab = { id: 'war_cry', name: 'War Cry', level: 3, xp: 0 }; s.abilities = [ab]; if (evo) G.evolveAbility(ab, evo); };
+  const take = evo => { G.tbfight = null; G.over = false; K.newRun(G); K.openSlots(G, 6); s = G.state.scholar; v = G.state.village; s.statuses = []; s.health = 100; s.kcal = 2000; hold(evo); };
   const rolls = (x, fn) => { const r = Math.random; Math.random = () => x; try { return fn(); } finally { Math.random = r; } };
 
   // Hearth: more room for food, not food that goes further
@@ -35,8 +35,17 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('smoke prophet: the solid job though the fire died', kept[0] === 950 && kept[1] === 800 && /even when the fuel runs out/.test(says('craft__smoke_prophet')) && !/yield/.test(says('craft__smoke_prophet')), kept.join());
 
   // the watchers: a lie is caught more often by as much as they say
-  const watch = (evo, at) => { take(evo); const id = v.roster.find(x => x !== G.villagerId), p = G.getPerson(id); const I = G.npcIntel; G.npcIntel = () => ({ primary: 'steady' }); v.lies = v.lies || {}; v.lies[id] = { occupation: { told: 'baker', truth: 'thief' } }; p.lies = v.lies[id]; const h = K.captureSays(G); try { const r = rolls(at, () => G.observePerson(id)); return !!(r && r.found); } finally { h.restore(); G.npcIntel = I; } };
-  T.ok('confessor and mind reader: 30 and 40 more in a hundred', watch(null, 0.29) && !watch(null, 0.31) && watch('social__confessor', 0.59) && !watch('social__confessor', 0.61) && watch('investigation__mind_reader', 0.69) && !watch('investigation__mind_reader', 0.71) && /\b30 more/.test(says('social__confessor')) && /\b40 more/.test(says('investigation__mind_reader')), [watch(null, 0.29), watch(null, 0.31), watch('social__confessor', 0.59), watch('social__confessor', 0.61)].join());
+  const watch = (evo, at) => { hold(evo); const id = v.roster.find(x => x !== G.villagerId), p = G.getPerson(id); const I = G.npcIntel; G.npcIntel = () => ({ primary: 'steady' }); v.memory = {}; v.lies = v.lies || {}; v.lies[id] = { occupation: { told: 'baker', truth: 'thief' } }; p.lies = v.lies[id]; const h = K.captureSays(G); try { const r = rolls(at, () => G.observePerson(id)); return !!(r && r.found); } finally { h.restore(); G.npcIntel = I; } };
+  // the chance a lie shows, found by halving, the same two people each time so only the choice differs
+  take(); G.state.codex.skills = {};
+  const chance = evo => { let lo = 0, hi = 1; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (watch(evo, mid)) lo = mid; else hi = mid; } return lo; };
+  const c0 = chance(null), more = [chance('social__confessor') - c0, chance('investigation__mind_reader') - c0];
+  T.ok('confessor and mind reader: 30 and 40 more in a hundred', c0 > 0.1 && c0 < 0.55 && Math.abs(more[0] - 0.3) < 0.01 && Math.abs(more[1] - 0.4) < 0.01 && /\b30 more/.test(says('social__confessor')) && /\b40 more/.test(says('investigation__mind_reader')), [c0, ...more].join());
+
+  // Far Seer: a second thing from one search, about two times in five
+  take(); G.state.codex.skills = {}; // the same searcher, with nothing else that finds more
+  const search = (evo, at) => { hold(evo); const tile = { type: 'ruin', bookChecked: true, loot: [] }, f = [G.playerTile, G.scavengeItem, G.canCarry]; tile.loot = ['x1', 'x2', 'x3']; s.inventory = []; G.playerTile = () => tile; G.scavengeItem = id => ({ name: id, kcal: 100, kg: 0.1, text: '' }); G.canCarry = () => true; const h = K.captureSays(G); try { rolls(at, () => G.doAction('forage')); } finally { h.restore(); [G.playerTile, G.scavengeItem, G.canCarry] = f; } return s.inventory.filter(x => /^x\d$/.test(x.name)).length; };
+  T.ok('far seer: about two searches in five turn up one more', search('exploration__far_seer', 0.38) === 2 && search('exploration__far_seer', 0.40) === 1 && search(null, 0.01) === 1 && /two searches in five/.test(says('exploration__far_seer')), [search('exploration__far_seer', 0.38), search('exploration__far_seer', 0.40), search(null, 0.01)].join());
   T.ok('method in madness claims only what a foe feels', !/drama|resolution/.test(says('system_strange__method_madness')) && /also deals 6/.test(says('system_strange__method_madness')));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -56,6 +56,17 @@ const LEVEL = /\bL\s?[123]\b|\blevel|deepen|\bXP\b|\bmaster(y|ed)\b|\brank\b|[â¬
   }
   const unknown = [...new Set(reads)].filter(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3));
   T.ok('every gift whose depth the code reads counts as doing more', reads.length > 20 && !unknown.length, unknown.join(' '));
+  // ...and at the right depth: the number each read is held against, on its line or by the name it was given, just below.
+  const wrongDepth = []; let held = 0;
+  for (const f of ['godpath.js', 'buildarounds.js']) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/).map(l => l.replace(/^\s*\/\/.*$/, ''));
+    src.forEach((line, i) => { for (const m of line.matchAll(/(?:\b(\w+) = (?:[^;,]*\? )?(?:\w+\.)?|\b)(L2|L3|lvl|vLvl|lvlC|abilityLevel|npcAbilityLevel)\((?:[\w.$]+, )*'([a-z_]+)'\)( >= ([23]))?/g)) {
+      if (!ids.has(m[3])) continue;
+      const depths = /^L[23]$/.test(m[2]) ? [+m[2][1]] : m[5] ? [+m[5]] : !m[1] ? [] : [...src.slice(i, i + 12).join('\n').matchAll(new RegExp('\\b' + m[1] + ' >= ([23])', 'g'))].map(x => +x[1]);
+      for (const d of depths) { held++; if (!G.giftDepthGives(m[3], d)) wrongDepth.push(m[3] + ' ' + d + ' at ' + f + ':' + (i + 1)); }
+    } });
+  }
+  T.ok('and at each depth the code holds it against', held > 25 && !wrongDepth.length, held + ' ' + wrongDepth.join(', '));
   T.ok('a gift that stays the same does not: sunlight, rain and the passenger', ['photosynthesis', 'rain_dancer', 'symbiote'].every(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3)));
   // Fear Itself asks both cries for their second depth: that depth counts for the bearer who holds both, and only then.
   const bear = (...ids) => { s.abilities = ids.map(id => ({ id, name: id, level: 1, xp: 0 })); return G.giftDepthGives('fear_aura', 2); };

@@ -25624,6 +25624,34 @@
    "find": "v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }",
    "replace": "v.warded || {})[vid] > ((this.state.scholar || {}).day || 0) + 1) { vector = null; }",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-lifeline-second-depth",
+   "why": "Lifeline carries one more hurt person at its second depth; a card that calls it finished is false.",
+   "file": "src/js/villager-magic.js",
+   "find": "lifeline: [2, 3], last_rites",
+   "replace": "lifeline: [3], last_rites",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "choice-far-seer-finds-nothing",
+   "why": "Far Seer says two searches in five turn up one more thing; a plain 1 there finds nothing.",
+   "file": "src/js/game.js",
+   "find": "const findMult = this.modTarget('ruin.find_mult', 1);",
+   "replace": "const findMult = 1;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }
