@@ -192,6 +192,9 @@ them. The recommendation is the agents', until Steve answers. Details:
 | Fight engine extras | Desperate and flinching monsters, villagers shielding, re-aiming, ambush ground. | Covered. Later monster behaviours and fight choices replaced most of it. Ambush ground was removed on 8 October because of this commit. | Nothing to do. Ambush ground is optional. |
 | Body movement and tile looks | Lunges, recoil and wind-ups; terrain signatures. | Gone. Fights have other marks (drama.js). | Leave out. Cosmetic; later as polish. |
 | The bat net and three synergies | flight_net; seedkeeper, story_sold, granary_heart. | Gone. None. | Leave out. The net only if a hunt needs it; the synergies fold into power-pairs. |
+| Every bonus explained in words | A list saying where each number came from ("Forage yield x1.5, Keen Nose"), vague when you did not know the source; also limits on stacking the same kind of bonus. | Gone. Growth is felt, not named; nothing lists bonuses. | Leave out. Never called, and against "If you don't know, it doesn't show.": it shows the player exact numbers. Stacking limits are set where each bonus is resolved. |
+| A village chronicle | Forty big events a village remembered: foundings, exiles, contests, falls. | Covered. The journal, the ledger of leaders and The Fallen hold these. | Leave out. Never read by any screen; the journal does this job. |
+| Lists of how abilities and effects are wired | Nothing a player met: one list of where each ability is used, one of screen effects as data. | Gone. scripts/check-wired.js and the sim-value catalog answer the first; drama.js holds the effects. | Leave out. Tooling. A hand-kept list goes stale; the checks read the code. |
 
 ## 2. The ways to play
 

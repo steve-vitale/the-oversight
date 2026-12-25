@@ -1483,7 +1483,7 @@
   }
  },
  "lost": {
-  "_about": "Lost by accident 2026-10-07, not by decision. Commit ab148efc5b was made from an old copy and put 38 game files back to older versions. Each entry says what the system gave the player, whether game code called it then, its state today and OUR recommendation, which stands only until Steve answers (put the answer in steve). See the old code with git show ab148efc5b^:<file>. Never restore a file copy: port it onto today's code, wired, tested and measured. docs/DEPTH-PLAN.md section 1 lists every entry by title.",
+  "_about": "Lost by accident 2026-10-07, not by decision. Commit ab148efc5b was made from an old copy and put 38 game files back to older versions. Entries with their own commit were lost the same day in cda7946083, a second overwrite that was otherwise repaired. Each entry says what the system gave the player, whether game code called it then, its state today and OUR recommendation, which stands only until Steve answers (put the answer in steve). See the old code with git show ab148efc5b^:<file>. Never restore a file copy: port it onto today's code, wired, tested and measured. docs/DEPTH-PLAN.md section 1 lists every entry by title.",
   "label": "lost by accident 2026-10-07",
   "commit": "ab148efc5b",
   "evidence": "evidence/2026-12-25/oct-7-overwrite/README.md",
@@ -1775,6 +1775,49 @@
     "old": {
      "src/data/recipes.json": "flight_net",
      "src/data/synergies.json": "seedkeeper, story_sold, granary_heart"
+    }
+   },
+   "bonus-explanations": {
+    "title": "Every bonus explained in words",
+    "gave": "A list saying where each number came from (\"Forage yield x1.5, Keen Nose\"), vague when you did not know the source; also limits on stacking the same kind of bonus.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "Growth is felt, not named; nothing lists bonuses.",
+    "recommend": "leave-out",
+    "why": "Never called, and against \"If you don't know, it doesn't show.\": it shows the player exact numbers. Stacking limits are set where each bonus is resolved.",
+    "work": "C15",
+    "commit": "cda7946083",
+    "old": {
+     "src/js/engine/modifiers.js": "describeModifiers, visibleFor, describeTarget, validateModifiers, the diminish groups"
+    }
+   },
+   "village-chronicle": {
+    "title": "A village chronicle",
+    "gave": "Forty big events a village remembered: foundings, exiles, contests, falls.",
+    "wiredBefore": "never",
+    "state": "covered",
+    "today": "The journal, the ledger of leaders and The Fallen hold these.",
+    "recommend": "leave-out",
+    "why": "Never read by any screen; the journal does this job.",
+    "work": "C13",
+    "commit": "cda7946083",
+    "old": {
+     "src/js/engine/state.js": "chronicleAdd, chronicleFork, chronicleSummary"
+    }
+   },
+   "wiring-registries": {
+    "title": "Lists of how abilities and effects are wired",
+    "gave": "Nothing a player met: one list of where each ability is used, one of screen effects as data.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "scripts/check-wired.js and the sim-value catalog answer the first; drama.js holds the effects.",
+    "recommend": "leave-out",
+    "why": "Tooling. A hand-kept list goes stale; the checks read the code.",
+    "work": "C15",
+    "commit": "cda7946083",
+    "old": {
+     "src/data/abilityRegistry.json": "the file",
+     "src/data/dramaEffects.json": "the file"
     }
    }
   }
