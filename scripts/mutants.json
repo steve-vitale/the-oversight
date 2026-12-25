@@ -27190,6 +27190,32 @@
      "cmd": "scripts/test-death-place.js"
     }
    ]
+  },
+  {
+   "id": "feed-any-distance",
+   "area": "food",
+   "why": "A feeder sees only the bodies lying where they stand.",
+   "file": "src/js/corruption.js",
+   "find": "        const near = (id) => { const pl = placeOf(id); return pl ? corpses.filter(c => c.node && c.node.x === pl.x && c.node.y === pl.y) : []; };\r\n",
+   "replace": "        const near = (id) => { const pl = placeOf(id); return corpses; };\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-where-body-lies.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-any-body",
+   "area": "food",
+   "why": "The feeder takes a body from where they stand, not anywhere.",
+   "file": "src/js/corruption.js",
+   "find": "        const here = near(vid);\r\n",
+   "replace": "        const here = corpses;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-where-body-lies.js"
+    }
+   ]
   }
  ]
 }

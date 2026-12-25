@@ -537,6 +537,7 @@ Corruption system — the dark mirror of trust. Per-character 0-100, never shown
 - corruption_hidden: the number never renders in UI; it surfaces through behavior tells, unease lines, and witnessed acts (code: corruptionOf, Steve 2026-10-09)
 - foil_drag: high player corruption drags trust gains — the two systems push against each other (code: trustGainProgressive wrap, Steve 2026-10-09)
 - slope: the first cannibal meal costs the most trauma; repeats desensitize while corruption gains accelerate and cravings grow (code: eatCannibal, Steve 2026-10-09)
+- feeds_only_where_the_body_lies: a corrupted villager in a starving village feeds only on an unburied body lying on their own node (deathPlaceOf); nobody feeds on the dead at a distance (code: npcCannibalTick, the lead's call 2026-12-25)
 - contextual_norms: discovered cannibalism means exile in a healthy village, horror-without-exile when starving, a power move when corrupted (code: cannibalNorm, Steve 2026-10-09)
 - fear_not_love: fear compels obedience but never loyalty; it collapses when the feared show weakness (code: addFear/fearWeakness, Steve 2026-10-09)
 - bottom_up: village corruption emerges from its members' corruption, not a flag (code: villageCorruption, Steve 2026-10-09)
