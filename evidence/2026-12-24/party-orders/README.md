@@ -1,5 +1,11 @@
 # Asking one of the party in a fight
 
+**Result of the 64 (2026-12-25): no clear harm.** It covers fights away from Haven
+only: the bot gives no orders on Haven's own grid. It ran with a fault in it since
+fixed (somebody told once to stand fast did it for every small blow, fa30eeef18), so
+its numbers are for the version before that fix. Tables are under "The `playloop` 64:
+result" near the end.
+
 The four party orders were in the code and in the tests, and no button gave one.
 
 They are now on the fight's choices list. Each shows only when it would do
@@ -306,3 +312,72 @@ prepared fights instead.
   and in the nipping fights turns spent standing fall and rounds are not clearly more.
 - **What it can't say:** the bearer is the fight-choice bot, which steps back for ever
   from a nip it cannot place. That is the bot's limit and is the same in both arms.
+
+## The `playloop` 64: result (2026-12-25)
+
+Seeds 714601-714664, before ae55464812, after with the orders. Per run, 95% interval.
+
+| | before | orders | a run |
+|---|---|---|---|
+| **Resident-days, shared window** | 58,259 | 59,480 | **+19 [-28, 61]** |
+| **Lost Havens** | 4 | 5 | 3 only after, 2 only before; p = 0.5 |
+| Resident-days, whole run | 66,562 | 68,106 | +24 [-90, 129] |
+| Deaths | 244 | 237 | -0.1 [-0.8, 0.6] |
+| Helpers fallen in party fights | 53 | 53 | 0 [-0.3, 0.3] |
+| Helper health lost | 15,764 | 14,652 | -17 [-54, 18] |
+| Bearer deaths, any fight | 2 | 8 | +0.09 [-0.02, 0.28]; five of the eight are one run |
+| Runs that sat at the Table and won | 51 | 50 | |
+
+It meets its terms. **No clear harm, and no improvement either: every interval crosses
+zero.**
+
+**The wins are the bot's, not a player's.** `playloop` wins 50 or 51 of 64. It knows
+things a player does not: it reads each Table seat's price before sitting (the game
+prints it only once you sit), it knows how high each kind of door's bar is and how a
+run usually climbs, fitted on 550 earlier runs, and it reads what each Table answer
+will do. It also sits on the last night if it has not yet. This number says nothing
+about how often people win.
+
+**Orders.** 1,652 in 64 runs, in 769 of 1,440 party fights.
+
+| | given | done | not done |
+|---|---|---|---|
+| get behind it | 1,380 | 916 | 294 the fight ended first, **166 no way round**, 4 other |
+| get clear | 151 | 111 | 26 nobody to reach, 14 the fight ended |
+| stand fast | 113 | 100 | 13 |
+| draw it off | 8 | | counted only |
+
+42 people were hurt between taking an order and doing it (346 health), one killed.
+
+**Next, not built:** 166 times the ally agreed and then found no way round. They should
+look at the ground before agreeing and say so if there is no way; and if it changes
+after they agreed, say that too. **For later:** the grid's bot gives no orders.
+
+### The five Havens lost in one arm only
+
+Each pair was replayed in both arms (byte for byte the same as the panel) with a line
+for every turn, dawn and night. "Split" is the first line that differs.
+
+| seed | lost in | how | first split | an order before it? |
+|---|---|---|---|---|
+| 714611 | orders | hunger, day 87 | day 23, Hushwolf | **no**: somebody's own part is to get behind it, and the walk round was rebuilt in this arm |
+| 714626 | orders | hunger, day 119 | day 35, Callback | three, all on day 15 and all without effect; the split itself is again somebody's own walk round |
+| 714658 | orders | fell on day 31-32 to raids; the survivors joined another village, which stood | day 16, Hushwolf | **yes**, one: get behind it, round 1 |
+| 714631 | before | hunger, day 120 | day 12, Living Wire | yes, one, that same turn |
+| 714662 | before | hunger, day 104 | day 19, Hushwolf | yes, that same turn |
+
+After the split everything drifts: the same people are elsewhere on other days, and
+hunger comes 40 to 100 days later. In four of the five nothing ties the loss to an
+order beyond that. The fifth is 714658.
+
+**714658.** Eight bearer deaths against two is mostly this run: five, a new bearer each
+time. On day 16 one ally was told once to stand fast against a wolf that nips every
+round. They stood for every nip and never struck again; the wolf stayed at 27 health
+and the bearer died in round 41. That is the fault fixed in fa30eeef18. Two more fell
+on days 17 and 18, alone against a Hushwolf, and two on day 84, all with no orders. The
+long wolf fights are the bot's own limit. On day 84, 126 rounds in a sealed arena, the card offered a step toward the wolf on 124 of 125 turns and the bot stepped back
+120 times. That is fixed on
+agent/w14-bot-closes and is in neither arm here.
+
+Files: `playloop-64.jsonl.gz` (each run, with its fights and orders), `readp64.js`,
+`splitread.js`.
