@@ -149,7 +149,11 @@ written beside their hashes.
 - One pair (seed 82501, not in the panel) was run and read for every number
   named above; all were there.
 
-### Result of the 64 (2026-12-25): it merges by the terms
+### Result of the `capable` 64 (2026-12-25): evidence for the flank and the packs
+
+**This bot gives no orders: the 64 says nothing about them.** It asked for nothing
+in 2,282 fights. It met the terms above, and those terms do not decide the merge:
+the orders are decided by the `playloop` 64 below.
 
 64 pairs, none missing. Differences are `new` less `base`; intervals are 95%.
 
@@ -218,8 +222,8 @@ the branch did was make the runs different, from day 22, 40 and 22.
   helper of ours fell in one.
 - **Who died:** with the branch, one in a contest, four to monsters away from the
   bearer, one of hunger, and two bearers. This branch changes only fights on the
-  bearer's own ground, so it could have had a hand in the bearers' deaths and not in
-  the others. One of the two is 714253's, in the arena against a focus group. The
+  bearer's own ground, so not the first six. In the two bearers' deaths the branch
+  may have had a part; not shown. One of the two is 714253's, in the arena against a focus group. The
   other, in 714243, also happened without the branch, ten days later. Over the 64,
   bearers died half as often with the branch.
 - **The bearer's time:** more fights with the branch, up to the day it fell (49
@@ -229,3 +233,28 @@ the branch did was make the runs different, from day 22, 40 and 22.
 
 The count stays as it is: **1 lost Haven without the branch, 4 with it.** Three
 separate stories make a common cause less likely. They do not rule out a small one.
+
+## The `playloop` 64: terms fixed before any run (the lead's yes, 2026-12-25)
+
+- Why: in the 16 pairs above, `playloop` gave 520 orders in 205 of its 370 party
+  fights, in every one of the 16 seeds (4 to 58 a seed): get behind it 446, get
+  someone clear 42, stand fast 28, draw it off 4. How they were answered was not
+  recorded.
+- `playloop` only, seeds 714601-714664, 120 days, 128 runs. Before = lead/next
+  ae55464812. After = that merged into this branch. The same bot files in both.
+- It merges if resident-days over the shared window of each pair (`pairWindow` /
+  `pairRd`, as above) are not wholly below zero at 95%, and lost Havens do not
+  clearly rise. "Clearly" is a one-sided exact test on the pairs that differ, p
+  under 0.05 (5 of 5, or 7 of 8). Every lost Haven is looked at either way.
+- Reported, not judged: orders given, by kind; carried out; not carried out, split
+  into would run, no way round, fell first, and fight ended; who was hurt or killed
+  between taking an order and finishing it; bearer and helper deaths, wins and
+  whole-run resident-days.
+- **What it can't answer.** 86% of the orders in the 16 were "get behind it". Stand
+  fast, draw it off and get clear are reported as counts, and no claim is made for
+  them.
+- Before the first run: quick and full screens on the after arm; one seed an arm
+  with the recorder and without it, the same byte for byte; and one run read for
+  every number named above.
+- For later, nothing built: somebody who accepts and then bolts does it without a
+  word. If the recorder shows that often, the screen should say so at the time.
