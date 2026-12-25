@@ -28894,6 +28894,84 @@
      "cmd": "scripts/godpath/test-ended-run-is-gone.js"
     }
    ]
+  },
+  {
+   "id": "death-late-error-ends-the-run",
+   "area": "saves",
+   "why": "an error after the mantle has passed leaves the heir their run",
+   "file": "src/js/ledger.js",
+   "find": "if (!this.over && heir && heir !== who",
+   "replace": "if (false && heir !== who",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-early-error-keeps-the-run",
+   "area": "saves",
+   "why": "an error before the mantle has passed ends the run: nobody living carries it",
+   "file": "src/js/ledger.js",
+   "find": "heir && heir !== who && s.villagerId",
+   "replace": "heir && s.villagerId",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-late-error-unsaved",
+   "area": "saves",
+   "why": "an error after the mantle has passed: the run is saved as the heir's",
+   "file": "src/js/ledger.js",
+   "find": "the run goes on', e);\n          this.save();",
+   "replace": "the run goes on', e);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-lost-line-stops-the-heir",
+   "area": "saves",
+   "why": "a line that fails does not stop what the heir still needs",
+   "file": "src/js/ledger.js",
+   "find": "{ try { this.say(line()); } catch (e) { console.warn('[mantle] a line was lost', e); } };",
+   "replace": "{ this.say(line()); };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-heir-kit-stops-half-way",
+   "area": "saves",
+   "why": "one part of the heir's kit that fails does not cost them the rest",
+   "file": "src/js/villager-build.js",
+   "find": "{ try { return f(); } catch (e) { warn('mantle ' + what, e); return or; } };",
+   "replace": "f();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "opened-over-a-live-fight",
+   "area": "saves",
+   "why": "a save opened over a live fight has its body limits read",
+   "file": "src/js/game.js",
+   "find": "      this.tbfight = null; // a fight of the game being left is not this one's; its own opens below\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-persistence4-20261009.js"
+    }
+   ]
   }
  ]
 }

@@ -9,6 +9,7 @@
 // and reopened just before the last answer, and every place the bearer can die,
 // with the death made to throw. Then the same places with a death that goes
 // through, and with one that is cheated: both must be as they always were.
+// Last, an error once the mantle has passed: a living bearer keeps their run.
 // "Gone" means nothing kept on the device still holds the run, and its save
 // does not open.
 // Usage: node scripts/godpath/test-ended-run-is-gone.js
@@ -199,6 +200,66 @@ const K = require('./lib'), T = K.reporter('ended-run-is-gone');
     const had = v.roster.length;
     G.hurtVillager('player', 999, 'a raid');
     T.ok('the phoenix brings the bearer back, and someone burned for it', G.over === false && G.villagerId === who && G.state.scholar.health > 0 && G.state.village.roster.length === had - 1, JSON.stringify([G.over, G.villagerId === who, G.state.scholar.health, had, G.state.village.roster.length, G.state.phoenixLink]));
+  }
+
+  // ---------------------------------------------------------------- 4
+  T.section('4. An error after the mantle has passed');
+  // Somebody living carries on by then, so the run is theirs. sound(): they are
+  // whole, nothing of the dead bearer's body is on them, and their run is saved,
+  // opens again and plays another day.
+  const sound = (label, r, theirs) => {
+    const s = G.state.scholar, v = G.state.village, heir = G.villagerId, last = (v.mantleOf || []).slice(-1)[0] || {};
+    const whole = {
+      goesOn: !G.over && !r.threw && r.deaths === 1 && heir !== r.who && v.roster.includes(heir) && !v.roster.includes(r.who),
+      body: s.villagerId === heir && s.health > 0 && s.health <= G.maxHealth() && s.kcal === 1500 && s.trauma >= 10 && !s.statuses.length && !s.diseases.length && s.stats.str >= 5,
+      place: s.mx === 4 && s.my === 4 && G.map.px === (v.px ?? 4) && G.map.py === (v.py ?? 4) && s.insideHaven === true,
+      kit: JSON.stringify(s.abilities.map(a => a.id)) === JSON.stringify(theirs.abilities[heir] || []) && s.inventory.concat(Object.values(s.equipped)).every(i => !i || i.itemId !== 'the_dead_bearers_own') && !(v.npcXp || {})[heir],
+      books: last.to === heir && last.from === r.who && v.trust[heir] >= 10 && G.lineage().slice(-1)[0].villagerId === r.who,
+      closed: !G.state.journey && !(G.tbfight && !G.tbfight.over) && !G.pendingEncounter,
+    };
+    const bad = Object.keys(whole).filter(k => !whole[k]);
+    T.ok(`${label}: whoever took it up is whole`, !bad.length, bad.join(', ') + ' ' + JSON.stringify([G.over, String(r.threw), r.deaths, r.who, heir, s.villagerId, s.health, s.kcal, s.trauma, s.mx, s.my]));
+    T.ok(`${label}: the error is reported`, r.warned.some(w => /too late to matter/.test(w)), r.warned.slice(0, 3).join(' / '));
+    const key = saved()[0], day = s.day;
+    const opened = !!key && saved().length === 1 && G.load(key) === true && G.villagerId === heir && G.state.scholar.villagerId === heir && G.state.scholar.health > 0;
+    G.say = quiet; G.tbfight = G.tbfight && G.tbfight.over ? null : G.tbfight;
+    if (opened) G.endDay();
+    T.ok(`${label}: their run opens from its save and plays another day`, opened && !G.over && G.state.scholar.day === day + 1 && G.villagerId === heir, JSON.stringify([opened, G.over, day, G.state.scholar.day]));
+  };
+  const late = () => { throw new Error('too late to matter'); };
+  const abilitiesNow = () => ({ abilities: JSON.parse(JSON.stringify(G.state.village.npcAbilities || {})) });
+  const stage = (label, spoil) => {
+    let theirs = null;
+    const r = go(label, function () {
+      const who = this.villagerId;
+      theirs = abilitiesNow();
+      this.state.scholar.inventory.push({ itemId: 'the_dead_bearers_own', units: 1, name: 'theirs' });
+      this.state.journey = this.state.journey || { prepared: true };
+      return spoil.call(this, () => this.villagerId !== who, arguments);
+    }, () => false);
+    return [r, theirs || { abilities: {} }];
+  };
+  for (const label of Object.keys(WAYS)) {
+    const [r, theirs] = stage(label, function (_, args) { real2.pd.apply(this, args); late(); });
+    sound(`${label}, an error at the very end`, r, theirs);
+  }
+  // Any one of the steps that follow the mantle, failing by itself.
+  // (Not here: mantleBecome, which catches itself, and what it asks of others is;
+  // takeRosterSnapshot, caught together with composeWakeCard.)
+  const STEPS = ['say', 'abilityDef', 'trackLevelFor', 'isLevelUpSheet', 'evolutionsWaiting', 'plantsKnownBy', 'learnSkill', 'npcLangs', 'migrateKeepsakes', 'keepsakeInherit', 'occCategory', 'occupationStatBonuses',
+    'justiceState', 'grantOccupationSkills', 'recomputeActiveSynergies', 'noteDeed', 'drama', 'audioEvent', 'pluralize', 'recognizeClass', 'recordMoment', 'bondGet', 'ledgerAdd', 'tele', 'composeWakeCard', 'intuitionSnapshot'];
+  for (const step of STEPS) {
+    let hit = 0;
+    const was = Object.getOwnPropertyDescriptor(G, step);
+    const [r, theirs] = stage('hurt at home', function (passed, args) {
+      const real = this[step];
+      if (typeof real !== 'function') return real2.pd.apply(this, args);
+      this[step] = function () { if (passed()) { hit++; late(); } return real.apply(this, arguments); };
+      try { return real2.pd.apply(this, args); } finally { this[step] = real; }
+    });
+    if (was) Object.defineProperty(G, step, was);
+    T.ok(`${step} fails: it was asked for after the mantle passed`, hit > 0);
+    sound(`${step} fails`, r, theirs);
   }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
