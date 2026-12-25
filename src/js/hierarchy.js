@@ -1271,34 +1271,54 @@
       // current or it isn't; the bonus fires once, when the week becomes
       // current. The UI hides the button when paid, but the engine holds
       // the line too.
-      if (link.tributePaidWeek === week) {
+      // ARREARS STAY UNTIL PAID (w8 2026-12-25, the lead): a payment
+      // covers the current week first and anything over that goes to the
+      // old debt. Paying a week in full used to set arrears to 0, so every
+      // earlier shortfall (and the time a master gave) was wiped by the
+      // next full week. Forgiving a debt is a choice (forgiveArrears), never
+      // a side effect.
+      var owed = link.tributeKcalPerWeek;
+      var debt = Math.max(0, link.arrears || 0);
+      var soFar = (link.tributeWeek === week) ? (link.tributePaidKcal || 0) : 0;
+      var weekRoom = (link.tributePaidWeek === week) ? 0 : Math.max(0, owed - soFar);
+      // With no amount named a payment is the week's (the old callers); the
+      // old debt is paid only by naming more than the week.
+      if (weekRoom <= 0 && (debt <= 0 || kcal == null)) {
         this.say('Tribute is already current this week — the pantry keeps its food.');
         return 0;
       }
-      var owed = link.tributeKcalPerWeek;
-      var paid = this._removePantryKcal(kcal == null ? owed : kcal);
+      var want = Math.min(kcal == null ? weekRoom : Math.max(0, kcal), weekRoom + debt);
+      var paid = this._removePantryKcal(want);
+      var toWeek = Math.min(paid, weekRoom), toDebt = Math.max(0, paid - toWeek);
       // PARTIALS DON'T DOUBLE-COUNT (break-it regional 2026-10-09): the
       // week's payments accumulate in tributePaidKcal; linkTick charges the
       // true shortfall ONCE. The old code added (owed - paid) here AND the
       // full owed in linkTick — paying half was worse than paying nothing.
       if (link.tributeWeek !== week) { link.tributeWeek = week; link.tributePaidKcal = 0; }
-      link.tributePaidKcal = (link.tributePaidKcal || 0) + paid;
+      link.tributePaidKcal = (link.tributePaidKcal || 0) + toWeek;
       // PAID BY WEEK (w8 2026-12-25): the week's end is settled on the first
       // night of the next week, after that day's payment for the new week
       // has reset tributeWeek/tributePaidKcal and moved tributePaidWeek on.
       // The settle reads what was paid for the week it settles from here.
       link.paidByWeek = link.paidByWeek || {};
-      link.paidByWeek[week] = (link.paidByWeek[week] || 0) + paid;
+      link.paidByWeek[week] = (link.paidByWeek[week] || 0) + toWeek;
       for (var pw in link.paidByWeek) if (+pw < week - 4) delete link.paidByWeek[pw];
-      if (link.tributePaidKcal >= owed) {
-        link.tributePaidWeek = week; link.arrears = 0;
+      if (toWeek > 0 && link.tributePaidKcal >= owed) {
+        link.tributePaidWeek = week;
         this._trustGain(link, 3);
         try { this.stirRegion('trade', 'tribute:' + link.primary); } catch (e) {}
         this._linkNote(link, 'tribute', 'Paid ' + link.tributePaidKcal.toLocaleString() + ' kcal. Current.');
         this.say(`Tribute paid: ${link.tributePaidKcal.toLocaleString()} kcal walks out of the pantry toward ${this._ovName(link.primary)}. The relationship holds.`);
-      } else {
+      } else if (toWeek > 0) {
         this._linkNote(link, 'tribute', 'Short: ' + link.tributePaidKcal.toLocaleString() + '/' + owed.toLocaleString() + ' kcal this week. Arrears settle at the week\'s end.');
         this.say(`Tribute short — ${link.tributePaidKcal.toLocaleString()} of ${owed.toLocaleString()} kcal so far this week. They'll count it. Arrears grow teeth.`);
+      }
+      if (toDebt > 0) {
+        link.arrears = Math.max(0, debt - toDebt);
+        this._linkNote(link, 'arrears', 'Paid ' + toDebt.toLocaleString() + ' kcal against the old debt. Still owed ' + link.arrears.toLocaleString() + ' kcal.');
+        this.say(link.arrears > 0
+          ? `${toDebt.toLocaleString()} kcal more goes to ${this._ovName(link.primary)} against the old debt. Haven still owes ${link.arrears.toLocaleString()} kcal.`
+          : `${toDebt.toLocaleString()} kcal more goes to ${this._ovName(link.primary)}, and the old debt is paid.`);
       }
       return paid;
     },

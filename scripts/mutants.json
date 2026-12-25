@@ -26969,6 +26969,58 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-full-week-wipes-arrears",
+   "area": "food",
+   "why": "A week paid in full forgives the old debt as a side effect (the old arrears = 0); test-tribute-week.js section 14 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "        link.tributePaidWeek = week;\n        this._trustGain(link, 3);",
+   "replace": "        link.tributePaidWeek = week; link.arrears = 0;\n        this._trustGain(link, 3);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-debt-before-week",
+   "area": "food",
+   "why": "A payment goes to the old debt before the current week; test-tribute-week.js section 14 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "      var toWeek = Math.min(paid, weekRoom), toDebt = Math.max(0, paid - toWeek);",
+   "replace": "      var toDebt = Math.min(paid, debt), toWeek = Math.min(weekRoom, Math.max(0, paid - toDebt));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-card-hides-debt",
+   "area": "food",
+   "why": "The tribute card does not say what Haven owes from past weeks; test-tribute-week.js section 14 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        owes += ` Haven still owes ${nm} ${fmt(debt)} kcal from past weeks.`;",
+   "replace": "        owes += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-card-hides-their-debt",
+   "area": "food",
+   "why": "The tribute card does not say what a village under Haven owes Haven; test-tribute-week.js section 14 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          owes += ` ${this._ovName(o.subordinate)} owes Haven ${fmt(Math.round(o.arrears))} kcal.`;",
+   "replace": "          owes += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

@@ -152,7 +152,26 @@
       choices.push({ id: 'refuse', label: 'Pay nothing this week', sub: keep, ok: true, why: '' });
       const pi = choices.findIndex(c => c.id === 'part');
       if (pi >= 0) choices.push(choices.splice(pi, 1)[0]);
-      return { eyebrow: 'Tribute due', text: `${nm}'s tribute is due this week: ${fmt(due)} kcal. Their wagons come at the week's end.`, choices };
+      // WHAT'S OWED, BOTH WAYS (w8 2026-12-25, the lead): old debt stays
+      // until paid, so the card says it in food: what Haven owes this master
+      // from past weeks, and what any village under Haven owes Haven. A
+      // payment covers the week first; past that it goes to the old debt,
+      // and the card offers that as its own answer (under More choices).
+      const debt = Math.max(0, Math.round(link.arrears || 0));
+      let owes = '';
+      if (debt > 0) {
+        owes += ` Haven still owes ${nm} ${fmt(debt)} kcal from past weeks.`;
+        const both = Math.min(shelf, due + debt);
+        if (both > payK) choices.push({ id: 'paydebt', label: `Pay the week and the old debt: ${fmt(both)} kcal`,
+          sub: this._tributeWords(both, shelf), ok: true, why: '' });
+      }
+      try {
+        for (const o of (this.hierarchyState() || [])) {
+          if (!o || o === link || o.status !== 'active' || o.primary !== HOME || !((o.arrears || 0) > 0)) continue;
+          owes += ` ${this._ovName(o.subordinate)} owes Haven ${fmt(Math.round(o.arrears))} kcal.`;
+        }
+      } catch (e) { warn('owed', e); }
+      return { eyebrow: 'Tribute due', text: `${nm}'s tribute is due this week: ${fmt(due)} kcal. Their wagons come at the week's end.${owes}`, choices };
     },
 
     answerTributeWeek(linkId, how) {
@@ -166,11 +185,11 @@
       const c = card.choices.find(x => x.id === how);
       if (!c || !c.ok) return { ok: false, why: (c && c.why) || 'Not offered.' };
       const ans = { week: wk, day, how };
-      if (how === 'pay' || how === 'part') {
+      if (how === 'pay' || how === 'part' || how === 'paydebt') {
         const owed = Math.max(0, Math.round(l.tributeKcalPerWeek || 0));
         const paidSoFar = (l.tributeWeek === wk) ? (l.tributePaidKcal || 0) : 0;
         const due = Math.max(0, owed - paidSoFar);
-        const want = how === 'pay' ? due : Math.round(due * num(C.partShare, 0.5));
+        const want = how === 'pay' ? due : how === 'paydebt' ? due + Math.max(0, Math.round(l.arrears || 0)) : Math.round(due * num(C.partShare, 0.5));
         ans.kcal = this.payTribute(l.id, want) || 0;
         this._keepAnswer(l, ans);
         return { ok: true, how, kcal: ans.kcal };

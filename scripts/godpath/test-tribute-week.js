@@ -27,6 +27,9 @@
 //      names them, and the master's answer is still offered at first light
 //  13. the week's end is settled after the next week's first day: the
 //      settled week keeps its own answer and what was paid for it
+//  14. old debt stays until paid: a payment covers the week first and the
+//      rest goes to the debt; a full week no longer wipes it; the card says
+//      what is owed both ways round, in food; an old save's debt stays
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -328,6 +331,62 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     G.linkTick();
     T.ok('time asked in the settled week is heard though the next week is answered: owed, no trust lost', asked.ok && r3.l.lastSettle && r3.l.lastSettle.week === 4 && r3.l.lastSettle.deferred && r3.l.trust === t3, { asked, settle: r3.l.lastSettle, trust: r3.l.trust, t3 });
     T.ok('a part paid in the settled week is counted though the next week is paid', r2.l.lastSettle && r2.l.lastSettle.week === 4 && r2.l.lastSettle.short === 2500, r2.l.lastSettle);
+  }
+
+  T.section('14. old debt stays until paid; a payment covers the week first');
+  {
+    // An old save: a debt written down before paidByWeek existed.
+    const { ov, l } = setup({ hk: 60000 });
+    delete l.paidByWeek; l.arrears = 4000;
+    const card = G.tributeWeekCard(l);
+    T.ok('the card says what Haven owes from past weeks, in food', /Haven still owes Eichenau 4,000 kcal from past weeks\./.test(card.text), card.text);
+    const pd = card.choices.find(c => c.id === 'paydebt');
+    T.ok('the card offers the week and the old debt as its own answer, after the three in sight', pd && /9,000 kcal/.test(pd.label) && card.choices.indexOf(pd) >= 3 && card.choices.slice(0, 3).some(c => c.id === 'pay'), card.choices.map(c => c.id + ':' + c.label));
+    const r = G.answerTributeWeek(l.id, 'pay');
+    T.ok('paying the week in full pays the week only', r.ok && r.kcal === 5000 && l.tributePaidWeek === 3, { r, pw: l.tributePaidWeek });
+    T.ok('and the old debt stays as it was (an old save keeps its arrears)', l.arrears === 4000, l.arrears);
+    weekEnd();
+    T.ok('the week settles paid and the old debt is still there', l.lastSettle == null || l.lastSettle.week !== 3 || !(l.lastSettle.short > 0), l.lastSettle);
+    T.ok('nothing forgives it at the week\'s end', l.arrears === 4000, l.arrears);
+
+    // The pay-debt answer: the week first, the rest to the debt.
+    const r2 = setup({ hk: 60000 });
+    r2.l.arrears = 4000;
+    const a2 = G.answerTributeWeek(r2.l.id, 'paydebt');
+    T.ok('the week and the old debt: 9,000 kcal leaves the shelf', a2.ok && a2.kcal === 9000, a2);
+    T.ok('5,000 is the week\'s, 4,000 the debt\'s', r2.l.tributePaidKcal === 5000 && r2.l.paidByWeek[3] === 5000 && r2.l.arrears === 0 && r2.l.tributePaidWeek === 3, { paid: r2.l.tributePaidKcal, byWeek: r2.l.paidByWeek, arrears: r2.l.arrears });
+    T.ok('and it is said aloud: the old debt is paid', said.some(x => /4,000 kcal more goes to Eichenau, and the old debt is paid\./.test(x)), said.slice(-4));
+
+    // A payment over the week, short of the whole debt.
+    const r3 = setup({ hk: 60000 });
+    r3.l.arrears = 4000;
+    const p3 = G.payTribute(r3.l.id, 6000);
+    T.ok('6,000 paid: the week takes 5,000 first, the debt 1,000', p3 === 6000 && r3.l.tributePaidKcal === 5000 && r3.l.arrears === 3000, { p3, paid: r3.l.tributePaidKcal, arrears: r3.l.arrears });
+    T.ok('and Haven is told what it still owes', said.some(x => /Haven still owes 3,000 kcal\./.test(x)), said.slice(-3));
+    // A payment short of the week goes to the week, not the debt.
+    const r4 = setup({ hk: 60000 });
+    r4.l.arrears = 4000;
+    G.payTribute(r4.l.id, 2000);
+    T.ok('2,000 paid toward a 5,000 week: all of it is the week\'s; the debt is untouched', r4.l.tributePaidKcal === 2000 && r4.l.arrears === 4000 && r4.l.tributePaidWeek !== 3, { paid: r4.l.tributePaidKcal, arrears: r4.l.arrears });
+    // A week already current: no amount named keeps the pantry's food; an
+    // amount named goes to the debt.
+    G.payTribute(r4.l.id, 3000);
+    said.length = 0;
+    const p5 = G.payTribute(r4.l.id);
+    T.ok('the week current, no amount named: nothing leaves the shelf', p5 === 0 && r4.l.arrears === 4000 && said.some(x => /already current/.test(x)), { p5, arrears: r4.l.arrears, said });
+    const p6 = G.payTribute(r4.l.id, 1500);
+    T.ok('the week current, 1,500 named: all of it goes to the old debt', p6 === 1500 && r4.l.arrears === 2500 && r4.l.paidByWeek[3] === 5000, { p6, arrears: r4.l.arrears, byWeek: r4.l.paidByWeek });
+    // No debt and a current week: the old answer stands.
+    r4.l.arrears = 0;
+    T.ok('no debt, week current: already current, nothing paid', G.payTribute(r4.l.id, 1000) === 0, r4.l.arrears);
+
+    // The other way round: a village under Haven owes Haven.
+    const r6 = setup({ hk: 60000 });
+    G.state.otherVillages.push({ id: 'vs', name: 'Birkenhain', population: 6, day: 1, pantryKcal: 20000, opinion: 0, generated: true, roster: [] });
+    G.mshipState().links.push({ id: 'lk_vs', primary: 'haven', subordinate: 'vs', status: 'active', kind: 'tribute', tributeKcalPerWeek: 2000, arrears: 2500, trust: 40, history: [] });
+    const c6 = G.tributeWeekCard(r6.l);
+    T.ok('the card also says what a village under Haven owes Haven, in food', /Birkenhain owes Haven 2,500 kcal\./.test(c6.text) && !/Haven still owes/.test(c6.text), c6.text);
+    G.mshipState().links = G.mshipState().links.filter(x => x.id !== 'lk_vs');
   }
 
   T.done();
