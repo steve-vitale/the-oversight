@@ -28165,6 +28165,19 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "growth-empty-depth-cheered",
+   "why": "a depth that changes nothing the gift does is not celebrated",
+   "file": "src/js/game.js",
+   "find": "if (gives) try { this.drama('levelUp', s.mx, s.my); } catch (e) {}",
+   "replace": "try { this.drama('levelUp', s.mx, s.my); } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-drama-transitions-20261007.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }
