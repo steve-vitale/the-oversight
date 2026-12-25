@@ -1213,6 +1213,51 @@
       }
       return sum > (NERVE[temp] || NERVE.steady);
     },
+    // tbTheirFoes: who a person who came at you is up against.
+    tbTheirFoes(h) {
+      return this.tbfight.fighters.filter(o => o.alive && !o.fled && o.key !== h.key && (o.kind === 'player' || o.kind === 'villager'));
+    },
+    // tbGround: the squares they can stand on this turn, with the steps they
+    // have and what is in the way.
+    tbGround(h) {
+      const seen = new Set([h.mx + ',' + h.my]), out = [{ x: h.mx, y: h.my }];
+      let edge = out.slice();
+      for (let i = h._rooted ? 0 : this.seSteps(h); i > 0 && edge.length; i--) {
+        const next = [];
+        for (const q of edge) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+          if (seen.has(k) || !this.tbCanOccupy(h, x, y)) continue;
+          seen.add(k); next.push({ x, y });
+        }
+        out.push(...next); edge = next;
+      }
+      return out;
+    },
+    // tbWhomTheyGoFor: of those they can strike this turn, whoever has hurt
+    // them most (h._hurt, game.js tbDamage). A friend of yours who stands in
+    // the way hitting them is somebody to deal with. Nobody has: whoever is
+    // nearest, and you before anybody as near, since it is you they came for.
+    tbWhomTheyGoFor(h) {
+      const D = globalThis.Scattering.combat.distanceToBody, foes = this.tbTheirFoes(h), hurt = h._hurt || {};
+      const first = (a, b) => (b.kind === 'player') - (a.kind === 'player');
+      if (foes.some(o => hurt[o.key] > 0)) {
+        const ground = this.tbGround(h);
+        const hit = foes.filter(o => hurt[o.key] > 0 && ground.some(q => D(q.x, q.y, o) <= 1));
+        if (hit.length) return hit.sort((a, b) => (hurt[b.key] - hurt[a.key]) || first(a, b))[0];
+      }
+      return foes.sort((a, b) => (D(h.mx, h.my, a) - D(h.mx, h.my, b)) || first(a, b))[0] || null;
+    },
+    // tbWayClear: the ground they can reach this turn with nobody of yours
+    // beside it, the farthest from all of you. null: hemmed in.
+    tbWayClear(h) {
+      const D = globalThis.Scattering.combat.distanceToBody, foes = this.tbTheirFoes(h);
+      let best = null, bestD = 1;
+      for (const q of this.tbGround(h)) {
+        const d = Math.min(...foes.map(o => D(q.x, q.y, o)));
+        if (d > bestD) { bestD = d; best = q; }
+      }
+      return best;
+    },
     // tbKneel: they are out of it, on the ground where they were. Nobody's
     // target and nobody's threat; the fight goes on until nobody is in it.
     tbKneel(h, said) {
@@ -1244,14 +1289,7 @@
       if (!f || f.over || h.knelt) return;
       const S_combat = globalThis.Scattering.combat || {};
       const blocked = (x, y) => !this.tbCanOccupy(h, x, y);
-      // nearest foe: you, or whoever's still loyal
-      let foe = null, bestD = 99;
-      for (const o of f.fighters) {
-        if (!o.alive || o.fled || o.key === h.key) continue;
-        if (o.kind !== 'player' && o.kind !== 'villager') continue;
-        const d = Math.max(Math.abs(o.mx - h.mx), Math.abs(o.my - h.my));
-        if (d < bestD) { bestD = d; foe = o; }
-      }
+      const foe = this.tbWhomTheyGoFor(h);
       if (!foe) return;
       const hpFrac = h.hp / h.maxHp;
       const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
@@ -1273,9 +1311,18 @@
       }
       // BROKEN: they have had enough (tbBroken: their own wounds, and what they
       // have watched happen to their side). Each decides alone, and nothing is
-      // rolled. One with nobody on them runs; one who cannot get clear gives up.
+      // rolled. One with nobody on them is gone. One with somebody beside them
+      // and open ground to reach goes for it, and is gone next turn unless they
+      // are caught. One who is caught, held or hemmed in gives up.
       if (!h._yielded && this.tbBroken(h)) {
-        const near = f.fighters.some(o => o.alive && !o.fled && (o.kind === 'player' || o.kind === 'villager') && Math.max(Math.abs(o.mx - h.mx), Math.abs(o.my - h.my)) <= 1);
+        const near = this.tbTheirFoes(h).some(o => S_combat.distanceToBody(h.mx, h.my, o) <= 1);
+        const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;
+        if (way) {
+          h._running = true;
+          h.mx = way.x; h.my = way.y;
+          this.say(`🔪 ${h.name} turns and runs for it, both hands out in front of them.`);
+          return;
+        }
         if (near || h._rooted) {
           const yields = [
             `${h.name} drops to their knees. "I yield. I YIELD. Please."`,

@@ -43453,6 +43453,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) {}
       t.hp -= final;
+      // Who hurt a person who came at you, and how much (party.js tbWhomTheyGoFor).
+      if (t.kind === 'hostile' && t.villagerId && !t.alienPid && final > 0) {
+        const by = sourceKey || (sourceLabel === 'you' ? 'p' : null);
+        if (by && by !== t.key) (t._hurt = t._hurt || {})[by] = (t._hurt[by] || 0) + final;
+      }
       // SCAR TISSUE (ability-gaps 2026-10-14): once per fight, when the player
       // would drop below 25% HP, the scars remember and hold them at 25%.
       if (t.kind === 'player' && final > 0) {

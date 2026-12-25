@@ -798,6 +798,7 @@
     bleeding.sort((a, b) => b.ends - a.ends);
     // Who gave up, for as long as they are on the ground there.
     const knelt = R.knelt.length ? [R.knelt.map(o => o.name).join(', ').replace(/, ([^,]*)$/, ' and $1') + (R.knelt.length > 1 ? ' have' : ' has') + ' given up.'] : [];
+    for (const o of foes) if (o._running) knelt.push(`${o.name} is running.`);
     return { bleeding, knelt, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
   }
 

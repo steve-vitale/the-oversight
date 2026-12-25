@@ -24247,6 +24247,58 @@
      "cmd": "scripts/godpath/test-each-gives-up-alone.js"
     }
    ]
+  },
+  {
+   "id": "whom-friend-who-hurt-them-ignored",
+   "why": "A friend of yours who stands beside an attacker hitting them is somebody they deal with, not somebody the code never lets them look at.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (foes.some(o => hurt[o.key] > 0)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-your-blows-not-counted",
+   "why": "What you did to them counts as much as what your friend did.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const by = sourceKey || (sourceLabel === 'you' ? 'p' : null);",
+   "replace": "const by = sourceKey;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "beaten-cannot-run-with-one-beside",
+   "why": "One enemy beside somebody beaten does not hold them: with open ground to reach, they run for it.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "runner-never-caught",
+   "why": "Somebody running who is run down gives up; they do not slip away for ever.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "near && !h._running && !h._rooted",
+   "replace": "near && !h._rooted",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
   }
  ]
 }

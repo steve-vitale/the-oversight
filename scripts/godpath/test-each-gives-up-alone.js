@@ -3,7 +3,8 @@
 // Each of them decides alone when they have had enough (w15 2026-12-24).
 // One attacker kneeling used to end the fight for all four, on a 55% roll.
 // Now: their own wounds, and what they saw happen to their side, against their
-// nerve. Nothing is rolled. Who gives up is out of it and still there; the
+// nerve. Nothing is rolled. One with open ground to reach runs for it, so the
+// ones here who are to give up are held by the feet (_bound) unless set open. Who gives up is out of it and still there; the
 // fight ends when nobody is left in it.
 const saves = new Map();
 global.localStorage = { getItem: k => saves.get(String(k)) ?? null, setItem: (k, v) => { saves.set(String(k), String(v)); }, removeItem: k => { saves.delete(String(k)); }, key: i => [...saves.keys()][i] || null, get length() { return saves.size; } };
@@ -24,7 +25,7 @@ const seed = Number(process.argv[2]) || 7;
     ids.forEach((v, i) => { temper[v] = (tempers || [])[i] || 'steady'; if (!G.state.village.roster.includes(v)) G.state.village.roster.push(v); });
     ends.length = said.length = 0; G.over = false; s.health = 100; G.state.village.justice = null; G.state.village.betrayal = null;
     const p = { key: 'p', kind: 'player', name: 'You', hp: 100, maxHp: 100, speed: 4, mx: 4, my: 4, alive: true, fled: false, moveLeft: 0, acted: false };
-    const hs = list.map((o, i) => Object.assign(G.tbHumanFighter(ids[i], 'hostile', { mx: 0, my: 0 }), { hp: 100, maxHp: 100, varmor: 0, _begged: true, _talked: true }, o));
+    const hs = list.map((o, i) => Object.assign(G.tbHumanFighter(ids[i], 'hostile', { mx: 0, my: 0 }), { hp: 100, maxHp: 100, varmor: 0, _begged: true, _talked: true, _bound: o.hp < 100 && !o.open ? 9 : 0 }, o));
     const all = [p].concat(hs);
     G.tbfight = { id: 'mob', betrayal: true, uprising: true, aggressor: 'npc', betrayer: ids[0], uprisingAttackers: ids.slice(0, hs.length), fighters: all, order: all.map(x => x.key), turnIdx: 0, round: 2, over: false, result: null, terraform: {} };
     G._lastBetrayal = { betrayer: ids[0], aggressor: 'npc', uprising: true, uprisingAttackers: ids.slice(0, hs.length), uprisingAllies: [], witnesses: [] };
@@ -71,8 +72,35 @@ const seed = Number(process.argv[2]) || 7;
   T.ok('not when they stayed away', G.tbLeader(G.tbfight) === ids[0]);
 
   T.section('giving up, or running');
-  m = mob([at(8, 0, { hp: 20 }), at(5, 5)]); G.tbHostileTurn(m.hs[0]);
+  m = mob([at(8, 0, { hp: 20, open: true }), at(5, 5)]); G.tbHostileTurn(m.hs[0]);
   T.ok('with nobody on them, they run', m.hs[0].fled && !m.hs[0].knelt);
+
+  const far = (a, b) => Math.max(Math.abs(a.mx - b.mx), Math.abs(a.my - b.my));
+  const runner = () => { const q = mob([at(5, 4, { hp: 20, open: true }), at(3, 3)]); G.tbHostileTurn(q.hs[0]); return q; };
+  m = runner();
+  T.ok('with one beside them and open ground, they make for it', m.hs[0]._running && !m.hs[0].knelt && !m.hs[0].fled && far(m.hs[0], m.p) > 1, far(m.hs[0], m.p));
+  T.ok('and strike nobody on the way', m.p.hp === 100);
+  T.ok('the card says who is running', (G.fightScene().knelt || []).some(t => t === m.hs[0].name + ' is running.'));
+  G.tbHostileTurn(m.hs[0]); T.ok('let go, they are gone on their next turn', m.hs[0].fled && !m.hs[0].knelt);
+  m = runner(); m.p.mx = m.hs[0].mx - 1; m.p.my = m.hs[0].my; G.tbHostileTurn(m.hs[0]);
+  T.ok('run down, they give up', m.hs[0].knelt && !m.hs[0].fled);
+  m = mob([at(5, 4, { hp: 20, open: true }), at(3, 3)]); for (let x = 3; x < 8; x++) for (let y = 2; y < 7; y++) if (x === 3 || x === 7 || y === 2 || y === 6) cells[x + ',' + y] = 'wall';
+  m.p.mx = 5; m.p.my = 4; m.hs[0].mx = 6; m.hs[0].my = 4; G.tbHostileTurn(m.hs[0]);
+  T.ok('hemmed in with nowhere clear of you, they give up', m.hs[0].knelt && !m.hs[0]._running);
+
+  T.section('whom they go for');
+  const fv = G.state.village.roster.find(x => x !== G.villagerId && !ids.includes(x) && G.npcAge(x) >= 18);
+  const struck = (o) => {
+    const q = mob([at(5, 4)]), h = q.hs[0]; const fr = Object.assign(G.tbHumanFighter(fv, 'villager', { mx: 0, my: 0 }), { mx: 6, my: 4, hp: 100, maxHp: 100 }, o.fr || {}); if (o.held) h._bound = 9;
+    G.tbfight.fighters.push(fr); G.tbfight.order.push(fr.key);
+    if (o.byFriend) G.tbDamage(h.key, o.byFriend, fr.name, fr.key, { quiet: true }); if (o.byYou) G.tbDamage(h.key, o.byYou, 'you', null, { quiet: true });
+    const hit = []; const td = G.tbDamage; G.tbDamage = function (k, d, l, src) { if (src === h.key) hit.push(k); return td.apply(this, arguments); };
+    Math.random = () => 0.99; try { G.tbHostileTurn(h); } finally { Math.random = mr; G.tbDamage = td; } return hit[0] === 'p' ? 'you' : hit[0] === fr.key ? 'friend' : String(hit[0]);
+  };
+  T.ok('nobody has hurt them: you, whom they came for', struck({}) === 'you');
+  T.ok('your friend beside them has hurt them: your friend', struck({ byFriend: 12 }) === 'friend');
+  T.ok('you have hurt them more: you', struck({ byFriend: 5, byYou: 20 }) === 'you');
+  T.ok('a friend who hurt them and is out of their reach: you', struck({ byFriend: 12, held: true, fr: { mx: 8, my: 8 } }) === 'you');
 
   T.section('it ends when nobody is left in it');
   m = mob([at(5, 4, { hp: 20 }), at(5, 5, { hp: 20 }), at(3, 3, { hp: 20 })]);
