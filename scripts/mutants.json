@@ -25435,6 +25435,32 @@
      "cmd": "scripts/godpath/test-day-moot.js"
     }
    ]
+  },
+  {
+   "id": "moot-button-wrong-victim",
+   "area": "social",
+   "why": "the moot button reads as if the one stolen from was stolen",
+   "file": "src/js/betrayal.js",
+   "find": "theft: ['the theft', ' from ']",
+   "replace": "theft: ['the theft', ' of ']",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-button-hides-cost",
+   "area": "social",
+   "why": "the moot button does not say what calling costs",
+   "file": "src/js/betrayal.js",
+   "find": "it would only be talk.') + cost;",
+   "replace": "it would only be talk.');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
   }
  ]
 }

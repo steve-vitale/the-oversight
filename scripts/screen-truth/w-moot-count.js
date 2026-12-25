@@ -17,7 +17,7 @@ const find = async (P) => {
   }
   return false;
 };
-const line = (P) => P.page.evaluate(() => { const b = document.querySelector('[data-plh-reply^="betrayal:moot:"]'), r = b.getBoundingClientRect(), n = b.querySelector('small'); return { note: n && n.textContent, fits: r.top >= 0 && r.bottom <= innerHeight && b.scrollWidth <= b.clientWidth + 1 }; });
+const line = (P) => P.page.evaluate(() => { const b = document.querySelector('[data-plh-reply^="betrayal:moot:"]'), r = b.getBoundingClientRect(), n = b.querySelector('small'); return { label: b.textContent, note: n && n.textContent, fits: r.top >= 0 && r.bottom <= innerHeight && b.scrollWidth <= b.clientWidth + 1 }; });
 
 const scene = (few) => async (P, ok) => {
   await P.tap('[data-pl="stay"]'); await P.sheets();
@@ -40,8 +40,9 @@ const scene = (few) => async (P, ok) => {
   await P.tap('[data-plh-do="talk"]'); await P.sheets();
   const there = await find(P);
   ok('the talk offers the moot', there);
-  const l = await line(P), m = /^(\d+) of (\d+) would be at the fire, you included\. (.*)$/.exec(l.note || '');
+  const l = await line(P), m = /^(\d+) of (\d+) would be at the fire, you included\. (.*?) It takes (.*), and whoever sits gives up that work\.$/.exec(l.note || '');
   ok(few ? 'it says how many, and that they are too few to bind anyone' : 'it says how many, and that it is enough to bind the village', m && m[3] === (few ? 'Too few to bind anyone: it would only be talk.' : 'Enough to bind the village.'), l);
+  ok('it says what the moot costs, and who the theft was from', m && m[4] === 'a couple of hours' && /^Call a moot over the theft from /.test(l.label), l);
   ok('the whole choice is on the screen', l.fits, l);
   await P.shot(few ? 'moot-too-few' : 'moot-enough');
   await P.tap('[data-plh-reply^="betrayal:moot:"]'); await P.sheets();

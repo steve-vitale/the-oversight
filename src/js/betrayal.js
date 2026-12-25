@@ -13,7 +13,8 @@
 //   - mootHolds(vid) -> bool: at the fire, so not at work
 //   - mootRoom(c) -> {present, playerVoter}: who votes at this moot
 //   - mootForecast(c) -> {living, present, quorum}: the count it would have if you called it now
-//   - mootCallNote(caseId) -> the line under the choice to call it: how many would be there, and whether it can bind
+//   - mootCallNote(caseId, forced) -> the line under the choice to call it: how many would be there, whether it can bind, what it costs
+//   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
 //   - mootPresent(c, id) -> bool: counted at this moot (came when it was called)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
@@ -115,6 +116,7 @@
   // or an exile this many days back leaves the room raw; TRIAL_RAW_SWING:
   // how hard a raw room leans toward guilty. Set by the lab on non-goal
   // seeds (evidence/2026-12-18/trial-cues-lures).
+  const MOOT_TICKS = 48, MOOT_FORCED_TICKS = 24; // what a moot takes, called or forced on your own case
   const TRIAL_RAW_DAYS = 2, TRIAL_RAW_SWING = 35;
   // THE MOOT REMEMBERS (Lead 2026-12-18): MOOT_PATTERN is how far each
   // earlier judged case against the same accused, over violence to the same
@@ -2168,7 +2170,7 @@
       const callerName = this.isPlayer(caller) ? 'You' : (() => { try { return this.whoTag(caller); } catch (e) { return 'Someone'; } })();
       this.drama('social', { type: 'moot', caller: callerName });
     } catch (e) {}
-    this.mootSit(c, 48);
+    this.mootSit(c, MOOT_TICKS);
     return this.conductTrial(c);
   },
   // mootSit(c, ticks): the people come to the fire, and the time the moot
@@ -2474,15 +2476,29 @@
     f.trial = this.mootRoom(f);
     return this.mootQuorum(f);
   },
-  // mootCallNote(caseId) -> what the choice to call it says under itself.
+  // mootCallNote(caseId, forced) -> what the choice to call it says under itself:
+  // how many would be there, whether that can bind, and what it costs.
   // From off Haven's ground you can't see who is home, and it says so.
-  mootCallNote(caseId) {
+  mootCallNote(caseId, forced) {
     const c = this.getCase(caseId);
     if (!c || c.trial) return '';
-    if (!this.mootAttends(this.villagerId)) return "You can't tell from here who is home to hear it.";
+    const cost = ` It takes ${this.timeWords(forced ? MOOT_FORCED_TICKS : MOOT_TICKS)}, and whoever sits gives up that work.`;
+    if (!this.mootAttends(this.villagerId)) return "You can't tell from here who is home to hear it." + cost;
     const q = this.mootForecast(c);
     const n = `${q.present} of ${q.living} would be at the fire, you included.`;
-    return q.quorum ? n + ' Enough to bind the village.' : n + ' Too few to bind anyone: it would only be talk.';
+    return (q.quorum ? n + ' Enough to bind the village.' : n + ' Too few to bind anyone: it would only be talk.') + cost;
+  },
+  // caseMatter(c) -> what the case is about, naming who it was done to as
+  // the one it was done to ("the theft from Ellis", never "the theft of
+  // Ellis"). A name can be a description, so no possessives; with nobody named
+  // that end is left off.
+  caseMatter(c) {
+    const who = c.target ? this.disp(c.target) : '';
+    const [what, link] = {
+      theft: ['the theft', ' from '], intimidation: ['the threats', ' made to '], assault: ['the assault', ' on '],
+      ambush: ['the ambush', ' on '], murder: ['the murder', ' of '], cannibalism: ['the eating', ' of '], plot: ['what they planned', ' for '],
+    }[c.charge || 'theft'] || ['the harm done', ' to '];
+    return who ? what + link + who : c.charge === 'cannibalism' ? 'the eating of one of us' : what;
   },
   tallyVotes(c, wildDay, rng) {
     const R = rng || Math.random;
@@ -5382,9 +5398,7 @@
       if (vid === cs.target) {
         line = `"Nobody's settled the ${charge} against me yet."`;
       } else {
-        let tname = '';
-        try { tname = this.disp(cs.target); } catch (e) { tname = ''; }
-        line = charge === 'plot' ? '"What they had planned for you. Nobody\'s settled that."' : `"There's still the matter of the ${charge} of ${tname}. Nobody's settled it."`;
+        line = charge === 'plot' ? '"What they had planned for you. Nobody\'s settled that."' : `"There's still the matter of ${this.caseMatter(cs)}. Nobody's settled it."`;
       }
       try { this.sayLine(vid, line, { diegeticAct: true }); }
       catch (e) { console.warn('[betrayal] case framing sayLine', e); }
@@ -5461,7 +5475,6 @@
     // case-level actions (offered once per known case)
     for (const cs of cases) {
       if (cs.status !== 'open' && cs.status !== 'dormant') continue;
-      const tname = this.disp(cs.target);
       if (cs.status === 'open' && this.isPlayer(cs.target) && cs.charge !== 'plot') {
         out.push({ id: 'betrayal:wounds:' + cs.id, label: '"Look at me. Does this look like I started it?" (show your wounds)' });
       }
@@ -5506,7 +5519,7 @@
         // c.trial) could never re-convene — re-picks spoke "The moot is
         // called" verbatim while the engine no-opped (r110v1 s31103 d13-15).
         if (!cs.trial && cs.playerRole !== 'accused') {
-          out.push({ id: 'betrayal:moot:' + cs.id, label: cs.charge === 'plot' ? 'Call a moot — put what they planned for you to the village' : `Call a moot — put the ${cs.charge} of ${tname} to the village` });
+          out.push({ id: 'betrayal:moot:' + cs.id, label: `Call a moot over ${this.caseMatter(cs)}` });
         }
       }
       // LETLIE vs PENDING VOTE (journey-crisis r355 2026-12-12): while a
@@ -6234,7 +6247,7 @@
     // engine must not stack a second trial underneath).
     if (c.trial) return null;
     this.say(`You stand before they finish gathering voices. "No more whispering. We settle this NOW — all of it, in the open." Bold. Dangerous. The fire gets built up.`);
-    this.mootSit(c, 24);
+    this.mootSit(c, MOOT_FORCED_TICKS);
     return this.conductTrial(c);
   },
   // (e) flee before the verdict: exile by flight
@@ -6457,7 +6470,7 @@
     }
     const unexposed = (c.foundBribes || []).find(b => !(c.exposedBribes || []).includes(b.voter));
     if (unexposed) acts.push({ id: 'expose', label: '🔥 Expose the bribery', hint: 'At the moot. Publicly.' });
-    acts.push({ id: 'demandmoot', label: '⚖️ Force the moot NOW', hint: 'Bold. Dangerous. Tonight. ' + this.mootCallNote(c.id) });
+    acts.push({ id: 'demandmoot', label: '⚖️ Force the moot NOW', hint: 'Bold. Dangerous. Tonight. ' + this.mootCallNote(c.id, true) });
     acts.push({ id: 'flee', label: '🏃 Flee (exile by flight)', hint: "Don't wait for the count." });
     return acts;
   },

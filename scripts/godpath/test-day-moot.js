@@ -125,5 +125,17 @@ const K = require('./lib'), T = K.reporter('day-moot');
   { const c = morning(), tile = G.playerTile, inside = s.insideHaven; s.insideHaven = false; G.playerTile = () => ({ type: 'forest' });
     const n = G.mootCallNote(c.id); G.playerTile = tile; s.insideHaven = inside;
     T.ok('off Haven\'s ground it gives no number', !/\d/.test(n) && n.length > 0, n); }
+
+  T.section('what the choice says it is about, and what it costs');
+  { const c = morning(), n = G.disp(target), t0 = s.dayTicks, note = G.mootCallNote(c.id);
+    T.ok('it says the time and the work before the press', note.endsWith(' It takes ' + G.timeWords(48) + ', and whoever sits gives up that work.'), note);
+    G.callMoot(c.id, me); T.ok('and that is the time it takes', G.timeWords(s.dayTicks - t0) === G.timeWords(48), String(s.dayTicks - t0));
+    // who it was done to is the one it was done to, whatever the charge
+    const want = { theft: 'the theft from ', intimidation: 'the threats made to ', assault: 'the assault on ', ambush: 'the ambush on ', murder: 'the murder of ', cannibalism: 'the eating of ', plot: 'what they planned for ' };
+    for (const charge of Object.keys(want)) {
+      const say = x => G.caseMatter(Object.assign({ charge, accused: [accused] }, x));
+      T.ok(charge + ': done to them, or to you', say({ target }) === want[charge] + n && say({ target: me }) === want[charge] + 'you', say({ target }));
+      T.ok(charge + ': the accused is never named as the one it was done to, and nobody named leaves no gap', !say({ target }).includes(G.disp(accused)) && !/undefined|null| (from|to|on|for)$/.test(say({ target: null })), say({ target: null }));
+    } }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
