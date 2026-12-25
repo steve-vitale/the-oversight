@@ -277,7 +277,7 @@ tested next.
 
 In all, -1,827 days over sixteen pairs. 1,673 of them (92%) are days only one of the two
 runs was still playing, and every one of those runs had stopped because it won at the
-Table: ten runs won sooner with the branch, one two days later. The other
+Table: eight runs won sooner with the branch, one two days later. The other
 154 are days both were playing with fewer people: 716104 (-91), 716103 (-64),
 716101 (-26) and 716112 (-6), 716109 (-5), against +38 in four others. So it is mostly
 winning sooner; the part that is people lost is the shared-window number.
