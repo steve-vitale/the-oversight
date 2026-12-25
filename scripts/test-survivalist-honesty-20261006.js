@@ -5,18 +5,9 @@
 // 3. doAction('rest') routes its kcal cost through ACTION_COSTS.rest
 //    (the master-clock contract); the message names the cost.
 // Usage: node scripts/test-survivalist-honesty-20261006.js  (exit 1 on failure)
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/progression.js', 'src/js/encounters.js', 'src/js/food.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-const Game = globalThis.Scattering.Game;
-const S = globalThis.Scattering;
+const { loadGame } = require('./sim-harness');
+let Game, S;
 const said = [];
-Game.say = function (t) { said.push(String(t)); return t; };
 const failures = [];
 const check = (name, cond, detail) => {
   console.log((cond ? 'PASS' : 'FAIL') + ' ' + name + (detail ? ' — ' + detail : ''));
@@ -24,7 +15,9 @@ const check = (name, cond, detail) => {
 };
 
 (async () => {
-  await Game.init();
+  ({ Game } = await loadGame({ seed: 20261006, narration: true }));
+  S = globalThis.Scattering;
+  Game.say = function (t) { said.push(String(t)); return t; };
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
