@@ -633,8 +633,8 @@
           else add('carry', haul.steps - heal, `Ask ${nm} to see to ${who === 'you' ? 'your wound' : who}`, `${spent} Binds the wound: ${heal} health.`);
         }
         const after = this.encUsesFifo && this.encUsesFifo(foe) ? this.encCurrentTarget(foe) : null;
-        if (after && after.key !== v.key && left(after) < 0.5 && left(v) >= 0.5) add('distract', -left(v), `Ask ${nm} to draw it off`, `${spent} It goes for ${nm} next, not ${called(after)}.`);
-        if (this.orderBlowComing(v, f)) add('hold', left(v) + (again('hold') ? 1 : 0), `Ask ${nm} to stand fast`, again('hold') ? 'They would sooner fight on. Costs their turn: two fifths off the blow.' : `${spent} The blow coming lands two fifths lighter.`);
+        if (after && after.key !== v.key && left(after) < 0.5 && left(v) >= 0.5) add('distract', -left(v), `Ask ${nm} to draw it off`, `Costs their turn. It goes for ${nm} next, not ${called(after)}.`);
+        if (this.orderBlowComing(v, f)) add('hold', left(v) + (again('hold') ? 1 : 0), `Ask ${nm} to stand fast`, again('hold') ? 'They would sooner fight on. Two fifths off the blow, for their turn.' : `${spent} The blow coming lands two fifths lighter.`);
         const round = this.orderWayBehind(v, f);
         if (round) add('flank', round.length, `Ask ${nm} to get behind it`, `Free to you. ${round.length} step${round.length === 1 ? '' : 's'} round, then a blow half as hard again.`);
       }

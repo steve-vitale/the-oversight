@@ -258,7 +258,7 @@ function turn(P, st) {
     // Turning your back within its reach gives it a free blow: step out of
     // reach first when the card says that move does it.
     const back = by('move:back');
-    if (run && run.check.blows.length && back && /out of its reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
+    if (run && run.check.blows.length && back && /out of (its|their) reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
     if (run && (!run.check.blows.length || hpf > 0.15)) return press(run);
     // Not clear yet, but the card says it tires: run anyway and wear it down
     // (the grid's chase: a faster chaser gives up after its pursuits).

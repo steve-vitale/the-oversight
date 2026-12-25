@@ -24921,8 +24921,8 @@
    "area": "combat",
    "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
    "file": "src/js/party-formal.js",
-   "find": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
-   "replace": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "find": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny) || danger.has(nx + ',' + ny)) break;",
+   "replace": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny) || danger.has(nx + ',' + ny)) break;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-board-size.js"
@@ -30766,6 +30766,71 @@
    "file": "src/js/party-formal.js",
    "find": "(x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());",
    "replace": "(x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());"
+  },
+  {
+   "id": "fight-promise-past-three-lines",
+   "area": "words",
+   "why": "A fight button's promise runs past three lines on the phone and loses its end; scripts/godpath/test-fight-promise-lines.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "'They would sooner fight on. Two fifths off the blow, for their turn.'",
+   "replace": "`${spent} The blow coming lands two fifths lighter. They would sooner fight on.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-hint-past-three-lines",
+   "area": "words",
+   "why": "A signature button's hint runs past three lines on the phone and loses its end; scripts/godpath/test-fight-promise-lines.js must see it.",
+   "file": "src/js/sigW4.js",
+   "find": "'No leash, no washing. It cannot compel the uninvited.'",
+   "replace": "'Refuse the invitation — no leash, no washing. Its liturgy cannot compel the uninvited.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
+  },
+  {
+   "area": "words",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "walk-in-says-nothing",
+   "why": "the Walk In button says only that it is an ability: not who goes, how likely, or what a failed one costs",
+   "file": "src/js/fightChoices.js",
+   "find": "const talk = a.act === 'walk_in' ? walkInNote(foes, a.kcal) : null;",
+   "replace": "const talk = null;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "walk-in-failed-costs-no-dodge",
+   "why": "a failed Walk In leaves the bearer slipping blows as before, though the button says otherwise",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (p) { p.exposedTurns = 1; p.exposedTold = false; }",
+   "replace": "      if (p) { p.exposedTold = false; }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "walk-in-odds-said-are-not-drawn",
+   "why": "the talk is drawn at other odds than the button speaks from",
+   "file": "src/js/abilityActions.js",
+   "find": "      var chance = game.walkInChance();",
+   "replace": "      var chance = 50;"
   }
  ]
 }

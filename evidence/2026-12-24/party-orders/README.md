@@ -341,6 +341,26 @@ prepared fights instead.
   usual health, and the bot steps back for ever. Read the difference, not the level.
 - Against the big slow blow alone little changes, as meant.
 
+**The same 192 fights again with the marked-ground fix (2026-12-25).** 4e0320e1a9 (both
+branches joined) against 51cf67f200 (a brace ends when they next act; they step off
+marked ground before they brace), same seeds and terms, 384 fights.
+
+| | joined | with the fix | a fight |
+|---|---|---|---|
+| Bearer deaths | 70 | 70 | 0 |
+| Helpers fallen | 0 | 0 | 0 |
+| Won | 121 | 121 | 0 |
+| Rounds | 3,883 | 3,903 | +0.10 [0.00, 0.30] |
+| Helper health lost | 7,402 | 7,352 | -0.26 [-0.78, 0.00] |
+| Turns spent standing | 216 | 216 | 0 |
+
+- 190 of the 192 are the same to the last number. The two others (both kinds of foe,
+  three helpers) are lost either way. So the fewer bearer deaths above (86 to 69) hold
+  for this code: 70.
+- **What it can't say:** almost nobody here is told to stand on marked ground, so these
+  fights show the fix does no harm to standing fast, not what it is worth. That is
+  shown by the tests alone.
+
 ## The `playloop` 64: result (2026-12-25)
 
 Seeds 714601-714664, before ae55464812, after with the orders. Per run, 95% interval.

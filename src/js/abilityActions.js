@@ -5,6 +5,7 @@
 //   - useAbility(abilityId, actionId, target)
 //   - abilityActionDef(abilityId, actionId)
 //   - activatableAbilities()
+//   - walkInChance() -> out of 100: the talk check Walk In is drawn at, and the button speaks from
 //   - payActionCost(cost)
 //   - actionContextValid(action)
 // rules:
@@ -136,6 +137,14 @@
       }
       this.say('Unknown ability: ' + id);
       return false;
+    },
+
+    // walkInChance: the odds of peacemaker.walk_in, out of 100. The button
+    // (fightChoices.js) says them in words; the draw uses the same number.
+    walkInChance: function () {
+      var bonus = 0;
+      try { bonus = Math.round(this.modTarget('drama.resolve_bonus', 0)); } catch (e) { console.warn('[abilities] resolve bonus', e); }
+      return Math.min(90, 35 + bonus * 2);
     },
 
     // abilityActionDef: look up an action definition from abilities.json.
@@ -2394,9 +2403,7 @@
       var p = game.tbFighter ? game.tbFighter('p') : null;
       var foes = f.fighters.filter(function (m) { return m.kind === 'monster' && m.alive && !m.fled; });
       if (!foes.length) { game.say('Nothing left to talk down.'); return false; }
-      var bonus = 0;
-      try { bonus = Math.round(game.modTarget('drama.resolve_bonus', 0)); } catch (e) {}
-      var chance = Math.min(90, 35 + bonus * 2);
+      var chance = game.walkInChance();
       var talkable = foes.filter(function (m) { return !m.elderCalm; });
       if (Math.random() * 100 < chance && talkable.length) {
         for (var i = 0; i < talkable.length; i++) {

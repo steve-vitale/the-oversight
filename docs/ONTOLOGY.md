@@ -46,7 +46,7 @@ Releases are blocked if the ledger doesn't match reality.
 ### abilityActions (`abilityActions.js`)
 Data-driven ability action execution engine. Abilities declare actions in abilities.json (id, context, name, cost, effect); this module provides Game.useAbility() as the single entry point, pays costs, validates context, and dispatches to implementations. Replaces hardcoded activatableAbilities() if-blocks.
 
-**Provides:** useAbility(abilityId, actionId, target), abilityActionDef(abilityId, actionId), activatableAbilities(), payActionCost(cost), actionContextValid(action)
+**Provides:** useAbility(abilityId, actionId, target), abilityActionDef(abilityId, actionId), activatableAbilities(), walkInChance() -> out of 100: the talk check Walk In is drawn at, and the button speaks from, payActionCost(cost), actionContextValid(action)
 
 **Rules:**
 - single_entry: all ability action invocations go through useAbility — no direct impl calls (code: useAbility)
