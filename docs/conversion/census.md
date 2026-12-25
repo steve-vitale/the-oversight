@@ -33,7 +33,7 @@ Systems: 181. Reached from the play loop: 84. Classic screens only: 30. Engine o
 | convo-mood | `convo-mood.js` | engine | 0/12 | 0 |
 | convo-scene | `convo-scene.js` | engine | 0/4 | 0 |
 | convo-wants | `convo-wants.js` | engine | 0/28 | 0 |
-| corpses | `corpses.js` | play-loop | 7/21 | 4 |
+| corpses | `corpses.js` | play-loop | 7/22 | 4 |
 | corruption | `corruption.js` | play-loop | 1/9 | 0 |
 | darkPulls | `darkPulls.js` | play-loop | 3/16 | 0 |
 | day-engine | `engine/day.js` | engine | 0/2 | 0 |

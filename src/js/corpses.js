@@ -22,6 +22,7 @@
 //   - deathNewsOf(vid) / havenKnowsDeath(vid) / bearerKnowsDeath(vid) / deathsUnknownToBearer() / deathMournDay(c): who knows a death yet; no record means both know (w9 2026-12-25)
 //   - deathNewsOpen(corpse, opts) -> true when Haven knows at once; deathNewsTick(): each part, word moves with people (carriers home, the bearer home, the body found, overdue, given up)
 //   - pantryDaysShown(): the stores header counting the dead the bearer does not know of as mouths still fed
+//   - unheardDraw(): the kcal a day set aside for those dead, shared by the forecast and the pantry trend
 //   - recoverBearer(): overnight, the village recovers the dead bearer's body to the fire and digs the grave; burial stays the successor's act (journey-succession r9 2026-10-12)
 // rules:
 //   - the_village_brings_its_bearer_home: the death beat's "somebody else starts digging" is real — one day after the bearer's death the village recovers the body to the fire and digs the grave (v.pendingBurials, fired from endDay). The death pack rides home on the corpse; the filling of the grave is the successor's (code: recoverBearer, Steve's loot-as-action law untouched)
@@ -1080,10 +1081,18 @@
       const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
       const hist = v.burnHistory || [];
       if (!hist.length) return Math.floor(pk / Math.max(1, (((v.roster || []).length + un.length) || 12) * 2000));
-      const day = (this.state.scholar || {}).day || 0;
-      const add = un.reduce((t, r) => t + 2000 * Math.min(hist.length, Math.max(0, day - (r.day || 0))) / hist.length, 0);
-      const burn = (this.pantryNetBurn() || 0) + add;
+      const burn = (this.pantryNetBurn() || 0) + this.unheardDraw();
       return burn > 0 ? Math.floor(pk / burn) : 999;
+    },
+    // unheardDraw: kcal a day the bearer still reckons for the dead they do
+    // not know of (food set aside for them), averaged over the measured
+    // days since each died. The forecast and the trend both add it.
+    unheardDraw() {
+      const un = this.deathsUnknownToBearer();
+      const hist = ((this.state.village || {}).burnHistory) || [];
+      if (!un.length || !hist.length) return 0;
+      const day = (this.state.scholar || {}).day || 0;
+      return un.reduce((t, r) => t + 2000 * Math.min(hist.length, Math.max(0, day - (r.day || 0))) / hist.length, 0);
     },
     _dnNow() { return (((this.state.scholar || {}).day || 0) * 4) + (this.dayPart || 0); },
     _dnCfg() { return ((this.data && this.data.tracks) || {}).deathNews || { overdueOver: 0.5, overdueMinParts: 2, giveUpOver: 2, giveUpMinParts: 8 }; },

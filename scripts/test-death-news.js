@@ -26,6 +26,8 @@
 //   9. no record (older saves): both know;
 //  10. the tick rides advancePart (wiring);
 //  11. the end reads the truth: no one left, and it says who was not out.
+//  Case 1-3 also hold the garden caretaker, the relay office, the fair-share
+//  days and the pantry trend beside the header until word comes.
 // Prepared scenes on non-goal seed 64064. Usage: node scripts/test-death-news.js
 'use strict';
 const path = require('path');
@@ -69,6 +71,10 @@ const J = (o) => JSON.stringify(o);
   Game.npcSetNode(A, far.x, far.y);
   v.away = v.away || {}; v.away[A] = { nx: far.x, ny: far.y, purpose: 'expedition', sinceDay: Game.state.scholar.day, sincePart: Game.dayPart || 0, duration: 8 };
   const st = Game.agencyState ? Game.agencyState() : null; if (st) { st.exped = st.exped || {}; st.exped[A] = { tx: far.x, ty: far.y, legs: 0, duration: 8, finds: [], encounters: [] }; }
+  // A's standing chores: the garden's caretaker and the relay office.
+  v.gardenKeeper = A; v.gardenKeeperDeclined = false;
+  Game.state.switchboard = { holderId: A, appointedDay: Game.state.scholar.day, stage: 'village relay', routed: 0, delayed: 0, edited: 0, skimmed: 0, log: [], mootVoiceLost: false, lastLeadDay: -1 };
+  const share0 = Game.fairShareNote();
   const h0 = headcount(), g0 = grief, n0 = said.length, food0 = Game._fullStatus.call(Game).pantryDays;
   Game.expedDeath(A, 'a Black Bear', nameOf(A), true, null);
   const rA = dn(A);
@@ -88,6 +94,12 @@ const J = (o) => JSON.stringify(o);
   const eA = (Game.officeRoster().entries || []).find(e => e.id === A);
   ok('expedition: People lists them, away', !!eA && eA.away === true && eA.health > 0, J(eA && [eA.away, eA.health]));
   ok('expedition: the stores header does not jump', Game._fullStatus.call(Game).pantryDays <= food0, J([food0, Game._fullStatus.call(Game).pantryDays]));
+  ok('expedition: the fair-share days still count them (named leak)', Game.fairShareNote().daysLeft === share0.daysLeft, J([share0.daysLeft, Game.fairShareNote().daysLeft]));
+  ok('expedition: the garden reads them as out, not free (named leak)', Game.gardenKeeperWhy(A) !== 'no longer at Haven', J(Game.gardenKeeperWhy(A)));
+  Game.gardenKeeperTurn();
+  ok('expedition: Haven does not hand their beds on before it hears', v.gardenKeeper === A, J(v.gardenKeeper));
+  let n0b = said.length; Game.commsTick();
+  ok('expedition: the relay office is still held, no retire line (named leak)', !!Game.state.switchboard && Game.state.switchboard.holderId === A && !/out of the relay/.test(since(n0b)), since(n0b));
 
   // 2. Overdue past the errand's own length: worry, once.
   ok('timing: overdue and give-up follow the errand\'s length', rA.overdue === rA.due + 4 && rA.giveUp === rA.due + 16, J([rA.due, rA.overdue, rA.giveUp]));
@@ -95,6 +107,13 @@ const J = (o) => JSON.stringify(o);
   setPart(rA.overdue - 1); tick();
   ok('before overdue: nothing said', !/should be back/.test(since(n1)), since(n1));
   setPart(rA.overdue); tick(); tick();
+  // The pantry trend beside the header: the unheard dead still a mouth, as the forecast counts them.
+  v.burnHistory = [20000, 20000]; v.pantryHist = [300000, 280000, 260000];
+  const tr = Game.pantryTrend(), un = Game.unheardDraw ? Game.unheardDraw() : 0, nb = Math.round(Game.pantryNetBurn() || 0);
+  ok('trend: the net draw counts them as the forecast does (named leak)', un > 0 && tr.net === Math.round(nb + un) && tr.change === Math.round(-20000 - un), J([tr, nb, un]));
+  const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+  ok('trend and forecast agree', Game.pantryDaysShown() === (tr.net > 0 ? Math.floor(pk / tr.net) : 999), J([Game.pantryDaysShown(), pk, tr.net]));
+  v.burnHistory = []; v.pantryHist = [];
   ok('overdue: Haven worries, once', (since(n1).match(/should be back by now/g) || []).length === 1 && !hk(A), since(n1));
 
   // 3. Given up.
@@ -108,6 +127,10 @@ const J = (o) => JSON.stringify(o);
   ok('given up: the headcount drops', headcount() === h0 - 1, J([h0, headcount()]));
   ok('given up: the departure line is said now', departures().includes(nameOf(A)), 'missing');
   ok('given up: on the roll', rollHas(A), 'not on roll');
+  Game.gardenKeeperTurn();
+  ok('given up: Haven gives the beds to someone else now', v.gardenKeeper !== A, J(v.gardenKeeper));
+  n1 = said.length; Game.commsTick();
+  ok('given up: the relay retire line is said now', !Game.state.switchboard && /out of the relay/.test(since(n1)), since(n1));
   ok('given up: mourned from the day Haven heard', (Game.deathMournDay ? Game.deathMournDay(cA) : -1) === Game.state.scholar.day, J([Game.deathMournDay && Game.deathMournDay(cA), Game.state.scholar.day]));
 
   // 4. A witness carries it home on foot.

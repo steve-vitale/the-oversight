@@ -27077,10 +27077,10 @@
   {
    "id": "first-grave-where-unread",
    "area": "conversation",
-   "why": "Where the body lies is read at the death; reading it as always at Haven brings back the untrue burial.",
+   "why": "Where the body lies is read when word reaches both Haven and the bearer (_dnGrave, since death news moved the away first grave there); reading it as always at Haven brings back the untrue burial.",
    "file": "src/js/corpses.js",
-   "find": "this.fireCrisis('first-grave', { name: nm, away });",
-   "replace": "this.fireCrisis('first-grave', { name: nm, away: false });",
+   "find": "if (this.fireCrisis) this.fireCrisis('first-grave', { name: this._dnName(rec.vid), away });",
+   "replace": "if (this.fireCrisis) this.fireCrisis('first-grave', { name: this._dnName(rec.vid), away: false });",
    "checks": [
     {
      "cmd": "scripts/test-first-grave-truth.js"
@@ -27458,6 +27458,71 @@
    "file": "src/js/ledger.js",
    "find": "          if (un.length) {\n",
    "replace": "          if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-fairshare-leaks",
+   "area": "journeys",
+   "why": "The fair-share days drop the unknown dead.",
+   "file": "src/js/game.js",
+   "find": "(((v.roster || []).length) + (this.deathsUnknownToBearer ? this.deathsUnknownToBearer().length : 0)) || 1;",
+   "replace": "((v.roster || []).length) || 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-garden-free-leaks",
+   "area": "journeys",
+   "why": "The garden card reads an unknown death as no longer at Haven.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(person&&person.dead&&this.bearerKnowsDeath&&!this.bearerKnowsDeath(vid))return 'away from Haven today';",
+   "replace": "if(false)return 'away from Haven today';",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-garden-given-early",
+   "area": "journeys",
+   "why": "Haven hands an unheard keeper's beds on before it hears.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "&&!(this.havenKnowsDeath&&!this.havenKnowsDeath(kept))){v.gardenKeeper=null;",
+   "replace": "){v.gardenKeeper=null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-relay-retire-leaks",
+   "area": "journeys",
+   "why": "The relay retire line is said before the bearer knows.",
+   "file": "src/js/comms.js",
+   "find": "if (dead && !departed && game.bearerKnowsDeath && !game.bearerKnowsDeath(id)) return false;",
+   "replace": "if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-trend-leaks",
+   "area": "journeys",
+   "why": "The pantry trend drops the unknown dead while the forecast counts them.",
+   "file": "src/js/game.js",
+   "find": "const ud = this.unheardDraw ? this.unheardDraw() : 0,",
+   "replace": "const ud = 0,",
    "checks": [
     {
      "cmd": "scripts/test-death-news.js"

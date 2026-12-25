@@ -18037,9 +18037,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const h = v.pantryHist || [];
       if (!(v.burnHistory || []).length) return null;
       const b = this.pantryNetBurn();
-      const net = b == null ? 0 : Math.round(b);
+      const ud = this.unheardDraw ? this.unheardDraw() : 0, net = Math.round((b == null ? 0 : b) + ud); // the unheard dead still counted, as the forecast does
       if (h.length < 2) return { net, change: null, days: 0 };
-      return { net, change: Math.round((h[h.length - 1] - h[0]) / (h.length - 1)), days: h.length - 1 };
+      return { net, change: Math.round((h[h.length - 1] - h[0]) / (h.length - 1) - ud), days: h.length - 1 };
     },
     // pantryTrendText: the two figures in words.
     pantryTrendText() {
@@ -18185,7 +18185,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // has consequences; the UI just makes the norm legible.
     fairShareNote() {
       const v = this.state.village;
-      const pop = ((v.roster || []).length) || 1;
+      const pop = (((v.roster || []).length) + (this.deathsUnknownToBearer ? this.deathsUnknownToBearer().length : 0)) || 1; // the unheard dead still counted
       const pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0);
       const daysLeft = pantryKcal / Math.max(1, pop * 2000);
       return { perPerson: 2000, daysLeft: daysLeft.toFixed(1), pantryKcal: Math.round(pantryKcal) };
