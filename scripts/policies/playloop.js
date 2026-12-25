@@ -2210,6 +2210,22 @@ function tableScreen(P, ctx) {
     if (/^path:/.test(best.o.id)) ctx.plTablePath = best.o.id.slice(5);
   }
 }
+// A villager's link idea (w10 2026-12-25, bot revision for the three
+// answers): meet them as equals when that is offered and the pantry holds
+// AFFORD_DAYS days; else bind them when the card does not say
+// they'd likely refuse; else not now. Read off the answers' own words and
+// the pantry line, the same in both arms.
+function linkAnswer(P, ctx, ch) {
+  const eq = ch.find(c => c.id === 'link:equals'), bind = ch.find(c => c.id === 'link:accept'), no = ch.find(c => c.id === 'link:decline');
+  if (!eq && !bind && !no) return null;
+  const days = (P.status() || {}).pantryDays;
+  let pick = null;
+  if (eq && (days == null ? 0 : days) >= AFFORD_DAYS) pick = eq;
+  else if (bind && !/likely refuse/.test(bind.label || '')) pick = bind;
+  else pick = no || bind || eq;
+  if (pick) bump(ctx, 'plLink_' + pick.id.split(':')[1]);
+  return pick;
+}
 function talk(P, ctx, vid) {
   const r = P.havenPersonDo(vid, 'talk');
   if (!r || !r.ok) { bump(ctx, 'plTalkRefused'); return; }
@@ -2222,7 +2238,7 @@ function talk(P, ctx, vid) {
     // The conversation's own next thread: the first choice not yet taken
     // with this person (no coin; review 2026-12-17).
     const used = ((ctx.plTalkUsed = ctx.plTalkUsed || {})[vid] = ctx.plTalkUsed[vid] || {});
-    const c = ch.find(x => !used[x.id]) || ch[0];
+    const c = linkAnswer(P, ctx, ch) || ch.find(x => !used[x.id]) || ch[0];
     used[c.id] = 1;
     const rr = P.havenTalkReply(vid, c.id);
     bump(ctx, 'plTalkReplies');
@@ -2615,4 +2631,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

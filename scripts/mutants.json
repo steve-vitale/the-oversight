@@ -27372,6 +27372,32 @@
      "cmd": "scripts/godpath/test-link-two-ways.js"
     }
    ]
+  },
+  {
+   "id": "link-bot-never-equals",
+   "area": "instruments",
+   "why": "The play-loop bot meets a village as equals when that is offered and the pantry holds AFFORD_DAYS.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (eq && (days == null ? 0 : days) >= AFFORD_DAYS) pick = eq;",
+   "replace": "if (false) pick = eq;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-bot-binds-refusers",
+   "area": "instruments",
+   "why": "The play-loop bot does not try to bind a village whose card says they'd likely refuse.",
+   "file": "scripts/policies/playloop.js",
+   "find": "else if (bind && !/likely refuse/.test(bind.label || '')) pick = bind;",
+   "replace": "else if (bind) pick = bind;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-bot.js"
+    }
+   ]
   }
  ]
 }
