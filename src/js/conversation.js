@@ -2064,6 +2064,9 @@
       // quoted as memories. The plant contract is no ghost threads,
       // whatever the caller passes.
       if (!this.convoSnippetIsRealBeat(snippet)) return;
+      // An open favor's ask is not a memory to quote: its own follow-up
+      // (the favor want, with the real giving) carries it.
+      if (this.convoSnippetIsFavorAsk(vid, snippet)) snippet = null;
       // LEDGER GATE (convo rebuild 2026-10-11): no backing event, no plant.
       if (!this.convoThreadBacked(vid, tid)) return;
       try {
@@ -2118,13 +2121,29 @@
             // had substance earlier quotes the substance, not the filler.
             // A thread with no substantive beat at all yields null, and the
             // plant-time gate treats it as the ghost it is.
-            if (this.convoSnippetIsRealBeat(log[i].snippet)) {
+            if (this.convoSnippetIsRealBeat(log[i].snippet) && !this.convoSnippetIsFavorAsk(vid, log[i].snippet)) {
               return clipSnippet(log[i].snippet, 110);
             }
           }
         }
       } catch (e) {}
       return null;
+    },
+    // convoSnippetIsFavorAsk: is this snippet the person's favor ask (or its
+    // why)? Quoted back on a resumed thread it hangs as a yes/no question
+    // ("'Please — have you got anything to spare?'") whose Yes gives
+    // nothing: the giving lives on the favor's own menu (dlg:favor_action),
+    // which the favor want's follow-up opener reaches. So the resume names
+    // the thread without quoting the ask.
+    convoSnippetIsFavorAsk(vid, sn) {
+      if (!sn) return false;
+      const norm = (s) => String(s || '').replace(/["'“”]/g, '').replace(/\s+/g, ' ').trim();
+      const t = norm(sn).replace(/(\.\.\.|…)$/, '');
+      if (!t) return false;
+      let f = null;
+      try { f = this.convoGetFavor ? this.convoGetFavor(vid) : null; } catch (e) { console.warn('[convo] favor ask check', e); }
+      if (!f) return false;
+      return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });
     },
     // convoSnippetIsRealBeat (journey-social r19 2026-10-16): is this
     // snippet a memory worth quoting? The R17 "real beat" gate tested
@@ -2632,7 +2651,7 @@
       };
       const _kindOf = (l) => Object.keys(_favorLabels).find(k => _favorLabels[k] === l) || null;
       const _quoteKindChanged = !!(_kindOf(o.label) && _kindOf(label) && _kindOf(o.label) !== _kindOf(label));
-      if (o.snippet && !_quoteKindChanged) {
+      if (o.snippet && !_quoteKindChanged && !this.convoSnippetIsFavorAsk(vid, o.snippet)) {
         // R17 (journey-social 2026-10-15): never quote a deflection as the
         // "memory" — the sayLine hook no longer notes fallback chunks, so no
         // new deflection snippets are planted; this guards threads planted
@@ -6954,6 +6973,12 @@
           c.genericQ.resumeOffer = true;
           c.genericQ.resumeTid = op.thread || opThread;
         }
+        // STORY OFFER (want): a want opener whose question promises a story
+        // (def.answerTells, e.g. share_news "Have you heard?") tells it on
+        // the answer — the gq:yn handler speaks the want's engageBeat.
+        if (c.genericQ && c.genericQ.kind === 'yn' && opThread === 'want' && c.want && c.want.def && c.want.def.answerTells) {
+          c.genericQ.storyWant = c.want.id;
+        }
       }
       this.convoNoteFlora(vid, opLine);
       // SPOKEN LURE (journey landing 2026-10-12): a pending invite used to
@@ -8405,9 +8430,38 @@
             structuralTurn = !beat;
             gqTrust = 1;
           } else {
-            const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
-            resp = this.convoPick(vid, 'gq:yn:' + aid, acknowledgments) || acknowledgments[0];
-            if (aid !== 'unsure') gqTrust = 1;
+            // STORY OFFER (want): "Have you heard?" answered either way is
+            // the cue for the news itself. A null beat (every variant
+            // ledger-blocked) falls back to the acknowledgment below.
+            const w = c.want;
+            if (wasGq && wasGq.storyWant && w && w.id === wasGq.storyWant && (w.stage || 0) < 3 &&
+                w.def && typeof w.def.engageBeat === 'function') {
+              resp = w.def.engageBeat.call(this, vid) || null;
+              // Yes means "I already have": they say so, in their own
+              // temper, before telling it their way. No and "I don't know"
+              // need no lead-in — the opener already expects them.
+              if (resp && aid === 'yes') {
+                let tm = 'steady';
+                try { tm = (typeof this.npcTemper === 'function' && this.npcTemper(vid)) || 'steady'; } catch (e) { console.warn('[convo] news lead-in temper', e); }
+                const LEAD = {
+                  bold: '"Then you heard it wrong. Here\'s how it went."',
+                  hotheaded: '"Then you heard it wrong. Here\'s how it went."',
+                  reckless: '"Did you. Bet you didn\'t hear this part."',
+                  warm: '"Oh, you have? Then let me tell you the part they leave out."',
+                  gentle: '"Oh, you have? Then let me tell you the part they leave out."',
+                  anxious: '"You have? Who from? Never mind. Here\'s what I heard."',
+                  curious: '"You have? Tell me yours after. Here\'s mine."',
+                };
+                resp = (LEAD[tm] || '"Have you. Then you\'ve heard half of it."') + ' ' + resp;
+              }
+              // Trust as the acknowledgment gave it (yes/no +1, unsure 0).
+              if (resp) { if (aid !== 'unsure') gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }
+            }
+            if (!resp) {
+              const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
+              resp = this.convoPick(vid, 'gq:yn:' + aid, acknowledgments) || acknowledgments[0];
+              if (aid !== 'unsure') gqTrust = 1;
+            }
           }
         } else if (kind === 'howru') {
           youLine = aid === 'bad' ? '"Honestly? Not great."' : aid === 'fine' ? '"I\'m fine."' : '"Better when I\'m busy."';
@@ -9657,7 +9711,9 @@
       const them = c.transcript.filter(t => t.who === 'them');
       return {
         active: true, transcript: c.transcript.slice(),
-        choices: this.convoChoices(vid), over: false,
+        // under the choice to call a moot: who would be there, counted on every
+        // draw (the menu itself is kept while you talk)
+        choices: this.convoChoices(vid).map(ch => String(ch.id).startsWith('betrayal:moot:') ? { ...ch, sub: this.mootCallNote(ch.id.slice(14)) } : ch), over: false,
         line: them.length ? them[them.length - 1].text : null,
       };
     },

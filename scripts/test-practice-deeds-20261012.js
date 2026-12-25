@@ -180,7 +180,7 @@ const THRESH = { stalk: 10, blood_trail: 3, ambush: 2, war_cry: 3, haymaker: 3, 
   ok(/PRACTICE RECOGNIZED/.test(text), 'narration: PRACTICE RECOGNIZED beat');
   ok(/System has been watching/.test(text), 'narration: System voice');
   ok(/voice moved something with teeth/.test(text), 'narration: names the deed');
-  ok(/Combat track/.test(text), 'narration: names the track it fed');
+  ok(!/\btrack\b|Combat/.test(text), 'narration: no track is named (growth is felt, not named, 2026-12-24)');
   ok(!/undefined/.test(text), 'narration: no undefined');
   ok(!/\b(stalk|blood_trail|ambush|war_cry|haymaker|soft_step)\b/.test(text),
     'narration: no raw ids leak to the player');

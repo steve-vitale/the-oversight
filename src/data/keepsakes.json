@@ -1,6 +1,8 @@
 {
   "_doc": "Keepsake growth data (keepsakes.js). Steve 2026-10-14: 'Sentimental items need to compete with accessory gear for the extra slots ... each must grow into evolving levels of what act like skills or abilities. They start off doing nothing, they start doing a little, but they displace gear or accessories'. levels = bond needed for L1/L2/L3. Every lane has an L1 passive (a little), an L2 once-per-fight action (a new kind of action, not a stat), and an L3 evolution (the action becomes second nature). deeds = which deeds of the wearer feed the bond of a keepsake on that lane (tracks.json deed ids, plus feed / comfort / company / promise_kept from the promise ledger).",
   "levels": [0, 10, 25, 50],
+  "_felt": "What a player is told at each step instead of a level or a bond count (growth is felt, not named).",
+  "felt": ["only a thing you carry, so far", "it sits warm when you wear it", "it answers when you reach for it", "it is part of you now"],
   "_bond": "Worn-day growth stays +1/day. Deed bond: +deedGain to each worn keepsake whose lane lists the deed, at most once per keepsake every deedCooldownDays days. Passive wearer: L1 day 10, L2 day 25, L3 day 50. Engaged wearer (lane deeds most days): about L1 day 8, L2 day 19, L3 day 38.",
   "deedGain": 1,
   "deedCooldownDays": 3,

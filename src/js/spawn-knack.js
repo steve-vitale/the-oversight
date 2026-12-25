@@ -184,7 +184,7 @@
       s.knackChosen = true;
       s.knackDay = s.day;
       s.knackWaitSaid = false;
-      this.say(`💭 ${choice.name}. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)`);
+      this.say(`💭 ${choice.name}. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. It answers when you use it, and a little sooner each time.`);
       return null;
     },
 

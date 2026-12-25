@@ -22,7 +22,7 @@
 //   - convoBuildChoices(vid) -> at most two build-read conversation replies (id 'build:<rule>'), from rules of kind 'convo'
 //   - convoBuildTurn(vid, choiceId) -> {line, you}; convoBuildDo(vid, effect, note) -> their line (trust, heal, calm, feed, drill, revealGoal, readLie, confess)
 // rules:
-//   - requirement_in_label: a gated option's label ends "(needs X N+)"; the stake rides the sub line (code: challengeOptions, challengeStake)
+//   - requirement_in_label: a gated option's label ends with what opens it or keeps it shut, in plain words, never a level (challenge-options.json why); the stake rides the sub line (code: challengeOptions, challengeStake)
 //   - dont_know_dont_show: an unmet option shows (locked) only when challengeMeets reports known; otherwise it is absent (code: challengeOptions)
 //   - never_only_way: gated options are appended to authored choices and never replace them; a locked option is refused aloud and costs nothing (code: challengeApply, contests.js contestChoose)
 //   - gear_worn_or_tool: req {item: id | [ids]} is met by a worn wearable or a carried plain tool (no slot); a carried, unworn wearable is known and locked "(needs X worn)" (code: meetsKey item, wearable)
@@ -46,12 +46,15 @@
 
   const convoOf = (G, vid) => { try { return G.convoGet ? G.convoGet(vid) : null; } catch (e) { warn('convoGet: ' + e.message); return null; } };
   function data() { return (Game.data && Game.data.challengeOptions) || {}; }
-  function labels(kind) { return ((data().labels || {})[kind]) || {}; }
+  // why(kind) and whyText(w, ok, begun): the plain words for what opens a choice
+  // or keeps it shut (challenge-options.json why). No level, track or number.
+  function why(kind) { return ((data().why || {})[kind]) || {}; }
+  function whyText(w, ok, begun) { return (w && (ok ? w.can : begun ? w.some : (w.none || w.some))) || 'you are not ready for it'; }
 
   // ---------- the build, read through public functions ----------
   function build(G) {
     const s = (G.state && G.state.scholar) || {};
-    const B = { abilities: [], tracks: {}, skills: {}, domains: {}, keepsakes: [], gear: [], pack: [], god: null, hpFrac: 1, trauma: s.trauma || 0, sick: false };
+    const B = { abilities: [], begun: {}, tracks: {}, skills: {}, domains: {}, keepsakes: [], gear: [], pack: [], god: null, hpFrac: 1, trauma: s.trauma || 0, sick: false };
     try {
       for (const id of (G.ownedAbilityIds ? G.ownedAbilityIds() : [])) { const d = G.abilityDef(id); if (d) B.abilities.push(d); }
     } catch (e) { warn('abilities: ' + e.message); }
@@ -59,6 +62,7 @@
       const tr = G.playerTracks ? G.playerTracks() : {};
       for (const t of Object.keys(tr)) B.tracks[t] = G.trackLevelFor ? G.trackLevelFor(tr[t].xp || 0, 'player') : (tr[t].level || 0);
     } catch (e) { warn('tracks: ' + e.message); }
+    try { const tr = G.playerTracks ? G.playerTracks() : {}; for (const t of Object.keys(tr)) B.begun[t] = (tr[t].xp || 0) > 0; } catch (e) { warn('begun: ' + e.message); }
     try {
       const sk = ((G.state.codex || {}).skills) || {};
       for (const k of (G.data.knowledge || [])) {
@@ -149,44 +153,39 @@
     if (key === 'ability') {
       const n = r.count || 1;
       const have = B.abilities.filter(d => abilityMatches(d, r)).length;
-      let name = 'power';
-      if (r.id) { const d = G.abilityDef(r.id); name = (d && d.name) || cap(r.id); }
-      else if (r.subclass) name = cap(r.subclass);
-      else if (r.path) name = labels('path')[r.path] || cap(r.path);
-      else if (r.pool) name = labels('pool')[r.pool] || cap(r.pool);
-      else if (r.slotRole) name = cap(r.slotRole) + ' power';
-      else if (r.role) name = cap(r.role) + ' power';
-      return { ok: have >= n, known: have >= 1, label: name + ' ' + n + '+' };
+      const W = why('ability');
+      let can = why('subclass')[r.subclass] || why('path')[r.path] || why('pool')[r.pool] || W.can;
+      if (r.id) { const d = G.abilityDef(r.id); can = 'you have ' + ((d && d.name) || cap(r.id)); }
+      return { ok: have >= n, known: have >= 1, label: have >= n ? can : have ? W.some : W.none };
     }
     if (key === 'track') {
       const lvl = B.tracks[r.id] || 0;
-      let name = cap(r.id);
-      try { name = ((G.trackData().labels || {})[r.id]) || name; } catch (e) { warn('track label: ' + e.message); }
-      // The five tracks are on the character sheet for everyone: always known.
-      return { ok: lvl >= (r.level || 1), known: true, label: name + ' ' + (r.level || 1) + '+' };
+      // Everyone knows what work they have done: always known.
+      const ok = lvl >= (r.level || 1);
+      return { ok, known: true, label: whyText(why('track')[r.id], ok, B.begun[r.id]) };
     }
     if (key === 'skill') {
       if (r.id) {
         const lvl = B.skills[r.id] || 0;
         const k = (G.data.knowledge || []).find(x => x.id === r.id);
-        return { ok: lvl >= (r.level || 1), known: lvl >= 1, label: ((k && k.name) || cap(r.id)) + ' ' + (r.level || 1) + '+' };
+        const ok = lvl >= (r.level || 1);
+        return { ok, known: lvl >= 1, label: whyText(why('skill'), ok, lvl >= 1).replace('{name}', (k && k.name) || cap(r.id)) };
       }
       const sum = B.domains[r.domain] || 0;
-      return { ok: sum >= (r.levels || 1), known: sum >= 1, label: (labels('domain')[r.domain] || cap(r.domain) + ' lore') + ' ' + (r.levels || 1) + '+' };
+      return { ok: sum >= (r.levels || 1), known: sum >= 1, label: whyText(why('domain')[r.domain], sum >= (r.levels || 1), sum >= 1) };
     }
     if (key === 'keepsake') {
       const worn = B.keepsakes.filter(k => !r.lane || k.lane === r.lane);
       const best = worn.reduce((m, k) => Math.max(m, k.level), -1);
-      const name = r.lane ? (labels('lane')[r.lane] || cap(r.lane) + ' keepsake') : 'Worn keepsake';
-      return { ok: best >= (r.level || 1), known: worn.length > 0, label: name + ' ' + (r.level || 1) + '+' };
+      const ok = best >= (r.level || 1);
+      return { ok, known: worn.length > 0, label: whyText(why('lane')[r.lane] || why('keepsake'), ok, worn.length > 0) };
     }
     if (key === 'gear') {
       const t = r.tier || 1;
       const worn = B.gear.filter(g => gearMatches(g.def, r) && (!r.slot || g.slot === r.slot));
       const ok = worn.some(g => gearTier(g.def) >= t);
       const carried = B.pack.some(d => gearMatches(d, r));
-      const name = r.id ? ((worn[0] && worn[0].def.name) || cap(r.id)) : (labels('gear')[r.class] || cap(r.class || r.slot || 'gear') + ' tier');
-      return { ok, known: ok || worn.length > 0 || carried, label: name + ' ' + t + '+' };
+      return { ok, known: ok || worn.length > 0 || carried, label: whyText(why('gear'), ok, worn.length > 0) };
     }
     if (key === 'item') {
       // One named piece of gear (or any of a list). Wearables count only when
@@ -207,7 +206,7 @@
         }
         if (hit) { ok = true; break; }
       }
-      return { ok, known, label: label || cap(ids[0]) };
+      return { ok, known, label: 'needs ' + (label || cap(ids[0])) };
     }
     if (key === 'them') {
       // The person you are talking to, read only through what you can see
@@ -218,22 +217,22 @@
     }
     if (key === 'god') {
       const ok = !!B.god && (r === true || B.god === r);
-      return { ok, known: ok, label: 'Godhood 1+' };
+      return { ok, known: ok, label: data().why && data().why.god || '' };
     }
     if (key === 'knows') {
       let lvl = 0;
       try { lvl = (ctx && ctx.id && G.contestKnowledge) ? (G.contestKnowledge(ctx.id).level || 0) : 0; } catch (e) { warn('knows: ' + e.message); }
-      return { ok: lvl >= (r.contest || 1), known: lvl >= 1, label: 'Contest lore ' + (r.contest || 1) + '+' };
+      return { ok: lvl >= (r.contest || 1), known: lvl >= 1, label: whyText(why('knows'), lvl >= (r.contest || 1), lvl >= 1) };
     }
     if (key === 'hp') {
       const ok = (r.min == null || B.hpFrac >= r.min) && (r.max == null || B.hpFrac <= r.max);
-      return { ok, known: true, label: 'Health ' + Math.round((r.min || 0) * 100) + '%+' };
+      return { ok, known: true, label: whyText(why('hp'), ok, true) };
     }
     if (key === 'trauma') {
       const ok = (r.min == null || B.trauma >= r.min) && (r.max == null || B.trauma <= r.max);
-      return { ok, known: true, label: 'Trauma ' + (r.min != null ? r.min + '+' : '≤' + r.max) };
+      return { ok, known: true, label: whyText(why('trauma'), ok, true) };
     }
-    if (key === 'sick') return { ok: B.sick === !!r, known: true, label: r ? 'Sickness 1+' : 'Health 1+' };
+    if (key === 'sick') return { ok: B.sick === !!r, known: true, label: whyText(why(r ? 'sick' : 'well'), B.sick === !!r, true) };
     warn('unknown requirement key: ' + key);
     return { ok: false, known: false, label: key };
   }
@@ -350,7 +349,7 @@
         const d = Object.assign({}, o.do || {});
         const stake = this.challengeStake(d, ctx);
         out.options.push({
-          label: o.label + (m.label ? ' (needs ' + m.label + ')' : ''),
+          label: o.label + (m.label ? ' (' + m.label + ')' : ''), said: o.label,
           sub: [o.sub, stake].filter(Boolean).join(' · '),
           do: d, next: o.next, site: o.site || null, convo: o.convo || null,
           gated: rule.id, locked: !m.ok, need: m.label,
@@ -569,7 +568,7 @@
       const choice = phase && phase.choices && phase.choices[idx];
       if (!choice) return null;
       if (choice.locked) {
-        this.say(`That is not something you can do yet. (needs ${choice.need})`);
+        this.say(`That is not something you can do yet. (${choice.need[0].toUpperCase() + choice.need.slice(1)}.)`);
         return { blocked: true, log: ['locked'] };
       }
       ac.phase = 'done';
@@ -626,7 +625,7 @@
     challengeAnswer(kind, id) {
       const o = this.challengeSiteOptions(kind).find(x => x.gated === id);
       if (!o) return null;
-      if (o.locked) { this.say(`You can't do that yet. (needs ${o.need})`); return null; }
+      if (o.locked) { this.say(`You can't do that yet: ${o.need}.`); return null; }
       this.challengeApplyDo(o.do, { why: o.label });
       if (o.gear && o.gear.length) this.challengeRevealGear(o.gear, kind + ':' + id);
       try { this.tele('challenge_site', { kind, id }); } catch (e) { warn('tele: ' + e.message); }
@@ -688,9 +687,9 @@
       const cv = convoOf(this, vid) || {};
       const o = this.challengeOptions({ kind: 'convo', id: cv.want && cv.want.id, vid }).options.find(x => x.gated === id);
       if (!o) return { line: '"...What were you going to say?"', you: null };
-      const you = o.label.replace(/\s*\(needs [^)]*\)$/, '');
+      const you = o.said || o.label;
       if (o.locked) {
-        this.say(`You can't do that yet. (needs ${o.need})`);
+        this.say(`You can't do that yet: ${o.need}.`);
         return { line: '"...Go on?"', you: '"Never mind."' };
       }
       const v = this.state.village;
@@ -716,7 +715,7 @@
       if (e.heal) {
         v.health = v.health || {};
         const before = v.health[vid] != null ? v.health[vid] : 100;
-        v.health[vid] = Math.min(100, before + e.heal);
+        v.health[vid] = Math.min(this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100, before + e.heal);
         lines.push(`${first} hisses while you work, then lets out a breath. "...That's better. Thank you."`);
       }
       if (e.calm) {
