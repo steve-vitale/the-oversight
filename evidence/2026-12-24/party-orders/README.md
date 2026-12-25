@@ -78,12 +78,12 @@ interval off zero out of many looked at, so a lean, not a finding.
   sooner with the branch (day 85 for 109, 103 for 118, 89 for 119). A won run
   stops counting. 82511 is the reverse (won at 91 without, still going at 120
   with: +117).
-- 834 of the 1,147 are days after the shorter run of a pair had ended. Over the
+- 814 of the 1,147 are days after the shorter run of a pair had ended. Over the
   days both runs of a pair reached, which is how goals-eval has read
-  resident-days since 2026-12-23 (pairRd), it is -20 a run [-55, 17].
-- Those 313 days: 82505 (-158, four fewer people joined), 82507 (-125, four more
+  resident-days since 2026-12-23 (pairRd), it is -21 a run [-56, 17].
+- Those 333 days: 82505 (-158, four fewer people joined), 82507 (-125, four more
   deaths: two to a monster, two to the Spoiler, none in a party fight), 82513
-  (-92), 82511 (-64), 82510 and 82516 (-63 each); 82506 and 82508 go the other
+  (-92), 82510 (-83), 82511 (-64), 82516 (-63); 82506 and 82508 go the other
   way (+105, +114). Over all 16: arrivals -0.1 a run, leavings +0.6, deaths -0.1,
   every interval across zero.
 - Helpers fallen in party fights are not the cause (7 without, 4 with).
