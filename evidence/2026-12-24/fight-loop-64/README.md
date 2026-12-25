@@ -25,3 +25,17 @@
   40 each: a lone narrow miss is reported as that, and still stops it.
 
 `hook.js` only watches; `read.js` prints the numbers.
+
+## The arms
+
+- After: agent/w15-64-after, the loop branch 4203272e8c with bot-care. Full quick
+  on it: 743 passed, 5 failed, four of them stale proofs and the fifth a timeout
+  that passes alone (occupation-panels, 25 of 25).
+- Before: agent/w15-64-before, the base 9714f30663 with bot-care. It has NO quick of
+  its own. That is acceptable because nothing in it is new: the base was checked by
+  the lead, the bot files had their own quick (e558c1afcf), and the only file
+  put there by hand is the other arm's copy of the bot, whose one extra line
+  answers a choice this arm's card never offers.
+- The bot, driver, probe and harness files are the same in both arms, byte for byte.
+- `hook.js` also counts fights where two or more people or strangers come for you.
+- Hashes, written before the first run: see below.
