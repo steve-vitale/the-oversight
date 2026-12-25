@@ -25647,9 +25647,9 @@
   {
    "id": "kill-carry-hoarder-tells",
    "area": "food",
-   "why": "someone who shares nothing with the pot tells everyone of their kill",
+   "why": "someone who hoards tells everyone of their kill",
    "file": "src/js/killCarry.js",
-   "find": "if (!G.sharesThePot(p, trust)) continue;",
+   "find": "if (G.selfishness(c.killerId) >= (Number(cfg().quietKeep) || 0.6)) continue;",
    "replace": "",
    "checks": [
     {

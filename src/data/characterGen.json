@@ -4582,7 +4582,7 @@
     "spread": 0.1,
     "targetDays": 6,
     "leanWeight": 16,
-    "carry": { "_doc": "What one person carries home, the bearer's own base (game.js carryCapacity 20 kg) for everyone: a villager's by their health, older age, pack and gifts, less their gear (killCarry.js carryCapacityOf). Raw meat is 1,000 kcal a kilo, as the bearer's own cuts are (food.js). Replaces the flat 12,000 kcal a fisher carried and the hunter's no limit (agent decision under the lead, 2026-12-24).", "kg": 20, "kcalPerKg": 1000 },
+    "carry": { "_doc": "What one person carries home, the bearer's own base (game.js carryCapacity 20 kg) for everyone: a villager's by their health, older age, pack and gifts, less their gear (killCarry.js carryCapacityOf). Raw meat is 1,000 kcal a kilo, as the bearer's own cuts are (food.js). Replaces the flat 12,000 kcal a fisher carried and the hunter's no limit (agent decision under the lead, 2026-12-24).", "kg": 20, "kcalPerKg": 1000, "quietKeep": 0.6 },
     "hunt": { "takesPerPart": 0.5, "meatShare": 0.6 },
     "fish": { "takesPerPart": 1.5, "landKcalPerPart": 1500, "dutyParts": 3, "jobSkill": 1.5, "stockRefKcal": 500 },
     "pathLean": { "forager": { "gather": 0.8 }, "survivalist": { "gather": 0.5, "hunt": 0.4 }, "hunter": { "hunt": 1.0 }, "explorer": { "gather": 0.3 }, "drifter": { "gather": 0.3 }, "brawler": { "hunt": 0.3 }, "caregiver": { "cook": 0.8 }, "socialite": { "cook": 0.4 }, "miser": { "cook": 0.5 } },
