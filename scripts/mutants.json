@@ -25318,6 +25318,84 @@
      "cmd": "scripts/godpath/test-opening-holds.js"
     }
    ]
+  },
+  {
+   "id": "map-close-square",
+   "why": "The world map's close button is a 44px square, not a .btn bar or a tall framed box.",
+   "file": "src/css/main.css",
+   "area": "journeys",
+   "find": ".mapoverlay-head button { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; }",
+   "replace": ".mapoverlay-head button { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-map-close.js"
+    }
+   ]
+  },
+  {
+   "id": "map-info-empty-hidden",
+   "why": "No empty framed bar sits under the world map before a place is tapped.",
+   "file": "src/css/main.css",
+   "area": "journeys",
+   "find": ".map-info:empty { display: none; }",
+   "replace": ".map-info:empty { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-map-close.js"
+    }
+   ]
+  },
+  {
+   "id": "sprite-starring-star",
+   "why": "STARRING YOU at 3.6 units is unreadable at 36px; the star says it.",
+   "file": "src/js/sprites.js",
+   "area": "combat",
+   "find": "<polygon points=\\\"16,21.6 16.9,23.8 19.2,23.9 17.4,25.3 18,27.5 16,26.2 14,27.5 14.6,25.3 12.8,23.9 15.1,23.8\\\" fill=\\\"#ffd54d\\\"/>",
+   "replace": "<text x=\\\"16\\\" y=\\\"25.5\\\" font-size=\\\"3.6\\\" text-anchor=\\\"middle\\\" fill=\\\"#ffd54d\\\" font-family=\\\"sans-serif\\\">STARRING YOU</text>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-sprite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "sprite-titan-count-readable",
+   "why": "The Finale titan's countdown is drawn at a size the phone can read.",
+   "file": "src/js/sprites.js",
+   "area": "combat",
+   "find": "<text x=\"16\" y=\"8.8\" font-size=\"7\" text-anchor=\"middle\" fill=\"#ffd54d\" font-family=\"sans-serif\" font-weight=\"bold\">3…2…1</text>",
+   "replace": "<text x=\"16\" y=\"8.6\" font-size=\"4.6\" text-anchor=\"middle\" fill=\"#ffd54d\" font-family=\"sans-serif\" font-weight=\"bold\">3…2…1</text>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-sprite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "backby-no-guessed-work",
+   "why": "A plan's back-by names the walk, not a guessed 96 ticks of work that made it say 'by midday' over a trip home at first light.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "    const ticks = legs * 2 * LEG_STEPS + crossTicks;",
+   "replace": "    const ticks = legs * 2 * LEG_STEPS + 96 + crossTicks;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-backby.js"
+    }
+   ]
+  },
+  {
+   "id": "backby-night-said",
+   "why": "A walk that reaches night still says after dark.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "    if (at >= 3 * part) return 'after dark';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journey-backby.js"
+    }
+   ]
   }
  ]
 }
