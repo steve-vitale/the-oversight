@@ -24,6 +24,8 @@ SCENES['w-knowing-felt'] = async (P, ok) => {
   const u = await look('[data-pl-menu="you"]', 'w-knowing-felt-you', 'Back');
   ok('the worn keepsake says what it has become', !!set.worn && u.text.includes(set.worn), u.text.slice(0, 600));
   ok('the way their gifts lean is said by what it does', /Your blows land harder\. It is where your gifts keep taking you/.test(u.text) && !/Specialist|\+25%/.test(u.text + u.titles), (u.text.match(/.{40}blows land.{60}/) || [u.text.slice(0, 900)])[0]);
+  const bar = await P.page.evaluate(() => { const e = [...document.querySelectorAll('.statgrid .sys-ui')].find(x => x.getClientRects().length); return e && { text: e.innerText.trim(), fill: e.querySelector('.sbar i').getBoundingClientRect().width }; });
+  ok('the System\u2019s own bar stays, without its percent', !!bar && !/\d|%/.test(bar.text) && bar.fill > 0, bar);
   ok('the System\u2019s reach is a thing to do', /Integration village power on the map · one more village's way of doing things to learn/.test(u.text), (u.text.match(/Integration.{90}/) || [])[0]);
   ok('no level, dots or bond on it', !named(u.text) && !named(u.titles) && !u.wide, (u.text + u.titles).match(/.{30}(?:\blevel|\bL\d\b|\bbond\s*\d|[●○]{2}).{20}/i));
   const k = await look('[data-pl-menu="pack"]', 'w-knowing-felt-pack', 'Back');

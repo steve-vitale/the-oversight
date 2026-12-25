@@ -6462,7 +6462,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // 20/35/50/65/80, so the 3rd/4th/5th slots used to arrive in silence.
       const slotsNow = this.abilitySlots();
       if (slotsNow > slotsBefore && this.state.systemArrived) {
-        this.say(`⬢ SYSTEM: "Neural depth ${Math.floor(s.integration)}. I can hold more of you now — ability slots: ${slotsNow}."`);
+        this.say(`⬢ SYSTEM: "There you are. I can hold more of you now." Something in you makes room. ${this.giftRoomLine()}`);
         this.audioEvent('knowledgeReveal', { kind: 'slots', slots: slotsNow, integration: Math.round(s.integration) });
       }
       if (reason) this.tele('integrate', { amount, reason, total: Math.round(s.integration) });
@@ -11303,10 +11303,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // DRAMA (Steve 2026-10-07, Round D2): the book opens. A village's knowledge is yours.
           try { this.drama('codexLinked', v.name); } catch (e) {}
           // 3. THE SLOT REMINDER — honestly tied to the NEURAL scale.
-          const integ = Math.round(scholar2.integration || 5);
-          const slots = this.abilitySlots();
-          const next = [20, 40, 60, 80].find(t => integ < t);
-          this.say(`⬢ SYSTEM: "One clarification, scholar: linking codices sharpens MY eyes. Ability slots grow from YOUR neural integration — ${integ}/100, holding ${slots} slot${slots === 1 ? '' : 's'}${next ? ` (next at ${next})` : ' (maxed)'}. Discover, practice, survive — let the interface learn you."`);
+          this.say(`⬢ SYSTEM: "One clarification, scholar: linking codices sharpens MY eyes. Room for gifts comes as the interface learns YOU. Discover, practice, survive." ${this.giftRoomLine()}`);
           // KNOWLEDGE REVEAL AUDIO (Steve 2026-10-07): system integration level-up.
           this.audioEvent('knowledgeReveal', { kind: 'integration', level: newLevel });
           // DRAMA (Steve 2026-10-07): integration is a moment — the System is really here
@@ -19343,7 +19340,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (names.length) {
           const nm = names.map(aid => (this.codexAbilityDef(aid) || {}).name || aid).join(', ');
-          this.say(`⬢ SYSTEM: "Neural depth ${threshold}. I've been watching what you're becoming, little ${bestGh.id.split('_')[0]}. Names for your shelf: ${nm}. What they DO — that's still yours to learn."`);
+          this.say(`⬢ SYSTEM: "I've been watching what you're becoming, little ${bestGh.id.split('_')[0]}. Names for your shelf: ${nm}. What they DO — that's still yours to learn."`);
         }
       } catch (e) {}
     },
@@ -26343,7 +26340,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const nn = Object.keys(pg.namedMonsterGrants).length;
                 const amt = Math.max(2, 7 - nn);
                 this.integrate(amt, 'monster named');
-                this.say(`◈ The System files the name away with visible satisfaction. It has so few words for things that bleed. (+${amt} integration)`);
+                this.say(`◈ The System files the name away with visible satisfaction. It has so few words for things that bleed.`);
               }
             }
           } catch (err) {}
@@ -28265,7 +28262,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const isLevelUp = String(choice.src || '').indexOf('level_up:') === 0;
       if (s.abilities.length >= maxSlots) {
         if (!isLevelUp) {
-          this.say(`No free ability slots (${s.abilities.length}/${maxSlots}). Increase System integration to unlock more.`);
+          this.say(`${this.giftRoomLine()} More room comes as the System learns you: discover, practice, survive.`);
           return null;
         }
         const ri = replaceId ? s.abilities.findIndex(e => ((e && e.id) || e) === replaceId) : -1;
@@ -28711,6 +28708,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // abilitySlots: how many abilities can you hold? Integration-based.
+    // giftRoomLine(): the gifts you hold and the room you have for them. A count
+    // to plan by, not how deep the System has grown in you.
+    giftRoomLine() {
+      const n = ((this.state.scholar || {}).abilities || []).length, m = this.abilitySlots();
+      return n >= m ? `You hold ${n} gift${n === 1 ? '' : 's'}, all you have room for.` : `You hold ${n || 'no gifts yet'} and have room for ${m}.`;
+    },
     abilitySlots() {
       const integ = this.state.scholar.integration || 5;
       // SLOT LADDER (pacing build 2026-10-10, Steve: "Continue all proposed"):
@@ -28772,7 +28775,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
         else this.giftFelt(ab, 'reached'); // felt, not named (villager-magic.js)
         // DRAMA (Steve 2026-10-07, Round C2): golden burst — the ability deepens visibly.
-        try { this.drama('levelUp', s.mx, s.my); } catch (e) {}
+        const gives = this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
+        if (gives) try { this.drama('levelUp', s.mx, s.my); } catch (e) {}
         // The System finds your growing comprehension entertaining. The gamblers agree.
         const insights = [
           `"Oh! OH! You're starting to GET it! The audience loves the little ah-ha moments! The odds just shifted!"`,
@@ -28780,7 +28784,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           `"Something in there is... settling IN! We can see it! Like watching a seed decide to be a tree! Beautiful! Profitable!"`,
           `"Yes! YES! That's the comprehension we calibrated for! Keep going! The sponsors are doubling down!"`,
         ];
-        this.say(insights[Math.floor(Math.random() * insights.length)]);
+        const cheer = insights[Math.floor(Math.random() * insights.length)];
+        if (gives) this.say(cheer);
         // SYNERGIES: a deepened ability might wake a new resonance.
         this.recomputeActiveSynergies();
       }
@@ -30956,7 +30961,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       s.activeSystemQuest = {
         type: 'system_teach', giver: 'system', giverName: 'the System',
         startN, reward: rw,
-        text: `📋 SYSTEM QUEST: "Teach us? Show us a plant you know COMPLETELY (Codex L3) — ${n} candidate${n === 1 ? '' : 's'} in your notes. We will watch very closely. Reward: integration."`,
+        text: `📋 SYSTEM QUEST: "Teach us? Show us a plant whose uses you know — ${n} candidate${n === 1 ? '' : 's'} in your notes. We will watch very closely. Reward: integration."`,
       };
       if (via !== 'silent') this.say(s.activeSystemQuest.text);
       try { this.save(); } catch (e) {}
@@ -30990,7 +30995,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.integrate(amt, 'system quest');
       try { if (this.ledgerAdd) this.ledgerAdd('showmanship', 1); } catch (e) {}
       try { if (this.recordMoment) this.recordMoment("Taught the System something it didn't know."); } catch (e) {}
-      this.say(`✅ The System watched the whole lesson twice. "NOTED. Filing under: things that are food, which is still a confusing category." (+${amt} integration)`);
+      this.say(`✅ The System watched the whole lesson twice. "NOTED. Filing under: things that are food, which is still a confusing category."`);
       try { this.save(); } catch (e) {}
       return true;
     },

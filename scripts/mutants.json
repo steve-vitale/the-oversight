@@ -25512,6 +25512,34 @@
    "find": "desc: pt.desc\n",
    "replace": "desc: arch.pool + ' Specialist'\n",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-hollow-announced",
+   "why": "a depth that gives nothing is announced again",
+   "file": "src/js/villager-magic.js",
+   "find": "      if (!(level > 1)) return false;",
+   "replace": "      if (level > 1) return true;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "slot-line-depth",
+   "why": "the System gives its depth in you as a number",
+   "file": "src/js/game.js",
+   "find": "Something in you makes room. ${this.giftRoomLine()}",
+   "replace": "Neural depth ${Math.floor(s.integration)}/100. ${this.giftRoomLine()}",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

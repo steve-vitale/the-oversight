@@ -608,7 +608,7 @@
       chip('🍽', foodVal, st.kcal / cap * 100, st.kcal < 500, 'Food (you)' + (banked > 0 ? ' — banked war chest' : ''), null, 'statc-food') +
       chip('💧', st.hydration + '%' + (st.waterCleanL ? ' · ' + st.waterCleanL + 'L clean' : ''), st.hydration, st.hydration < 30, 'Hydration') +
       chip('🎒', st.packKg + '/' + st.packCap + 'kg', st.packKg / st.packCap * 100, st.packKg >= st.packCap, 'Pack: ' + st.invKcal + ' kcal carried', 'pack') +
-      (sys ? chip('◈', st.integration + '%', st.integration, false, 'System integration', null, 'sys-ui') : '') +
+      (sys ? chip('◈', '', st.integration, false, 'System integration', null, 'sys-ui') : '') +
       `</div>` + contestRow + beatsRowHTML() + afflictionRow(st);
   }
 

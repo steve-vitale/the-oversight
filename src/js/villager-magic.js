@@ -11,7 +11,7 @@
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
-//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted
+//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted; giftDepthGives(id, level) -> does that depth change what it does
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -112,6 +112,15 @@
     'The strange part of you is easier to carry than it was. It leans when you lean.',
     'You wait for the small wrongness that always came with it. It does not come.'];
   // One reached for on purpose, and one fed from the stores.
+  // GROWS: the depths at which the code itself does more for a gift, by verb
+  // (godpath.js kit, abilities.json actions.do) or by gift. test-growth-felt.js
+  // checks this against every place a depth is read.
+  const GROWS = {
+    aegis: [2], wall: [2, 3], pull: [2, 3], push: [2, 3], pack: [2, 3], heal: [2, 3], blink: [2, 3], swap: [2], foresee: [2],
+    broadcast: [2, 3], command: [2, 3], empower: [2, 3], guard: [2, 3], bribe: [3], feed_camp: [3],
+    battlefield_grace: [2, 3], lifeline: [3], last_rites: [2, 3], misdirection: [2], prophecy: [2], ember_heart: [2, 3],
+    back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], // the last two: beds they work grow faster (gardenCultivation.js)
+  };
   const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
     'It used to take a breath to find it. You did not take the breath.',
     'Your hands shook afterward, every time. You look down at them now. They are still.',
@@ -296,10 +305,24 @@
       else this.giftFelt(ab);
       return true;
     },
+    // giftDepthGives(id, level): does reaching this depth change anything the
+    // gift does? Read from the card's own numbers and actions, and from GROWS
+    // for what the code reads by hand. A depth that gives nothing is not
+    // announced (the lead, 2026-12-24); the choice at the bottom speaks for itself.
+    giftDepthGives(id, level) {
+      if (!(level > 1)) return false;
+      const c = (this.data.abilities || []).find(a => a.id === id); if (!c) return false;
+      const V = S.modifiers.scaledValue;
+      if ((c.modifiers || []).some(m => V(m, level) !== V(m, level - 1))) return true;
+      if ((c.triggers || []).some(t => t.if && t.if.minLevel === level)) return true;
+      if ((c.actions || []).some(a => a.rangeUp === level || (GROWS[a.do] || []).includes(level))) return true;
+      return (GROWS[id] || []).includes(level);
+    },
     // giftFelt(ab, how): what the bearer notices when a gift has settled in
     // them. how: 'reached' (they pressed it), 'fed', or its own work. No name,
     // no level, no count. Which line is the gift's own and moves with depth.
     giftFelt(ab, how) {
+      if (!this.giftDepthGives(ab.id, ab.level || 1)) { if (how === 'fed') this.say('🍲 You feed it. It takes the food and is quiet. If anything has changed, you can\'t feel it.'); return; }
       const L = how === 'reached' ? OWN_REACHED : how === 'fed' ? OWN_FED : OWN_GROWN;
       let n = ab.level || 1; for (const c of String(ab.id)) n += c.charCodeAt(0);
       this.say((how === 'fed' ? '🍲 ' : '') + L[n % L.length]);
@@ -309,7 +332,7 @@
       this.tele('villager_gift_deepened', { who, ability: id, level: rec.level });
       const lines = GROWN[rec.level] || GROWN[3], name = nameOf(this, who);
       if (rec.level >= 3 && this.giftTurns(who, id, rec)) return true; // the change in them is what is seen
-      if (sees(this, who)) this.say(lines[name.length % lines.length](name));
+      if (sees(this, who) && this.giftDepthGives(id, rec.level)) this.say(lines[name.length % lines.length](name));
       return true;
     },
     giftUseKind(who, id) {

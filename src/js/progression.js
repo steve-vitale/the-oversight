@@ -205,19 +205,19 @@
       const led = (d, n) => { try { if (this.ledgerAdd) this.ledgerAdd(d, n); } catch (e) {} };
       if (t === 20) {
         led('embrace', 1);
-        this.say(`◈ THE SPARK — something clicks. A trick ${fname} learned long ago suddenly has edges it never had. ${sys ? 'SYSTEM: "ANOMALY: organic unit demonstrates pattern recognition. Slot capacity increased. We are taking notes."' : 'The world feels a fraction more legible.'} (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE SPARK — something clicks. A trick ${fname} learned long ago suddenly has edges it never had. ${sys ? 'SYSTEM: "ANOMALY: organic unit demonstrates pattern recognition. Slot capacity increased. We are taking notes."' : 'The world feels a fraction more legible.'} ${this.giftRoomLine()}`);
       } else if (t === 40) {
         led('brokerage', 1);
         const mentor = this.bestMentor();
         if (mentor) {
-          this.say(`◈ THE MENTOR — ${this.displayName(mentor)} watches ${fname} work, then reaches over. "No. Like this." An hour later something has unlocked that no manual could teach. (Ability slots: ${this.abilitySlots()})`);
+          this.say(`◈ THE MENTOR — ${this.displayName(mentor)} watches ${fname} work, then reaches over. "No. Like this." An hour later something has unlocked that no manual could teach. ${this.giftRoomLine()}`);
           try { this.bumpTrust(mentor, 4, 'mentored you through the slot moment'); } catch (e) {}
         } else {
-          this.say(`◈ THE MENTOR — nobody left to teach ${fname}. So the System tries, clumsily, to be a teacher. It almost works. (Ability slots: ${this.abilitySlots()})`);
+          this.say(`◈ THE MENTOR — nobody left to teach ${fname}. So the System tries, clumsily, to be a teacher. It almost works. ${this.giftRoomLine()}`);
         }
       } else if (t === 60) {
         led('showmanship', 1);
-        this.say(`◈ THE TRIAL — the audience is restless. The System offers ${fname} a trial, broadcast live. Survive it and take the slot. Refuse it and... well. The audience remembers refusals. (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE TRIAL — the audience is restless. The System offers ${fname} a trial, broadcast live. Survive it and take the slot. Refuse it and... well. The audience remembers refusals. ${this.giftRoomLine()}`);
         this.offerAudienceTrial('milestone');
         // SENTIMENT AT 60 (pacing build 2026-10-10): the thesis mechanic was
         // taught at 80 to 2% of runs — a pre-finale footnote. It's a mid-game
@@ -226,11 +226,11 @@
         this.teachSentiment();
       } else if (t === 70) {
         led('embrace', 1);
-        this.say(`◈ THE CREEP — ${fname}'s thoughts have an echo now. The System's echo. Or theirs. Hard to tell anymore. Gifts used in sequence resonate — try them together. (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE CREEP — ${fname}'s thoughts have an echo now. The System's echo. Or theirs. Hard to tell anymore. Gifts used in sequence resonate — try them together. ${this.giftRoomLine()}`);
         try { if (this.state.scholar.synergyHint !== true) { this.state.scholar.synergyHint = true; } } catch (e) {}
       } else if (t === 80) {
         led('embrace', 1);
-        this.say(`◈ THE GRANT — full integration. The System opens the last slot like a door it built just for ${fname}. "You have been adequate entertainment. We upgrade adequate." (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE GRANT — full integration. The System opens the last slot like a door it built just for ${fname}. "You have been adequate entertainment. We upgrade adequate." ${this.giftRoomLine()}`);
       }
       try { this.save(); } catch (e) {}
     },
@@ -1055,7 +1055,7 @@
       try { if (this.ledgerAdd) this.ledgerAdd('showmanship', 3); } catch (e) {}
       try { if (this.recordMoment && t) this.recordMoment(`Survived the audience's trial: ${t.text}.`); } catch (e) {}
       const luck = (pg.flags || {}).quiet_luck ? ' Quiet luck was with you.' : '';
-      this.say(`◈ TRIAL COMPLETE — the audience applauds, which sounds like static. (+15 integration${gift ? `, gift: ${gift}` : ''})${luck}`);
+      this.say(`◈ TRIAL COMPLETE — the audience applauds, which sounds like static. ${gift ? `(A gift: ${gift}.)` : ''}${luck}`);
       try { this.save(); } catch (e) {}
     },
 

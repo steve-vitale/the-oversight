@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Growth is felt, not named (2026-12-24). Every gift, by every road it can
-// grow (pressed, its own work, a meal from the stores), says something when
-// it settles, and never its name, a level or a count. At the bottom the
+// Growth is felt, not named (2026-12-24). Every gift that does more at a depth,
+// by every road it can grow (pressed, its own work, a meal from the stores),
+// says something when it settles, and never its name, a level or a count. A
+// depth that gives nothing is not announced (the lead, 2026-12-24). At the bottom the
 // bearer chooses what it becomes: that may name the gift, never a level.
 // The cards are swept on a phone page: screen-truth/w-quiet-gift.js.
 // Usage: node scripts/godpath/test-growth-felt.js [seed]
@@ -29,21 +30,37 @@ const LEVEL = /\bL\s?[123]\b|\blevel|deepen|\bXP\b|\bmaster(y|ed)\b|\brank\b|[�
   };
   const named = (def, l) => l.toLowerCase().includes(def.name.toLowerCase());
   for (const road of ['pressed', 'work', 'fed']) {
-    const bad = [], silent = [], stuck = [], lines = new Set();
+    const bad = [], silent = [], hollow = [], stuck = [], lines = new Set(); let quiet = 0;
     for (const def of gifts) for (const from of [1, 2]) {
       const r = grow(def, from, road);
       if (r.level !== from + 1) stuck.push(def.id);
       // a codex note that they understand it now is about knowing, and says so in its own words
       const said = r.said.filter(l => !/^📓/.test(l));
-      if (!said.length) silent.push(def.id);
+      const gives = G.giftDepthGives(def.id, from + 1), chose = from === 2 && G.evolutionChoicesFor(def.id).length;
+      if (!said.length && (gives || chose)) silent.push(def.id);
+      if (!gives && !chose) { quiet++; if (road === 'fed' ? !/can't feel it/.test(said.join(' ')) || said.length > 1 : said.length || r.bursts.length) hollow.push(def.id + ': ' + said.join(' ')); }
       for (const l of said) if (LEVEL.test(l.replace(def.name, '')) || (from === 1 && named(def, l))) bad.push(def.id + ': ' + l);
       if (r.bursts.some(b => b.slice(3).length)) bad.push(def.id + ': the burst carries words');
       if (from === 1 && said.length) lines.add(said[0]);
     }
-    T.ok(road + ': every gift grows and is felt', !silent.length && !stuck.length, JSON.stringify({ silent: silent.slice(0, 5), stuck: stuck.slice(0, 5) }));
+    T.ok(road + ': growth that gives nothing is not announced', quiet > 40 && !hollow.length, quiet + ' ' + hollow.slice(0, 3).join(' / '));
+    T.ok(road + ': every gift grows, and is felt where it does more', !silent.length && !stuck.length, JSON.stringify({ silent: silent.slice(0, 5), stuck: stuck.slice(0, 5) }));
     T.ok(road + ': no name, no level, no count', !bad.length, bad.slice(0, 4).join(' / '));
     T.ok(road + ': not the one line every time', lines.size >= 3, [...lines].join(' / '));
   }
+  // Every place the code reads a gift's depth by hand is known to giftDepthGives.
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../../src/js'), ids = new Set(gifts.map(g => g.id)), reads = [];
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'app.js')) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    for (const m of src.matchAll(/\b(L2|L3|lvl|lvlC|vLvl|abilityLevel|npcAbilityLevel)\([^()]*'([a-z_]+)'\)/g)) if (ids.has(m[2])) reads.push(m[2]);
+  }
+  const unknown = [...new Set(reads)].filter(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3));
+  T.ok('every gift whose depth the code reads counts as doing more', reads.length > 20 && !unknown.length, unknown.join(' '));
+  T.ok('a gift that stays the same does not: sunlight, rain and the passenger', ['photosynthesis', 'rain_dancer', 'symbiote'].every(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3)));
+  T.ok('one that does more, does: Green Thumb, Bloodhound, Stoke', ['green_thumb', 'bloodhound', 'stoke'].every(id => G.giftDepthGives(id, 2)));
+  // A villager's growth is seen by others on the same terms.
+  const v = G.state.village, who = v.roster.find(x => x !== G.villagerId), seenOf = id => { v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[who] = [id]; v.npcGifts = { [who]: { [id]: { level: 1, xp: 5 } } }; const h = K.captureSays(G); let r; try { r = G.giftGrows(who, id, v.npcGifts[who][id], 1); } finally { h.restore(); } return [r, h.length]; };
+  T.ok('others remark on a villager whose gift does more, and not on one whose gift does not', JSON.stringify([seenOf('green_thumb'), seenOf('photosynthesis')]) === '[[true,1],[true,0]]', JSON.stringify([seenOf('green_thumb'), seenOf('photosynthesis')]));
   // The lines as they were would be caught.
   T.ok('control: the old lines are caught', ['⬆️ Stoke deepened to L2! More.', '🍲 You feed it. Stoke deepens.', 'LEVEL UP'].every(l => LEVEL.test(l)));
   T.ok('control: an ordinary line is not', !LEVEL.test('You eat, and the fire is warm.'));

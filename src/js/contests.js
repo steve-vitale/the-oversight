@@ -1075,8 +1075,8 @@
           pg.ratingMilestones = (pg.ratingMilestones || 0) + 1;
           const amt = Math.max(2, 7 - pg.ratingMilestones);
           if (this.integrate) this.integrate(amt, 'ratings milestone');
-          if (this.sysSay) this.sysSay(`SYSTEM: "VIEWERSHIP RECORD. More of them are watching than ever. We are watching you watch them watch us. (+${amt} integration)"`);
-          else if (this.say) this.say(`◈ VIEWERSHIP RECORD — more eyes on the village than ever. The System leans in. (+${amt} integration)`);
+          if (this.sysSay) this.sysSay(`SYSTEM: "VIEWERSHIP RECORD. More of them are watching than ever. We are watching you watch them watch us."`);
+          else if (this.say) this.say(`◈ VIEWERSHIP RECORD — more eyes on the village than ever. The System leans in.`);
         }
       } catch (err) {}
       return { who: 'together', why: 'milestone', note: null };

@@ -130,17 +130,18 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('a gift lying still learns nothing', !G.giftsThatCounted(id, 'food.eat_target_mult', 1).length && !G.giftsThatCounted('player', 'food.eat_target_mult', 1).length);
 
   // ---- how deep, and what is said ----
-  fresh('lucky_rock'); const asks = [['luck.global', 1, x => Math.round(100 * x)]], heard = K.captureSays(G), home = G.playerAtHaven; G.playerAtHaven = () => true;
+  // Green Thumb does more at its second depth; one that does not is silent there (test-growth-felt.js)
+  fresh('green_thumb'); const asks = [['forage.yield', 1, x => Math.round(100 * x)]], heard = K.captureSays(G), home = G.playerAtHaven; G.playerAtHaven = () => true;
   const when = { p: [], v: [] };
   for (let d = 0; d < 20; d++) {
-    s.day++; const a = G.abilityLevel('lucky_rock'), b = G.npcAbilityLevel(id, 'lucky_rock');
+    s.day++; const a = G.abilityLevel('green_thumb'), b = G.npcAbilityLevel(id, 'green_thumb');
     G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks);
-    if (G.abilityLevel('lucky_rock') > a) when.p.push(d + 1); if (G.npcAbilityLevel(id, 'lucky_rock') > b) when.v.push(d + 1);
+    if (G.abilityLevel('green_thumb') > a) when.p.push(d + 1); if (G.npcAbilityLevel(id, 'green_thumb') > b) when.v.push(d + 1);
   }
   heard.restore(); G.playerAtHaven = home;
   T.ok('the same days take both to the same depth', when.p.join() === '6,18' && when.v.join() === '6,18', JSON.stringify(when));
   const own = heard.filter(l => !/evolv|becom|choose/i.test(l));
-  T.ok('it is felt, with no name, count or level', own.length >= 2 && own.every(l => !/lucky|rock|level|\bL[23]\b|\d|XP|abilit|gift/i.test(l)), JSON.stringify(heard));
+  T.ok('it is felt, with no name, count or level', own.length >= 2 && own.every(l => !/green thumb|level|\bL[23]\b|\d|XP|abilit|gift/i.test(l)), JSON.stringify(heard));
 
   fresh('green_thumb'); s.deedDay = {}; s.abilityUseLog = [{ id: 'green_thumb', day: s.day }]; mineAt('green_thumb').xp = 5; v.wellFedCarry = { player: 5 };
   { const cfg = G.wellFedCfg, h = K.captureSays(G); G.wellFedCfg = () => Object.assign(cfg.call(G), { on: true, plate: 2 });
@@ -157,8 +158,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('and the number on its card is the number it gives', says(1) !== says(2) && says(2) === globalThis.Scattering.modifiers.describe({ target: 'forage.yield', op: 'multiply', value: 2 }, 1), says(1) + ' / ' + says(2));
 
   // ---- it keeps ----
-  fresh('lucky_rock'); G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks); G.save(); const ok = G.load(G.state.runKey); s = G.state.scholar; v = G.state.village;
+  fresh('green_thumb'); G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks); G.save(); const ok = G.load(G.state.runKey); s = G.state.scholar; v = G.state.village;
   G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks);
-  T.ok('Continue does not hand out the same day twice', ok && both('lucky_rock') === '1,1', both('lucky_rock'));
+  T.ok('Continue does not hand out the same day twice', ok && both('green_thumb') === '1,1', both('green_thumb'));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
