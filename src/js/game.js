@@ -10428,6 +10428,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // HAVEN IS NOT SEALED (2026-12-17): the wild monster a Haven fight lifted, and a leave in progress.
             havenOrigin: f.havenOrigin || null,
             leftHaven: f.leftHaven || null,
+            // Where the fight began, and a flee in through Haven's gate (w8 2026-12-25).
+            fightOrigin: f.fightOrigin || null,
+            enteredHaven: !!f.enteredHaven,
             // BEAM COOLDOWN (break-it persistence 2026-10-09 r6): the alien
             // beam's once-per-~3-rounds gate lives on the fight object. Dropping
             // it on save let a mid-fight reload re-arm the beam instantly (a
@@ -10986,6 +10989,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             noFlee: !!tbS.noFlee,
             havenOrigin: tbS.havenOrigin || null,
             leftHaven: tbS.leftHaven || null,
+            fightOrigin: tbS.fightOrigin || null,
+            enteredHaven: !!tbS.enteredHaven,
             // UPRISING RESTORE (break-it persistence 2026-10-09 r6): the
             // fight-level uprising flag drives hostile talk lines and the
             // uprising flee-line handling in justice.js.
@@ -39182,7 +39187,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // roll exactly as before, so their trajectories (and the
         // 75101 detgate, which has no wave-4 world spawn) are
         // untouched by this change.
-        if (i === 0 && (mdef.wave || 1) >= 4 && typeof this.tbWorldHpFor === 'function') {
+        // A monster put back at Haven's gate keeps its wounds into the next
+        // fight whatever its wave (keptWounds): running home and out again
+        // must not heal it.
+        if (i === 0 && ((mdef.wave || 1) >= 4 || (worldMonster && worldMonster.keptWounds)) && typeof this.tbWorldHpFor === 'function') {
           const _wh = this.tbWorldHpFor(mid, worldMonster, isVeteran);
           if (_wh) { hp = _wh.hp; _worldMaxHp = _wh.maxHp; }
         }
@@ -39505,6 +39513,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // lifted wild monster is remembered so leaving puts it back, at the
       // door (havenLeftBehind); a won or lost fight forgets it as before.
       try { if (_origin && _originIsFighter && !_origin.titan && !_origin.lingering && this.tbfight && this.havenFightOpen(this.tbfight)) this.tbfight.havenOrigin = _origin; } catch (e) { console.warn('[haven] origin', e); }
+      // WHERE THE FIGHT BEGAN (w8 2026-12-25, the lead): every ordinary
+      // lifted monster remembers its place, so running in through Haven's
+      // gate puts it back there with its wounds (tbEnd, havenGateRestore)
+      // instead of deleting it. A monster met two squares out has no
+      // havenOrigin, so this is kept for all of them.
+      try { if (_origin && _originIsFighter && !_origin.titan && !_origin.lingering && this.tbfight) this.tbfight.fightOrigin = { o: _origin, tx: _origin.tx, ty: _origin.ty, atHaven: !!this.havenFightOpen(this.tbfight) }; } catch (e) { console.warn('[haven] fight origin', e); }
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
       this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
@@ -41441,7 +41455,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // HAVEN IS SAFE (design): the chase ends at the walls — even the
         // relentless will not follow you through Haven's gate.
         for (const m of stillChasing) m.fled = true;
-        this.say('🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. The wild goes quiet. (Haven is safe — nothing follows you here.)');
+        // IT IS STILL OUT THERE (w8 2026-12-25, the lead): the gate ends the
+        // chase, not the monster. What chased you goes back to where the
+        // fight began, with its wounds (tbEnd -> havenGateRestore); the
+        // words say so, and "the wild goes quiet" only when nothing is left.
+        f.enteredHaven = true;
+        const _back = this.havenGateBack(f);
+        const _fo = f.fightOrigin, _vv = this.state.village || {}; const _where = (_fo && Math.max(Math.abs(_fo.tx - (_vv.px ?? 4)), Math.abs(_fo.ty - (_vv.py ?? 4))) <= 1) ? 'just outside the gate' : 'back where the fight began';
+        if (_back) this.say(`🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. Nothing follows you inside, but ${_back} is still out there, ${_where}.`);
+        else this.say('🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. The wild goes quiet. (Haven is safe — nothing follows you here.)');
         p.fled = true;
         if (f.betrayal) f.playerFled = true;
         this.tbEnd('fled');
@@ -51397,6 +51419,61 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       this.standoffApart(o);
     },
+    // The lifted monster that goes back on entering Haven: the fight's own
+    // ordinary monster, still standing. Its noun for the words, or null.
+    havenGateBack(f) {
+      f = f || this.tbfight;
+      const fo = f && f.fightOrigin;
+      if (!fo || !fo.o) return null;
+      const mine = (f.fighters || []).filter(x => x && x.kind === 'monster' && (((x.mdef || {}).id || x.monsterId || x.id) === fo.o.id));
+      if (mine.length && !mine.some(x => x.alive && (x.hp || 0) > 0)) return null;
+      let noun = 'it';
+      try { noun = this.articlePhrase(this.monsterNoun(fo.o.id)); } catch (e) { console.warn('[haven] gate noun', e); }
+      return noun;
+    },
+    // Put it back (tbEnd, a flee into Haven): the same world object, once,
+    // with the wounds the fight left (never healed), at the square where
+    // the fight began, or the nearest free square that is not Haven.
+    havenGateRestore(f) {
+      const fo = f && f.fightOrigin;
+      if (!f || !f.enteredHaven || !fo || !fo.o || f._gateRestored) return null;
+      // Left behind at Haven already (havenLeftBehind puts it at the door):
+      // one monster, one place.
+      if (f.leftHaven && f.leftHaven.originStayed) return null;
+      f._gateRestored = true;
+      const o = fo.o;
+      const wms = this.worldMonsters();
+      if (wms.indexOf(o) >= 0) return null; // already back: never counted twice
+      const mine = (f.fighters || []).filter(x => x && x.kind === 'monster' && (((x.mdef || {}).id || x.monsterId || x.id) === o.id));
+      const standing = mine.filter(x => x.alive && (x.hp || 0) > 0);
+      if (mine.length && !standing.length) return null;
+      const pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
+      const end = standing.length ? Math.round(standing[0].hp || 0) : pre;
+      o.hp = Math.max(1, Math.min(pre, end > 0 ? end : pre));
+      if (!(o.maxHp > 0)) o.maxHp = Math.max(o.hp, (standing[0] && standing[0].maxHp) || o.hp);
+      o.keptWounds = true;
+      const v = this.state.village || {};
+      const hx = v.px ?? 4, hy = v.py ?? 4;
+      const free = (x, y) => x >= 0 && x <= 8 && y >= 0 && y <= 8 && !(x === hx && y === hy) && !this.monsterAt(x, y);
+      let at = null;
+      if (free(fo.tx, fo.ty)) at = [fo.tx, fo.ty];
+      else {
+        for (let r = 1; r <= 8 && !at; r++) {
+          const ring = [];
+          for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && free(fo.tx + dx, fo.ty + dy)) ring.push([fo.tx + dx, fo.ty + dy]);
+          ring.sort((a, b) => (Math.abs(a[0] - hx) + Math.abs(a[1] - hy)) - (Math.abs(b[0] - hx) + Math.abs(b[1] - hy)) || a[1] - b[1] || a[0] - b[0]);
+          if (ring.length) at = ring[ring.length - 1];
+        }
+      }
+      if (!at) return null;
+      o.tx = at[0]; o.ty = at[1];
+      o.lostYou = true; o.warned = false; o.warnTurns = 0;
+      wms.push(o);
+      try { this.touchTileScene(o.tx, o.ty); } catch (e) { console.warn('[haven] gate scene', e); }
+      this.syncMonsterAlias();
+      try { this.tele('haven_gate_restore', { id: o.id, hp: o.hp, tx: o.tx, ty: o.ty, atHaven: !!fo.atHaven }); } catch (e) { console.warn('[haven] gate tele', e); }
+      return { tx: o.tx, ty: o.ty, hp: o.hp };
+    },
     havenLeftBehind(f) {
       f = f || this.tbfight;
       const lh = f && f.leftHaven;
@@ -51501,6 +51578,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }
       try { S.Godpath?.finishTacticalEscape(this, f); } catch (e) { console.warn('[godpath] escape outcome', e); }
+      // A flee in through Haven's gate puts the fight's monster back where
+      // the fight began, wounded (havenGateRestore, w8 2026-12-25).
+      if (result === 'fled') { try { this.havenGateRestore(f); } catch (e) { console.warn('[haven] gate restore', e); } }
       // TITAN PIECES HOLD THEIR GROUND (diagnosis-endgame 2026-10-15):
       // startCombat lifts the piece off the map; a titan or campaign piece
       // that is still standing after a loss, a flee or a rout goes back on

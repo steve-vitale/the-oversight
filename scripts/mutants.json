@@ -27255,6 +27255,97 @@
      "cmd": "scripts/godpath/test-network-end.js"
     }
    ]
+  },
+  {
+   "id": "haven-gate-deletes-monster",
+   "area": "combat",
+   "why": "Running in through Haven's gate deletes the monster that chased you (the old fault); test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (result === 'fled') { try { this.havenGateRestore(f); } catch (e) { console.warn('[haven] gate restore', e); } }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-gate-heals-monster",
+   "area": "combat",
+   "why": "The monster put back at the gate is healed to its pre-fight body; test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      o.hp = Math.max(1, Math.min(pre, end > 0 ? end : pre));\n      if (!(o.maxHp > 0))",
+   "replace": "      o.hp = pre;\n      if (!(o.maxHp > 0))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-gate-puts-monster-in-haven",
+   "area": "combat",
+   "why": "The monster can be put back on the Haven tile itself; test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      const free = (x, y) => x >= 0 && x <= 8 && y >= 0 && y <= 8 && !(x === hx && y === hy) && !this.monsterAt(x, y);",
+   "replace": "      const free = (x, y) => x >= 0 && x <= 8 && y >= 0 && y <= 8 && !this.monsterAt(x, y);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-gate-ignores-origin",
+   "area": "combat",
+   "why": "A monster met away from Haven is put back beside Haven, not where the fight began; test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (free(fo.tx, fo.ty)) at = [fo.tx, fo.ty];",
+   "replace": "      if (free(hx - 1, hy)) at = [hx - 1, hy];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-gate-counts-twice",
+   "area": "combat",
+   "why": "The same monster can be put back twice; test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (wms.indexOf(o) >= 0) return null; // already back: never counted twice",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-gate-refight-heals",
+   "area": "combat",
+   "why": "A monster put back at the gate starts its next fight fresh (wave under 4); test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (i === 0 && ((mdef.wave || 1) >= 4 || (worldMonster && worldMonster.keptWounds)) && typeof this.tbWorldHpFor === 'function') {",
+   "replace": "if (i === 0 && (mdef.wave || 1) >= 4 && typeof this.tbWorldHpFor === 'function') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-gate-quiet-lie",
+   "area": "combat",
+   "why": "The gate says the wild goes quiet while the monster is still out there; test-haven-gate-restore.js must see it.",
+   "file": "src/js/game.js",
+   "find": "        if (_back) this.say(`🚪 BARRIER CROSSED",
+   "replace": "        if (false) this.say(`🚪 BARRIER CROSSED",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
   }
  ]
 }
