@@ -28569,6 +28569,19 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "fight-tell-where-backwards",
+   "area": "combat",
+   "why": "The line under the foe says a blow is coming 'at where you stand' when it will miss, and nothing when it will land: the scene reads 'does it miss' as 'does it hit' (test-fight-tell-where.js: never 'at where you stand' for a blow that misses).",
+   "file": "src/js/fightChoices.js",
+   "find": "clearSquare(m, tg, p.mx, p.my, []) === false : null, //",
+   "replace": "clearSquare(m, tg, p.mx, p.my, []) : null, //",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-where.js"
+    }
+   ]
   }
  ]
 }
