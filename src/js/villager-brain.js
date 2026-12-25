@@ -2141,11 +2141,13 @@
           // gardenKeeper honor stays via gardenKeeperTurn / dutyFeed skip.
           faceHaven(dutyTask === 'tend' ? 'fire' : dutyTask);
         } else if (dutyTask === 'hunt') {
-          // SOMEONE ASKED TO HUNT goes out as on a hunt of their own, on ground
+          // SOMEONE ASKED TO HUNT, or who took the hunt on themselves with food
+          // short or game seen, goes out as on a hunt of their own, on ground
           // where they saw game (w5 2026-12-25). They used to be sent on the
           // trip back to a beast's ground, which brings no food at all, and the
-          // day's asked hunt was then counted as done.
-          if (c.kind === 'ASSIGN' && this.workFoodOn && this.workFoodOn()) { faceOutdoor('forage', 3, 'FORAGE', 'hunt'); o.foodRole = 'hunt'; }
+          // day's asked hunt was then counted as done. That trip is still there
+          // for whoever goes back to a fight (objHuntCandidate).
+          if (this.workFoodOn && this.workFoodOn()) { faceOutdoor('forage', 3, 'FORAGE', 'hunt'); o.foodRole = 'hunt'; }
           else faceOutdoor('hunt', 3, 'HUNT');
         } else if (c.kind === 'ASSIGN' && dutyTask === 'patrol') {
           // A STANDING PATROL IS THE WATCH (w13 2026-12-18, w5's finding: a

@@ -1328,7 +1328,7 @@
       for (const h of (g.placeLoreHeardTonight ? g.placeLoreHeardTonight() : [])) {
         if (h.who === 'you') continue;
         const who = g.placeLoreWho ? g.placeLoreWho(h.who) : 'Someone';
-        const what = h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal` : 'brought back something';
+        const what = (h.act === 'hunt' ? 'went hunting and ' : '') + (h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal${h.act === 'hunt' ? ' of meat' : ''}` : 'brought back something');
         // Someone you share no words with tells it in their tongue: what you
         // catch of it, never a translation (journeys fireVoice).
         const v = h.voice && !h.voice.shared ? h.voice : null;

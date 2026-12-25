@@ -7308,7 +7308,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // comes home, and what they closed with can hurt them (huntDutyWound).
     askedHuntHome(vid, got) {
       const v = this.state.village || {}, ids = (got && got.ids) || [];
-      try { if (got.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, got.at, got.kcal || 0, ids[0]); } catch (eL) { console.warn('[placeLore] hunt', eL); }
       for (const aid of ids) {
         // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
         // carcass comes home, handled and talked about at the fire.
@@ -7550,6 +7549,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!trip) return; // the daylight is worked: home by night
         const got = trip.got || {}, set = trip.first;
         const dmg = set ? this.askedHuntHome(vid, got) : 0;
+        // A hunter who came home tells where (ledger C5): heard at the fire.
+        if (set) { try { if (got.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, got.at, got.kcal || 0, (got.ids || [])[0]); } catch (eL) { console.warn('[placeLore] hunt', eL); } }
         // Hurt, they come home, with everything they had taken.
         const kcal = Math.round(trip.kcal * (dmg > 0 ? 1 + this.dutyFoodEnd(vid) : 1));
         if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
@@ -18866,9 +18867,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const hurtBy = this.askedHuntHome(rid, _fCatch);
                 if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
               }
+              // A hunt taken on as a duty brings the hide and the practice home
+              // with the meat, as the old errand did.
+              if (away.dutyHunt && _fCatch && _fCatch.role === 'hunt') {
+                try { if (this.objAccrueDutyPractice) this.objAccrueDutyPractice(rid, 'hunt'); } catch (eP) { console.warn('[obj] hunt duty practice', eP); }
+                if (_fCatch.takes > 0) { try { const mh = this.stashState().materials; mh.hide = (mh.hide || 0) + 1; } catch (eH) { console.warn('[hunt] hide', eH); } }
+              }
               // PLACE LORE (placeLore.js): a forager who came home tells what
-              // the ground gave; heard at the fire.
-              try { if (this.placeLoreVillagerHaul) this.placeLoreVillagerHaul(rid, away, kcal); } catch (eL) { console.warn('[placeLore] haul', eL); }
+              // the ground gave, and a hunter that they hunted there; heard at
+              // the fire. (A hunt was told as foraging until 2026-12-25.)
+              const _hunted = _fCatch && _fCatch.role === 'hunt' && !away.rest;
+              try { if (_hunted && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(rid, _fCatch.at || { x: away.nx, y: away.ny }, kcal, (_fCatch.ids || [])[0]); else if (!(_fCatch && _fCatch.role === 'hunt') && this.placeLoreVillagerHaul) this.placeLoreVillagerHaul(rid, away, kcal); } catch (eL) { console.warn('[placeLore] haul', eL); }
               // DEPOSITGATE (2026-10-22, axis food-economy): the away-return
               // decision eases when the pantry reads plentiful — half the
               // haul still goes to the pantry, the other half is eaten at the
@@ -18894,7 +18903,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const bigDay = kcal >= 1000 ? ` ${first} had the day of their life out there.` : '';
                 if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.${bigDay}`);
                 else if (kcal > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${kcal} kcal to the pantry.${bigDay}`);
-                else this.say(`🌿 ${first} returns from ${_fDid} with nothing. The ground gave nothing today.`);
+                else this.say(`🌿 ${first} returns from ${_fDid} with nothing. ${_fDid === 'hunting' ? 'They found no game they could take.' : 'The ground gave nothing today.'}`);
               }
               // WORKING THE LAND TEACHES (moved from villageLives' roll, sense
               // review #13): a forager looks hard at what grows on the ground
@@ -33799,7 +33808,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (aw.purpose === 'leave') return "They walked away from Haven and haven't come back.";
         let errand = '';
         if (aw.purpose === 'expedition' || aw.purpose === 'explore') errand = 'still out on a long trek';
-        else if (aw.purpose === 'forage') errand = 'still out foraging';
+        else if (aw.purpose === 'forage') errand = 'still out ' + ({ hunt: 'hunting', fish: 'fishing' }[aw.role] || 'foraging');
         else if (aw.purpose === 'water') errand = 'still out fetching water';
         else if (aw.purpose === 'traps') errand = 'still out checking the snares';
         else if (aw.purpose === 'visit') errand = targetFirst ? ('still out visiting ' + targetFirst) : 'still out on a visit';

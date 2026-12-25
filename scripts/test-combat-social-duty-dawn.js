@@ -514,8 +514,10 @@ function clearScoutRingFog(Game, hx, hy) {
       chore: 'fire', tx: hx, ty: hy, tightness: 0, partsLeft: 2,
     };
     Game.vbrainAlignObjective(vid, o, hx, hy);
-    check('hunt align: kind HUNT', o.kind === 'HUNT', JSON.stringify(o));
-    check('hunt align: purpose hunt', o.purpose === 'hunt', JSON.stringify(o));
+    // A duty hunt is a food trip (w5 2026-12-25, the lead): kind HUNT is the
+    // trip back to a fight, which brings no food.
+    check('hunt align: a food trip', o.kind === 'FORAGE' && o.purpose === 'forage', JSON.stringify(o));
+    check('hunt align: for game', o.foodRole === 'hunt', JSON.stringify(o));
     check('hunt align: outdoor ready', o.indoor === false && o.state === 'ready', JSON.stringify(o));
 
     // Soft pantry_protein without prey still loses duty_top_score to forage.

@@ -55,6 +55,23 @@ const K = require('./godpath/lib'), T = K.reporter('asked hunt');
   const was = until(A, () => ask(A), true);
   T.ok('failing control: on the old errand the same hunter brings nothing', !!was && was.out.includes('hunt') && was.trip === 0, JSON.stringify(was));
 
+  // Someone who takes the hunt on as a duty (food short, or game seen), by the
+  // brain's own choice of the day; nobody asked them.
+  const duty0 = G.vbrainCommit, last0 = G.vbrainLastLog, pick0 = G.objPick;
+  const onDuty = f => {
+    G.vbrainCommit = id => id === B ? { kind: 'DUTY', dutyTask: 'hunt', day: G.state.scholar.day } : duty0.call(G, id);
+    G.vbrainLastLog = function (id) { return id === B ? { override: 'duty_top_score' } : last0.apply(this, arguments); };
+    try { return f(); } finally { G.vbrainCommit = duty0; G.vbrainLastLog = last0; G.objPick = pick0; }
+  };
+  const mine0 = onDuty(() => until(B, () => {}));
+  T.ok('a hunt taken on as a duty goes for food too, and brings meat home', !!mine0 && mine0.out.includes('forage:hunt') && mine0.trip > 0, JSON.stringify(mine0));
+  const said0 = Object.values(G.state.placeGains || {}).flat().filter(a => a.who === B && a.act === 'hunt');
+  T.ok('and the fire hears it as a hunt', said0.length > 0 && !said0[0].empty, JSON.stringify(said0));
+  const wasDuty = onDuty(() => until(B, () => {}, true));
+  T.ok('failing control: on the old errand the duty hunter brings nothing', !!wasDuty && wasDuty.out.includes('hunt') && wasDuty.trip === 0, JSON.stringify(wasDuty));
+  // the trip back to a fight stays the errand it was
+  { const o = { kind: 'HUNT', purpose: 'hunt', huntMid: 'dustboar', tx: hx + 1, ty: hy, partsLeft: 2 }; reset(); G.objDepart(B, o); T.ok('going back to a beast\'s ground is still its own errand', G.state.village.away[B].purpose === 'hunt' && !G.state.village.away[B].dutyHunt, JSON.stringify(G.state.village.away[B])); }
+
   T.section('one hunt, asked or their own');
   const rnd = Math.random, mid = f => { Math.random = () => 0.5; try { return f(); } finally { Math.random = rnd; } };
   const duty = (id, parts) => mid(() => parts.map(p => { G.dayPart = p; const b = G.foodBroughtToday(id); G.resolveOneAssignment(id, { task: 'hunt' }); return Math.round(G.foodBroughtToday(id) - b); }));
