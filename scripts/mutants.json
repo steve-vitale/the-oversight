@@ -26241,6 +26241,58 @@
      "cmd": "scripts/godpath/test-check-list.js"
     }
    ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "second-choice-replaces-first",
+   "why": "A gift that reaches its bottom while another choice waits must not push that choice out for good.",
+   "file": "src/js/game.js",
+   "find": "if (!open) { this.openEvolution(ab); s.evolutionDeferred = false; }",
+   "replace": "this.openEvolution(ab);"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "next-choice-never-comes",
+   "why": "When one choice is made the next one waiting has to come up.",
+   "file": "src/js/game.js",
+   "find": "const next = this.nextEvolution();",
+   "replace": "const next = null;"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "lost-choice-stays-lost",
+   "why": "A choice an older build lost is offered again when the save is opened.",
+   "file": "src/js/game.js",
+   "find": "try { this.nextEvolution(); } catch (e) { console.warn('[evolutions] nextEvolution', e); }",
+   "replace": ""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "not-yet-shuts-the-rest-out",
+   "why": "A choice put off steps behind the others, so none of them is shut out.",
+   "file": "src/js/game.js",
+   "find": "if (now && line.length > 1) {",
+   "replace": "if (false) {"
   }
  ]
 }

@@ -10790,6 +10790,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // to people that a feature has moved? We have no users.").
         this.migrateAbilityLanes();
       } catch (e) { console.warn('[lanes] migrateAbilityLanes', e); }
+      // A choice an older build let another replace is still owed.
+      try { this.nextEvolution(); } catch (e) { console.warn('[evolutions] nextEvolution', e); }
 
       // SYNERGIES: recompute on load (saves predate the resonance system).
       // Discovered ones stay discovered; no re-announcement (checkSynergies only says on new).
@@ -28371,6 +28373,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`You let ${goneName} go. Its place is empty for a breath — then it isn't.`);
         try { this.tele('ability_replaced', { out: replaceId, in: choice.id, src: choice.src }); } catch (eR) { console.warn('[tracks] tele', eR); }
         if (this.trackStat) this.trackStat('replaced');
+        if (gone && gone.id === s.pendingEvolution) this.nextEvolution(); // its choice went with it
       }
       s.abilities.push({ id: choice.id, name: choice.name, desc: choice.description || choice.desc, level: 1, xp: 0 });
       try { this.tele('ability_granted', { id: choice.id, who: 'player' }); } catch (e) {}
@@ -28897,11 +28900,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`⬆️ ${ab.name} deepened to L3! ${bonus}`);
         return;
       }
-      s.pendingEvolution = ab.id;
-      s.evolutionChoices = choices.map(c => ({
-        id: c.id, name: c.name, choiceText: c.choiceText, flavor: c.flavor,
-        verb: c.verb, lane: c.lane, family: c.family,
-      }));
+      // One choice is open at a time; a gift that gets there while another
+      // waits takes its place in line behind it.
+      const open = this.evolutionsWaiting().find(a => a !== ab && a.id === s.pendingEvolution);
+      if (!ab.ripe) ab.ripe = s.ripeCount = (s.ripeCount || 0) + 1;
+      if (!open) { this.openEvolution(ab); s.evolutionDeferred = false; }
       const lane = choices[0].lane;
       const aname = ab.name || ab.id;
       if (lane === 'alien' || lane === 'alien-dark') {
@@ -28913,7 +28916,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else {
         this.say(`💭 ${aname} has become second nature. Now it's becoming FIRST nature — something no one taught you. Choose what it becomes.`);
       }
-      this.say(`(Evolution awaits — choose one. Your power becomes something new.)`);
+      this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : `(Evolution awaits — choose one. Your power becomes something new.)`);
+    },
+    // evolutionsWaiting(): the bearer's gifts at their bottom with the choice
+    // still to make, oldest first. Read off the gifts themselves, so none can
+    // be forgotten; one from before they were counted is the oldest.
+    evolutionsWaiting() {
+      const s = (this.state || {}).scholar || {};
+      return (s.abilities || []).concat(s.backgroundAbilities || [])
+        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.evolutionChoicesFor(a.id).length)
+        .map((a, i) => [a, i]).sort((x, y) => (x[0].ripe || 0) - (y[0].ripe || 0) || x[1] - y[1]).map(x => x[0]);
+    },
+    openEvolution(ab) {
+      const s = this.state.scholar;
+      s.pendingEvolution = ab.id;
+      s.evolutionChoices = this.evolutionChoicesFor(ab.id).map(c => ({
+        id: c.id, name: c.name, choiceText: c.choiceText, flavor: c.flavor,
+        verb: c.verb, lane: c.lane, family: c.family,
+      }));
+    },
+    // nextEvolution(): the open choice stays open, in today's words; with none
+    // open, or its gift gone, the oldest waiting comes up. Returns that gift.
+    nextEvolution() {
+      const s = this.state.scholar, line = this.evolutionsWaiting();
+      const ab = line.find(a => a.id === s.pendingEvolution) || line[0] || null;
+      if (ab) this.openEvolution(ab);
+      else if (s.pendingEvolution) { s.pendingEvolution = null; s.evolutionChoices = null; }
+      return ab;
     },
     // chooseEvolution: player picks the evolution. The ability is REPLACED by
     // its evolved form (new id, evolvedFrom lineage, level 3 capstone).
@@ -28921,8 +28950,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     chooseEvolution(evoId) {
       const s = this.state.scholar;
       if (evoId === 'defer') {
-        this.say(`Not yet. ${s.pendingEvolution || 'It'} waits — mastery is patient. (The choice will return.)`);
+        const line = this.evolutionsWaiting(), now = line.find(a => a.id === s.pendingEvolution);
+        this.say(`Not yet. ${(now && now.name) || 'It'} waits — mastery is patient. (The choice stays under You.)`);
         s.evolutionDeferred = true;
+        // With others in line it steps to the back, so one "not yet" shuts nobody out.
+        if (now && line.length > 1) { now.ripe = s.ripeCount = (s.ripeCount || 0) + 1; s.pendingEvolution = null; this.nextEvolution(); }
         return null;
       }
       const choice = (s.evolutionChoices || []).find(c => c.id === evoId);
@@ -28946,6 +28978,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Evolution flags that need engine hooks are applied here (one-liners).
       this.applyEvolutionFlags(ab);
       this.recomputeActiveSynergies();
+      // The next one is told, not thrown up: a second tap in the same place
+      // would choose it for good.
+      const next = this.nextEvolution();
+      s.evolutionDeferred = !!next;
+      if (next) this.say(`${next.name || next.id} has been waiting its turn. (Choose under You, when you're ready.)`);
       return null;
     },
     // applyEvolutionFlags: qualitative flags that the modifier pipeline can't
