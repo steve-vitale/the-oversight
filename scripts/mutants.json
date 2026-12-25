@@ -27060,6 +27060,97 @@
    "file": "src/js/game.js",
    "find": "if (now && line.length > 1) {",
    "replace": "if (false) {"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-dawn-pick.js"
+    }
+   ],
+   "id": "dawn-pick-no-reach",
+   "why": "a picked place is planned by a bare route, past the day's reach that every offered way keeps",
+   "file": "src/js/journeys.js",
+   "find": "      const pl = this.journeyPlanTo(kind, target);",
+   "replace": "      const pl0 = route(from, target, false) || route(from, target, true); const pl = pl0 && pl0.length ? plan(kind, target, pl0) : null;"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-dawn-pick.js"
+    }
+   ],
+   "id": "dawn-pick-unknown-shown",
+   "why": "a square the bearer does not know answers a pick (risk, yield or a why for ground never seen)",
+   "file": "src/js/journeys.js",
+   "find": "      if (!known(x, y)) return null; // ground you do not know: nothing is said of it",
+   "replace": "      if (false) return null; // ground you do not know: nothing is said of it"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-dawn-pick.js"
+    }
+   ],
+   "id": "dawn-pick-no-ground-check",
+   "why": "a pick to forage or hunt goes to ground with nothing to gather or hunt, which no offered way does",
+   "file": "src/js/journeys.js",
+   "find": "        if (scoreTarget(kind, x, y, 0) < 0) return",
+   "replace": "        if (false) return"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only w-dawn-pick"
+    }
+   ],
+   "id": "dawn-pick-no-outline",
+   "why": "the picked square is not outlined on the map",
+   "file": "src/js/playloop.js",
+   "find": "    if (picked) parts.push(",
+   "replace": "    if (false) parts.push("
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only w-dawn-pick"
+    }
+   ],
+   "id": "dawn-pick-far-gets-setout",
+   "why": "a pick that cannot be walked today still offers Set out (on the first offered way)",
+   "file": "src/js/playloop.js",
+   "find": "    const plan = pick ? (pick.plan || null) : (plans[ui.plan] || null);",
+   "replace": "    const plan = pick ? (pick.plan || plans[0] || null) : (plans[ui.plan] || null);"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only w-dawn-pick"
+    }
+   ],
+   "id": "dawn-pick-reach-anywhere",
+   "why": "a touch anywhere on the map picks the nearest lit square, however far from it",
+   "file": "src/js/playloop.js",
+   "find": "          if (out <= PICK_REACH && (!best",
+   "replace": "          if (true && (!best"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only w-dawn-pick"
+    }
+   ],
+   "id": "dawn-pick-setout-ignores",
+   "why": "Set out ignores the picked place and walks the first offered way",
+   "file": "src/js/playloop.js",
+   "find": "      if (ui.tap && ui.tap.day === g.state.scholar.day && ui.tap.kind === ui.pick && (g.dayPart || 0) < 2) {",
+   "replace": "      if (false) {"
   }
  ]
 }
