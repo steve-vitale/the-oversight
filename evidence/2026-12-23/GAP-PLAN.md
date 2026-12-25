@@ -153,3 +153,25 @@ Being worked on: the load-flaky and off-list tests are w16's (agent/w16-quaranti
 Waiting on Steve or a human:
 - A human listen for sounds.
 - Physical-device receipts for the three playable favours.
+
+### Owners given out by the lead (2026-12-24, after the status above)
+
+| Nobody-has item | Owner |
+|---|---|
+| Six unused fight abilities | w14 |
+| Famine tribute | w8 |
+| Origins content; villagers' "where are we" knowledge and the "where" topic | w10 |
+| Job background-skills balance check; noncombat prize cadence and goodGear coverage | w12 |
+| Fun laws rerun | lead, on the frozen tree |
+| Name lists, Lifeseed grammar, the Journal's wrong-label entry, validate-data.js | w11 (branch a) |
+| The monster-naming vote counting double | w11 (branch b) |
+| World map close button, the 13 sprites with unreadable words | w11 (branch c) |
+| Offers that say Yes and never tell the story | w11 (branch d) |
+
+The lead's decisions on the "waiting on Steve" rows. These are agent decisions, logged as the lead's and not as Steve's words:
+- Armored solo fights: keep. Steve asked for strong builds to be reported, not cut, so this one goes on the broken-builds list. The two tests change to say what is true (w11).
+- Famine and the careful player: no special penalty. The food fixes in flight change the number, so it is re-measured on the frozen tree and taken to Steve then.
+- "Back by midday": the wording changes to say what is true; the clock stays as it is (w11, with branch c).
+- Rivals up the rungs: stays Steve's (taste).
+- Courting, 0 in 64: first find out why it never fires, with counts at each step. No number changes yet (w11, after branch d).
+- Needs a person (sounds, physical-phone receipts): stays Steve's.
