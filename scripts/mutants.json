@@ -5705,8 +5705,8 @@
    "id": "roaming-thin-newest-first",
    "why": "the newest arrivals move on instead of the ones that roamed longest",
    "file": "src/js/game.js",
-   "find": "      for (const m of counted.slice()) {\n        if (over <= 0) break;",
-   "replace": "      for (const m of counted.slice().reverse()) {\n        if (over <= 0) break;"
+   "find": "      const order = counted.filter(m => !met(m)).concat(counted.filter(met));",
+   "replace": "      const order = counted.slice().reverse().filter(m => !met(m)).concat(counted.slice().reverse().filter(met));"
   },
   {
    "area": "combat",
