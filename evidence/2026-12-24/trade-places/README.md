@@ -106,3 +106,29 @@ Per fight (ratio of totals, seeds resampled):
 
 `second-panel.jsonl.gz` has one row a fight: arm, seed, day, who was fought,
 rounds, idle and stalled rounds, and for titan fights the shut-in rounds.
+
+## Correction, 2026-12-24: the road bot shut its friends in
+
+Every run here with the road bot set `noFlee` on its own titan fights. The bot
+meant its bearer only; the engine reads it as a sealed fight for everyone. A
+friend whose fight had turned hopeless, or who had just taken a blow they could
+not take twice, could not leave. Frightened people and cautious ones who were
+hurt still could, and some did. Fixed on agent/w14-bot-people.
+
+It was so in every arm, so no arm was favoured by it directly. In doubt, as
+levels and as differences between arms: blades lost, friends' deaths,
+rounds the bearer is shut in, stalled rounds and the length of titan fights. What a game with the way out open would show is not measured.
+
+A second bot fault is in these runs too: when a policy left its turn unfinished,
+the harness never struck a hostile PERSON, so a bearer left alone with one
+passed every round. In the second panel that is 1 of the 2 fights of 119 rounds
+or more in `base`, 1 of 2 in `plain` and 2 of 9 in `trade`.
+
+What this does to the verdict on trading: the stalls count for less than was
+said. Of trade's nine long fights, two are the bot's blindness to people, six
+are titan fights in which hurt friends could not leave, and one (a warranty
+caller) is neither. The bot faults were in `plain` as well, so they do not by
+themselves explain why `trade` had more, but the size of that gap is not to be
+trusted. The rejection rests on the rest: the first panel's gains did not repeat
+and neither registered measure moved. Those two measures were taken under the
+same seal, so this is "no case for it was shown", not "shown to be useless".
