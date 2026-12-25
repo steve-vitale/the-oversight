@@ -161,5 +161,29 @@ const GIVE = /\b(the table|tables? (is|are) set|galactic|ring of (pale )?light|(
   const wp = (src('win-plan.js').match(/\(tableSet\(self\) \? [^\n]*/g) || []);
   T.ok('villagers: the seven "seat" lines wait for the Table, never cut', wp.length === 7 && wp.every(l => /seat/.test(l.split(' : ')[0]) && /ledger/i.test(l)) && !/full seat/.test(src('win-plan.js').replace(/^\s*\/\/.*$/gm, '').replace(/\(tableSet\(self\) \?[^\n]*/g, '')), wp.length + '');
 
+  // Village talk (convoTopics.js t2LatelyEvent): the table event feeds the
+  // news a villager is bursting to share (convoWantNews: the answer to "Have
+  // you heard?" and "Tell me more") and the lately lines. A run saved while
+  // the Table waited unannounced (the old day-90 floor: tableWaiting without
+  // tableAnnounced) must not hear "the table's coming". Every news variant
+  // is drained on both sides. This is the real game, not a stub of tableKnown.
+  const talker = (G.state.village.roster || []).filter(id => id !== G.villagerId)[1] || vet;
+  const pgKeep = { w: pg.tableWaiting, a: pg.tableAnnounced, d: pg.tableDone };
+  const drain = () => {
+    const c = G.convoGet(talker), was = c.want, out = [];
+    c.want = { id: 'share_news', def: {}, stage: 1, hook: 'morning', newsGiven: ['memory'] };
+    try { for (let i = 0; i < 8 && !c.want.newsExhausted; i++) out.push(String(G.convoWantNews(talker))); } finally { c.want = was; }
+    return out;
+  };
+  let evA, evB, nA, nB;
+  try {
+    pg.tableWaiting = true; pg.tableDone = false;
+    pg.tableAnnounced = false; evA = G.t2LatelyEvent(talker); nA = drain();
+    pg.tableAnnounced = true; evB = G.t2LatelyEvent(talker); nB = drain();
+  } finally { pg.tableWaiting = pgKeep.w; pg.tableAnnounced = pgKeep.a; pg.tableDone = pgKeep.d; }
+  T.ok('village talk: no table event while the Table waits unannounced', !evA || evA.kind !== 'table', JSON.stringify(evA));
+  T.ok('village talk: no news variant names the Table before it is set', nA.length >= 2 && nA.every(l => !/table|seven doors/i.test(l)), nA.join(' | '));
+  T.ok('village talk: the table event once it is set', !!evB && evB.kind === 'table' && evB.phase === 'waiting', JSON.stringify(evB));
+  T.ok('village talk: "the table\'s coming" is news once it is set', nB.some(l => /Word is the table's coming/.test(l)), nB.join(' | '));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

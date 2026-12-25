@@ -27060,6 +27060,84 @@
    "file": "src/js/game.js",
    "find": "if (now && line.length > 1) {",
    "replace": "if (false) {"
+  },
+  {
+   "id": "convo-news-offer-untagged",
+   "area": "conversation",
+   "why": "a share_news opener's \"Have you heard?\" is tagged as the want's story offer",
+   "file": "src/js/conversation.js",
+   "find": "          c.genericQ.storyWant = c.want.id;",
+   "replace": "          c.genericQ.storyWant = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-acks",
+   "area": "conversation",
+   "why": "an answer to the news offer tells the news instead of a generic acknowledgment",
+   "file": "src/js/conversation.js",
+   "find": "              resp = w.def.engageBeat.call(this, vid) || null;",
+   "replace": "              resp = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-not-engaged",
+   "area": "conversation",
+   "why": "telling the news engages the want, so it is not left hanging",
+   "file": "src/js/conversation.js",
+   "find": "              if (resp) { if (aid !== 'unsure') gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }",
+   "replace": "              if (resp) { if (aid !== 'unsure') gqTrust = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-def-off",
+   "area": "conversation",
+   "why": "share_news declares that an answer to its opener tells the news",
+   "file": "src/js/convo-wants.js",
+   "find": "      answerTells: true,",
+   "replace": "      answerTells: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "village-talk-names-table-early",
+   "area": "table",
+   "why": "village talk (news, lately lines) does not name the Table before it is set",
+   "file": "src/js/convoTopics.js",
+   "find": "        if (tableEv && typeof this.tableKnown === 'function' && !this.tableKnown()) tableEv = null;",
+   "replace": "        if (false) tableEv = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-yes-no-leadin",
+   "area": "conversation",
+   "why": "Yes to \"Have you heard?\" is owned by a lead-in before the news",
+   "file": "src/js/conversation.js",
+   "find": "              if (resp && aid === 'yes') {",
+   "replace": "              if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
   }
  ]
 }
