@@ -29,6 +29,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     G.state.systemArrived = true;
     v.roster = [me, id, other]; v.party = [id, other]; v.followers = []; v.health = { [id]: 100, [other]: 100 }; v.npcGodhood = {}; v.npcSynergies = {}; v.npcGifts = {};
     v.npcAbilities = { [id]: (theirs || []).slice(), [other]: [] };
+    // each holds only what the check gives them: a skill already known from an old trade puts someone
+    // further along that path, and everything on the path costs them more (proved on purpose further down)
+    G.state.codex.skills = {}; v.npcSkills = {};
     v.pantry = [{ name: 'Prepared stores', units: 200, kcalEach: 500, safe: true, spoilDay: 9999 }];
     for (const x of [id, other]) { G.npcNeeds(x).hunger = 20; const p = G.vpOf(x); p.items = []; p.equipped = {}; p.backgroundAbilities = []; }
     said.length = 0;
