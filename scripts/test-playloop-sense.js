@@ -552,7 +552,7 @@ function monsterP(sd, o) {
       { id: 'explore', plans: [o && o.spot ? pl(5, 5, { landmark: 'lair' }) : pl(5, 5)].concat(o && o.spot2 ? [pl(6, 6)] : []) }, { id: 'visit', plans: [pl(7, 7, { village: 'v1' })].concat(o && o.two ? [pl(8, 8, { village: 'v2' })] : []) }];
     const mkP = (o) => {
       const calls = [];
-      const sc = { day: o.day == null ? 20 : o.day, health: o.hp == null ? 90 : o.hp };
+      const sc = { day: o.day == null ? 20 : o.day, health: o.hp == null ? 90 : o.hp, equipped: o.eq || {} };
       const view = { state: { scholar: sc, otherVillages: [], village: {} }, playerAtHaven: () => false, pantryKcal: () => o.kcal || 0 };
       return {
         calls, view,
@@ -612,11 +612,11 @@ function monsterP(sd, o) {
       const news = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'low', say: 'the Bear that was there left' } } }, c2);
       ok('spot: news of the place (what the dawn row says of it changed): gone back to', news.id === 'explore' && news.plan.target.landmark === 'lair', JSON.stringify(news));
       const c3 = seenNothing({ days: 4, spot: true });
-      const kit = kindOf({ days: 4, spot: true, inv: [{ name: 'Spear', units: 1 }] }, c3);
-      ok('spot: it carries gear it did not have: gone back to', kit.id === 'explore', JSON.stringify(kit));
+      const kit = kindOf({ days: 4, spot: true, eq: { weapon: { itemId: 'spear', name: 'Spear' } } }, c3);
+      ok('spot: it has taken up a weapon it did not have: gone back to', kit.id === 'explore', JSON.stringify(kit));
       const c4 = seenNothing({ days: 4, spot: true });
-      const meal = kindOf({ days: 4, spot: true, inv: [{ name: 'Berries', units: 3, kcalEach: 60 }] }, c4);
-      ok('spot: food in the pack is not what it lacked: still not gone back to', meal.id === 'forage', JSON.stringify(meal));
+      const meal = kindOf({ days: 4, spot: true, inv: [{ name: 'Berries', units: 3, kcalEach: 60 }, { name: 'Sticks', units: 4 }, { name: 'Stone', units: 2 }] }, c4);
+      ok('spot: food and materials in the pack are not what it lacked: still not gone back to', meal.id === 'forage', JSON.stringify(meal));
       const own = { plDawnKind: 'forage' };
       PLS.spotSeen(mkP({ days: 4, spot: true }), own, { target: lair }, false);
       const o1 = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, own); own.plDawnKind = 'forage';

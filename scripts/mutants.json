@@ -26817,10 +26817,10 @@
   {
    "id": "spot-sight-food-counts",
    "area": "instruments",
-   "why": "Food in the pack is not what it lacked; counting it would send the bot back after every meal.",
+   "why": "Food and materials in the pack are not what it lacked; counting the pack would send the bot back after every forage (old-tree trace: 15 and 12 lair trips left).",
    "file": "scripts/policies/playloop.js",
-   "find": ".filter(i => i && !(i.kcalEach > 0))",
-   "replace": ".filter(i => i)",
+   "find": "  const eq = ((P.st() || {}).scholar || {}).equipped || {};\n  const kit = Object.keys(eq)",
+   "replace": "  const eq = ((P.st() || {}).scholar || {}).equipped || {};\n  const kit = (((P.status() || {}).inventory || []).map(i => i.name).join(',')) + Object.keys(eq)",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"

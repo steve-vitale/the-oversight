@@ -238,8 +238,8 @@ const FOOD_KINDS = { forage: 1, hunt: 1 };
 // back to until something it can see from here changes (w9 2026-12-25, the
 // lead: "until something it could see changes (the thing there leaves, it
 // has what it lacked, or news of it)"): what the dawn row says of the
-// place's risk, whether the spot is only heard of, and the gear it carries
-// (the pack sheet, not food). The trace that found it: 77108 cand walked to
+// place's risk, whether the spot is only heard of, and the gear it has
+// taken up (the pack sheet's Equip and Wear). The trace that found it: 77108 cand walked to
 // one occupied lair 42 times, alternate days, once Haven was fed.
 const SPOT_PENDING = '?';
 function spotSight(P, t) {
@@ -248,7 +248,10 @@ function spotSight(P, t) {
   // days), which is no news; the words change when someone tells of
   // something new there.
   try { const r = P.placeRisk(t.x, t.y, 'light') || {}; risk = r.say || ''; } catch (e) { risk = 'err'; }
-  const kit = [...new Set(((P.status() || {}).inventory || []).filter(i => i && !(i.kcalEach > 0)).map(i => i.name))].sort().join(',');
+  // What it has taken up (the pack sheet's Equip and Wear), not what it
+  // carries: sticks, stones and fibre come and go with every forage.
+  const eq = ((P.st() || {}).scholar || {}).equipped || {};
+  const kit = Object.keys(eq).sort().map(k => { const v = eq[k]; return k + ':' + (v && typeof v === 'object' ? (v.itemId || v.id || v.name || '') : (v || '')); }).join(',');
   return [risk, t.spotHeard ? 'heard' : 'seen', kit].join('#');
 }
 function spotNothing(P, ctx, plan) {
