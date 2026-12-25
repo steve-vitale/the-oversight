@@ -201,7 +201,11 @@ function note(t) { console.log('  note ' + t); }
     const f = Game.tbfight;
     const t = Game.tbFighter(mk);
     const p = Game.tbFighter('p');
-    t.mx = 6; t.my = 4; p.mx = 1; p.my = 1; // 5 tiles apart, turtle can't chase
+    // You walk clear only of what you have been near (91d756f2ed, 2026-12-24,
+    // w15, agent decision of the lead's), so they stand beside it first.
+    t.mx = 6; t.my = 4; p.mx = 5; p.my = 4;
+    check('5.0 beside it, the fight holds', !Game.tbEndCheck() && !f.over);
+    p.mx = 1; p.my = 1; // 5 tiles apart, turtle can't chase
     clearLines();
     const ended = Game.tbEndCheck();
     note(`5.0 disengage: ended=${ended} result=${f.result} p.fled=${p.fled} monster.fled=${t.fled}`);
