@@ -215,7 +215,7 @@
 
       const trust = (v.trust && v.trust[vid]) || 10;
       if (trust < this.partyTrustFloor()) {
-        return { ok: false, msg: `The System squints. "You don't really KNOW ${dname} yet. Talk to them first — the party UI needs a person, not a stranger." (Trust ${trust}/${this.partyTrustFloor()})` };
+        return { ok: false, msg: `The System squints. "You don't really KNOW ${dname} yet. Talk to them first — the party UI needs a person, not a stranger." (${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };
       }
       const temp = this.npcTemper(vid);
       const goal = this.npcGoal(vid);

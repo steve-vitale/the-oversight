@@ -1,0 +1,36 @@
+{
+ "scene": "trustread",
+ "viewport": "390x844",
+ "root": "D:\\owtmp\\w12\\wt-trust",
+ "served": {
+  "/src/js/conversation.js": "91fa80a72ad2ecc2",
+  "/src/js/party.js": "9d02addc29e4fb89",
+  "/src/js/villager-objectives.js": "0a835537e5b42ca6",
+  "/src/js/havenLife.js": "1a95fc98f36246b0",
+  "/src/js/playloop-haven.js": "1d0a764f9ac9cb10"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-trustread-390x844.png"
+  },
+  {
+   "step": "prepared: evening at Haven, Reading People known",
+   "ok": true,
+   "a": "gen_6cmd9i3",
+   "tone": "Friendly. (near Loyal)"
+  },
+  {
+   "step": "Haven's people, the person: the header reads in words",
+   "ok": true,
+   "head": "A person, maybe 40s · Friendly. (near Loyal)",
+   "shot": "02-card-trustread-390x844.png",
+   "fits": {
+    "scrollH": 844,
+    "innerH": 844
+   }
+  }
+ ],
+ "pageErrors": []
+}

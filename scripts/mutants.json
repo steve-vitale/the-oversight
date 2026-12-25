@@ -26774,6 +26774,58 @@
      "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
+  },
+  {
+   "id": "trust-read-number",
+   "why": "Reading People reads finer in words, never the number.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "          let extra = this.trustLean ? this.trustLean(tv === undefined ? 10 : tv) : '';",
+   "replace": "          let extra = `${Math.round(tv === undefined ? 10 : tv)}/100`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-lean-flat",
+   "why": "The finer read names the band they are near.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (next && t >= hi - w / 5) return `near ${next}`;",
+   "replace": "      if (false) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-gap-unsaid",
+   "why": "Where a number said what was needed, the words say what is missing.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (t >= need) return `${stand}: enough ${forWhat}.`;",
+   "replace": "      return `${stand}.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "party-trust-number",
+   "why": "The party refusal says where they stand in words.",
+   "file": "src/js/party.js",
+   "area": "brain",
+   "find": "(${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };",
+   "replace": "(Trust ${trust}/${this.partyTrustFloor()})` };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
   }
  ]
 }

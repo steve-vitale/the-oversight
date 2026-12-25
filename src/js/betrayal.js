@@ -3584,7 +3584,7 @@
       } else {
         cm.tension = Math.min(100, cm.tension + 10);
         ov.trust = Math.max(0, trust - 3);
-        this.say(`The speaker laughs — not kindly. "Split the ground with strangers? Come back when we've eaten at the same fire a while." (Trust 20+ needed. Tension +10.)`);
+        this.say(`The speaker laughs — not kindly. "Split the ground with strangers? Come back when we've eaten at the same fire a while." (${this.trustGapWords ? this.trustGapWords(trust, 20, 'to share the ground', 'ov') : ''} Tension +10.)`);
       }
     } else if (which === 'tribute') {
       const v = this.state.village;
@@ -6729,7 +6729,7 @@
             items:[{item:{},units:1,effectiveKcal:meal}]},'guest-pantry',nourishment);
           this.say(`Village meal at ${ov.name}: +${meal} kcal. ` +
             (onProb ? `Probation portions — half shares until they vote you in (${this.pluralize(Math.max(0, s.probation.daysLeft), 'day')} left).`
-                    : `New mouths eat last — earn their trust for full shares. (Trust ${Math.round(ov.trust || 0)}/15.)`));
+                    : `New mouths eat last — earn their trust for full shares. (${this.trustGapWords ? this.trustGapWords(ov.trust || 0, 15, 'for full shares', 'ov') : ''})`));
           return;
         }
       }
