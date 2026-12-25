@@ -2883,3 +2883,13 @@ Lever decision: kept; people now go where you say the food was.
 | foodHoarded | game.js takeFromPantryBulk | takes less gives over 3,000 kcal a day for a week | takes less gives less work for Haven |
 
 Measured on 84001-84016 with the rest of the branch: see the evidence README.
+
+## A fight begun from across the ground (2026-12-24, w15)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a fight with something that doesn't chase comes apart | game.js tbWalkedClear, from tbEndCheck | whenever nobody is within its reach, before the first turn too | once somebody has been within its reach and is no longer; or after a whole round in which nobody came nearer |
+| An encounter survived | game.js tbEnd (noteScholarTrickObservation) | counted for any beast alive at the end | not for one nobody got near to |
+
+A correctness fix, not tuned. It makes some fights real that used to end free,
+so runs will move; that is not measured yet.
