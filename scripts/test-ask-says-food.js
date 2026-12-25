@@ -1,9 +1,9 @@
 'use strict';
 // Before you ask someone for food work, the card says what such a day has been
 // bringing home, beside what a day left to themselves brings (the lead
-// 2026-12-24). Work nobody has done says so and gives no figure. With
-// COMPETENT_ASK_READ=1 the capable bot chooses from those figures; without it
-// the bot is the one every measurement uses, unchanged.
+// 2026-12-24). Work nobody has done says so and gives no figure. The
+// capable bot reads those figures before it asks, as a player would;
+// COMPETENT_ASK_READ=0, or a game without the card, is the old fixed crew.
 // Prepared scene (labelled): a new run, day 10, everyone well and trusting,
 // one water with fish beside Haven; days are worked and closed by the game's
 // own duty and evening meal.
@@ -78,7 +78,7 @@ const C = require('./policies/competent');
   reset(); dry(); G.tileAt(hx + 1, hy).wildlife = { [HARD.id]: 5 }; set(A, 'fish'); const bank = fishDay(A);
   T.ok('a fisher who lands nothing and gathers has fished for nothing and foraged', bank > 0 && /Next to nothing/.test(card(A, 'fish').sub) && card(A, 'forage').sub.includes(`About ${about(bank)} kcal a day`), JSON.stringify({ bank, f: card(A, 'fish').sub, g: card(A, 'forage').sub }));
 
-  T.section('the bot that reads the card (its own arm)');
+  T.section('the bot reads the card');
   const crew = (fish, ownK, env) => {
     reset(); const vg = G.state.village; vg.foodDays = { _haven: { fish, own: ownK } };
     set(A, 'fish'); G.dayPart = 0; vg.px = vg.px != null ? vg.px : 4;
@@ -87,9 +87,21 @@ const C = require('./policies/competent');
     try { C.counterPlay(G, {}, { noGarden: true }); } finally { G.playerAtHaven = was; if (e == null) delete process.env.COMPETENT_ASK_READ; else process.env.COMPETENT_ASK_READ = e; }
     return Object.values(G.state.village.assignments).filter(a => a.task === 'fish').length;
   };
-  const poor = crew(1000, 3000, '1'), good = crew(4000, 3000, '1'), fixed = crew(1000, 3000);
+  const poor = crew(1000, 3000), good = crew(4000, 3000), fixed = crew(1000, 3000, '0');
   T.ok('fishing that brings less than their own day: nobody is kept on it or asked', poor === 0, String(poor));
   T.ok('fishing that brings more: a crew is asked, the size the short pantry calls for', good === 3, String(good));
-  T.ok('off by default: the fixed crew asks for fishers either way', fixed === 3, String(fixed));
+  T.ok('failing control: the old fixed crew asks for fishers either way', fixed === 3, String(fixed));
+  const read = G.askFoodRead; G.askFoodRead = undefined; const none = crew(1000, 3000); G.askFoodRead = read;
+  T.ok('a version with no card is played with the fixed crew, as before', none === 3, String(none));
+  const day = (days, before) => {
+    reset(); const vg = G.state.village; vg.foodDays = days; if (before) before(); set(A, 'fish'); G.dayPart = 0;
+    const was = G.playerAtHaven; G.playerAtHaven = () => true;
+    try { C.counterPlay(G, {}, { noGarden: true }); } finally { G.playerAtHaven = was; }
+    return G.state.village.assignments;
+  };
+  const moved = day({ _haven: { fish: 2800, forage: 3600, own: 1500 } });
+  T.ok('when the card says foraging pays them better, the fisher is asked to forage instead', (moved[A] || {}).task === 'forage' && !Object.values(moved).some(a => a.task === 'fish'), JSON.stringify(moved));
+  const wet = day({ _haven: { fish: 3300, own: 1500 } }, dry);
+  T.ok('with no fish in the water, nobody is kept fishing or asked to', !Object.values(wet).some(a => a.task === 'fish'), JSON.stringify(wet));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

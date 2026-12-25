@@ -24557,10 +24557,36 @@
   {
    "id": "instruments-bot-fishers-by-belief",
    "area": "instruments",
-   "why": "With COMPETENT_ASK_READ=1 the capable bot asks for food work by the figures on the card, and sends fishers home when their own day brings more.",
+   "why": "The capable bot asks for food work by the figures on the card, and sends fishers home when their own day brings more.",
    "file": "scripts/policies/competent.js",
    "find": "if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' });",
    "replace": "if (false) { Game.assignTask(id, 'rest', { via: 'in-person' });",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-bot-fishers-not-moved",
+   "area": "instruments",
+   "why": "The capable bot moves a fisher to foraging when the card says it pays them better.",
+   "file": "scripts/policies/competent.js",
+   "find": "if (g != null && best.g > g && best.g > 0) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-bot-ignores-the-card",
+   "area": "instruments",
+   "why": "The capable bot reads the ask card by default.",
+   "file": "scripts/policies/competent.js",
+   "find": "process.env.COMPETENT_ASK_READ !== '0' &&",
+   "replace": "process.env.COMPETENT_ASK_READ === '1' &&",
    "checks": [
     {
      "cmd": "scripts/test-ask-says-food.js"

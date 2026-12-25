@@ -4592,22 +4592,30 @@ function staffDeadfallDuty(Game, ctx) {
 // this leader wants (by the pantry, as the creek crew always was) are asked
 // for the work the ask card says pays best over what that person brings left
 // to themselves (foodStore.js askFoodRead, ownDayRead: the card's own
-// figures, nothing else), and sent back to their own day when it no longer
-// does. Work nobody has done yet is tried by one person at a time. With no
-// figure for a person's own day yet, one tries. OFF unless
-// COMPETENT_ASK_READ=1 (the lead 2026-12-24): it showed no gain, and it would
-// change the bot every measurement uses. Off, the hands go to the creek.
+// figures, nothing else), moved when the card says other work pays them
+// better, and sent back to their own day when none does. Work nobody has done
+// yet is tried by one person at a time. With no figure for a person's own day
+// yet, one tries. Figures are compared as the card prints them, to the
+// hundred. The bot reads the card before it asks, as a player would (the lead
+// 2026-12-24); COMPETENT_ASK_READ=0 is the old fixed crew at the creek, which
+// is also how it plays a version that has no card.
 const FOOD_ASKS = ['fish', 'forage', 'hunt'];
 function foodAskGain(Game, vid, task) {
   const own = Game.ownDayRead(vid), r = Game.askFoodRead(vid, task);
-  if (!r || r.kcal == null || !own) return null; // not known
-  return r.kcal - own.kcal;
+  if (!r || !own || (r.kcal == null && !r.none)) return null; // not known
+  const shown = k => Math.round(k / 100);
+  return shown(r.none ? 0 : r.kcal) - shown(own.kcal); // none: no fish in the water
 }
 function staffFoodByRead(Game, want, ctx) {
   const v = Game.state.village || {};
   const asked = () => Object.keys(v.assignments || {}).filter(id => FOOD_ASKS.includes((v.assignments[id] || {}).task));
   for (const id of asked()) {
-    const g = foodAskGain(Game, id, v.assignments[id].task);
+    const task = v.assignments[id].task, g = foodAskGain(Game, id, task);
+    const best = FOOD_ASKS.map(t => ({ t, g: foodAskGain(Game, id, t) })).filter(x => x.g != null).sort((a, b) => b.g - a.g)[0];
+    if (g != null && best.g > g && best.g > 0) {
+      const r = Game.assignTask(id, best.t, { via: 'in-person' });
+      if (r && r.ok) { ctx.foodAskMoved = (ctx.foodAskMoved || 0) + 1; continue; }
+    }
     if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' }); ctx.foodAskDropped = (ctx.foodAskDropped || 0) + 1; }
   }
   const extra = asked().map(id => ({ id, g: foodAskGain(Game, id, v.assignments[id].task) || 0 })).sort((a, b) => b.g - a.g).slice(want);
@@ -4626,8 +4634,8 @@ function staffFoodByRead(Game, want, ctx) {
     if (r && r.ok) { done.add(p.id); ctx.foodAskByRead = (ctx.foodAskByRead || 0) + 1; }
   }
   // Nobody has a figure for the creek yet: one person tries it.
-  const all = (v.foodDays || {})._haven || {};
-  if (asked().length < want && all.fish == null && !asked().some(id => v.assignments[id].task === 'fish')) {
+  const some = (v.roster || []).find(id => id !== Game.villagerId), creek = some && Game.askFoodRead(some, 'fish');
+  if (asked().length < want && creek && creek.kcal == null && !creek.none && !asked().some(id => v.assignments[id].task === 'fish')) {
     if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx)) ctx.foodAskTried = (ctx.foodAskTried || 0) + 1;
   }
 }
@@ -4653,7 +4661,7 @@ function counterPlay(Game, ctx, opts) {
       const fishers = Object.values(v.assignments || {}).filter(a => a && a.task === 'fish').length;
       const day = (Game.state.scholar || {}).day || 0;
       const wantFishers = pantryKcal < 15000 ? 3 : (pantryKcal < 30000 || day <= 5) ? 2 : 1;
-      const byRead = process.env.COMPETENT_ASK_READ === '1' && !(opts && opts.fixedCrew) && !!Game.askFoodRead;
+      const byRead = process.env.COMPETENT_ASK_READ !== '0' && !(opts && opts.fixedCrew) && !!Game.askFoodRead;
       if (byRead) staffFoodByRead(Game, wantFishers, ctx);
       for (let i = fishers; !byRead && i < wantFishers; i++) {
         if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx))
