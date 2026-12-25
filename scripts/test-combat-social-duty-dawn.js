@@ -143,7 +143,7 @@ function restorePerson(Game, vid, saved) {
 // The villager's OWN sighting of game: stand them on a tile that holds some.
 function plantOwnGameSighting(Game, vid, x, y) {
   const t = Game.tileAt(x, y);
-  t.wildlife = t.wildlife || {}; t.wildlife.rabbit = 2;
+  t.wildlife = t.wildlife || {}; t.wildlife.cottontail_rabbit = 2;
   return Game.vbrainNotePlace(vid, x, y);
 }
 function clearOwnPlaces(Game, vid) {
@@ -259,7 +259,7 @@ function clearScoutRingFog(Game, hx, hy) {
     clearPlantKnowledge(v, roster);
     clearCodexAnimals(Game);
     v.gossip = [];
-    v.animals = { rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
+    v.animals = { cottontail_rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
     const feed = Game.dutyFeedCands(vid) || [];
     check('known prey: feed has DUTY hunt', dutyKinds(feed).indexOf('hunt') >= 0,
       JSON.stringify(dutyKinds(feed)));
@@ -278,7 +278,7 @@ function clearScoutRingFog(Game, hx, hy) {
     clearPlantKnowledge(v, roster);
     clearCodexAnimals(Game);
     v.gossip = [];
-    v.animals = { rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
+    v.animals = { cottontail_rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
     const feed = Game.dutyFeedCands(vid) || [];
     const forage = feed.find(c => c.dutyTask === 'forage');
     const hunt = feed.find(c => c.dutyTask === 'hunt');
@@ -297,7 +297,7 @@ function clearScoutRingFog(Game, hx, hy) {
     check('no-prey pantry_protein: hunt under forage',
       !!(softHunt && softForage && softHunt.w < softForage.w),
       JSON.stringify({ huntW: softHunt && softHunt.w, forageW: softForage && softForage.w }));
-    v.animals = { rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
+    v.animals = { cottontail_rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
   }
 
   console.log('== prey knowledge is the villager\'s own (codex leak closed; OVE-78 chicken-egg broken by own sightings) ==');
@@ -324,7 +324,7 @@ function clearScoutRingFog(Game, hx, hy) {
       !!(softHunt && softForage && softHunt.w < softForage.w),
       JSON.stringify({ huntW: softHunt && softHunt.w, forageW: softForage && softForage.w }));
     // Failing control for the leak: the scholar's Codex alone tells a villager nothing.
-    plantCodexPrey(Game, 'rabbit', 1, day);
+    plantCodexPrey(Game, 'cottontail_rabbit', 1, day);
     const leak = (Game.dutyFeedCands(vid) || []).find(c => c.dutyTask === 'hunt');
     check('codex-only: villager does NOT read the scholar\'s Codex (still pantry_protein)',
       !!(leak && (leak.considerations || []).some(x =>
@@ -473,7 +473,7 @@ function clearScoutRingFog(Game, hx, hy) {
     delete (v.assignments || {})[vid];
     clearPlantKnowledge(v, roster);
     v.gossip = [];
-    v.animals = { rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
+    v.animals = { cottontail_rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
     const feed = Game.dutyFeedCands(vid) || [];
     const hunt = feed.find(c => c.dutyTask === 'hunt');
     const forage = feed.find(c => c.dutyTask === 'forage');
@@ -606,7 +606,7 @@ function clearScoutRingFog(Game, hx, hy) {
     clearPlantKnowledge(v, roster);
     clearCodexAnimals(Game);
     v.gossip = [{ action: 'raid', day: day, heard: [vid], village: 'ove71-raid' }];
-    v.animals = { rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
+    v.animals = { cottontail_rabbit: { level: 1, learnedDay: day, learnedBy: vid } };
     v.taught[vid] = ['yarrow'];
     v.taught[buddy] = [];
     plantUnmappedScoutRing(Game, hx, hy);
@@ -648,7 +648,7 @@ function clearScoutRingFog(Game, hx, hy) {
     plantFullBelief(Game, vid, day);
     clearPlantKnowledge(v, roster);
     v.gossip = [{ action: 'raid', day: day, heard: [vid], village: 'ove71-raid' }];
-    v.animals = { rabbit: { level: 1 } };
+    v.animals = { cottontail_rabbit: { level: 1 } };
     v.taught[vid] = ['yarrow'];
     v.taught[buddy] = [];
     const prevKeeper = v.gardenKeeper;

@@ -438,7 +438,13 @@ const BASELINE = {
   // old fixed bearer share gives the identical panel, so the resident path
   // is unchanged and the bearer's meal alone moves it. Only the failing kind
   // moves; tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 19, SEEK: 12, HUNT: 20 },
+  // Re-pinned 2026-12-25 (w15's hunting grounds, design changed on purpose):
+  // game is now what a person could take, and what they saw fades to not
+  // knowing. FORAGE 19 -> 9, HUNT 20 -> 27. Cause shown by switching the two
+  // rules off in this same tree (SIM_MUTANT): FORAGE 16, HUNT 20, inside the
+  // old pin. One seed and one bot: it says the mix moved, not that it is better.
+  // Tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 9, SEEK: 12, HUNT: 27 },
 
 
 };
