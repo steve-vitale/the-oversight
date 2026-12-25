@@ -25279,6 +25279,45 @@
      "cmd": "scripts/godpath/test-static-piece.js"
     }
    ]
+  },
+  {
+   "id": "opening-over-before-a-turn",
+   "why": "A fight begun from across the ground is not over before anybody has a turn.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
+  },
+  {
+   "id": "opening-never-comes-apart",
+   "why": "One nobody goes near still comes apart, after a whole round.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach && a.met;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
+  },
+  {
+   "id": "opening-unmet-teaches-its-moves",
+   "why": "One nobody got near to shows nobody its moves.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (_m.approach && !_m.approach.met) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
   }
  ]
 }
