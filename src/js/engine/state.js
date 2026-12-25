@@ -18,6 +18,7 @@
 //   - listQuarantines(): restorable snapshots [{qkey, origKey, at}] (break-it 2026-10-09 r7)
 //   - restoreQuarantine(qkey) -> true | 'occupied' | 'corrupt' | 'unusable' | false (break-it 2026-10-09 r7; 'unusable' added break-it persistence r1 2026-10-10: parseable but never-loadable snapshots refuse instead of lying "restored")
 //   - dropEarlierCopies(): a new run begins; other runs' spare copies go, but never one that is all that is left of a run (w16 2026-12-25)
+//   - copiesWaiting() -> bool: a save cannot be read and its earlier copy lies in farCopy.js, not brought back yet; recallCopies() -> Promise brings it back (w16 2026-12-25)
 //   - noteSave(state, result) -> null | {key, why, saved, reached}: what the last save attempt left unsaved, written down so the title can say it after a reload (w16 2026-12-25)
 //   - unsavedNote(): that note from storage, or null
 //   - MIGRATIONS: {targetVersion: (state)=>state} forward-migration registry; the runner owns version stamping, fns must not set version (break-it 2026-10-09 r7)
@@ -185,10 +186,35 @@
   function earlierCopy(key) {
     try {
       if (isTombstoned(key)) return null;
-      const s = parseSave(localStorage.getItem(copyKey(key)));
+      const near = localStorage.getItem(copyKey(key)), t = ticketOf(near);
+      const s = parseSave(t ? S().farCopy.held(key, t.far) : near);
       return isWhole(s) ? s : null;
     } catch (e) { return null; }
   }
+  // Where there is IndexedDB the copy lies there (farCopy.js) and this key holds
+  // only its ticket. No ticket, no copy: dropping it ends the copy at once.
+  const S = () => global.Scattering;
+  function ticketOf(near) {
+    if (!near || near.length > 200) return null;
+    const t = parseSave(near);
+    return t && t.far ? t : null;
+  }
+  function dropCopy(copy) {
+    localStorage.removeItem(copy);
+    S().farCopy.forget(copy.slice(COPY_PREFIX.length));
+  }
+  // The save cannot be read, and its copy has not been brought back to look at.
+  function isWaiting(key) {
+    const t = ticketOf(localStorage.getItem(copyKey(key)));
+    return !!t && !isTombstoned(key) && isDamaged(glance(key, localStorage.getItem(key))) && S().farCopy.held(key, t.far) === undefined;
+  }
+  function waitingCopies() {
+    const w = {};
+    for (const c of copyKeys()) { const k = c.slice(COPY_PREFIX.length); if (isWaiting(k)) w[k] = ticketOf(localStorage.getItem(c)).far; }
+    return w;
+  }
+  function copiesWaiting() { try { return Object.keys(waitingCopies()).length > 0; } catch (e) { return false; } }
+  function recallCopies() { return S().farCopy.recall(waitingCopies()); }
   // The copy to go on from, or null while the current save can be read.
   function standIn(key) {
     const raw = localStorage.getItem(key);
@@ -205,7 +231,7 @@
   }
   // A spare can go. A copy standing in for a save that cannot be read is not a
   // spare: it is all that is left of that run, and only the player ends it.
-  function isSpare(copy) { return !standIn(copy.slice(COPY_PREFIX.length)); }
+  function isSpare(copy) { const key = copy.slice(COPY_PREFIX.length); return !isWaiting(key) && !standIn(key); }
   // The current save always comes first. When storage is full, spare copies
   // go, other runs' before this one's; if that is still not enough they are
   // put back and the failure is reported as it always was.
@@ -215,7 +241,7 @@
     const own = copyKey(key), dropped = [];
     for (const c of copyKeys().filter(x => x !== own && isSpare(x)).concat(own)) {
       const held = localStorage.getItem(c);
-      if (held === null) continue;
+      if (held === null || ticketOf(held)) continue; // a ticket takes no room
       dropped.push([c, held]);
       localStorage.removeItem(c);
       try { localStorage.setItem(k, v); return; } catch (e) { failure = e; }
@@ -235,11 +261,18 @@
   // costs anything else. An older copy, if there is one, stays.
   function keepEarlierCopy(key, raw, was) {
     if (raw === null || !isWhole(was)) return;
-    try { localStorage.setItem(copyKey(key), raw); } catch (e) { warnCopy('no room to keep the save before this one', e); }
+    const near = () => { try { localStorage.setItem(copyKey(key), raw); } catch (e) { warnCopy('no room to keep the save before this one', e); } };
+    const t = ticketOf(localStorage.getItem(copyKey(key))), far = t ? t.far : Date.now().toString(36) + key.length + (was.saveSeq || 0);
+    const trying = S().farCopy.keep(key, raw, far, kept => {
+      if (!kept) return near();
+      try { localStorage.setItem(copyKey(key), JSON.stringify({ far, saveSeq: was.saveSeq || 0 })); }
+      catch (e) { warnCopy('no room for the ticket of the earlier copy', e); }
+    });
+    if (!trying) near();
   }
   // A new run begins: only the run being played keeps a spare.
   function dropEarlierCopies() {
-    try { for (const k of copyKeys()) if (isSpare(k)) localStorage.removeItem(k); }
+    try { for (const k of copyKeys()) if (isSpare(k)) dropCopy(k); }
     catch (e) { console.warn('[save] dropEarlierCopies: ' + (e && e.message)); }
   }
   // ---------- PLAY THAT WAS NOT SAVED (w16 2026-12-25) ----------
@@ -312,7 +345,7 @@
       }
       const raw = localStorage.getItem(key), was = glance(key, raw);
       const copy = standIn(key); // only when the save on disk cannot be read
-      const diskSeq = ((copy || was) || {}).saveSeq || 0;
+      const diskSeq = ((copy || was || ticketOf(localStorage.getItem(copyKey(key)))) || {}).saveSeq || 0;
       // A damaged save is set aside before it is written over (if there is room).
       if (raw !== null && (copy || !was)) quarantineKey(key, true);
       const memSeq = state.saveSeq || 0;
@@ -681,7 +714,7 @@
       // leave a tombstone behind for a run that never was.
       const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;
       localStorage.removeItem(k);
-      localStorage.removeItem(copyKey(k)); // an ended run has no earlier copy to go back to
+      dropCopy(copyKey(k)); // an ended run has no earlier copy to go back to
       if (existed) writeTombstone(k, reason);
       dropUnsavedNote(k);
       // remove from index (preserve stale entries — see save())
@@ -697,10 +730,9 @@
     const keys = [];
     for (const i of listSaves({ includeStale: true })) {
       localStorage.removeItem(i.key);
-      localStorage.removeItem(copyKey(i.key));
       keys.push(i.key);
     }
-    for (const k of copyKeys()) localStorage.removeItem(k);
+    for (const k of copyKeys()) dropCopy(k);
     const hadLegacy = localStorage.getItem(SAVE_KEY) !== null;
     localStorage.removeItem('scattering-saves-index');
     localStorage.removeItem(SAVE_KEY);
@@ -714,5 +746,5 @@
   } catch (e) {} }
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, noteSave, unsavedNote, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
+  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, copiesWaiting, recallCopies, noteSave, unsavedNote, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
 })(typeof window !== 'undefined' ? window : globalThis);
