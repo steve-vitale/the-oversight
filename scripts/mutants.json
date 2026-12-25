@@ -29338,6 +29338,838 @@
    ]
   },
   {
+   "id": "pairs-count-said",
+   "why": "The second coming-together of two held gifts says a count toward the pair again.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "const line = this.pairStirringLine(syn.id);",
+   "replace": "const line = this.pairStirringLine(syn.id) + ' (' + n + '/3)';",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-hint-said",
+   "why": "The hint that states how to make the pair is said before it is found.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "if (line) this.say(line);",
+   "replace": "if (line) this.say(line); if (dm.hint) this.say(dm.hint);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-stirring-rolls",
+   "why": "The feeling at the second coming-together is drawn from the shared random stream.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "return pool[h % pool.length];",
+   "replace": "return pool[Math.floor(Math.random() * pool.length)];",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-found-sooner",
+   "why": "A pair is found on its second combined use instead of its third.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 2) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-stirring-names",
+   "why": "The pack's Stirrings name the pair not yet found.",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": "data-stirring>",
+   "replace": "data-stirring>${esc(syn.name)} ",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-tease-names-gifts",
+   "why": "A tease line names the gifts the pair is made of.",
+   "file": "src/data/synergies.json",
+   "area": "paths",
+   "find": "Your eyes and what you know of plants agreed on the way.",
+   "replace": "Tracker eyes + plant knowledge.",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-dormant-found-hidden",
+   "why": "A found pair one gift short drops out of the pack entirely.",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": ".concat(nearFound);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-quiet-unsaid",
+   "why": "A found pair one gift short must say it is quiet for now (lead 2026-12-25).",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": "<span style=\"opacity:.8\">(quiet for now)</span>",
+   "replace": "<span style=\"opacity:.8\">(dormant)</span>",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-zero-back-to-15",
+   "why": "a real 0 comes back as 15 when a seen take past the allowance is judged (0 || 15 - 2 = 13): a distrusted bearer could never stay distrusted",
+   "file": "src/js/foodStore.js",
+   "find": "      const cur = v.trust[vid] === undefined ? 15 : v.trust[vid];",
+   "replace": "      const cur = v.trust[vid] || 15;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-below-zero",
+   "why": "the judged -2 takes trust below 0",
+   "file": "src/js/foodStore.js",
+   "find": "      v.trust[vid] = Math.max(0, cur - cost);",
+   "replace": "      v.trust[vid] = cur - cost;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-no-witness-stings",
+   "why": "a take past the allowance with nobody near still costs trust (the old silent notice back)",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (!wit.length) { log.alone++; v.trust = v.trust || {}; const vv = this.state.scholar.villagerId; v.trust[vv] = Math.max(0, (v.trust[vv] === undefined ? 15 : v.trust[vv]) - 2); return { past: true, by: null, line: null }; }"
+  },
+  {
+   "id": "walked-clear-never-ends",
+   "area": "combat",
+   "why": "you walk away from something that does not chase, its warned blow lands on empty ground, and the fight goes on for ever",
+   "file": "src/js/game.js",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach && !a.met && f.round - a.round >= 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat2-breakit-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "plant-line-never-moves",
+   "area": "words",
+   "why": "the journal says you know a plant by sight however well you know it",
+   "file": "src/js/journal.js",
+   "find": "[Math.min(lvl, 4) - 1]);",
+   "replace": "[0]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-journal-knowledge-20261007.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-offer-wait-unsaid",
+   "area": "abilities",
+   "why": "an offer refused for want of room does not say that it waits",
+   "file": "src/js/game.js",
+   "find": "${this.giftWaitLine()} More room comes",
+   "replace": "${this.giftRoomLine()} More room comes",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-never-kept",
+   "area": "saves",
+   "why": "the save before the last one is kept",
+   "file": "src/js/engine/state.js",
+   "find": "    try { localStorage.setItem(copyKey(key), raw); }",
+   "replace": "    try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-used-as-undo",
+   "area": "saves",
+   "why": "the earlier copy is never opened while the current save can be read",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw !== null && !isDamaged(glance(key, raw))) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-after-the-end",
+   "area": "saves",
+   "why": "an ended run's earlier copy no longer loads, even if its bytes are still there",
+   "file": "src/js/engine/state.js",
+   "find": "      if (isTombstoned(key)) return null;\n      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "replace": "      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-left-at-the-end",
+   "area": "saves",
+   "why": "the end of a run removes its earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(copyKey(k)); // an ended run",
+   "replace": "      // an ended run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damaged-run-undeleted",
+   "area": "saves",
+   "why": "deleting a run whose save was damaged ends it for good",
+   "file": "src/js/engine/state.js",
+   "find": "      const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;",
+   "replace": "      const existed = localStorage.getItem(k) !== null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-outlives-new-run",
+   "area": "saves",
+   "why": "a new run leaves no other run an earlier copy",
+   "file": "src/js/game.js",
+   "find": "      S.state.dropEarlierCopies(); // no other run",
+   "replace": "      // no other run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-wipe-all-forgets",
+   "area": "saves",
+   "why": "wiping every save takes the copies",
+   "file": "src/js/engine/state.js",
+   "find": "    for (const k of copyKeys()) localStorage.removeItem(k);\n    const hadLegacy",
+   "replace": "    const hadLegacy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-costs-the-save",
+   "area": "saves",
+   "why": "a full phone gives the room to the current save, not the copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(c);\n      try { localStorage.setItem(k, v); return; }",
+   "replace": "      localStorage.removeItem(c);\n      try { throw failure; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-spent-for-nothing",
+   "area": "saves",
+   "why": "a save that cannot fit at all puts the copy back",
+   "file": "src/js/engine/state.js",
+   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
+   "replace": "      try { } catch (e) { warnCopy('an earlier",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copies-damage",
+   "area": "saves",
+   "why": "damaged bytes never replace the good copy",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw === null || !isWhole(was)) return;",
+   "replace": "    if (raw === null) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damage-overwritten",
+   "area": "saves",
+   "why": "damaged bytes are set aside before a save writes over them",
+   "file": "src/js/engine/state.js",
+   "find": "      if (raw !== null && (copy || !was)) quarantineKey(key, true);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-false-alarm",
+   "area": "saves",
+   "why": "a run that lost nothing is not told its save was damaged",
+   "file": "src/js/engine/state.js",
+   "find": "quarantineKey(key, true);",
+   "replace": "quarantineKey(key);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-unsaid",
+   "area": "saves",
+   "why": "the list says it is offering an earlier save",
+   "file": "src/js/engine/state.js",
+   "find": "    e.earlier = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-old-aside-claimed",
+   "area": "saves",
+   "why": "bytes set aside for an older damage are not claimed for this one",
+   "file": "src/js/engine/state.js",
+   "find": "      forgetLastAside(key); // what was set aside before belongs to older damage\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-new-run-takes-the-run",
+   "area": "saves",
+   "why": "a new run never removes the copy that is all that is left of another",
+   "file": "src/js/engine/state.js",
+   "find": "if (isSpare(k)) localStorage.removeItem(k);",
+   "replace": "localStorage.removeItem(k);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-full-takes-the-run",
+   "area": "saves",
+   "why": "a full store never takes the copy that is all that is left of another run",
+   "file": "src/js/engine/state.js",
+   "find": " && isSpare(x)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-not-told",
+   "area": "saves",
+   "why": "every save attempt is told to the screen, so a failed one is said at once",
+   "file": "src/js/game.js",
+   "find": "      if (this.onSave) this.onSave(S.state.noteSave(this.state, saved), saved);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-room-not-kept",
+   "area": "saves",
+   "why": "a full store still has the room to write the note down",
+   "file": "src/js/engine/state.js",
+   "find": "localStorage.setItem(UNSAVED, ROOM);",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-note-not-kept",
+   "area": "saves",
+   "why": "a failed save is still known after a reload",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.setItem(UNSAVED, JSON.stringify(n));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-wrong-day",
+   "area": "saves",
+   "why": "the note names the day really saved, not the day reached",
+   "file": "src/js/engine/state.js",
+   "find": "n.saved = kept.scholar.day;",
+   "replace": "n.saved = state.scholar.day;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-ends",
+   "area": "saves",
+   "why": "a save that succeeds ends the note",
+   "file": "src/js/engine/state.js",
+   "find": "if (held !== ROOM && ",
+   "replace": "if (held === null && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-other-run-hidden",
+   "area": "saves",
+   "why": "another run saving well does not hide what the first one lost",
+   "file": "src/js/engine/state.js",
+   "find": " && !(note && note.key !== state.runKey)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-the-run",
+   "area": "saves",
+   "why": "a run that ends takes its note",
+   "file": "src/js/engine/state.js",
+   "find": "      dropUnsavedNote(k);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-wipe-all",
+   "area": "saves",
+   "why": "wiping every save takes the note",
+   "file": "src/js/engine/state.js",
+   "find": "    localStorage.removeItem(UNSAVED);\n    // TOMB",
+   "replace": "    // TOMB",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-broken-night-quiet",
+   "area": "saves",
+   "why": "a night that broke is told, not kept quiet",
+   "file": "src/js/engine/state.js",
+   "find": " && result !== 'settlement_failed') return",
+   "replace": " ) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-saved-claims-a-day",
+   "area": "saves",
+   "why": "a run never saved is not given a saved day",
+   "file": "src/js/engine/state.js",
+   "find": "saved: null, reached:",
+   "replace": "saved: 1, reached:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-aside-claimed",
+   "area": "saves",
+   "why": "the player is told the damaged save was set aside only when it was",
+   "file": "src/js/engine/state.js",
+   "find": "    e.setAside = listQuarantines().some(q => q.origKey === key && q.last);",
+   "replace": "    e.setAside = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-empty-unsaid",
+   "area": "saves",
+   "why": "an empty save is announced too",
+   "file": "src/js/engine/state.js",
+   "find": "        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now(), empty: true }));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-newer-version",
+   "area": "saves",
+   "why": "a save from a newer version is never answered with an earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "    return !s || typeof s.version !== 'number' || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": "    return !isWhole(s);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-part-missing",
+   "area": "saves",
+   "why": "a save with a part missing counts as damaged",
+   "file": "src/js/engine/state.js",
+   "find": " || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copy-unchecked",
+   "area": "saves",
+   "why": "a damaged copy is not offered",
+   "file": "src/js/engine/state.js",
+   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-older-tab",
+   "area": "saves",
+   "why": "an older tab cannot write over a run whose newer copy is known",
+   "file": "src/js/engine/state.js",
+   "find": "((copy || was) || {}).saveSeq || 0;",
+   "replace": "(was || {}).saveSeq || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-lost-with-index",
+   "area": "saves",
+   "why": "the copy is found when the index is gone",
+   "file": "src/js/engine/state.js",
+   "find": "          if (known.has(k) || earlierKeys.has(k)) continue;",
+   "replace": "          continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-read-number",
+   "why": "Reading People reads finer in words, never the number.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "          let extra = this.trustLean ? this.trustLean(tv === undefined ? 10 : tv) : '';",
+   "replace": "          let extra = `${Math.round(tv === undefined ? 10 : tv)}/100`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-lean-flat",
+   "why": "The finer read names the band they are near.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (next && t >= hi - w / 5) return `near ${next}`;",
+   "replace": "      if (false) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-gap-unsaid",
+   "why": "Where a number said what was needed, the words say what is missing.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (t >= need) return `${stand}: that is enough ${forWhat}.`;",
+   "replace": "      return `${stand}.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "party-trust-number",
+   "why": "The party refusal says where they stand in words.",
+   "file": "src/js/party.js",
+   "area": "brain",
+   "find": "(${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };",
+   "replace": "(Trust ${trust}/${this.partyTrustFloor()})` };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-medic-home-shown",
+   "why": "Someone hurt is not called untended while a medic is at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      if (tender) return [];",
+   "replace": "      if (false) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-known-away",
+   "why": "The fact is known only by being at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { if (!this.scholarAtHaven || !this.scholarAtHaven()) return []; } catch (e) { console.warn('[havenLife] untended at', e && e.message); return []; }",
+   "replace": "      try { if (false) return []; } catch (e) { return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-fever-unseen",
+   "why": "A fever counts, not only wounds.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        const sick = !!(v.sick || {})[id];",
+   "replace": "        const sick = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-hurt-unseen",
+   "why": "Someone under 70 lies hurt.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        if (!sick && !(typeof hp === 'number' && hp < 70)) continue;",
+   "replace": "        if (!sick) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-duty-only",
+   "why": "Anyone at Haven who tends counts, not only the medic on duty: no 'nobody tending' while someone else is.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { tender = this.campHealerId ? this.campHealerId('haven') : (this.medicDutyHolder ? this.medicDutyHolder() : null); } catch (e) { console.warn('[havenLife] untended medic', e && e.message); }",
+   "replace": "      try { tender = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) { tender = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-feed-raw",
+   "why": "The play loop's lines say trust changes in words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      return G.screenWords((items || []).map(it => it.text).join(' '));",
+   "replace": "      return (items || []).map(it => it.text).join(' ');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-eats-numbers",
+   "why": "Only trust numbers turn into words; kcal and the rest stay.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b([Tt]rust |)([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-upper-only",
+   "why": "Lower-case \"trust -15\" is a trust number too.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b(T)rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-ranks-on-words",
+   "why": "What counts as missed is ranked on the original line, not the words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)",
+   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text), x.e) })).filter(r => r.w >= 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "stake-trust-number",
+   "why": "A choice card names its trust cost in words, not a number.",
+   "file": "src/js/challengeOptions.js",
+   "area": "brain",
+   "find": "      if (d.trust) out.push(this.trustShiftWords ? this.trustShiftWords(d.trust) : (d.trust > 0 ? 'trust grows' : 'trust falls'));",
+   "replace": "      if (d.trust) out.push('trust ' + sign(d.trust));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "full-height-ignores-unsaved",
+   "why": "While the not-saved line shows, a full screen gives up its height for it.",
+   "file": "src/css/main.css",
+   "area": "saves",
+   "find": "body.has-unsaved { --full: calc(100dvh - var(--unsaved-h));",
+   "replace": "body.has-unsaved { --full: 100dvh;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-fit.js"
+    }
+   ]
+  },
+  {
+   "id": "people-line-untended-last",
+   "why": "Someone lying sick or hurt untended is said on the people line ahead of a word.",
+   "file": "src/js/playloop.js",
+   "area": "words",
+   "find": "want: untendWant || (word",
+   "replace": "want: (word",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "people-line-keyed-by-click",
+   "why": "What a press said goes to one person, not to whoever is opened next.",
+   "file": "src/js/playloop.js",
+   "area": "words",
+   "find": "H.saidHere(news, ui.mark || 'unmarked')",
+   "replace": "H.saidHere(news, at.stamp)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
    "id": "ladder-binds-understanding",
    "area": "conversation",
    "why": "The ladder's stage-3 reward passes over a village an understanding is open with while another fits (metaProgression _ladderRewardLink). test-ladder-understanding must see the open village kept unbound.",

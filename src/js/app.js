@@ -252,8 +252,8 @@
         btn('cold', '⚖️ Cold ink (tribute +10%)', true), refuse].join(' ');
     } else if (shape === 'conquest') {
       title = `⚔️ <b>The Iron Court:</b> ${names} kneel because they lost — Haven sets terms for the taken.`;
-      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust −12)'),
-        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust +8)', true),
+      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust falls)'),
+        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust grows)', true),
         btn('release', '🕊️ Release them (realm dissolves, no national)', true), refuse].join(' ');
     } else if (shape === 'belong') {
       let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
@@ -265,13 +265,13 @@
     } else if (shape === 'covenant') {
       let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) {}
       title = `🤝 <b>The Founding Council:</b> ${names} sit as equals — no throne, no kneeling.`;
-      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust +8)'),
-        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust +6)`, true),
+      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust grows)'),
+        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust grows a little)`, true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else if (shape === 'trade') {
       title = `📜 <b>The Charter:</b> ${names} wait for Haven's seal — pooled routes, no mutual defense.`;
-      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust +6)'),
-        btn('bargain', '📜 Bargain for 1,500 (trust −5 if accepted, −3 if refused)', true),
+      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust grows a little)'),
+        btn('bargain', '📜 Bargain for 1,500 (trust falls a little, accepted or not)', true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else {
       // Unknown shape: the engine kills such a beat on any answer but
@@ -703,19 +703,24 @@
     // QUARANTINE NOTICE (break-it persistence r7 2026-10-09): corrupt saves
     // are set aside, never destroyed — but the expedition vanished from this
     // list with no word. Say so honestly, once.
-    try {
-      const n = Game.takeQuarantineNotice && Game.takeQuarantineNotice();
-      if (n) toast('One saved expedition\u2019s data was damaged and was set aside (not deleted).');
-    } catch (e) {}
     // STALE-VERSION HONESTY (break-it persistence 2026-10-09): saves from an
     // older version can't load, but hiding them pretends the expedition never
     // existed. Render them greyed with an honest line instead — Delete only.
     // MIGRATABLE (break-it persistence r7 2026-10-09): willMigrate entries
     // have a registered upgrade path — Continue works, the save upgrades on
     // load. Say so.
+    // Reading the list is what finds a damaged save, so ask for the notice after.
     const saves = Game.listSaves({ includeStale: true });
-    if (!saves.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
+    const damaged = Game.takeQuarantineNotice();
+    let lost = !damaged || saves.some(sv => sv.earlier && sv.key === damaged.key) ? '' : '<p class="small" style="margin:18px 0 6px;color:#e0b060">' + (damaged.empty
+      ? 'A saved expedition was empty and can\u2019t be opened.'
+      : 'A saved expedition was damaged and can\u2019t be opened. It was set aside (not deleted).') + '</p>';
+    // Play that was never saved is said again here, on its own run or, when
+    // nothing of that run was ever saved, on a line of its own.
+    const un = Game.unsavedNote(), later = sv => un && un.key === sv.key ? `<p class="small" style="margin:0 0 2px;color:#e0b060">Saved on day ${sv.day || 1}. Later play was not saved${un.reached > sv.day ? `: you had reached day ${un.reached}` : ''}.</p>` : '';
+    if (un && !saves.some(sv => sv.key === un.key)) lost += `<p class="small" style="margin:18px 0 6px;color:#e0b060">An expedition that reached day ${un.reached} was never saved. Storage may be full.</p>`;
+    if (!saves.length) { el.innerHTML = lost; return; }
+    el.innerHTML = lost + `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
       if (sv.stale) {
         const name = sv.runName || `Expedition · ${sv.villagerName || 'unknown'}`;
         return `<div class="card" style="text-align:left;opacity:.55">
@@ -729,6 +734,8 @@
       return `<div class="card" style="text-align:left">
         <h3 style="margin:0 0 4px">${esc(name)}</h3>
         <p class="small" style="margin:0 0 2px">${esc(sub)}</p>
+        ${sv.earlier ? `<p class="small" style="margin:0 0 2px;color:#e0b060">The last save was damaged${sv.setAside ? ' and set aside (not deleted)' : ''}. This is the save before it: you are back to day ${sv.day || 1}.</p>` : ''}
+        ${later(sv)}
         ${sv.willMigrate ? '<p class="small" style="margin:0 0 2px;opacity:.8">from an older version — upgrades on load</p>' : ''}
         <p class="small" style="margin:0 0 8px;opacity:.8">last played ${fmtWhen(sv.lastPlayed)}</p>
         <button class="btn sm" data-load="${esc(sv.key)}">Continue</button>
@@ -804,6 +811,7 @@
     }).join('');
   }
   function title() {
+    showUnsaved(null); // the saved list says it here
     // MUSIC (Steve 2026-10-12): the title screen gets its music-box theme.
     // Pre-gesture this only records the request — the first tap unlocks it.
     try { Game.music('menu'); } catch (e) {}
@@ -817,7 +825,7 @@
       <h1 class="title">THE OVERSIGHT</h1>
       <div class="subtitle">a system-apocalypse survival roguelite<br>hunger is the final boss</div>
       <button class="btn" id="b-new">New Expedition</button>
-      ${Game.hasSave() ? '<div id="saves"></div>' : ''}
+      <div id="saves"></div>
       <button class="btn ghost" id="b-codex0">Codex</button>
       <button class="btn ghost" id="b-records">🏆 Records</button>
       ${(Game.state && Game.state.telemetry && Game.state.telemetry.length) ? '<button class="btn ghost" id="b-tel">📊 Telemetry</button>' : ''}
@@ -833,8 +841,7 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    const savesDiv = document.getElementById('saves');
-    if (savesDiv) renderSaves(savesDiv);
+    renderSaves(document.getElementById('saves')); // always: a damaged save must be said even when none is left
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
@@ -879,7 +886,7 @@
         showBtn('📲 Install', () => {
           if (hint) {
             hint.style.display = '';
-            hint.innerHTML = 'On iPhone: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. <a href="#" id="install-dx" style="color:inherit">dismiss</a>';
+            hint.innerHTML = 'On iPhone: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. The app keeps its own runs: ones begun here stay in Safari. <a href="#" id="install-dx" style="color:inherit">dismiss</a>';
             const dx = document.getElementById('install-dx');
             if (dx) dx.onclick = (e) => { e.preventDefault(); dismiss(); };
           }
@@ -2207,7 +2214,7 @@
   }
 
   // refresh: full expedition screen re-render after an action.
-  function refresh() { expeditionScreen(); }
+  function refresh() { expeditionScreen(); saveSoon(); }
 
   function runCellAction(action) {
     // Combat wrappers add the real party after core entry has rendered.
@@ -2298,9 +2305,9 @@
 
   function _isSynTeaseLine(l, teases) {
     if (teases.has(l)) return true;
-    // game.js's attempt-2 nudge ("Something wants to happen when you do...
-    // whatever you just did. (2/3)") is part of the tease beat.
-    return /^Something wants to happen when you do/.test(l);
+    // game.js's attempt-2 feeling (intuitions.json pools.pair_stirring,
+    // 2026-12-25) is part of the tease beat.
+    try { return ((((Game.data || {}).intuitions || {}).pools || {}).pair_stirring || []).includes(l); } catch (e) { return false; }
   }
 
   // ONE SURFACE (Steve 2026-10-12): the separate feedback card is retired —
@@ -13204,7 +13211,9 @@
   let fieldSeenLog = null;
 
   function rememberFieldMessage(text) {
-    const clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    // Trust changes in words, as every screen says them (systemFeed.js screenWords).
+    let clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[messages] screen words', e); }
     if (clean) fieldMessages.push(clean);
     if (fieldMessages.length > 80) fieldMessages.shift();
   }
@@ -14192,6 +14201,7 @@
     // Strip HTML, show as plain narration (</p> boundaries become spaces
     // so adjacent feedback lines don't glue: "slams through!A woman..." fix
     let clean = String(text).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[narration] screen words', e); }
     if (!clean) return '';
     // SYNERGY TEASE (unified surface): the in-the-moment shiver keeps its
     // purple accent and mark inside the one box.
@@ -15116,24 +15126,60 @@
   // saved this run newer than this tab's copy — the write was refused so it
   // wouldn't destroy that tab's progress. Tell the player what to do (close
   // the other tab, reload here), once, then stay quiet.
-  let __saveFailToasted = false;
-  setInterval(() => {
-    try {
-      const r = Game.save();
-      if (r === true) {
-        __saveFailToasted = false;
-      } else if ((r === false || r === 'tombstoned' || r === 'stale' || r === 'settlement_failed') && !__saveFailToasted) {
-        __saveFailToasted = true;
-        toast(r === 'settlement_failed'
-          ? 'Time could not finish. Reload and Continue from your last saved checkpoint.'
-          : r === 'tombstoned'
-          ? "This expedition's save was ended somewhere else (another tab?) — progress since your last save is at risk."
-          : r === 'stale'
-          ? 'Another tab saved this expedition more recently — this tab paused saving so it would not overwrite that progress. Close the other tab and reload here to keep playing.'
-          : 'Could not save — storage may be full. Progress since your last save is at risk.');
-      }
-    } catch (e) {}
-  }, 30000);
+  // The standing line above the game says so (Game.onSave below).
+  setInterval(() => { try { Game.save(); } catch (e) { console.warn('[save] every 30 seconds', e); } }, 30000);
+
+  // UNSAVED (w16 2026-12-25): a save that fails is said at the first failure
+  // and stays said, above the game and never over it, until one succeeds. It
+  // names the day that is really saved. The title says it again (renderSaves).
+  const unsavedEl = document.createElement('div');
+  unsavedEl.id = 'unsaved'; unsavedEl.setAttribute('role', 'alert');
+  document.body.insertBefore(unsavedEl, document.getElementById('app'));
+  function unsavedLine(n) {
+    if (n.why === 'stale') return 'Not saving: another tab has a newer save.';
+    if (n.why === 'tombstoned') return 'Not saving: this run ended in another tab.';
+    const kept = n.saved == null ? 'Nothing is saved yet.' : `Last save: day ${n.saved}.`;
+    return n.why === 'settlement_failed' ? `Not saving: reload the page. ${kept}` : `Can\u2019t save: storage may be full. ${kept}`;
+  }
+  function showUnsaved(n) {
+    const text = n ? unsavedLine(n) : '';
+    if (unsavedEl.textContent !== text) unsavedEl.textContent = text;
+    document.body.classList.toggle('has-unsaved', !!n);
+    document.documentElement.style.setProperty('--unsaved-h', unsavedEl.offsetHeight + 'px');
+  }
+  let askedToKeep = false;
+  Game.onSave = (n, saved) => {
+    if (saved === 'deferred') return; // time is still settling; its own save follows
+    showUnsaved(n);
+    // LASTING STORAGE: ask the browser not to clear this run when the phone is
+    // short of space. A no, or a browser that can't, changes nothing.
+    if (askedToKeep) return;
+    askedToKeep = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => false); }
+    catch (e) { console.warn('[save] lasting storage', e); }
+  };
+  // The play loop has no save of its own: once a press has settled and been
+  // drawn, save if anything a player could lose has moved. A late run's save
+  // takes a slow phone a third of a second, so saving never takes more than a
+  // twentieth of the time: the next one waits twenty times what the last cost.
+  let saveTimer = 0, savedAs = '', restUntil = 0;
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveAfterPress, Math.max(300, restUntil - performance.now()));
+  }
+  function saveAfterPress() {
+    const s = Game.state && Game.state.scholar;
+    if (!s || Game.over) return;
+    // Never on the enemy's turn: their moves are drawn one by one, and the
+    // redraw that hands the turn back comes here again.
+    if (Game.tbfight && !Game.tbfight.over && !Game.tbIsPlayerTurn()) return;
+    const now = [Game.state.runKey, s.day, s.dayTicks, Math.round(s.kcal), Math.round(s.health), (s.inventory || []).length].join();
+    if (now === savedAs) return;
+    savedAs = now;
+    const t = performance.now();
+    try { Game.save(); } catch (e) { console.warn('[save] after a press', e); }
+    restUntil = performance.now() + 20 * (performance.now() - t);
+  }
 
   // invSheet: what are you carrying? always accessible, not hidden.
   // Crafting lives here too — supplies to feed yourself.
@@ -15312,9 +15358,8 @@
 
   // SYNERGY STIRRINGS (Steve 2026-10-07): an undiscovered synergy with 1-2
   // attempts whose requirements you hold is ALIVE — surface its tease in the
-  // pack so the thread stays warm between visits. The full hint is earned at
-  // attempt 2 (mirrors game.js: tease1 -> tease2 + hint) — showing it at
-  // attempt 1 would short-circuit the discovery loop. Knowledge gating holds.
+  // pack so the thread stays warm between visits: the feeling only (tease1,
+  // then tease2), never the pair's name, a count or the hint (2026-12-25).
   function renderSynergyStirrings() {
     try {
       const sch = Game.state.scholar;
@@ -15345,14 +15390,12 @@
         const paths = syn.requires_any || [syn.requires || []];
         const held = paths.some(p => p.every(legHeld));
         if (!held) continue;
+        // FELT, NOT NAMED (Steve 2026-12-14; lead 2026-12-25): only the
+        // feeling. No pair name, no pips counting toward it, no hint that
+        // states the method.
         const tease = n === 1 ? dm.tease1 : dm.tease2;
-        const pips = '\u25CF'.repeat(n) + '\u25CB'.repeat(3 - n);
-        let line = `<b>\u{1F300} ${esc(syn.name)}</b> <span style="opacity:.8">${pips}</span>`;
-        if (tease) line += ` \u2014 <i>${esc(tease)}</i>`;
-        // attempt 2: the game itself nudges toward the hint — the HUD may
-        // name it outright. Attempt 1 keeps only the tease.
-        if (n === 2 && dm.hint) line += ` <span style="opacity:.85">\u{1F4A1} ${esc(dm.hint)}</span>`;
-        rows.push(`<p class="small">${line}</p>`);
+        if (!tease) continue;
+        rows.push(`<p class="small" data-stirring>\u{1F300} <i>${esc(tease)}</i></p>`);
       }
       return rows.join('');
     } catch (e) { return ''; }
@@ -15550,12 +15593,17 @@
   }
 
   // SYNERGIES MENU (Steve 2026-10-07): Discoveries below Skills.
-  // Three states: Active (firing), Near (1 away), Discovered (known, inactive).
+  // Two states: Active (firing) and Discovered (found, dormant). A pair not
+  // yet found is never listed, named or counted here (Steve 2026-12-14: "We
+  // shouldn't be telling people the exact path available"; lead 2026-12-25):
+  // the old Near list ("one piece away", have/total, need <gift>) is gone.
   function renderSynergiesSection() {
     try {
       const active = Game.getActiveSynergies ? Game.getActiveSynergies() : [];
-      const near = Game.getNearSynergies ? Game.getNearSynergies() : [];
-      const discovered = Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : [];
+      // Found pairs one gift short are dormant, and still yours: they go with
+      // the dormant ones, by what they do. Unfound ones are not shown.
+      const nearFound = (Game.getNearSynergies ? Game.getNearSynergies() : []).filter(s => s.discovered).map(s => { const d = (Game.data.synergies || []).find(x => x.id === s.id) || {}; return { id: s.id, name: s.name, flavor: d.flavor || d.description || '' }; });
+      const discovered = (Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : []).concat(nearFound);
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
         <summary style="cursor:pointer;font-size:15px;font-weight:bold">✦ Synergies <span style="opacity:.8;font-weight:normal">(${active.length} active)</span></summary>
@@ -15573,17 +15621,9 @@
         }
       }
 
-      // NEAR (1 away)
-      if (near.length) {
-        html += `<p class="small" style="color:#ffd166;margin-top:8px"><b>◐ Near</b> <span style="opacity:.8">(one piece away)</span></p>`;
-        for (const s of near) {
-          html += `<p class="small" style="margin:4px 0">🔶 <b>${esc(s.name)}</b> <span style="opacity:.8">${s.have}/${s.total}</span> — need <b>${esc(s.needName)}</b></p>`;
-        }
-      }
-
       // DISCOVERED (known, inactive)
       if (discovered.length) {
-        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(dormant)</span></p>`;
+        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(quiet for now)</span></p>`;
         for (const s of discovered) {
           html += `<details style="margin:4px 0;opacity:.8">
             <summary style="cursor:pointer">${esc(s.name)}</summary>
@@ -15592,7 +15632,7 @@
         }
       }
 
-      if (!active.length && !near.length && !discovered.length) {
+      if (!active.length && !discovered.length) {
         html += `<p class="small" style="opacity:.5">No synergies yet. Combine abilities and skills — the resonances will find you.</p>`;
       }
       html += `</div></details>`;
@@ -17716,6 +17756,7 @@
     const st = Game.status();
     if (st.over) return ending();
     expeditionScreen();
+    saveSoon();
   }
 
   function panelFor(st, n) {
@@ -18372,7 +18413,7 @@
                   const paid = (l.tributePaidWeek >= Math.floor(Game.state.scholar.day / 7));
                   const termsSeg = isPeerLink ? (l.kind === 'covenant' ? `pool ${(l.poolKcalPerWeek || 2000).toLocaleString()} kcal/wk` : `tariff ${(l.tariffRate || 1000).toLocaleString()} kcal/wk`) : `tribute ${(l.tributeKcalPerWeek || 0).toLocaleString()} kcal/wk`;
                   const relSeg = sub ? 'Bows to ' + nm : (isPeerLink ? (l.kind === 'covenant' ? 'League with ' : 'Charter with ') + nm : nm + ' bows to Haven');
-                  let h = `<p class="small">⛓️ ${relSeg} · trust ${l.trust} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
+                  let h = `<p class="small">⛓️ ${relSeg} · trust ${(typeof Game.trustWord === 'function') ? Game.trustWord(l.trust) : ''} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
                   if (sub && !paid) h += ` <button class="btn sm" data-link-pay="${l.id}">Pay tribute</button>`;
                   // SCALE-WALL FIX (2026-10-12): "send grain" — the tending
                   // verb for our subordinates, extended to peer leagues/

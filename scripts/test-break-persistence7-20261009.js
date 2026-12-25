@@ -314,7 +314,7 @@ console.log('\n--- T6: save-pipeline dead-code sweep ---');
     const uses = (all.match(new RegExp('\\b' + fn + '\\b', 'g')) || []).length;
     check('T6 export `' + fn + '` has a caller', uses >= 3, uses + ' references');
   }
-  const gameFns = ['save', 'load', 'wipe', 'deleteSave', 'wipeAllSaves', 'hasSave', 'listSaves'];
+  const gameFns = ['save', 'load', 'wipe', 'deleteSave', 'wipeAllSaves', 'listSaves'];
   for (const name of gameFns) {
     // Game.wipe is invoked as this.wipe() inside game.js — count both forms
     const uses = (all.match(new RegExp('(?:Game|this)\\.' + name + '\\b', 'g')) || []).length;
