@@ -27151,6 +27151,32 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-starving-takes-whole-week",
+   "area": "food",
+   "why": "A starving master takes the whole week whatever its own stores need; test-tribute-week.js section 16 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, need));",
+   "replace": "          const took = this._removePantryKcal(short);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-starving-takes-past-week",
+   "area": "food",
+   "why": "A starving master takes more than the week owed when it needs more; test-tribute-week.js section 16 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, need));",
+   "replace": "          const took = this._removePantryKcal(Math.max(short, need));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

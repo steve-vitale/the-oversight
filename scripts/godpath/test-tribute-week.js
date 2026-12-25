@@ -35,6 +35,8 @@
 //      a vassal sends Haven leaves its pantry; the two pantries' total is
 //      unchanged across each; a starving master's famine lifts once it
 //      holds a night a head
+//  16. a starving master takes by its own nights: at most what brings its
+//      stores to 3 nights a head, never more than the week owed
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -463,6 +465,22 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     G.depositPantryPieces = dp; G._linkedVillageWeek = lw;
     T.ok('a deposit that fails puts the grain back in their stores; nothing vanishes', !!own && Math.round(vs.pantryKcal) === Math.round(own.vs) && shelf() === own.shelf, { own, vs: vs.pantryKcal, shelf: shelf() });
     G.mshipState().links = [];
+  }
+
+  T.section('16. a starving master takes by its own nights');
+  {
+    // Two people, 9,000 in store, in famine: 3 nights a head is 12,000, so
+    // it needs 3,000 of the 5,000 owed.
+    let { ov, l } = setup({ temper: 'gentle', mk: 9000, hk: 40000 });
+    ov.population = 2; ov.famine = true;
+    G.answerTributeWeek(l.id, 'refuse'); weekEnd();
+    T.ok('it takes 3,000, what brings it to 3 nights a head', shelf() === 37000 && ov.pantryKcal === 12000, { shelf: shelf(), mk: ov.pantryKcal });
+    T.ok('the other 2,000 of the week is written down as owed', l.arrears === 2000, l.arrears);
+    // Ten people and 2,000: it needs far more than the week; it takes the week.
+    ({ ov, l } = setup({ temper: 'gentle', mk: 2000, hk: 40000 }));
+    G.answerTributeWeek(l.id, 'refuse'); weekEnd();
+    T.ok('never more than the week owed (5,000), however short it is', shelf() === 35000 && l.arrears === 0, { shelf: shelf(), arrears: l.arrears });
+    T.ok('the cap is data: starvingTakeNights 3', C.starvingTakeNights === 3, C.starvingTakeNights);
   }
 
   T.done();

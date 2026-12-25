@@ -290,8 +290,13 @@
           this._linkNote(link, 'tribute', `${nm} counted a person's days in their fields as the week.`);
           this.say(`${nm} counts the days Haven's hands worked their fields as the week's tribute.`);
         } else if (r.mHungry) {
-          // A starving master needs the food, whatever its temper.
-          const took = this._removePantryKcal(short);
+          // A starving master needs the food, whatever its temper; it takes
+          // by its own nights: at most what brings its stores to
+          // starvingTakeNights a head, never more than the week owed
+          // (w8 2026-12-25, the lead). The rest is written down as owed.
+          const mPop = Math.max(1, (r.ov && r.ov.population) | 0);
+          const need = Math.max(0, Math.round(num(C.starvingTakeNights, 3) * mPop * 2000 - Math.max(0, (r.ov && r.ov.pantryKcal) || 0)));
+          const took = this._removePantryKcal(Math.min(short, need));
           this.tributeToMaster(link, took);
           out.took = took; out.arrears = short - took;
           link.arrears = (link.arrears || 0) + out.arrears;
