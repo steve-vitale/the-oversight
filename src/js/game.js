@@ -7557,14 +7557,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const got = trip.got || {}, set = trip.first;
         const dmg = set ? this.askedHuntHome(vid, got) : 0;
         // A hunter who came home tells where (ledger C5): heard at the fire.
-        if (set) { try { if (got.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, got.at, got.kcal || 0, (got.ids || [])[0]); } catch (eL) { console.warn('[placeLore] hunt', eL); } }
+        if (set) { try { const hunted = got.none ? (v.dutyTrip[vid] || {}).ground : got.at; if (hunted && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hunted, got.none ? 0 : got.kcal || 0, (got.ids || [])[0]); } catch (eL) { console.warn('[placeLore] hunt', eL); } }
         // Hurt, they come home, with everything they had taken.
         const kcal = Math.round(trip.kcal * (dmg > 0 ? 1 + this.dutyFoodEnd(vid) : 1));
-        if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
+        // no game they could take on that ground: the hunt brought nothing,
+        // and the food was gathered (foodStore.js foodTripCatch)
+        const picked = got.role === 'gather';
+        if (kcal > 0) { if (picked) this.stockPantry(kcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' }); else this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' }); }
         try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
-        this.noteFoodWork(vid, 'hunt', kcal);
+        this.noteFoodWork(vid, 'hunt', picked ? 0 : kcal);
+        if (picked) this.noteFoodWork(vid, 'gather', kcal);
         const met = !kcal && (got.faced || [])[0], an = (this.data.animals || []).find(q => q.id === met), name = (an && an.name) || 'animal';
         if (dmg > 0) this.say(`🏹 ${first} ${kcal > 0 ? `brings back ${got.what} (+${kcal} kcal)` : `went after ${this.indefArt(name)} ${name}`} but got hurt out there (-${dmg} health). The wild charges interest.`);
+        else if (picked) {
+          const no = ((got.none || {}).unfit || []).join(' and ');
+          const found = `went out to hunt and found ${no ? 'nothing they could take, only ' + no : 'no game'}`;
+          if (kcal > 0) this.say(set ? `🌿 ${first} ${found}, so they picked what grew there: +${kcal} kcal to the pantry.` : `🌿 ${first} brings in more of what they picked: +${kcal} kcal to the pantry.`);
+          else if (set) this.say(`🌿 ${first} ${found}, and the ground gave nothing to pick.`);
+        }
         else if (kcal > 0) this.say(set ? `🏹 ${first} brings down ${got.what}: +${kcal} kcal to the pantry.` : `🏹 ${first} hauls in more of the kill: +${kcal} kcal to the pantry.`);
         else if (set) this.say('🏹 ' + (met ? this.leadPick('stalkfail', vid, [
           `${first} stalks ${this.indefArt(name)} ${name} all morning — the wind turns mid-stalk and it winds them. Gone. Nothing to bring home.`,
@@ -18866,9 +18876,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const _fKind = _fCatch ? _fCatch.kind : 'greens';
               const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
               const _fWhat = _fCatch && _fCatch.what ? ' (' + _fCatch.what + ')' : '';
+              // They went to hunt or fish and found nothing they could take: that
+              // counts against it next time, and is what they say. An empty hunt is
+              // told at the fire as a hunt.
+              const _fNone = (_fCatch && _fCatch.none) || null;
+              const _fUnfit = _fNone ? _fNone.unfit.join(' and ') : '';
+              const _fFound = _fNone ? (_fNone.role === 'fish' ? ` went out to fish and found ${_fUnfit ? 'nothing they could land, only ' + _fUnfit : 'the water empty'}` : ` went out to hunt and found ${_fUnfit ? 'nothing they could take, only ' + _fUnfit : 'no game'}`) : '';
+              if (_fNone) {
+                try { if (this.noteFoodReturn) this.noteFoodReturn(rid, _fNone.role, 0, 1); } catch (eN) { console.warn('[workFood] empty hunt', eN); }
+                try { if (_fNone.role === 'hunt' && this.placeLoreVillagerHunt && away.nx != null) this.placeLoreVillagerHunt(rid, { x: away.nx, y: away.ny }, 0, null); } catch (eH) { console.warn('[placeLore] empty hunt', eH); }
+              }
               try { if (_wfOn && this.noteFoodBrought) this.noteFoodBrought(rid, kcal); } catch (eB) { console.warn('[workFood] brought', eB); }
               if (_wfOn && _fCatch && this.noteFoodWork) {
-                if (away.role === 'fish' && _fCatch.role !== 'fish') this.noteFoodWork(rid, 'fish', 0); // landed nothing, gathered instead
+                if ((away.role === 'fish' || away.role === 'hunt') && _fCatch.role !== away.role) this.noteFoodWork(rid, away.role, 0); // nothing there for them, gathered instead
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
@@ -18910,7 +18930,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const fHome = this.map.px === hx && this.map.py === hy;
               if (fHome) {
                 const bigDay = kcal >= 1000 ? ` ${first} had the day of their life out there.` : '';
-                if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.${bigDay}`);
+                if (_fNone && kcal > 0) this.say(`🌿 ${first}${_fFound}, so they picked what grew there: +${depKcalR} kcal to the pantry${dgEasedR > 0 ? ` — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead` : ''}.${bigDay}`);
+                else if (_fNone) this.say(`🌿 ${first}${_fFound}, and the ground gave nothing to pick.`);
+                else if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.${bigDay}`);
                 else if (kcal > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${kcal} kcal to the pantry.${bigDay}`);
                 else this.say(`🌿 ${first} returns from ${_fDid} with nothing. ${_fDid === 'hunting' ? 'They found no game they could take.' : 'The ground gave nothing today.'}`);
               }

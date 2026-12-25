@@ -85,8 +85,15 @@ const K = require('./godpath/lib'), T = K.reporter('asked hunt');
   G.dayPart = 0; G.objDepart(A, { purpose: 'forage', foodRole: 'hunt', tx: 0, ty: 0, partsLeft: 3 });
   const aw = G.state.village.away[A], same = aw.nx === at.x && aw.ny === at.y, again = !!aw.askedHunt; G.dayPart = 2; const b0 = G.foodBroughtToday(A); mid(() => G.npcNodeTravel());
   T.ok('a morning\'s hunt and the trip after it are one day', Math.abs(morning + G.foodBroughtToday(A) - b0 - sum(day)) <= 3 && same && !again, JSON.stringify({ morning, rest: G.foodBroughtToday(A) - b0, day }));
-  reset(); stock(null); const said = [], say = G.say; G.say = t => { said.push(String(t)); }; const bare = duty(A, [0, 1, 2]); G.say = say;
-  T.ok('no game on the ground: nothing, said once', sum(bare) === 0 && said.filter(t => /no game they can take/.test(t)).length === 1, JSON.stringify(said));
+  // no game on the ground they chose: they pick what grows there, as on a hunt
+  // of their own (w15 2026-12-25), and it is told and counted as gathering.
+  const said = [], say = G.say, tell = f => { said.length = 0; G.say = t => { said.push(String(t)); }; try { return f(); } finally { G.say = say; } };
+  reset(); stock(null); const back = G.noteFoodReturn, fell = []; G.noteFoodReturn = function (id, role, k) { fell.push([role, k > 0]); return back.apply(this, arguments); };
+  const bare = tell(() => duty(A, [0, 1, 2])), w = (G.state.village.foodWork || {})[A], at0 = G.state.village.dutyTrip[A].ground; G.noteFoodReturn = back;
+  T.ok('no game on the ground: they gather there instead, and say so once', sum(bare) > 0 && said.filter(t => /went out to hunt and found no game, so they picked/.test(t)).length === 1 && !said.some(t => /brings down|more of the kill/.test(t)), JSON.stringify(said));
+  T.ok('it counts as a hunt that brought nothing, and as food gathered', JSON.stringify(fell) === '[["hunt",false],["gather",true]]', JSON.stringify([fell, w]));
+  reset(); stock(null); const alone = own(A, at0); T.ok('the same as their own empty hunt brings', alone > 0 && Math.abs(sum(bare) - alone) <= 3, JSON.stringify({ bare, alone }));
+  reset(); tell(() => duty(A, [0, 1, 2])); T.ok('failing control: with game there, nothing is told as picked', said.some(t => /brings down/.test(t)) && !said.some(t => /picked/.test(t)), JSON.stringify(said));
 
   T.section('gifts in the field');
   const withGift = (g, parts) => { reset(); G.state.village.npcAbilities[A] = g ? [g] : []; const real = G.npcHasAbility; G.npcHasAbility = (id, x) => id === A && x === g; try { return mid(() => G.takeGameNear(A, at.x, at.y, 'hunt', parts || 3, 0.5, 1)); } finally { G.npcHasAbility = real; } };

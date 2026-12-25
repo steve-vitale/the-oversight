@@ -121,7 +121,7 @@ const K = require('./lib'), T = K.reporter('villager-spatial-sense');
   G.state.codex.animals = { rabbit: { level: 3, learnedDay: 0, via: 'test' } };
   const note = (vid) => { const h = (G.dutyFeedCands(vid) || []).find(x => x.dutyTask === 'hunt'); return h ? (h.considerations.find(k => k.id === 'believed_need') || {}).note : null; };
   T.ok('the scholar\'s Codex alone does not tell a villager where prey is', note(a) === 'pantry_protein', String(note(a)));
-  setTile(hx, hy + 1, 'meadow', { wildlife: { rabbit: 2 } });
+  setTile(hx, hy + 1, 'meadow', { wildlife: { cottontail_rabbit: 2 } });
   G.vbrainNotePlace(a, hx, hy + 1);
   T.ok('game they saw with their own eyes does', note(a) === 'known_prey', String(note(a)));
   G.state.codex.animals = {};

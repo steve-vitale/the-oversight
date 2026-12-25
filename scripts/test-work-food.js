@@ -12,7 +12,8 @@
 //    and the person (a farmer brings more than a programmer); the one draw
 //    moves it by no more than the data's spread. Gathering strips the ground.
 // 3. A hunter takes the game actually on the ground they walk, the
-//    commonest they can take, and it leaves the tile; bare hands take no
+//    commonest they can take, and it leaves the tile; with none there they
+//    gather instead (test-hunt-finds-nothing.js); bare hands take no
 //    deer. A fisher takes the fish in the water there; big fish need a
 //    weapon and a practised hand, a day lands and carries only so much, a
 //    water holds big fish few, and fish duty works by the same rules.
@@ -125,7 +126,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('meat is the animals taken, not a roll', hunt.kcal === Math.round(rabbitKcal * W.hunt.meatShare) * hunt.takes, JSON.stringify(hunt));
   ht.wildlife = {};
   const empty = G.foodTripCatch(c, { nx: hx, ny: hy, role: 'hunt' }, 4, 0.5);
-  ok('no game on the ground, no meat', empty.kcal === 0, JSON.stringify(empty));
+  ok('no game on the ground, no meat: they pick what grows there instead', !(empty.takes > 0) && empty.kind === 'greens' && empty.role === 'gather' && !!empty.none, JSON.stringify(empty));
   let fx = -1, fy = -1;
   for (let y = 0; y < 9 && fx < 0; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && (t.type === 'creek' || t.type === 'pond')) { fx = x; fy = y; break; } }
   if (fx >= 0) {

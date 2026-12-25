@@ -19,7 +19,7 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
-//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
+//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
@@ -1288,6 +1288,9 @@
           d.kcal = h.kcal;
           d.got = { role: g.role || role, kind: g.kind || 'greens', what: g.what || null, at: g.at || d.ground };
           if (hunt) Object.assign(d.got, { kcal: h.kcal, ids: g.ids || [], faced: g.faced || [], gear: g.gear || 0 });
+          // nothing there they could take: they picked what grew, and that
+          // counts against the hunt or the water next time, as on a trip
+          if (g.none) { d.got.none = g.none; this.noteFoodReturn(vid, g.none.role, 0, 1); }
           d.bare = !!g.bare;
           if (d.got.role === 'gather') {
             const t = this.tileAt(d.got.at.x, d.got.at.y);
@@ -1325,6 +1328,7 @@
       const body = this.workerBody(vid);
       const role = (away && away.role) || 'gather';
       const x = away && away.nx, y = away && away.ny;
+      let none = null; // the trip that found nothing it went for
       if (role === 'hunt' || role === 'fish') {
         const hm = this.magicWork ? this.magicWork(vid, role) : { mult: 1, gift: 0 };
         const got = this.takeGameNear(vid, x, y, role, n, r, season * body * hm.mult);
@@ -1336,11 +1340,21 @@
 
         }
 
-        if (got.kcal > 0 || role === 'hunt') return Object.assign({ role, kind: role === 'fish' ? 'fish' : 'meat' }, got);
-        // empty water: they gathered along the bank instead
+        // The ground as this hunter left it (villager-brain.js notePlace): it
+        // was noted when they walked in, before they took the last of it.
+        if (role === 'hunt' && got.ground && this.vbrainNotePlace) {
+          try { this.vbrainNotePlace(vid, x, y, { ground: got.ground }); } catch (e) { warn('trip ground', e); }
+        }
+        if (got.kcal > 0 || (role === 'hunt' && got.fit > 0)) return Object.assign({ role, kind: role === 'fish' ? 'fish' : 'meat' }, got);
+        // empty water: they gathered along the bank instead. No game there, or
+        // none this hunter is fit to take: they pick what grows on that ground
+        // with what is left of the day (w15 2026-12-25; until then a hunter
+        // walked home with empty hands).
+        // Empty water is remembered the same way, as fishing that paid nothing.
+        if (role === 'hunt' || !(got.fit > 0)) none = { role, unfit: got.unfit };
       }
       // GATHER: the ground they stood on, what they know of it, its vigor.
-      let gx = x, gy = y, work = n;
+      let gx = x, gy = y, work = none && role === 'hunt' ? Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)) : n;
       let t = null;
       try { t = (x != null && y != null && this.tileAt) ? this.tileAt(x, y) : null; } catch (e) { warn('trip tile', e); }
       // WALK ON (2026-12-17): a forager who finds the patch picked bare does
@@ -1362,7 +1376,7 @@
             const hd = Math.max(Math.abs(nx - hx), Math.abs(ny - hy));
             if (!best || nt.stock > best.t.stock || (nt.stock === best.t.stock && (hd < best.hd || (hd === best.hd && (ny < best.y || (ny === best.y && nx < best.x)))))) best = { x: nx, y: ny, t: nt, hd };
           }
-          if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }
+          if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, work - (Number(cfg.walkOnParts) || 0.5)); }
         } catch (e) { warn('trip walk on', e); }
       }
       let place = 1, bare = false;
@@ -1380,7 +1394,7 @@
       const wm = this.magicWork ? this.magicWork(vid, 'gather') : { mult: 1, gift: 0 };
       const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul * wm.mult) + wm.gift);
       if (this.magicWorkDone) this.magicWorkDone(vid, 'gather', kcal, wm);
-      return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y), bare };
+      return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y), bare, none };
     },
 
     // gameInHand(a, armed, tier) -> can these hands take this animal at all:
@@ -1417,6 +1431,33 @@
       if (told.has(k)) return;
       told.add(k); warn('danger word not known, counted as the worst: ' + k, '');
     },
+    // huntFit(vid) -> (animal) => can this person bring it down? One rule for
+    // the hunt itself and for what they count as game on the ground they saw.
+    huntFit(vid) {
+      const vp = (this.getPerson ? this.getPerson(vid) : null) || {};
+      const tier = this.occHuntTier ? (this.occHuntTier(vp) || 1) : 1;
+      let armed = false;
+      try {
+        const S = (typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {};
+        armed = !!(S.equipment && S.equipment.weaponBonusOf) && (S.equipment.weaponBonusOf(vp, this.data.items) || 0) > 0;
+      } catch (e) { warn('fit weapon', e); }
+      return (a) => this.gameInHand(a, armed, tier);
+    },
+    // huntGround(vid, wl) -> {game, beasts}: what this person makes of the
+    // animals they see there. Game is land game they could take: fish are the
+    // fisher's. A beast is one they can't take that turns on a hunter.
+    huntGround(vid, wl) {
+      const fishIds = this.regionFish ? this.regionFish() : [];
+      const can = this.huntFit(vid), out = { game: false, beasts: [] };
+      for (const id of Object.keys(wl || {})) {
+        if (!(wl[id] > 0) || fishIds.indexOf(id) >= 0) continue;
+        const a = (this.data.animals || []).find(z => z.id === id);
+        if (!a || a.waterAffinity === 'in') continue;
+        if (can(a)) out.game = true;
+        else if (this.turnsOnHunter(a) || a.difficulty === 'deadly') out.beasts.push(id);
+      }
+      return out;
+    },
 
     // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the
     // game on the ground they walk (the node and its neighbours), a fisher
@@ -1424,7 +1465,9 @@
     // skill (hunter's hands, weapon, what they know of tracking); which: the
     // commonest they can take. Each take leaves the tile's wildlife.
     takeGameNear(vid, x, y, role, parts, roll, mult) {
-      const out = { kcal: 0, what: null, at: null, takes: 0, ids: [], faced: [], gear: 0 };
+      // fit / unfit: how many kinds on that ground they can take, and the names
+      // of those they can't.
+      const out = { kcal: 0, what: null, at: null, takes: 0, ids: [], faced: [], gear: 0, fit: 0, unfit: [] };
       try {
         if (x == null || y == null) return out;
         const cfg = this.workFoodCfg();
@@ -1446,8 +1489,7 @@
         if (gift('tracker')) find = Math.max(find, 1.3);
         if (gift('game_sense')) { find *= 1.4; try { this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { warn('take game sense', e); } }
         out.gear = wb;
-        const armed = wb > 0;
-        const canTake = a => this.gameInHand(a, armed, tier);
+        const canTake = this.huntFit(vid);
         const tiles = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const tx = x + dx, ty = y + dy;
@@ -1459,6 +1501,11 @@
           if (wl) tiles.push({ t, wl, x: tx, y: ty, d: Math.abs(dx) + Math.abs(dy) });
         }
         tiles.sort((a, b) => a.d - b.d);
+        for (const id of new Set(tiles.flatMap(tt => Object.keys(tt.wl).filter(k => tt.wl[k] > 0)))) {
+          const a = (this.data.animals || []).find(q => q.id === id);
+          if (!a || !(a.calories > 0) || (role === 'fish') !== isFish(id)) continue;
+          if (canTake(a)) out.fit++; else out.unfit.push(a.name || a.id);
+        }
         const per = role === 'fish' ? (Number((cfg.fish || {}).takesPerPart) || 1.5) : (Number((cfg.hunt || {}).takesPerPart) || 0.5);
         // a fisher by trade (workFood.jobLean.fish) works the water better
         let fishHand = 1;
@@ -1547,6 +1594,12 @@
           if (!out.ids.includes(best.id)) { out.ids.push(best.id); out.faced.push(best.id); }
           names[best.a.name || best.id] = (names[best.a.name || best.id] || 0) + 1;
           if (!out.at) out.at = { x: best.tt.x, y: best.tt.y };
+        }
+        // What they walked away from, for their memory of the ground.
+        if (role === 'hunt') {
+          const all = {};
+          for (const tt of tiles) for (const id of Object.keys(tt.wl)) all[id] = (all[id] || 0) + tt.wl[id];
+          out.ground = this.huntGround(vid, all);
         }
         const nm = Object.keys(names);
         out.what = nm.length ? nm.map(k => (names[k] > 1 ? names[k] + ' ' : '') + k).join(', ') : null;

@@ -8872,8 +8872,8 @@
    "area": "food",
    "why": "a fisher lands any fish the water holds, whatever its size (the uniform pick)",
    "file": "src/js/foodStore.js",
-   "find": "const canTake = a => this.gameInHand(a, armed, tier);",
-   "replace": "const canTake = a => role === 'fish' || this.gameInHand(a, armed, tier);",
+   "find": "const canTake = this.huntFit(vid);",
+   "replace": "const canTake = role === 'fish' ? () => true : this.huntFit(vid);",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -8966,7 +8966,7 @@
    "area": "food",
    "why": "a forager scrapes a bare patch instead of walking on to food",
    "file": "src/js/foodStore.js",
-   "find": "if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }",
+   "find": "if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, work - (Number(cfg.walkOnParts) || 0.5)); }",
    "replace": "if (best) { gx = x; gy = y; }",
    "checks": [
     {
@@ -8979,7 +8979,7 @@
    "area": "food",
    "why": "walking on to the next patch costs no time",
    "file": "src/js/foodStore.js",
-   "find": "work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }",
+   "find": "work = Math.max(0.5, work - (Number(cfg.walkOnParts) || 0.5)); }",
    "replace": "work = n; }",
    "checks": [
     {
@@ -27247,6 +27247,32 @@
    ]
   },
   {
+   "id": "asked-hunt-empty-not-learned",
+   "area": "food",
+   "why": "an asked hunt that found nothing does not count against hunting there next time",
+   "file": "src/js/foodStore.js",
+   "find": "d.got.none = g.none; this.noteFoodReturn(vid, g.none.role, 0, 1);",
+   "replace": "d.got.none = g.none;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-empty-told-as-game",
+   "area": "food",
+   "why": "an asked hunter who found no game and gathered is said to have brought down game, and it is stored as meat",
+   "file": "src/js/game.js",
+   "find": "const picked = got.role === 'gather';",
+   "replace": "const picked = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
    "id": "hunt-gifts-idle",
    "area": "food",
    "why": "Game Sense finds more game on any hunt.",
@@ -28426,6 +28452,110 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-spatial-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "hunter-counts-fish-as-game",
+   "area": "food",
+   "why": "a hunter remembers a creek full of fish as hunting ground",
+   "file": "src/js/villager-brain.js",
+   "find": "p.game = !!seenThere.game;",
+   "replace": "p.game = Object.keys((tile && tile.wildlife) || {}).length > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "hunter-keeps-the-first-look",
+   "area": "food",
+   "why": "a hunter who took the last animal still remembers game there",
+   "file": "src/js/foodStore.js",
+   "find": "this.vbrainNotePlace(vid, x, y, { ground: got.ground });",
+   "replace": "this.vbrainNotePlace(vid, x, y);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "game-note-never-ages",
+   "area": "food",
+   "why": "ground where game was seen weeks ago draws like yesterday's",
+   "file": "src/js/villager-brain.js",
+   "find": "value += 0.6 * sure;",
+   "replace": "value += 0.6;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "beast-on-the-ground-forgotten",
+   "area": "food",
+   "why": "a hunter forgets the beast they saw there and couldn't face",
+   "file": "src/js/villager-brain.js",
+   "find": "p.beasts = seenThere.beasts.slice();",
+   "replace": "delete p.beasts;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-hunt-comes-home-empty",
+   "area": "food",
+   "why": "a hunter who found no game walks past the food growing there",
+   "file": "src/js/foodStore.js",
+   "find": "(role === 'hunt' && got.fit > 0)",
+   "replace": "(role === 'hunt')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-hunt-gathers-a-full-day",
+   "area": "food",
+   "why": "a hunter who found no game gathers as if they had set out to",
+   "file": "src/js/foodStore.js",
+   "find": "work = none && role === 'hunt' ? Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)) : n;",
+   "replace": "work = n;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-hunt-told-as-foraging",
+   "area": "food",
+   "why": "a hunter who found no game says they went foraging",
+   "file": "src/js/game.js",
+   "find": "const _fNone = (_fCatch && _fCatch.none) || null;",
+   "replace": "const _fNone = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-water-forgotten",
+   "area": "food",
+   "why": "a fisher forgets the water gave nothing and goes back to it as if it paid",
+   "file": "src/js/foodStore.js",
+   "find": "if (role === 'hunt' || !(got.fit > 0)) none =",
+   "replace": "if (role === 'hunt') none =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
     }
    ]
   }
