@@ -26241,6 +26241,84 @@
      "cmd": "scripts/godpath/test-check-list.js"
     }
    ]
+  },
+  {
+   "id": "stand-word-for-strangers",
+   "area": "party",
+   "why": "the nerve of somebody you hardly know is told",
+   "file": "src/js/standOrRun.js",
+   "find": "if (!saw && ((v.trust || {})[vid] || 0) < this.partyTrustFloor()) return '';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-everyone-stands",
+   "area": "party",
+   "why": "everybody is said to stand, whoever runs",
+   "file": "src/js/standOrRun.js",
+   "find": "tag === 'cautious' ? 'runs' : ''",
+   "replace": "tag === 'cautious' ? 'stands' : ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-nothing-remembered",
+   "area": "party",
+   "why": "you see somebody run and know nothing about them after",
+   "file": "src/js/game.js",
+   "find": "if (this.noteWhoStood) this.noteWhoStood(f);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-unreached-counts",
+   "area": "party",
+   "why": "somebody the fight never reached is said to have stood",
+   "file": "src/js/standOrRun.js",
+   "find": "if (!x.fled && !(x._dealt > 0) && !(x._taken > 0)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-hurt-is-running",
+   "area": "party",
+   "why": "going once badly hurt is told as running",
+   "file": "src/js/standOrRun.js",
+   "find": ": (x._taken || 0) > 0 &&",
+   "replace": ": false &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-off-the-invitation",
+   "area": "party",
+   "why": "nothing is said where you ask somebody along",
+   "file": "src/js/havenLife.js",
+   "find": "x.id === 'invite_party' && this.standWord",
+   "replace": "false && this.standWord",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
   }
  ]
 }

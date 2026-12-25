@@ -173,6 +173,7 @@ const ASSETS = [
   "./src/js/lootClaims.js?v=d8eaf1dea-20261219-112428",
   "./src/js/fieldStores.js?v=d8eaf1dea-20261219-112428",
   "./src/js/nightWord.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/standOrRun.js?v=d8eaf1dea-20261219-112428",
   "./src/js/campVoices.js?v=d8eaf1dea-20261219-112428",
   "./src/js/tableTalk.js?v=d8eaf1dea-20261219-112428",
   "./src/js/havenLife.js?v=d8eaf1dea-20261219-112428",
