@@ -133,3 +133,22 @@ about what people like; and pairs where all four kinds take the same card. If
 no kind of person would split on a pair, that is a finding about the two cards.
 From the words I expect that of none, but Mind Reader / Cold Case comes closest:
 no kind of person here wants Cold Case.
+
+**The lead's rule for merging, added 2026-12-25 before the first run** (after
+the 52 answers above had been read, before any seed was played). It merges if
+the 16 shows all three:
+
+- every choice offered is answered;
+- both cards of the pairs it can't tell apart are taken somewhere;
+- no choice is replaced before it was read.
+
+The merge message must say two things it can't do: its picks are no evidence of
+which card people would like, and it can't tell apart Smoke Prophet / Waste
+Not, Kingmaker / Confessor, Path Lord / Far Seer, or Beautiful Chaos / Method in
+Madness.
+
+**The 52 answers, read before the 16.** 21 of 45 as expected, 4 the other way,
+20 even. On eight pairs at least two kinds take different cards; on five no two
+kinds do: the four above, where both cards read to it under one heading, and Mind
+Reader / Cold Case. That last one looks like the cards: I didn't expect any kind
+of person to want Cold Case. My own reading, not a measurement.
