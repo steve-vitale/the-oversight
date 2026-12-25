@@ -75,3 +75,46 @@ Two runs of one seed drift apart after the first difference, so one Haven
 proves nothing either way; it is named here so it can be looked for again.
 
 Per run: `summary.json.gz`.
+
+---
+
+## The trace: what will count as drift (written before its results)
+
+Two things went the wrong way for a change that only saves food: stores were
+short on more nights in 11 of 32 runs, fewer in 2, and playloop 85708 lost its
+Haven. The lead asked for both to be explained before any merge.
+
+**The eleven** (more short-store nights with the fix): capable 85703, 85708,
+85710, 85711, 85713, 85715; playloop 85707, 85708, 85709, 85711, 85716.
+
+**Seen so far, one seed** (playloop 85708, day by day, both arms, the observer
+proven not to change the game): packs held 0 to 870 kcal at any one time
+against 40,000 to 100,000 in the stores, so food on people's backs did not make
+the stores read short. Someone home with leftovers was still served at least
+one whole piece however little they wanted: 992 kcal wasted over 21 suppers.
+That is mended now (what they do not eat goes back), and the fix arm of the
+trace runs on the mended tip, never on da2af427b0.
+
+**Runs.** Base 3bb14b8bff and the mended fix, each of the eleven, 90 days,
+unnudged and with 1, 2 and 3 numbers drawn and thrown away at the first pack
+filled; for playloop 85708 also 4 to 8. A nudge changes nothing but the luck.
+
+**The measure.** Unnudged runs chose these seeds, so they are shown but not
+counted. For each seed, D is the mean over its nudged fix runs less the mean
+over its nudged base runs, for the share of nights with short stores and for
+lost Havens. The figure is the mean of D over the eleven.
+
+**Drift, or not.** Base against itself gives the yardstick: for each seed two
+groups of the same size are drawn from its nudged base runs (deviations scaled
+by the square root of n/(n-1), for being few), their difference taken and
+averaged over the eleven, 10,000 times.
+
+- The figure inside the middle 95% of that: the rise is no more than base
+  shows against itself. Called drift.
+- Above it, on either measure: the fix is doing something. Not drift, and the
+  cause is looked for in the daily ledgers.
+- 85708's lost Haven is judged the same way on its own eight nudges.
+
+**What it cannot do.** These seeds were picked because they went wrong. They
+can explain, they cannot clear the change. A merge still needs a fresh paired
+64 under the usual rule.
