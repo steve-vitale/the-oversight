@@ -66,11 +66,19 @@ const run = async (P, ok, crowded) => {
   // master's answer at first light).
   // CROWDED: the stores on the shelf are a week old and spoiled (meat), so
   // the night's meals sicken several people at once.
-  await P.prep((G, crowded) => { G.state.scholar.day = 28; const m = G.mshipState(); m.loaned = null; const v = G.state.village; v.pantry = []; if (crowded) { G.stockPantry(16000, 'old stores', { pieceKcal: 500, foodKind: 'meat' }); for (const p of v.pantry) p.spoilDay = 20; v.sick = {}; } else G.stockPantry(16000, 'scene stores', { pieceKcal: 500 }); }, crowded);
+  await P.prep((G, crowded) => { G.state.scholar.day = 28; const m = G.mshipState(); m.loaned = null; const v = G.state.village; v.pantry = []; G.stockPantry(16000, 'scene stores', { pieceKcal: 500 }); }, crowded);
   await P.tap('[data-pl="stay"]'); await P.sheets();
   await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});
   await P.tap('[data-pl="fire"]'); await P.sheets();
   ok('the night is up', await P.has('[data-pl="sleep"]'));
+  // CROWDED, PREPARED for the night's meals: when the meals begin, the
+  // shelf holds only week-old spoiled stores (meat) and what each keeper
+  // kept for themself is gone, so the meals sicken several people at once.
+  // Laid in as the meals begin (a one-shot wrap of villageEats), because
+  // stores laid in at dawn or at the fire were eaten round: a hunt or a
+  // trip brought fresh meat home that night in one run in four. The night
+  // is drawn from a fixed seed, so who fasts is the same every run.
+  if (crowded) await P.prep((G) => { const e0 = G.villageEats; G.villageEats = function () { G.villageEats = e0; const v = G.state.village; v.pantry = []; v.ownStores = {}; G.stockPantry(16000, 'old stores', { pieceKcal: 500, foodKind: 'meat' }); for (const p of v.pantry) p.spoilDay = 20; v.sick = {}; let x = 81; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; return e0.apply(this, arguments); }; });
   await P.tap('[data-pl="sleep"]'); await P.sheets();
   const end = await P.prep((G) => { const l = G.hierarchyState().find(x => x.primary === 'vm'); return { day: G.state.scholar.day, settle: l.lastSettle, trust: l.trust, log: (G.log || []).slice(-200).map(e => String(e && e.text || e)).filter(t => /Eichenau/.test(t)), miss: (G._miss || []).filter(x => /Eichenau/.test(x.text)).map(x => ({ t: x.text.slice(0, 60), seen: x.seen, listed: x.listed, dropped: x.dropped, day: x.day, w: G.missWeight(x.text) })) }; });
   ok('slept, the week ends and the master answers: time given, owed, no trust lost', end.day === 29 && end.settle && end.settle.week === 3 && end.settle.deferred && end.settle.arrears === 5000 && end.trust === 45, end);
@@ -83,7 +91,9 @@ const run = async (P, ok, crowded) => {
   const at = said2.indexOf('Eichenau');
   if (crowded) {
     const spoiled = await P.page.evaluate(() => [...document.querySelectorAll('.pl-cast-line')].map(e => e.textContent).filter(t => /spoiled stores/.test(t)));
-    ok('the night was crowded: the spoiled stores sickened several, told as one line', spoiled.length === 1 && /of them ate from the spoiled stores: .+ and /.test(spoiled[0]), spoiled);
+    const why = (spoiled.length === 1 && /of them ate/.test(spoiled[0])) ? null : await P.prep((G) => ({ sick: Object.keys((G.state.village || {}).sick || {}).length, log: (G.log || []).slice(-300).map(e => String(e && e.text || e)).filter(t => /spoiled|Nothing fresh|pot|catch|brings? in/i.test(t)).slice(-12).map(t => t.slice(0, 90)), pantry: ((G.state.village || {}).pantry || []).map(p => (p.name || p.plantId) + ':' + (p.units || 1) + (G.isSpoiled && G.isSpoiled(p) ? ':spoiled' : '')).slice(0, 12), roster: ((G.state.village || {}).roster || []).length, away: Object.keys((G.state.village || {}).away || {}).length, ate: (G.state.village || {}).lastMeals || null, rhythm: ((G.state.village || {}).roster || []).map(id => G.mealRhythm ? G.mealRhythm(id) : null), pot: ((G.state.village || {}).roster || []).map(id => { try { return G.sharesThePot(G.getPerson(id), ((G.state.village || {}).trust || {})[id]); } catch (e) { return 'e'; } }) }));
+    if (why) console.log('[k-tribute-crowded why] ' + JSON.stringify(why));
+    ok('the night was crowded: the spoiled stores sickened several, told as one line', spoiled.length === 1 && /of them ate from the spoiled stores: .+ and /.test(spoiled[0]), { spoiled, why });
   }
   ok('the morning\'s list says what Eichenau answered', /Eichenau hears Haven out and gives it time|Eichenau's wagons see Haven's shelves and turn round/.test(said2), at >= 0 ? said2.slice(Math.max(0, at - 100), at + 200) : said2.slice(0, 300));
   await P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-cast-line')].find(p => /Eichenau/.test(p.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
