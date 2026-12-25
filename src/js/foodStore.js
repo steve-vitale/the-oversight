@@ -18,7 +18,7 @@
 //   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
-//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
+//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
@@ -1045,6 +1045,11 @@
 
         }
 
+        // The ground as this hunter left it (villager-brain.js notePlace): it
+        // was noted when they walked in, before they took the last of it.
+        if (role === 'hunt' && got.ground && this.vbrainNotePlace) {
+          try { this.vbrainNotePlace(vid, x, y, { ground: got.ground }); } catch (e) { warn('trip ground', e); }
+        }
         if (got.kcal > 0 || role === 'hunt') return Object.assign({ role, kind: role === 'fish' ? 'fish' : 'meat' }, got);
         // empty water: they gathered along the bank instead
       }
@@ -1092,6 +1097,41 @@
       return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
     },
 
+    // huntFit(vid) -> (animal) => can this person bring it down? One rule for
+    // the hunt itself and for what they count as game on the ground they saw.
+    huntFit(vid) {
+      const vp = (this.getPerson ? this.getPerson(vid) : null) || {};
+      const tier = this.occHuntTier ? (this.occHuntTier(vp) || 1) : 1;
+      let armed = false;
+      try {
+        const S = (typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {};
+        armed = !!(S.equipment && S.equipment.weaponBonusOf) && (S.equipment.weaponBonusOf(vp, this.data.items) || 0) > 0;
+      } catch (e) { warn('fit weapon', e); }
+      return (a) => {
+        if (!a || !(a.calories > 0)) return false;
+        // a big fish is landed like big game: a hard one (a pirarucu) needs
+        // a weapon to strike it and a practised hand; a medium one gear or skill
+        if (a.difficulty === 'hard') return armed && tier >= 1.4;
+        if (a.difficulty === 'medium') return armed || tier >= 1.2;
+        return true;
+      };
+    },
+    // huntGround(vid, wl) -> {game, beasts}: what this person makes of the
+    // animals they see there. Game is land game they could take: fish are the
+    // fisher's. A beast is one they can't take that turns on a hunter.
+    huntGround(vid, wl) {
+      const fishIds = this.regionFish ? this.regionFish() : [];
+      const can = this.huntFit(vid), out = { game: false, beasts: [] };
+      for (const id of Object.keys(wl || {})) {
+        if (!(wl[id] > 0) || fishIds.indexOf(id) >= 0) continue;
+        const a = (this.data.animals || []).find(z => z.id === id);
+        if (!a || a.waterAffinity === 'in') continue;
+        if (can(a)) out.game = true;
+        else if (a.fleeDifficulty === 'dangerous') out.beasts.push(id);
+      }
+      return out;
+    },
+
     // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the
     // game on the ground they walk (the node and its neighbours), a fisher
     // the fish in the water there. How many: parts x takesPerPart x their
@@ -1113,15 +1153,7 @@
         } catch (e) { warn('take weapon', e); }
         let find = 1;
         try { if (role === 'hunt' && this.knowTarget) find = this.knowTarget('hunt.find_chance', 1, vid) || 1; } catch (e) { warn('take know', e); }
-        const armed = wb > 0;
-        const canTake = (a) => {
-          if (!a || !(a.calories > 0)) return false;
-          // a big fish is landed like big game: a hard one (a pirarucu) needs
-          // a weapon to strike it and a practised hand; a medium one gear or skill
-          if (a.difficulty === 'hard') return armed && tier >= 1.4;
-          if (a.difficulty === 'medium') return armed || tier >= 1.2;
-          return true;
-        };
+        const canTake = this.huntFit(vid);
         const tiles = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const tx = x + dx, ty = y + dy;
@@ -1207,6 +1239,12 @@
           out.takes++;
           names[best.a.name || best.id] = (names[best.a.name || best.id] || 0) + 1;
           if (!out.at) out.at = { x: best.tt.x, y: best.tt.y };
+        }
+        // What they walked away from, for their memory of the ground.
+        if (role === 'hunt') {
+          const all = {};
+          for (const tt of tiles) for (const id of Object.keys(tt.wl)) all[id] = (all[id] || 0) + tt.wl[id];
+          out.ground = this.huntGround(vid, all);
         }
         const nm = Object.keys(names);
         out.what = nm.length ? nm.map(k => (names[k] > 1 ? names[k] + ' ' : '') + k).join(', ') : null;

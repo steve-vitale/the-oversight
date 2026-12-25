@@ -31,6 +31,7 @@
 //   - vbrain_assignment_binding: a standing assignment's weight keeps every other candidate under the 34% band, so the player's order stays the day's pick (code: assignFeedCand, vbrainScorePick)
 //   - vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded, or an adopted far record's turf) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
 //   - food_ground_choice: with work food on, a forager's own memory of what a patch gave counts for most and fades over MEM_REGROW_DAYS as picked ground grows back, and a patch fellows went to for food this morning is worth less by each of them (code: spatialScores)
+//   - hunt_ground_choice: a hunter remembers land game they could take on ground they stood on, what they left there after a hunt, and a beast they could not face; it fades over MEM_REGROW_DAYS to not knowing, and nobody learns of game another took (code: notePlace, spatialScores; foodStore.js huntGround)
 //   - vbrain_no_codex_no_roster_scan: known prey is the village animal ledger or game the villager saw; a teach ad needs a present person the teacher has not yet taught — never the scholar's Codex or other heads (code: dutyFeedCands)
 //   - vbrain_grid_acts_commitment: on the watched grid a calm villager walks to and stays at the dawn commitment's work; it is movement and narration only, pays no energy/work/social, and the needs ladder still interrupts (code: vbrainGridIntent)
 //   - vbrain_feeders_not_deciders: goals bias, win-plan stage intents, EXPEDITION, bond/link social ads, and duty ads from believed needs feed candidates here; agency chance-rolls and win-plan re-decides stop owning the day when this module is loaded (code: vbrainFeedExtras, vbrainExecuteDepart)
@@ -1036,9 +1037,16 @@
     // game seen on this ground, with their own eyes
     try {
       var tile = self.tileAt ? self.tileAt(x, y) : null;
-      var wl = (tile && tile.wildlife) || null, any = false;
-      if (wl) for (var wk in wl) if (Object.prototype.hasOwnProperty.call(wl, wk) && wl[wk] > 0) { any = true; break; }
-      p.game = any;
+      // Game is land game THIS person could take (foodStore.js huntGround):
+      // fish used to count, and drew hunters to water with no game by it. A
+      // beast they can't take is remembered as that. A hunter brings their own
+      // word of the ground they walked (patch.ground). Nobody learns here of
+      // game taken after they left: the note only ages (spatialScores).
+      var seenThere = (patch && patch.ground) || (self.huntGround ? self.huntGround(vid, tile && tile.wildlife) : null);
+      if (seenThere) {
+        p.game = !!seenThere.game;
+        if (seenThere.beasts && seenThere.beasts.length) p.beasts = seenThere.beasts.slice(); else delete p.beasts;
+      }
     } catch (e) { brainWarn('notePlace game', e); }
     if (p.lastVisitDay !== day) { p.visits = (p.visits || 0) + 1; p.lastVisitDay = day; }
     p.lastDay = day;
@@ -1110,10 +1118,15 @@
         if (known) { value = TERRAIN_WATER[p.terrain] != null ? TERRAIN_WATER[p.terrain] : 0.15; why = 'knows the ' + p.terrain; }
         else { value = 0.3; why = 'unknown ground'; }
       } else if (purpose === 'hunt') {
-        // a hunter goes where they have seen game
-        if (p && p.game && p.src === 'seen') { value = 1; why = 'saw game there'; }
-        else if (!known) { value = 0.4; why = 'unknown ground'; }
-        else { value = 0.2; why = 'no game seen there'; }
+        // a hunter goes where they have seen game. What they saw fades to not
+        // knowing over MEM_REGROW_DAYS, both ways: game moves on, and comes back.
+        value = 0.4; why = 'unknown ground';
+        if (known && p.src === 'seen') {
+          var sure = p.lastVisitDay == null ? 0 : Math.max(0, 1 - Math.max(0, dayOf(self) - p.lastVisitDay) / MEM_REGROW_DAYS);
+          if (p.game) { value += 0.6 * sure; why = 'saw game there'; }
+          else { value -= 0.2 * sure; why = 'no game seen there'; }
+          if (p.beasts && p.beasts.length && sure > 0) { value *= 1 - 0.5 * sure; why += ', ' + p.beasts.join(' and ').replace(/_/g, ' ') + ' seen there, not fit for it'; }
+        }
       } else if (purpose === 'explore') {
         // the point of exploring is the ground they have NOT seen
         if (!p) { value = 1; why = 'never seen'; }
