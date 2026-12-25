@@ -56,10 +56,7 @@ fish is wholly above zero; otherwise neither is shown.
 - The errands people left on, by arm: gathering, hunting, fishing, other.
   Foraging feeds a Haven more than hunting does, so a shift towards hunting can
   cost food even when each hunt pays.
-- **People in the bearer's party.** The game still treats somebody travelling with
-  the bearer as being at Haven and sends them on errands. So each count says how
-  many trips were by someone who was in the party that day. The counter (mix.js)
-  was proved on a made scene: 2 of 5 departures and 1 of 2 food returns, as set up.
+- **People in the bearer's party.** Work they do while the bearer is at Haven is proper. Only a trip that starts or is still out while the bearer is off Haven's ground is a leak (the lead's reading of w6's audit). The two are given apart, with the food the leaked trips brought. The counter (mix.js) was proved on a made scene and changes nothing in a 30-day run.
 
 ## One trial seed (81203, used before, 30 days, before w15's rate)
 
