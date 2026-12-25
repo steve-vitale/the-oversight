@@ -32,12 +32,40 @@ const T = K.reporter('finale-got-away');
   let r = crew({ finale_crew: 'dead', spoiler: 'dead', network_note: 'away' }, 'routed');
   T.ok('it says who got away', /Got away: The Network Note\./.test(r.line), r.line);
   T.ok('and who fell', /Fell: The Commercial Break; The Spoiler\./.test(r.line), r.line);
-  T.ok('and that it is not finished', /It is not finished\..*The crew has to be faced again/.test(r.line) && !r.c.crew, r.line);
+  T.ok('and that it is not finished', /It is not finished\..*Whoever is left has to be faced again/.test(r.line) && !r.c.crew, r.line);
   T.ok('and never that you fell back', !said.some(x => /falls back/.test(x)), r.line);
 
   T.section('nobody fell');
   r = crew({ finale_crew: 'away', spoiler: 'away', network_note: 'away' }, 'routed');
   T.ok('all of them are named, and nobody is said to have fallen', /Got away: The Commercial Break; The Spoiler; The Network Note\./.test(r.line) && !/Fell:/.test(r.line), r.line);
+
+  T.section('you leave');
+  place(); start(); foe('finale_crew').alive = false; foe('finale_crew').hp = 0; foe('spoiler').hp = 100;
+  const leave = G.assaultLeaveNote();
+  T.ok('before you do, it says what leaving means: who is still to face, and how hurt', /^The assault ends here; your blades fall back with you\. Still to face: The Spoiler \(badly hurt\); The Network Note\.$/.test(leave), leave);
+  const run = G.fightChoices ? G.fightChoices().choices.filter(c => /^escape:/.test(c.id)) : [];
+  T.ok('on the way out itself', run.length > 0 && run.every(c => c.promise.includes('Still to face: The Spoiler')), run.map(c => c.promise).join(' | '));
+  r = end({}, 'fled');
+  T.ok('then it is the coalition that falls back, and who is left is said', /The coalition falls back in good order.*Still to face: The Spoiler \(badly hurt\); The Network Note\.$/.test(r.line) && !/Got away/.test(r.line), r.line);
+
+  T.section('the dead stay dead');
+  T.ok('the place on the map is still there, at once', piece().length === 1 && piece()[0].tx === 6 && piece()[0].ty === 4, JSON.stringify(piece()));
+  T.ok('under the name of whoever is left', G.monsterDisplayName('finale_crew') === 'the rest of the crew' && G.worldPieceLook(piece()[0]) === 'spoiler', G.monsterDisplayName('finale_crew'));
+  if (G.titanRestoreAbsent) G.titanRestoreAbsent();
+  T.ok('dawn does not put a second one there', piece().length === 1);
+  let on = start();
+  T.ok('the Break is not in the next fight, the others are', on.map(id).sort().join() === 'network_note,spoiler', on.map(id).join());
+  T.ok('hurt as you left them', foe('spoiler').hp === 100, String(foe('spoiler').hp));
+  T.ok('and the turn order holds nobody who is not there', G.tbfight.order.every(k => G.tbFighter(k)) && !!G.tbFighter(G.tbfight.order[G.tbfight.turnIdx]), G.tbfight.order.join());
+  T.ok('it says who it is', said.some(x => /What is left of the crew: The Spoiler \(badly hurt\); The Network Note/.test(x)));
+  r = end({ spoiler: 'dead' }, 'fled'); on = start();
+  T.ok('and again after the next one falls', on.map(id).join() === 'network_note' && piece().length === 0, on.map(id).join());
+  r = end({ network_note: 'dead' }, 'won');
+  T.ok('the last of them ends it', r.c.crew === true && piece().length === 0 && G.worldMonsters().some(w => w.id === 'finale_opening'), JSON.stringify(r.c));
+
+  T.section('an older save');
+  place({ crewWounds: [{ id: 'network_note', hp: 300 }] }); on = start();
+  T.ok('a Break that had already come back stays as it is', on.map(id).sort().join() === 'finale_crew,network_note', on.map(id).join());
 
   T.section('nobody has run');
   place(); start(); foe('finale_crew').alive = false; foe('finale_crew').hp = 0;

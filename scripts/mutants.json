@@ -29362,6 +29362,32 @@
      "cmd": "scripts/godpath/test-finale-got-away.js"
     }
    ]
+  },
+  {
+   "id": "finale-break-comes-back",
+   "area": "combat",
+   "why": "The Commercial Break, killed in an assault that did not finish the crew, is whole again when you come back; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "      if (c.breakDead) dropBreak(Game.tbfight);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-place-lost",
+   "area": "combat",
+   "why": "With the Break dead the crew's place is off the map till dawn, then somewhere else; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "            wm.push(o);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
   }
  ]
 }

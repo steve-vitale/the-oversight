@@ -164,7 +164,7 @@
       const SP = S.Sprites;
       if (m && mood !== 'lurking' && SP) {
         const titan = g.isTitan && g.isTitan(m.id) && SP.titanSprite ? SP.titanSprite(m.id) : null;
-        const svg = titan || SP.monsterSprite(m.id, mood === 'coming' || mood === 'warning');
+        const svg = titan || SP.monsterSprite(g.worldPieceLook ? g.worldPieceLook(m) : m.id, mood === 'coming' || mood === 'warning');
         const mdef = (g.data.monsters || []).find(d => d.id === m.id) || {};
         if (svg) return placed({ svg, size: mdef.size || 1, key: 'm_' + m.id });
         if (mdef.emoji) return placed({ emoji: mdef.emoji, size: mdef.size || 1 });
