@@ -25318,6 +25318,32 @@
      "cmd": "scripts/godpath/test-opening-holds.js"
     }
    ]
+  },
+  {
+   "id": "driver-strikes-beasts-only",
+   "area": "instruments",
+   "why": "the harness driver sees only kind monster again: left beside a hostile person it passes every round (seed 82441)",
+   "file": "scripts/sim-harness.js",
+   "find": "const tgt = foesOf(Game.tbfight)[0];",
+   "replace": "const tgt = Game.tbfight.fighters.find(x => x.kind === 'monster' && (x.hp || 0) > 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "driver-strikes-the-yielded",
+   "area": "instruments",
+   "why": "the harness driver goes on striking someone who has given up",
+   "file": "scripts/sim-harness.js",
+   "find": " && !x.yielded && isFoe(",
+   "replace": " && isFoe(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
   }
  ]
 }
