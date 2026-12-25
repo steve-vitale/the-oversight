@@ -29479,6 +29479,45 @@
    "file": "src/js/foodStore.js",
    "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
    "replace": "      if (!wit.length) { log.alone++; v.trust = v.trust || {}; const vv = this.state.scholar.villagerId; v.trust[vv] = Math.max(0, (v.trust[vv] === undefined ? 15 : v.trust[vv]) - 2); return { past: true, by: null, line: null }; }"
+  },
+  {
+   "id": "walked-clear-never-ends",
+   "area": "combat",
+   "why": "you walk away from something that does not chase, its warned blow lands on empty ground, and the fight goes on for ever",
+   "file": "src/js/game.js",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach && !a.met && f.round - a.round >= 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat2-breakit-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "plant-line-never-moves",
+   "area": "knowledge",
+   "why": "the journal says you know a plant by sight however well you know it",
+   "file": "src/js/journal.js",
+   "find": "[Math.min(lvl, 4) - 1]);",
+   "replace": "[0]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-journal-knowledge-20261007.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-offer-wait-unsaid",
+   "area": "abilities",
+   "why": "an offer refused for want of room does not say that it waits",
+   "file": "src/js/game.js",
+   "find": "${this.giftWaitLine()} More room comes",
+   "replace": "${this.giftRoomLine()} More room comes",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
   }
  ]
 }
