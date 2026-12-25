@@ -25344,6 +25344,32 @@
      "cmd": "scripts/godpath/test-bot-people.js"
     }
    ]
+  },
+  {
+   "id": "road-bot-seals-everyone-in",
+   "area": "instruments",
+   "why": "the road bot shuts its friends into every titan fight again to keep its own bearer standing",
+   "file": "scripts/endgame-reach.js",
+   "find": "function standWithThem(f) { f._roadFight = true; f._roadHold = true; }",
+   "replace": "function standWithThem(f) { f._roadFight = true; f._roadHold = true; f.noFlee = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "road-bearer-runs-at-once",
+   "area": "instruments",
+   "why": "capable no longer reads the road bot's choice to stand, so the bearer walks away from the coalition on turn one",
+   "file": "scripts/policies/capable.js",
+   "find": " || f.noFlee || f._roadHold);",
+   "replace": " || f.noFlee);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
   }
  ]
 }
