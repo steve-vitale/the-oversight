@@ -1299,6 +1299,17 @@
     const mon = (id) => String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, '');
     if (a.kind === 'body') return a.bearer ? `${String(a.who || 'One of yours').split(' ')[0]} fell here.` : `${a.who || 'Someone'} was found dead here.`;
     if (a.kind === 'fought') return `${cap(mon(a.id))} fought you here. You lived.`;
+    // Told by somebody who saw it (seenWord.js): theirs, not yours.
+    if (a.kind === 'met' && a.told && a.from) {
+      const m = mon(a.id), it = /^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m;
+      return `${a.from} spoke of ${it} here.` + (a.gone != null ? ' Gone when you came.' : '');
+    }
+    if (a.kind === 'met' && a.told && a.by && a.by !== G.villagerId) {
+      let who = 'Someone';
+      try { who = G.placeLoreWho ? G.placeLoreWho(a.by) : who; } catch (e) { console.warn('[journeys] teller', e); }
+      const m = mon(a.id), it = /^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m;
+      return `${cap(who)} saw ${it} here.` + (a.gone != null ? ' Gone when you came.' : '');
+    }
     if (a.kind === 'met') return `${cap(mon(a.id))} was here. You got away.`;
     if (a.kind === 'hurt') {
       const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
