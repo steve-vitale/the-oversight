@@ -89,6 +89,10 @@ node scripts/fun-eval.js --analyze <dir>                             # re-read a
 
 The readings are in `scripts/lib/fun-laws.js`. `scripts/test-fun-laws.js` (quick) proves each law's core reading on prepared traces. It also proves that the observer leaves the whole saved state unchanged on a real run. The `instruments-funlaws-*` and `instruments-funprobe-*` mutants prove the test notices each reading going wrong. The first reading is in `evidence/2026-12-17/fun-laws/`.
 
+## The play-loop bot and the occupied lair (2026-12-25)
+
+From 2026-12-18 (fd83f3f9ab) until agent/w9-spot-skip is merged. Once Haven's pantry held three days, the bot kept walking back to a found spot it could not work, such as an occupied lair (42 times in one traced run), and stopped visiting neighbours. It bites hardest in the arm that feeds Haven better, so a comparison from that time may undersell a food change, in Table wins, the day the Table is set and visits most of all. Traced on two seeds (77108, 77109); how much it moved any past result is not measured, and none was rerun.
+
 ## The Table seat: what the bots know (2026-12-24)
 
 The bots take the seat on a strong price (scripts/policies/table-judgment.js). No player can: the price is printed on the door list, which opens after the seat is taken and locked. The seat row shows the seat, how many doors stand open and what waiting has cost. So every bot on this rule is better informed than any player. These rest on it, and are read as "a bot that knows the price", not as what players will do:

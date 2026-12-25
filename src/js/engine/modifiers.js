@@ -61,9 +61,10 @@
   }
 
   function scaledValue(m, level) {
+    if (level > 1 && m.at) { // a card that names its number at a depth keeps it from there on
+      for (let l = level; l > 1; l--) if (m.at[l] !== undefined) return m.at[l];
+    }
     if (!m.scale || m.scale !== 'level' || level <= 1) return m.value;
-    // A card may write its own number for each depth: levels: [2, 2, 3].
-    if (m.levels) return m.levels[Math.min(level, m.levels.length) - 1];
     if (m.op === 'multiply') return Math.pow(m.value, level);
     return m.value * level; // add
   }
@@ -105,7 +106,7 @@
       if (a && a.modifiers) {
         const lvl = levelOf(entry);
         for (const m of a.modifiers) {
-          out.push(Object.assign({}, m, { value: scaledValue(m, lvl) }));
+          out.push(Object.assign({}, m, { value: scaledValue(m, lvl), gift: a.id }));
         }
       }
       // EVOLUTION (2026-10-11): evolved forms carry their own modifiers on
@@ -113,7 +114,7 @@
       // still apply via byId above — evolution ADDS, never replaces.
       if (entry && entry.evolution && entry.evolution.modifiers) {
         for (const m of entry.evolution.modifiers) {
-          out.push(Object.assign({ source: 'evolution:' + entry.evolution.id }, m));
+          out.push(Object.assign({ source: 'evolution:' + entry.evolution.id }, m, a ? { gift: a.id } : {}));
         }
       }
     });
@@ -411,10 +412,7 @@
   // and never speaks engine. Level scaling mirrors scaledValue().
   function describeModifier(m, level) {
     if (!m || !m.target) return null;
-    var v = m.value;
-    if (m.scale === 'level' && level > 1) {
-      v = scaledValue(m, level);
-    }
+    var v = scaledValue(m, level || 1);
     if (m.op === 'add' && v === 0) return null; // nothing at this depth yet
     var T = MOD_NOUNS[m.target];
     if (!T) {
@@ -441,6 +439,7 @@
   // phrasings (v>1 good-news / v<1 reduction); `noun` is the add phrasing
   // with `chance:true` for probability-point adds (shown as %).
   var MOD_NOUNS = {
+    'forage.yield':            { more: 'from foraging', less: 'from foraging' },
     'travel.cost_mult':        { more: 'travel cost', less: 'travel cost' },
     'travel.encounter_chance': { more: 'run-ins while traveling', less: 'run-ins while traveling' },
     'carry.weight_mult':       { more: 'pack weight', less: 'pack weight' },

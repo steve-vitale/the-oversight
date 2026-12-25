@@ -1340,10 +1340,11 @@
       // A villager who mends their own wound learns what the bearer does
       // above ("Villagers and players should get the same XP"), same caps.
       if (t === p && p.villagerId && healed > 0) { try { if (Game.creditDeed) Game.creditDeed(p.villagerId, 'healing'); } catch (e) { warn('mending self deed', e); } }
-      if (C.isP) { try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed)); } catch (e) { warn('onHeal', e); } }
       const tn = t.kind === 'player' ? 'your' : (t === p ? 'their own' : `${t.name}'s`);
       say(C, `Your hands find ${t.name}'s wound and it closes under them: +${healed} HP. (Mending Hands)`,
         `${C.name}'s hands find ${tn} wound and it closes under them: +${healed} HP. (Mending Hands)`);
+      // Last: someone healed enough may act on the spot (battlefield_grace).
+      try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed), p.key); } catch (e) { warn('onHeal', e); }
       return true;
     },
     blink(a, ab, target, actor) {
@@ -1807,7 +1808,7 @@
         (person.items = person.items || []).push({ itemId: pick, name: def.name || pick, units: 1, salvaged: true });
         game.say(`${who} went under where the creek runs deep and came up with something. They keep it. (Dive Deep)`);
       } else return null;
-      if (game.practiceGift) game.practiceGift(vid, 'water_breathing', 2);
+      if (game.practiceGift) game.practiceGift(vid, 'water_breathing', 2, 'food');
       try { game.tele && game.tele('godpath_verb', { ability: 'water_breathing', verb: 'dive_deep', who: vid, item: pick, shared: shares }); } catch (e) { warn('tele dive', e); }
       return pick;
     } catch (e) { warn('villagerDive', e); return null; }
@@ -1824,8 +1825,8 @@
   }
   let _cva = null;
   function verbActs() { if (!_cva) _cva = combatVerbActs(); return _cva; }
-  function vKcal(act, ab) {
-    try { return (act.cost && act.cost.kcal) || (Game.abilityKcalCost ? Game.abilityKcalCost(ab.id, act.id) : 40); }
+  function vKcal(act, ab, vid) {
+    try { return (act.cost && act.cost.kcal) || (Game.useKcalFor ? Game.useKcalFor(vid, ab.id, act.id) : 40); }
     catch (e) { warn('vKcal', e); return 40; }
   }
   function vCanPay(vid, kcal) {
@@ -1833,7 +1834,7 @@
     catch (e) { warn('vCanPay', e); return false; }
   }
   function vPay(vid, kcal) {
-    try { const n = Game.npcNeeds && Game.npcNeeds(vid); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+    try { Game.burnFood(vid, kcal); }
     catch (e) { warn('vPay', e); }
   }
   // LONG TABLE, CAST BY VILLAGERS (parity, Steve 2026-10-14: "when in doubt
@@ -1868,7 +1869,7 @@
         vPay(vid, kcal);
         const pot = shareThePot(game, others, kcal, want => (game.ownStoreDraw ? game.ownStoreDraw(vid, want) : 0));
         v._longTableDay[vid] = day;
-        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2);
+        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2, 'table');
         game.say(`${game.displayName(vid)} sets the pot in the middle with what they carry, and everyone at the fire eats from it. ${pot.fed} bellies fuller tonight, theirs a little emptier. (Long Table)`);
         try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: pot.fed, hungry: hungry.length, kcal: pot.kcal }); } catch (e) { warn('tele vfeed', e); }
         if (vLvl(vid, 'long_table') >= 3 && game.bondAdd) for (const id of others) { try { game.bondAdd(id, vid, 1, 'the long table'); } catch (e) { warn('long table bond', e); } }
@@ -1996,7 +1997,7 @@
         I.n = Math.max(0, used - more);
         const sc = plan(I);
         if (sc == null) continue;
-        const kcal = vKcal(act, ab);
+        const kcal = vKcal(act, ab, vid);
         if (!vCanPay(vid, kcal)) continue;
         if (!best || sc > best.sc) best = { sc, ab, act, key, kcal, kit };
       }
@@ -2048,21 +2049,27 @@
   }
   // absorbVillagerHit(game, t, final): Coin Guard / Last Rites absorbs on a
   // villager fighter, and Prophecy's dodge while their Foresight runs.
-  function absorbVillagerHit(game, t, final) {
+  function absorbVillagerHit(game, t, final, sourceKey) {
     try {
       if (!(final > 0) || !t) return final;
       if (t.villagerId && game.magicTarget) final = Math.round(game.magicTarget(t.villagerId, 'combat.damage_taken', final));
       const f = game.tbfight;
       if (f && t.villagerId && (t._foresightUntil || f._foresightUntil || 0) >= (f.round || 1) && game.npcHasAbility && game.npcHasAbility(t.villagerId, 'prophecy')) {
-        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); return 0; }
+        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
       }
       // combat.dodge_chance held (adrenaline_surge +15%)
       if (t.villagerId) {
         const dg = modSum((game.state.village.npcAbilities || {})[t.villagerId] || [], 'combat.dodge_chance', t.villagerId);
-        // Nowhere Man: the steps they have taken unhurt, on the same roll.
+        // Nowhere Man: the steps they have taken unhurt, on the same roll. It
+        // learns when the steps' share of that roll is what made it miss.
         const BA = S.buildarounds, me = { id: t.villagerId, isPlayer: false, fighter: t }, nw = BA ? BA.nowhereDodge(game, me) : 0;
-        const p = Math.min(0.85, Math.min(0.5, dg || 0) + nw);
-        if (p > 0 && Math.random() < p) { game.say(nw > (dg || 0) ? `It goes through where ${t.name} was. ${t.name} was never quite there. (Nowhere Man)` : `${t.name} is already moving: it misses. (Adrenaline Surge)`); return 0; }
+        const plain = Math.min(0.5, dg || 0), p = Math.min(0.85, plain + nw), roll = p > 0 ? Math.random() : 1;
+        if (roll < p) {
+          game.say(roll >= plain ? `It goes through where ${t.name} was. ${t.name} was never quite there.` : `${t.name} is already moving: it misses.`);
+          if (roll >= plain) BA.learnedInFight(game, me, 'nowhere_man');
+          if (game.missCounter) game.missCounter(t, sourceKey);
+          return 0;
+        }
         if (nw) BA.nowhereHit(game, me);
       }
       const ab = t._absorb;
@@ -2114,13 +2121,16 @@
     try {
       const M = S.modifiers;
       const mods = [];
-      for (const id of ids) { const d = defOf(id); if (d && d.lane === 'magic') for (const m of (d.modifiers || [])) if (m && m.target === target && !m.condition) mods.push(deep(m, vid, id)); }
+      for (const id of ids) {
+        const d = defOf(id), e = vid && Game.giftEvolution ? Game.giftEvolution(vid, id) : null;
+        if (d && d.lane === 'magic') for (const m of (d.modifiers || []).concat((e && e.modifiers) || [])) if (m && m.target === target && !m.condition) mods.push(deep(m, vid, id));
+      }
       if (!mods.length) return null;
       return M && M.resolve ? M.resolve(target === 'combat.strike_damage' ? 1 : 0, target, mods, {}) : null;
     } catch (e) { warn('modSum', e); return null; }
   }
   // A modifier at the level this villager has deepened its gift to.
-  function deep(m, vid, id) { return m.scale === 'level' && vid ? { ...m, value: S.modifiers.scaledValue(m, vLvl(vid, id)) } : m; }
+  function deep(m, vid, id) { return (m.scale === 'level' || m.at) && vid ? { ...m, value: S.modifiers.scaledValue(m, vLvl(vid, id)) } : m; }
   function fieldBegin(game, vid, vAbs) {
     try {
       const held = {};
@@ -2171,7 +2181,7 @@
   function fieldPay(G, id, actId) {
     const ab = defOf(id) || {};
     const act = (ab.actions || []).find(a => a.id === actId) || (ab.actions || [])[0] || {};
-    const kcal = vKcal(act, ab);
+    const kcal = vKcal(act, ab, G.vid);
     if (!vCanPay(G.vid, kcal)) {
       // FOODGATE-INSTR (sim-foodgate-instr-a, finding #2557-A): the
       // hunger gate bites here — record the failed pay on the
@@ -2191,7 +2201,7 @@
     }
     vPay(G.vid, kcal);
     G.used[id] = (G.used[id] || 0) + 1;
-    if (Game.practiceGift) Game.practiceGift(G.vid, id, 2);
+    if (Game.practiceGift) Game.practiceGift(G.vid, id, 2, G.hurt ? 'guard' : 'strike');
     try { Game.tele && Game.tele('godpath_verb', { ability: id, verb: act.do || id, who: G.vid, field: true }); } catch (e) { warn('tele field', e); }
     return true;
   }
@@ -2202,6 +2212,7 @@
     const out = { consumed: false, abStun: 0 };
     try {
       if (!G || !c.lead || c.lead.hp <= 0) return out;
+      G.hurt = c.vHp <= c.vHpMax / 2; // what they reach for a gift for (villager-magic.js giftTurns)
       // FOODGATE-INSTR (sim-foodgate-instr-a, finding #2557-A): the
       // tier gate bites here — record which tier blocked fieldAct
       // before returning. The fight record copies these live (see
@@ -2415,7 +2426,9 @@
     try {
       if (!G) return vd;
       let m = (G.strikeMult || 1) * (G.power || 1);
-      if (G.held.trophy_room) m *= S.buildarounds.trophyMult(Game, { monsterId: G.beast }, { id: G.vid, isPlayer: false, fighter: null });
+      const hunter = { id: G.vid, isPlayer: false, fighter: null };
+      let tm = 1;
+      if (G.held.trophy_room) m *= tm = S.buildarounds.trophyMult(Game, { monsterId: G.beast }, hunter);
       if (G.pairs) {
         const foes = (c.members || []).filter(x => x.hp > 0).length;
         m *= Game.magicFight(G.vid, { foes, allies: c.allyIn && c.allyHp > 0 ? 1 : 0, first: c.round <= 1 }).strike;
@@ -2425,7 +2438,9 @@
       if (G.held.misdirection && c.mStunned) m *= vLvl(G.vid, 'misdirection') >= 2 ? 1.75 : 1.5;
       if (G.harry > 0 && c.lead && c.lead.hp > 0) { G.harry--; const hd = c.lroll([2, 4]); c.lead.hp -= hd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the pack harries it for ' + hd + '.'); }
       if (G.birds > 0 && c.lead && c.lead.hp > 0) { G.birds--; const bd = c.lroll([8, 12]); c.lead.hp -= bd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the birds tear at it for ' + bd + '.'); }
-      return Math.round(vd * m);
+      const dealt = Math.round(vd * m);
+      if (tm > 1) S.buildarounds.trophyLanded(Game, hunter, tm, dealt, G);
+      return dealt;
     } catch (e) { warn('fieldStrike', e); return vd; }
   }
   // fieldIncoming(G, total, c): a blow on the villager after held effects.

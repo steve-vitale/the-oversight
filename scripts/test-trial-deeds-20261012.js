@@ -150,7 +150,7 @@ function freshScholar(Game) {
   ok(!Game.hasAbility('trade_of_blows') && (Game.state.scholar.deedConverted || {}).take_50_damage_in_one_fight, 'deed: take_50_damage credits combat (no direct grant)');
   const narration = said.join('\n');
   ok(/TRIAL RECOGNIZED/.test(narration), 'sense: recognition beat fires');
-  ok(/Combat track/.test(narration), 'sense: names the track it fed');
+  ok(!/\btrack\b|Combat/.test(narration), 'sense: no track is named (growth is felt, not named, 2026-12-24)');
   ok(!/undefined/.test(narration), 'sense: no undefined in grant narration');
   ok(narration.length > 60, 'sense: narration is substantive, not a stub', `${narration.length} chars`);
 

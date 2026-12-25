@@ -337,7 +337,10 @@
       {
         "target": "forage.yield",
         "op": "multiply",
-        "value": 1.5
+        "value": 1.5,
+        "at": {
+          "2": 2
+        }
       }
     ],
     "metabolic": {
@@ -3673,6 +3676,7 @@
     "flavor": "OH. OH NO. THE AUDIENCE IS COUNTING. THREE! FOUR! DON'T YOU DARE MISS!",
     "role": "payoff",
     "slotRole": "nuke",
+    "useKcal": 50,
     "tier": "overpowered",
     "pool": "system",
     "unlock": {
@@ -4320,15 +4324,17 @@
         "target": "keepsake.bond_mult",
         "op": "multiply",
         "value": 2,
-        "scale": "level",
-        "levels": [2, 2, 3]
+        "at": {
+          "3": 3
+        }
       },
       {
         "target": "keepsake.story_bond",
         "op": "add",
         "value": 0,
-        "scale": "level",
-        "levels": [0, 2, 2]
+        "at": {
+          "2": 2
+        }
       }
     ],
     "metabolic": {

@@ -20,7 +20,7 @@
 // rules:
 //   - guarded_hooks: every hook checks the holder's ability first (hasAbility for the player, npcHasAbility for a villager); no-ability = no-op, no state touched (code: frenzyHit)
 //   - on_the_bus: the payoffs are handlers on the trigger bus; the public on* functions only raise the event (code: HANDLERS)
-//   - holder_parity: blood_frenzy, feast_engine, trophy_room, retribution and nowhere_man work for a villager holder by the same rule, with their own state; battlefield_grace, cartographers_eye and crowd_favorite stay player-shaped because their inputs are (code: HANDLERS, retributionKeep, nowhereDodge)
+//   - holder_parity: blood_frenzy, feast_engine, trophy_room, retribution, nowhere_man and battlefield_grace work for a villager holder by the same rule, with their own state; cartographers_eye and crowd_favorite stay player-shaped because their inputs are (code: HANDLERS, retributionKeep, nowhereDodge)
 //   - fight_scoped: per-fight state lives on the fight object, discarded at fight end (code: fightState)
 //   - never_silent: state changes that matter narrate via say() (code: frenzyHit)
 //   - assembly_scaled: build-arounds are weak alone and grow with every same-path ability held, past the old step at 2, up to rules.assembly.max (Steve: "I love the broken builds component of roguelites."; the price grows with it in foodPower abilityKcalCost) (code: assemblyMult)
@@ -156,7 +156,7 @@
     onStrikeHit: function (game, target, who) { raise(game, 'onHit', { actor: who == null ? 'p' : who, target: target, strike: true, amount: 1 }); }, // wired-exempt: public emitter; tbDamage raises onHit on the bus itself
     onStrikeMiss: function (game, who) { raise(game, 'onMiss', { actor: who == null ? 'p' : who }); }, // wired-exempt: public emitter; the strike sites raise onMiss on the bus themselves
     onBlocked: function (game, amount, who) { raise(game, 'onBlocked', { actor: who == null ? 'p' : who, amount: amount }); },
-    onHeal: function (game, targetId, amount, overheal) { raise(game, 'onHeal', { actor: 'p', healKey: targetId, amount: amount, overheal: overheal }); },
+    onHeal: function (game, targetId, amount, overheal, who) { raise(game, 'onHeal', { actor: who == null ? 'p' : who, target: targetId, healKey: targetId, amount: amount, overheal: overheal }); },
     onMove: function (game, tiles, who) { raise(game, 'onMove', { actor: who == null ? 'p' : who, tiles: tiles }); },
     onDamaged: function (game, who) { raise(game, 'onIncoming', { actor: who == null ? 'p' : who }); }, // wired-exempt: public emitter; tbDamage raises onIncoming on the bus itself
     onDayTick: function (game) { raise(game, 'onDayTick', {}); },
@@ -172,7 +172,9 @@
         if (!has(game, L, 'blood_frenzy')) return;
         const st = fightStateOf(game, L, true);
         if (!st) return;
-        if ((st.frenzy || 0) >= 2) { st.frenzy = 0; return; } // this hit was the crit
+        // This hit was the crit, and it burned what its card says. A body with
+        // nothing to burn struck plain, and the count waits.
+        if ((st.frenzy || 0) >= 2) { if (!game.feedUse || game.feedUse(L.isPlayer ? 'p' : L.id, 'blood_frenzy')) { st.frenzy = 0; if (L.isPlayer && game.feedUse) game.say(`(−${game.abilityKcalCost('blood_frenzy')} kcal — food becomes blood frenzy.)`); } return; }
         st.frenzy = (st.frenzy || 0) + 1;
         if (st.frenzy === 2) {
           if (L.isPlayer) game.say(`BLOOD FRENZY: two in a row — THIS ONE HURTS. (guaranteed crit)`);
@@ -197,7 +199,7 @@
         const st = fightStateOf(game, L, false);
         // Two consecutive hits already landed: this strike is the crit.
         // Read-only — the hit (raised after) resets the count.
-        return ((st && st.frenzy) || 0) >= 2 ? 2.0 : 1;
+        return ((st && st.frenzy) || 0) >= 2 && (!game.canFeedUse || game.canFeedUse(L.isPlayer ? 'p' : L.id, 'blood_frenzy')) ? 2.0 : 1;
       } catch (e) { return 1; }
     },
 
@@ -338,29 +340,30 @@
       } catch (e) { return 1; }
     },
 
-    // BATTLEFIELD GRACE (caregiver): repeated heals on one target.
-    graceHeal: function (game, L, targetId) {
+    // BATTLEFIELD GRACE (caregiver): the same ally healed three times in one
+    // fight (twice at level 2) acts at once, on their own terms, as someone
+    // called on by The Crowd Moves does. Level 3: a round of courage with it.
+    // One rule for the bearer and a villager; your own wounds are not an ally.
+    graceHeal: function (game, L, t) {
       try {
-        if (!L || !L.isPlayer || !has(game, L, 'battlefield_grace')) return;
-        const st = fightState(game);
+        const f = game.tbfight;
+        if (!L || !t || t === L.fighter || !f || f.over || !has(game, L, 'battlefield_grace')) return;
+        if (!['player', 'villager', 'ally'].includes(t.kind)) return;
+        const st = fightStateOf(game, L, true);
         if (!st) return;
         st.graceHeals = st.graceHeals || {};
-        st.graceHeals[targetId] = (st.graceHeals[targetId] || 0) + 1;
-        // abilities.json: 3 heals trigger it; deepening L2: 2 heals.
-        let lvl = 1;
-        try { lvl = game.abilityLevel ? game.abilityLevel('battlefield_grace') : 1; } catch (e) { console.warn('[buildarounds] grace level:', e && e.message); }
-        const need = lvl >= 2 ? 2 : 3;
-        if (st.graceHeals[targetId] === need) {
-          game.say('BATTLEFIELD GRACE: ' + (need === 2 ? 'two' : 'three') + ' touches — they\'re back on their feet with a free action! (You\'re winded — no action next turn.)');
-          try { game.audioEvent('buildaround', { path: 'caregiver', id: 'battlefield_grace' }); } catch (e) { console.warn('[buildarounds] grace audio:', e && e.message); }
-          // KNOWN GAP (audit 2026-10-14, needs Steve): nothing grants the
-          // free action and nothing reads p.winded, so neither the free
-          // action nor the winded cost happens yet. addHealth also only
-          // ever reports targetId 'player' (self-heals), not allies.
-          // Cost: the healer gives everything. Winded next turn.
-          const p = game.tbFighter('p');
-          if (p) p.winded = 1;
-        }
+        st.graceHeals[t.key] = (st.graceHeals[t.key] || 0) + 1;
+        const lvl = L.isPlayer ? game.abilityLevel('battlefield_grace') : game.npcAbilityLevel(L.id, 'battlefield_grace');
+        if (st.graceHeals[t.key] !== (lvl >= 2 ? 2 : 3) || !t.alive || t.fled) return;
+        const you = t.kind === 'player';
+        game.say(`${L.isPlayer ? 'You let' : whoName(L) + ' lets'} go of ${you ? 'you' : t.name}, and ${you ? 'you are' : 'they are'} already moving. (Battlefield Grace)`);
+        if (!L.isPlayer) game.villagerAbilityEffect(L.id, 'battlefield_grace', { freed: t.key });
+        try { game.audioEvent('buildaround', { path: 'caregiver', id: 'battlefield_grace' }); } catch (e) { console.warn('[buildarounds] grace audio:', e && e.message); }
+        if (lvl >= 3) t.rallyBuff = Math.max(t.rallyBuff || 0, 1);
+        if (you) { game.tbCommandPlayer(L.fighter, 'Battlefield Grace'); return; }
+        t._gpCommanded = true;
+        try { game.tbVillagerTurn(t); } finally { delete t._gpCommanded; }
+        if (game.tbfight === f && !f.over) game.tbEndCheck();
       } catch (e) { console.warn('[buildarounds] grace:', e && e.message); }
     },
     // FEAST ENGINE (survivalist): full HP → +25% damage. Simple, triggers.
@@ -379,6 +382,23 @@
         if (hp >= maxHp) return 1.25;
         return 1;
       } catch (e) { return 1; }
+    },
+
+    // learnedInFight(game, L, id, away): a gift nobody presses learns once a
+    // fight, when it changed how a blow went. away: the fight's own book, off
+    // the board. The caller has checked that it did.
+    learnedInFight: function (game, L, id, away) {
+      try {
+        const st = away || fightStateOf(game, L, true);
+        if (!L || !st || !game.giftLesson || (st.taught && st.taught[id])) return;
+        (st.taught = st.taught || {})[id] = true;
+        game.giftLesson(L.isPlayer ? 'player' : L.id, id, 'fight', id === 'nowhere_man' ? 'guard' : 'strike');
+      } catch (e) { console.warn('[buildarounds] learned:', e && e.message); }
+    },
+    // trophyLanded(game, L, mult, dealt, away): the mark taught its holder
+    // something if the blow landed harder than it would have without it.
+    trophyLanded: function (game, L, mult, dealt, away) {
+      if (mult > 1 && dealt > Math.round(dealt / mult)) BA.learnedInFight(game, L, 'trophy_room', away);
     },
 
     // NOWHERE MAN (drifter): move unhit → dodge, 5% a tile and 7% once it is
@@ -553,15 +573,25 @@
     // blood_frenzy x2, trophy_room, feast_engine (+ godpath misdirection).
     onStrike: function (game, ctx) {
       const L = actorOf(ctx);
-      if (L && typeof ctx.mult === 'number') ctx.mult *= BA.damageMult(game, ctx.targetFighter, L);
+      if (!L || typeof ctx.mult !== 'number') return;
+      ctx.mult *= BA.damageMult(game, ctx.targetFighter, L);
+      const tm = BA.trophyMult(game, ctx.targetFighter, L), st = fightStateOf(game, L, tm > 1);
+      if (st) st.trophySwing = tm > 1 ? tm : 0; // read when the blow lands
     },
     // blood_frenzy: a strike that landed advances the count.
     onHit: function (game, ctx) {
       const L = actorOf(ctx);
-      if (L && ctx.strike) BA.frenzyHit(game, L);
+      if (!L || !ctx.strike) return;
+      BA.frenzyHit(game, L);
+      const st = fightStateOf(game, L, false);
+      if (st && st.trophySwing) { BA.trophyLanded(game, L, st.trophySwing, ctx.amount || 0); st.trophySwing = 0; }
     },
     // blood_frenzy: a whiff breaks it.
-    onMiss: function (game, ctx) { const L = actorOf(ctx); if (L) BA.frenzyMiss(game, L); },
+    onMiss: function (game, ctx) {
+      const L = actorOf(ctx); if (!L) return;
+      BA.frenzyMiss(game, L);
+      const st = fightStateOf(game, L, false); if (st) st.trophySwing = 0;
+    },
     // trophy_room: a villager hunter marks their kill.
     onKill: function (game, ctx) { const L = actorOf(ctx); if (L) BA.trophyKill(game, L, ctx.targetFighter); },
     // retribution: armor that held charges the battery (pain is retributionPain).
@@ -571,7 +601,7 @@
     // nowhere_man: tiles moved unhit.
     onMove: function (game, ctx) { const L = actorOf(ctx); if (L) BA.nowhereMove(game, L, ctx.tiles || 0); },
     // battlefield_grace: heals per target per fight.
-    onHeal: function (game, ctx) { const L = actorOf(ctx); if (L) BA.graceHeal(game, L, ctx.healKey != null ? ctx.healKey : 'player'); },
+    onHeal: function (game, ctx) { const L = actorOf(ctx); if (L) BA.graceHeal(game, L, ctx.targetFighter); },
     // hoarders_interest, cornucopia rest-break, trophy mark reset.
     onDayTick: function (game) { BA.dayTick(game); },
   };
