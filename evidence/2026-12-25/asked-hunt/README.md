@@ -1,13 +1,21 @@
 # Asked hunting: the terms of its own test (w5, 2026-12-25)
 
-Not started. Hashes written 2026-12-25, before the first run. w15's hunting
-grounds (c20937b806) are in both arms: people judge game by what they could take,
-and a hunt that finds none gathers instead.
+Not started. Hashes written 2026-12-25, before the first run. It runs after the
+size 16 (evidence/2026-12-25/game-by-size on agent/w5-size-after).
 
-- Old rule: agent/w5-askedhunt-old 41fd2ee6c5 = 3653c0ca45 (the commit before
-  the asked-hunt work) with w15's deadly fix and hunting grounds merged in.
-- New rule: agent/w5-asked-hunt ca6f48c23c. The commit that adds this note
-  changes no game file.
+- Old rule: agent/w5-askedhunt-old b43c4ce6e8. New rule: agent/w5-asked-hunt
+  466298db65. The commit that adds this note changes no game file.
+- In both arms: w15's hunting grounds (c20937b806) and w15's rate for a day's
+  hunting (466298db65): a day adds part of an animal by how hard it is, and
+  what is short of a whole one is kept for that animal.
+- **The rate is not judged here**, because both arms have it. w15's own test
+  judges it (all against all but the rule). **If the rate fails that test, both
+  sets below describe a rule that isn't shipping.**
+- In the old arm the asked hunt keeps its own old sum of progress
+  (huntStalkOld), and people's own hunts get no tracker's gift, as before.
+- **A change I made and withdrew:** when asked hunts took the rule of a
+  person's own trip, they lost the old weight for how hard the animal is. I had
+  not told the lead. w15's rate puts that weight back, for every hunt.
 - Blobs, the same in both: playloop.js 4b8edf1ce9, capable.js 8c70d57904,
   competent.js cc9f24a349, sim-harness.js 17be957157, goals-probe.js 4561ee8e37.
 - One thing the new rule gained with w15's change: an asked hunt that finds
@@ -43,7 +51,17 @@ too little if the 95% range for asked hunt minus that person's own day is wholly
 below zero; too much if asked hunt minus the better of asked forage and asked
 fish is wholly above zero; otherwise neither is shown.
 
-## One trial seed (81203, used before, 30 days)
+## Reported in both sets
+
+- The errands people left on, by arm: gathering, hunting, fishing, other.
+  Foraging feeds a Haven more than hunting does, so a shift towards hunting can
+  cost food even when each hunt pays.
+- **People in the bearer's party.** The game still treats somebody travelling with
+  the bearer as being at Haven and sends them on errands. So each count says how
+  many trips were by someone who was in the party that day. The counter (mix.js)
+  was proved on a made scene: 2 of 5 departures and 1 of 2 food returns, as set up.
+
+## One trial seed (81203, used before, 30 days, before w15's rate)
 
 The old rule brought nothing home on any of its 8 asked days: it sent the person
 on the trip back to a fight's ground, which carries no food, and counted the ask
