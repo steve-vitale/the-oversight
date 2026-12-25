@@ -1,5 +1,10 @@
 # One fight loop, wounds and faltering: the 64
 
+**It passed, and it has two limits.** It says little about fights with people: they came about
+once in three runs for one bot and once in twelve for the other, and two or more attackers
+four times in all 256. And it cannot rule out a loss of about 4% (capable) or 7% (playloop)
+of a run's resident-days. The result is at the end; the terms below were fixed first.
+
 ## Terms, fixed before any run (the lead's, 2026-12-24)
 
 - Before: the lead's named base, which already has the opening-holds fix. After:
