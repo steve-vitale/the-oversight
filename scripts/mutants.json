@@ -8885,8 +8885,8 @@
    "area": "food",
    "why": "a day lands and carries any amount of fish",
    "file": "src/js/foodStore.js",
-   "find": "if (a.calories * share > room) continue;",
-   "replace": "",
+   "find": "Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry)",
+   "replace": "Infinity",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -25478,9 +25478,9 @@
   {
    "id": "known-meat-dogpile",
    "area": "food",
-   "why": "a second person walks out for a body somebody is already fetching, and comes back empty",
+   "why": "a second person walks out for a body whose meat is already spoken for, and comes back empty",
    "file": "src/js/villager-mapmem.js",
-   "find": "if (foodWork && ranked[ri].known && ranked[ri].claimed > 0) continue;",
+   "find": "if (this.mapmemHaulLoad(vid, site) < MIN_LOAD_KCAL && ranked[ri].claimed > 0) continue;",
    "replace": "",
    "checks": [
     {
@@ -25498,6 +25498,136 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-whole",
+   "area": "food",
+   "why": "a kill goes into the pack whatever it weighs",
+   "file": "src/js/killCarry.js",
+   "find": "if (G.canCarry((item.kg || 0) * units(item))) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-past-room",
+   "area": "food",
+   "why": "the bearer takes more off a body than the pack holds",
+   "file": "src/js/killCarry.js",
+   "find": "Math.floor(roomOf(vid) / each + 1e-9))",
+   "replace": "Math.floor(999 / each))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-doubles",
+   "area": "food",
+   "why": "what is taken stays on the body too",
+   "file": "src/js/killCarry.js",
+   "find": "    it.units = units(it) - n;\n    if (!vid",
+   "replace": "    if (!vid",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-mates-idle",
+   "area": "food",
+   "why": "the people with you carry nothing",
+   "file": "src/js/killCarry.js",
+   "find": "const c = r.body, crew = [G.villagerId || null, ...r.mates.map(m => m.vid)];",
+   "replace": "const c = r.body, crew = [G.villagerId || null];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-one-knife",
+   "area": "food",
+   "why": "a knife in a companion's hands does not count",
+   "file": "src/js/killCarry.js",
+   "find": "for (const id of ids) {\n      const g = gearOf(id);",
+   "replace": "for (const id of []) {\n      const g = gearOf(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-tells-unasked",
+   "area": "food",
+   "why": "Haven hears of a kill you kept to yourself",
+   "file": "src/js/killCarry.js",
+   "find": "if (!c || !c.kill || !c.tellHaven || c.toldHaven) continue;",
+   "replace": "if (!c || !c.kill || c.toldHaven) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-hauler-no-weight",
+   "area": "food",
+   "why": "one hauler brings a whole moose home",
+   "file": "src/js/killCarry.js",
+   "find": "let room = Math.max(0, roomKg);",
+   "replace": "let room = Infinity;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-villager-no-weight",
+   "area": "food",
+   "why": "a villager's hunt brings any weight home in one trip",
+   "file": "src/js/foodStore.js",
+   "find": ": carry;\n",
+   "replace": ": Infinity;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-watched-ground",
+   "area": "food",
+   "why": "an unarmed person is sent for meat where a beast was fought yesterday",
+   "file": "src/js/villager-mapmem.js",
+   "find": "if (this.mapmemHaulWatched(site) && !this.mapmemArmed(vid)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-silent-errand",
+   "area": "food",
+   "why": "the fire says nothing of who went for a body and what came back",
+   "file": "src/js/killCarry.js",
+   "find": "v.haulNews = news.slice(-8);",
+   "replace": "v.haulNews = [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
     }
    ]
   }

@@ -111,7 +111,7 @@
     if (!body) { warn('land', new Error('no body')); return { where: 'none', body: null }; }
     if (x === G.map.px && y === G.map.py) {
       const n = body.items.filter(raw).length;
-      G.say(n > 1 ? `The ${bare(animal && animal.name)} goes down beside the others. It is more than you can lift.` : tooMuch(item, animal, 'It lies where it fell.'));
+      G.say(n > 1 ? `The ${bare(animal && animal.name)} goes down beside the others.` : tooMuch(item, animal, 'It lies where it fell.'));
     } else G.say(`The ${bare(animal && animal.name)} is too heavy to bring in whole. It lies where it was taken.`);
     return { where: 'ground', body };
   }
