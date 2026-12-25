@@ -804,12 +804,12 @@
         });
       }
       if (hasAb('compost_king')) {
-        var food = (s.inventory || []).find(function (i) { return (i.kcalEach || 0) > 0; });
+        var rot = self.rotToBury() >= 0, fed = !!self.playerTile().compost;
         out.push({
           abilityId: 'compost_king', actionId: null, id: 'compost_king',
-          target: 'none', name: 'Bury Food',
-          desc: 'Bury food as fertilizer: +10% forage on this tile.',
-          available: !!food, why: food ? null : 'No food to bury.'
+          target: 'none', name: 'Bury Spoiled Food',
+          desc: 'Bury food that has gone bad. From now on, this ground gives 10% more when you gather here.',
+          available: rot && !fed, why: !rot ? 'You carry nothing that has gone bad.' : fed ? 'This ground is already fed.' : null
         });
       }
       // RED HUNGER (Steve 2026-10-09): pipeline shortcut, not a free lunch.

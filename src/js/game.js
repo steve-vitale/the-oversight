@@ -28664,8 +28664,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         out.push({ id: 'purify', target: 'self', name: 'Purify', desc: 'Neutralize poison. Charcoal and clean water.', available: poisoned && s.purifyDay !== s.day, why: !poisoned ? 'Not poisoned.' : 'Used today.' });
       }
       if (has('compost_king')) {
-        const food = (s.inventory || []).find(i => (i.kcalEach || 0) > 0);
-        out.push({ id: 'compost_king', target: 'none', name: 'Bury Food', desc: 'Bury food as fertilizer: +10% forage on this tile.', available: !!food, why: 'No food to bury.' });
+        const rot = this.rotToBury() >= 0;
+        out.push({ id: 'compost_king', target: 'none', name: 'Bury Spoiled Food', desc: 'Bury food that has gone bad. From now on, this ground gives 10% more when you gather here.', available: rot && !this.playerTile().compost, why: rot ? 'This ground is already fed.' : 'You carry nothing that has gone bad.' });
       }
       // RED HUNGER (Steve 2026-10-09): reworked from a free-calorie button into
       // a pipeline shortcut. Near a person-corpse, butcher and feed on the
@@ -28834,8 +28834,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Steve 2026-10-08 (break-it): this body used to live inside the
         // purify branch — purifying poison buried your food, and "Bury Food"
         // had no branch at all (a dead button granting free XP). Split out.
-        const idx = (s.inventory || []).findIndex(i => (i.kcalEach || 0) > 0);
-        if (idx === -1) { this.say('No food to bury.'); return false; }
+        // Only food that has gone bad, never a good meal (rotToBury, food.js).
+        const idx = this.rotToBury();
+        if (idx === -1) { this.say('You carry nothing that has gone bad.'); return false; }
+        if (this.playerTile().compost) { this.say('This ground is already fed. More would only stink.'); return false; }
         const it = s.inventory[idx];
         // UNIT COERCION (break-it camps-4 2026-10-08): same miser class as
         // buryCache/takeFromCache — a unit-less item went `it.units -= 1` ->
@@ -28843,7 +28845,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         it.units = Math.max(1, Math.floor(it.units || 1));
         it.units -= 1; if (it.units <= 0) s.inventory.splice(idx, 1);
         this.playerTile().compost = true;
-        this.say(`You bury ${it.name}. The tile will remember. (+10% forage here. compost_king)`);
+        this.say(`You bury the ${it.name}. The ground here gives more from now on. (+10% when you gather here)`);
       } else if (id === 'cannibal_frenzy') {
         // RED HUNGER (Steve 2026-10-09): no longer conjures calories — it runs
         // the real pipeline. Butcher the nearby dead, then eat, with every
@@ -31419,7 +31421,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const before = scholar.inventory.length;
       // FOOD REALITY: name what spoiled — waste should be visible, not a count.
       const spoiledNames = scholar.inventory
-        .filter(i => isSpoiled(i))
+        .filter(i => isSpoiled(i) && !(this.rotKept && this.rotKept(i)))
         .map(i => i.name);
       // SCAM DISCOVERY (Steve 2026-10-06): "fresh" rations rotting in a day
       // is the lie surfacing. Undeniable, dated, damning — ledger it.
@@ -31433,7 +31435,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { this.journalNote && this.journalNote('village', 'stranger', `The ${it.name} I bought rotted in a day — sold as fresh. Scam confirmed.`); } catch (e) {}
         }
       } catch (e) {}
-      scholar.inventory = scholar.inventory.filter(i => !isSpoiled(i));
+      scholar.inventory = scholar.inventory.filter(i => !isSpoiled(i) || (this.rotKept && this.rotKept(i)));
       const spoiled = before - scholar.inventory.length;
       const spoilNote = spoiled ? ` Spoiled and discarded: ${[...new Set(spoiledNames)].join(', ')}. The Codex notes the waste.` : '';
       // FOOD REALITY: distinguish "full" from "nothing edible" (unknown/

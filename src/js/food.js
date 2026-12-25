@@ -2828,6 +2828,18 @@
         && (it.spoilDay + (bonus || 0)) <= this.state.scholar.day;
     },
 
+    isRot(it) { return !!it && (it.kcalEach || 0) > 0 && !it.bonded && this.isSpoiled(it); },
+    // rotKept(it): spoiled food somebody with Compost King keeps for the ground
+    // instead of leaving for the flies.
+    rotKept(it) {
+      return this.isRot(it) && !!(this.hasAbility && this.hasAbility('compost_king'));
+    },
+    // rotToBury() -> the pack index of the food Compost King would bury, or -1.
+    // Only ever food that has already gone bad.
+    rotToBury() {
+      return ((this.state.scholar || {}).inventory || []).findIndex(i => this.isRot(i));
+    },
+
     // spoilBonusDays: preservation_instinct grants +days before food turns
     // ("you store food right"). The engine and every label read this one.
     spoilBonusDays() {
@@ -2976,6 +2988,7 @@
     sweepSpoiled() {
       const lost = [];
       const lostPantry = [];
+      const keptRot = [];
       const conts = [this.state.scholar.inventory];
       try { const ps = this.prepStash(); if (ps && ps !== this.state.scholar.inventory) conts.push(ps); } catch (e) {}
       for (const cont of conts) {
@@ -2984,6 +2997,10 @@
           const it = cont[i];
           if (!it || it.bonded) continue;
           if (this.isKeepsake && this.isKeepsake(it)) continue;
+          if (cont === this.state.scholar.inventory && this.rotKept(it)) { // for the ground (Compost King)
+            if (!it.rotSaid) { it.rotSaid = true; keptRot.push(it.name || 'something'); }
+            continue;
+          }
           if (this.isSpoiled(it)) { lost.push((((it.units || 1) > 1 ? it.units + ' ' : '') + (it.name || 'something'))); cont.splice(i, 1); }
         }
       }
@@ -3003,6 +3020,7 @@
           v.pantryKcal = v.pantry.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
         }
       } catch (e) {}
+      if (keptRot.length) this.say(`Overnight, ${keptRot.join('; ')} went bad. You keep ${keptRot.length === 1 ? 'it' : 'them'}. The ground will want ${keptRot.length === 1 ? 'it' : 'them'}.`);
       if (lost.length) {
         this.say(`Overnight, ${lost.join('; ')} went bad — beyond saving. You leave ${lost.length === 1 ? 'it' : 'them'} for the flies.`);
         // LEGIBILITY (food feel 2026-10-06): the loss teaches its own fix.
