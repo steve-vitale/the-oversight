@@ -1,9 +1,10 @@
 'use strict';
 // The plotter's lure passes (party.js lureCheck, lead 2026-12-24): v.lure
 // was never cleared, so a run saw one lure at most. Now it clears at the next
-// dawn or when the one who asked is no longer with you, and the same person
-// asks again only after waiting at least as long as the first time. The
-// words name no place the player cannot go, and the line after it is plain.
+// dawn or when the one who asked is no longer with you. Each no makes them
+// warier: they wait twice as long, and after the third no they stop asking
+// (lead 2026-12-24, after one plotter asked 38 times in a run). The words
+// name no place the player cannot go, and the line after it is plain.
 // Real lureCheck; its inputs (Haven's tile, the party, temperament) set.
 const K = require('./lib'), T = K.reporter('lure clears');
 (async () => {
@@ -35,16 +36,25 @@ const K = require('./lib'), T = K.reporter('lure clears');
   T.ok('the line after it is plain: go out with them, or stay', said.some(l => /^\(Go out with \S+, or stay at Haven\.\)$/.test(l)) && !said.some(l => /isolated|shape of it/.test(l)), said.slice(-2).join(' | '));
   G.lureCheck();
   T.ok('the same day: still that one lure', ps.lure && ps.lure.day === day0 + 2);
-  // The next dawn clears it; they wait at least as long again before asking.
+  // Told no: each dawn you stayed at Haven, they wait twice as long (a
+  // steady one: 3 days, then 6, then 12); after the third no they stop
+  // asking and think it over. A starving week does not shorten the wait.
   s.day += 1;
-  const after = days(3);
-  T.ok('the next dawn clears it, and no new lure for two more days', after[0] === null && after[1] === null, JSON.stringify(after));
-  T.ok('they ask again only once they have waited as long as the first time', after[2] === day0 + 5, JSON.stringify(after));
-  // A hungrier day does not shorten the wait below the first.
-  s.day += 1; G.npcNeeds(a).hunger = 95;
-  const hungry = days(2);
-  T.ok('a starving day later does not make it a two-day timer', hungry[0] === null && hungry[1] === null, JSON.stringify(hungry));
-  G.npcNeeds(a).hunger = 10;
+  G.npcNeeds(a).hunger = 95;
+  const forced = []; const bi0 = G.betrayalIntent; G.betrayalIntent = function (vid, force) { if (force) forced.push(vid); return bi0.apply(this, arguments); };
+  const run = days(40);
+  G.betrayalIntent = bi0; G.npcNeeds(a).hunger = 10;
+  const asked = [...new Set(run.filter(d => d != null))];
+  T.ok('told no, they wait twice as long each time: asked again after 6 days, then 12, even starving', JSON.stringify(asked) === JSON.stringify([day0 + 8, day0 + 20]), JSON.stringify(asked));
+  T.ok('after the third no they stop asking and think it over (betrayalIntent re-read)', bs.lureNos === 3 && bs.lureDone === true && forced.includes(a), JSON.stringify({ nos: bs.lureNos, done: bs.lureDone, forced }));
+  const again = said.filter(l => /asks again if you'll come out alone/.test(l));
+  T.ok('asked again, the line lets you notice it, and names no plot', again.length === 2 && again.every(l => /^\(\S+ asks again if you'll come out alone\. Go with \S+, or stay at Haven\.\)$/.test(l)) && !said.some(l => /plot|trap|betray/i.test(l)), again.join(' | '));
+  // Going out with them is not a no.
+  { ps.betray = {}; delete ps.lure; const b2 = G.partyBetrayalState(a); b2.intent = true; b2.lureDays = 2; b2.lureDay = s.day - 1;
+    G.lureCheck();
+    const tile0 = G.playerTile; G.playerTile = () => ({ type: 'forest' }); G.lureCheck(); G.playerTile = tile0;
+    s.day += 1; G.lureCheck();
+    T.ok('going out with them that day is not a no: no warier, no count', !ps.lure && !b2.lureNos && b2.lureWait === 3, JSON.stringify(b2)); }
   // Leaving the party clears it the same day.
   ps.betray = {}; delete ps.lure; const bs2 = G.partyBetrayalState(a); bs2.intent = true; bs2.lureDays = 2; bs2.lureDay = s.day - 1;
   G.lureCheck();

@@ -135,8 +135,16 @@
     let t = null;
     try { t = g.havenTalkState(ui.vid); } catch (e) { console.warn('[playloop-haven] talk', e); }
     if (!t || !t.active) { ui.open = 'person'; ui.page = 0; return personCard(); }
-    const them = t.last.filter(l => l.who === 'them').slice(-1)[0];
+    // All they have said since you last spoke. A long line is kept in pieces
+    // (convoSplitBeats), and the card used to show only the last of them.
+    let them = '';
+    for (const l of (t.said || t.last).slice().reverse()) {
+      if (l.who === 'you' || (them && them.length + l.text.length > 420)) break;
+      if (l.who === 'them') them = l.text + (them ? ' ' + them : '');
+    }
     const you = t.last.filter(l => l.who === 'you').slice(-1)[0];
+    // what you see while they say it (betrayal.js inviteSign), if it came after
+    const seen = t.last.slice(-1)[0];
     const per = 3, pages = Math.max(1, Math.ceil(t.choices.length / per));
     if (ui.page >= pages) ui.page = 0;
     const shown = t.choices.slice(ui.page * per, ui.page * per + per);
@@ -146,7 +154,7 @@
     // scroll (the classic ▸ history). Pack and talk mock-up, built 2026-12-23.
     const said = (t.said || t.last).map(l => `<p class="${l.who === 'you' ? 'pl-you' : ''}">${esc(l.who === 'you' ? 'You: ' + l.text : l.text)}</p>`).join('');
     return `<div class="pl-card pl-decision pl-talk"><div class="pl-talk-head"><button type="button" class="pl-eyebrow pl-talk-who" data-plh="talk-person">Talking with ${esc(t.name)} ›</button><button type="button" class="pl-text" data-plh="talk-hist">${ui.hist ? 'Now' : 'What was said'}</button></div>
-      <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc((them && them.text) || t.line || '…')}</p>`}</div>
+      <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc(them || t.line || '…')}</p>${seen && seen.who === 'narr' ? `<p>${esc(seen.text)}</p>` : ''}`}</div>
       <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, '')).join('')}</div>
       ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
   }
@@ -275,7 +283,7 @@
     return `<div class="pl pl-table"><div class="pl-pad">
       <div class="pl-title"><span class="pl-sub">${esc(head)}</span><h1>The Table</h1></div>
       <div class="pl-table-prompt">${prompt}</div>
-      <div class="pl-choices scroll">${tc.options.map(o => btn(`data-plh-table="${esc(o.id)}"`, o.label, '')).join('')}</div>
+      <div class="pl-choices scroll">${tc.options.map(o => btn(`data-plh-table="${esc(o.id)}"`, o.label, o.sub || '')).join('')}</div>
       <p class="pl-table-chair">the galaxy waits. pull out a chair.</p></div></div>`;
   }
 
@@ -329,7 +337,7 @@
     const g = G();
     const rr = () => h.rerender();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
-    const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } rr(); };
+    const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); rr(); };
     on('[data-plh="list"]', () => { ui.open = 'list'; ui.result = null; rr(); });
     on('[data-plh="close"]', () => { ui.open = null; ui.vid = null; ui.result = null; rr(); });
     on('[data-plh="back"]', () => { ui.open = 'person'; ui.sub = null; rr(); });

@@ -23,6 +23,7 @@
 //   - podKidsReturned() -> sleepers home flag (name kept: saves carry village.kidsReturned)
 //   - podDemandAvailable() -> table demand possible (history, not meter)
 //   - podDemandCost(choice) -> the table charges; pods open
+//   - podTributeOffer() -> {take, label, sub} the food price before the press: what it takes, and what it leaves Haven (havenTakeWords); null on an empty shelf
 //   - podOversightEpilogue() -> the sting for shrugged good endings
 //   - podJackpotLossEpilogue() -> the carried loss
 //   - podJackpotStage(via) -> stage the televised Jackpot
@@ -36,7 +37,7 @@
 //   - podConscriptAnswer(accept) -> horror or refusal
 //   - podWitnessMaterial() -> broken-promise lines for the Witness defense
 // consumes: say, sysSay, displayName, takenKinOf, villagersMourningTaken (lifeseed.js),
-//   ledger(), tableState(), tableBranch() (table.js), pantry debit (game.js/village.pantryKcal)
+//   ledger(), tableState(), tableBranch() (table.js), pantry debit (game.js/village.pantryKcal), havenTakeWords (foodStore.js)
 // Load AFTER table.js (reads tableState/branch), AFTER lifeseed.js, AFTER contests.js.
 
 (function () {
@@ -328,6 +329,9 @@
   const R = Math.random;
   function day() { try { return (Game.state.scholar || {}).day || 0; } catch (e) { return 0; } }
   function first(id) { try { return (Game.displayName(id) || 'someone').split(' ')[0]; } catch (e) { return 'someone'; } }
+  // The Table's food price for opening the pods: 12,000 kcal, or what the
+  // shelf holds if less (the 2026-10-11 pods build's number).
+  const POD_TRIBUTE = 12000;
 
   const extra = {
     // ============ THE JACKPOT ============
@@ -423,6 +427,24 @@
         return Game.podChampioned();
       } catch (e) { return false; }
     },
+    // podTributeOffer(): the food price on its button, before the press
+    // (lead 2026-12-24): what it takes, and what it leaves Haven in the
+    // evening header's own nights (foodStore.js havenTakeWords, game.js
+    // pantryNightsFor). An empty shelf has nothing to pay with: no offer.
+    podTributeOffer() {
+      let shelf = 0;
+      try { shelf = Math.round(Game.pantryKcal ? Game.pantryKcal() : 0); } catch (e) { console.warn('[pods] tribute shelf', e && e.message); }
+      const take = Math.min(POD_TRIBUTE, shelf);
+      if (take < 1) return null;
+      let leaves = '';
+      try { leaves = Game.havenTakeWords ? Game.havenTakeWords(take) : ''; } catch (e) { console.warn('[pods] tribute words', e && e.message); }
+      // Taking all of it: the shelf is empty after, whatever a night is.
+      if (take >= shelf && leaves) leaves = leaves.split(';')[0] + '; this leaves the shelf empty.';
+      const label = take < POD_TRIBUTE
+        ? `Pay in food: all ${take.toLocaleString('en-US')} kcal on Haven's shelf. The price is ${POD_TRIBUTE.toLocaleString('en-US')}.`
+        : `Pay in food: ${POD_TRIBUTE.toLocaleString('en-US')} kcal off Haven's shelf.`;
+      return { take, label, sub: leaves };
+    },
     // podDemandCost(choice): the table charges. 'tribute' (food), 'favor'
     // (owe the System), 'standing' (path strength). Player's choice — but
     // there is no free version.
@@ -435,7 +457,7 @@
           // tribute cost nothing. The price stays 12,000 kcal, or what the
           // shelf holds if less (the 2026-10-11 pods build's number).
           const v = Game.state.village || {};
-          const want = Math.min(12000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));
+          const want = Math.min(POD_TRIBUTE, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));
           const taken = want > 0 && Game._removePantryKcal ? (Game._removePantryKcal(want) || 0) : 0;
           const debit = Math.round(taken);
           try { v.pantryKcal = Game.pantryKcal(); } catch (e2) { console.warn('[pods] pantry recount', e2 && e2.message); }

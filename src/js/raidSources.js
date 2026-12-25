@@ -179,7 +179,9 @@
       const dead = [], wounded = [];
       ours.forEach((id, i) => {
         if (!met[i]) return;
-        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);
+        const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);
+        // a refusal of death is asked first (game.js standsAgain)
+        if (falls && !this.standsAgain(id, { was: hOf(id), cause: 'raid', blow: true })) dead.push(id); else wounded.push(id);
       });
       const free = met.filter(k => !k).length;
       const theirFallen = stood.slice(0, Math.min(S, free, Math.max(0, (ov && ov.population) | 0)));
