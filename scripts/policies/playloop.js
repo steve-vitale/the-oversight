@@ -48,7 +48,7 @@ const SURFACE = [
   'journeyKinds', 'journeyStart', 'journeyWalk', 'journeyAtHome', 'journeyPlanned', 'journeyStay', 'journeyEnd',
   'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
-  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'contestChoose', 'startCombat',
+  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'blockCrossing', 'journeyNoWayHome', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains', 'nearFire',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
@@ -898,6 +898,20 @@ function continueDay(P, ctx) {
   while (guard++ < 40 && !P.over()) {
     if (P.inCombat()) { ctx.plLastStop = 'combat'; return; } // the harness plays the fight, then calls us again
     const j = P.st().journey;
+    // NO WAY HOME (w13 2026-12-24, AB3 playloop 75903): with no way home
+    // the game ends the outward journey and says so. Away with no journey
+    // is not home: press "Turn for home" once (the screen's own button,
+    // which plans over what hands can cross); if the game still says there
+    // is no way, stop pressing and wait where you are. PL_NOWAYHOME=0 is
+    // the old reading (no journey = home).
+    if (!j && process.env.PL_NOWAYHOME !== '0' && !P.journeyAtHome()) {
+      const r0 = P.journeyWalk(true) || {};
+      if (r0.stop === 'nohome' || !P.st().journey) {
+        if (r0.stop === 'home' || P.journeyAtHome()) { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
+        bump(ctx, 'plNoWayHome'); ctx.plLastStop = 'nohome'; return;
+      }
+      continue;
+    }
     if (!j) { ctx.plLastStop = 'home'; finishAtHome(P, ctx); return; }
     const h = handleHeld(P, ctx);
     if (h === 'fight' || P.inCombat()) { ctx.plLastStop = 'held-' + h; return; }
@@ -916,6 +930,7 @@ function continueDay(P, ctx) {
     const home = j.kind === 'home' || atTarget || P.part() >= (today.dusk ? 3 : TURN_BACK + 1);
     const r = P.journeyWalk(home);
     if (r.stop === 'home') { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
+    if (r.stop === 'nohome') { bump(ctx, 'plNoWayHome'); ctx.plLastStop = 'nohome'; return; }
     if (r.stop === 'blocked') {
       const b = r.blocked || {};
       bump(ctx, 'plBlocked'); bump(ctx, 'plBlocked_' + String(b.blockType || 'unknown'));
@@ -1033,10 +1048,16 @@ function wearGear(P, ctx) {
 // What the block card offers besides Turn for home (src/js/playloop.js
 // blockCard): clearing a fallen tree or rubble, scrambling across a washed-
 // out bank, or bridging a creek with four wood in the pack.
+// The card reads game.js blockCrossing (w13 2026-12-24), so the bot reads
+// the same: what it says can be crossed is what the card offers.
 const CLEARABLE = { fallen_tree: 1, rubble: 1, washed_out: 1 };
 const BRIDGE_WOOD = 4;
 function blockOffered(P, b) {
   if (!b) return false;
+  if (P.blockCrossing && P.game && typeof P.game.blockCrossing === 'function') {
+    const c = P.blockCrossing(b.x ?? b.tx, b.y ?? b.ty, undefined, undefined, { anySide: true });
+    return !!(c && c.can);
+  }
   if (CLEARABLE[b.blockType]) return true;
   return b.blockType === 'creek' && (P.woodCount ? P.woodCount() : 0) >= BRIDGE_WOOD;
 }
@@ -1590,6 +1611,33 @@ function eatIfHungry(P, ctx) {
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
 }
 
+// STRANDINGS (w13 2026-12-24, the lead's call after AB3 playloop 75903): a
+// day that ends with the bearer away from Haven, on the same tile as the
+// day before and the day before that, and hungry (Food under 60% of the
+// meter, the bot's own eating mark) is a stranding day. Counted in every
+// panel (plStrandedDays, plStrandings: runs of three or more), with where
+// and when (plStrandLog, at most 20). Read-only: it presses nothing.
+function strandWatch(P, ctx) {
+  try {
+    const s = P.st().scholar || {}, m = P.game.map || {}, st = P.status() || {};
+    const away = !P.journeyAtHome();
+    const hungry = st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6;
+    const w = ctx.plStrand || (ctx.plStrand = { x: null, y: null, day: null, n: 0 });
+    if (w.day === s.day) return;
+    const same = away && hungry && w.x === m.px && w.y === m.py && w.day != null && s.day === w.day + 1;
+    w.n = same ? w.n + 1 : (away && hungry ? 1 : 0);
+    w.x = m.px; w.y = m.py; w.day = s.day;
+    if (w.n >= 3) {
+      bump(ctx, 'plStrandedDays');
+      if (w.n === 3) {
+        bump(ctx, 'plStrandings');
+        const log = ctx.plStrandLog || (ctx.plStrandLog = []);
+        if (log.length < 20) log.push({ day: s.day, x: m.px, y: m.py, who: P.game.villagerId || null });
+      }
+    }
+  } catch (e) { note(ctx, 'strandWatch: ' + e.message); }
+}
+
 // Stranded outside the gate (review 2026-12-17, item 10, trace of seed
 // 61003): a bearer left one step from Haven with no journey (a fight's
 // flight, a walk cut short) is "at Haven" to the village but not in the
@@ -1602,6 +1650,7 @@ function strandedHome(P, ctx) {
   if (process.env.PL_NOSTRANDED || P.over() || P.inCombat() || P.journeyAtHome() || P.st().journey) return false;
   bump(ctx, 'plStrandedHome');
   const r = P.journeyWalk(true) || {};
+  if (r.stop === 'nohome') { bump(ctx, 'plNoWayHome'); return true; }
   if (P.st().journey && !P.inCombat()) ctx.plToday = { kind: 'home', worked: true, target: null, stranded: true };
   else if (r.stop === 'home' || P.journeyAtHome()) finishAtHome(P, ctx);
   return true;
@@ -2455,6 +2504,7 @@ const playloop = {
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
       }
+      strandWatch(P, ctx);
       // The night screen takes the day's System lines no screen showed.
       const cast = P.feedTonight();
       if (cast) { bump(ctx, 'plCastTop', cast.top.length); bump(ctx, 'plCastListed', cast.rest.length); }
@@ -2489,4 +2539,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

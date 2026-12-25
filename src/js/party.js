@@ -1245,7 +1245,7 @@
         if (d <= 1) break;
         const nx = h.mx + Math.sign(foe.mx - h.mx);
         const ny = h.my + Math.sign(foe.my - h.my);
-        if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
+        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
         h.mx = nx; h.my = ny; moves++;
       }
       const d2 = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
@@ -2093,9 +2093,7 @@
       const c = this.tbFighter(f.order[f.turnIdx]);
       if (!c || !c.alive || c.fled) continue;
       if (c.kind === 'player') { this.tbBeginTurn(); return; }
-      if (c.kind === 'villager') this.tbVillagerTurn(c);
-      else if (c.kind === 'hostile') this.tbHostileTurn(c);
-      else this.tbMonsterTurn(c);
+      this.tbTakeTurn(c);
       if (this.tbEndCheck()) return;
     }
   };

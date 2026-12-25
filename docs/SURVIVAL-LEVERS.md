@@ -2885,3 +2885,12 @@ seed 75901, a bearer dehydrated at Haven beside creek water the residents drank.
 
 Proved by scripts/godpath/test-cistern-creek.js and the cistern-* mutants.
 
+## A fight begun from across the ground (2026-12-24, w15)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a fight with something that doesn't chase comes apart | game.js tbWalkedClear, from tbEndCheck | whenever nobody is within its reach, before the first turn too | once somebody has been within its reach and is no longer; or after a whole round in which nobody came nearer |
+| An encounter survived | game.js tbEnd (noteScholarTrickObservation) | counted for any beast alive at the end | not for one nobody got near to |
+
+A correctness fix, not tuned. It makes some fights real that used to end free,
+so runs will move; that is not measured yet.
