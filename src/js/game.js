@@ -145,6 +145,7 @@
 //   - path_blockages_hold: travelTo at d>1 checks every tile on a shortest path for entry blockages from the approach side (travelBlockage fx/fy) — a fallen tree on the middle tile refuses the jump, honestly, as if walked into; force (swim/debug) still bypasses (code: travelTo, explorer break-it 2026-10-10)
 //   - echo_is_exactly_3x3: echo_location's copy promises "3x3 revealed" — it marks exactly the 3x3 world-map tiles around the player. The old code called reveal() per 3x3 center (a Manhattan<=2 diamond each): 37 tiles for a 9-tile promise (code: _activateAbilityInner, explorer break-it 2026-10-10)
 //   - dowsing_reveals_the_water: dowsing reveals exactly the nearest water tile — direction + distance is the knowledge, walking there is still yours. The old reveal() call lit a 13-tile diamond around possibly-distant ground: free fog knowledge (code: _activateAbilityInner, explorer break-it 2026-10-10)
+//   - dowsing_never_rolls: the stick pulls to the nearest water not on your map within a day part's walk; known water is called known, dry ground dry; a villager's reads from the ground they reached, no farther than they walked, and is told at home (code: dowse, dowserHome, waterTale)
 //   - sense_marks_shared: dowsing and echo_location markSeen their revealed tiles 'shared' — the world-map overlay agrees with the log ("water, south, 3 tiles" / "3x3 revealed"); never 'visited' until walked (code: _activateAbilityInner, playtest explorer 2026-10-11)
 //   - sense_provenance_honest: 'shared' no longer means only "a villager shared it" — dowsing/echo_location land sensed ground as 'shared' with by='dowsing'|'echo_location'. sharedTileNote(x, y) names the provenance honestly for both map taps (sensed ground was never "shown to you by someone"); the codex MAPS header says "walked — or sensed" since villageMapKnown pools sensed ground (code: sharedTileNote, break-it travel r13 2026-10-11)
 //   - dead_dont_theorize: theorizeWith refuses when over — the dead advance nothing: no theory lines, no skill encounters, no trust/energy/cheer/goals (code: theorizeWith, playtest explorer 2026-10-11)
@@ -13159,6 +13160,48 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return e ? (e.k === 'v' ? 'visited' : 'shared') : null;
       } catch (e) { return null; }
     },
+    // dowse(x, y, reach) -> {found, known}: the nearest water within reach of
+    // that ground which isn't on your map yet, and the nearest which is. Each
+    // is {x, y, d} or null. No roll: the ground decides.
+    dowse(x, y, reach) {
+      const out = { found: null, known: null }, rows = (this.map || {}).tiles || [];
+      for (let ty = 0; ty < rows.length; ty++) for (let tx = 0; tx < rows[ty].length; tx++) {
+        if (!['creek', 'wetland', 'pond'].includes(rows[ty][tx].type)) continue;
+        const d = Math.abs(tx - x) + Math.abs(ty - y), k = this.mapSeen(tx, ty) ? 'known' : 'found';
+        if (d <= reach && (!out[k] || d < out[k].d)) out[k] = { x: tx, y: ty, d };
+      }
+      return out;
+    },
+    // A day part's walk, in tiles: nine steps cross one.
+    dowseReach() { return Math.floor(this.TIME.TICKS_PER_PART / 9); },
+    compassWord(dx, dy) {
+      const ns = dy < 0 ? 'north' : dy > 0 ? 'south' : '', ew = dx < 0 ? 'west' : dx > 0 ? 'east' : '';
+      return ns && ew ? ns + '-' + ew : ns || ew || 'right here';
+    },
+    // A VILLAGER WHO DOWSES comes home from wherever they went (from: that
+    // ground). Only as far as they walked, and it reaches your map when they
+    // tell you: now if you are home, else when you are both next there
+    // (villager-agency.js agencyTick).
+    dowserHome(vid, from, atHaven) {
+      if (!from || from.nx == null || !this.giftOn('dowsing', vid)) return;
+      const v = this.state.village, walked = Math.abs(from.nx - (v.px ?? 4)) + Math.abs(from.ny - (v.py ?? 4));
+      const w = this.dowse(from.nx, from.ny, Math.min(walked, this.dowseReach())).found;
+      if (!w) return;
+      (v.waterTales = v.waterTales || {})[vid] = { x: w.x, y: w.y };
+      if (atHaven) this.waterTale(vid);
+    },
+    waterTale(vid) {
+      const v = this.state.village, w = (v.waterTales || {})[vid], p = this.vpOf(vid);
+      if (!w) return false;
+      delete v.waterTales[vid];
+      if (!p || p.dead || this.mapSeen(w.x, w.y)) return false; // you found it yourself meanwhile
+      this.tileAt(w.x, w.y).revealed = true;
+      this.markSeen(w.x, w.y, 'shared', vid);
+      this.villagerAbilityEffect(vid, 'dowsing', { x: w.x, y: w.y });
+      this.giftTaught(vid, 'dowsing', 'road', 'food');
+      this.say(`${this.displayName(vid)} has mud to the knee and is pointing before the door shuts. "Water. ${this.compassWord(w.x - (v.px ?? 4), w.y - (v.py ?? 4)).replace(/^./, c => c.toUpperCase())} of here. Nobody's been to it. My hands wouldn't stay still."`);
+      return true;
+    },
     // SENSE PROVENANCE (break-it travel r13 2026-10-11): 'shared' used to
     // mean exactly one thing — a villager shared the ground (compareMaps /
     // scout reports write by=<villager id>). The sense_marks_shared change
@@ -19055,6 +19098,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // was dead code; completed carcass hauls never landed.)
               try { this.objReturnEffect(rid, away.purpose); } catch (e) {}
             }
+            // water a dowser felt on the way (an expedition's is told from its own record)
+            if (away.purpose !== 'expedition' && !hurtReturn) { try { this.dowserHome(rid, away, this.map.px === hx && this.map.py === hy); } catch (e) { console.warn('[objectives] dowser home', e); } }
             // ('leave' never reaches here: the walk-out ends above, through
             // leaverLands. Someone who took the road may come back one day as
             // a road arrival, by name: scatter.js takeMigrant wrap.)
@@ -28591,7 +28636,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const has = (id) => this.hasAbility(id);
       if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. Twice each part of the day.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
       if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next part of the day instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
-      if (has('dowsing')) out.push({ id: 'dowsing', target: 'none', name: 'Dowse', desc: 'A forked stick twitches toward water. 70% accurate.', available: true });
+      if (has('dowsing')) out.push({ id: 'dowsing', target: 'none', name: 'Dowse', desc: 'A forked stick pulls toward the nearest water you haven\'t found, if it is within a walk.', available: true });
       if (has('echo_location')) out.push({ id: 'echo_location', target: 'none', name: 'Echo-locate', desc: 'Clap once: sense the 3x3 around you. 1/day.', available: s.echoDay !== s.day, why: 'Used today.', combat: true });
       // HEALING (Steve 2026-10-05): problems need answers. Field medicine heals,
       // herbal remedy cures disease, purify neutralizes poison.
@@ -28692,36 +28737,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else if (id === 'dowsing') {
         // SYNERGY: stormcaller — dowsing in the rain counts as rain_dancer use too.
         if (this.state.weather === 'rain') this.noteAbilityUse('rain_dancer');
-        // 70%: reveal the nearest water tile. Nobody knows why it works. Including us.
-        let best = null, bestD = 99;
-        for (let y = 0; y < this.map.tiles.length; y++) for (let x = 0; x < this.map.tiles[y].length; x++) {
-          const t = this.tileAt(x, y);
-          if (t.type === 'creek' || t.type === 'wetland') {
-            const d = Math.abs(x - this.map.px) + Math.abs(y - this.map.py);
-            if (d < bestD) { bestD = d; best = { x, y }; }
-          }
+        // It always pulls, to the nearest water you haven't found (dowse, the
+        // one reader; a villager's asks it too). The same ground gives the same
+        // answer, so asking again gains nothing. The food is spent either way.
+        const w = this.dowse(this.map.px, this.map.py, this.dowseReach());
+        if (w.found) {
+          // DOWSING REVEALS THE WATER (explorer break-it 2026-10-10): the tile
+          // itself is the find, never the ground round it. MAP HONESTY
+          // (playtest explorer 2026-10-11): the map must agree with the log,
+          // so it is marked 'shared', and 'visited' only once you walk it.
+          this.tileAt(w.found.x, w.found.y).revealed = true;
+          this.markSeen(w.found.x, w.found.y, 'shared', 'dowsing');
+          this.say(`The stick twitches \u2014 water, ${this.compassWord(w.found.x - this.map.px, w.found.y - this.map.py)}. ${w.found.d} tile${w.found.d === 1 ? '' : 's'}. (dowsing)`);
+        } else {
+          this.say(w.known ? 'The stick dips toward water you already know. There is no other within a walk of here. (dowsing)' : 'The stick hangs still. There is no water within a walk of here. (dowsing)');
+          return false; // nothing found, nothing learned
         }
-        if (best && Math.random() < 0.7) {
-          // DOWSING REVEALS THE WATER (explorer break-it 2026-10-10): the old
-          // code called this.reveal(best.x, best.y) — a Manhattan<=2 diamond
-          // (13 tiles) around a possibly far-off water tile. The design note
-          // says "reveal the nearest water tile", singular — the diamond was
-          // free fog knowledge of distant ground (tileInfo then names biomes
-          // never walked; tiles in range unlock as travelTargets). The
-          // promise is direction + distance; the tile itself is the find.
-          // Walking there is still yours.
-          // MAP HONESTY (playtest explorer 2026-10-11): revealed is the
-          // TRAVEL flag — the world-map overlay the player actually reads is
-          // seenTiles-gated. Without a markSeen the log said "water, south,
-          // 3 tiles" while the map called the tile "Unexplored — you haven't
-          // been here." Same mismatch class as the scout r8 fix: the map
-          // must agree with the log. 'shared' never becomes 'visited' until
-          // you walk the ground.
-          this.tileAt(best.x, best.y).revealed = true;
-          this.markSeen(best.x, best.y, 'shared', 'dowsing');
-          const dir = best.y < this.map.py ? 'north' : best.y > this.map.py ? 'south' : best.x < this.map.px ? 'west' : 'east';
-          this.say(`The stick twitches — water, ${dir}. ${bestD} tiles. (dowsing)`);
-        } else this.say('The stick is still. Either no water near, or it\'s lying. (dowsing failed)');
       } else if (id === 'echo_location') {
         if (s.echoDay === s.day) { this.say('Already echoed today.'); return false; }
         s.echoDay = s.day;

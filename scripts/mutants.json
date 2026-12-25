@@ -29427,6 +29427,146 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "dowse-coin-back",
+   "area": "abilities",
+   "why": "the stick is a coin again",
+   "file": "src/js/game.js",
+   "find": "        if (w.found) {\n          // DOWSING REVEALS",
+   "replace": "        if (w.found && Math.random() < 0.7) {\n          // DOWSING REVEALS",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-known-called-none",
+   "area": "abilities",
+   "why": "water you know is called no water",
+   "file": "src/js/game.js",
+   "find": "this.say(w.known ? 'The stick dips",
+   "replace": "this.say(false ? 'The stick dips",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-points-at-known",
+   "area": "abilities",
+   "why": "it points at water already on your map",
+   "file": "src/js/game.js",
+   "find": "k = this.mapSeen(tx, ty) ? 'known' : 'found';",
+   "replace": "k = 'found';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-no-limit",
+   "area": "abilities",
+   "why": "it feels water at any distance",
+   "file": "src/js/game.js",
+   "find": "if (d <= reach && (!out[k]",
+   "replace": "if ((!out[k]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-still-teaches",
+   "area": "abilities",
+   "why": "a stick that found nothing teaches",
+   "file": "src/js/game.js",
+   "find": "          return false; // nothing found, nothing learned\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-past-their-walk",
+   "area": "abilities",
+   "why": "a villager feels water farther than they walked",
+   "file": "src/js/game.js",
+   "find": "Math.min(walked, this.dowseReach())",
+   "replace": "this.dowseReach()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-told-from-afar",
+   "area": "abilities",
+   "why": "a villager's water reaches your map while you are out",
+   "file": "src/js/game.js",
+   "find": "if (atHaven) this.waterTale(vid);",
+   "replace": "this.waterTale(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-tells-from-road",
+   "area": "abilities",
+   "why": "someone out on the road tells you at home",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!(v.away || {})[wt]) this.waterTale(wt);",
+   "replace": "this.waterTale(wt);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-stale-news",
+   "area": "abilities",
+   "why": "water you found yourself is told as news and teaches",
+   "file": "src/js/game.js",
+   "find": "if (!p || p.dead || this.mapSeen(w.x, w.y)) return false;",
+   "replace": "if (!p || p.dead) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-expedition-forgets",
+   "area": "abilities",
+   "why": "an expedition forgets how far it got",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!ex.far || walked > ex.far.d) ex.far = { nx: nx, ny: ny, d: walked };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "eyes-no-companion",
    "area": "abilities",
    "why": "only the bearer's own eyes warn the road",

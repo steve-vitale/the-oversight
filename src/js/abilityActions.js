@@ -753,7 +753,7 @@
       if (hasAb('dowsing')) out.push({
         abilityId: 'dowsing', actionId: null, id: 'dowsing',
         target: 'none', name: 'Dowse',
-        desc: 'A forked stick twitches toward water. 70% accurate.', available: true
+        desc: 'A forked stick pulls toward the nearest water you haven\'t found, if it is within a walk.', available: true
       });
       if (hasAb('echo_location')) out.push({
         abilityId: 'echo_location', actionId: null, id: 'echo_location',
