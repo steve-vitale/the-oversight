@@ -13,6 +13,7 @@
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
 //   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted; giftDepthGives(id, level, who) -> does that depth change what it does, or what it does beside the bearer's other gifts; giftAhead(id, level) -> before a meal is spent on it, what a player may expect of the next step, '' when it will show
 //   - giftTaught(who, id, work, kind) -> the day's one lesson from one kind of work, for a gift the caller saw change the result (Cornucopia, Iron Stomach, Harvest Table)
+//   - withoutGift(who, id, target, base, ctx) -> what their gifts come to with that one left out; pure
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -285,6 +286,11 @@
       if (!ids.length) return ids;
       const all = R(mods);
       return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);
+    },
+    // The number one person's gifts come to with one of them left out, for work
+    // that reads its own sum. It changes nothing and draws nothing.
+    withoutGift(who, id, target, base, ctx) {
+      return S.modifiers.resolve(base, target, this.giftMods(who, target).filter(m => m.gift !== id), ctx || {});
     },
     // asks: [target, base, read] for each number the work asked for.
     giftWorked(who, work, asks, kind) {

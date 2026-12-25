@@ -401,6 +401,21 @@
         game.giftLesson(L.isPlayer ? 'player' : L.id, id, 'fight', GUARDS.includes(id) ? 'guard' : 'strike');
       } catch (e) { console.warn('[buildarounds] learned:', e && e.message); }
     },
+    // swung(game, L, id, mult): this swing is mult times what it would be
+    // without the gift. If it lands (onHit) and landed harder for it, the
+    // gift teaches; a miss teaches nothing.
+    swung: function (game, L, id, mult) {
+      const st = fightStateOf(game, L, mult > 1); if (!st) return;
+      const sw = st.swings = st.swings || {};
+      if (mult > 1) sw[id] = mult; else delete sw[id];
+    },
+    // slipped(game, L, id, guard, blow, away): the gift is why a blow missed.
+    // A guard already up that would have taken the whole of it (Coin Guard,
+    // Last Rites) means it saved nothing.
+    slipped: function (game, L, id, guard, blow, away) {
+      if (guard && guard.hits > 0 && (guard.cap || blow) >= blow) return;
+      BA.learnedInFight(game, L, id, away);
+    },
     // trophyLanded(game, L, mult, dealt, away): the mark taught its holder
     // something if the blow landed harder than it would have without it.
     trophyLanded: function (game, L, mult, dealt, away) {
@@ -590,13 +605,14 @@
       if (!L || !ctx.strike) return;
       BA.frenzyHit(game, L);
       const st = fightStateOf(game, L, false);
+      if (st && st.swings) { const sw = st.swings, dealt = ctx.amount || 0; delete st.swings; for (const id of Object.keys(sw)) if (dealt > Math.round(dealt / sw[id])) BA.learnedInFight(game, L, id); }
       if (st && st.trophySwing) { BA.trophyLanded(game, L, st.trophySwing, ctx.amount || 0); st.trophySwing = 0; }
     },
     // blood_frenzy: a whiff breaks it.
     onMiss: function (game, ctx) {
       const L = actorOf(ctx); if (!L) return;
       BA.frenzyMiss(game, L);
-      const st = fightStateOf(game, L, false); if (st) st.trophySwing = 0;
+      const st = fightStateOf(game, L, false); if (st) { st.trophySwing = 0; delete st.swings; }
     },
     // trophy_room: a villager hunter marks their kill.
     onKill: function (game, ctx) { const L = actorOf(ctx); if (L) BA.trophyKill(game, L, ctx.targetFighter); },

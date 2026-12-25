@@ -649,6 +649,8 @@
       // Brink (undying) load a multiplier for the next N strikes (godpath.js).
       if (s._nextStrikes && s._nextStrikes.n > 0) {
         d = Math.round(d * s._nextStrikes.mult);
+        var _brink = (_g.Scattering || {}).buildarounds;
+        if (s._nextStrikes.back && _brink && _brink.swung) _brink.swung(this, { id: this.villagerId, isPlayer: true, fighter: p }, 'back_from_the_brink', s._nextStrikes.mult / s._nextStrikes.back);
         s._nextStrikes.n--;
         this.say(s._nextStrikes.label + ': ×' + s._nextStrikes.mult + (s._nextStrikes.n > 0 ? ' (' + s._nextStrikes.n + ' left).' : '.'));
         if (s._nextStrikes.n <= 0) delete s._nextStrikes;

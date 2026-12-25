@@ -40,7 +40,7 @@ Systems: 181. Reached from the play loop: 84. Classic screens only: 30. Engine o
 | debug | `debug-scenarios.js` | classic | 0/2 | 1 |
 | difficultyCurve | `difficultyCurve.js` | engine | 0/3 | 0 |
 | drama | `drama.js` | classic | 0/59 | 2 |
-| encounters | `encounters.js` | play-loop | 3/22 | 1 |
+| encounters | `encounters.js` | play-loop | 3/24 | 1 |
 | ending-key | `endingKey.js` | engine | 0/9 | 0 |
 | equipment | `equipment.js` | play-loop | 4/23 | 0 |
 | examine-recognition | `examine.js` | classic | 0/8 | 2 |
@@ -68,7 +68,7 @@ Systems: 181. Reached from the play loop: 84. Classic screens only: 30. Engine o
 | game-state | `engine/state.js` | play-loop | 1/18 | 5 |
 | gardenCultivation | `gardenCultivation.js` | play-loop | 1/68 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
-| godpath | `godpath.js` | play-loop | 4/32 | 1 |
+| godpath | `godpath.js` | play-loop | 4/33 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
 | graves | `graves.js` | play-loop | 3/9 | 2 |
 | haven-life | `havenLife.js` | play-loop | 12/16 | 0 |
@@ -178,7 +178,7 @@ Systems: 181. Reached from the play loop: 84. Classic screens only: 30. Engine o
 | villager-build | `villager-build.js` | play-loop | 1/27 | 0 |
 | villager-goals | `villager-goals.js` | engine | 0/5 | 0 |
 | villager-learning | `villager-learning.js` | engine | 0/26 | 0 |
-| villager-magic | `villager-magic.js` | engine | 0/28 | 0 |
+| villager-magic | `villager-magic.js` | engine | 0/29 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/10 | 0 |
 | villager-objectives | `villager-objectives.js` | play-loop | 1/24 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 1/9 | 4 |
@@ -225,29 +225,29 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER KNOWLEDGE: progressive disclosure | 25650 | play-loop | 3 | 3 | 28 |
 | VILLAGE NAMING | 26327 | play-loop | 2 | 3 | 15 |
 | STANCE MACHINE: monsters are animals | 26839 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 28116 | play-loop | 3 | 8 | 55 |
-| 1. FAN CARE PACKAGE | 29685 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 29736 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29807 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 29868 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 29998 | engine | 0 | 0 | 5 |
-| 6. STORM FRONT | 30173 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 31056 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 31972 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 32237 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32391 | play-loop | 5 | 4 | 66 |
-| THE FEAST BUNDLE | 35300 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37955 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39844 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39902 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40243 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40846 | play-loop | 5 | 17 | 83 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45508 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46020 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46938 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47232 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48535 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52316 | play-loop | 8 | 11 | 74 |
+| RELIC BOND | 28117 | play-loop | 3 | 8 | 55 |
+| 1. FAN CARE PACKAGE | 29686 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 29737 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29808 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 29869 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 29999 | engine | 0 | 0 | 5 |
+| 6. STORM FRONT | 30174 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 31057 | play-loop | 4 | 1 | 18 |
+| ABILITY LANES | 31973 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 32238 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32392 | play-loop | 5 | 4 | 66 |
+| THE FEAST BUNDLE | 35301 | play-loop | 4 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 37956 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 39858 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39916 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40257 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40860 | play-loop | 5 | 17 | 83 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45528 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46040 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46958 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47252 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48555 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52336 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

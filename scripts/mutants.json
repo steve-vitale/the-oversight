@@ -6371,7 +6371,7 @@
    "id": "encounter-eyes-never-read",
    "why": "sharp eyes never read a coming monster first",
    "file": "src/js/party.js",
-   "find": "      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);",
+   "find": "      best.seen = reads(sight);",
    "replace": "      best.seen = false;"
   },
   {
@@ -28988,6 +28988,440 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-swing-any",
+   "area": "abilities",
+   "why": "a scratch that is a scratch either way still teaches the gift behind the swing",
+   "file": "src/js/buildarounds.js",
+   "find": "if (dealt > Math.round(dealt / sw[id])) BA.learnedInFight(game, L, id); }",
+   "replace": "BA.learnedInFight(game, L, id); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-swing-never",
+   "area": "abilities",
+   "why": "a harder strike that landed never teaches the gift behind it",
+   "file": "src/js/buildarounds.js",
+   "find": "for (const id of Object.keys(sw)) if (dealt > Math.round(dealt / sw[id])) BA.learnedInFight(game, L, id); }",
+   "replace": "}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-slip-coins",
+   "area": "abilities",
+   "why": "a miss that saved nothing, coins being up, still teaches",
+   "file": "src/js/buildarounds.js",
+   "find": "if (guard && guard.hits > 0 && (guard.cap || blow) >= blow) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-bearer",
+   "area": "abilities",
+   "why": "the bearer never learns Back from the Brink from the strikes it loaded",
+   "file": "src/js/abilityActions.js",
+   "find": "if (s._nextStrikes.back && _brink && _brink.swung)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-villager",
+   "area": "abilities",
+   "why": "a villager never learns Back from the Brink from the strikes it loaded",
+   "file": "src/js/godpath.js",
+   "find": "if (v._nextStrikes.back && v.villagerId) swung(",
+   "replace": "if (false) swung(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-over-stoke",
+   "area": "abilities",
+   "why": "strikes something else had loaded harder are credited to Back from the Brink",
+   "file": "src/js/godpath.js",
+   "find": "back: was && was.n > 0 ? was.mult : 1 };",
+   "replace": "back: 1 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-away-over",
+   "area": "abilities",
+   "why": "away, strikes already loaded harder are credited to Back from the Brink",
+   "file": "src/js/godpath.js",
+   "find": "b.mult / (b.n-- > 0 ? b.was : 1)",
+   "replace": "b.mult",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-control-bearer",
+   "area": "abilities",
+   "why": "the bearer never learns Adrenaline Control",
+   "file": "src/js/game.js",
+   "find": "if (_bare !== sdMult) globalThis",
+   "replace": "if (false) globalThis",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-control-villager",
+   "area": "abilities",
+   "why": "a villager never learns Adrenaline Control on the board",
+   "file": "src/js/godpath.js",
+   "find": "if (sm) m *= sm; swung(game, v, 'adrenaline_control', bareMod(v.villagerId, 'adrenaline_control', 'combat.strike_damage', sm || 1)); }",
+   "replace": "if (sm) m *= sm; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-share-away-any",
+   "area": "abilities",
+   "why": "away, a strike no harder for the gift still teaches it",
+   "file": "src/js/godpath.js",
+   "find": "if (share[id] > 1 && dealt > Math.round(dealt / share[id])) S",
+   "replace": "if (share[id] > 1) S",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-surge-bearer-any",
+   "area": "abilities",
+   "why": "any blow the bearer slips teaches Adrenaline Surge",
+   "file": "src/js/game.js",
+   "find": "if (surge > 0 && roll >= chance - surge)",
+   "replace": "if (surge > 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-surge-villager-any",
+   "area": "abilities",
+   "why": "any blow a villager slips teaches Adrenaline Surge",
+   "file": "src/js/godpath.js",
+   "find": "if (surge > 0 && roll >= Math.min(0.85, Math.min(0.5, (dg || 0) - surge) + nw))",
+   "replace": "if (surge > 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-surge-away-never",
+   "area": "abilities",
+   "why": "away, a blow slipped never teaches Adrenaline Surge",
+   "file": "src/js/godpath.js",
+   "find": "if (slip >= G.plainDodge) S.buildarounds",
+   "replace": "if (false) S.buildarounds",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-prophecy-bearer",
+   "area": "abilities",
+   "why": "the bearer never learns Prophecy",
+   "file": "src/js/game.js",
+   "find": "if (seen > 0 && roll >= chance - seen && this.hasAbility('prophecy'))",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-prophecy-villager",
+   "area": "abilities",
+   "why": "a villager never learns Prophecy on the board",
+   "file": "src/js/godpath.js",
+   "find": "if (S.buildarounds) S.buildarounds.slipped(game, { id: t.villagerId, isPlayer: false, fighter: t }, 'prophecy', t._absorb, final);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-prophecy-away-foresight",
+   "area": "abilities",
+   "why": "away, a blow Foresight alone would have slipped teaches Prophecy",
+   "file": "src/js/godpath.js",
+   "find": "if (G.held.prophecy && read >= 0.1)",
+   "replace": "if (G.held.prophecy)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-never",
+   "area": "abilities",
+   "why": "courage that made a strike harder never teaches Rally Aura",
+   "file": "src/js/game.js",
+   "find": "if (_aura && final > 1)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-any-courage",
+   "area": "abilities",
+   "why": "courage from a War Cry teaches Rally Aura",
+   "file": "src/js/game.js",
+   "find": "if (src._aura && src._aura.n === src.rallyBuff) _aura",
+   "replace": "if (src._aura) _aura",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-away-any",
+   "area": "abilities",
+   "why": "away, anyone holding Rally Aura learns it from any fight they stay in",
+   "file": "src/js/godpath.js",
+   "find": "|| !(hpFrac < bareLine) ||",
+   "replace": "||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-away-line",
+   "area": "abilities",
+   "why": "the line they would have broken at is read with Rally Aura still in it",
+   "file": "src/js/fieldFights.js",
+   "find": "holdBonus + ((gpF && gpF.holdBonus) || 0)",
+   "replace": "holdBonus",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-any-strike",
+   "area": "abilities",
+   "why": "any strike at an animal teaches Beast Calm",
+   "file": "src/js/encounters.js",
+   "find": "if (!a.calm || !a.calm.gone ||",
+   "replace": "if (!a.calm ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-remembers",
+   "area": "abilities",
+   "why": "what the animal has forgotten still counts for Beast Calm",
+   "file": "src/js/encounters.js",
+   "find": "|| a.aware < a.calm.at || !this.giftTaught",
+   "replace": "|| !this.giftTaught",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-no-strike",
+   "area": "abilities",
+   "why": "an approach with no strike at the end teaches Beast Calm",
+   "file": "src/js/encounters.js",
+   "find": "    if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {",
+   "replace": "    if (a.calm) this.encCalmTaught(a);\n    if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-each-time",
+   "area": "abilities",
+   "why": "every strike in a day teaches Beast Calm again",
+   "file": "src/js/encounters.js",
+   "find": "return this.giftTaught('player', 'beast_calm', 'hunt', 'food');",
+   "replace": "return this.giftLesson('player', 'beast_calm', 'hunt', 'food');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-away-any",
+   "area": "abilities",
+   "why": "away, a beast they would have seen first anyway teaches Beast Calm",
+   "file": "src/js/godpath.js",
+   "find": "(G.calm || 1) < 1 && was + bare < 1 &&",
+   "replace": "(G.calm || 1) < 1 &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-bare-sum",
+   "area": "abilities",
+   "why": "the sum without Beast Calm still has it in",
+   "file": "src/js/godpath.js",
+   "find": "/ (without ? G.calm || 1 : 1)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-bare-writes",
+   "area": "abilities",
+   "why": "reading a sum without a gift takes the gift away",
+   "file": "src/js/villager-magic.js",
+   "find": "      return S.modifiers.resolve(base, target, this.giftMods(who, target).filter(m => m.gift !== id), ctx || {});",
+   "replace": "      const own = this.state.scholar.abilities; const r = S.modifiers.resolve(base, target, this.giftMods(who, target).filter(m => m.gift !== id), ctx || {}); if (own && own.length > 1) own.push(own.shift()); return r;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-hunt",
+   "area": "abilities",
+   "why": "a catch in the dark never teaches Night Eyes",
+   "file": "src/js/encounters.js",
+   "find": "if (nightEyes && this.giftTaught && !had(base - nightEyes, luck))",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-hunt-any",
+   "area": "abilities",
+   "why": "any catch in the dark teaches Night Eyes",
+   "file": "src/js/encounters.js",
+   "find": "if (nightEyes && this.giftTaught && !had(base - nightEyes, luck))",
+   "replace": "if (nightEyes && this.giftTaught)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-dark-any",
+   "area": "abilities",
+   "why": "anything given room in the dark teaches Night Eyes",
+   "file": "src/js/party.js",
+   "find": "if (best.seen && eyes && !reads(sight - eyes))",
+   "replace": "if (best.seen && eyes)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-dark",
+   "area": "abilities",
+   "why": "something in the dark given room never teaches Night Eyes",
+   "file": "src/js/game.js",
+   "find": "if (coming.by && this.giftTaught)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""

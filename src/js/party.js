@@ -1620,14 +1620,17 @@
         if (!best || score > best.score) best = { m, mdef, dx: Math.sign(dx), dy: Math.sign(dy), score };
       }
       if (!best) return null;
-      let sight = 0;
+      let sight = 0, eyes = 0;
       try {
         sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
-        if (night) sight += (this.giftOn && this.giftOn('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+        if (night && this.giftOn && this.giftOn('night_eyes')) sight += eyes = 0.3;
+        if (night) sight += this.modTarget('monster.night_detect', 0);
       } catch (e) { console.warn('[party] coming sight', e); }
       const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
       const st = STEALTH[String(best.mdef.behavior || '')];
-      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);
+      const reads = x => x > 0 && x >= (st == null ? 0.2 : st);
+      best.seen = reads(sight);
+      if (best.seen && eyes && !reads(sight - eyes)) best.by = 'night_eyes'; // they are why you saw it first
       return best;
     },
 

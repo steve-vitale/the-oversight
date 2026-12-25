@@ -27340,6 +27340,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let coming = null;
         try { coming = this.monsterComing ? this.monsterComing() : null; } catch (e) { console.warn('[encounter] coming', e); }
         if (coming && coming.seen) {
+          if (coming.by && this.giftTaught) this.giftTaught('player', coming.by, 'dark', 'guard');
           this.say('Birds scatter in a sudden hush — something is moving out there. You give it a wide berth.');
           try { this.noteSoftStepTile(true); } catch (e) { console.warn('[encounter] soft step', e); }
         } else if (coming) {
@@ -39709,6 +39710,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // Canonical other people, shared by support verbs. A stale NPC alias of
     // the current bearer is never a second recipient or an AI-driven player.
+    // slippedByGift(t, roll, chance, blow): the bearer's blow missed on that
+    // roll. A gift learns when its own share of the chance is why.
+    slippedByGift(t, roll, chance, blow) {
+      try {
+        const BA = S.buildarounds, L = { id: this.villagerId, isPlayer: true, fighter: t }, up = this.state.scholar._absorb;
+        if (!BA || !BA.slipped || !this.withoutGift) return;
+        const surge = this.hasAbility('adrenaline_surge') ? this.modTarget('combat.dodge_chance', 0) - this.withoutGift('player', 'adrenaline_surge', 'combat.dodge_chance', 0) : 0;
+        const seen = S.Godpath && S.Godpath.dodgeBonus ? S.Godpath.dodgeBonus(this) || 0 : 0;
+        if (surge > 0 && roll >= chance - surge) BA.slipped(this, L, 'adrenaline_surge', up, blow);
+        if (seen > 0 && roll >= chance - seen && this.hasAbility('prophecy')) BA.slipped(this, L, 'prophecy', up, blow);
+      } catch (e) { console.warn('[gifts] slipped', e); }
+    },
     tbOtherAllies(actor) {
       const f = this.tbfight;
       if (!f || f.over || !actor || !actor.alive || actor.fled || !['player','villager','ally'].includes(actor.kind)) return [];
@@ -39793,6 +39806,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (c.kind === 'player') {
         // Rally ages on this person's own turns, including a fully lost turn.
         if ((c.rallyBuff || 0) > 0) c.rallyBuff -= 1;
+        if (c._aura && --c._aura.n <= 0) delete c._aura;
         if ((c.rallied || 0) > 0) c.rallied -= 1;
         // TAKE AIM EXPOSURE (break-it combat r6 2026-10-09): "enemies hit
         // easier until your next turn" — the exposure ticks down as the new
@@ -41762,6 +41776,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const sdMult = this.modTarget('combat.strike_damage', 1, _r1 ? { round: 1 } : {});
         if (sdMult > 1) {
           d = Math.round(d * sdMult);
+          const _bare = this.withoutGift && this.hasAbility('adrenaline_control') ? this.withoutGift('player', 'adrenaline_control', 'combat.strike_damage', 1, _r1 ? { round: 1 } : {}) : sdMult;
+          if (_bare !== sdMult) globalThis.Scattering.buildarounds?.swung?.(this, { id: this.villagerId, isPlayer: true, fighter: p }, 'adrenaline_control', sdMult / _bare);
           const _paFired = _r1 && this.hasAbility('patient_aim');
           if (_paFired && sdMult > 2.01) this.say(`PATIENT AIM: first strike -- and your training piles on. (x${sdMult.toFixed(2)})`);
           else if (_paFired) this.say('PATIENT AIM: first strike, doubled.');
@@ -43386,6 +43402,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _slip = dodgeCh > 0 ? Math.random() : 1;
         if (_slip < dodgeCh) {
           if (_steps > 0 && _slip >= dodgeCh - _steps) globalThis.Scattering.buildarounds.learnedInFight(this, { id: this.villagerId, isPlayer: true, fighter: t }, 'nowhere_man');
+          this.slippedByGift(t, _slip, dodgeCh, dmg);
           this.say('You slip aside — it misses clean. (footwork)');
           this.practice('agi', 1); // dodging is agility practice
           // DRAMA (Steve 2026-10-07, B1): the dodge READS — MISS + ghost.
@@ -43406,7 +43423,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           return 0;
         }
       }
-      let final = Math.max(0, Math.round(dmg));
+      let final = Math.max(0, Math.round(dmg)), _aura = null;
       // MULTI-MOVE RALLY (2026-10-12): union_rep's Solidarity Speech — allied
       // monsters +4 damage while the buff lasts. Source-keyed, honest.
       // WAR CRY (2026-10-13): our side's emboldened get the same +4 — the
@@ -43420,6 +43437,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           (t.kind === 'monster' || t.kind === 'hostile');
         if (src && (src.kind === 'monster' || src.kind === 'ally' || src.kind === 'villager' || playerRally) && (src.rallyBuff || 0) > 0 && final > 0) {
           final += 4;
+          if (src._aura && src._aura.n === src.rallyBuff) _aura = src._aura; // the courage is Rally Aura's, not a shout's
         }
       } catch (e) {}
       // FEASTED (feast-surge rework, Worker B 2026-10-10): the timed buff
@@ -44230,6 +44248,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_as && _as.mdef && _as._atkLabel && _as._atkLabel.label === sourceLabel) this.seAttackStatus(_as, _as._atkLabel.name, t, final);
         } catch (e) { console.warn('[status] attack status', e); }
       }
+      if (_aura && final > 1) S.buildarounds?.learnedInFight(this, { id: _aura.id, isPlayer: _aura.isPlayer }, 'rally_aura');
       if (final > 0 && S.triggers) {
         try {
           const _tsrc = sourceKey ? sourceKey : (sourceLabel === 'you' ? 'p' : null);
@@ -45180,6 +45199,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       //   coordKey/coordRounds: Rally's focus-fire mark (villagerDecide's
       //     prefer param). Clears when the rounds run out.
       if ((v.rallyBuff || 0) > 0) v.rallyBuff -= 1;
+      if (v._aura && --v._aura.n <= 0) delete v._aura; // Rally Aura's share of it (godpath.js)
       if ((v.rallied || 0) > 0) v.rallied -= 1;
       if ((v.coordRounds || 0) > 0) { v.coordRounds -= 1; if (v.coordRounds <= 0) v.coordKey = null; }
       // LURED (party tactics 2026-10-10): the Static's call has them — they

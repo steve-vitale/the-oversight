@@ -1108,7 +1108,8 @@
         // DETECTION, HELD (godpath-buff 2026-10-14): the monster.detect_chance
         // modifiers a villager holds (bird_whisperer, third_eye, beast_calm)
         // read here the way they read for the player: seen first, given room.
-        if (gpF) { try { evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
+        var _bareEvade = evade;
+        if (gpF) { try { _bareEvade = clamp(GPf.fieldEvade(gpF, evade, true), 0.05, 0.90); evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
         evade = clamp(evade, 0.05, 0.90);
         // WHO SEES WHOM FIRST (Steve 2026-12-17: "ver few things in this
         // should be 'dice3 driven"): the villager's attention against the
@@ -1125,6 +1126,7 @@
             if (!_ag.wary) _ag.wary = {};
             var _w = (_ag.wary[vid] == null ? 0.5 : Number(_ag.wary[vid]) || 0) + evade;
             _seenFirst = _w >= 1;
+            if (_seenFirst && gpF) GPf.fieldSeenFirst(gpF, _w - evade, _bareEvade);
             _ag.wary[vid] = _seenFirst ? _w - 1 : _w;
           }
         } catch (e) { console.warn('[field] wariness', e); }
@@ -1604,6 +1606,7 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       if (day >= 7) holdBonus += 0.08;                       // post-System desperation
       if (gpF && gpF.holdBonus) holdBonus += gpF.holdBonus;  // RALLY AURA held (godpath.js)
+      var _bareBreak = clamp(vBreak - holdBonus + ((gpF && gpF.holdBonus) || 0), 0.05, 0.6); // where they'd break without it
       vBreak = clamp(vBreak - holdBonus, 0.05, 0.6);
       // PARTY-UP (Steve 2026-10-09): when the trajectory turns hopeless and
       // help is near, they shout instead of scattering. One ally answers per
@@ -3903,6 +3906,12 @@
               break;
             }
           }
+        }
+        // RALLY AURA learns when they stand where they would have run without
+        // it: past the line they'd have had, everyone runs. No draw.
+        if (gpF && vHp > 0 && (vHp / vHpMax) >= fleeAt && !(this.contestFleeSealed ? this.contestFleeSealed({ noFlee: !!opts.noFlee }) : opts.noFlee)) {
+          var _bareLine = fleeAt === vBreak ? _bareBreak : fleeAt === Math.max(0.05, vBreak - 0.15) ? Math.max(0.05, _bareBreak - 0.15) : 0;
+          GPf.fieldHeld(gpF, vHp / vHpMax, _bareLine);
         }
         if ((vHp / vHpMax) < fleeAt) {
           // ABILITY — SCREAM CHEESE (scream): once per fight, hurting, the
