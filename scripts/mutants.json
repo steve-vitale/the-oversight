@@ -29425,6 +29425,76 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "empty-gift-charged",
+   "area": "abilities",
+   "why": "a villager pays food for a gift that does nothing for them",
+   "file": "src/js/villager-magic.js",
+   "find": "n + (empty(this, c) ? 0 : priceOf(c))",
+   "replace": "n + priceOf(c)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "empty-gift-lies-still",
+   "area": "abilities",
+   "why": "a gift that does nothing is said to have gone quiet for want of food",
+   "file": "src/js/villager-magic.js",
+   "find": "return rests(c) && (me || !empty(this, c));",
+   "replace": "return rests(c);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "empty-gift-price-weighed",
+   "area": "abilities",
+   "why": "a villager is put off a gift by a price they would not pay",
+   "file": "src/js/villager-build.js",
+   "find": "!isPlayerWho(this, who) && this.villagerGiftEmpty(id) ? 0 : (f.price || 0)",
+   "replace": "f.price || 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "gift-mark-field-payoffs",
+   "area": "abilities",
+   "why": "gifts that pay a villager in a fight are marked as doing nothing",
+   "file": "src/js/villager-build.js",
+   "find": "    'battlefield_grace', 'blood_frenzy', 'feast_engine', 'echo_location',\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "gift-mark-senses",
+   "area": "abilities",
+   "why": "gifts whose numbers a villager's fight away reads are marked as doing nothing",
+   "file": "src/js/villager-build.js",
+   "find": "    'monster.detect_chance', 'animal.notice_mult',\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }

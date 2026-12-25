@@ -29,6 +29,8 @@ const fs = require('fs'), path = require('path');
       for (const m of src.matchAll(/const (?:FIELD_IDS|FIELD_KIT) = \[([^\]]*)\]/g)) for (const q of m[1].matchAll(/'([a-z_]+)'/g)) named.add(q[1]);
       for (const m of src.matchAll(/\bhas\('([a-z_]+)'\)/g)) named.add(m[1]);
     }
+    // a payoff asked of whoever holds it, and the fight away from Haven
+    for (const m of src.matchAll(/\bhas\(game, L, '([a-z_]+)'\)|\bvHasAb\('([a-z_]+)'\)/g)) named.add(m[1] || m[2]);
   }
   const known = new Set(abil.map(a => a.id));
   const behind = Array.from(named).filter(id => known.has(id) && use(id) !== 'cast');
@@ -37,6 +39,43 @@ const fs = require('fs'), path = require('path');
   const census = { cast: 0, passive: 0, none: 0 };
   for (const a of abil) census[use(a.id) || 'none']++;
   T.ok('the census has all three kinds (some magic is the scholar\'s alone)', census.cast >= 30 && census.none >= 10, JSON.stringify(census));
+
+  T.section('a gift that does nothing for them says so, and eats nothing');
+  const empty = id => G.villagerGiftEmpty(id);
+  const muddled = abil.filter(a => !!use(a.id) === empty(a.id)).map(a => a.id);
+  T.ok('every magic gift is either used by villagers or listed as empty in their hands, never both or neither', muddled.length === 0, muddled.join(' '));
+  T.ok('no villager code path names a gift listed as empty', Array.from(named).filter(empty).length === 0, Array.from(named).filter(empty).join(' '));
+  // the eight that worked and were marked as doing nothing
+  for (const id of ['beast_calm', 'bird_whisperer', 'third_eye', 'echo_location', 'survivor', 'blood_frenzy', 'feast_engine', 'battlefield_grace']) T.ok(`${id} is marked as something they use`, !!use(id) && !empty(id));
+  // a number a villager's own work reads must be in the list the mark is made from
+  const deeper = (id, target, base) => { v.npcAbilities = v.npcAbilities || {}; const keep = v.npcAbilities[vid]; v.npcAbilities[vid] = [id]; try { return G.magicTarget(vid, target, base); } finally { v.npcAbilities[vid] = keep; } };
+  T.ok('fixture: the numbers behind three of them do move for a villager', deeper('survivor', 'health.max_add', 0) > 0 && deeper('third_eye', 'monster.detect_chance', 0) > 0 && deeper('beast_calm', 'animal.notice_mult', 1) < 1);
+  {
+    const keep = (v.npcAbilities || {})[vid], price = ids => { (v.npcAbilities = v.npcAbilities || {})[vid] = ids; return G.magicPrice(vid); };
+    const daily = id => (((abil.find(a => a.id === id) || {}).metabolic || {}).daily) || 0;
+    const paidEmpty = abil.filter(a => empty(a.id) && daily(a.id) > 0).map(a => a.id);
+    T.ok('fixture: many of the empty ones do have a price on the card', paidEmpty.length >= 10, String(paidEmpty.length));
+    T.ok('not one of them is charged to a villager', paidEmpty.every(id => price([id]) === 0), paidEmpty.filter(id => price([id]) !== 0).join(' '));
+    T.ok('control: a gift that works is charged in full', price(['chitin_skin']) === daily('chitin_skin') && daily('chitin_skin') > 0);
+    T.ok('...and beside an empty one, only the one that works', price(['chitin_skin', 'harvest_table']) === daily('chitin_skin'));
+    // the meal itself: what they must eat
+    const need = ids => { v.npcAbilities[vid] = ids; return G.magicBody(vid, 2000); };
+    T.ok('the day\'s meal is no bigger for it', need(['harvest_table']) === need([]) && need(['chitin_skin']) > need([]));
+    // and nothing in them lies still for want of food, for there was nothing to feed
+    v.npcAbilities[vid] = ['harvest_table']; v.npcRest = {};
+    T.ok('on a hungry day no empty gift is said to lie still', G.settleGifts(vid, 0, 2000) === false && !G.magicResting(vid));
+    v.npcAbilities[vid] = ['chitin_skin', 'harvest_table'];
+    T.ok('control: one that works does', G.settleGifts(vid, 0, 2000) === true);
+    v.npcRest = {}; if (keep) v.npcAbilities[vid] = keep; else delete v.npcAbilities[vid];
+    // choosing it: no price is weighed that they will not pay
+    const was = G.villagerGiftEmpty, sc = () => G.buildScore(vid, 'harvest_table', { know: 3, noTarget: true }), now = sc();
+    G.villagerGiftEmpty = () => false; const priced = sc(); G.villagerGiftEmpty = was;
+    T.ok('nor does its price put them off choosing it', now > priced, JSON.stringify({ now, priced }));
+    // the bearer's own hands: nothing changes
+    const s = G.state.scholar, mine = s.abilities; s.abilities = [{ id: 'harvest_table', level: 1, xp: 0 }];
+    T.ok('the bearer still pays for theirs, which works', G.magicPrice('player') >= daily('harvest_table'), String(G.magicPrice('player')));
+    s.abilities = mine;
+  }
 
   T.section('an ability they cannot use is worth less to them');
   const usable = abil.find(a => use(a.id) === 'cast');

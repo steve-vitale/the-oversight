@@ -74,7 +74,7 @@
       return own.map(id => C[id]).filter(c => c && !(still && rests(c))).concat((((g.state || {}).scholar || {}).activeSynergies || []).map(id => C['syn:' + id])).filter(Boolean);
     }
     const rest = g.magicResting(vid);
-    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c)))
+    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c) && !empty(g, c)))
       .flatMap(c => { const e = turned(g, vid, c.id); return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c]; })
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
   }
@@ -87,6 +87,8 @@
   const treatsFree = (g, who) => isPlayer(g, who) ? !!(g.hasEvoFlag && g.hasEvoFlag('treat_free'))
     : (((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'));
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
+  // In a villager's hands a gift that does nothing eats nothing.
+  const empty = (g, c) => !!(g.villagerGiftEmpty && g.villagerGiftEmpty(c.id));
   // A gift that brings food or water in earns its price on a thin day too.
   const FEEDS = ['forage.yield', 'forage.gift_chance', 'luck.global', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'body.sun_kcal', 'body.cold_need', 'water.rain_catch', 'water.purify'];
   const feeds = c => (c.modifiers || []).some(m => m && !m.condition && FEEDS.indexOf(m.target) >= 0);
@@ -200,7 +202,7 @@
     magicPrice(who) {
       try {
         if (isPlayer(this, who)) return this.metabolicDaily();
-        return held(this, who).reduce((n, c) => n + priceOf(c), 0);
+        return held(this, who).reduce((n, c) => n + (empty(this, c) ? 0 : priceOf(c)), 0);
       } catch (e) { warn('magicPrice', e); return 0; }
     },
     // SOMEONE HUNGRY LETS A GIFT LIE (the lead, 2026-12-23; the bearer by
@@ -227,7 +229,7 @@
           this.giftWorked('player', 'meal', [['food.bank_mult', 1, x => Math.min(ate, plain * e * x)], ['food.eat_target_mult', 1, x => Math.min(ate, plain * b * x)]]);
         }
         if (me) this.nextEvolution(); // a gift that came or went: whichever choice is oldest is open
-        const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
+        const holds = own.some(e => { const c = C[(e && e.id) || e]; return rests(c) && (me || !empty(this, c)); }), was = this.magicResting(who);
         const still = holds && hungry(this, ate, need);
         if (still === was) return still;
         if (!me) { v.npcRest = v.npcRest || {}; if (still) v.npcRest[who] = 1; else delete v.npcRest[who]; return still; }
@@ -515,7 +517,7 @@
           this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
         n += this.magicPrice(who) + (this.burnOwed ? this.burnOwed(who) : 0); // what it takes to hold them, and what using them burned
-        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => rests(cards(this)[id]))) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
+        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => { const c = cards(this)[id]; return rests(c) && !empty(this, c); })) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
         // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
         // bankMult): with the stores full they eat ahead; with the stores
         // thin they live on it and leave the bins to the others.
