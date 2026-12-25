@@ -27008,6 +27008,19 @@
      "cmd": "scripts/godpath/test-moot-wait.js"
     }
    ]
+  },
+  {
+   "id": "ambush-talk-never-spent",
+   "area": "conversation",
+   "why": "TALK stays on the ambush menu when nobody will listen any more",
+   "file": "src/js/betrayal.js",
+   "find": "if (plot && (plot.talksLeft || 0) > 0) out.push({ id: 'betrayal:talk'",
+   "replace": "if (plot) out.push({ id: 'betrayal:talk'",
+   "checks": [
+    {
+     "cmd": "scripts/test-social-play-20261008.js"
+    }
+   ]
   }
  ]
 }
