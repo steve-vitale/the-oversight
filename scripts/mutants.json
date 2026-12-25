@@ -26488,7 +26488,7 @@
     }
    ],
    "id": "same-price-medicine-free",
-   "why": "a villager binds a wound mid-fight for nothing",
+   "why": "A bandage mid-fight asks the one price table, so a card that became a gift would be paid for.",
    "file": "src/js/game.js",
    "find": " && this.feedUse(v.villagerId, 'field_medicine')) {",
    "replace": ") {",
@@ -26614,7 +26614,7 @@
     }
    ],
    "id": "same-price-ambush-free",
-   "why": "an ambush in a fight nobody watched costs nothing",
+   "why": "Ambush asks the one price table away from the board, so a card that became a gift would be paid for.",
    "file": "src/js/fieldFights.js",
    "find": "vHasAb('ambush') && ffFeed('ambush', 'set_ambush')",
    "replace": "vHasAb('ambush')",
@@ -26628,7 +26628,7 @@
     }
    ],
    "id": "same-price-deadaim-free",
-   "why": "a dead aim in a fight nobody watched costs nothing",
+   "why": "Dead Aim asks the one price table away from the board, so a card that became a gift would be paid for.",
    "file": "src/js/fieldFights.js",
    "find": "vHasAb('dead_aim') && ffFeed('dead_aim', 'dead_aim_shot')",
    "replace": "vHasAb('dead_aim')",
@@ -27942,6 +27942,34 @@
    "file": "src/js/game.js",
    "find": "if (now && line.length > 1) {",
    "replace": "if (false) {"
+  },
+  {
+   "id": "skill-priced-as-gift",
+   "area": "instruments",
+   "why": "A human skill is not a gift: a villager's takes no gift's food.",
+   "file": "src/js/foodPower.js",
+   "find": "      if (!me && this.isSkillLane(id)) return 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "skill-refused-for-hunger",
+   "area": "instruments",
+   "why": "A human skill is not a gift: hunger never refuses a villager's.",
+   "file": "src/js/foodPower.js",
+   "find": "        if (!kcal) return true; // nothing asked of the body\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }

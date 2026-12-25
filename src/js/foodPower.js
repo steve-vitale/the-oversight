@@ -209,8 +209,12 @@
       if (eaten > 0) this.tele('gift_eaten', { who: vid, kcal: Math.round(eaten), left: Math.round(left) });
       return eaten;
     },
+    // A HUMAN SKILL IS NOT A GIFT (Steve: "let's not confuse human skills and
+    // alien abilities"): a villager's haymaker, stare or bandage is their own
+    // hands, so it has no gift's price here and hunger never refuses it.
     useKcalFor(who, id, act) {
       const me = who === 'p' || who === 'player' || who === this.villagerId;
+      if (!me && this.isSkillLane(id)) return 0;
       const card = this.data.abilities.find(a => a.id === id) || {};
       // a price stated on the action is what payActionCost takes from the
       // bearer, as stated; only an unstated one rises with a committed path
@@ -225,6 +229,7 @@
         const me = who === 'p' || who === 'player' || who === this.villagerId;
         const kcal = this.useKcalFor(who, id, act);
         if (me) return this.foodPowerGate().ok && (this.state.scholar.kcal || 0) >= kcal;
+        if (!kcal) return true; // nothing asked of the body
         const n = this.npcNeeds(who);
         return !n || (n.hunger || 0) + kcal / 25 < V_USE_HUNGER_GATE;
       } catch (e) { console.warn('[foodPower] canFeedUse', e); return false; }
@@ -234,6 +239,7 @@
         if (!this.canFeedUse(who, id, act)) return false;
         const me = who === 'p' || who === 'player' || who === this.villagerId;
         const kcal = this.useKcalFor(who, id, act);
+        if (!kcal) return true;
         if (me) this.state.scholar.kcal -= kcal;
         else this.burnFood(who, kcal);
         this.tele('gift_fed', { who: me ? 'player' : who, ability: id, act: act || null, kcal });

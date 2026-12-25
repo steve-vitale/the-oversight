@@ -44750,9 +44750,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _I = this.combatSituation ? this.combatSituation(v) : null;
       const _opts = [];
       const offer = (id, x, cast) => {
-        // A use burns food in a villager as it does in the bearer, gift or
-        // skill: the same price, and none from a body that cannot pay it
-        // (foodPower.js).
+        // A gift burns food in a villager as it does in the bearer: the same
+        // price, and none from a body that cannot pay it. A human skill asks
+        // nothing (foodPower.js useKcalFor).
         const root = id === 'settle_debt' ? 'trade_of_blows' : id;
         const act = id === 'settle_debt' ? id : ((this.abilityDef(root) || {}).actions || []).filter(a => a.context === 'combat').map(a => a.id)[0];
         if (!this.canFeedUse(vid, root, act)) return;
