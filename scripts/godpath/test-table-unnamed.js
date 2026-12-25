@@ -11,13 +11,17 @@ const GIVE = /\b(the table|tables? (is|are) set|galactic|ring of (pale )?light|(
   const G = await K.load({ seed: 20261224 });
   K.newRun(G);
   T.ok('a new run: the Table is not known', G.tableKnown() === false);
-  // Reading a delayed data line never writes the save: with no progression
-  // record it reads the twin and creates none (a read that made one moved
-  // the save boundary test-village-action-handoff watches).
+  // A question writes nothing (lead 2026-12-24): asking whether the Table is
+  // known, reading a delayed code line or a delayed data line creates no
+  // progression record (one made by a read moved the save boundary
+  // test-village-action-handoff watches), nor the Table's own record.
   { const sc = G.state.scholar, pg0 = sc.prog; delete sc.prog;
-    const hv = (G.data.abilities || []).find(x => x.id === 'harvest_table'); const fl = hv && hv.flavor;
-    const made = 'prog' in sc; if (pg0) sc.prog = pg0;
-    T.ok('a delayed data line read on a fresh run creates no progression record', !!fl && /THE POT IS FULL/.test(fl) && !made, String(made)); }
+    const asked = G.tableKnown(); const afterAsk = 'prog' in sc;
+    const rung = G.ladderCfg().stageNames[4]; const afterCode = 'prog' in sc;
+    const hv = (G.data.abilities || []).find(x => x.id === 'harvest_table'); const fl = hv && hv.flavor; const afterData = 'prog' in sc;
+    sc.prog = { arc: 1 }; G.tableKnown(); const tableMade = 'table' in sc.prog;
+    if (pg0) sc.prog = pg0; else delete sc.prog;
+    T.ok('a read writes nothing: tableKnown, a delayed code line and a delayed data line create no record', asked === false && !afterAsk && rung === 'The Last Rung' && !afterCode && /THE POT IS FULL/.test(fl || '') && !afterData && !tableMade, JSON.stringify({ asked, afterAsk, rung, afterCode, afterData, tableMade })); }
   const real = G.tableKnown;
   const both = (fn) => { G.tableKnown = () => false; const a = fn(); G.tableKnown = () => true; const b = fn(); G.tableKnown = real; return [String(a), String(b)]; };
 

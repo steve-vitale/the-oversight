@@ -1719,9 +1719,7 @@
     // cut, only delayed. Run once after the data loads.
     tableGateData() {
       const G = this;
-      // A read never writes: with no progression record yet the Table is not
-      // known, and tableKnown (whose progState creates one) is not asked.
-      const known = () => { const sc = G.state && G.state.scholar; return !!(sc && sc.prog) && !!(G.tableKnown && G.tableKnown()); };
+      const known = () => !!(G.tableKnown && G.tableKnown());
       const gate = (o, depth) => {
         if (!o || typeof o !== 'object' || depth > 6) return;
         for (const k of Object.keys(o)) {
@@ -1737,8 +1735,14 @@
     },
     tableKnown() {
       try {
-        const pg = this.progState ? this.progState() : null;
-        return !!(pg && (pg.tableAnnounced || pg.tableDone)) || !!(this.tableActive && this.tableActive());
+        // A question writes nothing (lead 2026-12-24): no progression record
+        // means the Table is not known, and none is created to say so; the
+        // Table's own record is not created either (tableState would).
+        const pg = (this.state && this.state.scholar && this.state.scholar.prog) || null;
+        if (!pg) return false;
+        if (pg.tableAnnounced || pg.tableDone) return true;
+        if (!pg.table) return !!(pg.ladderCapstone && pg.tableWaiting);
+        return !!(this.tableActive && this.tableActive());
       } catch (e) { console.warn('[table] known', e); return false; }
     },
     tableActive() {
