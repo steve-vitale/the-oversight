@@ -73,3 +73,63 @@ playloop's 42. No other gift opens more than 4 in either.
 
 **Not checked:** the competent, fight-averse and first-run players. They have
 the same code and were not run.
+
+---
+
+# Second try: the average, not the sum
+
+Written 2026-12-25, before the scoring was changed and before any run.
+
+**What changes.** A card's score is the average over the things it speaks to,
+not the sum. Saying more things no longer wins by itself. Nothing else about
+the player changes: same words read, same kinds, same weight for the days it
+has lived, same seed split when two cards come out even.
+
+**What each kind of person should prefer**, from the words alone (the same
+table is in `expected.json`). One person wrote it, me (w6), and I had already
+read the first 16 and the word lists, so it is my reading and not a blind one.
+A first-run player leans nowhere, so nothing is expected of it.
+
+- the play-loop player wants food first, then to stay whole
+- the careful one (capable) wants to stay whole, then food
+- the fighting one (competent) wants fights, then people
+- the one who never strikes first wants to stay whole, then people
+
+| Pair | play-loop | capable | competent | never strikes first |
+|---|---|---|---|---|
+| Combat Surgeon / Plague Warden | Combat Surgeon | Plague Warden | Combat Surgeon | Plague Warden |
+| Bloodline / Herd Dream | Herd Dream | Herd Dream | Bloodline | Herd Dream |
+| Red Mist / Iron Warden | either | either | Red Mist | Iron Warden |
+| Smoke Prophet / Waste Not | either | Smoke Prophet | Waste Not | Smoke Prophet |
+| Kingmaker / Confessor | either | Confessor | Kingmaker | Confessor |
+| Path Lord / Far Seer | Path Lord | Far Seer | Path Lord | Far Seer |
+| Mind Reader / Cold Case | either | Mind Reader | Mind Reader | Mind Reader |
+| Old Blood / Second Sight | either | Second Sight | Old Blood | Second Sight |
+| Green Sovereign / Hearth King | Green Sovereign | Hearth King | Hearth King | Hearth King |
+| Beautiful Chaos / Method in Madness | Beautiful Chaos | Beautiful Chaos | Method in Madness | Beautiful Chaos |
+| Apex Predator / Untouchable | Untouchable | Untouchable | Apex Predator | Untouchable |
+| Beloved Monster / Puppet Master | either | Puppet Master | Beloved Monster | Beloved Monster |
+| Ascendant Horror / Titan | Titan | Titan | Ascendant Horror | Titan |
+
+**Two readings.**
+
+1. All 13 pairs put to all four kinds before a day is lived: 52 answers. I
+   expect a preference in 45 and say "either" in 7. Counted: how many of
+   the 45 the player agrees with, how many it gets the other way, and how many it
+   leaves even. The "either" ones are listed apart and not scored.
+2. A new 16 in play: seeds 86501-86516, capable and playloop, 120 days, varied
+   landing, 64 runs. `sb0` = f6a0b46cdd (never chooses), `dc2` = this branch
+   with the average. None of these seeds has been run. Counted: the same
+   agreement over every choice taken, by kind. Here the days lived count too, so
+   a player can rightly leave the table's answer; those are listed with what its
+   days had been.
+
+**Judged on that only.** I set no pass mark, because the lead reads it before
+anything merges. The scoring isn't adjusted after the results, whatever they
+are. Days, lost Havens and wins are reported and decide nothing.
+
+**Reported apart:** even choices, which the seed splits and which say nothing
+about what people like; and pairs where all four kinds take the same card. If
+no kind of person would split on a pair, that is a finding about the two cards.
+From the words I expect that of none, but Mind Reader / Cold Case comes closest:
+no kind of person here wants Cold Case.
