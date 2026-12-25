@@ -119,6 +119,22 @@ const K = require('./lib');
   T.ok('asking created nobody', (G.state.village.roster || []).length === before && JSON.stringify(Object.keys(v.rosterChars || {})) === persons);
   // DESIGN CHANGE ON PURPOSE (the lead's joining d): the bot takes the card's
   // answer alone, without its own pantry rule.
-  T.ok('the play-loop bot reads the field alone, not the words or its own pantry rule', /x\.id === \(a\.fed !== false \? 'accept' : 'refuse'\)/.test(K.readSrc('scripts/policies/playloop.js')) && !/can't feed\/\.test\(a\.text/.test(K.readSrc('scripts/policies/playloop.js')));
+  // The bot takes the card's answer: its field when the card has one, and
+  // only then; the words only on a card with no field (an older game's
+  // card, the package holdout's base), never its own pantry rule. (Changed
+  // 2026-12-25 on purpose: the base arm's game has no field, and the same
+  // bot must play both arms.)
+  {
+    const pl = require(K.ROOT + '/scripts/policies/playloop.js');
+    const pick = (card, days) => { const pressed = []; const P = { over: () => false, inCombat: () => false,
+      havenAsks: () => pressed.length ? [] : [Object.assign({ id: 'app:x', kind: 'app', choices: [{ id: 'accept' }, { id: 'refuse' }] }, card)],
+      status: () => ({ pantryDays: days }), view: { pantryKcal: () => 1000 }, st: () => ({ scholar: {} }),
+      havenAnswer: (a, c) => { pressed.push(c); return { ok: true }; } }; pl.table.eveningAsks(P, {}); return pressed.join(); };
+    T.ok('the bot takes a fed card on 0 pantry days (no rule of its own)', pick({ fed: true, text: 'x' }, 0) === 'accept');
+    T.ok('the bot turns away a card whose field says not, whatever the words', pick({ fed: false, text: 'The pantry can carry one more.' }, 30) === 'refuse');
+    T.ok('the field wins over words that say otherwise', pick({ fed: true, text: "Another mouth the pantry can't feed." }, 30) === 'accept');
+    T.ok('a card with no field: its words decide, no', pick({ text: "Nobody knows them. Another mouth the pantry can't feed." }, 30) === 'refuse');
+    T.ok('a card with no field: its words decide, yes', pick({ text: 'Nobody knows them. The pantry can carry one more.' }, 0) === 'accept');
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

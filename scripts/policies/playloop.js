@@ -1876,6 +1876,13 @@ function petitionNights(H, a) {
   const draw = H.days > 0 ? H.kcal / H.days : Math.max(1, H.people) * 2000;
   return H.kcal / (draw + n * 2000);
 }
+// appFed(a): the join card's own answer. The answer field (a.fed) when the
+// card has one; otherwise the card's words, which an older game wrote from
+// the same foodSupports(1).ok ("Another mouth the pantry can't feed.").
+function appFed(a) {
+  if (a.fed != null) return a.fed !== false;
+  return !/pantry can't feed/.test(String(a.text || ''));
+}
 function havenView(P) {
   const st = P.status() || {};
   let people = 0;
@@ -2157,7 +2164,10 @@ function eveningAsks(P, ctx) {
       // joining d): the bot's own extra rule, the pantry at AFFORD_DAYS or
       // more, is gone; the card is the game's own answer. Runs before and
       // after this are not the same player.
-      if (a.kind === 'app') c = a.choices.find(x => x.id === (a.fed !== false ? 'accept' : 'refuse'));
+      // A card with no answer field (a game before the field, the package
+      // holdout's base) gives its answer in its words, from the same
+      // foodSupports: "Another mouth the pantry can't feed." (appFed).
+      if (a.kind === 'app') c = a.choices.find(x => x.id === (appFed(a) ? 'accept' : 'refuse'));
       else c = askChoice(P, a, ctx);
       if (c) bump(ctx, 'plAskJudged_' + a.kind);
     }

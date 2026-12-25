@@ -18,7 +18,11 @@ accepts a request to join when the card's answer field says Haven can feed
 them (fed, membership.js foodSupports, which now counts the newcomer's own
 work), and no longer adds its own rule of AFFORD_DAYS (5) nights in the
 pantry. This is a controller revision: measure it as its own arm against the
-same Game root, never mixed with a Game change.
+same Game root, never mixed with a Game change. A card with no answer field (an older
+game such as the package holdout's base, f6a0b46cdd) gives its answer in its
+words from the same foodSupports(1).ok ("Another mouth the pantry can't
+feed."), and the bot reads those (playloop.js appFed). On a game with the
+field the words are never read, so this changes nothing there.
 
 No way home (w13 2026-12-24, agent/w13-stranded): the play-loop bot reads
 game.js blockCrossing for what the block card offers. On journeyWalk's
