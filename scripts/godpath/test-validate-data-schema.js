@@ -55,17 +55,24 @@ const r = spawnSync(process.execPath, [path.join(K.ROOT, 'scripts/validate-data.
 const out = String(r.stdout || '') + String(r.stderr || '');
 const errs = out.split(/\r?\n/).filter(l => /^\s+✗ /.test(l));
 T.ok('the gate reaches its verdict', /CONTENT GATE: (OK|\d+ error\(s\))/.test(out), out.slice(0, 200));
-// Known and ruled on: plant forms outside the four (their own branch, with a
-// paired measurement), the herald's prose fields (left alone), and the
-// tanuki's 'trickster' behavior (report only).
+// Known and ruled on, all real faults handled elsewhere: plant forms outside
+// the four (their own branch, with a paired measurement), the herald's prose
+// fields (left alone), and the tanuki's 'trickster' behavior (report only).
+// The gate holds at exactly these 81: a new error fails here instead of
+// joining the pile, and fixing one means lowering its count here.
 const KNOWN = [
-  /^\s+✗ \[plants\.json\] plants\.json#\d+ \([a-z_0-9]+\): field 'form' value not in enum/,
-  /^\s+✗ \[monsters\.json\] monsters\.json#\d+ \(herald\): /,
-  /^\s+✗ \[monsters\.json\] herald: dangling reference '(wastes|highlands)' -> biome/,
-  /^\s+✗ \[monsters\.json\] monsters\.json#\d+ \(drumbelly_tanuki\): field 'behavior' value not in enum/,
+  { what: 'plant forms outside the four', n: 72, re: /^\s+✗ \[plants\.json\] plants\.json#\d+ \([a-z_0-9]+\): field 'form' value not in enum/ },
+  { what: 'the herald\'s prose fields', n: 6, re: /^\s+✗ \[monsters\.json\] monsters\.json#\d+ \(herald\): / },
+  { what: 'the herald\'s unknown biomes', n: 2, re: /^\s+✗ \[monsters\.json\] herald: dangling reference '(wastes|highlands)' -> biome/ },
+  { what: 'the tanuki\'s trickster', n: 1, re: /^\s+✗ \[monsters\.json\] monsters\.json#\d+ \(drumbelly_tanuki\): field 'behavior' value not in enum/ },
 ];
-const fresh = errs.filter(l => !KNOWN.some(re => re.test(l)));
+const fresh = errs.filter(l => !KNOWN.some(k => k.re.test(l)));
 T.ok('no error outside the known remainder', fresh.length === 0, fresh.slice(0, 5).join(' | '));
+for (const k of KNOWN) {
+  const got = errs.filter(l => k.re.test(l)).length;
+  T.ok(`${k.what}: exactly ${k.n} left`, got === k.n, `found ${got}`);
+}
+T.ok('the gate holds at 81 errors', errs.length === 81, `found ${errs.length}`);
 T.ok('the events wrapper is read, not refused', !errs.some(l => /events\.json.*top level must be an array/.test(l)));
 T.ok('no unknown field is left anywhere', !errs.some(l => /unknown field/.test(l)), (errs.find(l => /unknown field/.test(l)) || '').trim());
 T.done();
