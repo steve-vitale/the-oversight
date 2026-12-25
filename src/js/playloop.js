@@ -1013,7 +1013,7 @@
   function firePanel(id, html) { return `<div class="pf-panel" data-pl-panel="${esc(id)}">${html}</div>`; }
   function fireLines(st) {
     const g = G(), H = PLH();
-    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null });
+    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null, folded: null });
     if (H) H.dayCheck();
     const out = [];
     // The evening's own news (the lines since the last press): a line that
@@ -1152,7 +1152,27 @@
         else { out.splice(pending ? 1 : 0, 0, { id: 'said', name: at.name || 'Said', words: news, want: '', panel: () => `<p class="pl-result pf-said">${esc(news)}</p>` }); if (fire.open === at.id || fire.saidOpen !== at.stamp) { fire.open = 'said'; fire.saidOpen = at.stamp; } top = ''; }
       }
     }
+    // A TALK TAKES THE TOP LINE'S ROOM (coordinator 2026-12-25, after a
+    // talk card at 390x736 had room for one reply a page): while a talk is
+    // open the evening's top line folds away, unread (playCut: it is offered
+    // again at night), and it is back when the talk ends. A line that must
+    // be seen (danger near, night falling, someone hurt or gone) stays.
+    const talking = !!(H && H.ui && H.ui.open === 'talk');
+    if (top && talking && !topMustShow(top)) {
+      try { if (g.playCut) g.playCut(havenItems); } catch (e) { console.warn('[playloop] talk fold', e); }
+      if (havenItems.length) fire.folded = { items: havenItems.slice() };
+      top = '';
+    } else if (!talking && fire.folded) {
+      // the talk is over: the folded line has its room back until a press
+      // puts something new on the top line (what the talk's end said goes
+      // on the person's card, not here)
+      if (!top) top = showLines(fire.folded.items, 'haven');
+      else fire.folded = null;
+    }
     return { lines: out, news: top, pending: !!pending };
+  }
+  function topMustShow(t) {
+    return /[\u26A0\u2620]|\b(danger|beast|monster|raid|raiders|attack|stalk|circling|hunting you)\b|\bnight(fall| is falling| falls| is coming)\b|\b(getting|going) dark\b|\bdark soon\b|\b(died|dead|killed|dying|bleeding|missing|fire is out)\b/i.test(String(t || ''));
   }
   // The line that is open: the one the game waits on, the one the player
   // opened, the people line while a person or a talk is open.

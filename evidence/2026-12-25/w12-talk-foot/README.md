@@ -29,3 +29,32 @@ a page ("More replies (1/5)", `fix-736.png`). It is pressable but slow to
 page through. A further step would be to fold the top line ("Iron Gut ...
 more") while a talk is open, which would give back about 90 px. That is a
 form change, so I left it for a call.
+
+## Second step (coordinator): the top line folds while a talk is open [needs-eyes]
+
+"One reply a page isn't good enough": replies you cannot see are choices you
+do not know you have.
+
+**What changed (playloop.js fireLines).**
+- While a talk is open, the evening's top line folds away.
+- It is marked unread (playCut), so the night still offers it.
+- It comes back when the talk ends, and stays until a press puts something
+  new on the top line.
+- A top line that must be seen stays during the talk: danger near (a beast,
+  raiders, an attack), night falling, someone dead, missing or bleeding, the
+  fire out (topMustShow).
+- The step down in replies per page stays as a fallback only.
+
+**The rule, tested at 736** (`t-talk-foot`):
+- The longest line a page carries: talkCard joins at most 420 characters;
+  the scene stages 416 characters with a person's name.
+- Three two-line replies plus two short ones.
+- The first page holds 3 replies, with "End it" clear of the bar and
+  reachable by touch (`fix-736.png`).
+- A danger line said during the talk shows on the top line
+  (`danger-shows-736.png`).
+- "End it" by touch closes the talk and brings the top line back.
+- Passes at 736 and 844.
+- Control on the batch before this fix: 4 of the 8 checks fail
+  (`control-without-fix.txt`). "End it" bottom is 713 against the bar top
+  672, the top line is not folded, and it is not back after.
