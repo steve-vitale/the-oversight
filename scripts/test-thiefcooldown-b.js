@@ -42,13 +42,15 @@
 //   nick lines).
 //
 // Usage:
-//   MODE=red   node scripts/test-thiefcooldown-b.js   # on pre-fix code
-//   MODE=green node scripts/test-thiefcooldown-b.js   # on post-fix code
+//   node scripts/test-thiefcooldown-b.js              # MODE=green, the default: today's code
+//   MODE=red   node scripts/test-thiefcooldown-b.js   # the pre-fix proof: passes only on code
+//                                                    # before 2026-10-20 (e89c294b9a), fails on any later tree
+// (2026-12-25: the default was red, so a plain run failed on every tree since the fix.)
 'use strict';
 const assert = require('assert');
 const { loadGame, setupGame, quietLog } = require('./sim-harness');
 
-const MODE = process.env.MODE || 'red';
+const MODE = process.env.MODE || 'green';
 let pass = 0;
 function ok(cond, msg) {
   if (!cond) { console.error('FAIL [' + MODE + ']: ' + msg); process.exit(1); }
