@@ -14,4 +14,20 @@ T.ok('every monster has distinct calm and aggro assets',monsters.every(m=>{const
 T.ok('every generated or literal asset is exposed to SVG validation',S.ids?.().length>300&&regional.every(id=>S.ids().includes(id)));
 T.ok('rendering does not modify gameplay data or expanded taxonomies',before===JSON.stringify(plants));
 const legacy=K.readJSON('evidence/2026-10-17/regional-visual-legacy.json'),hash=x=>require('crypto').createHash('sha256').update(x).digest('hex');
-T.ok('all372 existing rendered assets, including taro, retain their exact SVG',Object.keys(legacy.sprites).length===372&&Object.entries(legacy.sprites).every(([id,h])=>S.get(id)&&hash(S.get(id))===h));T.done();
+// Redrawn on purpose since the record, each pinned to its new drawing: words
+// too small to read at 36px (bbcf0b95bd, 2026-12-24; test-fight-sprite-words).
+const redrawn={
+  chorus_line_aggro:'c965c55859f9521c7644ae860384071baf4d4ea08bd4c756262d3c6f93ba6cc6',
+  eulogy_aggro:'27bb86ee4ba51730dc59987d2ca75be9dcd424350a831236b89f315d65f7721d',
+  finale_aggro:'5a280603cd844742c91692383e2c76f175304830b115d8b3a714cdd5eaddee78',
+  finale_crew_aggro:'9fafba1e2ceac49c0945f66c9f596cce054e3df30a9393f29e138415a0c57c99',
+  finale_opening_aggro:'46f0ff56f694690f4ea8944670d69988902fffed2ac3892590bcf5f2206988bf',
+  network_heart_aggro:'8933448d32c4fe4a679211b2dc9ee5d46c150dc42ea57db3d856a9ec28fbbb8b',
+  nielsen_aggro:'e964b252f924dce8b0a833e3fdd3ba1001027b037e6582e15400681bb96a1196',
+  spoiler_aggro:'f74db476109eab9b11e25248ae5fc5d2521047ac69add5e3fb1c98ffcea80132',
+  timeslot_calm:'cbe8349b94d8e32f092e7d393b2f140d4b919ed1ccd5a57600d3a4d9de7c678c',
+  timeslot_aggro:'a3732109e6f6022b6916b1b9fcbe266715ad269ca67f06783cf4a5edf2d4849a',
+};
+T.ok('all 372 recorded assets, including taro, keep their exact SVG, or the one they were redrawn to',Object.keys(legacy.sprites).length===372&&Object.entries(legacy.sprites).every(([id,h])=>S.get(id)&&hash(S.get(id))===(redrawn[id]||h)));
+T.ok('the redrawn list names only recorded assets that really changed',Object.entries(redrawn).every(([id,h])=>legacy.sprites[id]&&legacy.sprites[id]!==h));
+T.done();

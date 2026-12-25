@@ -427,7 +427,18 @@ const BASELINE = {
   // 17/30, the food price alone (085dcb1a77) 17/29, the food work
   // (bb7257cb62) 11/19, and every later stage 10-12/20. Identical on re-runs.
   // Only the failing kinds move; tolerance stays ±25%.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 10, SEEK: 12, HUNT: 20 },
+  // Re-pinned 2026-12-24 (agent/w8-bearer-meal, on purpose: the bearer eats
+  // at Haven's table by need, as a resident does; Steve: "Villagers and
+  // players should get the same XP, when in doubt we treat them the same
+  // way"): the hall's draw for the bearer follows what the night burns, so
+  // this Haven's stores and its people's errands move. FORAGE 10 -> 19 leaves
+  // the bar; WATER 63, EAT 27, SEEK 11, HUNT 24, LEAVE 1 stay inside; entries
+  // 82, maxTrust 67, trustedOpen 6. Bisected: 3bcf793acb gives FORAGE 12
+  // (inside the old pin); the same tree with tableNeed for residents and the
+  // old fixed bearer share gives the identical panel, so the resident path
+  // is unchanged and the bearer's meal alone moves it. Only the failing kind
+  // moves; tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 19, SEEK: 12, HUNT: 20 },
 
 
 };

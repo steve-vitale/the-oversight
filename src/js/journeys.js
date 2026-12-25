@@ -18,7 +18,7 @@
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
-//   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, who, darkUnknown}: learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
+//   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, say, who, darkUnknown}: say is the reason in a few words, as the one who heard it knows it ("the Jaguar that killed Gina"), for the dawn row and the place title; learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
 //   - placeLessonsSettle(): credit what was learned since the last look to where it was learned
 //   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
@@ -203,18 +203,23 @@
     return Object.keys(m).length ? m : null;
   }
 
-  function backBy(ticksNeeded) {
+  // What the walk there and back takes, in words that stay true whatever
+  // is done at the far end ("Back by midday", Steve's call 2026-12-23,
+  // lead: change the wording to what is true, leave the clock alone). The
+  // clock turns with the day's work, not with a plan's guess at it: "back
+  // by midday" counted an assumed 96 ticks of work, so a bearer home after
+  // a short trip still saw First light. A walk that reaches night, or past
+  // the day's end, still says so (C4: the last quarter of the day is night).
+  function backBy(walkTicks) {
     const s = G.state.scholar;
-    const T = G.TIME || { TICKS_PER_DAY: 512 };
-    const at = (s.dayTicks || 0) + ticksNeeded;
-    const f = at / T.TICKS_PER_DAY;
-    // Honest past dusk (C4): the last quarter of the day is night, and a
-    // walk past the day's end means a night out there.
-    if (f >= 1) return 'not tonight';
-    if (f >= 0.75) return 'after dark';
-    if (f < 0.4) return 'by midday';
-    if (f < 0.7) return 'by afternoon';
-    return 'by dusk';
+    const T = G.TIME || { TICKS_PER_DAY: 512, TICKS_PER_PART: 128 };
+    const part = T.TICKS_PER_PART || 128;
+    const at = (s.dayTicks || 0) + walkTicks;
+    if (at >= T.TICKS_PER_DAY) return 'not tonight';
+    if (at >= 3 * part) return 'after dark';
+    if (walkTicks < part / 4) return 'a short walk';
+    if (walkTicks < part) return 'a long walk';
+    return 'a good part of the day on foot';
   }
 
   // The seen blocks a route crosses, with what each takes (blockCrossing):
@@ -241,9 +246,9 @@
     const kcalStep = (G.walkStepKcal ? G.walkStepKcal() : 2);
     const crossings = crossingsOn(path);
     const crossTicks = crossings.reduce((a, c) => a + c.ticks, 0), crossKcal = crossings.reduce((a, c) => a + c.kcal, 0);
-    // There and back, plus about a day-part of work at the far end, plus
-    // the crossings it knows of (once: crossed, the way stays open).
-    const ticks = legs * 2 * LEG_STEPS + (kind === 'tend' ? 0 : 96) + crossTicks;
+    // There and back, plus the crossings it knows of (once: crossed, the
+    // way stays open). The work at the far end is the bearer's to choose.
+    const ticks = legs * 2 * LEG_STEPS + crossTicks;
     return {
       kind, target, path, legs,
       ticks: legs * LEG_STEPS + crossTicks, kcal: Math.round(legs * LEG_STEPS * kcalStep) + crossKcal,
@@ -836,7 +841,7 @@
       const often = new Set(list.filter(a => a.kind === 'fought' || a.kind === 'met').map(a => a.day)).size >= 3;
       if (often) score += 1;
       const level = score >= 2 ? 'high' : score >= 0.5 ? 'some' : 'low';
-      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), who: top.id, accounts: list.length, darkUnknown };
+      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), say: sayOf(top), who: top.id, accounts: list.length, darkUnknown };
     },
 
     areaActions() {
@@ -1290,9 +1295,41 @@
     const list = accountsAt(x, y), day = G.state.scholar.day;
     if (list.some(a => a.kind === kind && a.id === id && a.day === day)) return false;
     // The hour is part of the account (C4): a place is learned by day and by night.
-    list.push(Object.assign({ kind, id, day, part: G.dayPart != null ? G.dayPart : null }, extra || {}));
+    // Who heard it (w9 2026-12-24, the lead: "the fear belongs to who heard
+    // it"): the bearer at the telling, so a successor reads it as told.
+    list.push(Object.assign({ kind, id, day, part: G.dayPart != null ? G.dayPart : null, by: G.villagerId || null }, extra || {}));
     if (list.length > 24) list.splice(0, list.length - 24);
     return true;
+  }
+  // The reason in a few words, for one line on the phone (w9 2026-12-24):
+  // what the person knows, as told to them. A bearer's body brought home
+  // names what killed them (the fallen card said it); a body found names
+  // nobody's killer. A beast is said as the codex knows it.
+  const BODY_WANTS = /starv|dehydrat|thirst|sick|night|cold|heat|freez|poison|old age|exhaust|the wild/i;
+  function sayOf(a) {
+    if (!a) return '';
+    const first = (n) => String(n || '').split(' ')[0];
+    const mon = (id) => { const n = String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, ''); return /^(the|an?|something)\b/i.test(n) ? n : (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n; };
+    let teller = 'you';
+    // Told by someone else: their name if the bearer knows it, else "one of yours".
+    try {
+      if (a.by && a.by !== G.villagerId) {
+        const n = String((G.placeLoreWho ? G.placeLoreWho(a.by) : (G.displayName ? G.displayName(a.by) : '')) || '');
+        teller = n && !/[,\s]/.test(n.trim()) ? n.trim() : (n && /^[A-Z][a-z]+ [A-Z]/.test(n) ? first(n) : 'one of yours');
+      }
+    } catch (e) { console.warn('[journeys] teller', e); }
+    if (a.kind === 'body') {
+      const cause = String(a.cause || '').trim();
+      if (a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(/^the\s+/i, '')} that killed ${first(a.who) || 'one of yours'}`;
+      return a.bearer ? `where ${first(a.who) || 'one of yours'} fell` : `${first(a.who) || 'someone'} found dead here`;
+    }
+    if (a.kind === 'fought') return `${mon(a.id)} fought ${teller} here`;
+    if (a.kind === 'met') return `${teller} saw ${mon(a.id)} here`;
+    if (a.kind === 'hurt') {
+      const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
+      return `${def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal'} hurt ${teller} here`;
+    }
+    return '';
   }
   function whyOf(a) {
     const cap = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -1355,7 +1392,7 @@
       try {
         for (const c of (G.corpses ? G.corpses() : [])) {
           const at = c && c.recovered && was.get(c.id);
-          if (at) tell('body', c.id, at.x, at.y, { who: c.name || '', bearer: true });
+          if (at) tell('body', c.id, at.x, at.y, { who: c.name || '', bearer: true, cause: c.cause || null });
         }
       } catch (e) { console.warn('[journeys] fall account', e); }
       return r;

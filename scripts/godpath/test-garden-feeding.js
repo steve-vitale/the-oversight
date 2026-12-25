@@ -17,7 +17,10 @@ const path=require('path'),root=path.resolve(process.argv[2]||path.join(__dirnam
  fresh();const intake=JSON.stringify(v.harvestIntake||null),deeds=JSON.stringify(v.godpathDeeds||null);daily();T.ok('magical food invents neither physical harvest provenance nor authored deeds',JSON.stringify(v.harvestIntake||null)===intake&&JSON.stringify(v.godpathDeeds||null)===deeds&&!G.progState().feastSurgeUsed);
  // Day 85 is past wave 2 on the exam calendar (2026-12-18), and the alien players meddle from wave 2: a dead drop of food would leave the player not in need. This scene is the garden's dawn, so the meddlers sit it out.
  const apE=G.apEligible;G.apEligible=()=>false;
- fresh();G.endDay();T.ok('real endDay dawn caller delivers an NPC meal to the player',s.day===86&&casts.some(c=>c.who===id&&c.kcal===G.fullLine())&&s.kcal===G.fullLine());
+ // The scene needs a bearer still hungry after the night's hall meal: since agent/w8-bearer-meal (2026-12-24) only a body new to Haven (joined in the last 14 days) is on the half ration, so this one joined yesterday.
+// Since the bearer eats by need (same branch), the newcomer's half ration is half the need in whole pieces (1,500 of 500s), past the garden's in-need line (half the fed line), so this bearer's newcomer meal is a 1,000-kcal plate as before.
+const tn0=G.tableNeed;G.tableNeed=function(vid,o){return vid===this.villagerId?2000:tn0.call(this,vid,o);};
+fresh();v.arrivedDay=v.arrivedDay||{};v.arrivedDay[G.villagerId]=s.day-1;G.endDay();G.tableNeed=tn0;T.ok('real endDay dawn caller delivers an NPC meal to the player',s.day===86&&casts.some(c=>c.who===id&&c.kcal===G.fullLine())&&s.kcal===G.fullLine());
  const dawnHunger=castHunger();T.ok('ordinary dawn auto-save retains paid meal without a manual save',G.load(G.state.runKey)&&G.state.scholar.day===86&&G.state.scholar.kcal===G.fullLine()&&G.state.village.harvestDay===86&&G.npcNeeds(id).hunger===dawnHunger);s=G.state.scholar;v=G.state.village;daily();T.ok('loading the ordinary dawn snapshot cannot pay or feed twice',casts.length===1&&castHunger()===dawnHunger);
  G.apEligible=apE;
  T.done();

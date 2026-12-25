@@ -6,6 +6,9 @@
 //   - state (scholar, village, world)
 //   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
 //   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a resident's body load for the same litres (cisternCupDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's 0.3 a drink; cisternCupDose(who) -> a day's cup from the creek side, CISTERN_CUP_DOSE (residents and bearer, one reader); waterSickens(source)
+//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet (14 days from arrivedDay, as isNewcomer)
+//   - tableNeed(vid, o) -> what one body (resident or bearer) needs from Haven's table today: the one need both hall meals draw
+//   - bearerMealBurn(v) -> what the bearer's hall meal took from the stores last night (body's part plus the abilities' price), for the pantry clocks
 //   - tickAction(n)
 //   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
@@ -1043,7 +1046,7 @@
           const lv = Math.random() < 0.35 ? 2 : 1;
           levels[hl] = lv;
           const rel = Math.random() < 0.5 ? 'parents' : 'grandparents';
-          reasons.push(`{Their} ${rel} came from ${placeFor(hc)}; {they} grew up hearing ${langName(hl)} at home${lv === 1 ? ', and still understand more than {they} can say' : ''}.`);
+          reasons.push(`{Their} ${rel} came from ${placeFor(hc)}; {they} grew up hearing ${langName(hl)} at home${lv === 1 ? ', and {they} understand more of it than {they} can say' : ''}.`);
         }
       }
       // English for non-natives: school, media, the lingua franca. Plausible, keep.
@@ -2510,6 +2513,10 @@
       // A non-fluent protagonist is an informed choice — the card shows it.
       const villager = playerChar;
       this.state.village.name = 'Haven';
+      // KNOWN WITH TIME (w8 2026-12-24): the original body joins Haven today,
+      // as an arrival does (membership arrivalTick), so the village's
+      // half-ration gate runs on the same 14-day clock (bearerNewToHaven).
+      if (villager && villager.id) { this.state.village.arrivedDay = this.state.village.arrivedDay || {}; this.state.village.arrivedDay[villager.id] = (this.state.scholar && this.state.scholar.day) || 1; }
       // Starting pantry: REAL FOOD, not a number. 3-4 days for the group.
       // Breathing room to learn before the pressure hits. The scarcity comes later.
       const nPpl = 12;
@@ -5388,7 +5395,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _playerId = (this.state.scholar || {}).villagerId || 'player';
         for (const [pvid, name] of Object.entries(e.proposals || {})) {
           votes[name] = votes[name] || { n: 0, backers: [] };
-          votes[name].n += (pvid === _playerId || pvid === 'player') ? 2 : 1;
+          votes[name].n += this.namingVoteWeight(e, pvid);
           if (pvid === _playerId || pvid === 'player' || _rosterNow.includes(pvid)) {
             votes[name].backers.push(this.firstRef(pvid));
           }
@@ -26364,6 +26371,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const pid = (this.state.scholar || {}).villagerId || 'player';
       e.proposals[pid] = name;
       e.playerBacked = name;
+      e.playerBackedBy = pid;
       this.say(`You back "${name}." Word gets around.`);
       this.monsterNamingCheck(mid);
     },
@@ -26374,7 +26382,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const me = ((this.state.scholar || {}).villagerId || 'player');
       const wtally = {};
       for (const [pvid, pname] of Object.entries(e.proposals || {})) {
-        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
+        wtally[pname] = (wtally[pname] || 0) + this.namingVoteWeight(e, pvid);
       }
       const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
       if (top && top[0]) {
@@ -26402,6 +26410,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
     },
+    // namingVoteWeight(e, pvid): the player's backing counts double, and
+    // only a vote cast as the player is that backing (backMonsterName
+    // records who cast it). A villager's vote stays one vote when that
+    // villager later takes the mantle (ROADMAP known issue: the heir's old
+    // vote counted double). A save from before the record doubles the
+    // 'player' key, or the bearer's vote only when it is the backed name.
+    namingVoteWeight(e, pvid) {
+      if (e && e.playerBackedBy) return pvid === e.playerBackedBy ? 2 : 1;
+      if (pvid === 'player') return 2;
+      const me = (this.state.scholar || {}).villagerId || 'player';
+      return pvid === me && e && e.playerBacked && (e.proposals || {})[me] === e.playerBacked ? 2 : 1;
+    },
     monsterNamingCheck(mid) {
       const e = (this.state.codex.monsters || {})[mid];
       if (!e || e.villageName) return;
@@ -26409,7 +26429,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const votes = {};
       for (const [vid, name] of Object.entries(e.proposals || {})) {
         // the player's backing counts double — you're the one who bled for it
-        votes[name] = (votes[name] || 0) + (vid === ((this.state.scholar || {}).villagerId || 'player') || vid === 'player' ? 2 : 1);
+        votes[name] = (votes[name] || 0) + this.namingVoteWeight(e, vid);
       }
       const majority = Math.floor(roster.length / 2) + 1;
       for (const [name, n] of Object.entries(votes)) {
@@ -33101,13 +33121,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       catch (e) { return false; }
     },
     // villageMeal: you eat from the communal pantry. You're one of the 12.
-    // Trust determines your share. Newcomers get less. Contributors get more.
+    // You eat what your body needs, as everyone at the table does; a body
+    // the village doesn't know yet, at low trust, eats half (tableNeed).
     // PHYSICAL: the pantry is in the hall, not in your pack. Camp wild and
     // there's no dawn meal — eat from your pack. (Membership still has no
     // check-ins: you stay a member while away; you just don't get fed.)
     // EXCEPTION: at Full Integration the pantry reaches you by System
     // requisition (havenStoresAccess 'remote') — the camp-wild line says
     // so instead of claiming no pantry meal (pantrymealword-a 2026-11-05).
+    // bearerMealBurn: what the bearer's hall meal took from the stores last
+    // night, for the pantry clocks (burnHistory, eatHistory, the header's
+    // nights): the body's part after any ration return plus the abilities'
+    // price served past the fed line (w8 2026-12-24, the lead's option ii).
+    bearerMealBurn(v) {
+      v = v || this.state.village || {};
+      return Math.max(0, v.lastPlayerMeal || 0) + Math.max(0, v.lastPlayerPrice || 0);
+    },
+
     villageMeal() {
       const scholar = this.state.scholar;
       const intakeEater=this.captureIntakeEater(this.villagerId);
@@ -33117,6 +33147,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // calls villageMeal unguarded, so the day never advanced: a shipped
       // softlock (parity-hunt commit 4960fe7). Hoisted to the top.
       const v = this.state.village;
+      // no price part unless this night's hall meal serves one (below)
+      v.lastPlayerPrice = 0;
       // HONEST DRAW (was the CAPDRAW2 arm, loop B 2026-10-15, sim-findings
       // #313/#315; default since w13 2026-12-24, agent decision: food never
       // vanishes silently). The scholar's pantry draw ceils indivisible
@@ -33184,8 +33216,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.lastPlayerMeal = 0;
         return null;
       }
-      // your share: 2000 kcal (a day's food), scaled by trust
-      // trust < 30: half ration (they're watching you). 30+: full. 60+: full + bonus.
       // NEW-VILLAGER GATE (Steve 2026-10-23): the half-ration is for NEW
       // villagers the village doesn't know yet — the original body, or a
       // recent arrival. A taken-over EXISTING villager eats like the villager
@@ -33196,17 +33226,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // was taken over; isNewcomer covers mid-game arrivals via arrivedDay.)
       const pantry = v.pantry || [];
       const trust = v.trust && v.trust[scholar.villagerId] !== undefined ? v.trust[scholar.villagerId] : 10;
+      // KNOWN WITH TIME (w8 2026-12-24, an agent decision applying the
+      // 2026-10-23 entry above): the original body is new for the same 14
+      // days as any arrival, counted from the day it joined Haven
+      // (arrivedDay, isNewcomer), not for the whole run. bearerNewToHaven.
       let bodyIsNew = true;
-      try {
-        const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
-        const newcomer = (typeof this.isNewcomer === 'function') ? !!this.isNewcomer(this.villagerId) : false;
-        bodyIsNew = lin.length === 0 || newcomer;
-      } catch (e) { bodyIsNew = true; }
-      const share = (trust < 30 && bodyIsNew) ? 1000 : trust < 60 ? 2000 : 2200;
-      // R41: the beat must voice the same gate as the share -- a taken-over
-      // established body at trust<30 banks 2000/2200, so the beat may not
-      // claim "Half ration" (voice==share, never keyed on trust alone).
+      try { bodyIsNew = this.bearerNewToHaven(); } catch (e) { console.warn('[meal] bearerNewToHaven', e); bodyIsNew = true; }
+      // BY NEED (w8 2026-12-24, agent decision on the lead's call): the bearer
+      // eats at Haven's table as a resident does, what tomorrow's body and
+      // abilities will burn (tableNeed), less what the belly still holds, and
+      // never a bank (Deep Reserves and the furnace fill from Feed it's plenty
+      // or the bearer's own food). The old fixed share by trust (1,000 /
+      // 2,000 / 2,200) read no injury, ability or day. Steve's 2026-10-23
+      // rule stays: a body the village doesn't know yet, at trust under 30,
+      // eats half.
+      // R41: the beat voices the same gate as the share (voice==share).
       const halfRation = (trust < 30 && bodyIsNew);
+      const _cut = halfRation ? 0.5 : 1;
+      // THE PRICE AS ITS OWN PART (w8 2026-12-24, the lead's call): the
+      // abilities' price is served past the fed line and spent tonight
+      // (endDay, scholar.tablePrice), as a resident's held magic is in their
+      // meal. The body's part fills the belly as before. Rationing and the
+      // half ration cut the price as they cut the rest; a bigger plate does
+      // not grow it.
+      const _price = Math.max(0, this.metabolicDaily ? this.metabolicDaily() : 0);
+      const _ration = !!(v.rationing && v.rationing.until >= (scholar.day || 0));
+      const due = Math.max(0, this.tableNeed(this.villagerId) - _price) * _cut;
       // don't take more than you can hold — food doesn't vanish into the cap.
       // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number —
       // the old 3000 literal let the meal overfill a 2400-cap bank.
@@ -33214,8 +33259,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
       // A FULL PLATE: the bearer eats from the same plate as everyone at Haven.
       const _plateP = this.wellFedPlate ? this.wellFedPlate() : 1;
-      const want = Math.min(share * _plateP, room);
-      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(share, room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
+      const belly = Math.max(0, scholar.kcal || 0);
+      const want = Math.min(Math.max(0, due * _plateP - belly), room);
+      const pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));
+      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(Math.max(0, due - belly), room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
       // decisions, not just grinding out resources constantly."): at the hall
       // meal you drink from Haven's cistern like everyone at the table, so
@@ -33224,7 +33271,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // none when you're not thirsty, and only what the cistern holds. No
       // bottle is handed over: bottles are for the road (fillWater).
       const cup = this.hallCup();
-      if (want <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
+      if (want <= 0 && pricePart <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
       // take from pantry: BEST-FIT (Steve 2026-10-08). Smallest pieces first —
       // a 2000-kcal need takes four 500s, never a 30000-kcal slab. Sources
       // now drop granular pieces, but legacy/donated slabs still exist: they
@@ -33244,16 +33291,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // zero rolls — weird meat laundered through the pantry was free
       // calories for you and a 20% lottery for everyone else.
       const exposure = this.freshExposure();
-      const drawn = this.pantryDraw(v, want, { cook: true, exposure });
+      const drawn = this.pantryDraw(v, want + pricePart, { cook: true, exposure });
       const taken = drawn.taken;
+      // the price is eaten first, tonight; the rest is the body's part
+      const pricePaid = Math.min(pricePart, taken);
+      const bodyTaken = taken - pricePaid;
       // HONEST DRAW (see the top of villageMeal): the draw ceils
       // indivisible pieces, so taken can exceed room — the unbannable
       // excess goes back in the bins as granular 'Meal leftovers'
       // (stockPantry splits <=500 and merges by stacksMatch), and banked /
       // beat / ledgers record what was banked.
-      let netBanked = taken, excess = 0, leftoverName = null;
-      if (taken > room) {
-        excess = taken - room;
+      let netBanked = bodyTaken, excess = 0, leftoverName = null;
+      if (bodyTaken > room) {
+        excess = bodyTaken - room;
         netBanked = room;
         let biggest = null;
         for (const d of drawn.items) {
@@ -33265,8 +33315,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))),gardenShares:this.blendGardenShares(
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})))});
       }
-      const nourishment=Math.max(0,Math.min(netBanked,room));
+      const nourishment=Math.max(0,Math.min(netBanked,room))+pricePaid;
       scholar.kcal = this.bellyAfter((scholar.kcal || 0) + netBanked);
+      scholar.tablePrice = pricePaid;
       // Record the settled consumed portion, excluding the leftovers returned.
       const consumed=taken-excess;
       this.queueHarvestMeal(intakeEater,{taken:consumed,items:drawn.items.map(d=>({...d,
@@ -33285,16 +33336,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.takes = v.takes || {};
         // HONEST DRAW: the ledger records what was banked — the gross
         // inflated the freeloader math with kcal the body never banked.
-        v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(netBanked);
+        v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(netBanked + pricePaid);
       }
       v.lastPlayerMeal = netBanked;
+      // the price part is recorded apart (rationing's wrapper halves the
+      // body's part, lastPlayerMeal; the price was already cut above), and
+      // the pantry clocks count both (bearerMealBurn).
+      v.lastPlayerPrice = pricePaid;
       // WATER with the meal: drunk from the cistern at the table (hallCup
       // above). HONEST (survivalist loop 2026-10-07): the beat names water
       // only when water was really drunk; a dry cistern says so.
       if (taken > 0) {
         // HONEST DRAW: the beat reports what was banked and names the
         // return — "+{taken} kcal" claimed kcal the body never banked.
-        this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
@@ -34021,6 +34076,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.round(1500
         * this.occupationFoodSkill(p.formerOccupation || p.occupation)
         * this.ageCapacity(p.age));
+    },
+    // tableNeed(vid, o): what one body needs from Haven's table today (w8
+    // 2026-12-24, the lead's call; Steve: "Villagers and players should get
+    // the same XP, when in doubt we treat them the same way"). A resident:
+    // their day's food by health, the longhouse hearth's stretch at home, and
+    // what their held magic eats (magicBody). The bearer: what the night will
+    // really burn, the body's day (calories.dailyNeed, injuries included) and
+    // the held abilities' price (metabolicDaily), which endDay takes once,
+    // before the night. The bearer's burn is not stretched by the hearth, so
+    // neither is their need. o: { person, healthFactor, away } for residents.
+    tableNeed(vid, o) {
+      o = o || {};
+      if (vid === this.villagerId) {
+        const sch = this.state.scholar || {};
+        return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));
+      }
+      const person = o.person || {};
+      const hf = o.healthFactor != null ? o.healthFactor : 1;
+      const away = !!o.away;
+      let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * hf);
+      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) { console.warn('[tableNeed] hearth', e); }
+      // HELD MAGIC EATS (villager-magic.js): the same daily price the
+      // player's body pays (metabolicDaily), in what this body needs.
+      if (this.magicBody) need = this.magicBody(vid, need, away);
+      return need;
+    },
+    // bearerNewToHaven(): is the bearer's body still one the village doesn't
+    // know yet (the half-ration gate in villageMeal)? One clock for everyone:
+    // an arrival day (the original body's is set in newGame) means
+    // isNewcomer's 14 days. A taken-over existing villager with no arrival
+    // day is known. An old save's original body has none: known past day 14.
+    bearerNewToHaven() {
+      const v = this.state.village || {}, id = this.villagerId;
+      if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);
+      const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
+      if (lin.length) return false;
+      return (((this.state.scholar || {}).day) || 0) <= 14;
     },
     villagerDaysHere(v) {
       // days since the village was founded (arrival proxy for the stranger curve)
@@ -34862,11 +34954,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ReferenceError, swallowed by the try/catch, so the hearth stretch
       // silently never applied. Declared before first use now.)
       const away = !!(v.away && v.away[vid]);
-      let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * healthFactor);
-      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) {}
-      // HELD MAGIC EATS (villager-magic.js): the same daily price the
-      // player's body pays (metabolicDaily), in what this body needs.
-      if (this.magicBody) need = this.magicBody(vid, need, away);
+      // THE TABLE'S NEED (w8 2026-12-24): one function says what a body needs
+      // from Haven's table today, the bearer's too (villageMeal).
+      let need = this.tableNeed(vid, { person, healthFactor, away });
       // THE POT (Steve 2026-12-15: "Everyone has to eat." ... "To varying
       // degree of selfishness depending on personality."): a villager who
       // shares by temperament and trusts Haven carries the day's catch home
@@ -35927,7 +36017,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ownEat — self-caught food that never touched the pantry — inflating
       // the burn and shortening the "about N days" estimate. totalDrawn is
       // the pantry's real outflow (best-fit draws + away rations).
-      const honestNet = Math.max(0, totalDrawn - totalGive) + (v.lastPlayerMeal || 0);
+      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);
       v.lastEat = totalEat; v.lastGive = totalGive;
       v.lastProviders = providers.map(p => String(p.name || '').split(' ')[0]);
       // LEGIBILITY (grit): who's pulling weight — per-person actual vs expected.
@@ -35957,7 +36047,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // gross: every villager's draw plus your meal. pantryFreshDays reads
       // it, because fresh food rots by how fast it is eaten, not by the
       // net of eating and bringing in (burnHistory, the 'about N days' clock).
-      v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);
+      v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + this.bearerMealBurn(v)]).slice(-7);
       // A HUNGRY HAVEN (foodStore.js hungerShareTick, agent decision
       // 2026-12-16): before the empty-pantry count, the people who kept food
       // back decide what to do with it, each by how selfish they are.
@@ -37263,8 +37353,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // METABOLIC DRAIN: conservation of energy. System abilities cost food every day.
       // Power is a trade, not a tax — the System takes its cut in calories.
-      if (this.settleGifts) this.settleGifts('player', scholar.kcal, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
-      const metDrain = this.metabolicDaily();
+      // THE TABLE PAYS THE PRICE (w8 2026-12-24, the lead's call): the hall
+      // served the abilities' price as its own part, past the fed line
+      // (villageMeal, scholar.tablePrice). Tonight's drain takes it from that
+      // first and only the rest from the belly; what is left of it is gone,
+      // never banked or carried into another night.
+      const _tablePaid = Math.max(0, Number(scholar.tablePrice) || 0);
+      scholar.tablePrice = 0;
+      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
+      const metDrain = Math.max(0, this.metabolicDaily() - _tablePaid);
       if (metDrain > 0) {
         scholar.kcal -= metDrain;
         if (scholar.kcal < 500) this.say(`The System's gifts are hungry: -${metDrain} kcal metabolic cost. Feed the power or lose it.`);
@@ -53830,13 +53927,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // not just identification. prepKnown is a separate track from level —
         // you can know HOW to prepare something without knowing WHAT it is.
         const prepKnown = !!(e.prepKnown || lvl >= 2);
+        // TAUGHT-WRONG LABEL (ROADMAP known issue, native 2026-10-17): a
+        // plant taught under a false name keeps that name: the lie is the
+        // point, until you verify it. Its level line opens with the true
+        // name ("Dandelion. Jagged leaves..."), so the card read "Cattail
+        // (as taught)" over "Dandelion. ...". The opening label is the
+        // name you believe; what you see in hand stays true.
+        let knowledge = (p.knowledgeLevels || {})[String(lvl)] || '';
+        if (e.wrongAs && knowledge) {
+          const cut = knowledge.search(/\. |, | — /);
+          knowledge = cut > 0 && knowledge.slice(0, cut).split(/\s+/).length <= 4
+            ? e.wrongAs + knowledge.slice(cut) : knowledge;
+          if (p.name) knowledge = knowledge.split(p.name).join(e.wrongAs);
+        }
         return { pid, name: p.name, level: lvl,
           kcal: prepKnown ? p.caloriesPerUnit : null,
           kcalKnown: prepKnown,
           unit: p.unit,
           prep: prepKnown ? p.preparation : null,
           prepKnown,
-          text: fullText, knowledge: (p.knowledgeLevels || {})[String(lvl)] || '',
+          text: fullText, knowledge,
           uses: this.plantUsesText(pid),
           // CONTESTED (Steve 2026-10-06): the codex is honest about
           // disagreement — "Mara says X, but you know Y."
