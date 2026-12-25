@@ -25318,6 +25318,45 @@
      "cmd": "scripts/godpath/test-opening-holds.js"
     }
    ]
+  },
+  {
+   "id": "convo-plea-planted-quoted",
+   "area": "conversation",
+   "why": "a favor ask is not planted as a thread's memory",
+   "file": "src/js/conversation.js",
+   "find": "      if (this.convoSnippetIsFavorAsk(vid, snippet)) snippet = null;",
+   "replace": "      if (false) snippet = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-resume-quoted",
+   "area": "conversation",
+   "why": "a resumed thread does not quote a favor ask",
+   "file": "src/js/conversation.js",
+   "find": "      if (o.snippet && !_quoteKindChanged && !this.convoSnippetIsFavorAsk(vid, o.snippet)) {",
+   "replace": "      if (o.snippet && !_quoteKindChanged) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-ask-unread",
+   "area": "conversation",
+   "why": "the favor ask check reads the person's live favor ask and why",
+   "file": "src/js/conversation.js",
+   "find": "      return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
   }
  ]
 }
