@@ -1519,6 +1519,8 @@
     const groups = [], byKey = {};
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
+      // DEATH NEWS (w9 2026-12-25): a death the bearer does not know of is not said yet.
+      if (this.bearerKnowsDeath && !this.bearerKnowsDeath(r.vid) && (r.how === 'killed' || r.how === 'ambushed')) continue;
       r.told = surface || 'night';
       // Grouped only when the printed line is the same but for the name.
       const key = this.departureText(Object.assign({}, r, { name: '\u0000' }));

@@ -53320,7 +53320,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         invKcal: s.inventory.reduce((t, i) => t + (i.units || 0) * (i.kcalEach || 0), 0),
         // Pantry kcal computed from ITEMS, not a bucket. Unsafe food counts (it's there, it's risky).
         pantryKcal: Math.round((this.state.village.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0)),
-        pantryDays: this.pantryDaysEstimate(),
+        // DEATH NEWS (w9 2026-12-25): the header counts the dead the bearer
+        // does not know of as mouths still fed (corpses.js pantryDaysShown).
+        pantryDays: this.pantryDaysShown ? this.pantryDaysShown() : this.pantryDaysEstimate(),
         // Measured net pantry draw/day behind pantryDays (null pre-history
         // or when the village covers itself) — the Haven panel prints this
         // same burn beside its days figure so the two reconcile exactly.
@@ -53334,7 +53336,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         villageProviders: this.state.village.lastProviders || [],
         villageContrib: this.state.village.lastContrib || [],
         villageKnowledge: this.state.village.lastKnowledgeBonus || 0,
-        rosterCount: (this.state.village.roster || []).length,
+        rosterCount: (this.state.village.roster || []).length + (this.deathsUnknownToBearer ? this.deathsUnknownToBearer().length : 0),
         integration: Math.round(this.state.scholar.integration || 5),
         activeQuest: this.state.scholar.activeQuest || null,
         // SYSTEM QUEST SLOT (bal-scale 2026-10-10): the System's line lives

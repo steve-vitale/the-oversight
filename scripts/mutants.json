@@ -27216,6 +27216,253 @@
      "cmd": "scripts/test-feed-where-body-lies.js"
     }
    ]
+  },
+  {
+   "id": "death-news-heard-at-once",
+   "area": "journeys",
+   "why": "Haven hears of a death away only when word comes home.",
+   "file": "src/js/corpses.js",
+   "find": "      if (!(v.roster || []).includes(vid)) return true;\r\n",
+   "replace": "      return true;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-grief-not-held",
+   "area": "journeys",
+   "why": "No grief until Haven hears.",
+   "file": "src/js/corpses.js",
+   "find": "          } else if (this.villageEvent && _heard) {\r\n",
+   "replace": "          } else if (this.villageEvent) {\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-grave-not-held",
+   "area": "journeys",
+   "why": "No first grave until Haven and the bearer both know.",
+   "file": "src/js/corpses.js",
+   "find": "        if (_heard && (corpse.deathKnown || !this.deathNewsOf(corpse.villagerId)) && (corpse.kind === 'person' || corpse.kind === 'villager') && corpse.villagerId && corpse.villagerId !== this.villagerId && this.fireCrisis) {\r\n",
+   "replace": "        if ((corpse.kind === 'person' || corpse.kind === 'villager') && corpse.villagerId && corpse.villagerId !== this.villagerId && this.fireCrisis) {\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-codex-page-leaks",
+   "area": "journeys",
+   "why": "The codex page closes only when the bearer knows (named leak).",
+   "file": "src/js/codex-people.js",
+   "find": "          if (_dn && !_dn.bearer) _dn.bookHeld = true;\r\n",
+   "replace": "          if (false) _dn.bookHeld = true;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-departure-leaks",
+   "area": "journeys",
+   "why": "The departure line waits for the bearer to know (named leak).",
+   "file": "src/js/betrayal.js",
+   "find": "      if (this.bearerKnowsDeath && !this.bearerKnowsDeath(r.vid) && (r.how === 'killed' || r.how === 'ambushed')) continue;\r\n",
+   "replace": "      if (false) continue;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-headcount-leaks",
+   "area": "journeys",
+   "why": "The headcount counts the dead the bearer does not know of.",
+   "file": "src/js/game.js",
+   "find": "        rosterCount: (this.state.village.roster || []).length + (this.deathsUnknownToBearer ? this.deathsUnknownToBearer().length : 0),\r\n",
+   "replace": "        rosterCount: (this.state.village.roster || []).length,\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-people-leaks",
+   "area": "journeys",
+   "why": "People lists the unknown dead as away.",
+   "file": "src/js/villager-roster.js",
+   "find": "        ids = ids.concat(unknown);\r\n",
+   "replace": "        ids = ids;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-roll-leaks",
+   "area": "journeys",
+   "why": "The roll lists only the dead the bearer knows of.",
+   "file": "src/js/fallen-memorial.js",
+   "find": "      try { if (this.bearerKnowsDeath) list = list.filter(f => this.bearerKnowsDeath(f && (f.villagerId || f.id))); } catch (e) { console.warn('[fallen] death news', e && e.message); }\r\n",
+   "replace": "      try { if (false) list = list.filter(f => this.bearerKnowsDeath(f && (f.villagerId || f.id))); } catch (e) { console.warn('[fallen] death news', e && e.message); }\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-forecast-leaks",
+   "area": "journeys",
+   "why": "The stores header still feeds the unknown dead.",
+   "file": "src/js/game.js",
+   "find": "        pantryDays: this.pantryDaysShown ? this.pantryDaysShown() : this.pantryDaysEstimate(),\r\n",
+   "replace": "        pantryDays: this.pantryDaysEstimate(),\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-no-carrier",
+   "area": "journeys",
+   "why": "Word comes home with whoever saw it.",
+   "file": "src/js/corpses.js",
+   "find": "          const by = rec.carriers.find(id => alive(id) && (() => { const n = nodeOf(id); return n.x === hv.x && n.y === hv.y; })());\r\n",
+   "replace": "          const by = [].find(id => alive(id) && (() => { const n = nodeOf(id); return n.x === hv.x && n.y === hv.y; })());\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-no-give-up",
+   "area": "journeys",
+   "why": "Past the errand, Haven gives them up.",
+   "file": "src/js/corpses.js",
+   "find": "          else if (now >= rec.giveUp) this._dnHear(rec, 'given up');\r\n",
+   "replace": "          else if (false) this._dnHear(rec, 'given up');\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-no-worry",
+   "area": "journeys",
+   "why": "Overdue, Haven worries.",
+   "file": "src/js/corpses.js",
+   "find": "            if (bearerHome && !rec.bearer) this.say(`${this._dnFirst(rec)} should be back by now. People keep looking at the road.`);\r\n",
+   "replace": "            if (false) this.say(`${this._dnFirst(rec)} should be back by now. People keep looking at the road.`);\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-length-ignored",
+   "area": "journeys",
+   "why": "Overdue follows the errand's own length.",
+   "file": "src/js/corpses.js",
+   "find": "        due, overdue: due + Math.max(cfg.overdueMinParts || 0, Math.round(len * (cfg.overdueOver || 0))),\r\n",
+   "replace": "        due, overdue: due + Math.max(cfg.overdueMinParts || 0, 0),\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-no-finder",
+   "area": "journeys",
+   "why": "Whoever comes on the body carries the word.",
+   "file": "src/js/corpses.js",
+   "find": "              if (n.x === rec.x && n.y === rec.y) rec.carriers.push(id);\r\n",
+   "replace": "              if (false) rec.carriers.push(id);\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-bearer-not-told",
+   "area": "journeys",
+   "why": "The bearer at Haven is told when Haven knows.",
+   "file": "src/js/corpses.js",
+   "find": "          else if (rec.heard && bearerHome) this._dnBearerLearns(rec, 'told');\r\n",
+   "replace": "          else if (false) this._dnBearerLearns(rec, 'told');\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-bearer-no-carrier",
+   "area": "journeys",
+   "why": "A bearer who saw it carries it home.",
+   "file": "src/js/corpses.js",
+   "find": "      if (corpse.deathKnown) carriers.push(this.villagerId);\r\n",
+   "replace": "      if (false) carriers.push(this.villagerId);\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-found-silent",
+   "area": "journeys",
+   "why": "Given up, then found: its own words.",
+   "file": "src/js/corpses.js",
+   "find": "          if (rec.givenUp && !rec.foundLine && c && !c.buried && c.node && c.node.x === bt.x && c.node.y === bt.y) {\r\n",
+   "replace": "          if (false && !rec.foundLine && c && !c.buried && c.node && c.node.x === bt.x && c.node.y === bt.y) {\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-mourn-from-death",
+   "area": "journeys",
+   "why": "Grief talk mourns from the day Haven heard.",
+   "file": "src/js/corpses.js",
+   "find": "      return r.heard ? Math.floor((r.heardAt || 0) / 4) : null;\r\n",
+   "replace": "      return c.dayDied || 0;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-end-silent",
+   "area": "journeys",
+   "why": "The end says who the bearer still thought was out.",
+   "file": "src/js/ledger.js",
+   "find": "          if (un.length) {\n",
+   "replace": "          if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
   }
  ]
 }
