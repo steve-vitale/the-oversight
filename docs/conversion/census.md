@@ -94,7 +94,7 @@ Systems: 181. Reached from the play loop: 84. Classic screens only: 30. Engine o
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 1/10 | 8 |
 | naming-rite | `naming-rite.js` | play-loop | 2/6 | 0 |
-| network-campaign | `network-campaign.js` | play-loop | 1/9 | 1 |
+| network-campaign | `network-campaign.js` | play-loop | 1/12 | 1 |
 | night-word | `nightWord.js` | play-loop | 6/10 | 0 |
 | nomad | `nomad.js` | classic | 0/7 | 1 |
 | nomad-drive | `nomad-drive.js` | play-loop | 4/24 | 3 |
