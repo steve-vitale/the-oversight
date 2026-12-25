@@ -41,6 +41,8 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-trend { margin: 2px 0 6px; font-size: 13px; line-height: 1.35; color: var(--pl-dim, #A8A398); }
 .pl-route b { font-size: 15px; line-height: 21px; font-weight: 600; }
 .pl-route span { font-size: 13px; color: var(--pl-dim); white-space: nowrap; padding-top: 2px; }
+/* A known risk's reason, one line (w9 2026-12-24). */
+.pl-why { font-size: 13px; line-height: 18px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* journey kinds */
 .pl-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 0; }
