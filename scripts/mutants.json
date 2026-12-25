@@ -26826,6 +26826,71 @@
      "cmd": "scripts/godpath/test-trust-words.js"
     }
    ]
+  },
+  {
+   "id": "untended-medic-home-shown",
+   "why": "Someone hurt is not called untended while a medic is at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      if (tender) return [];",
+   "replace": "      if (false) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-known-away",
+   "why": "The fact is known only by being at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { if (!this.scholarAtHaven || !this.scholarAtHaven()) return []; } catch (e) { console.warn('[havenLife] untended at', e && e.message); return []; }",
+   "replace": "      try { if (false) return []; } catch (e) { return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-fever-unseen",
+   "why": "A fever counts, not only wounds.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        const sick = !!(v.sick || {})[id];",
+   "replace": "        const sick = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-hurt-unseen",
+   "why": "Someone under 70 lies hurt.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        if (!sick && !(typeof hp === 'number' && hp < 70)) continue;",
+   "replace": "        if (!sick) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-duty-only",
+   "why": "Anyone at Haven who tends counts, not only the medic on duty: no 'nobody tending' while someone else is.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { tender = this.campHealerId ? this.campHealerId('haven') : (this.medicDutyHolder ? this.medicDutyHolder() : null); } catch (e) { console.warn('[havenLife] untended medic', e && e.message); }",
+   "replace": "      try { tender = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) { tender = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
   }
  ]
 }

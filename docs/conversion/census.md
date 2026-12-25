@@ -64,14 +64,14 @@ Systems: 181. Reached from the play loop: 83. Classic screens only: 31. Engine o
 | foodStore | `foodStore.js` | play-loop | 2/23 | 1 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
-| game-core | `game.js` | play-loop | 22/103 | 16 |
+| game-core | `game.js` | play-loop | 23/103 | 16 |
 | game-state | `engine/state.js` | play-loop | 1/18 | 5 |
 | gardenCultivation | `gardenCultivation.js` | play-loop | 1/68 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
 | godpath | `godpath.js` | play-loop | 4/32 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
 | graves | `graves.js` | play-loop | 3/9 | 2 |
-| haven-life | `havenLife.js` | play-loop | 12/16 | 0 |
+| haven-life | `havenLife.js` | play-loop | 13/17 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 2/19 | 1 |
 | havenWork | `havenWork.js` | play-loop | 3/22 | 0 |
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
@@ -207,7 +207,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | REMOTE ASSIGNMENT: leadership abilities | 7048 | classic | 0 | 1 | 23 |
 | LIVING WORLD: the land remembers | 9402 | play-loop | 1 | 1 | 10 |
 | VILLAGE KNOWLEDGE POOL | 9636 | play-loop | 26 | 27 | 114 |
-| DISEASE REWORK | 15158 | play-loop | 2 | 10 | 28 |
+| DISEASE REWORK | 15158 | play-loop | 4 | 10 | 28 |
 | LINE OF SIGHT | 15967 | play-loop | 26 | 23 | 112 |
 | ALIVE: needs-driven villagers | 19120 | play-loop | 1 | 1 | 2 |
 | STRANGERS → PEOPLE | 19144 | play-loop | 4 | 4 | 22 |
@@ -222,7 +222,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | HAVEN RAID COOLDOWN | 24833 | engine | 0 | 0 | 4 |
 | FARMING | 24916 | play-loop | 3 | 11 | 25 |
 | ALIVE: monsters are animals | 25636 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25646 | play-loop | 3 | 3 | 28 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25646 | play-loop | 4 | 3 | 28 |
 | VILLAGE NAMING | 26323 | play-loop | 2 | 3 | 15 |
 | STANCE MACHINE: monsters are animals | 26835 | play-loop | 5 | 5 | 27 |
 | RELIC BOND | 28112 | play-loop | 3 | 7 | 49 |
@@ -236,7 +236,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY LANES | 31906 | play-loop | 2 | 2 | 18 |
 | KNOWLEDGE EFFECTS | 32201 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32355 | play-loop | 5 | 4 | 66 |
-| THE FEAST BUNDLE | 35240 | play-loop | 4 | 2 | 36 |
+| THE FEAST BUNDLE | 35240 | play-loop | 5 | 2 | 36 |
 | TURN-BASED GRID COMBAT | 37878 | play-loop | 6 | 2 | 39 |
 | earned knowledge | 39767 | classic | 0 | 1 | 3 |
 | MONSTER COUNTERS | 39825 | play-loop | 1 | 0 | 10 |
