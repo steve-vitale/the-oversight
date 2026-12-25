@@ -96,6 +96,7 @@ The bots take the seat on a strong price (scripts/policies/table-judgment.js). N
 - win rates and Table outcomes of capable, competent, maker, merchant, caregiver, the reference bots and playloop since 2026-11-16 (evidence/2026-11-16/table-early on), including the paths panel, the 35-60% win band and dark-side-tempts;
 - run length wherever a run ends at the Table: the goal run-length, the fun laws' pacing, evidence/2026-12-17/landing-endings, evidence/2026-12-21/table-endings, and the run lengths of the pressure panel (evidence/2026-12-23/pressure);
 - the play loop's sits in evidence/2026-12-16/haven-life-coverage and evidence/2026-12-17/playloop-sense, except its last-chance sit, which reads only what the game shows.
+- **playloop, 2026-12-18 (fd83f3f9ab) until agent/w9-spot-skip is merged:** once Haven's pantry held three days, the bot kept walking back to a found spot it could not work, such as an occupied lair (42 times in one traced run), and stopped visiting neighbours. It bites hardest in the arm that feeds Haven better, so a comparison from that time may undersell a food change, in Table wins, the day the Table is set and visits most of all. Traced on two seeds (77108, 77109); how much it moved any past result is not measured, and none was rerun.
 
 Paired comparisons keep the same rule on both sides, so their differences are less exposed than their levels. Famine, food and death counts before a sit do not read the price.
 
