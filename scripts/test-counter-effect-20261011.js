@@ -8,6 +8,9 @@
 // Game.tbfight after tbEnd had cleared it; and each wait cost it two turns. Now one load, prepared duels with
 // nobody else in them, and the claim is asserted. That waiting LIFTS a mute is
 // scripts/test-moderator-mute-policy-20261011.js; this is what it is worth.)
+// The two-thirds limit was set after seeing the numbers: on seeds 5-9 waiting
+// cost about 46% of leaning, and moving about 50% of standing still. It is room
+// around those, not a figure anybody asked for.
 // Usage: node scripts/test-counter-effect-20261011.js [seed]
 'use strict';
 const K = require('./godpath/lib'), T = K.reporter('counter-effect');
