@@ -23,11 +23,9 @@ const SEED = parseInt(process.env.SEED || '7', 10);
 Math.random = mulberry32(SEED); // seed BEFORE eval: modules capture it at load
 const ROOT = path.join(__dirname, '..');
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-const order = Buffer.from([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).slice(0, 80).join('\n') + '\n').toString().split('\n')
-  .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
 global.window = global;
 global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };
-order.forEach(f => { try { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { console.log(`LOAD FAIL ${f}: ${e.message}`); } });
+require('./lib/whole-game')(); // every module, in index.html order
 delete global.window; delete global.document;
 const Game = globalThis.Scattering.Game;
 
@@ -76,10 +74,12 @@ function check(name, actual, expected) {
   const studyResult = Game.studyVillageCodex('testvil');
   const lvlX = (Game.state.codex.plants[pidX] || {}).level;
   check('studyVillageCodex L3 village entry lands level 3', lvlX, 3);
-  // label honesty: the returned "Learned: ... (L3)" line must match the engine
-  const claimMatch = String(studyResult).match(/\(L(\d)\)/);
-  const claimed = claimMatch ? parseInt(claimMatch[1], 10) : null;
-  check('studyVillageCodex "(L3)" label matches engine', claimed === lvlX ? true : `label L${claimed} vs engine L${lvlX}`, true);
+  // label honesty: the line names the plant that was learned. It says no level
+  // since growth is felt, not named; if one comes back it must be the engine's.
+  const named = String(studyResult).includes(Game.data.plants.find(p => p.id === pidX).name);
+  check('studyVillageCodex names what was learned', named, true);
+  const claimMatch = String(studyResult).match(/\(L([^)]*)\)/);
+  check('studyVillageCodex claims no level the engine does not hold', !claimMatch || claimMatch[1] === String(lvlX), true);
 
   // REGRESSION: L1 grants still identify properly; repeats still no-op
   const pid1 = Game.data.plants.map(p => p.id).find(pid => !Game.plantKnown(pid));

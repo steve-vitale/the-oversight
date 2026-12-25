@@ -121,8 +121,8 @@ async function setupFight() {
   // it explicitly: startCombat rightly refuses to clobber a live fight.)
   try { if (Game.tbfight && !Game.tbfight.over) Game.tbfight.over = true; } catch (e) {}
   m = await setupFight();
-  const mhp0 = m.hp;
-  let muteCk = 0, muteWait = 0, liftSeen = false, rounds = 0;
+  const boss = m, mhp0 = m.hp;
+  let muteCk = 0, muteWait = 0, liftSeen = false, rounds = 0, hpAtLift = null;
   for (let r = 1; r <= 16 && Game.tbfight && !Game.tbfight.over; r++) {
     rounds = r;
     m = M(); if (!m || !m.alive) break;
@@ -130,7 +130,7 @@ async function setupFight() {
     for (let i = muteCk; i < capture.length; i++) {
       const l = capture[i] || '';
       if (/IS MUTED inside the suppression field/.test(l)) muted = true;
-      if (/The mute LIFTS/.test(l)) { lifted = true; liftSeen = true; }
+      if (/The mute LIFTS/.test(l)) { lifted = true; liftSeen = true; if (hpAtLift === null) hpAtLift = boss.hp; }
     }
     muteCk = capture.length;
     if (lifted) muteWait = 0;
@@ -139,12 +139,16 @@ async function setupFight() {
     else strikeLowest();
     if (!P() || !P().alive) { console.log('  player died (honest death, not a stall)'); break; }
   }
-  const viol = (M() ? M().modViolations : 0) || 0;
-  const dmgNew = mhp0 - (M() ? M().hp : mhp0);
+  const viol = boss.modViolations || 0;
+  // Read off the fighter itself: once it falls it is no longer on the board, and
+  // a kill would otherwise count as no damage at all. (Its hit points are its
+  // own object's, so they stand at what the last blow left.)
+  const dmgNew = mhp0 - boss.hp;
   console.log(`PART 2 (new policy): ${rounds} rounds -> violations=${viol}, lift announced=${liftSeen}, monster damage=${Math.round(dmgNew)}`);
   check('A1 never strikes into the mute twice in a row (violations stay tiny)', viol <= 3, `violations=${viol}`);
   check('A2 quiet rounds lift the mute, announced plainly', liftSeen, 'The mute LIFTS in capture');
-  check('A3 damage lands once the mute lifts', dmgNew >= 1, `damage=${Math.round(dmgNew)}`);
+  const afterLift = hpAtLift === null ? 0 : hpAtLift - boss.hp;
+  check('A3 damage lands once the mute lifts', afterLift >= 1, `damage after the lift=${Math.round(afterLift)}`);
   check('A4 the fight progresses instead of stalling', dmgNew >= 1 || (Game.tbfight && Game.tbfight.over) || !P() || !P().alive, 'no 281k-round lock');
   console.log(failures ? `\n${failures} FAILURES` : '\nALL GREEN');
   process.exit(failures ? 1 : 0);
