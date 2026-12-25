@@ -23876,8 +23876,8 @@
    "area": "instruments",
    "why": "A fall to hunger, thirst, sickness or the night says nothing about the ground; counting it closes good hunting ground.",
    "file": "scripts/policies/playloop.js",
-   "find": "f.cause && !BODY_CAUSE.test(f.cause)))",
-   "replace": "f.cause))",
+   "find": "f.cause && !BODY_CAUSE.test(f.cause)).map(",
+   "replace": "f.cause).map(",
    "checks": [
     {
      "cmd": "scripts/test-playloop-fall-ground.js"
@@ -23889,8 +23889,8 @@
    "area": "instruments",
    "why": "A body brought home from a ground is what Haven knows of it even with no fallen card; not reading it sends the hunt back there.",
    "file": "scripts/policies/playloop.js",
-   "find": "    return /fell here|found dead here/.test(String(r.why || ''));",
-   "replace": "    return false && /fell here|found dead here/.test(String(r.why || ''));",
+   "find": "  for (const a of acc) if (a.kind === 'body' && a.bearer) deaths.push",
+   "replace": "  for (const a of acc) if (false && a.kind === 'body' && a.bearer) deaths.push",
    "checks": [
     {
      "cmd": "scripts/test-playloop-fall-ground.js"
@@ -23904,6 +23904,71 @@
    "file": "scripts/policies/playloop.js",
    "find": "    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;",
    "replace": "    if (kid !== 'hunt' || ((P.st().village || {}).party || []).length >= 1 || !fellThere(P, ctx, pl)) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-walk-never-reopens",
+   "area": "instruments",
+   "why": "Haven knows the ground again once someone has walked it since and come home; never reopening it shuts good hunting ground for the rest of the run.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (back == null || back <= last.day) return true;",
+   "replace": "  return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-walk-met-ignored",
+   "area": "instruments",
+   "why": "A walk back that met something there is no safe return; reopening on it sends the next hunter to what is still there.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return acc.some(a => DANGER[a.kind] && (a.day || 0) > last.day && (a.day || 0) >= back);",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-kill-unread",
+   "area": "instruments",
+   "why": "A hunt on that ground since that brought the killer home means it is known dead; not reading it keeps the ground shut for nothing.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (gains.some(g => g.act === 'hunt'",
+   "replace": "    if (false && gains.some(g => g.act === 'hunt'",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-target-only",
+   "area": "instruments",
+   "why": "The route's own risk reading counts every tile of the way; reading only the end sends the hunt across the ground where one of ours died.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const tiles = (plan.path || []).slice();",
+   "replace": "  const tiles = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-unseen-body-read",
+   "area": "instruments",
+   "why": "A body found on a walk is not drawn by the play loop; a bot that reads it knows what the player was never shown.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  for (const a of acc) if (a.kind === 'body' && a.bearer) deaths.push",
+   "replace": "  for (const a of acc) if (a.kind === 'body') deaths.push",
    "checks": [
     {
      "cmd": "scripts/test-playloop-fall-ground.js"

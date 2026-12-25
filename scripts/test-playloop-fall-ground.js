@@ -10,8 +10,10 @@
 // are read through the bot's own safeKind.
 // Controls: PL_FALLHUNT=1 (the old bot) keeps the ground; a death to hunger
 // says nothing about the ground; a bigger party does not reopen it (in w8's
-// runs bearers out with 4, 6 and 7 died there); past FALL_DAYS it is hunted
-// again; a body found there with no card is enough.
+// runs bearers out with 4, 6 and 7 died there); time alone does not reopen
+// it; a walk there since that came home does, unless it met something; a
+// hunt there since that brought the killer home does; a body found there
+// with no card is enough; a death on the way (not the end) closes the plan.
 // Usage: node scripts/test-playloop-fall-ground.js
 'use strict';
 const path = require('path');
@@ -64,9 +66,22 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   ok('fit and with five companions, the ground is still passed', others.length >= 5 && !has(read(ctx), A));
   v.party = []; s.health = hp0;
 
-  // Past FALL_DAYS the ground is hunted again.
-  const d0 = s.day; s.day = lf.day + PL.dawn.FALL_DAYS + 1;
-  ok('past ' + PL.dawn.FALL_DAYS + ' days the ground is hunted again', has(read(ctx), A));
+  // Time alone does not reopen it: nothing known since is still the death.
+  const d0 = s.day; s.day = lf.day + 60;
+  ok('sixty days on, with nothing known since, the ground is still passed', !has(read(ctx), A));
+  // Someone walked it since and came home (the record a journey leg leaves).
+  const recA = Game.placeRecord(A.x, A.y); const back0 = recA.lastDay;
+  recA.lastDay = lf.day + 5;
+  ok('someone walked it since and came home with nothing to tell: hunted again', has(read(ctx), A));
+  // ...but not if they met the cat there on that walk.
+  s.day = lf.day + 5;
+  Game.placeTell('met', 'jaguar_seen', A.x, A.y);
+  ok('a walk back that met something there keeps it passed', !has(read(ctx), A), JSON.stringify(Game.placeAccounts(A.x, A.y)));
+  recA.lastDay = back0;
+  // A hunt there since that brought the cat home: the killer is known dead.
+  s.day = lf.day + 6;
+  Game.placeTellYield('hunt', A.x, A.y, { who: 'you', kcal: 9000, items: { 'Jaguar (meat)': 1 } });
+  ok('a hunt on that ground since that brought the Jaguar home reopens it', has(read(ctx), A), JSON.stringify(Game.placeGains(A.x, A.y)));
   s.day = d0;
 
   // A death to hunger says nothing about the ground.
@@ -80,6 +95,26 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   ok('scene: the second ground is hunted before a body is found there', has(read({}), B));
   Game.placeTell('body', 'corpse_test', B.x, B.y, { who: 'Gina Adams', bearer: true });
   ok('a body brought home from a ground closes it to the hunt', !has(read({}), B), JSON.stringify(P.placeRisk(B.x, B.y, 'light')));
+
+  // A body found on a walk is not drawn by the play loop: not read.
+  const kB = huntKind();
+  const D = kB && kB.plans.map(p => p.target).find(q => !(q.x === A.x && q.y === A.y) && !(q.x === B.x && q.y === B.y));
+  if (D) {
+    Game.placeTell('body', 'corpse_seen_not', D.x, D.y, { who: 'Ann Lee' });
+    ok('control: a body the screen never showed does not close the ground', has(read({}), D), JSON.stringify(D));
+  } else ok('scene: a third ground', false);
+
+  // A death on the way, not at the end: the route's own risk reading
+  // counts every tile of the path, and so does the bot.
+  const kNow = huntKind();
+  const via = kNow && kNow.plans.find(p => p.path && p.path.length >= 2 && !(p.path[0].x === p.target.x && p.path[0].y === p.target.y));
+  ok('scene: a hunt plan walks over another tile on its way', !!via, JSON.stringify(kNow && kNow.plans.map(p => p.path)));
+  if (via) {
+    const C = via.path[0];
+    Game.placeTell('body', 'corpse_way', C.x, C.y, { who: 'Ivy Moss', bearer: true });
+    const passed = read({});
+    ok('a body found on the way closes a hunt that walks over it', !(passed && passed.id === 'hunt' && passed.plans.some(p => p.target.x === via.target.x && p.target.y === via.target.y && p.path.some(q => q.x === C.x && q.y === C.y))), JSON.stringify(passed && [passed.id, passed.plans.map(p => p.path)]));
+  }
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

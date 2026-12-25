@@ -49,7 +49,7 @@ const SURFACE = [
   'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'contestChoose', 'startCombat',
-  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains', 'nearFire',
+  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeAccounts', 'placeGains', 'nearFire',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
@@ -797,17 +797,30 @@ function heldFoodPlan(P, ctx, pl, short) {
 // Where one of ours fell (w9 2026-12-24, from w8's 79906 and 79915: six
 // bearers in a row, fed and whole, hunted the same ground one step from
 // Haven and died to the same big cat, out with 4, 6 and 7 companions, so a
-// bigger party was no answer). Only what Haven knows: the fallen card (the
-// place and day, game.state.lastFall, and what killed them, the lineage's
-// cause, the card's own two reads) and a body brought home from there
-// (placeRisk's account: "... fell here", "... found dead here"). A
-// successor does not hunt that ground for FALL_DAYS after the card, nor
-// while that body is the story Haven tells of the place; they take the
-// day's other ground, or other food. A fall to the body's own wants
-// (hunger, thirst, sickness, the night) says nothing about the ground.
+// bigger party was no answer). A hunt does not cross or end on ground whose
+// newest known story is a death. It opens again when a kill of what killed
+// them is known since, or someone has since walked it and come home with
+// nothing to tell. Time alone does not open it. Like the route's own risk
+// reading (the dawn row's worst over the path), every tile of the way counts,
+// and no other tile. A fall to the body's own wants (hunger, thirst,
+// sickness, the night) says nothing about the ground.
+// Only what the player is shown (the lead, 2026-12-24):
+//   - the fall: the fallen card (place, day, and what killed them: the
+//     lineage cause, game.state.lastFall);
+//   - a bearer brought home: "That night, they bring X home" (recoverBearer;
+//     its 'body' account, bearer true). A body found on a walk is not drawn
+//     by the play loop, so it is not read;
+//   - met, fought or hurt there since: the encounter's own card, as it
+//     happened (placeAccounts);
+//   - walked it since and came home: the bearer's own day out (the place's
+//     record lastDay, read, never opened);
+//   - the killer taken there since: the hunt's own haul, or a hunter's
+//     telling at the fire (placeGains, heard). The village's kill log
+//     (waveKillLog) is telemetry the play loop never shows, so it is not
+//     read.
 // PL_FALLHUNT=1 is the old bot, for the A/B.
-const FALL_DAYS = 30;
 const BODY_CAUSE = /starv|dehydrat|thirst|sick|night|wound|bleed|cold|heat|freez|poison|old age|exhaust/i;
+const DANGER = { met: 1, fought: 1, hurt: 1 };
 function noteFall(P, ctx) {
   const lf = P.st().lastFall;
   if (!lf) return;
@@ -817,17 +830,38 @@ function noteFall(P, ctx) {
   try { const lin = P.game.lineage ? P.game.lineage() : []; cause = String((lin[lin.length - 1] || {}).cause || ''); } catch (e) { console.warn('[playloop] fall cause', e && e.message); }
   falls.push({ n: lf.n, x: lf.x, y: lf.y, day: lf.day, cause });
 }
+const beastName = s => String(s || '').toLowerCase().replace(/^(the|an?)\s+/, '').replace(/\.+$/, '').trim();
+// Is this tile closed? The newest thing Haven knows of it decides.
+function groundClosed(P, ctx, x, y) {
+  const st = P.st();
+  const deaths = (ctx.plFalls || []).filter(f => f.x === x && f.y === y && f.cause && !BODY_CAUSE.test(f.cause)).map(f => ({ day: f.day, killer: beastName(f.cause) }));
+  let acc = [];
+  try { acc = P.placeAccounts(x, y) || []; } catch (e) { console.warn('[playloop] fall accounts', e && e.message); }
+  for (const a of acc) if (a.kind === 'body' && a.bearer) deaths.push({ day: a.day || 0, killer: '' });
+  if (!deaths.length) return false;
+  const last = deaths.reduce((m, d) => d.day > m.day || (d.day === m.day && d.killer && !m.killer) ? d : m);
+  const killer = last.killer || (deaths.filter(d => d.killer).sort((p, q) => q.day - p.day)[0] || {}).killer || '';
+  // A kill of what killed them, known since: a hunt on that ground that
+  // brought one home, the bearer's own or told and heard at the fire.
+  if (killer) {
+    let gains = [];
+    try { gains = P.placeGains(x, y) || []; } catch (e) { console.warn('[playloop] fall gains', e && e.message); }
+    if (gains.some(g => g.act === 'hunt' && (g.day || 0) >= last.day && g.heard !== false && Object.keys(g.items || {}).some(n => beastName(n).includes(killer)))) return false;
+  }
+  // Someone walked it since and came home with nothing to tell.
+  const r = (st.places || {})[x + ',' + y];
+  const back = r && r.lastDay != null ? r.lastDay : null;
+  if (back == null || back <= last.day) return true;
+  return acc.some(a => DANGER[a.kind] && (a.day || 0) > last.day && (a.day || 0) >= back);
+}
 function fellThere(P, ctx, plan) {
   if (process.env.PL_FALLHUNT === '1') return false;
-  const t = plan && plan.target;
-  if (!t || t.x == null) return false;
+  if (!plan) return false;
   noteFall(P, ctx);
-  const today = (P.st().scholar || {}).day || 0;
-  if ((ctx.plFalls || []).some(f => f.x === t.x && f.y === t.y && today - f.day <= FALL_DAYS && f.cause && !BODY_CAUSE.test(f.cause))) return true;
-  try {
-    const r = P.placeRisk(t.x, t.y, 'light') || {};
-    return /fell here|found dead here/.test(String(r.why || ''));
-  } catch (e) { console.warn('[playloop] fall risk', e && e.message); return false; }
+  const tiles = (plan.path || []).slice();
+  const t = plan.target;
+  if (t && t.x != null && !tiles.some(p => p.x === t.x && p.y === t.y)) tiles.push(t);
+  return tiles.some(p => groundClosed(P, ctx, p.x, p.y));
 }
 function safeKind(P, ctx, k) {
   if (!k) return k;
@@ -2521,4 +2555,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, FALL_DAYS }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
