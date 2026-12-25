@@ -13193,7 +13193,9 @@
   let fieldSeenLog = null;
 
   function rememberFieldMessage(text) {
-    const clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    // Trust changes in words, as every screen says them (systemFeed.js screenWords).
+    let clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[messages] screen words', e); }
     if (clean) fieldMessages.push(clean);
     if (fieldMessages.length > 80) fieldMessages.shift();
   }
@@ -14181,6 +14183,7 @@
     // Strip HTML, show as plain narration (</p> boundaries become spaces
     // so adjacent feedback lines don't glue: "slams through!A woman..." fix
     let clean = String(text).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[narration] screen words', e); }
     if (!clean) return '';
     // SYNERGY TEASE (unified surface): the in-the-moment shiver keeps its
     // purple accent and mark inside the one box.

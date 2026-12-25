@@ -26826,6 +26826,71 @@
      "cmd": "scripts/godpath/test-trust-words.js"
     }
    ]
+  },
+  {
+   "id": "screen-words-feed-raw",
+   "why": "The play loop's lines say trust changes in words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      return G.screenWords((items || []).map(it => it.text).join(' '));",
+   "replace": "      return (items || []).map(it => it.text).join(' ');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-eats-numbers",
+   "why": "Only trust numbers turn into words; kcal and the rest stay.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b([Tt]rust |)([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-upper-only",
+   "why": "Lower-case \"trust -15\" is a trust number too.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b(T)rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-ranks-on-words",
+   "why": "What counts as missed is ranked on the original line, not the words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text) })).filter(r => r.w >= 3)",
+   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text)) })).filter(r => r.w >= 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "stake-trust-number",
+   "why": "A choice card names its trust cost in words, not a number.",
+   "file": "src/js/challengeOptions.js",
+   "area": "brain",
+   "find": "      if (d.trust) out.push(this.trustShiftWords ? this.trustShiftWords(d.trust) : (d.trust > 0 ? 'trust grows' : 'trust falls'));",
+   "replace": "      if (d.trust) out.push('trust ' + sign(d.trust));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
   }
  ]
 }
