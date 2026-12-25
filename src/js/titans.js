@@ -2204,7 +2204,10 @@
       if (!o || !(o.hp > 0)) return;
       // A Haven member can already be present as a nearby villager or party
       // member. They are one person, never an additional coalition body.
-      if (fighters.some(function (f) { return f.villagerId === o.villagerId && (f.villageId || 'haven') === (o.villageId || 'haven'); })) return;
+      // Either way they came by muster, and walk in on what they mustered against (combat.js villagerDecide).
+      var here = fighters.find(function (f) { return f.villagerId === o.villagerId && (f.villageId || 'haven') === (o.villageId || 'haven'); });
+      if (here) { here.mustered = true; return; }
+      o.mustered = true;
       o.mx = Math.max(0, Math.min(_gmax, Game.tbfight.coalitionArena ? px - 4 + (spot % 6) * 2 : px - 3 + (spot % 4)));
       o.my = Math.max(0, Math.min(_gmax, Game.tbfight.coalitionArena ? py + 2 + Math.floor(spot / 6) * 2 : py + 1 + Math.floor(spot / 4)));
       fighters.push(o);

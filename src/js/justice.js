@@ -355,8 +355,10 @@
 
     justiceRestitutionOwed() {
       const j = this.justiceState();
-      const murders = j.crimes.filter(c => c.type === 'murder' && !c.justified).length;
-      const attacks = j.crimes.filter(c => c.type === 'attack').length;
+      // They price what they know of; a dearer figure would give the rest away.
+      const known = j.crimes.filter(c => c.witnessed !== false);
+      const murders = known.filter(c => c.type === 'murder' && !c.justified).length;
+      const attacks = known.filter(c => c.type === 'attack').length;
       // food kcal owed: murder is nearly unpayable; theft is payable
       return murders * 6000 + attacks * 2000 + 1500;
     },

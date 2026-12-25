@@ -248,7 +248,7 @@
           if (x.edCutRounds <= 0) {
             x.edCut = false; x.fled = false;
             var fl = f.edFloor;
-            if (fl) { x.mx = fl.x; x.my = fl.y; }
+            if (fl) game.tbStand(x, fl.x, fl.y);
             game.say('🎬 The scene ends — ' + (x.name || 'your ally') + ' walks back in from the cutting-room floor, unharmed and furious.');
           }
         }
@@ -264,11 +264,11 @@
       }
       function ensureFloor() {
         if (f.edFloor) return f.edFloor;
-        var fx = clampN(p.mx + 2, 1, 7), fy = clampN(p.my, 1, 7);
+        var top = game.tbGridMax() - 1, fx = clampN(p.mx + 2, 1, top), fy = clampN(p.my, 1, top);
         var occupied = f.fighters.some(function (o) {
           return o.alive && !o.fled && o.mx === fx && o.my === fy;
         });
-        if (occupied) { fx = clampN(p.mx - 2, 1, 7); }
+        if (occupied) { fx = clampN(p.mx - 2, 1, top); }
         f.edFloor = { x: fx, y: fy };
         f.edFloorItems = f.edFloorItems || [];
         game.say('🎬 A tile at [' + fx + ',' + fy + '] is marked with film strips — THE CUTTING-ROOM FLOOR. What gets cut lands there. (Stand by it and RETRIEVE.)');
@@ -318,8 +318,7 @@
         if (prev) {
           undoneTaken = Math.max(0, prev.php - p.hp);
           p.hp = Math.min(p.maxHp || prev.pmaxhp || p.hp, prev.php);
-          p.mx = prev.px; p.my = prev.py;
-          try { game.state.scholar.mx = prev.px; game.state.scholar.my = prev.py; } catch (err) {}
+          game.tbStand(p, prev.px, prev.py);
           for (var k2 = 0; k2 < f.fighters.length; k2++) {
             var q2 = f.fighters[k2];
             if (q2.kind === 'monster' && q2.mdef && prev.mhp[q2.key] != null) {
@@ -343,7 +342,7 @@
         if (!_held) {
         var ox = p.mx, oy = p.my, placed = false, tries = 0;
         while (!placed && tries++ < 40) {
-          var nx2 = 1 + Math.floor(Math.random() * 7), ny2 = 1 + Math.floor(Math.random() * 7);
+          var inner = game.tbGridMax() - 1, nx2 = 1 + Math.floor(Math.random() * inner), ny2 = 1 + Math.floor(Math.random() * inner);
           var d = Math.max(Math.abs(nx2 - ox), Math.abs(ny2 - oy));
           // Whole footprints: the editor is two squares wide (one body per
           // square; the fight-choices test found the overlap, 2026-12-16).
@@ -394,8 +393,6 @@
       var base = f.rrBase;
       p.hp = Math.min(p.maxHp, base.php);
       p.maxHp = base.pmaxhp;
-      p.mx = base.px; p.my = base.py;
-      try { game.state.scholar.mx = base.px; game.state.scholar.my = base.py; } catch (err) {}
       for (var i = 0; i < f.fighters.length; i++) {
         var x = f.fighters[i];
         if (x.kind === 'monster' && base.mons[x.key]) {
@@ -403,6 +400,13 @@
           x.hp = Math.min(x.maxHp, b.hp); x.maxHp = b.maxHp;
           x.mx = b.mx; x.my = b.my;
         }
+      }
+      p.mx = base.px; p.my = base.py;
+      // Everyone is back on their mark, but the villagers were not rewound:
+      // whoever finds one of them there stands beside them.
+      for (var r = 0; r < f.fighters.length; r++) {
+        var y = f.fighters[r];
+        if (y.alive && !y.fled && (y === p || (y.kind === 'monster' && base.mons[y.key]))) game.tbStand(y, y.mx, y.my);
       }
       f.rrTakes = (f.rrTakes || 0) + 1;
       m.rrAdapt = (m.rrAdapt || 0) + 1;
@@ -1039,13 +1043,11 @@
           const a = this.tbFighter(it.key);
           if (a && a.edCut) {
             a.edCut = false; a.fled = false; a.edCutRounds = 0;
-            a.mx = fl.x; a.my = fl.y;
+            this.tbStand(a, fl.x, fl.y);
             got.push((a.name || 'your ally') + ' walks back in');
           }
         } else if (it.kind === 'position') {
-          p.mx = it.x; p.my = it.y;
-          try { this.state.scholar.mx = it.x; this.state.scholar.my = it.y; } catch (e) {}
-          got.push('you step back into your cut position');
+          got.push(this.tbStand(p, it.x, it.y) ? 'you step back into your cut position' : 'you step back beside your cut position, where somebody else is standing now');
         } else if (it.kind === 'scene') {
           const t = it.targetKey ? this.tbFighter(it.targetKey) : null;
           if (t && t.alive && !t.fled) {
@@ -1681,7 +1683,7 @@
             var x = f.fighters[j];
             if (x && x.edCut) {
               x.edCut = false; x.fled = false; x.edCutRounds = 0;
-              if (p) { x.mx = clampN(p.mx + 1, 1, 7); x.my = clampN(p.my, 1, 7); }
+              if (p) this.tbStand(x, clampN(p.mx + 1, 1, this.tbGridMax() - 1), clampN(p.my, 1, this.tbGridMax() - 1));
               try { this.say('🎬 ' + (x.name || 'Your ally') + ' walks back in from the cutting-room floor as the lights come up.'); } catch (e4) {}
             }
             if (x) { x.tsNative = null; x.nnVuln = 0; x.nnTired = 0; x.nnDrama = 0; x.nnBuffed = 0; x.nnShrunk = 0; }

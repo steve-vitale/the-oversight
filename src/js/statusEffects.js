@@ -782,7 +782,7 @@
       if (!f || !f.alive || f.fled || f._ticked) return take();
       if (this.seTickFighter(f)) return undefined;
       f._ticked = true;
-      try { return take(); } finally { delete f._ticked; }
+      try { return take(); } finally { delete f._ticked; this.seSyncControl(f); } // a root or a rope spent this turn is off them now, not a turn on
     },
 
     // seSpend: the one reader of a turn lost to a stun or a falter. True once

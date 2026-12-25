@@ -330,8 +330,12 @@ async function tFreshWeapon() {
   try { Game.equip(Game.state.scholar.inventory.findIndex(i => i && i.itemId === 'stone_knife'), 'ranged'); } catch (e) {}
   check('fresh_weapon: knife equips', /knife/i.test((Game.equippedWeapon() || {}).name || ''),
     'equipped=' + ((Game.equippedWeapon() || {}).name || '?'));
-  // the understudy SEES the knife: one honest strike first
+  // the understudy SEES the knife: one honest strike first. Fights open two
+  // squares or more apart now, so walk up to it: a knife reaches one.
   while (!Game.tbIsPlayerTurn() && Game.tbfight && !Game.tbfight.over) { try { Game.tbAdvance(); } catch (e) { break; } }
+  const me = Game.tbFighter('p');
+  const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [m.mx + d[0], m.my + d[1]]).find(c => Game.tbCanOccupy(me, c[0], c[1]));
+  me.mx = beside[0]; me.my = beside[1];
   try { Game.tbPlayerStrike(m.key); } catch (e) {}
   const seen = Object.keys(m.usSeen || {});
   check('fresh_weapon: understudy has seen the knife', seen.length > 0, 'seen=' + JSON.stringify(seen));
@@ -379,6 +383,9 @@ async function tFleeStillWorks() {
   hintKnown(Game, 'hummice');
   Game.startCombat('hummice');
   if (!Game.tbfight) { check('flee: fight starts', false); return; }
+  // Alone: neighbours who came along can stand in the way out, and a bearer
+  // who cannot walk is a different case (the bot then falls through to tricks).
+  Game.tbfight.fighters = Game.tbfight.fighters.filter(x => x.kind !== 'villager');
   const p = Game.tbFighter('p');
   p.hp = Math.max(1, Math.floor((p.maxHp || 100) * 0.2)); // 20% — below the 35% line
   const ctx = {};

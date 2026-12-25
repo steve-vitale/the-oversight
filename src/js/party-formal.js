@@ -360,7 +360,7 @@
           if (d <= 2) break;
           const nx = v.mx + Math.sign(nearest.mx - v.mx);
           const ny = v.my + Math.sign(nearest.my - v.my);
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
           v.mx = nx; v.my = ny; moves++;
         }
         this.tbVillagerSyncPos(v);
@@ -389,7 +389,7 @@
           const dx = Math.sign(v.mx - nearest.mx) || 1;
           const dy = Math.sign(v.my - nearest.my) || 0;
           const nx = v.mx + dx, ny = v.my + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
           const ad = anchor ? Math.max(Math.abs(anchor.mx - nearest.mx), Math.abs(anchor.my - nearest.my)) : 0;
           const vd = Math.max(Math.abs(nx - nearest.mx), Math.abs(ny - nearest.my));
           v.mx = nx; v.my = ny; moves++;
@@ -416,7 +416,7 @@
           if (d <= 1) break;
           const nx = v.mx + Math.sign(wounded.mx - v.mx);
           const ny = v.my + Math.sign(wounded.my - v.my);
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
           v.mx = nx; v.my = ny; moves++;
         }
         const d = Math.max(Math.abs(wounded.mx - v.mx), Math.abs(wounded.my - v.my));
@@ -425,8 +425,11 @@
           for (let s = 0; s < (steps ? 2 : 0); s++) {
             const ax = Math.sign(v.mx - nearest.mx), ay = Math.sign(v.my - nearest.my);
             const nx = v.mx + ax, ny = v.my + ay;
-            if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
-            v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;
+            if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
+            // They are pulled along behind, onto the square the carrier leaves:
+            // both used to end on the same one.
+            const bx = v.mx, by = v.my;
+            v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);
           }
           this.tbVillagerSyncPos(v);
           const heal = (role === 'healer' ? 12 : 6);
@@ -558,7 +561,9 @@
         detail = `They killed it. It cost them: ${this.displayName(hurt)} is badly hurt. ${mphrase(true)} is dead; so nearly was someone.`;
       } else {
         result = 'lost';
-        const dead = roll < 0.5 ? teamVids[Math.floor(Math.random() * n)] : null;
+        const down = roll < 0.5 ? teamVids[Math.floor(Math.random() * n)] : null;
+        // a refusal of death is asked first (game.js standsAgain)
+        const dead = down && !this.standsAgain(down, { was: (this.state.village.health || {})[down], cause: 'monster', blow: true }) ? down : null;
         if (dead) {
           const dname = this.displayName(dead);
           detail = `${mphrase(true)} was too much. ${dname} didn't come back.`;
