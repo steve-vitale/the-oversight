@@ -1445,16 +1445,17 @@ The Standing ladder — the victory-gating redesign (Steve 2026-11-07: "Yes buil
 ### landmarks (`landmarks.js`)
 Seeded points of interest on the home map (Steve 2026-11-15: "Random people and random locations should help this."). Each run places four or five landmarks on different tiles: always one den with a sleeping wave 1-2 guardian and a fixed hoard, plus a draw of wreck, buried cache, hidden spring, hermit's hut and old fire tower. They are found by walking onto the tile, or heard of from people (wayfarers, the hermit); once known they show on the map. Every landmark is a decision with a printed cost, never a passive hazard: the guardian sleeps until the bearer chooses to rouse it.
 
-**Provides:** ensureLandmarks(), landmarkAt(x, y), landmarkArrive(x, y), landmarkReveal(n, source, preferKind), landmarkChoices(id), landmarkAct(id, choiceId), landmarkHereActions(), landmarkBadgeHTML(x, y), landmarkCardText(x, y)
+**Provides:** ensureLandmarks(), landmarkAt(x, y), landmarkArrive(x, y), landmarkReveal(n, source, preferKind), landmarkChoices(id), landmarkAct(id, choiceId), landmarkHereActions(), landmarkBadgeHTML(x, y), landmarkCardText(x, y), landmarkRowWords(x, y) -> {say, idle} | null: what the dawn row says of a known landmark, only as the bearer knows it, and whether, as far as they know, it offers nothing today (a den with something else at its mouth when they were last there)
 
 **Rules:**
 - seeded_by_world: placement, kinds, guardian and hermit are pure functions of the world seed (varietyRand), never Math.random; the map generator's own stream is untouched (code: landmarks.js — ensureLandmarks)
 - if_you_dont_know_it_doesnt_show: a landmark shows on the map only once found or told of; the den's guardian is unnamed until roused (code: landmarks.js — landmarkBadgeHTML, landmarkCardText)
 - guardian_by_choice: the den's guardian is spawned only by the bearer's Rouse choice, on the bearer's tile, and keeps to its den (no wandering) (code: landmarks.js — landmarkAct 'rouse'; game.js wanderWorldMonsters skips lairOf)
 - fixed_reward: each landmark's reward is authored in early-variety.json and paid once (code: landmarks.js — _lmGive)
+- den_row_is_what_you_saw: the den's dawn row says only what the bearer has heard or seen ("something lives there" if only heard; what was at its mouth on the day they were last there); a den they last saw taken by something else goes behind places that offer something, and never leaves the list (code: landmarks.js — _lmSeeDen, landmarkRowWords; journeys.js explore)
 - hoard_after_guardian: the hoard opens only when no monster bound to that den is alive (code: landmarks.js — landmarkChoices 'claim')
 
-**Consumes:** state.pois, state.scholar.inventory, state.otherVillages, Game.map.tiles, Game.map.worldSeed, Game.map.px, Game.map.py, varietyRand(), wayfarerPerson(), wayfarerJoin(), markSeen(), spawnWorldMonster(), worldMonsters(), monsterAt(), addMaterial(), marketDeliveryEntry(), tickAction(), _evTakePlayerFoodKcal(), travelTo() (wrapped: arrival discovers the landmark underfoot), progDaily() (wrapped: landmarks placed on the first evening)
+**Consumes:** state.pois, state.scholar.inventory, state.otherVillages, Game.map.tiles, Game.map.worldSeed, Game.map.px, Game.map.py, varietyRand(), wayfarerPerson(), wayfarerJoin(), markSeen(), spawnWorldMonster(), worldMonsters(), monsterAt(), addMaterial(), marketDeliveryEntry(), tickAction(), _evTakePlayerFoodKcal(), travelTo() (wrapped: arrival discovers the landmark underfoot, and sees what is at a den's mouth), progDaily() (wrapped: landmarks placed on the first evening)
 
 ### leadership (`ledger.js`)
 The Leadership Vector. No single ending — ending is sum of leadership choices.
