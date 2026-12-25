@@ -40,6 +40,18 @@ SCENES['stand-or-run'] = async (P, ok) => {
   const foot = await P.page.evaluate(() => { const b = document.querySelector('[data-pl="stay"]').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
   await P.shot('stand-or-run-3-hunt');
   ok('the hunt says it of everyone with you, one who runs first, all on one screen', co.length >= 3 && co[0].vid === w.who && hunt.every(h => h && h.whole && h.page) && foot, { co, hunt, foot });
+  // The fullest card: a killer known on the way as well. Both are read whole,
+  // nothing on the card lies over anything else, and the map can still be read.
+  await P.prep((G) => { G._risk = G.placeRisk; G.placeRisk = function () { return Object.assign({}, G._risk.apply(this, arguments), { level: 'high', say: 'the Jaguar that killed Gina' }); }; });
+  const full = await P.page.evaluate(() => {
+    const seen = e => { const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + 8, r.y + r.height / 2); return e.scrollWidth <= e.clientWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && !!top && (e === top || e.contains(top)); };
+    const all = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), dots = all('.pl-map-svg')[0].getBoundingClientRect();
+    return { why: all('.pl-why').map(e => [e.textContent, seen(e)]), who: all('.pl-who').map(e => [e.textContent, seen(e)]), kinds: all('[data-pl-kind]').map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.height), seen(e)]; }), out: seen(all('[data-pl="setout"]')[0]), stay: seen(all('[data-pl="stay"]')[0]), map: [Math.round(dots.width), Math.round(dots.height)], over: document.documentElement.scrollHeight - innerHeight };
+  });
+  await P.shot('stand-or-run-4-full');
+  ok('with a killer known on the way too, every line is whole, every button is there to press and it is one screen', full.why.length === 1 && full.why[0][1] && full.who.length === co.length && full.who.every(x => x[1]) && full.kinds.every(k => k[0] >= 44 && k[1]) && full.out && full.stay && full.over <= 1, full);
+  console.log('   map ' + full.map.join('x') + ', over ' + full.over);
+  await P.prep((G) => { G.placeRisk = G._risk; });
   await P.prep((G) => { G.state.village.party = []; });
   // The walk is off the table, or it is all they talk about.
   await P.prep((G) => { G.state.village.favorLedger = {}; });
