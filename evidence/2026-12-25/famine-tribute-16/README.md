@@ -202,3 +202,40 @@ overnight list. It sits on drama's pointer-events:none overlay, so it never
 takes a tap; it leaves by itself after 2.2 s plus 0.4 s per integration
 level. While it is up it can hide the words of the middle of the screen,
 a button's label included, but not block the button.
+
+## Results (read once, 2026-12-25)
+
+Both arms complete: 32 + 32 runs. Base tree verified at ae55464812 with zero
+undeclared differences (playloop.js and probes declared). summary.json.gz
+holds the summary (sum.js) and per-run rows. Raw output is in
+D:/owtmp/w8/tw16/out.
+
+Harm guards (paired TW minus base, 95% bootstrap):
+
+| bot | lost Havens | resident-days | deaths | wins |
+|---|---|---|---|---|
+| playloop | -0.063 [-0.188, 0] | +21.9 [-85, +139] | 46 vs 44 | 11 vs 11 |
+| capable-answers | +0.063 [0, +0.188] | -25.1 [-75.2, 0] | 25 vs 26 | 3 vs 3 |
+
+No interval lies wholly on the bad side. The whole capable signal is one
+pair, seed 81202:
+- Haven serves village_0 from day 6 at 5,000 kcal a week, and
+  capable-answers never answers the week's card.
+- In TW the master took 5,000 at each of 11 week-ends (days 15-85), with
+  72 link-days under 3 nights, and Haven scattered by shortage on day 91.
+- In base the same link went unpaid, arrears grew to 77,500, and Haven
+  lived to day 121.
+
+Which rule took (a starving master or a hard temper) was not recorded.
+
+- **Gates shut by debt alone (link-days):** TW playloop kingdom 40 and
+  standing 45 (one run); base capable standing 35 (one run); none elsewhere.
+- **Debt spells:**
+  - TW playloop: 26 spells, median 2 days, max 6;
+  - base capable: 3 spells, median 12, max 94.
+- **Titan calls:** none in any run. The 16 cannot speak to refusals, trust
+  lost or alliances ended.
+- **The bot's paydebt:** never fired (share 0).
+- **Links:**
+  - playloop: link-days 391 vs 274, link-plus-famine runs 3 vs 2;
+  - capable: one linked run in each arm, the same seed.
