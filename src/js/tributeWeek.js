@@ -328,6 +328,18 @@
           this.say(took > 0
             ? `${nm}'s wagons come for the week and take ${fmt(took)} kcal off Haven's shelf${out.arrears > 0 ? `; the rest, ${fmt(out.arrears)} kcal, is written down as owed` : ''}. (Trust -6.)`
             : `${nm}'s wagons come for the week and find nothing they will take. ${fmt(out.arrears)} kcal is written down as owed. (Trust -6.)`);
+        } else if (!ans && r.havenHungry) {
+          // SILENCE FROM A HUNGRY HAVEN (w8 2026-12-25, the lead): nobody
+          // answered the week, so Haven's people ask for time themselves, as
+          // anyone would. It never beats answering: the debt grows as
+          // unpaid, and the master hears a village whose leader said
+          // nothing, a little worse than being asked by the bearer.
+          const cost = Math.max(0, num(C.silenceTrust, 2));
+          out.deferred = true; out.selfAsked = true; out.arrears = short;
+          link.arrears = (link.arrears || 0) + short;
+          link.trust = Math.max(0, (link.trust || 0) - cost); out.trust = -cost;
+          this._linkNote(link, 'arrears', `Nobody answered ${nm}'s week; Haven's people asked for time themselves. ${fmt(short)} kcal owed. (trust -${cost})`);
+          this.say(`Nobody at Haven answered ${nm}'s wagons. Its people asked for time themselves; ${nm} waits, and hears a village whose leader said nothing. ${fmt(short)} kcal is written down as owed. (Trust -${cost}.)`);
         } else if (r.havenHungry || (ans && ans.how === 'time' && ans.went)) {
           // A master that sees a hungry Haven, or was asked, waits.
           out.deferred = true; out.arrears = short;

@@ -37,6 +37,9 @@
 //      holds a night a head
 //  16. a starving master takes by its own nights: at most what brings its
 //      stores to 3 nights a head, never more than the week owed
+//  17. silence from a hungry Haven: its people ask for time themselves; the
+//      master waits, the debt grows, trust -2, said at first light; worse
+//      than answering; above 3 nights silence is short as before
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -481,6 +484,30 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     G.answerTributeWeek(l.id, 'refuse'); weekEnd();
     T.ok('never more than the week owed (5,000), however short it is', shelf() === 35000 && l.arrears === 0, { shelf: shelf(), arrears: l.arrears });
     T.ok('the cap is data: starvingTakeNights 3', C.starvingTakeNights === 3, C.starvingTakeNights);
+  }
+
+  T.section('17. silence from a hungry Haven');
+  {
+    let { ov, l } = setup({ hk: 16000 });
+    weekEnd();
+    T.ok('nobody answered and Haven is hungry: the master waits; the week is owed', shelf() === 16000 && l.arrears === 5000 && l.lastSettle && l.lastSettle.selfAsked === true, { shelf: shelf(), arrears: l.arrears, ls: l.lastSettle });
+    T.ok('a little worse than being asked: trust -2', l.trust === 43, l.trust);
+    T.ok('said: Haven\'s people asked for time themselves', said.some(x => /Nobody at Haven answered Eichenau's wagons\. Its people asked for time themselves/.test(x)), said.slice(-3));
+    const sl = said.find(x => /Nobody at Haven answered/.test(x)) || '';
+    T.ok('it weighs as a master\'s answer at first light (5 or more)', G.missWeight(sl) >= 5, G.missWeight(sl));
+    // Answering beats it: the bearer's own "pay nothing" from a hungry Haven
+    // costs no trust (section 3), and asking for time costs none.
+    ({ ov, l } = setup({ hk: 16000 }));
+    G.answerTributeWeek(l.id, 'refuse'); weekEnd();
+    T.ok('answering beats silence: the same week answered costs no trust', l.trust === 45 && l.arrears === 5000, { trust: l.trust, arrears: l.arrears });
+    // Above three nights, silence is short as before.
+    ({ ov, l } = setup({ hk: 40000 }));
+    weekEnd();
+    T.ok('a fed Haven\'s silence is short as before (trust -6, owed)', l.trust === 39 && l.arrears === 5000 && !(l.lastSettle || {}).selfAsked, { trust: l.trust, arrears: l.arrears });
+    // A starving master still takes from a silent hungry Haven, by its nights.
+    ({ ov, l } = setup({ temper: 'gentle', mk: 2000, hk: 16000 }));
+    weekEnd();
+    T.ok('a starving master still takes from a silent hungry Haven', shelf() === 11000 && !(l.lastSettle || {}).selfAsked, { shelf: shelf() });
   }
 
   T.done();

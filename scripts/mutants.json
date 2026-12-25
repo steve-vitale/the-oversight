@@ -27177,6 +27177,45 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-silence-free",
+   "area": "food",
+   "why": "A hungry Haven's silence costs nothing, as good as answering; test-tribute-week.js section 17 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const cost = Math.max(0, num(C.silenceTrust, 2));",
+   "replace": "          const cost = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-silence-ignores-hunger",
+   "area": "food",
+   "why": "Silence asks for time even when Haven is fed; test-tribute-week.js section 17 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        } else if (!ans && r.havenHungry) {",
+   "replace": "        } else if (!ans) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-silence-unsaid",
+   "area": "food",
+   "why": "Haven's people asking for time is not said at first light; test-tribute-week.js section 17 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          this.say(`Nobody at Haven answered ${nm}'s wagons.",
+   "replace": "          if (false) this.say(`Nobody at Haven answered ${nm}'s wagons.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }
