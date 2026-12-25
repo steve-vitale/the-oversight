@@ -26332,6 +26332,45 @@
      "cmd": "scripts/test-risk-reasons.js"
     }
    ]
+  },
+  {
+   "id": "naming-heir-vote-stays-one",
+   "why": "A villager's naming vote stays one vote when that villager takes the mantle; only a vote cast as the player counts double.",
+   "file": "src/js/game.js",
+   "area": "conversation",
+   "find": "    namingVoteWeight(e, pvid) {",
+   "replace": "    namingVoteWeight(e, pvid) { if (pvid === ((this.state.scholar || {}).villagerId || 'player')) return 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-naming-vote-heir.js"
+    }
+   ]
+  },
+  {
+   "id": "naming-settle-uses-weight",
+   "why": "The settling tally weighs votes by who cast them as the player, not by who bears the mantle now.",
+   "file": "src/js/game.js",
+   "area": "conversation",
+   "find": "        votes[name] = (votes[name] || 0) + this.namingVoteWeight(e, vid);",
+   "replace": "        votes[name] = (votes[name] || 0) + (vid === ((this.state.scholar || {}).villagerId || 'player') || vid === 'player' ? 2 : 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-naming-vote-heir.js"
+    }
+   ]
+  },
+  {
+   "id": "naming-converge-uses-weight",
+   "why": "The fire's argument weighs the heir's old vote as one, like the settling tally.",
+   "file": "src/js/game.js",
+   "area": "conversation",
+   "find": "        wtally[pname] = (wtally[pname] || 0) + this.namingVoteWeight(e, pvid);",
+   "replace": "        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-naming-vote-heir.js"
+    }
+   ]
   }
  ]
 }
