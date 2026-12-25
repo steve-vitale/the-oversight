@@ -43,7 +43,7 @@ that job. All 65 scripts are back in `scripts/`; most of the code they test is n
 | A villager's own past (`lifeseed.js`) | Voice, taboos, wounds and events drawn on in talk | voice yes; event writer never | Partly. Voice was rebuilt. Talk reads deaths of kin and betrayals, but only shared feasts are ever written down | **Finish it**: record the events talk already reads. Cheap | Strong |
 | Comfort and gifts (`carexplore.js`) | 11 ways to comfort, five sizes of gift, hungry onlookers who remember | yes | Partly. 5 ways, 3 sizes | **Bring back a few that are real choices**: listen, a ritual for grief, warm food, your finest, the hungry who watched. Not all 11 | Good |
 | Monsters that remember you (`encounters.js`) | A monster you met and left changed how it met you next. Also pack roles and hints of a pattern | **never** | Memory and pack roles gone. Wound states and learning a pattern were rebuilt and work | **Bring back memory** as a cause; pack roles later | Good in fights |
-| Gossip about lies (`truth.js`) | Neighbours noticing a lie about your goals; a one-time line when someone first doubts you | yes | Partly. Slips about goals exist; the first-doubt line is gone | Bring back the one line | Fair, small |
+| Your first doubt about someone (`truth.js`) | One line, the first time a person's story did not add up, on what a doubt is and how to follow it. Watching people and neighbours' gossip could also catch a lie about what they want | yes | Partly. People still slip about their goals; the line, the watching and the gossip are gone | Bring back, small | Fair |
 | Eleven abilities (`abilities.json`) | stonewall, coup_de_grace, broker, confessor, long_hauler, ruin_reader, cold_reader, trapper, toolwright, scar_tissue, fever_ward | data | 21 went; 10 returned in another form, these 11 did not. Two effects have nothing like them now: gossip and lie detection | Leave out as abilities. Most are human skills ("let's not confuse human skills and alien abilities") | Weak |
 | Exile (`membership.js`) | What you keep and lose, the road, applicants with a past, founding a village, a way back home | road and applicants yes; way back and founding split **never** | Mostly rebuilt: exile, founding, petitioning other villages, applicants with causes. No way back to the village that exiled you | Already covered. **The way home is a question for Steve** | Good |
 | Marriage, spies, scouting, water rights (`hierarchy.js`) | Four ways to deal with another village | **never**, no button | Gone | Leave out for now; ideas only | Would add menus |
@@ -80,10 +80,11 @@ code, wired, tested and measured.
 `docs/conversion/ledger.json` lists hierarchy, membership, encounters, equipment,
 progression and conversation as if whole, and marks `villager-agency` and
 `lifeseed` to keep. It has no entry for `convoTopics`, `carexplore` or the three
-`engine/` files. Neither it nor the canon list in `docs/DEPTH-PLAN.md` names the
+`engine/` files. Neither it nor the canon list in `docs/DEPTH-PLAN.md` named the
 power pairs, tribute resentment, monster memory, pack roles, daily life or the
 way back from exile. So "keep the whole game" was checked against a list made
-after the loss.
+after the loss. Both now carry every system in the table that was lost, and
+`scripts/test-conversion-ledger.js` keeps them agreeing.
 
 ## The same pattern elsewhere
 
@@ -102,6 +103,39 @@ one or two files or evidence. The large ones:
 
 After 14 October nothing over 20 lines. I did not go through `4aa5f42686` or
 `11e9ceabb2` by system.
+
+## Where each system was
+
+Look with `git show ab148efc5b^:<file>`. The same list, with each system's state,
+is under `lost` in `docs/conversion/ledger.json`.
+
+| System | Old file | Functions or ids |
+|---|---|---|
+| Finding your own power pairs | `src/js/progression.js` | synLedger, designedSynergyPairs, trackResonance, resonanceSuccess, emergentNeed, resonanceHint, resonanceHintLines, crystallizeResonance, genericResonance, genericResonanceFx, emergentSynergies, activeEmergentIds, resonanceDawnDecay, attuneUse, attunePhase, attuneBeat; wraps noteAbilityUse and recomputeActiveSynergies |
+| Village leaders as people | `src/js/hierarchy.js` | _genLeader, _ovLeader, leaderOf, _evolveLeader, rivalLeaderDied, _leaderAging, _feudChange, feudWith, _skirmish, _answerUltimatum, _caravanBeats, _intentionsWord, _demandsWord |
+| Tribute resented at home | `src/js/hierarchy.js` | coalitionTax, _tributeOwed, tributeResentment, _resentmentTick, _addPantryKcal |
+| What people are doing today | `src/js/villager-agency.js` | agencyDaylifeTick, daylifeSet, daylifeOf, daylifePick, daylifeWeight, daylifeSignature, daylifeAnchors, daylifeAnchorCell, daylifeCellAt, daylifePro, daylifeLine, villagerTileBadge |
+| Things people want and talk about | `src/js/convo-wants.js` | offer_teach, ask_opinion, make_amends, show_pride; convoTeachSkillLock, convoOpinionMatter, convoPrideDeed, wantBeatTag |
+| Things people want and talk about | `src/js/convoTopics.js` | t2gen_work, t2fol_work, t2gen_hopes, t2fol_hopes, t2gen_hardstory, t2fol_hardstory, t2hasHardLived, t2hardAnchor, t2seedName, t2lifeseed |
+| A villager's own past in talk | `src/js/lifeseed.js` | recordLifeseedEvent (never called), genLifeseedVoice, lifeseedWoundTone, lifeseedWoundEuphemism, genLifeseedKnowhow, lifeseedKnowhow, lifeseedPlantKnowhow, lifeseedCurrentDay |
+| Comfort and gifts | `src/js/carexplore.js` | comfortOptions (distract, guard, tough, ritual, listen, warmth), comfort, giveFoodOptions (scraps, best), giveFood (onlookers: the passed_over memory), giveFoodSourceOptions (never called) |
+| Monsters that remember you | `src/js/encounters.js` | encMonsterRecall, encMonsterRemember, encMeetingRead, encMemoryDelta, encPackAssign, encPackRoleOf, encPackBeat, encPatternExposures, encPatternStage, encPatternCue, encPatternTelegraph |
+| Your first doubt about someone | `src/js/truth.js` | observeTellGoal lines; doubtExplained (search for it); the goal branch of npcGossipAbout |
+| A way home from exile | `src/js/membership.js` | readmissionConditions, readmissionDemand, seekReadmission, answerPetitionDemand, petitionDaily, _grantReadmission |
+| Exile and founding | `src/js/membership.js` | exileArcState, exileManifest, describeExile, beginExileRoad, roadDaily, _roadEatFromPack, severMembershipSocial, applicantBackstory, forkVillage, foundingBeats, genSettler, foodSupportsSpeech, mootVoices, standingSummary |
+| Reading a place by skill | `src/js/carexplore.js` | featureKnowledge, feedExamKnowledge, featureText, lingerCell, followTracks, markForLater, fieldMarksList |
+| Marriage, spies, scouting and water rights | `src/js/hierarchy.js` | arrangeMarriage, plantSpy, scoutIntel, _scoutReturns, villageIntel, _intelState, _revealIntel, waterRights, negotiateWater |
+| Day clock, weather and watch planning | `src/js/engine/day.js` | costFor, dayBudget, spendMinutes, weatherRoll, dawnBeat, eveningTick, planWatches, resolveNightWatch, curiosityStage, hungerState |
+| Forage modes and patches | `src/js/engine/forage.js` | familiarityFor, forageModeFor, sweepPreview, forageSweep, depletePatch, regrowCheck, patchStatus, haulLearnData |
+| Tool wear, mending and lending | `src/js/equipment.js` | wearOf, applyWear, mendWear, addProvenance, gearStory, toolVerdict, improvDef, pickImprovTool, snapRisk, trySnap, lendTool, borrowUnasked, returnTool, toolSocialOf, toolHistory, missingToolOptions |
+| Eleven abilities | `src/data/abilities.json` | the ids listed |
+| Children in village rosters | `src/js/game.js` | genVillageRoster (isChild) and the births beat |
+| Fight engine extras | `src/js/engine/combat.js` | monsterDesperate, villagerShield, monsterTacticPlan, telegraphText, phaseTiming, patternFollowUp, zoneArmed |
+| Fight engine extras | `src/js/game.js` | tbSeedAmbushZone, tbAmbushZoneTick |
+| Body movement and tile looks | `src/js/move-anim.js` | lungeAt, knockback, windupShift, chargeStride |
+| Body movement and tile looks | `src/js/tile-scenes.js` | nightStars and the biome signatures |
+| The bat net and three synergies | `src/data/recipes.json` | flight_net |
+| The bat net and three synergies | `src/data/synergies.json` | seedkeeper, story_sold, granary_heart |
 
 ## Names
 
