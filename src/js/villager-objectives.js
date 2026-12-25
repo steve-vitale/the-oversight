@@ -1265,6 +1265,21 @@
         else hw *= gwHaulMul; // DORMANT MOTIVATIONS (rogue P1): survive/peace avoid the haul
         if (hw > 0) cands.push({ kind: 'HAUL', w: hw, site: haulSite, foodWork: haulFood != null, why: haulKnow ? 'strange' : 'food' });
       }
+      // FETCH BEFORE KILLING AGAIN (agent decision, the lead's, 2026-12-25):
+      // someone set on a hunt who knows of a full load of good meat they can
+      // reach in time goes for that instead, as strongly as they would have
+      // hunted (villager-mapmem.js mapmemFullLoad). A hunt the bearer asked
+      // for is not picked here and stays theirs to order.
+      try {
+        var hfAt = cands.findIndex(function (c) { return c.kind === 'FORAGE' && c.foodRole === 'hunt'; });
+        var hfSite = hfAt >= 0 && this.mapmemFullLoad ? this.mapmemFullLoad(vid, hx, hy) : null;
+        if (hfSite) {
+          var hfW = cands[hfAt].w;
+          cands.splice(hfAt, 1);
+          cands = cands.filter(function (c) { return !(c.kind === 'HAUL' && c.foodWork); });
+          cands.push({ kind: 'HAUL', w: hfW, site: hfSite, foodWork: true, why: 'food' });
+        }
+      } catch (eFB) { console.warn('[objectives] fetch before killing', eFB); }
       // HUNT (return-to-fight, gap-routing 2026-10-27): a villager with a
       // fresh fight memory may be offered the trip back to that fight's
       // tile. objHuntCandidate enforces every gate (fresh memory, armed,
@@ -1645,7 +1660,7 @@
       // why they go, and what they mean to bring (killCarry.js haulNews,
       // foodStore.js havenBringingToday)
       o.haulWhy = this.objHaulStrange(site) ? 'strange' : 'food';
-      o.haulKcal = 0; o.haulUnknown = null; o.haulKg = 0; o.haulLeft = 0;
+      o.haulKcal = 0; o.haulUnknown = null; o.haulKg = 0; o.haulLeft = 0; o.haulGone = null;
       o.haulExpect = this.mapmemHaulLoad ? this.mapmemHaulLoad(vid, site) : 0;
       try {
         var _mates = (v.roster || []).filter(function (id) {

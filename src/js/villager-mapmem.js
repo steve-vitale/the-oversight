@@ -15,6 +15,7 @@
 //   - mapmemHaulLoad(vid, site) -> kcal one trip of theirs would bring, past what those on the way can carry
 //   - mapmemHaulWatched(site) -> the monster somebody at Haven fought on or beside that ground since yesterday | null
 //   - mapmemArmed(vid)
+//   - mapmemFullLoad(vid, hx, hy) -> site | null: known meat within reach that would fill this person's back; mapmemKnownReach(vid, ranked)
 // rules:
 //   - memory_is_knowledge_gated: remembered sites store the descriptor the villager knows, never the true name pre-identification (code: villager-mapmem.js)
 //   - secondhand_is_fuzzed: gossip-passed memories carry estimation error and are marked secondhand (code: villager-mapmem.js)
@@ -22,6 +23,8 @@
 //   - no_haul_without_need: haul objectives only form when the village needs food (code: villager-mapmem.js)
 //   - known_food_only: villagers haul meat the village knows is food; unknown flesh stays for the player's cautious testing (code: villager-mapmem.js)
 //   - expedition_kills_leave_bodies: an expedition kill registers a real corpse — the body is really there, on the real rot clock (code: villager-mapmem.js)
+//   - fetch_before_killing: someone who knows of a full load of good meat they can reach in time goes for it, not for a new kill (code: mapmemFullLoad; villager-objectives.js objPick)
+//   - errand_by_memory: known meat is judged by what the person saw or was told, never by what is on the body now (code: mapmemHaulSites)
 // consumes:
 //   - state.corpses, state.scholar.day, village.roster, village.pantry, village.mapmem
 //   - carryRoomOf, carryRoomKcal, takeBodyMeat, bodyMeatKcal, npcNode, displayName, monsterDisplayName, monsterFoodSafe, stockPantry, seedGossip, registerDeath, monsterMeatEntry
@@ -67,6 +70,7 @@
   // the bar is a little higher — but personal hunger always qualifies.
   var HAUL_PANTRY_GATE = 5000;
   var MIN_LOAD_KCAL = 1500; // a second back is not sent for scraps
+  var PORTION_KCAL = 500; // one cut portion (food.js)
   var MAX_HAULERS_PER_CORPSE = 2;
   var MAX_HAULERS_KNOWN = 3; // known meat: two or three together, each only while there is a load left for them (mapmemHaulLoad)
 
@@ -337,7 +341,9 @@
           }
         } catch (e) {}
         if (!corpse) continue;
-        if (!this.mapmemMeatItem(corpse)) continue;
+        // Known meat goes by what they know: a body somebody else has emptied
+        // is found empty (mapmemHaulAt), unless they were told at Haven.
+        if (!this.mapmemFoodKnown(corpse) && !this.mapmemMeatItem(corpse)) continue;
         if ((claimed[s.ref] || 0) >= (this.mapmemFoodKnown(corpse) ? MAX_HAULERS_KNOWN : MAX_HAULERS_PER_CORPSE)) continue;
         // HAUL-UNREVEALED (Steve 2026-10-16): no mapmemFoodKnown gate here.
         // Villagers target unknown flesh too — the knowledge law gates eating,
@@ -435,14 +441,8 @@
         // it has not turned the day they reach it. r12's figure asked for the
         // walk home too, at three parts a day: a kill of yours two tiles off
         // keeps two days, and nobody could ever be sent for it.
-        if (foodWork && ranked[ri].known) { if ((this.dayPart || 0) + Math.ceil(1.5 * dist) >= 4 * sleft) continue; }
+        if (foodWork && ranked[ri].known) { if (!this.mapmemKnownReach(vid, ranked[ri])) continue; }
         else if (sleft < (2 * dist + 3) / 3) continue;
-        if (foodWork && ranked[ri].known) {
-          // is there still a load for me, past what the others can carry
-          if (this.mapmemHaulLoad(vid, site) < MIN_LOAD_KCAL && ranked[ri].claimed > 0) continue;
-          // the beast that hunts there is still about: nobody walks to it with empty hands
-          if (this.mapmemHaulWatched(site) && !this.mapmemArmed(vid)) continue;
-        }
         if (pantry < 5000 || hunger > 50) return site;
         if (short && ranked[ri].known) return site;
         // knowledge channel: is this site's meat still unrevealed?
@@ -452,6 +452,33 @@
             break;
           }
         }
+      }
+      return null;
+    },
+
+    // mapmemKnownReach(vid, r): a ranked site of known meat they can be at
+    // before it turns, with a load there nobody else has spoken for, on
+    // ground they dare walk.
+    mapmemKnownReach(vid, r) {
+      var sleft = Math.max(0, r.site.spoilBy - ((this.state.scholar || {}).day || 0));
+      if ((this.dayPart || 0) + Math.ceil(1.5 * r.dist) >= 4 * sleft) return false;
+      // is there still a load for me, past what the others can carry
+      if (this.mapmemHaulLoad(vid, r.site) < MIN_LOAD_KCAL && r.claimed > 0) return false;
+      // the beast that hunts there is still about: nobody walks to it with empty hands
+      if (this.mapmemHaulWatched(r.site) && !this.mapmemArmed(vid)) return false;
+      return true;
+    },
+    // mapmemFullLoad(vid, hx, hy) -> site | null: known meat within reach that
+    // would fill this person's back (to within a portion), by what they know.
+    // Such a person fetches it before they kill again (villager-objectives.js
+    // objPick; agent decision, the lead's, 2026-12-25).
+    mapmemFullLoad(vid, hx, hy) {
+      if (!(this.workFoodOn && this.workFoodOn())) return null;
+      var room = this.carryRoomKcal(vid);
+      if (!(room > PORTION_KCAL)) return null;
+      var ranked = this.mapmemHaulSites(vid, hx, hy);
+      for (var i = 0; i < ranked.length; i++) {
+        if (ranked[i].known && this.mapmemKnownReach(vid, ranked[i]) && this.mapmemHaulLoad(vid, ranked[i].site) >= room - PORTION_KCAL) return ranked[i].site;
       }
       return null;
     },
@@ -518,12 +545,13 @@
       } catch (e) {}
       if (!corpse || corpse.buried) {
         if (playerHere) this.say(`🥩 ${nm} reaches the spot — nothing left. "Picked clean. Or it walked off. Either way."`);
-        o.state = 'returning'; return false;
+        o.haulGone = 'gone'; o.state = 'returning'; return false;
       }
       var meat = this.mapmemMeatItem(corpse);
       var day = 0;
       try { day = this.state.scholar.day || 0; } catch (e) {}
       if (!meat || (meat.spoilDay != null && day >= meat.spoilDay)) {
+        o.haulGone = meat ? 'turned' : 'gone';
         // SENTENCE-SAFE (playtest deepening r18 2026-10-18, #542 class):
         // haulLabel is monsterDisplayName — proper names keep casing.
         if (playerHere) this.say(`🥩 ${nm} finds ${this.articlePhrase ? this.articlePhrase(o.haulLabel || 'carcass') : 'the ' + (o.haulLabel || 'carcass')} — too far gone. "Not touching that. Nobody should."`);

@@ -227,6 +227,7 @@
     }
     const left = c.items.filter(it => food(it) && fresh(it)).reduce((n, it) => n + cutKg(c, it), 0);
     c.items = c.items.filter(it => units(it) > 0);
+    c.bearerCut = true;
     if (!c.items.length) c.looted = true;
     if (left >= 0.5) for (const id of present()) { try { G.mapmemRemember(id, c); } catch (e) { warn('mates remember', e); } }
     const all = mine + theirs;
@@ -284,6 +285,8 @@
       if (who.length && bearerHome) G.say(`${who.map(id => G.displayName(id)).join(' and ')} ${who.length > 1 ? 'put' : 'puts'} ${kgWord(who.reduce((n, id) => n + got[id], 0))} on the counter from the kill.`);
     }
     if (!bearerHome) return;
+    // what you took off a body, those at home who knew of it now know
+    for (const c of G.corpses()) if (c && c.bearerCut) { c.bearerCut = false; haulTold(c.id, bodyMeatKcal(c), null); }
     for (const c of G.corpses()) {
       if (!c || !c.kill || !c.tellHaven || c.toldHaven) continue;
       c.toldHaven = today();
@@ -368,18 +371,29 @@
     out.leftKcal = bodyMeatKcal(c);
     return out;
   }
+  // Back from a body, they say what is left on it, and whoever is home and had
+  // heard of it knows that much: nothing left, and it is no longer a place to go.
+  function haulTold(ref, leftKcal, vid) {
+    if (!ref) return;
+    for (const id of atHavenNow().concat(vid && vid !== G.villagerId ? [vid] : [])) {
+      const mem = G.mapmemOf(id);
+      if (!(leftKcal > 0)) mem.sites = mem.sites.filter(q => q.ref !== ref);
+      else for (const q of mem.sites) if (q.ref === ref) q.estKcal = leftKcal;
+    }
+  }
   function haulNote(vid, o, kg, leftKcal) {
     const v = G.state.village, site = (o && o.haulSite) || {};
     const news = (v.haulNews || []).filter(n => today() - n.day <= 1);
-    news.push({ day: today(), vid, x: o && o.tx, y: o && o.ty, what: bare((o && o.haulLabel) || 'carcass'), kg: kg1(kg || 0), left: kg1((leftKcal || 0) / kcalPerKg()), why: o && o.haulWhy || null, told: site.toldBy === G.villagerId });
+    news.push({ day: today(), vid, x: o && o.tx, y: o && o.ty, what: bare((o && o.haulLabel) || 'carcass'), kg: kg1(kg || 0), left: kg1((leftKcal || 0) / kcalPerKg()), why: o && o.haulWhy || null, gone: o && o.haulGone || null, told: site.toldBy === G.villagerId });
     v.haulNews = news.slice(-8);
+    haulTold(o && o.targetRef, o && o.haulGone ? 0 : leftKcal || 0, vid);
   }
   function haulNews() {
     return ((G.state.village || {}).haulNews || []).filter(n => n.day === today()).map(n => {
       const who = G.placeLoreWho ? G.placeLoreWho(n.vid) : G.displayName(n.vid);
       const thing = G.articlePhrase ? G.articlePhrase(n.what) : 'the ' + n.what;
       const why = n.told ? ', as you told it' : n.why === 'food' ? ', with food short' : n.why === 'strange' ? ', to learn what it is' : '';
-      return Object.assign({}, n, { text: `${who} went for ${thing}${why}: ` + (n.kg > 0 ? `${kgWord(n.kg)} home` + (n.left >= 0.5 ? `, ${kgWord(n.left)} left lying` : ', nothing left') : 'nothing worth bringing back') });
+      return Object.assign({}, n, { text: `${who} went for ${thing}${why}: ` + (n.kg > 0 ? `${kgWord(n.kg)} home` + (n.left >= 0.5 ? `, ${kgWord(n.left)} left lying` : ', nothing left') : n.gone === 'turned' ? 'it had turned' : n.gone === 'gone' ? 'there was nothing left of it' : 'nothing worth bringing back') });
     });
   }
 

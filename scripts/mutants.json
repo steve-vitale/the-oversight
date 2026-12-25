@@ -25682,6 +25682,71 @@
      "cmd": "scripts/godpath/test-known-meat.js"
     }
    ]
+  },
+  {
+   "id": "known-meat-hunts-past",
+   "area": "food",
+   "why": "a hunter walks past a full load they left yesterday and kills something new",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (hfSite) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-untold",
+   "area": "food",
+   "why": "people go for meat nobody told them of",
+   "file": "src/js/villager-mapmem.js",
+   "find": "      var sites = this.mapmemPurge(vid);\n      if (!sites.length) return [];",
+   "replace": "      var sites = [];\n      for (var kv in ((this.state.village || {}).mapmem || {})) sites = sites.concat(this.mapmemPurge(kv));\n      (this.corpses() || []).forEach(function (c) { if (!sites.length) sites.push({ nx: c.node.x, ny: c.node.y, kind: 'corpse', ref: c.id, mid: c.monsterId, estKcal: 99999, seenDay: 0, spoilBy: 9999 }); });\n      if (!sites.length) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-two-one-load",
+   "area": "food",
+   "why": "two people set out for one load",
+   "file": "src/js/villager-mapmem.js",
+   "find": "        left -= this.carryRoomKcal(k);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-reads-the-world",
+   "area": "food",
+   "why": "people know from Haven that somebody has emptied the body",
+   "file": "src/js/villager-mapmem.js",
+   "find": "if (!this.mapmemFoodKnown(corpse) && !this.mapmemMeatItem(corpse)) continue;",
+   "replace": "if (!this.mapmemMeatItem(corpse)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-empty-still-good",
+   "area": "food",
+   "why": "an emptied body is still talked of as meat at Haven",
+   "file": "src/js/killCarry.js",
+   "find": "      if (!(leftKcal > 0)) mem.sites = mem.sites.filter(q => q.ref !== ref);\n      else for",
+   "replace": "      for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
   }
  ]
 }

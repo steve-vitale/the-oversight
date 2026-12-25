@@ -113,5 +113,41 @@ const K = require('./lib'), T = K.reporter('known-meat');
     const real = G.objFreshKillUnrevealed; G.objFreshKillUnrevealed = () => false;
     r = choose(vid, 1); G.objFreshKillUnrevealed = real;
     T.ok('but not weighed as food', !!(r.haul && !r.haul.foodWork)); }
+  T.section('fetch before killing again');
+  G.state.codex.monsters.dustboar = { foodSafe: true, foodSafeHow: 'tested' };
+  { // a hunter by the picks: every food trip of theirs is a hunt
+    const pick0 = G.foodWorkPick, room = G.carryRoomKcal(vid);
+    G.foodWorkPick = function () { return [{ kind: 'FORAGE', w: 6, foodRole: 'hunt' }]; };
+    const third = ids.find(i => i !== vid && i !== other);
+    clear(); v.mapmem = {}; c = body('km-full', 'dustboar', Math.ceil(room / 0.5) + 200, 1);
+    r = choose(vid, 20);
+    T.ok('meat nobody told them of: they hunt', !!r.forage && !r.haul && !r.kinds.HAUL, JSON.stringify(r.kinds));
+    const huntW = (r.forage || {}).w;
+    G.mapmemRemember(vid, c); r = choose(vid, 20);
+    T.ok('a full load they left themselves: they fetch it, as strongly as they would have hunted', !r.forage && !!r.haul && Math.abs(r.haul.w - huntW) < 1e-6 && r.kinds.HAUL > 0 && !r.kinds.FORAGE, JSON.stringify([r.haul && r.haul.w, huntW, r.kinds]));
+    { const real = G.mapmemFullLoad; G.mapmemFullLoad = () => null; const q = choose(vid, 20); G.mapmemFullLoad = real;
+      T.ok('control: without it they walk past it and hunt', !!q.forage && (q.kinds.FORAGE || 0) > 0, JSON.stringify(q.kinds)); }
+    // the load is spoken for: the next hunter who knows of it hunts
+    v.mapmem = {}; G.mapmemRemember(vid, c); G.mapmemRemember(other, c);
+    const o1 = G.objOf(vid); o1.kind = 'HAUL'; G.objHaulFromSite(vid, hx, hy, o1, G.mapmemOf(vid).sites[0]);
+    r = choose(other, 1);
+    T.ok('two do not set out for one load', !r.haul && !!r.forage && G.mapmemFullLoad(other, hx, hy) === null);
+    { const real = G.objState; G.objState = () => ({}); const q = G.mapmemFullLoad(other, hx, hy); G.objState = real;
+      T.ok('control: not knowing it is spoken for, the second would go', !!q); }
+    // danger they know of still counts
+    v.mapmem = {}; o1.kind = 'idle'; o1.state = 'idle'; G.mapmemRemember(vid, c); const ar = G.mapmemArmed;
+    v.monsterSightings = { [other]: [{ mid: 'dustboar', tx: c.node.x, ty: c.node.y, day: G.state.scholar.day, part: 0 }] }; G.mapmemArmed = () => false;
+    T.ok('unarmed, they do not go where a beast was fought yesterday', G.mapmemFullLoad(vid, hx, hy) === null);
+    G.mapmemArmed = ar; v.monsterSightings = {};
+    // somebody else emptied it, and nobody said: they go, find nothing, and say so
+    c.items.forEach(i => { i.units = 0; }); G.mapmemRemember(other, c);
+    v.mapmem[other] = { sites: [Object.assign({}, G.mapmemOf(vid).sites[0], { toldBy: vid, secondhand: true })] };
+    T.ok('they go by what they know, not by what is on it now', !!G.mapmemFullLoad(vid, hx, hy));
+    const nn = G.npcNode; G.npcNode = () => ({ nx: hx, ny: hy }); v.haulNews = [];
+    o1.kind = 'HAUL'; G.objHaulFromSite(vid, hx, hy, o1, G.mapmemOf(vid).sites[0]); o1.state = 'out';
+    G.mapmemHaulAt(vid); G.objReturnEffect(vid, 'haul'); G.npcNode = nn;
+    T.ok('home, they say there was nothing left', G.haulNews().some(n => /nothing left of it/.test(n.text)), JSON.stringify(G.haulNews().map(n => n.text)));
+    T.ok('and nobody who heard thinks of it as meat any more', !G.mapmemOf(vid).sites.length && !G.mapmemOf(other).sites.length);
+    G.foodWorkPick = pick0; }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
