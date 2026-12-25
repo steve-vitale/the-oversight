@@ -25344,6 +25344,20 @@
    "find": "x => Math.min(room, Math.round(x))",
    "replace": "x => Math.round(x)",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-plate-named",
+   "why": "A gift grown by a full plate must be felt, not named with its level.",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.bearerGiftGrows) this.bearerGiftGrows(what.ab, whole);",
+   "replace": "if (this.advanceAbilityPractice(what.ab, whole)) this.say(`${what.ab.name} deepened to L${what.ab.level}!`);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

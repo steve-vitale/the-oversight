@@ -11,7 +11,7 @@
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
-//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did
+//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftLearnsUnpressed(id) -> its card shows no depth or count
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -130,6 +130,9 @@
     hunt: ['hunt.find_chance', 'hunt.success', 'luck.global'],
     fish: ['fishing.yield', 'luck.global'],
   };
+
+  // The numbers a gift can change in food, water and healing work (giftWorked).
+  const WORKED = WORK.gather.concat(WORK.hunt, WORK.fish, ['forage.gift_chance', 'travel.cost_mult', 'water.rain_catch', 'water.purify', 'body.cold_need', 'body.sun_kcal', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount']);
 
   // The pairings' fight numbers, on the player's own terms (abilityActions.js
   // _applyAbilityActionMods, game.js tbStrike).
@@ -258,6 +261,12 @@
       const all = R(mods);
       return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);
     },
+    // A gift that can learn this way, or that nothing presses at all: its card
+    // shows no depth and no count (app.js), growth being felt and not named.
+    giftLearnsUnpressed(id) {
+      const c = cards(this)[id];
+      return !!c && (!(c.actions || []).length || (c.modifiers || []).some(m => m && !m.condition && WORKED.indexOf(m.target) >= 0));
+    },
     // asks: [target, base, read] for each number the work asked for.
     giftWorked(who, work, asks, kind) {
       try {
@@ -279,10 +288,10 @@
     },
     // The bearer feels it settle. Nothing is counted or named to them; what a
     // gift becomes at its bottom is theirs to choose, as it always was.
-    bearerGiftGrows(ab) {
-      if (!this.advanceAbilityPractice(ab, 1)) return false;
+    bearerGiftGrows(ab, amount) {
+      if (!this.advanceAbilityPractice(ab, amount || 1)) return false;
       this.tele('bearer_gift_deepened', { ability: ab.id, level: ab.level });
-      if (ab.level >= 3 && !ab.evolution && this.stageEvolution) this.stageEvolution(ab);
+      if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
       else this.say(OWN_GROWN[(s => { let n = 0; for (const c of s) n += c.charCodeAt(0); return n; })(ab.id) % OWN_GROWN.length]);
       return true;
     },

@@ -486,10 +486,7 @@
         if (!(whole > 0)) return 0;
         if (what.gift) this.giftGrows(who, what.gift.id, what.gift.rec, whole);
         else if (what.kind === 'ability') {
-          if (this.advanceAbilityPractice && this.advanceAbilityPractice(what.ab, whole)) {
-            if (what.ab.level >= 3 && !what.ab.evolution && this.stageEvolution) this.stageEvolution(what.ab);
-            else this.say(`⬆️ ${what.ab.name || what.ab.id} deepened to L${what.ab.level}! ${this.abilityLevelBonus ? this.abilityLevelBonus(what.ab.id, what.ab.level) : ''}`.trim());
-          }
+          if (this.bearerGiftGrows) this.bearerGiftGrows(what.ab, whole); // felt, as a villager's is: no name, no level
         } else if (this.gainTrackXP) this.gainTrackXP(key, what.track, whole, 'well-fed');
         try { this.tele && this.tele('food_wellfed', { who: key, kind: what.kind, target: what.gift ? what.gift.id : what.kind === 'ability' ? what.ab.id : what.track, xp: whole }); } catch (e) { warn('tele', e); }
         if (isPlayer) {

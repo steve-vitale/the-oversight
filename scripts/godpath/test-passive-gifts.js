@@ -32,7 +32,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     for (const a of s.abilities) { a.level = 1; a.xp = 0; }
   }
   const total = r => !r ? 0 : (r.level >= 3 ? 18 : r.level === 2 ? 6 + (r.xp || 0) : (r.xp || 0));
-  const mine = g => total(s.abilities.concat(s.backgroundAbilities).find(a => a.id === g || a.evolvedFrom === g));
+  const mineAt = g => s.abilities.concat(s.backgroundAbilities).find(a => a.id === g || a.evolvedFrom === g);
+  const mine = g => total(mineAt(g));
   const theirs = g => total(((v.npcGifts || {})[id] || {})[g]);
   const both = g => mine(g) + ',' + theirs(g);
 
@@ -140,6 +141,12 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('the same days take both to the same depth', when.p.join() === '6,18' && when.v.join() === '6,18', JSON.stringify(when));
   const own = heard.filter(l => !/evolv|becom|choose/i.test(l));
   T.ok('it is felt, with no name, count or level', own.length >= 2 && own.every(l => !/lucky|rock|level|\bL[23]\b|\d|XP|abilit|gift/i.test(l)), JSON.stringify(heard));
+
+  fresh('green_thumb'); s.deedDay = {}; s.abilityUseLog = [{ id: 'green_thumb', day: s.day }]; mineAt('green_thumb').xp = 5; v.wellFedCarry = { player: 5 };
+  { const cfg = G.wellFedCfg, h = K.captureSays(G); G.wellFedCfg = () => Object.assign(cfg.call(G), { on: true, plate: 2 });
+    try { G.wellFedGrow('player', 2, s.day); } finally { G.wellFedCfg = cfg; h.restore(); }
+    T.ok('grown by a full plate, it is felt the same way', G.abilityLevel('green_thumb') === 2 && h.length > 0 && h.every(l => !/thumb|level|deepen|\bL[23]\b|XP/i.test(l)), JSON.stringify(h)); }
+  T.ok('its card is to show no depth, and one only pressed is not touched', G.giftLearnsUnpressed('the_touch') && G.giftLearnsUnpressed('green_thumb') && !G.giftLearnsUnpressed('stoke'));
 
   // ---- it keeps ----
   fresh('lucky_rock'); G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks); G.save(); const ok = G.load(G.state.runKey); s = G.state.scholar; v = G.state.village;
