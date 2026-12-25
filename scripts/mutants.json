@@ -20117,7 +20117,7 @@
    "area": "abilities",
    "why": "A healer's gift closes more of the hurt. Returning the bare patch leaves the_touch doing nothing; test-villager-magic.js must see it.",
    "file": "src/js/villager-learning.js",
-   "find": "this.magicHeal ? this.magicHeal(vid, patch, { hands: true }) : patch",
+   "find": "this.magicHeal ? this.magicHeal(vid, patch, { hands: true, room }) : patch",
    "replace": "patch",
    "checks": [
     {
