@@ -376,6 +376,11 @@ Run identical static scans once per scenario rather than once per menu item.
 
 ## Balanced panel and maintenance (current-tip refresh)
 
+After editing the panel tool (`scripts/balance-panel.js`,
+`scripts/lib/balance-cohorts.js` or `scripts/lib/simulation-flags.js`) run
+`node scripts/check.js --only panels` and `node scripts/check.js --only
+cache-flags`. Both are marked `slow`: the full check runs them, quick does not.
+
 See MEASUREMENT-PLAN.md and SURVIVAL-LEVERS.md. The default registered Muse
 cohorts are capable,risk-aware,socialite,winseek. They are mixed controllers;
 do not call them four independent playstyles or pacifist policies.

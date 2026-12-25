@@ -12,7 +12,8 @@ const K = require('./lib');
 // Sixteen villages, eight in a row from each of two seeded loads. It took 120
 // seconds: one load a village, every dawn reading back the saves of finished
 // runs, and rosters of 2, 4 and 8 that no check reads (w16 2026-12-24). For
-// the old panel: SEEDS=7,42,99,... VILLAGES=1 ROSTERS=2,4,8,9.
+// the old panel, one load a village on 16 seeds, the full run has
+// scripts/test-living-garden-16-loads.js.
 const SCREENING = (process.env.SEEDS
   ? process.env.SEEDS.split(',').map(s => Number(s.trim())).filter(Number.isFinite)
   : [7, 42]);
