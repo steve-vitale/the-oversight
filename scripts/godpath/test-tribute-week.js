@@ -25,6 +25,8 @@
 //  11. no roll anywhere in the week's answer
 //  12. the crowded morning: spoiled stores sicken several at once; one line
 //      names them, and the master's answer is still offered at first light
+//  13. the week's end is settled after the next week's first day: the
+//      settled week keeps its own answer and what was paid for it
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -288,6 +290,44 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     const c = G.missedDawn(29);
     const cl = (c.top || []).concat(c.rest || []);
     T.ok('CONTROL: one line per person fills first light with one meal', cl.length === 5 && cl.every(t => /spoiled/.test(t)), cl);
+  }
+
+  T.section('13. the week\'s end is settled after the next week\'s card: the settled week keeps its own answer and payments');
+  {
+    // The weekly tick runs on the first night of the next week (endDay of
+    // day 35 settles week 4). A bot or player who answers the new week's
+    // card that first day must not wipe the week being settled. Found by
+    // the 16's ledger check on 79804 (w8 2026-12-25): Haven sent nothing on
+    // day 28, paid week 5 on day 35, and week 4 settled as paid.
+    const { l } = setup({ hk: 60000 });
+    const m = G.mshipState();
+    s.day = 28; m.lastLinkWeek = 4;
+    G.answerTributeWeek(l.id, 'refuse');
+    s.day = 35;
+    const paid5 = G.answerTributeWeek(l.id, 'pay');
+    const trust0 = l.trust; // after the new week's +3
+    T.ok('the new week is paid on its first day', paid5.ok && paid5.kcal === 5000, paid5);
+    G.linkTick();
+    T.ok('the week that ended is settled as Haven answered it: nothing sent, short', l.lastSettle && l.lastSettle.week === 4 && l.lastSettle.short === 5000, l.lastSettle);
+    T.ok('and the master answers that week (a fed steady master: trust -6, owed)', l.trust === trust0 - 6 && l.arrears === 5000, { trust: l.trust, trust0, arrears: l.arrears });
+    // Partial payment in the settled week survives the next week's payment.
+    const r2 = setup({ hk: 60000 });
+    s.day = 28; G.mshipState().lastLinkWeek = 4;
+    G.answerTributeWeek(r2.l.id, 'part');
+    s.day = 35;
+    G.answerTributeWeek(r2.l.id, 'pay');
+    G.linkTick();
+    // Time asked in the settled week is still the answer the master hears.
+    const r3 = setup({ hk: 60000 });
+    s.day = 28; G.mshipState().lastLinkWeek = 4;
+    const asked = G.answerTributeWeek(r3.l.id, 'time');
+    G.mshipState().loaned = null;
+    s.day = 35;
+    G.answerTributeWeek(r3.l.id, 'pay');
+    const t3 = r3.l.trust;
+    G.linkTick();
+    T.ok('time asked in the settled week is heard though the next week is answered: owed, no trust lost', asked.ok && r3.l.lastSettle && r3.l.lastSettle.week === 4 && r3.l.lastSettle.deferred && r3.l.trust === t3, { asked, settle: r3.l.lastSettle, trust: r3.l.trust, t3 });
+    T.ok('a part paid in the settled week is counted though the next week is paid', r2.l.lastSettle && r2.l.lastSettle.week === 4 && r2.l.lastSettle.short === 2500, r2.l.lastSettle);
   }
 
   T.done();

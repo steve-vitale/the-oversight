@@ -77,7 +77,7 @@
         for (const l of (this.hierarchyState ? this.hierarchyState() : [])) {
           if (!l || l.status !== 'active' || l.subordinate !== HOME || l.kind === 'covenant' || l.kind === 'trade') continue;
           if ((l.tributePaidWeek || -1) >= wk) continue;
-          if (l.weekAnswer && l.weekAnswer.week === wk) continue;
+          if (this._weekAnswer(l, wk)) continue;
           // A link formed this week owes nothing for it (linkTick's grace).
           if ((l.day || 0) > wk * 7) continue;
           if (!(l.tributeKcalPerWeek > 0)) continue;
@@ -160,7 +160,7 @@
       const l = (this.hierarchyState() || []).find(x => x && x.id === linkId);
       if (!l || l.status !== 'active' || l.subordinate !== HOME) return { ok: false, why: 'No such tribute.' };
       const wk = this._week(), day = today(this);
-      if (l.weekAnswer && l.weekAnswer.week === wk) return { ok: false, why: 'Already answered this week.' };
+      if (this._weekAnswer(l, wk)) return { ok: false, why: 'Already answered this week.' };
       const nm = this._ovName(l.primary);
       const card = this.tributeWeekCard(l);
       const c = card.choices.find(x => x.id === how);
@@ -172,7 +172,7 @@
         const due = Math.max(0, owed - paidSoFar);
         const want = how === 'pay' ? due : Math.round(due * num(C.partShare, 0.5));
         ans.kcal = this.payTribute(l.id, want) || 0;
-        l.weekAnswer = ans;
+        this._keepAnswer(l, ans);
         return { ok: true, how, kcal: ans.kcal };
       }
       if (how === 'hands' || how === 'time') {
@@ -187,7 +187,7 @@
         const bar = (C.balk || {})[t];
         if (how === 'hands' && typeof bar === 'number' && (l.trust || 0) < bar) {
           ans.went = false; ans.vid = o.vid; ans.balked = t;
-          l.weekAnswer = ans;
+          this._keepAnswer(l, ans);
           this.say(`${Who} will not go. "Work ${nm}'s fields for nothing? Not for them." Nobody goes this week.`);
           this._linkNote(l, 'tribute', `${who} would not go to work ${nm}'s fields (${t}).`);
           return { ok: true, how, went: false };
@@ -197,7 +197,7 @@
         m.loaned = { vid: o.vid, untilDay: day + days, to: l.primary };
         ans.went = true; ans.vid = o.vid;
         try { ans.standing = this.linkStanding ? this.linkStanding(o.vid) : 0; } catch (e) { warn('standing', e); ans.standing = 0; }
-        l.weekAnswer = ans;
+        this._keepAnswer(l, ans);
         this.say(how === 'hands'
           ? `${Who} walks out to work ${nm}'s fields for ${days} days, in place of the week's food.`
           : `${Who} walks to ${nm}'s fire to ask for time. Haven keeps its food while they ask.`);
@@ -206,12 +206,28 @@
       }
       if (how === 'refuse') {
         ans.refused = true;
-        l.weekAnswer = ans;
+        this._keepAnswer(l, ans);
         this.say(`Haven sends nothing to ${nm} this week. Their wagons will come at the week's end.`);
         this._linkNote(l, 'tribute', 'Sent nothing this week.');
         return { ok: true, how };
       }
       return { ok: false, why: 'Unknown answer.' };
+    },
+
+    // The answer for a given week. Kept by week (w8 2026-12-25): the week's
+    // end is settled on the first night of the next week, after the next
+    // week's card may already be answered, so one field lost the answer
+    // being settled.
+    _weekAnswer(l, wk) {
+      const byWeek = (l && l.weekAnswers) || {};
+      if (byWeek[wk]) return byWeek[wk];
+      return (l && l.weekAnswer && l.weekAnswer.week === wk) ? l.weekAnswer : null;
+    },
+    _keepAnswer(l, ans) {
+      l.weekAnswer = ans;
+      const byWeek = (l.weekAnswers = l.weekAnswers || {});
+      byWeek[ans.week] = ans;
+      for (const k of Object.keys(byWeek)) if (+k < ans.week - 4) delete byWeek[k];
     },
 
     // Haven's measured draw a night (the header's), for a floor of nights.
@@ -228,7 +244,7 @@
       const C = this.tributeWeekCfg(), RC = rivalsCfg();
       const r = this.masterRead(link);
       const nm = this._ovName(link.primary);
-      const ans = (link.weekAnswer && link.weekAnswer.week === settledWeek) ? link.weekAnswer : null;
+      const ans = this._weekAnswer(link, settledWeek);
       const out = { short, took: 0, arrears: 0, deferred: false, served: false, grain: 0, trust: 0 };
       if (short > 0) {
         if (ans && ans.how === 'hands' && ans.went && !r.mHungry) {

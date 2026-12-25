@@ -1283,6 +1283,13 @@
       // full owed in linkTick — paying half was worse than paying nothing.
       if (link.tributeWeek !== week) { link.tributeWeek = week; link.tributePaidKcal = 0; }
       link.tributePaidKcal = (link.tributePaidKcal || 0) + paid;
+      // PAID BY WEEK (w8 2026-12-25): the week's end is settled on the first
+      // night of the next week, after that day's payment for the new week
+      // has reset tributeWeek/tributePaidKcal and moved tributePaidWeek on.
+      // The settle reads what was paid for the week it settles from here.
+      link.paidByWeek = link.paidByWeek || {};
+      link.paidByWeek[week] = (link.paidByWeek[week] || 0) + paid;
+      for (var pw in link.paidByWeek) if (+pw < week - 4) delete link.paidByWeek[pw];
       if (link.tributePaidKcal >= owed) {
         link.tributePaidWeek = week; link.arrears = 0;
         this._trustGain(link, 3);
@@ -1479,9 +1486,16 @@
                 // Links formed mid-week get grace for the partial week: no
                 // full week's tribute for days the link didn't exist.
                 var settledWeek = week - 1;
-                var settled = (link.tributePaidWeek || -1) >= settledWeek;
+                // What was paid FOR the settled week (paidByWeek, w8
+                // 2026-12-25). The old test (tributePaidWeek >= settledWeek)
+                // forgave a whole unpaid week whenever the new week was paid
+                // on its first day, before this tick: the tick runs on that
+                // first night. A save from before the record reads the old
+                // fields for that week only.
                 var existedAllWeek = (link.day || 0) <= settledWeek * 7;
-                var paidK = (!settled && existedAllWeek && link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0;
+                var byWeekPaid = link.paidByWeek ? (link.paidByWeek[settledWeek] || 0) : ((link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0);
+                var settled = byWeekPaid >= link.tributeKcalPerWeek || link.tributePaidWeek === settledWeek;
+                var paidK = (!settled && existedAllWeek) ? byWeekPaid : 0;
                 var short = (settled || !existedAllWeek) ? 0 : Math.max(0, link.tributeKcalPerWeek - paidK);
                 // THE MASTER ANSWERS BY WHO IT IS (tributeWeek.js, w8
                 // 2026-12-25): its wagons come and see Haven's shelves; what

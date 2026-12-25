@@ -26943,6 +26943,32 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-next-week-forgives-last",
+   "area": "food",
+   "why": "Paying the new week on its first day forgives the unpaid week being settled that night (the old tributePaidWeek >= rule); test-tribute-week.js section 13 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "                var settled = byWeekPaid >= link.tributeKcalPerWeek || link.tributePaidWeek === settledWeek;",
+   "replace": "                var settled = (link.tributePaidWeek || -1) >= settledWeek || byWeekPaid >= link.tributeKcalPerWeek;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-answer-not-kept-by-week",
+   "area": "food",
+   "why": "The settled week's answer is lost once the next week's card is answered; test-tribute-week.js section 13 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "      if (byWeek[wk]) return byWeek[wk];",
+   "replace": "      if (false) return byWeek[wk];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }
