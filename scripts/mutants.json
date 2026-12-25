@@ -26241,6 +26241,58 @@
      "cmd": "scripts/godpath/test-check-list.js"
     }
    ]
+  },
+  {
+   "id": "driver-strikes-beasts-only",
+   "area": "instruments",
+   "why": "the harness driver sees only kind monster again: left beside a hostile person it passes every round (seed 82441)",
+   "file": "scripts/sim-harness.js",
+   "find": "const tgt = foesOf(Game.tbfight)[0];",
+   "replace": "const tgt = Game.tbfight.fighters.find(x => x.kind === 'monster' && (x.hp || 0) > 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "driver-strikes-the-yielded",
+   "area": "instruments",
+   "why": "the harness driver goes on striking someone who has given up",
+   "file": "scripts/sim-harness.js",
+   "find": " && !x.yielded && isFoe(",
+   "replace": " && isFoe(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "road-bot-seals-everyone-in",
+   "area": "instruments",
+   "why": "the road bot shuts its friends into every titan fight again to keep its own bearer standing",
+   "file": "scripts/endgame-reach.js",
+   "find": "function standWithThem(f) { f._roadFight = true; f._roadHold = true; }",
+   "replace": "function standWithThem(f) { f._roadFight = true; f._roadHold = true; f.noFlee = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
+  },
+  {
+   "id": "road-bearer-runs-at-once",
+   "area": "instruments",
+   "why": "capable no longer reads the road bot's choice to stand, so the bearer walks away from the coalition on turn one",
+   "file": "scripts/policies/capable.js",
+   "find": " || f.noFlee || f._roadHold);",
+   "replace": " || f.noFlee);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bot-people.js"
+    }
+   ]
   }
  ]
 }

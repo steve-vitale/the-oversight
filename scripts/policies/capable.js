@@ -161,8 +161,10 @@ function monWave(Game, m) {
 }
 
 // ---------- 1. REAL FLEEING ----------
+// _roadHold: endgame-reach.js's bearer chooses to stand with a coalition. Their
+// choice alone: f.noFlee would seal the fight for every friend as well.
 function fleeSealed(Game, f) {
-  try { return !!((Game.state || {}).arenaContest || f.noFlee); } catch (e) { return true; }
+  try { return !!((Game.state || {}).arenaContest || f.noFlee || f._roadHold); } catch (e) { return true; }
 }
 // Decide whether to disengage this turn. Mirrors competent's walk-away
 // triggers (outmatched at the start, < 35% HP) and adds a losing-race read
