@@ -39,6 +39,7 @@ const K = require('./lib'), T = K.reporter('kill-carry');
   T.ok('one press takes what the card promised', did.ok && Math.abs(G.packWeight() - 7.3 - promised) < 0.6, JSON.stringify([G.packWeight(), promised]));
   T.ok('the pack is not past what it holds', G.packWeight() <= cap() + 1e-9, G.packWeight() + '/' + cap());
   T.ok('the cutting took its time', (s.dayTicks || 0) !== t0);
+  T.ok('with no room for a portion more, the card offers no second go at it', !G.killRead() || G.killRead().canKg === 0 && !rows().some(c => c.id === 'kill:take' && c.ok !== false), JSON.stringify(rows().map(c => [c.label, c.promise])));
   const total = () => s.inventory.concat(...G.corpses().map(c => c.items), v.killShares.map(q => q.item)).filter(i => i.foodKind === 'meat').reduce((n, i) => n + (i.kcalEach || 0) * (i.units || 0), 0);
   T.ok('nothing doubled and nothing lost: pack and body are one animal', Math.abs(total() - an('moose').calories * G.butcherYieldFrac('hunted', 'moose')) < 60, String(total()));
   { const real = G.landKill; reset(); knife(); // control: into the pack whole, as it was

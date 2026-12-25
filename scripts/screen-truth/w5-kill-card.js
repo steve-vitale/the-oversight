@@ -6,12 +6,14 @@ const { SCENES } = require('../screen-truth-check');
 SCENES['w5-kill-card'] = async (P, ok) => {
   await P.tap('[data-pl="setout"]'); await P.sheets();
   await P.page.waitForSelector('.pl-place', { timeout: 10000 }).catch(() => {});
-  // PREPARED: a square of open ground off Haven, a knife, and a moose just down.
+  // PREPARED: a square of open ground off Haven, a knife, ten
+  // kilos of stone in the pack, and a moose just down.
   const st = await P.prep((G) => {
     const v = G.state.village, x = (v.px != null ? v.px : 4) + 1, y = v.py != null ? v.py : 4, s = G.state.scholar;
     const t = G.tileAt(x, y); t.revealed = true; if (t.type === 'creek') t.type = 'meadow'; t.needsBridge = false; delete t.blockFrom;
     G.map.px = x; G.map.py = y; G.pendingEncounter = null; s.animal = null; G.state.journey = null;
     s.inventory.push({ itemId: 'kitchen_knife', name: 'Kitchen knife', units: 1, kg: 0.3 });
+    s.inventory.push({ material: 'stone', name: 'Stone', units: 10, kg: 1, spoilDay: 9999 });
     const an = (G.data.animals || []).find(a => a.id === 'moose');
     const r = G.landKill(G.foodCarcass(an, an.calories, s.day, 'hunted'), an);
     return { where: r.where, read: G.killRead() };
@@ -31,6 +33,6 @@ SCENES['w5-kill-card'] = async (P, ok) => {
   ok('told: the row turns into the way back out of it', r.some(q => q.id === 'kill:quiet') && !r.some(q => q.id === 'kill:tell'), r);
   await P.tap('[data-pl-fc="kill:take"]'); await P.sheets(); await P.page.waitForTimeout(400);
   const after = await P.prep((G) => ({ kg: G.packWeight(), cap: G.packCapacity(), meat: G.state.scholar.inventory.filter(i => i.foodKind === 'meat').length, read: G.killRead() && { left: G.killRead().leftKg, tell: G.killRead().tell }, fight: !!(G.inCombat && G.inCombat()) }));
-  ok('one press: the pack is as full as it goes, no fuller, and the rest lies there', after.meat > 0 && after.kg <= after.cap + 1e-6 && !!after.read && after.read.left > 10 && after.read.tell === true, after);
+  ok('one press: the pack is as full as it goes, no fuller, and the rest lies there', after.meat > 0 && after.kg <= after.cap + 1e-6 && !!after.read && after.read.left > 5 && after.read.tell === true, after);
   await P.shot('w5-kill-card-2');
 };

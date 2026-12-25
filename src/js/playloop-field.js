@@ -64,7 +64,7 @@
     }
     // A kill too big to carry comes first: it is what the place is about now.
     const kill = list.filter(c => /^kill:/.test(c.id));
-    if (kill.length) { out.kill = true; out.other.unshift(...kill.map(row)); list = list.filter(c => !/^kill:/.test(c.id)); }
+    if (kill.length) { out.kill = kill.length; out.other.unshift(...kill.map(row)); list = list.filter(c => !/^kill:/.test(c.id)); }
     const by = (gr) => list.filter(c => c.group === gr).map(row);
     const groups = kind === 'hunt' ? ['fish', 'forage', 'carry'] : ['forage', 'fish', 'carry'];
     for (const gr of groups) out.other.push(...by(gr));

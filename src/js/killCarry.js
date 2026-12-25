@@ -177,6 +177,7 @@
     const mine = roomOf(null), theirs = mates.map(vid => ({ vid, kg: roomOf(vid) })).filter(m => m.kg >= 0.5);
     let can = Math.min(total, mine + theirs.reduce((n, m) => n + m.kg, 0));
     if (whole.length && !blade) can = items.filter(it => it.foodState !== 'carcass' || (it.kg || 0) <= Math.max(mine, ...theirs.map(m => m.kg), 0)).reduce((n, it) => n + (it.kg || 0) * units(it), 0);
+    if (can < 0.5 && total - can >= 0.5) can = 0; // less than a portion: that is a full pack, not a job
     const own = Math.min(can, mine), left = Math.max(0, total - can);
     const turns = Math.min(...items.map(it => it.spoilDay == null ? 9999 : it.spoilDay)) - today();
     const least = left >= 0.5 ? leastUseful() : null;

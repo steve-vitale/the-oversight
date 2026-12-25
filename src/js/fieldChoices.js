@@ -744,9 +744,9 @@
       const who = r.mates.length ? 'You ' + wt(r.ownKg) + ', the others ' + wt(Math.max(0, Math.round((r.canKg - r.ownKg) * 10) / 10)) : wt(r.canKg);
       out.push({ id: 'kill:take', group: 'carry', label: (r.whole && r.blade ? 'Cut up the ' + r.name + (r.count > 1 ? 's' : '') : 'Take the ' + r.name) + (left ? ', take what fits' : ''), promise: who + (left ? ' · ' + wt(r.leftKg) + ' stays, ' + turns : ' · all of it') + (r.whole && r.blade ? ' · smells of blood' : ''), cost: r.whole && r.blade ? 'A short job' : '' });
     }
-    if (r.putDown) out.push({ id: 'kill:drop', group: 'carry', label: 'Put down the ' + String(r.putDown.name).toLowerCase(), promise: wt(r.putDown.kg) + ' out of the pack, that much more meat', cost: '' });
     if (left) out.push(r.tell ? { id: 'kill:quiet', group: 'carry', label: 'Keep it to yourself', promise: 'You mean to tell Haven of the ' + wt(r.leftKg), cost: '' }
       : { id: 'kill:tell', group: 'carry', label: "Tell Haven when you're back", promise: 'Someone may come for ' + wt(r.leftKg) + ', ' + turns, cost: '' });
+    if (r.putDown) out.push({ id: 'kill:drop', group: 'carry', label: 'Put down the ' + String(r.putDown.name).toLowerCase(), promise: wt(r.putDown.kg) + ' out of the pack, that much more meat', cost: '' });
     return out;
   }
   function carryChoices() {
