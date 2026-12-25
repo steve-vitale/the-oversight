@@ -34,8 +34,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     const left = G.packLeft(id);
     T.ok(`ten days out on pieces of ${piece}: drawn is eaten or still carried`, ate > 10000 && Math.abs(drawn - ate - left) < 1 && left < piece, JSON.stringify({ drawn, ate, left, days }));
     delete v.away[id]; s.day++; const home = supper();
-    T.ok(`home, pieces of ${piece}: the pack is emptied before the stores are touched`, G.packLeft(id) === 0 && home.drawn <= home.ate - left + 1, JSON.stringify({ left, home }));
+    T.ok(`home, pieces of ${piece}: the pack first, and one supper in all`, G.packLeft(id) === 0 && Math.abs(home.drawn + left - home.ate) < 1 && Math.abs(home.ate - 1800) < piece, JSON.stringify({ left, home }));
   }
+  fresh(500); s.day++; G.packKcal(id, 1000); const carried = G.packLeft(id); delete v.away[id]; s.day++; const back = supper();
+  T.ok('home with a thousand left: that, and only the rest from the stores', carried === 1000 && G.packLeft(id) === 0 && back.drawn === 500 && back.ate === 1500, JSON.stringify({ carried, back }));
   fresh(500); s.day++; supper(); const over = G.packLeft(id); s.day++; supper(); s.day++; const third = supper();
   T.ok('a day\'s pack is filled around what the days before left', over === 200 && third.drawn === 1500 && third.ate === 1800, over + ' ' + JSON.stringify(third));
   fresh(500, 60); s.abilities = []; s.backgroundAbilities = []; v.pantry[0].spoilDay = 42 - G.spoilBonusDays(); s.day = 41; supper(); const kept = G.packLeft(id); v.pantry[0].spoilDay = 9999; s.day = 42; const gone = G.packLeft(id), next = supper();
