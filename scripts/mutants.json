@@ -23970,6 +23970,253 @@
    ]
   },
   {
+   "id": "orders-stop-at-nine",
+   "area": "combat",
+   "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
+   "replace": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "wall-stops-at-nine",
+   "area": "combat",
+   "why": "The eviction wall is planned as if every board were nine squares; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "for (i = 0; i <= this.tbGridMax(); i++) {",
+   "replace": "for (i = 0; i <= 8; i++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "snake-walks-through-walls",
+   "area": "combat",
+   "why": "The ducks read the board wrong and go straight through walls; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      const cell = detail[y] && detail[y][x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "replace": "      const cell = detail[y] && detail[x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
+   "id": "snake-stops-at-walls",
+   "area": "combat",
+   "why": "The ducks no longer pass walls but never find the way round either, so any wall keeps you safe; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const way = walled ? wayRound() : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
+   "id": "help-charges-a-dead-pack",
+   "area": "combat",
+   "why": "A volley ends the fight at range, and the ally at the door still charges in at a pack that is already dead; scripts/test-aid-comms-20261010.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "rec.log.push(allyName + (rec.outcome ? _doorLate :",
+   "replace": "rec.log.push(allyName + (false ? _doorLate :",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-comms-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "carried-under-the-carrier",
+   "area": "combat",
+   "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "[wounded.mx, wounded.my] = haul.to;",
+   "replace": "[wounded.mx, wounded.my] = haul.at;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "put-down-on-somebody",
+   "area": "combat",
+   "why": "A landing, a return or an arrival takes the square named whoever stands there; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/game.js",
+   "find": "let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;",
+   "replace": "let to = [x, y];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "heron-drifts-onto-somebody",
+   "area": "combat",
+   "why": "The heron's drift reads the ground and not who is on it; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);",
+   "replace": "opts.push([nx, ny]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "a-free-press-ends-the-turn",
+   "area": "instruments",
+   "why": "A drawn blade reads as a refused press and the bot loses the blow it was drawn for; scripts/test-playloop-hand-swap.js must see it.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  return /^free:/.test(((st && st.log)",
+   "replace": "  return false && /^free:/.test(((st && st.log)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "flank-bonus-without-being-behind",
+   "area": "combat",
+   "why": "A flanking blow pays its half again from in front of it or beside it: the words say they are behind it and they are not; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "atk.kind === 'villager' && tgtF && this.tbIsBehind(tgtF, atk.mx, atk.my));",
+   "replace": "atk.kind === 'villager' && tgtF);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "behind-a-big-one-is-beside-it",
+   "area": "combat",
+   "why": "Behind is read from one corner of a big body, so standing beside it counts as behind it; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {\n      const along",
+   "replace": "for (const dx of [s - 1]) for (const dy of [s - 1]) {\n      const along",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "point-circles-and-never-strikes",
+   "area": "combat",
+   "why": "A point who gets behind it spends the turn on it, every turn, and never lands a blow (as shipped: 34 times 'behind it now' and one blow a fight); scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        return !there; // there: the rest of the turn is the strike",
+   "replace": "        return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-flanks-from-its-own-side",
+   "area": "combat",
+   "why": "Packmates on the biter's own side count as coming from both sides; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) === 'behind';",
+   "replace": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) !== 'none';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-circles",
+   "area": "combat",
+   "why": "The second of a pack comes in beside the first instead of going round, so packs lose their teeth; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "        if (!path || path.length > (m.speed || 0)) continue;",
+   "replace": "        if (!path || path.length > 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "order-costs-the-bearer",
+   "area": "combat",
+   "why": "Asking one of the party quietly ends the bearer's action though the card says it is free; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      fighter.order = order || null;\n",
+   "replace": "      fighter.order = order || null; { const p = this.tbFighter('p'); if (p) p.acted = true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-offered-for-nothing",
+   "area": "combat",
+   "why": "An order they cannot carry out this turn (nobody to reach, no way round) is offered all the same: a chore, not a decision; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        if (!way || way.length > reach) continue;\n",
+   "replace": "        if (!way) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-holds-whoever-would-run",
+   "area": "combat",
+   "why": "A word from the bearer overrides somebody's own judgment that the fight is lost; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      if (v.order && this.tbVillagerWouldRun(v)) { v.order = null; return false; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "orders-have-no-button",
+   "area": "combat",
+   "why": "The orders exist and nothing on the fight screen gives one, as shipped until 2026-12-24; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "      for (const o of (G.orderOffers ? G.orderOffers() : []))",
+   "replace": "      for (const o of [])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "told-every-single-time",
+   "area": "combat",
+   "why": "Somebody told to stand fast or shown the way round has to be told again every turn, so asking becomes a press a turn; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "(fighter.told = fighter.told || {})[order] = true;",
+   "replace": "(fighter.told = {})[order] = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
    "id": "trial-choice-runs-nothing",
    "area": "conversation",
    "why": "The trial beat's choices run the trial chosen (lead 2026-12-24). test-system-trial.js must see no cost paid.",
@@ -24813,110 +25060,6 @@
    "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
   },
   {
-   "id": "orders-stop-at-nine",
-   "area": "combat",
-   "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
-   "replace": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-board-size.js"
-    }
-   ]
-  },
-  {
-   "id": "wall-stops-at-nine",
-   "area": "combat",
-   "why": "The eviction wall is planned as if every board were nine squares; scripts/godpath/test-board-size.js must see it.",
-   "file": "src/js/partyTactics.js",
-   "find": "for (i = 0; i <= this.tbGridMax(); i++) {",
-   "replace": "for (i = 0; i <= 8; i++) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-board-size.js"
-    }
-   ]
-  },
-  {
-   "id": "snake-walks-through-walls",
-   "area": "combat",
-   "why": "The ducks read the board wrong and go straight through walls; scripts/godpath/test-snake-walls.js must see it.",
-   "file": "src/js/game.js",
-   "find": "      const cell = detail[y] && detail[y][x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
-   "replace": "      const cell = detail[y] && detail[x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-snake-walls.js"
-    }
-   ]
-  },
-  {
-   "id": "snake-stops-at-walls",
-   "area": "combat",
-   "why": "The ducks no longer pass walls but never find the way round either, so any wall keeps you safe; scripts/godpath/test-snake-walls.js must see it.",
-   "file": "src/js/game.js",
-   "find": "const way = walled ? wayRound() : null;",
-   "replace": "const way = null;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-snake-walls.js"
-    }
-   ]
-  },
-  {
-   "id": "help-charges-a-dead-pack",
-   "area": "combat",
-   "why": "A volley ends the fight at range, and the ally at the door still charges in at a pack that is already dead; scripts/test-aid-comms-20261010.js must see it.",
-   "file": "src/js/fieldFights.js",
-   "find": "rec.log.push(allyName + (rec.outcome ? _doorLate :",
-   "replace": "rec.log.push(allyName + (false ? _doorLate :",
-   "checks": [
-    {
-     "cmd": "scripts/test-aid-comms-20261010.js"
-    }
-   ]
-  },
-  {
-   "id": "carried-under-the-carrier",
-   "area": "combat",
-   "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);",
-   "replace": "v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-put-down.js"
-    }
-   ]
-  },
-  {
-   "id": "put-down-on-somebody",
-   "area": "combat",
-   "why": "A landing, a return or an arrival takes the square named whoever stands there; scripts/godpath/test-put-down.js must see it.",
-   "file": "src/js/game.js",
-   "find": "let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;",
-   "replace": "let to = [x, y];",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-put-down.js"
-    }
-   ]
-  },
-  {
-   "id": "heron-drifts-onto-somebody",
-   "area": "combat",
-   "why": "The heron's drift reads the ground and not who is on it; scripts/godpath/test-put-down.js must see it.",
-   "file": "src/js/game.js",
-   "find": "if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);",
-   "replace": "opts.push([nx, ny]);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-put-down.js"
-    }
-   ]
-  },
-  {
    "id": "big-animal-opens-on-somebody",
    "why": "w15 2026-12-24: on ground with no room for three squares by three, the anaconda opened on top of the bearer",
    "file": "src/js/game.js",
@@ -25316,149 +25459,6 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-opening-holds.js"
-    }
-   ]
-  },
-  {
-   "id": "a-free-press-ends-the-turn",
-   "area": "instruments",
-   "why": "A drawn blade reads as a refused press and the bot loses the blow it was drawn for; scripts/test-playloop-hand-swap.js must see it.",
-   "file": "scripts/lib/fight-choice-bot.js",
-   "find": "  return /^free:/.test(((st && st.log)",
-   "replace": "  return false && /^free:/.test(((st && st.log)",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-hand-swap.js"
-    }
-   ]
-  },
-  {
-   "id": "flank-bonus-without-being-behind",
-   "area": "combat",
-   "why": "A flanking blow pays its half again from in front of it or beside it: the words say they are behind it and they are not; scripts/godpath/test-flank.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "atk.kind === 'villager' && tgtF && this.tbIsBehind(tgtF, atk.mx, atk.my));",
-   "replace": "atk.kind === 'villager' && tgtF);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-flank.js"
-    }
-   ]
-  },
-  {
-   "id": "behind-a-big-one-is-beside-it",
-   "area": "combat",
-   "why": "Behind is read from one corner of a big body, so standing beside it counts as behind it; scripts/godpath/test-flank.js must see it.",
-   "file": "src/js/engine/combat.js",
-   "find": "for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {\n      const along",
-   "replace": "for (const dx of [s - 1]) for (const dy of [s - 1]) {\n      const along",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-flank.js"
-    }
-   ]
-  },
-  {
-   "id": "point-circles-and-never-strikes",
-   "area": "combat",
-   "why": "A point who gets behind it spends the turn on it, every turn, and never lands a blow (as shipped: 34 times 'behind it now' and one blow a fight); scripts/godpath/test-flank.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "        return !there; // there: the rest of the turn is the strike",
-   "replace": "        return true;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-flank.js"
-    }
-   ]
-  },
-  {
-   "id": "pack-flanks-from-its-own-side",
-   "area": "combat",
-   "why": "Packmates on the biter's own side count as coming from both sides; scripts/godpath/test-flank.js must see it.",
-   "file": "src/js/partyTactics.js",
-   "find": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) === 'behind';",
-   "replace": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) !== 'none';",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-flank.js"
-    }
-   ]
-  },
-  {
-   "id": "pack-never-circles",
-   "area": "combat",
-   "why": "The second of a pack comes in beside the first instead of going round, so packs lose their teeth; scripts/godpath/test-flank.js must see it.",
-   "file": "src/js/partyTactics.js",
-   "find": "        if (!path || path.length > (m.speed || 0)) continue;",
-   "replace": "        if (!path || path.length > 0) continue;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-flank.js"
-    }
-   ]
-  },
-  {
-   "id": "order-costs-the-bearer",
-   "area": "combat",
-   "why": "Asking one of the party quietly ends the bearer's action though the card says it is free; scripts/godpath/test-party-orders.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "      fighter.order = order || null;\n",
-   "replace": "      fighter.order = order || null; { const p = this.tbFighter('p'); if (p) p.acted = true; }\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-party-orders.js"
-    }
-   ]
-  },
-  {
-   "id": "order-offered-for-nothing",
-   "area": "combat",
-   "why": "An order they cannot carry out this turn (nobody to reach, no way round) is offered all the same: a chore, not a decision; scripts/godpath/test-party-orders.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "        if (!way || way.length > reach) continue;\n",
-   "replace": "        if (!way) continue;\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-party-orders.js"
-    }
-   ]
-  },
-  {
-   "id": "order-holds-whoever-would-run",
-   "area": "combat",
-   "why": "A word from the bearer overrides somebody's own judgment that the fight is lost; scripts/godpath/test-party-orders.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "      if (v.order && this.tbVillagerWouldRun(v)) { v.order = null; return false; }\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-party-orders.js"
-    }
-   ]
-  },
-  {
-   "id": "orders-have-no-button",
-   "area": "combat",
-   "why": "The orders exist and nothing on the fight screen gives one, as shipped until 2026-12-24; scripts/godpath/test-party-orders.js must see it.",
-   "file": "src/js/fightChoices.js",
-   "find": "      for (const o of (G.orderOffers ? G.orderOffers() : []))",
-   "replace": "      for (const o of [])",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-party-orders.js"
-    }
-   ]
-  },
-  {
-   "id": "told-every-single-time",
-   "area": "combat",
-   "why": "Somebody told to stand fast or shown the way round has to be told again every turn, so asking becomes a press a turn; scripts/godpath/test-party-orders.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "(fighter.told = fighter.told || {})[order] = true;",
-   "replace": "(fighter.told = {})[order] = false;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
   }
