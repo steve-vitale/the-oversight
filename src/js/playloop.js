@@ -1451,7 +1451,7 @@
     try { courted = listOpen || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
     // At a camp on the road the night is spent in the open (sleepPreview).
     let meat = '';
-    try { meat = listOpen || !g.sleepPreview ? '' : g.sleepPreview().meatWarn || ''; } catch (e) { console.warn('[playloop] meat', e); }
+    try { const sp = listOpen || !g.sleepPreview ? {} : g.sleepPreview(); meat = [sp.meatWarn, sp.eyesWarn].filter(Boolean).join(' '); } catch (e) { console.warn('[playloop] meat', e); }
     // The raw-meat warning and the courted allies share one heading.
     const warnSec = courted.length || meat ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${meat ? `<p class="pl-line">${esc(meat)}</p>` : ''}${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     // The list gives way, never the buttons (lead 2026-12-24, after a night

@@ -234,9 +234,16 @@ const BASELINE = {
   // and SEEK 11 did not move. Bisected: with the old usable list in
   // villager-build.js the base's panel returns exactly. Measured three times,
   // identical. Tolerance stays ±25%.
-  maxTrust: 87,
-  entries: 90,
-  trustedOpen: 7,
+  // Re-pinned 2026-12-25 (agent/w6-empty-gifts, on purpose: a gift that does
+  // nothing for a villager no longer costs them food every day): the people
+  // on this seed are less hungry, so FORAGE 14 -> 10 leaves the bar; HUNT 36,
+  // WATER 59, EAT 25, VISIT 41 and SEEK 13 stay inside. Bisected by commit:
+  // the parent 0017d16338 gives the pin above exactly, ffe0c2cdd6 alone gives
+  // these numbers, and the seven commits after it do not move them. Only the
+  // failing kind moves; tolerance stays ±25%; no assertion loosened.
+  maxTrust: 64,
+  entries: 82,
+  trustedOpen: 8,
   // Merged with agent/w12 (2026-12-17; snares, stashes and loot claims,
   // fieldStores.js and lootClaims.js, and one store per keeper): FORAGE
   // 10 -> 7 and HUNT 15 -> 8 leave the bar; WATER 241, EAT 17, SEEK 12,
@@ -445,7 +452,7 @@ const BASELINE = {
   // old fixed bearer share gives the identical panel, so the resident path
   // is unchanged and the bearer's meal alone moves it. Only the failing kind
   // moves; tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 44, FORAGE: 14, SEEK: 11, HUNT: 31 },
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 44, FORAGE: 10, SEEK: 11, HUNT: 31 },
 
 
 };

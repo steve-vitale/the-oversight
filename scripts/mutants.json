@@ -6371,7 +6371,7 @@
    "id": "encounter-eyes-never-read",
    "why": "sharp eyes never read a coming monster first",
    "file": "src/js/party.js",
-   "find": "      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);",
+   "find": "      best.seen = reads(sight);",
    "replace": "      best.seen = false;"
   },
   {
@@ -27714,7 +27714,7 @@
    "id": "passive-gift-every-time",
    "why": "A gift nobody presses must learn once an occasion, not each time it acted inside it.",
    "file": "src/js/villager-magic.js",
-   "find": "if (mine[work] === (s.day || 0)) continue;",
+   "find": "if (mine[work] === (s.day || 0)) return false;",
    "replace": "",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
@@ -28610,6 +28610,1546 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-day-many",
+   "area": "abilities",
+   "why": "A day's one kind of work teaches a gift once.",
+   "file": "src/js/villager-magic.js",
+   "find": "        if (mine[work] === (s.day || 0)) return false;\n        mine[work] = s.day || 0;\n        return this.giftLesson(",
+   "replace": "        return this.giftLesson(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-duty-unlearned",
+   "area": "abilities",
+   "why": "Forage duty that brought more home teaches Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "        if (kcal > Math.round(_bare) && this.giftTaught) this.giftTaught(vid, 'cornucopia', 'gather');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-any-trip",
+   "area": "abilities",
+   "why": "A hunting trip owes nothing to Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "if (kcal > Math.round(_fBase) && this.giftTaught)",
+   "replace": "if (this.giftTaught)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-nearby-unlearned",
+   "area": "abilities",
+   "why": "Picking what is beside them teaches Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "            if (cornucopia > 1 && this.giftTaught) this.giftTaught(rid, 'cornucopia', 'gather');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-bearer-unlearned",
+   "area": "abilities",
+   "why": "The bearer's heavier gather teaches Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "if (cornucopia > 1 && this.giftTaught && _took(",
+   "replace": "if (false && _took(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-bed-unlearned",
+   "area": "abilities",
+   "why": "A crop Cornucopia made heavier teaches it when lifted.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        this.giftTaught(corn.who, 'cornucopia', 'garden');\n",
+   "replace": "        ;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-stale-bed",
+   "area": "abilities",
+   "why": "A bed sown over since the casting owes the gift nothing.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "corn && corn.yield === plot.magicYield && this.giftTaught && this.gardenHarvestUnits(plot) > this.gardenHarvestUnits({ ...plot, magicYield: corn.bare })",
+   "replace": "corn && this.giftTaught",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-iron-any-meal",
+   "area": "abilities",
+   "why": "A meal that would have done no harm teaches Iron Stomach nothing.",
+   "file": "src/js/game.js",
+   "find": "if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved",
+   "replace": "if (had + dose * gutResist < 1 - 1e-9) ironSaved",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-iron-unlearned",
+   "area": "abilities",
+   "why": "A meal it saved them from teaches Iron Stomach.",
+   "file": "src/js/game.js",
+   "find": "      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-table-any-feast",
+   "area": "abilities",
+   "why": "A feast already lifted higher teaches Harvest Table nothing.",
+   "file": "src/js/game.js",
+   "find": "if (_tableSet && buffGranted && humanGuests",
+   "replace": "if (buffGranted && humanGuests",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-table-unlearned",
+   "area": "abilities",
+   "why": "A feast it lifted teaches Harvest Table.",
+   "file": "src/js/game.js",
+   "find": "this.giftTaught('player', 'harvest_table', 'feast', 'table');",
+   "replace": "0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-taste-any-find",
+   "area": "abilities",
+   "why": "A find they would have made anyway teaches Taste Vision nothing.",
+   "file": "src/js/game.js",
+   "find": "x => _ruinR < _ruinP(x)]]",
+   "replace": "x => x]]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-taste-unlearned",
+   "area": "abilities",
+   "why": "A find they would have walked past teaches Taste Vision.",
+   "file": "src/js/game.js",
+   "find": "              if (this.giftWorked) this.giftWorked('player', 'ruin', [['ruin.find_mult', 1, x => _ruinR < _ruinP(x)]]);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-sweetener-unlearned",
+   "area": "abilities",
+   "why": "A turned beast's bite teaches Sweetener.",
+   "file": "src/js/game.js",
+   "find": "          if (m._sweetBy && _foe.hp < _had && S.buildarounds) S.buildarounds.learnedInFight(this, m._sweetBy, 'sweetener');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-sweetener-away-unlearned",
+   "area": "abilities",
+   "why": "Away from Haven, the packmate's bite teaches Sweetener.",
+   "file": "src/js/godpath.js",
+   "find": "if (BA) BA.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'sweetener', G); }",
+   "replace": "}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-bearer",
+   "area": "abilities",
+   "why": "a turn the bearer gave never teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (!L.isPlayer) game.villagerAbilityEffect(L.id, 'battlefield_grace', { freed: t.key });",
+   "replace": "if (!L.isPlayer) game.villagerAbilityEffect(L.id, 'battlefield_grace', { freed: t.key }); else (st.taught = st.taught || {}).battlefield_grace = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-unused",
+   "area": "abilities",
+   "why": "a given turn nobody used still teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (board() !== was) BA.learnedInFight(game, L, 'battlefield_grace');",
+   "replace": "BA.learnedInFight(game, L, 'battlefield_grace');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-villager",
+   "area": "abilities",
+   "why": "a given turn that was used never teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (board() !== was) BA.learnedInFight(game, L, 'battlefield_grace');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-you",
+   "area": "abilities",
+   "why": "a turn a villager gave the bearer never teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (game.tbCommandPlayer(L.fighter, 'Battlefield Grace')) BA.learnedInFight(game, L, 'battlefield_grace');",
+   "replace": "game.tbCommandPlayer(L.fighter, 'Battlefield Grace');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-lifeline-board",
+   "area": "abilities",
+   "why": "an ally held up on the board never teaches Lifeline",
+   "file": "src/js/godpath.js",
+   "find": "if (S.buildarounds) S.buildarounds.learnedInFight(game, { id: h.isP ? game.villagerId : h.f.villagerId, isPlayer: !!h.isP }, 'lifeline');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-lifeline-away",
+   "area": "abilities",
+   "why": "an ally held up away from Haven never teaches Lifeline",
+   "file": "src/js/godpath.js",
+   "find": "if (S.buildarounds) S.buildarounds.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'lifeline', G);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-ember-bearer",
+   "area": "abilities",
+   "why": "a death the furnace ate never teaches the bearer Ember Heart",
+   "file": "src/js/godpath.js",
+   "find": "if (this.giftLesson) this.giftLesson('player', 'ember_heart', 'death', 'guard');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-ember-villager",
+   "area": "abilities",
+   "why": "a death the furnace ate never teaches a villager Ember Heart",
+   "file": "src/js/godpath.js",
+   "find": "if (ability === 'ember_heart' && game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-ember-any-refusal",
+   "area": "abilities",
+   "why": "any gift that refuses a death teaches Ember Heart",
+   "file": "src/js/godpath.js",
+   "find": "if (ability === 'ember_heart' && game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');",
+   "replace": "if (game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-rites-never",
+   "area": "abilities",
+   "why": "a blow the echo took never teaches Last Rites",
+   "file": "src/js/godpath.js",
+   "find": "if (took > 0 && rites > 0 && hits <= rites && S.buildarounds) S.buildarounds.learnedInFight(game, L, 'last_rites', away);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-rites-coins",
+   "area": "abilities",
+   "why": "a blow coins would have taken teaches Last Rites",
+   "file": "src/js/godpath.js",
+   "find": "if (took > 0 && rites > 0 && hits <= rites && S.buildarounds)",
+   "replace": "if (took > 0 && rites > 0 && S.buildarounds)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-rites-on-death",
+   "area": "abilities",
+   "why": "a death itself teaches Last Rites",
+   "file": "src/js/godpath.js",
+   "find": "const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;",
+   "replace": "const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2; ritesHeld(game, { id: v.villagerId, isPlayer: false }, 1, 1, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-swing-any",
+   "area": "abilities",
+   "why": "a scratch that is a scratch either way still teaches the gift behind the swing",
+   "file": "src/js/buildarounds.js",
+   "find": "if (dealt > Math.round(dealt / sw[id])) BA.learnedInFight(game, L, id); }",
+   "replace": "BA.learnedInFight(game, L, id); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-swing-never",
+   "area": "abilities",
+   "why": "a harder strike that landed never teaches the gift behind it",
+   "file": "src/js/buildarounds.js",
+   "find": "for (const id of Object.keys(sw)) if (dealt > Math.round(dealt / sw[id])) BA.learnedInFight(game, L, id); }",
+   "replace": "}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-slip-coins",
+   "area": "abilities",
+   "why": "a miss that saved nothing, coins being up, still teaches",
+   "file": "src/js/buildarounds.js",
+   "find": "if (guard && guard.hits > 0 && (guard.cap || blow) >= blow) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-bearer",
+   "area": "abilities",
+   "why": "the bearer never learns Back from the Brink from the strikes it loaded",
+   "file": "src/js/abilityActions.js",
+   "find": "if (s._nextStrikes.back && _brink && _brink.swung)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-villager",
+   "area": "abilities",
+   "why": "a villager never learns Back from the Brink from the strikes it loaded",
+   "file": "src/js/godpath.js",
+   "find": "if (v._nextStrikes.back && v.villagerId) swung(",
+   "replace": "if (false) swung(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-over-stoke",
+   "area": "abilities",
+   "why": "strikes something else had loaded harder are credited to Back from the Brink",
+   "file": "src/js/godpath.js",
+   "find": "back: was && was.n > 0 ? was.mult : 1 };",
+   "replace": "back: 1 };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-brink-away-over",
+   "area": "abilities",
+   "why": "away, strikes already loaded harder are credited to Back from the Brink",
+   "file": "src/js/godpath.js",
+   "find": "b.mult / (b.n-- > 0 ? b.was : 1)",
+   "replace": "b.mult",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-control-bearer",
+   "area": "abilities",
+   "why": "the bearer never learns Adrenaline Control",
+   "file": "src/js/game.js",
+   "find": "if (_bare !== sdMult) globalThis",
+   "replace": "if (false) globalThis",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-control-villager",
+   "area": "abilities",
+   "why": "a villager never learns Adrenaline Control on the board",
+   "file": "src/js/godpath.js",
+   "find": "if (sm) m *= sm; swung(game, v, 'adrenaline_control', bareMod(v.villagerId, 'adrenaline_control', 'combat.strike_damage', sm || 1)); }",
+   "replace": "if (sm) m *= sm; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-share-away-any",
+   "area": "abilities",
+   "why": "away, a strike no harder for the gift still teaches it",
+   "file": "src/js/godpath.js",
+   "find": "if (share[id] > 1 && dealt > Math.round(dealt / share[id])) S",
+   "replace": "if (share[id] > 1) S",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-surge-bearer-any",
+   "area": "abilities",
+   "why": "any blow the bearer slips teaches Adrenaline Surge",
+   "file": "src/js/game.js",
+   "find": "if (surge > 0 && roll >= chance - surge)",
+   "replace": "if (surge > 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-surge-villager-any",
+   "area": "abilities",
+   "why": "any blow a villager slips teaches Adrenaline Surge",
+   "file": "src/js/godpath.js",
+   "find": "if (surge > 0 && roll >= Math.min(0.85, Math.min(0.5, (dg || 0) - surge) + nw))",
+   "replace": "if (surge > 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-surge-away-never",
+   "area": "abilities",
+   "why": "away, a blow slipped never teaches Adrenaline Surge",
+   "file": "src/js/godpath.js",
+   "find": "if (slip >= G.plainDodge) S.buildarounds",
+   "replace": "if (false) S.buildarounds",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-prophecy-bearer",
+   "area": "abilities",
+   "why": "the bearer never learns Prophecy",
+   "file": "src/js/game.js",
+   "find": "if (seen > 0 && roll >= chance - seen && this.hasAbility('prophecy'))",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-prophecy-villager",
+   "area": "abilities",
+   "why": "a villager never learns Prophecy on the board",
+   "file": "src/js/godpath.js",
+   "find": "if (S.buildarounds) S.buildarounds.slipped(game, { id: t.villagerId, isPlayer: false, fighter: t }, 'prophecy', t._absorb, final);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-prophecy-away-foresight",
+   "area": "abilities",
+   "why": "away, a blow Foresight alone would have slipped teaches Prophecy",
+   "file": "src/js/godpath.js",
+   "find": "if (G.held.prophecy && read >= 0.1)",
+   "replace": "if (G.held.prophecy)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-never",
+   "area": "abilities",
+   "why": "courage that made a strike harder never teaches Rally Aura",
+   "file": "src/js/game.js",
+   "find": "if (_aura && final > 1)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-any-courage",
+   "area": "abilities",
+   "why": "courage from a War Cry teaches Rally Aura",
+   "file": "src/js/game.js",
+   "find": "if (src._aura && src._aura.n === src.rallyBuff) _aura",
+   "replace": "if (src._aura) _aura",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-away-any",
+   "area": "abilities",
+   "why": "away, anyone holding Rally Aura learns it from any fight they stay in",
+   "file": "src/js/godpath.js",
+   "find": "|| !(hpFrac < bareLine) ||",
+   "replace": "||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-aura-away-line",
+   "area": "abilities",
+   "why": "the line they would have broken at is read with Rally Aura still in it",
+   "file": "src/js/fieldFights.js",
+   "find": "holdBonus + ((gpF && gpF.holdBonus) || 0)",
+   "replace": "holdBonus",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-any-strike",
+   "area": "abilities",
+   "why": "any strike at an animal teaches Beast Calm",
+   "file": "src/js/encounters.js",
+   "find": "if (!a.calm || !a.calm.gone ||",
+   "replace": "if (!a.calm ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-remembers",
+   "area": "abilities",
+   "why": "what the animal has forgotten still counts for Beast Calm",
+   "file": "src/js/encounters.js",
+   "find": "|| a.aware < a.calm.at || !this.giftTaught",
+   "replace": "|| !this.giftTaught",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-no-strike",
+   "area": "abilities",
+   "why": "an approach with no strike at the end teaches Beast Calm",
+   "file": "src/js/encounters.js",
+   "find": "    if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {",
+   "replace": "    if (a.calm) this.encCalmTaught(a);\n    if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-each-time",
+   "area": "abilities",
+   "why": "every strike in a day teaches Beast Calm again",
+   "file": "src/js/encounters.js",
+   "find": "return this.giftTaught('player', 'beast_calm', 'hunt', 'food');",
+   "replace": "return this.giftLesson('player', 'beast_calm', 'hunt', 'food');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-away-any",
+   "area": "abilities",
+   "why": "away, a beast they would have seen first anyway teaches Beast Calm",
+   "file": "src/js/godpath.js",
+   "find": "(G.calm || 1) < 1 && was + bare < 1 &&",
+   "replace": "(G.calm || 1) < 1 &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-calm-bare-sum",
+   "area": "abilities",
+   "why": "the sum without Beast Calm still has it in",
+   "file": "src/js/godpath.js",
+   "find": "/ (without ? G.calm || 1 : 1)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-bare-writes",
+   "area": "abilities",
+   "why": "reading a sum without a gift takes the gift away",
+   "file": "src/js/villager-magic.js",
+   "find": "      return S.modifiers.resolve(base, target, this.giftMods(who, target).filter(m => m.gift !== id), ctx || {});",
+   "replace": "      const own = this.state.scholar.abilities; const r = S.modifiers.resolve(base, target, this.giftMods(who, target).filter(m => m.gift !== id), ctx || {}); if (own && own.length > 1) own.push(own.shift()); return r;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-hunt",
+   "area": "abilities",
+   "why": "a catch in the dark never teaches Night Eyes",
+   "file": "src/js/encounters.js",
+   "find": "if (nightEyes && this.giftTaught && !had(base - nightEyes, luck))",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-hunt-any",
+   "area": "abilities",
+   "why": "any catch in the dark teaches Night Eyes",
+   "file": "src/js/encounters.js",
+   "find": "if (nightEyes && this.giftTaught && !had(base - nightEyes, luck))",
+   "replace": "if (nightEyes && this.giftTaught)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-dark-any",
+   "area": "abilities",
+   "why": "anything given room in the dark teaches Night Eyes",
+   "file": "src/js/party.js",
+   "find": "if (best.seen && eyes && !reads(sight - eyes))",
+   "replace": "if (best.seen && eyes)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-eyes-dark",
+   "area": "abilities",
+   "why": "something in the dark given room never teaches Night Eyes",
+   "file": "src/js/game.js",
+   "find": "if (coming.by && this.giftTaught)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-fight.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-companion",
+   "area": "abilities",
+   "why": "Somebody travelling with you is beside you, wherever the map keeps them.",
+   "file": "src/js/party.js",
+   "find": "(!away && this.travelingWith().includes(id))",
+   "replace": "(false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-rot-is-food",
+   "area": "abilities",
+   "why": "Kept rot must hold no food, or every meal, gift and count takes it for some.",
+   "file": "src/js/food.js",
+   "find": "kg: it.kg || 0.1, kcalEach: 0, edible: false",
+   "replace": "kg: it.kg || 0.1, kcalEach: it.kcalEach, edible: it.edible",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-own-press",
+   "area": "abilities",
+   "why": "Gathering must bury it: a walk from tile to tile to empty a bag is a chore.",
+   "file": "src/js/game.js",
+   "find": "const _dug = this.hasAbility('compost_king') ? this.buryRot(t) : null;",
+   "replace": "const _dug = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-fed-gives",
+   "area": "abilities",
+   "why": "Fed ground must give more in the gather the game really runs.",
+   "file": "src/js/food.js",
+   "find": "if (!t || !t.compost) return 0;",
+   "replace": "return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-carried-forever",
+   "area": "abilities",
+   "why": "Rot with no fresh ground for it must not be carried for good.",
+   "file": "src/js/food.js",
+   "find": "(it.rotDay || 0) >= 5",
+   "replace": "(it.rotDay || 0) >= 999",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-pantry-rot",
+   "area": "abilities",
+   "why": "What goes bad in the pantry is put by for a villager who will carry it out.",
+   "file": "src/js/food.js",
+   "find": "if (carried) v.rotHeap =",
+   "replace": "if (false) v.rotHeap =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-villager-duty",
+   "area": "abilities",
+   "why": "A villager with it feeds the ground they work.",
+   "file": "src/js/game.js",
+   "find": "else this.villagerFeedsGround(vid, t); // Compost King (food.js)",
+   "replace": "else void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-villager-trip",
+   "area": "abilities",
+   "why": "And the ground they walk to.",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.villagerFeedsGround) this.villagerFeedsGround(vid, t);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-trip-gives",
+   "area": "abilities",
+   "why": "A trip to fed ground brings more home.",
+   "file": "src/js/foodStore.js",
+   "find": "if (t.compost) { place *= 1.1; fed = true; }",
+   "replace": "if (t.compost) { fed = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "card-words-offer",
+   "area": "abilities",
+   "why": "A quiet week's offers must say what the cards say.",
+   "file": "src/js/game.js",
+   "find": "name: card.name, description: card.description, flavor, tier: card.tier",
+   "replace": "name: card.name, description: 'You have a lucky rock. (+1% to everything.)', flavor, tier: card.tier",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-card-words.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-good-meal",
+   "area": "abilities",
+   "why": "Compost King must never bury a good meal.",
+   "file": "src/js/food.js",
+   "find": "findIndex(i => this.isRot(i));",
+   "replace": "findIndex(i => i && (i.kcalEach || 0) > 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-flies",
+   "area": "abilities",
+   "why": "Its holder keeps what spoils, or there is never any to bury.",
+   "file": "src/js/food.js",
+   "find": "if (cont === this.state.scholar.inventory && this.rotKept(it)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-meal-tosses",
+   "area": "abilities",
+   "why": "A meal must not throw out the rot its holder kept.",
+   "file": "src/js/game.js",
+   "find": ".map(i => isSpoiled(i) && this.rotKept && this.rotKept(i) ? this.asRot(i) : i)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-free",
+   "area": "abilities",
+   "why": "A night alone with Eyes in the Back must cost the bearer rest on every bed.",
+   "file": "src/js/game.js",
+   "find": "s.energy = Math.max(0, was - this.EYES_REST);",
+   "replace": "s.energy = was;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-bed",
+   "area": "abilities",
+   "why": "It rests you like the next worse bed.",
+   "file": "src/js/game.js",
+   "find": "30: 24, 24: 20, 20: 16, 16: 12 }",
+   "replace": "30: 24, 24: 20, 20: 16, 16: 16 }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-company",
+   "area": "abilities",
+   "why": "Company on the same ground is what lets the eyes close, for the bearer and a villager alike.",
+   "file": "src/js/party.js",
+   "find": "return this.giftOn('eyes_in_back', who) && this.nobodyNear(who);",
+   "replace": "return this.giftOn('eyes_in_back', who);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-dead",
+   "area": "abilities",
+   "why": "The dead are no company.",
+   "file": "src/js/party.js",
+   "find": "if (x === id || (this.vpOf(x) || {}).dead) return false; const b",
+   "replace": "if (x === id) return false; const b",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-villager",
+   "area": "abilities",
+   "why": "A villager pays for the same night.",
+   "file": "src/js/game.js",
+   "find": "if (this.eyesNight) this.eyesNight();",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-day-one",
+   "area": "abilities",
+   "why": "a villager translates a tongue they never heard from the first day",
+   "file": "src/js/conversation.js",
+   "find": "return deep || Object.keys(theirs).some(",
+   "replace": "return true || Object.keys(theirs).some(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-no-faster",
+   "area": "abilities",
+   "why": "the gift hears no better than anybody",
+   "file": "src/js/conversation.js",
+   "find": "ear[l] = (ear[l] || 0) + 2;",
+   "replace": "ear[l] = (ear[l] || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-any-ground",
+   "area": "abilities",
+   "why": "they hear people on other ground",
+   "file": "src/js/conversation.js",
+   "find": "if (!n || n.nx !== spot.nx || n.ny !== spot.ny) continue;",
+   "replace": "if (!n) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-full",
+   "area": "abilities",
+   "why": "the carried talk is better than the bearer's own few words",
+   "file": "src/js/game.js",
+   "find": "return via ? { level: 'partial', mult: 0.5, lang: own.lang, via } : own;",
+   "replace": "return via ? { level: 'full', mult: 1, lang: own.lang, via } : own;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-gone",
+   "area": "abilities",
+   "why": "nobody carries a talk",
+   "file": "src/js/game.js",
+   "find": "if (own.level !== 'none' || !this.tongueBridge) return own;",
+   "replace": "return own;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-leaves",
+   "area": "abilities",
+   "why": "they walk off in the middle of it",
+   "file": "src/js/conversation.js",
+   "find": "if (c && c.active && c.bridge && alive(c.bridge)) return c.bridge;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-no-words",
+   "area": "abilities",
+   "why": "somebody you can't talk to carries the talk",
+   "file": "src/js/conversation.js",
+   "find": "if (this.ownComm(h).level === 'none') return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-any-friend",
+   "area": "abilities",
+   "why": "anybody bilingual counts as the gift",
+   "file": "src/js/conversation.js",
+   "find": "if (!alive(h) || !this.giftOn('translator', h)) return false;",
+   "replace": "if (!alive(h)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-learned-lost",
+   "area": "abilities",
+   "why": "a tongue they picked up is forgotten",
+   "file": "src/js/game.js",
+   "find": "      if (!got) return own;\n",
+   "replace": "      return own;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-taught-anyway",
+   "area": "abilities",
+   "why": "a talk you had the words for teaches the gift",
+   "file": "src/js/conversation.js",
+   "find": "      if (comm.via) this.tongueCarried(vid, c, comm.via);",
+   "replace": "      this.tongueCarried(vid, c, comm.via || (this.npcsOnNode().find(h => this.giftOn('translator', h)) || vid));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-coin-back",
+   "area": "abilities",
+   "why": "the stick is a coin again",
+   "file": "src/js/game.js",
+   "find": "        if (w.found) {\n          // DOWSING REVEALS",
+   "replace": "        if (w.found && Math.random() < 0.7) {\n          // DOWSING REVEALS",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-known-called-none",
+   "area": "abilities",
+   "why": "water you know is called no water",
+   "file": "src/js/game.js",
+   "find": "this.say(w.known ? 'The stick dips",
+   "replace": "this.say(false ? 'The stick dips",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-points-at-known",
+   "area": "abilities",
+   "why": "it points at water already on your map",
+   "file": "src/js/game.js",
+   "find": "k = this.mapSeen(tx, ty) ? 'known' : 'found';",
+   "replace": "k = 'found';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-no-limit",
+   "area": "abilities",
+   "why": "it feels water at any distance",
+   "file": "src/js/game.js",
+   "find": "if (d <= reach && (!out[k]",
+   "replace": "if ((!out[k]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowse-still-teaches",
+   "area": "abilities",
+   "why": "a stick that found nothing teaches",
+   "file": "src/js/game.js",
+   "find": "          return false; // nothing found, nothing learned\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-past-their-walk",
+   "area": "abilities",
+   "why": "a villager feels water farther than they walked",
+   "file": "src/js/game.js",
+   "find": "Math.min(walked, this.dowseReach())",
+   "replace": "this.dowseReach()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-told-from-afar",
+   "area": "abilities",
+   "why": "a villager's water reaches your map while you are out",
+   "file": "src/js/game.js",
+   "find": "if (atHaven) this.waterTale(vid);",
+   "replace": "this.waterTale(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-tells-from-road",
+   "area": "abilities",
+   "why": "someone out on the road tells you at home",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!(v.away || {})[wt]) this.waterTale(wt);",
+   "replace": "this.waterTale(wt);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-stale-news",
+   "area": "abilities",
+   "why": "water you found yourself is told as news and teaches",
+   "file": "src/js/game.js",
+   "find": "if (!p || p.dead || this.mapSeen(w.x, w.y)) return false;",
+   "replace": "if (!p || p.dead) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "dowser-expedition-forgets",
+   "area": "abilities",
+   "why": "an expedition forgets how far it got",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!ex.far || walked > ex.far.d) ex.far = { nx: nx, ny: ny, d: walked };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dowsing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-no-companion",
+   "area": "abilities",
+   "why": "only the bearer's own eyes warn the road",
+   "file": "src/js/party.js",
+   "find": "return this.travelingWith().find(id => { const n = this.groundOf(id);",
+   "replace": "return [].find(id => { const n = this.groundOf(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-from-afar",
+   "area": "abilities",
+   "why": "somebody on other ground warns you",
+   "file": "src/js/party.js",
+   "find": "n.nx === this.map.px && n.ny === this.map.py && this.giftOn('eyes_in_back', id)",
+   "replace": "this.giftOn('eyes_in_back', id)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-teach-warned-anyway",
+   "area": "abilities",
+   "why": "a warning your own skin gave teaches the gift",
+   "file": "src/js/party.js",
+   "find": "if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught)",
+   "replace": "if (this.giftTaught)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-teach-claimed",
+   "area": "abilities",
+   "why": "a beast that would have gone round teaches the gift",
+   "file": "src/js/game.js",
+   "find": "if (!this.monsterAt(px, py)) this.eyesSaw(eyes);",
+   "replace": "this.eyesSaw(eyes);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-hiding-kept",
+   "area": "abilities",
+   "why": "a thing lying in wait keeps its hiding",
+   "file": "src/js/fieldFights.js",
+   "find": "if (_eyes) { _hid = behaviorMod; behaviorMod = 0; }",
+   "replace": "if (_eyes) { _hid = 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-all-at-once",
+   "area": "abilities",
+   "why": "the first depth already undoes every quiet thing",
+   "file": "src/js/fieldFights.js",
+   "find": "(mBehavior === 'ambush' || this.npcAbilityLevel(id, 'eyes_in_back') >= 2)",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-allies-blind",
+   "area": "abilities",
+   "why": "whoever walks beside them gives them nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "_eyes = [vid].concat(opts.allyVids || []).find(",
+   "replace": "_eyes = [vid].find(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-teach-seen-anyway",
+   "area": "abilities",
+   "why": "one they would have seen first anyway teaches it",
+   "file": "src/js/fieldFights.js",
+   "find": "if (_seenFirst && _eyes && _w - evade + _hidEvade < 1) {",
+   "replace": "if (_seenFirst && _eyes) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-depth-told-to-bearer",
+   "area": "abilities",
+   "why": "the bearer is told of a depth only a villager's hands feel",
+   "file": "src/js/villager-magic.js",
+   "find": "if (who && !isPlayer(this, who) && (GROWS_THEIRS[id]",
+   "replace": "if ((GROWS_THEIRS[id]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "empty-gift-charged",
+   "area": "abilities",
+   "why": "a villager pays food for a gift that does nothing for them",
+   "file": "src/js/villager-magic.js",
+   "find": "n + (empty(this, c) ? 0 : priceOf(c))",
+   "replace": "n + priceOf(c)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "empty-gift-lies-still",
+   "area": "abilities",
+   "why": "a gift that does nothing is said to have gone quiet for want of food",
+   "file": "src/js/villager-magic.js",
+   "find": "return rests(c) && (me || !empty(this, c));",
+   "replace": "return rests(c);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "empty-gift-price-weighed",
+   "area": "abilities",
+   "why": "a villager is put off a gift by a price they would not pay",
+   "file": "src/js/villager-build.js",
+   "find": "!isPlayerWho(this, who) && this.villagerGiftEmpty(id) ? 0 : (f.price || 0)",
+   "replace": "f.price || 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "gift-mark-field-payoffs",
+   "area": "abilities",
+   "why": "gifts that pay a villager in a fight are marked as doing nothing",
+   "file": "src/js/villager-build.js",
+   "find": "    'battlefield_grace', 'blood_frenzy', 'feast_engine', 'echo_location',\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "gift-mark-senses",
+   "area": "abilities",
+   "why": "gifts whose numbers a villager's fight away reads are marked as doing nothing",
+   "file": "src/js/villager-build.js",
+   "find": "    'monster.detect_chance', 'animal.notice_mult',\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-build-usable.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
