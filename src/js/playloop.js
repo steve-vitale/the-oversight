@@ -65,6 +65,7 @@
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const cap1 = (t) => { const x = String(t == null ? '' : t); return x.charAt(0).toUpperCase() + x.slice(1); };
   const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
   const pct = (v, max) => Math.max(0, Math.min(100, Math.round(100 * (v || 0) / (max || 100))));
 
@@ -520,16 +521,22 @@
     const routeTxt = plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
-    let worst = '', nightNew = false;
+    // Its reason, in the few words the one who heard it knows (placeRisk
+    // say: "the Jaguar that killed Gina"), gets its own line under the
+    // route (w9 2026-12-24): a ground where one of yours died no longer
+    // reads the same as one where something was only seen.
+    let worst = '', nightNew = false, worstSay = '';
     try {
       for (const p of (plan ? plan.path : [])) {
         const r = g.placeRisk(p.x, p.y, when);
         if (r.darkUnknown) nightNew = true;
-        if (r.level === 'high') { worst = 'high'; break; }
-        if (r.level === 'some') worst = 'some';
+        if (r.level === 'high') { worst = 'high'; worstSay = r.say || ''; break; }
+        if (r.level === 'some' && worst !== 'some') { worst = 'some'; worstSay = r.say || ''; }
       }
     } catch (e) { console.warn('[playloop] route risk', e); }
-    let riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
+    const riskWord = worst === 'high' ? '<em class="danger">Risk high</em>' : worst === 'some' ? 'Risk some' : '';
+    const whyLine = riskWord && worstSay ? `<span class="pl-why">${riskWord} · ${esc(cap(worstSay))}</span>` : '';
+    let riskTxt = riskWord && !whyLine ? ' · ' + riskWord : '';
     const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
     const ringKey = S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
     if (heldNote) riskTxt += ` · <em class="danger">${esc(heldNote)}</em>`;
@@ -548,7 +555,16 @@
     // The seen blocks on the way and what each takes (journeys crossings,
     // game.js blockCrossing): a known cost is on the plan, not met on arrival.
     const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    // The walk, in words that stay true whatever is done there (journeys
+    // backBy). Night and the next day in the words people use for a trip's
+    // end when they leave (villager-objectives tripBackWord: late tonight).
+    const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    // Whoever walks out with you: will they stand, as far as you know them.
+    // A hunt: everyone who goes with you, those who run first.
+    let outWord = '', company = [];
+    try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
+      else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -576,13 +592,13 @@
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
     const castList = castOpen ? nightList(word, morning) : '';
-    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${company.length ? ` style="--who:${company.length * 21}px"` : ''}>
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
@@ -628,7 +644,10 @@
     const known = (lore && lore.knownWord) || visits;
     // Risk is what survivors know of this place (placeRisk); never visited
     // and never told of, it shows nothing.
-    const riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
+    const riskWord = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
+    // High or some, with a reason known: said on its own line (placeRisk say).
+    const placeWhy = (risk.level === 'high' || risk.level === 'some') && risk.say ? `<span class="pl-why">${riskWord} · ${esc(cap(risk.say))}</span>` : '';
+    const riskTxt = placeWhy ? '' : riskWord;
     const jkind = j ? (j.kind === 'home' ? 'Heading home' : cap(j.kind)) : 'Out';
     const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100);
     // Route bar: the planned stops, then Home.
@@ -741,8 +760,19 @@
     // Someone walked out here with you: what the two of you came to do.
     let duo = [];
     try { duo = (!enc && g.outingChoices ? g.outingChoices() : []).map(o => `<button type="button" class="pl-choice" data-pl-duo="${esc(o.vid)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></button>`); } catch (e) { console.warn('[playloop] outing', e); }
-    const rows = askIn.concat(held.first, encShown, duo, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
-    const main = rows.slice(0, nMain), rest = rows.slice(nMain);
+    // The dead here, known (journeys bodiesHere: found or told): the
+    // classic body's five actions, each with its time before the press.
+    // The first leads; the rest wait with the place's own under More here.
+    let bodies = [];
+    try { bodies = g.bodiesHere ? g.bodiesHere() : []; } catch (e) { console.warn('[playloop] bodies', e); }
+    // Butcher is the dark one: it waits at the very bottom, never beside
+    // Bury and the words as if it were their equal.
+    const bodyRows = [], bodyDark = [];
+    for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later, bodyDark);
+    // A body's line takes a row's room, as a news card does (one phone screen).
+    const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
+    const main = rows.slice(0, nShow), rest = rows.slice(nShow);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
     const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
@@ -762,6 +792,11 @@
     // line to be dealt with, so it is never small print under it.
     const sense = !enc && !pending0 && !woke && g.giftSense ? g.giftSense() : '';
     if (sense) taught = [];
+    // A body here is said in a line of its own, in the lesson's room: who,
+    // as far as the bearer knows them, and since when.
+    const b0 = bodies[0];
+    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    if (bodyLine) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -774,10 +809,11 @@
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
-        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span></div>
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${bodyLine && !pending && !sense ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
@@ -999,7 +1035,7 @@
   function firePanel(id, html) { return `<div class="pf-panel" data-pl-panel="${esc(id)}">${html}</div>`; }
   function fireLines(st) {
     const g = G(), H = PLH();
-    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null });
+    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null, folded: null });
     if (H) H.dayCheck();
     const out = [];
     // The evening's own news (the lines since the last press): a line that
@@ -1034,10 +1070,21 @@
     let gardenRaise = false, feedable = false;
     try { const gc = g.gardenChoices ? g.gardenChoices() : null; gardenRaise = !!(gc && gc.raise); } catch (e) { console.warn('[playloop] garden raise', e); }
     try { feedable = !!(S.PlayloopFeed && S.PlayloopFeed.row()); } catch (e) { console.warn('[playloop] feed row', e); }
-    const storesWant = short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
+    // CREEK WATER ONLY (w8 2026-12-24): no clean water, and the bearer is
+    // thirsty: the stores say so first, and their panel holds the choice.
+    let cis = null;
+    try { cis = g.cisternOffer ? g.cisternOffer() : null; } catch (e) { console.warn('[playloop] cistern', e); }
+    const creekWant = !!(cis && cis.open && cis.thirsty);
+    const storesWant = creekWant ? 'Water: unboiled only' : short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
     const storesSay = `Food for ${nights(st.pantryDays)} for ${people0} ${people0 === 1 ? 'person' : 'people'}${sd ? `; water for ${nights(sd.water)}${sd.wood != null ? `, wood for ${nights(sd.wood)}` : ''}` : ''}.`;
-    out.push({ id: 'stores', name: 'Stores', words: `Food ${nights(st.pantryDays)}${onCounter ? ` · ${onCounter} on the counter` : ''}`,
-      want: storesWant, hot: !!(short && short[1] < 1), pinned: outside,
+    // One food count on the line (lead 2026-12-24, after "Food 1 night" beside
+    // "Food: 1 night"): when food is what runs short, the want says it, in
+    // the warning's colour, and the words drop it; the want is the part that
+    // survives a narrow screen.
+    const foodWanted = /^Food: /.test(storesWant);
+    const storesWords = [foodWanted ? '' : `Food ${nights(st.pantryDays)}`, onCounter ? `${onCounter} on the counter` : ''].filter(Boolean).join(' · ');
+    out.push({ id: 'stores', name: 'Stores', words: storesWords,
+      want: storesWant, hot: creekWant || !!(short && short[1] < 1), pinned: outside,
       panel: () => {
         const PF = S.PlayloopFeed;
         const pantry = H ? H.gatherRows(fl.haven.stores) : '';
@@ -1057,8 +1104,19 @@
     try { people = (g.havenPeople() || []).length; } catch (e) { console.warn('[playloop] people count', e); }
     try { for (const r of (g.villagerRoadsTonight ? g.villagerRoadsTonight() : [])) { if (!roads[r.vid]) roads[r.vid] = r.text; if (!word) word = r; } } catch (e) { console.warn('[playloop] roads', e); }
     try { const pw = g.plotWord ? g.plotWord() : null; if (pw) { roads[pw.vid] = pw.text; word = pw; } } catch (e) { console.warn('[playloop] word', e); }
-    out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: word ? `A word from ${String(word.name).split(' ')[0]}` : people ? 'Sit and talk' : '', pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
-      panel: () => (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
+    // Someone lying sick or hurt with nobody to tend them (havenLife.js
+    // havenUntended) is said on this line for as long as it is true, ahead
+    // of a word or "Sit and talk", in the warning's colour; the open line
+    // says it in a sentence. Not a log line: it cannot scroll away.
+    let untended = [];
+    try { untended = g.havenUntended ? (g.havenUntended() || []) : []; } catch (e) { console.warn('[playloop] untended', e); }
+    // Short enough that the line's own name keeps its room on a phone; the
+    // open line names who. An aside in a name ("A man, 30s, broad") closes
+    // with a comma before the verb.
+    const untendWant = untended.length ? `${untended.length} ${untended.every(u => u.why === 'sick') ? 'sick' : 'hurt'}, untended` : '';
+    const untendSay = untended.length ? `<p class="hot">${esc(untended.map(u => { const nm = cap1(u.name); return `${nm}${nm.includes(',') ? ',' : ''} lies ${u.why}`; }).join('; '))}, and nobody at Haven is tending ${untended.length === 1 ? 'them' : 'any of them'}.</p>` : '';
+    out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: untendWant || (word ? `A word from ${(() => { try { return g.firstRef ? cap1(g.firstRef(word.vid)) : String(word.name).split(' ')[0]; } catch (e) { return String(word.name).split(' ')[0]; } })()}` : people ? 'Sit and talk' : ''), hot: !!untendWant, pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
+      panel: () => untendSay + (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
     // Tonight's asks at Haven's own door: a line each, or one shared line when the screen needs the room.
     const asks = (fl.asks || []).filter(a => !(H && H.asideTonight(a.id)));
     if (fire.merged && asks.length > 1) out.push({ id: 'asks', name: 'Tonight', words: asks.map(a => a.eyebrow).join(' · '), want: `${asks.length} waiting`, merge: true, first: asks[0].id });
@@ -1105,14 +1163,38 @@
     let top = news;
     const at = fire.pressAt;
     if (at && news && !pending) {
-      if (at.id === 'people' && H) { if (H.saidHere(news, at.stamp)) top = ''; }
+      // Keyed by the press that said it (ui.mark: a new one only when a
+      // press runs something), not by the click: opening another person,
+      // Back or the list are clicks in the panel too, and keyed by those the
+      // same words were handed to whoever was opened next (w12 2026-12-25).
+      if (at.id === 'people' && H) { if (H.saidHere(news, ui.mark || 'unmarked')) top = ''; }
       else {
         const l = out.find(x => x.id === at.id && x.panel);
         if (l) { const inner = l.panel; l.panel = () => `<p class="pl-result pf-said">${esc(news)}</p>` + inner(); top = ''; }
         else { out.splice(pending ? 1 : 0, 0, { id: 'said', name: at.name || 'Said', words: news, want: '', panel: () => `<p class="pl-result pf-said">${esc(news)}</p>` }); if (fire.open === at.id || fire.saidOpen !== at.stamp) { fire.open = 'said'; fire.saidOpen = at.stamp; } top = ''; }
       }
     }
+    // A TALK TAKES THE TOP LINE'S ROOM (coordinator 2026-12-25, after a
+    // talk card at 390x736 had room for one reply a page): while a talk is
+    // open the evening's top line folds away, unread (playCut: it is offered
+    // again at night), and it is back when the talk ends. A line that must
+    // be seen (danger near, night falling, someone hurt or gone) stays.
+    const talking = !!(H && H.ui && H.ui.open === 'talk');
+    if (top && talking && !topMustShow(top)) {
+      try { if (g.playCut) g.playCut(havenItems); } catch (e) { console.warn('[playloop] talk fold', e); }
+      if (havenItems.length) fire.folded = { items: havenItems.slice() };
+      top = '';
+    } else if (!talking && fire.folded) {
+      // the talk is over: the folded line has its room back until a press
+      // puts something new on the top line (what the talk's end said goes
+      // on the person's card, not here)
+      if (!top) top = showLines(fire.folded.items, 'haven');
+      else fire.folded = null;
+    }
     return { lines: out, news: top, pending: !!pending };
+  }
+  function topMustShow(t) {
+    return /[\u26A0\u2620]|\b(danger|beast|monster|raid|raiders|attack|stalk|circling|hunting you)\b|\bnight(fall| is falling| falls| is coming)\b|\b(getting|going) dark\b|\bdark soon\b|\b(died|dead|killed|dying|bleeding|missing|fire is out)\b/i.test(String(t || ''));
   }
   // The line that is open: the one the game waits on, the one the player
   // opened, the people line while a person or a talk is open.
@@ -1274,6 +1356,7 @@
     try {
       const cup = g.state.scholar.supperCup;
       if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
+      else if (cup && cup.day === st.day && cup.creek) felt = [{ kind: 'meal', text: 'The cistern held only unboiled creek water. You did not drink it.' }].concat(felt);
     } catch (e) { console.warn('[playloop] supper cup', e); }
     // A first gift's first two nights (spawn-knack.js giftTonight), in place of a quiet line.
     const gift = g.giftTonight ? g.giftTonight() : null;
@@ -1579,6 +1662,12 @@
     try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
     wireFire(root);
     on('[data-pl-duo]', el => act(() => g.outingDo(el.dataset.plDuo)));
+    // A body's row: Search opens the pack sheet on the body; the rest run bodyDo.
+    on('[data-pl-body]', el => {
+      const cid = el.dataset.plBody, v = el.dataset.bv;
+      if (v === 'search') { if (S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(ui, cid); rerender(); } return; }
+      act(() => g.bodyDo(cid, v));
+    });
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {
@@ -1641,6 +1730,8 @@
         else if (k === 'pack' && u.invSheet) u.invSheet();
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
+        // A waiting evolution opens as its sheet, here, not the You page (w11 2026-12-24).
+        else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
       } catch (e) { console.warn('[playloop] menu', e); }

@@ -760,7 +760,7 @@
           name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
           beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
           angle: typeof tg.angle === 'number' ? tg.angle : null,
-          here: k ? clearSquare(m, tg, p.mx, p.my, []) : null,
+          here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
         };
       }
       let shown = null;

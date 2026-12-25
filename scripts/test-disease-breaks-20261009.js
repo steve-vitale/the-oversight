@@ -75,20 +75,15 @@ Math.random = function () { return rng(); };
 function reseed(s) { rng = mulberry32(s); }
 reseed(parseInt(process.env.SEED || '20261009', 10) || 20261009);
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
-  'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js',
-  'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
-  'src/js/contests.js', 'src/js/contestEngine.js', 'src/js/alienPlayers.js', 'src/js/storage.js',
-  'src/js/perceive.js', 'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js',
-  'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/corruption.js', 'src/js/lifeseed.js',
-  'src/js/progression.js', 'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js',
-  'src/js/statusEffects.js', 'src/js/villager-agency.js', 'src/js/fieldFights.js',
-  'src/js/villager-objectives.js', 'src/js/codex-people.js', 'src/js/membership.js',
-  'src/js/hierarchy.js', 'src/js/debug-scenarios.js', 'src/js/build.js'];
+// The live game's own script list, never a hand copy: a missing module makes the
+// game throw into its own catch blocks and the proof fail for a wrong reason.
+const FILES = [...new Set(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g))]
+  .filter(f => !/\/(app|sprites|tile-scenes|move-anim|drama)\.js$/.test(f));
 for (const f of FILES) {
   try { eval(srcOf(f)); }
   catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
@@ -309,6 +304,14 @@ console.log('B3: trembles at the end of its 40 day-parts');
       check('BEFORE: trembles expired harmlessly (the break)', gone && died === null, `gone=${gone} died=${died}`);
     } else {
       check('trembles removed at expiry', gone, 'still present');
+      // The record names it only when they knew it (2026-10-23, "If you don't
+      // know, it doesn't show"): undiagnosed is a bare sickness.
+      check('undiagnosed: the bearer dies of a sickness nobody named', died === 'sickness', 'died=' + died);
+      Game.state.village.knownDiseases = Object.assign({}, Game.state.village.knownDiseases, { trembles: true });
+      Game.applyStatus('scholar', 'trembles', { source: 'human meat' });
+      const known = (Game.seList('scholar') || []).find(e => e.id === 'trembles');
+      known.dayPartsLeft = 1; died = null;
+      Game.tickStatuses('scholar', 'dayPart');
       check('the bearer dies of the trembles', died === 'the trembles', 'died=' + died);
     }
   }

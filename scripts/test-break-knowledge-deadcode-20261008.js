@@ -29,7 +29,8 @@ async function main() {
 
   const e = (G.codexEntries() || []).find(x => x && x.pid === pid);
   check('D0 codex entry exists', !!e);
-  check('D1 journal progress line wired', !!(e && e.journalLine && e.journalLine.includes('L1')),
+  // 21742ba1d9 (2026-12-24, w6, agent decision of the lead's) put words where "L2" stood.
+  check('D1 journal progress line wired', !!(e && e.journalLine && e.journalLine.includes('you know it by sight') && !/\bL\d/.test(e.journalLine)),
     `journalLine=${e && e.journalLine}`);
   check('D2 journal entries surface (this life)', !!(e && e.journalEntries && e.journalEntries.length >= 1),
     `entries=${e && e.journalEntries && e.journalEntries.length}`);

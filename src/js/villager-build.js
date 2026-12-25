@@ -606,7 +606,6 @@
           const d = this.buildDecide(vid, offers);
           q.shift();
           x.seekFor = null;
-          const label = (T.labels || {})[sh.track] || sh.track;
           const vname = (() => { try { return this.displayName ? this.displayName(vid) : 'Someone'; } catch (e) { return 'Someone'; } })();
           if (d.keep) {
             try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, kept: true, offers }); } catch (e) { warn('tele', e); }
@@ -618,8 +617,8 @@
           this.npcLearnAbility(vid, d.pick, 3, 'held');
           const aname = ((this.abilityDef && this.abilityDef(d.pick)) || {}).name || d.pick;
           const rname = d.replace ? (((this.abilityDef && this.abilityDef(d.replace)) || {}).name || d.replace) : null;
-          this.say(`◈ THE SYSTEM has been watching ${vname} — ${label} ${sh.level}. Three offers; they took ${aname}${rname ? ', letting go of ' + rname : ''}. Earned, chosen. (${d.pick}: villager level-up)`);
-          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname} (${d.pick}) at ${label} ${sh.level}.`); } catch (e) { warn('journalNote', e); }
+          this.say(`${this.trackFelt('seen', sh.track, sh.level, vname)} ◈ The System has been watching too. It held out three things, and ${vname} took ${aname}${rname ? ', letting go of ' + rname : ''}.`);
+          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname}.`); } catch (e) { warn('journalNote', e); }
           try { this.tele('villager_grant', { vid, ability: d.pick, track: sh.track, xp: x[sh.track] }); } catch (e) { warn('tele', e); }
           try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, pick: d.pick, replaced: d.replace || null, offers }); } catch (e) { warn('tele', e); }
           last = d.replace ? 'replaced' : 'picked';
@@ -807,11 +806,13 @@
           if (id === knack) e.latent = true;
           return e;
         });
-        s.evoFlags = {}; // what the dead bearer's gifts had turned into ends with them
+        // what a gift had turned into in them, it still is; the dead bearer's own turnings end with them
+        s.evoFlags = {};
+        for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo); }
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
-        const ripe = s.abilities.find(a => a.level >= 3);
-        if (ripe && this.stageEvolution) this.stageEvolution(ripe);
+        const ripe = this.evolutionsWaiting ? this.evolutionsWaiting()[0] : null;
+        if (ripe) this.stageEvolution(ripe);
         s.knackChoices = null; s.knackChosen = true; // their first ability is already theirs
         // tracks: theirs
         const x = (v.npcXp || {})[newId] || (this.npcXp ? this.npcXp(newId) : null) || {};
@@ -953,7 +954,7 @@
         } catch (e) { warn('mantle languages', e); }
         if (person) { person.items = []; person.equipped = {}; person.stashed = []; } // the bearer's kit lives on scholar.* now — never counted twice
         // they are the bearer now: no villager records
-        for (const k of ['npcAbilities', 'npcGifts', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
+        for (const k of ['npcAbilities', 'npcGifts', 'npcBurn', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
         try { if (this.recomputeActiveSynergies) this.recomputeActiveSynergies(); } catch (e) { warn('mantle synergies', e); }
         try { this.tele('mantle_become', { from: oldId, to: newId, abilities: s.abilities.length, gear: Object.keys(s.equipped).length }); } catch (e) { warn('tele', e); }
         return true;

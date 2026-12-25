@@ -12,6 +12,7 @@
 //   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven, unless it is a contest's arena; not the classic or developer grid view)
 //   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
+//   - Scattering.PlayLoopFight.tellLine(foe, many) -> string: the sentence under its name, from a Game.fightScene foe
 //   - Scattering.PlayLoopFight.choiceBtn(choice) -> html: one fight choice's row (ok false: drawn disabled)
 // rules:
 //   - one_screen: the scene, the tell, the last line and the choices stay on one phone screen; "More choices" swaps the list, it never scrolls the screen (PHONE-FRAME)
@@ -274,5 +275,5 @@
     document.head.appendChild(css);
   }
 
-  S.PlayLoopFight = { takes, render, choiceBtn, get families() { return (G() && G().fightFamilies) || []; } };
+  S.PlayLoopFight = { takes, render, choiceBtn, tellLine, get families() { return (G() && G().fightFamilies) || []; } };
 })();

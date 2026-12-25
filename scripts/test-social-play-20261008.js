@@ -47,7 +47,9 @@ let Game;
 const transcript = [];
 const fails = [];
 const note = t => { transcript.push(t); console.log(t); };
+const reached = [];
 const ok = (name, cond, extra) => {
+  reached.push(name);
   if (!cond) fails.push(name);
   note(`   [${cond ? 'OK  ' : 'FAIL'}] ${name}${extra ? ' — ' + extra : ''}`);
 };
@@ -158,6 +160,10 @@ if (cj) {
     (cj.inconsistencies || []).some(i => i.found) || !!cj.flipped,
     `found=${(cj.inconsistencies || []).filter(i => i.found).length} flipped=${!!cj.flipped}`);
   note('\n-- the fire is built high. My vote, out loud, in front of everyone.');
+  // A verdict binds only with more than half the village at the fire, so the count
+  // is taken when everybody is in.
+  Game.state.village.away = {};
+  for (const id of Game.npcIds()) { const at = Game.npcNode(id); at.nx = 4; at.ny = 4; }
   const memBefore = JSON.stringify(Game.state.village.memory || {}).length;
   const callR = Game.callMoot(cj.id, Game.villagerId);
   drain().forEach(t => note('   > ' + (String(t).length > 240 ? String(t).slice(0, 240) + '…' : String(t))));
@@ -185,6 +191,12 @@ if (plot) {
   ok('ambush: opens as a conversation beat (RUN/TALK/FIGHT)', c0.thread === 'ambush');
   const ids0 = require('./lib/conversation-playtest').offers(Game,plot.leader).map(x => x.id);
   ok('ambush: RUN/TALK/FIGHT all offered', ids0.includes('betrayal:run') && ids0.includes('betrayal:talk') && ids0.includes('betrayal:fight'), JSON.stringify({ids0,plotId:plot.id,convoPlot:c0.ambushPlot,talksLeft:plot.talksLeft}));
+  // Set up here, not waited for: whether three talks are ever spent depends on
+  // who turned up (a talk can win first), and the check went quiet with a new cast.
+  { const left = plot.talksLeft, menu = () => (Game.convoChoices(plot.leader) || []).map(x => x.id);
+    plot.talksLeft = 0; const spent = menu(); plot.talksLeft = left;
+    ok('ambush: TALK hidden once talks are spent (no talk-loop trap)', left > 0 && !spent.includes('betrayal:talk') && menu().includes('betrayal:talk'), JSON.stringify(spent));
+    ok('ambush: RUN and FIGHT are still there when talk is spent', spent.includes('betrayal:run') && spent.includes('betrayal:fight'), JSON.stringify(spent)); }
   note('\n-- TALK: hands visible, voice level. Find the one with cold feet.');
   let rounds = 0;
   while (!plot.resolved && rounds < 10) {
@@ -194,10 +206,6 @@ if (plot) {
     Game.convoTurn(plot.leader, pick);
     const fl = drain();
     for (const t of fl) note('   > ' + (String(t).length > 220 ? String(t).slice(0, 220) + '…' : String(t)));
-    if ((plot.talksLeft || 0) <= 0 && !plot.resolved) {
-      const chAfter = (Game.convoChoices(plot.leader) || []).map(x => x.id);
-      ok('ambush: TALK hidden once talks are spent (no talk-loop trap)', !chAfter.includes('betrayal:talk'));
-    }
   }
   ok('ambush: the beat resolves (never a stuck loop)', !!plot.resolved, `outcome=${plot.outcome} after ${rounds} round(s)`);
   ok('ambush: outcome is a known terminal', ['escaped', 'knocked_out', 'talked_down', 'fought_off'].includes(plot.outcome), plot.outcome);
@@ -428,6 +436,9 @@ if (ovs.length) {
 // ================= SUMMARY =================
 scene('SUMMARY');
 const passed = transcript.filter(t => t.indexOf('[OK  ]') === 3).length;
+// Checks that sit inside a branch: one that is never reached is a failure.
+for (const want of ['juror: the moot asks for MY vote', 'juror: vote resolves the trial terminal', 'juror: the room remembers the vote', 'ambush: RUN/TALK/FIGHT all offered', 'ambush: TALK hidden once talks are spent', 'ambush: RUN and FIGHT are still there', 'ambush: the beat resolves', 'ambush: aftermath opens a case', 'ambush→moot: the chained trial resolves terminal', 'ambush→moot: a cast guilty vote'])
+  if (!reached.some(n => n.startsWith(want))) ok('reached: ' + want, false, 'this check never ran');
 note(`seed=${SEED} · assertions: ${passed} passed, ${fails.length} failed`);
 if (fails.length) {
   note('\nFAILURES:');

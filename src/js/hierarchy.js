@@ -1822,11 +1822,11 @@
         tGain = this._trustGain(link, tGain);
         this._linkNote(link, 'demand', 'Honored the call (' + d.kind + ', trust +' + tGain + ').');
         try { this.stirRegion('aid', 'demand:' + link.primary); } catch (e) {}
-        this.say(`The obligation is honored. Trust with ${this._ovName(link.primary)}: ${link.trust}.`);
+        this.say(`The obligation is honored. Trust with ${this._ovName(link.primary)} runs ${this.trustWord(link.trust)}.`);
       } else {
         link.trust = Math.max(0, link.trust - 15);
         this._linkNote(link, 'demand', 'REFUSED the call (' + d.kind + ', trust -15).');
-        this.say(`You refuse ${this._ovName(link.primary)}. The air changes — trust: ${link.trust}. Refusals are remembered longer than payments.`);
+        this.say(`You refuse ${this._ovName(link.primary)}. The air changes — trust runs ${this.trustWord(link.trust)}. Refusals are remembered longer than payments.`);
       }
       return true;
     },
@@ -2275,7 +2275,7 @@
           this.state.nationalLive && !this._havenPolity()) {
         link.pendingRenegotiation = { day: day0, sub: false, succgrace: true };
         this._linkNote(link, 'succession', 'Sub-bar link at the funeral — grief delays the verdict: a renegotiation is staged. (trust -8)');
-        this.say(`${this._ovName(other)}'s new speaker sends word: the bond is fraying — trust ${link.trust}, below the 40 the realm stands on. The realm will come apart unless the new bearer answers: send grain (1,500 kcal), send a speaker (2 days), or let the silence answer. Grief delays the verdict — seven days. (Trust -8.)`);
+        this.say(`${this._ovName(other)}'s new speaker sends word: the bond is fraying — trust runs ${this.trustWord(link.trust)}, below what the realm stands on. The realm will come apart unless the new bearer answers: send grain (1,500 kcal), send a speaker (2 days), or let the silence answer. Grief delays the verdict — seven days. (Trust -8.)`);
         try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'succession-grace:' + other); } catch (e) {}
         return 'grace';
       }
@@ -4242,7 +4242,7 @@
       }
       var nm = ov.name || 'them';
       this.state.pendingRaid = { target: vid, fighters: fighters, day: (this.state.scholar || {}).day || 0 };
-      this.say(`⚔️ The war party musters against ${nm}: ${this.pluralize(fighters.length, 'fighter')}, three days gone, blood on the table. STRIKE and take them by force — the dead don't negotiate. Offer TERMS — yield or bleed. Or WITHDRAW the party before it marches.`);
+      this.say(`⚔️ The war party musters against ${nm}: ${this.pluralize(fighters.length, 'fighter')}, three days gone, blood on the ${(this.tableKnown && this.tableKnown()) ? 'table' : 'line'}. STRIKE and take them by force — the dead don't negotiate. Offer TERMS — yield or bleed. Or WITHDRAW the party before it marches.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'raid-mustered:' + vid); } catch (e) {}
       return true;
     },

@@ -158,7 +158,7 @@
       if (this.abilitySlots() - (s.abilities || []).length > 0) { s.knackWaitSaid = false; return true; }
       if (!s.knackWaitSaid) {
         s.knackWaitSaid = true;
-        this.say('💭 No free ability slots. (It waits. It will come back when a slot opens.)');
+        this.say('💭 ' + this.giftWaitLine());
       }
       return false;
     },
@@ -173,7 +173,7 @@
       if (!choice) return null;
       s.abilities = s.abilities || [];
       if (s.abilities.length >= this.abilitySlots()) {
-        this.say('No free ability slots. (It waits. It will come back when a slot opens.)');
+        this.say(this.giftWaitLine());
         return null;
       }
       s.abilities.push({ id: choice.id, name: choice.name, desc: choice.description, level: 1, xp: 0, latent: true });
@@ -184,7 +184,7 @@
       s.knackChosen = true;
       s.knackDay = s.day;
       s.knackWaitSaid = false;
-      this.say(`💭 ${choice.name}. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)`);
+      this.say(`💭 ${choice.name}. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. It answers when you use it, and a little sooner each time.`);
       return null;
     },
 

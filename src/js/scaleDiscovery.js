@@ -351,8 +351,14 @@
       if (d.table) return;
       if (!this.state.nationalLive) return;
       if (!this._sdFire('table', 'system')) return;
-      this.say(`◈ SYSTEM: "Oh. OH. Do you feel that? That's the whole PLANET leaning in. ...There's a table, little fires. A big one. Far away. And it is LOOKING at you. Give it a season worth judging."`);
-      this._sdNote('scale', 'The System spoke of a table — a big one, far away, looking at Haven.');
+      // TABLE UNNAMED (w13 2026-12-24): the authored table line once the Table is set.
+      if (this.tableKnown && this.tableKnown()) {
+        this.say(`◈ SYSTEM: "Oh. OH. Do you feel that? That's the whole PLANET leaning in. ...There's a table, little fires. A big one. Far away. And it is LOOKING at you. Give it a season worth judging."`);
+        this._sdNote('scale', 'The System spoke of a table — a big one, far away, looking at Haven.');
+      } else {
+        this.say(`◈ SYSTEM: "Oh. OH. Do you feel that? That's the whole PLANET leaning in. ...There's something out there, little fires. Something big. Far away. And it is LOOKING at you. Give it a season worth watching."`);
+        this._sdNote('scale', 'The System spoke of something big, far away, looking at Haven.');
+      }
     },
 
     // First-knock nudge: the first known village. The System, producer-brain,

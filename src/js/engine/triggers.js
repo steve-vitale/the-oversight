@@ -163,8 +163,16 @@
   });
   registerSource('evolution', function (game, L) {
     const ix = dataIndex(game);
-    if (!ix.evolutions.size || !L.isPlayer) return [];
+    if (!ix.evolutions.size || !L.id) return [];
     const s = game.state.scholar || {}, out = [];
+    if (!L.isPlayer) {
+      const mine = ((game.state.village || {}).npcGifts || {})[L.id];
+      for (const id of Object.keys(mine || {})) {
+        const e = mine[id].evo && game.giftEvolution && game.giftEvolution(L.id, id), def = e && ix.evolutions.get(e.id);
+        if (def) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
+      }
+      return out;
+    }
     for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
       const evo = ab && ab.evolution;
       const def = evo && ix.evolutions.get(evo.id);
