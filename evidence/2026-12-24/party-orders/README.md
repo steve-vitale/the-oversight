@@ -135,3 +135,16 @@ beasts, so a bearer left alone with a hostile person passes. It is in both arms
 and light here: 10 and 11 fights with people in the 16 pairs, 14 rounds at the
 longest. It is fixed on agent/w14-bot-people; which driver both arms carry is
 written beside their hashes.
+
+### Both arms, frozen (2026-12-24, before the first run)
+
+- `base`: 9714f30663. `new`: b2d2c0bd88, that base merged into this branch; no
+  fight code needed resolving by hand.
+- The driver fix of agent/w14-bot-people (e8ef345aac) is in both, the same three
+  files: scripts/endgame-reach.js 9cee6ab4, scripts/policies/capable.js ec682fa9,
+  scripts/sim-harness.js 0570f3aa (sha1). Its quick ended 726 passed, 8 failed,
+  none of them the fix: the four stale proofs, one timeout under load, two that
+  belong to its older base and pass on 9714f30663, and the mutation catalogue,
+  which did not list the harness and the road bot as instruments (now it does).
+- One pair (seed 82501, not in the panel) was run and read for every number
+  named above; all were there.
