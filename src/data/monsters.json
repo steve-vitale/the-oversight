@@ -8379,15 +8379,18 @@
       "note": "You do not eat the Herald. The Herald eats the horizon. Leave it."
     },
     "biomes": [
-      "wastes",
-      "highlands"
+      "sahel_savanna",
+      "east_asia_temperate"
     ],
     "encounter": {
       "note": "It does not ambush. It arrives. You see it coming for days.",
-      "aggroAudio": "heraldTrumpet"
+      "aggroAudio": "heraldTrumpet",
+      "announces": true
     },
-    "behavior": "It announces. Every move is an omen first. The tutorial is: read, move, live.",
-    "follows": "it does not follow. It precedes.",
+    "behavior": "territorial",
+    "behaviorNote": "It announces. Every move is an omen first. The tutorial is: read, move, live.",
+    "follows": false,
+    "followsNote": "it does not follow. It precedes.",
     "attack": {
       "name": "First Omen",
       "damage": [
@@ -8424,7 +8427,9 @@
           25,
           45
         ],
-        "telegraph": "It turns, slowly, and TWO patches of sky go white. It is showing you where NOT to stand. Split up.",
+        "telegraph": "It turns, slowly, and the sky goes white all along its edge. It is showing you where NOT to stand.",
+        "telegraphUnused": "It turns, slowly, and TWO patches of sky go white. It is showing you where NOT to stand. Split up.",
+        "telegraphUnusedNote": "The first line this blow was given. It has always struck one ring, never two patches; kept for when it strikes two (docs/OPEN-QUESTIONS.md, w14 2026-12-25).",
         "pattern": {
           "type": "burst",
           "windup": 2
@@ -8466,11 +8471,19 @@
     "parts": [],
     "armor": 0,
     "pierce": 0,
-    "cues": [
-      "the sky goes white where it will strike",
-      "a low trumpet note, felt in the teeth"
-    ],
-    "codexStages": {}
+    "cues": {
+      "curious": [
+        "A low trumpet note, felt in the teeth."
+      ],
+      "warn": [
+        "The sky goes white where it will strike."
+      ]
+    },
+    "codexStages": {
+      "unknown": "Something that arrives before it arrives. The sky knows first.",
+      "observed": "It tells you where it will strike, then strikes there. The warning is the weapon: it wants you to watch.",
+      "slain": "The trumpet stopped. Whatever it was announcing came anyway, or never will."
+    }
   },
   {
     "id": "network_tower",

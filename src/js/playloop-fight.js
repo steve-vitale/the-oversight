@@ -12,6 +12,7 @@
 //   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven, unless it is a contest's arena; not the classic or developer grid view)
 //   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
+//   - Scattering.PlayLoopFight.tellLine(foe, many) -> string: the sentence under its name, from a Game.fightScene foe
 //   - Scattering.PlayLoopFight.choiceBtn(choice) -> html: one fight choice's row (ok false: drawn disabled)
 // rules:
 //   - one_screen: the scene, the tell, the last line and the choices stay on one phone screen; "More choices" swaps the list, it never scrolls the screen (PHONE-FRAME)
@@ -60,6 +61,8 @@
     if (!t) return f.seesYou ? `${who} watches you${f.feel ? ' · ' + f.feel : ''}.` : `${who} has lost sight of you.`;
     if (t.firing) return `${many ? who + ': its' : 'Its'} ${nm || 'beam'} burns across the ground${t.here ? ', toward you' : ''}.`;
     if (!f.known) return `${who} gathers itself for something${t.landsNext ? ' — it comes before your turn' : ''}. ${f.feel ? cap(f.feel) + '.' : ''}`;
+    // What announces itself is told in its own words, and whether you stand in it.
+    if (t.warning) return `${t.warning}${t.here ? ' You are standing in it.' : ''}${t.landsNext ? ' It lands before your turn.' : ''}`;
     // An earned name is the attack's own ("Redact"); without one, "its attack".
     const what = nm && !/^attack$/i.test(nm) ? (/^[A-Z]/.test(nm) ? nm : 'its ' + nm) : 'its attack';
     return `${who} winds up ${what}${t.here ? ' at where you stand' : ''}${t.landsNext ? ' — it lands before your turn' : ''}.`;
@@ -197,7 +200,7 @@
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
           ${open ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
-          <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
+          <p class="pl-line pl-fc-tell${sc.foes.some(f2 => f2.tell && f2.tell.warning) ? ' pl-fc-warned' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
@@ -245,6 +248,8 @@
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}
       .pl-fc .pl-fc-turn.on{background:#F5A524;color:#1A1408}
       .pl-fc .pl-fc-tell{margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      /* what announces itself says it in its own words: they are read whole */
+      .pl-fc .pl-fc-warned{-webkit-line-clamp:5}
       .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines: at 390 wide a sideways promise wraps to three and lost its distance (w11 2026-12-23) */
@@ -264,5 +269,5 @@
     document.head.appendChild(css);
   }
 
-  S.PlayLoopFight = { takes, render, choiceBtn, get families() { return (G() && G().fightFamilies) || []; } };
+  S.PlayLoopFight = { takes, render, choiceBtn, tellLine, get families() { return (G() && G().fightFamilies) || []; } };
 })();

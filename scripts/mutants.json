@@ -26930,6 +26930,58 @@
      "cmd": "scripts/godpath/test-warned-ground.js"
     }
    ]
+  },
+  {
+   "id": "herald-trumpet-silent",
+   "area": "combat",
+   "why": "The Herald opens its fight without the trumpet note its text gives it (test-herald-omens.js: the trumpet is heard as it opens).",
+   "file": "src/js/game.js",
+   "find": "if ((mdef.encounter || {}).announces) { const note",
+   "replace": "if (false) { const note",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warns-before-it-is-known",
+   "area": "combat",
+   "why": "The Herald's written warning shows before any omen has landed: the first one no longer surprises anybody (test-herald-omens.js: the first omen takes you by surprise).",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: warningOf(m, tg),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "every-foe-speaks-its-warning",
+   "area": "combat",
+   "why": "Every foe with a written telegraph line speaks it, not only the Herald (test-herald-omens.js: no other foe speaks its warning).",
+   "file": "src/js/fightChoices.js",
+   "find": "    if (!(md.encounter || {}).announces) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-count-stands-still",
+   "area": "combat",
+   "why": "The Naming says three rounds on every turn, though two or one are left (test-herald-omens.js: it counts them down).",
+   "file": "src/js/fightChoices.js",
+   "find": "w => ROUNDS[tg.turnsLeft] || w)",
+   "replace": "w => w)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
   }
  ]
 }

@@ -718,6 +718,16 @@
     return { ok: true, clear: false, caught: e.caught.length };
   }
 
+  // What announces itself (encounter.announces) says its blow in its own
+  // written words. A line that counts rounds counts the ones still left.
+  const ROUNDS = ['no rounds', 'one round', 'two rounds', 'three rounds', 'four rounds'];
+  function warningOf(m, tg) {
+    const md = m.mdef || {};
+    if (!(md.encounter || {}).announces) return null;
+    const line = ((md.attacks || []).find(a => a.name === tg.attackName) || {}).telegraph;
+    return line ? line.replace(/\b(two|three|four) rounds\b/, w => ROUNDS[tg.turnsLeft] || w) : null;
+  }
+
   // ---------- the scene ----------
   function frac(m) { return Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))); }
   // How hurt it looks, in words (five bands, no number).
@@ -739,7 +749,9 @@
           name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
           beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
           angle: typeof tg.angle === 'number' ? tg.angle : null,
-          here: k ? clearSquare(m, tg, p.mx, p.my, []) : null,
+          here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
+          // The Herald's own words for the blow, once it is known (encounter.announces).
+          warning: k ? warningOf(m, tg) : null,
         };
       }
       let seesYou = true;

@@ -39471,6 +39471,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
       this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
+      // What announces itself is heard before it is anything else (the Herald, w14 2026-12-25).
+      if ((mdef.encounter || {}).announces) { const note = this.monsterCue(mdef.id, 'curious'); if (note) this.say(note); }
       if (hasFear) this.say('Something about you is wrong. It hesitates. (fear_aura)');
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
