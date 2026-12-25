@@ -26714,6 +26714,32 @@
    ]
   },
   {
+   "id": "lead-works-through-moot",
+   "area": "food",
+   "why": "Whoever runs a kind of work is at the fire while a moot holds them.",
+   "file": "src/js/game.js",
+   "find": "if (this.mootHolds && this.mootHolds(leadVid)) continue; // at the fire, not at work",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-loses-day-to-moot",
+   "area": "food",
+   "why": "A moot does not cost whoever runs the racks the day's racks.",
+   "file": "src/js/game.js",
+   "find": "if (this.mootHolds && this.mootHolds(leadVid)) continue; // at the fire, not at work",
+   "replace": "if (this.mootHolds && this.mootHolds(leadVid)) { w.lastDay = dayNow; w.lastPart = partNow; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
    "id": "lead-day-paid-while-away",
    "area": "food",
    "why": "Whoever runs a kind of work is not paid for it at Haven while out on a trip.",
