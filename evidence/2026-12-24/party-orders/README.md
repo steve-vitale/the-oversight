@@ -65,10 +65,28 @@ never asks, so its columns are flank and packs alone.
 | lost Havens | 1 | 1 | 0 | 0 | 0 | 0 |
 | resident-days | 15945 | 18784 | +177 a run [-32, 381] | 18945 | 17798 | -72 [-155, 5] |
 
-What it says: no harm shown in bearer deaths or lost Havens, but both are a handful
-of cases and this many runs could not show a small one. For the bot that asks,
-friends lose less health and the bearer perhaps a little more. That is one interval
-off zero out of many looked at, so it is a lean, not a finding.
+What it says: bearer deaths and lost Havens are level, but they are a handful of
+cases and this many runs could not show a small harm. `capable`'s resident-days
+lean to harm and only just touch zero, so these 16 do not settle it. For the bot
+that asks, friends lose less health and the bearer perhaps a little more: one
+interval off zero out of many looked at, so a lean, not a finding.
+
+### Where capable's 72 resident-days a run went (read after the fact)
+
+- 1,147 days in all over the 16. Three seeds carry 1,111 of them: 82513 (-462),
+  82516 (-318), 82514 (-331). In all three the Table was won in both arms and
+  sooner with the branch (day 85 for 109, 103 for 118, 89 for 119). A won run
+  stops counting. 82511 is the reverse (won at 91 without, still going at 120
+  with: +117).
+- 834 of the 1,147 are days after the shorter run of a pair had ended. Over the
+  days both runs of a pair reached, which is how goals-eval has read
+  resident-days since 2026-12-23 (pairRd), it is -20 a run [-55, 17].
+- Those 313 days: 82505 (-158, four fewer people joined), 82507 (-125, four more
+  deaths: two to a monster, two to the Spoiler, none in a party fight), 82513
+  (-92), 82511 (-64), 82510 and 82516 (-63 each); 82506 and 82508 go the other
+  way (+105, +114). Over all 16: arrivals -0.1 a run, leavings +0.6, deaths -0.1,
+  every interval across zero.
+- Helpers fallen in party fights are not the cause (7 without, 4 with).
 
 Is asking a chore? About one ask in every three or four rounds. In 21 of the 192
 fights of three rounds or more, it was one a round or more.
