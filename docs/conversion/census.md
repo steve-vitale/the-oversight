@@ -145,7 +145,7 @@ Systems: 182. Reached from the play loop: 84. Classic screens only: 31. Engine o
 | spawn-knack | `spawn-knack.js` | play-loop | 3/14 | 3 |
 | sprites | `sprites.js` | unwired | 0/1 | 0 |
 | stageBeats | `stageBeats.js` | play-loop | 2/10 | 1 |
-| stand-or-run | `standOrRun.js` | play-loop | 1/3 | 0 |
+| stand-or-run | `standOrRun.js` | play-loop | 2/4 | 0 |
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |

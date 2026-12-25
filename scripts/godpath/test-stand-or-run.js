@@ -7,6 +7,9 @@ const K = require('./lib');
   const G = await K.load({ seed: Number(process.argv[2]) || 7 }), T = K.reporter('stand-or-run');
   K.newRun(G);
   G.state.systemArrived = true; const v = G.state.village, s = G.state.scholar; s.insideHaven = false; s.health = 100;
+  // Out on the ground, where you go together: one at Haven's own gate frightens
+  // everybody (villageEvent monster_attack), and then most of them run.
+  const hm = G.gardenHome(), out = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, y]) => ({ x: hm.x + x, y: hm.y + y })).find(t => G.tileAt(t.x, t.y)); G.map.px = out.x; G.map.py = out.y;
   const ids = v.roster.filter(x => x !== G.villagerId), a = ids[0], temper = G.npcTemper;
   let now = 'bold'; G.npcTemper = function (id) { return ids.includes(id) ? now : temper.apply(this, arguments); };
   const word = (t, trust) => { now = t; v.trust[a] = trust == null ? 40 : trust; return G.standWord(a); };
@@ -39,6 +42,9 @@ const K = require('./lib');
   r = fight('bold'); const lean2 = G.standLean(a);
   T.ok('one said to stand stands', lean2 === 'stands' && !r.y.fled, [lean2, r.y.fled]);
 
+  r = fight('steady');
+  T.ok('one nothing was said about is there with you', G.standLean(a) === '' && !r.y.fled, [G.standLean(a), r.y.fled]);
+
   T.section('what you saw is remembered');
   r = fight('cautious'); G.tbEnd('won');
   v.trust[a] = 5; const ran = G.standWord(a);
@@ -62,6 +68,41 @@ const K = require('./lib');
   const cs = G.havenTalkState(a).choices; G.convoUI = ui;
   T.ok('under the invitation, and under nothing else', cs[0].sub === shy && cs[1].sub === '', cs);
   v.party = [a]; v.partyUnlocked = true;
-  T.ok('and on their card once they are with you', G.partyButtonHtml(a).includes(shy));
+  T.ok('and on their card once they are with you, said of being out there', G.partyButtonHtml(a).includes('out there: ' + shy));
+  v.party = ids.slice(0, 3); G.npcTemper = function (id) { return id === ids[0] ? 'bold' : id === ids[1] ? 'steady' : id === ids[2] ? 'cautious' : temper.apply(this, arguments); };
+  for (const id of ids) v.trust[id] = 40;
+  const co = G.companyWords();
+  T.ok('for a hunt, everyone with you who has a word, whoever runs first', co.map(x => x.vid).join() === [ids[2], ids[0]].join() && co.every(x => x.name && x.word), co);
+
+  G.npcTemper = function (id) { return ids.includes(id) ? 'bold' : temper.apply(this, arguments); };
+  const three = G.companyWords().map(x => x.word);
+  T.ok('three of one kind are not said in the same words', three.length === 3 && new Set(three).size === 3, three);
+
+  T.section('it changes nothing but what you remember');
+  const rnd = Math.random; let drew = 0; Math.random = () => { drew++; return rnd(); };
+  const was = JSON.stringify(G.state);
+  for (const id of ids) { G.standWord(id); G.standLean(id); } G.companyWords();
+  T.ok('asking again leaves the world as it was, with no dice', JSON.stringify(G.state) === was && drew === 0, drew);
+  now = 'bold'; G.npcTemper = function (id) { return ids.includes(id) ? now : temper.apply(this, arguments); };
+  r = fight('bold'); r.y._dealt = 9; drew = 0;
+  const f0 = JSON.stringify(r.f), st0 = JSON.stringify(G.state); G.noteWhoStood(r.f);
+  const wrote = v.stoodWith; const st1 = JSON.parse(JSON.stringify(G.state)); st1.village.stoodWith = {};
+  T.ok('remembering writes who stood and nothing else: not the fight, not the fighters', !!wrote[a] && JSON.stringify(r.f) === f0 && JSON.stringify(st1) === st0 && drew === 0, [wrote, drew]);
+  Math.random = rnd; G.tbfight = null;
+
+  { const n = G.npcNeeds(a), was2 = n.fear; now = 'steady'; v.stoodWith = {}; n.fear = 95; const jumpy = G.standWord(a);
+    const sc = G.agencyOf(a).scars = G.agencyOf(a).scars || {}; sc[a] = ['x']; const marked = G.standWord(a); delete sc[a]; n.fear = was2;
+    T.ok('somebody only frightened now is said so, and an old wound only of one who has one', G.standLean(a) === '' && jumpy && !/hurt|marks/.test(jumpy) && /hurt|marks/.test(marked), [jumpy, marked]); }
+  v.stoodWith = { [a]: { how: 'stood', foe: 'hushwolf', day: 1 } };
+
+  T.section('saves');
+  const real = globalThis.Scattering.state.load, saved = JSON.stringify(G.state);
+  const load = (json) => { globalThis.Scattering.state.load = () => JSON.parse(json); try { return G.load('x'); } finally { globalThis.Scattering.state.load = real; } };
+  now = 'steady';
+  T.ok('a new save brings back what you saw', load(saved) && G.state.village.stoodWith[a].how === 'stood' && /./.test(G.standWord(a)), G.state.village.stoodWith);
+  const old = JSON.parse(saved); delete old.village.stoodWith;
+  T.ok('an old save without it loads, and says nothing of any fight', load(JSON.stringify(old)) && G.state.village.stoodWith === undefined && ids.every(id => G.standWord(id) === '') && G.companyWords().length === 0, G.state.village.stoodWith);
+  now = 'cautious';
+  T.ok('and still says what living beside them tells you', G.standWord(a) === shy, G.standWord(a));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

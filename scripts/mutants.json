@@ -26319,6 +26319,32 @@
      "cmd": "scripts/godpath/test-stand-or-run.js"
     }
    ]
+  },
+  {
+   "id": "stand-hunt-company-silent",
+   "area": "party",
+   "why": "a hunt says nothing of who goes with you",
+   "file": "src/js/standOrRun.js",
+   "find": "return this.travelingWith().map(vid => ({ vid, name",
+   "replace": "return [].map(vid => ({ vid, name",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-note-touches-the-fight",
+   "area": "party",
+   "why": "remembering who stood changes the fighters",
+   "file": "src/js/standOrRun.js",
+   "find": "const how = !x.fled ?",
+   "replace": "x.hp = 1; const how = !x.fled ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
   }
  ]
 }

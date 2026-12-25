@@ -1099,7 +1099,7 @@
       if (!v.partyUnlocked) return html;
       if (this.inParty(vid)) {
         const word = this.standWord ? this.standWord(vid) : '';
-        html += ` <span class="small" style="opacity:.8">👥 in your party${word ? ' · ' + word : ''}</span>`;
+        html += ` <span class="small" style="opacity:.8">👥 in your party${word ? ' · out there: ' + word : ''}</span>`;
         html += ` <button class="btn sm ghost" data-act="dismissParty">🚶 Ask to leave</button>`;
         // NOTE: no Attack button here anymore — attack lives on the person
         // card as a deliberate two-tap action. No duplication.

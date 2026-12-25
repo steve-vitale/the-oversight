@@ -19,7 +19,7 @@ const line = (P, sel, word) => P.page.evaluate(([q, w]) => {
   const el = [...document.querySelectorAll(q)].filter(e => e.getClientRects().length).find(e => e.textContent.includes(w));
   if (!el) return null;
   const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-  return { text: el.textContent.trim(), whole: el.scrollWidth <= el.clientWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && el.contains(top), page: document.documentElement.scrollHeight <= innerHeight + 1, by: (el.closest('button') || {}).textContent || '' };
+  return { text: el.textContent.trim(), whole: el.scrollWidth <= el.clientWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && el.contains(top), page: document.documentElement.scrollHeight <= innerHeight + 1, tall: document.documentElement.scrollHeight - innerHeight, by: (el.closest('button') || {}).textContent || '' };
 }, [sel, word]);
 SCENES['stand-or-run'] = async (P, ok) => {
   const w = await P.prep(setUp); await P.sheets();
@@ -28,6 +28,19 @@ SCENES['stand-or-run'] = async (P, ok) => {
   const out = await line(P, '.pl-who', w.word);
   await P.shot('stand-or-run-1-plan');
   ok('the plan says it before you set out, whole and on one screen', !!out && out.whole && out.page, out);
+  // A hunt with a full party, every one of them with a word.
+  const co = await P.prep((G, id) => {
+    const v = G.state.village; v.favorLedger = {};
+    const rest = v.roster.filter(x => x !== G.villagerId && x !== id).slice(0, G.partyCap() - 1), real = G.npcTemper;
+    G.npcTemper = function (x) { return rest.includes(x) ? 'bold' : real.apply(this, arguments); };
+    v.party = [id, ...rest]; return G.companyWords();
+  }, w.who);
+  await P.tap('[data-pl-kind="hunt"]'); await P.sheets();
+  const hunt = []; for (const c of co) hunt.push(await line(P, '.pl-who', c.word));
+  const foot = await P.page.evaluate(() => { const b = document.querySelector('[data-pl="stay"]').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
+  await P.shot('stand-or-run-3-hunt');
+  ok('the hunt says it of everyone with you, one who runs first, all on one screen', co.length >= 3 && co[0].vid === w.who && hunt.every(h => h && h.whole && h.page) && foot, { co, hunt, foot });
+  await P.prep((G) => { G.state.village.party = []; });
   // The walk is off the table, or it is all they talk about.
   await P.prep((G) => { G.state.village.favorLedger = {}; });
   await P.tap('[data-pl="stay"]'); await P.sheets();
