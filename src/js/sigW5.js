@@ -414,13 +414,13 @@
       f.rrBigArmed = !!(f.rrMsgBig); // "save the big hit" re-arms every take
       var takeNo = 12 + f.rrTakes;
       try { game.audioEvent('rrClap', { take: takeNo }); } catch (err) {}
-      game.say('🎬 CLAP — "TAKE ' + takeNo + '." The world rewinds. HP, positions — everything back to the top of the scene. (IT remembers. Its hits +' + (m.rrAdapt * 10) + '%. You don\'t.)');
+      game.say('🎬 CLAP — "TAKE ' + takeNo + '." You and it are back on your marks, your health and its as they were when this began.' + (f.fighters.some(function (z) { return z.kind === 'villager' && z.alive && !z.fled; }) ? ' Your people are not rewound.' : '') + ' (IT remembers. Its hits +' + (m.rrAdapt * 10) + '%. You don\'t.)');
       game.say('Between takes the set is visible — exposed rigging. (' + (f.rrRigging ? 'x2' : 'x1.5') + ' damage to it until its next turn.)');
       var msgs = f.rrMessages || [];
       if (msgs.length) {
         game.say('The clapperboard cannot see the margins. Your handwriting survives: ' + msgs.map(function (g) { return '"' + g.text + '"'; }).join(' '));
       } else {
-        game.say('(No messages in the margins. Write between resets — tbRrLeaveMessage. Or win fast.)');
+        game.say('(You left yourself no notes. A note in the margins outlasts the reset. Or win before the next one.)');
       }
       try { game.tbRefreshTelegraphUI(); } catch (err) {}
       if (game.tbEndCheck()) return true;
@@ -1370,10 +1370,12 @@
       const rr = w5monster(this, 'rerun');
       if (rr) {
         const has = k => (f.rrMessages || []).some(g => g.kind === k);
-        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Rigging', 'Write in the margins: HIT THE RIGGING WHEN THE SET SHOWS (post-reset x2)', 'rigging'));
-        if (!has('left')) out.push(btn('tbRrLeaveMessage', '⬅️ Left', 'Write in the margins: IT LEADS WITH ITS LEFT (your strikes +15%)', 'left'));
-        if (!has('big')) out.push(btn('tbRrLeaveMessage', '💥 Big hit', 'Write in the margins: SAVE THE BIG HIT FOR AFTER THE CLAP (first strike x2)', 'big'));
-        if ((f.rrMessages || []).length) out.push(btn('tbRrReadMessages', '📖 Notes', 'Read your margin messages (free)'));
+        // In play words (lead 2026-12-25): "Rigging", "Left" and "Big hit" said nothing of what they do.
+        const lasts = ' Costs your action. The note outlasts every reset.';
+        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Note: hit it after the reset', 'After each reset, every blow on it lands double until its next turn, not half again.' + lasts, 'rigging'));
+        if (!has('left')) out.push(btn('tbRrLeaveMessage', '📝 Note: how it swings', 'Your blows on it land 15% harder for the rest of the fight.' + lasts, 'left'));
+        if (!has('big')) out.push(btn('tbRrLeaveMessage', '📝 Note: save the big hit', 'Your next blow on it lands double, and so does your first after each reset.' + lasts, 'big'));
+        if ((f.rrMessages || []).length) out.push(btn('tbRrReadMessages', '📖 Read your notes', 'What you wrote in the margins (free)'));
       }
       const sp = w5monster(this, 'spoiler');
       if (sp) {
@@ -1392,6 +1394,14 @@
         const V = TS_VENUES[ts.tsIdx] || {};
         const H = ts.tsHi != null ? TS_VENUES[ts.tsHi] : null;
         out.push(strip('📅 NOW: ' + (V.name || '?') + (H ? ' · NEXT: ' + (ts.tsBump ? TS_VENUES[5].name + ' (bumped)' : H.name) : '') + ' · BORING: ' + (ts.tsBump ? 'bumped' : (ts.tsBoring || 0) + '/2 (two still turns and you are bumped to daytime)')));
+      }
+      // The reset count shows from the first round: its own words are "You can
+      // count down. The number is always visible." Counted in rounds from here,
+      // so it is one less when it has yet to act this round.
+      if (rr && f.rrBase) {
+        const at = (k) => (f.order || []).indexOf(k), turns = 5 - ((rr.rrN || 0) % 5);
+        const k = at(rr.key) > (f.turnIdx || 0) ? turns - 1 : turns;
+        out.push(strip('🎬 TAKE ' + (12 + (f.rrTakes || 0)) + ' · resets ' + (k <= 0 ? 'this round' : k === 1 ? 'next round' : 'in ' + k + ' rounds') + ((f.rrMessages || []).length ? '' : ' · win first, or leave yourself a note')));
       }
       const cx = w5monster(this, 'cancellation');
       if (cx && (cx.cxDescend || 0) > 0 && knownTo(cx)) out.push(strip('❌ STAMP: ' + cx.cxDescend + '/3' + (cx.cxDescend >= 3 ? ' — it falls next' : '')));

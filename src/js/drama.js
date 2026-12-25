@@ -43,7 +43,7 @@
 //   - betraySlash: red slash + BETRAYED banner (Steve 2026-10-07, Drama C1)
 //   - playerDeath: slow fade to black + soul wisp + "THE STORY CONTINUES" (Steve 2026-10-07, Drama C2)
 //   - newLife: bright emergence — "A NEW SCHOLAR AWAKENS" (Steve 2026-10-07, Drama C2)
-//   - abilityLevelUp: golden burst + LEVEL UP + ability name (Steve 2026-10-07, Drama C2)
+//   - abilityLevelUp: golden burst, no words (Steve 2026-10-07, Drama C2)
 //   - synergyShimmer: pre-reveal shimmer — "something is happening" (Steve 2026-10-07, Drama C2)
 //   - villageDeath: gray wisp + bell toll (Steve 2026-10-07, Drama C2)
 //   - plantIdentified: leaf unfurl + name reveal (Steve 2026-10-07, Drama D2)
@@ -150,8 +150,6 @@
       this.spawn('<svg width="150" height="150" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd54a" stroke-width="2.5"/><circle cx="50" cy="50" r="32" fill="none" stroke="#fff2b0" stroke-width="1.2" opacity=".7"/></svg>',
         'position:absolute;left:50%;top:9%;margin-left:-75px;margin-top:-75px;', 'dfx-ring-out', 1100, 'screen');
       sparks.call(this, 7, '#ffd54a', 'dfx-rise', 'screen', 6, '13%');
-      this.spawn(`<div style="font-size:13px;letter-spacing:5px;color:#ffe9a0;text-shadow:0 2px 6px #000;">LEVEL ${esc(d.level || '')}</div>`,
-        'position:absolute;left:50%;top:9%;transform:translate(-50%,-50%);', 'dfx-fadeinout', 1300, 'screen');
     },
     // KEEPSAKE FLASHBACK: warm, soft, human — never System.
     flashback(d) {
@@ -164,7 +162,7 @@
     },
     keepsakeLevel(d) {
       this.spawn('', 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%, rgba(242,196,107,0.22) 0%, transparent 60%);', 'dfx-fadeinout', 1600, 'screen');
-      this.fxScreenCard(warmCard(esc(d.name || 'your keepsake') + (d.level ? ' — ' + esc(d.level) : ''), 'it is starting to do something'), 'dfx-soft', 2200, '30%');
+      this.fxScreenCard(warmCard(esc(d.name || 'your keepsake'), 'it is starting to do something'), 'dfx-soft', 2200, '30%');
     },
     feast(d) {
       this.spawn('', 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%, rgba(255,140,50,0.38) 0%, rgba(160,60,20,0.16) 40%, transparent 70%);', 'dfx-fire', 2800, 'screen');
@@ -1391,9 +1389,9 @@
       }, 500);
     },
 
-    // abilityLevelUp: golden burst + LEVEL UP + ability name at the player.
+    // abilityLevelUp: a golden burst at the player, with no words on it.
     // Steve 2026-10-07: transitions drama (Round C2).
-    abilityLevelUp(x, y, abilityName, level, integration) {
+    abilityLevelUp(x, y, integration) {
       integration = integration || 0;
       const c = this.tileCenter(x, y);
       const size = 90 + (integration * 25);
@@ -1402,15 +1400,6 @@
         `position:absolute;left:${c.x - size/2}px;top:${c.y - size/2}px;`,
         'drama-levelup-ring',
         900 + (integration * 150)
-      );
-      this.spawn(
-        `<div style="text-align:center;">
-           <div style="font-size:20px;font-weight:bold;color:#ffd54a;letter-spacing:3px;text-shadow:0 2px 6px rgba(0,0,0,0.9);">LEVEL UP</div>
-           <div style="font-size:15px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,0.9);">${abilityName || ''} → L${level || ''}</div>
-         </div>`,
-        `position:absolute;left:${c.x}px;top:${c.y - 44}px;transform:translate(-50%,-100%);`,
-        'drama-levelup-text',
-        1600 + (integration * 200)
       );
       if (integration >= 3) {
         this.flash('rgba(255,213,74,0.12)', 400);

@@ -71,6 +71,17 @@
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
+  // In a fight, what each person really holds: their weapon, or a fist.
+  function heldInFight(key) {
+    const f = Game.tbfight, m = f && !f.over && (f.fighters || []).find(x => x.key === key && x.alive && !x.fled);
+    if (!m || !Game.fighterHandKnown(m)) return '';
+    const w = Game.fighterInHand(m);
+    return `<span class="foe-hand" aria-hidden="true">${w ? itemSpriteHtml(w) || '🔪' : '✊'}</span>`;
+  }
+  function heldWords(m) {
+    const w = Game.fighterInHand(m);
+    return w ? 'holding ' + (/^[aeiou]/i.test(w.name) ? 'an ' : 'a ') + String(w.name).toLowerCase() : 'bare-handed';
+  }
   function itemSpriteHtml(it) {
     try {
       const Sp = S.Sprites;
@@ -607,7 +618,7 @@
       chip('🍽', foodVal, st.kcal / cap * 100, st.kcal < 500, 'Food (you)' + (banked > 0 ? ' — banked war chest' : ''), null, 'statc-food') +
       chip('💧', st.hydration + '%' + (st.waterCleanL ? ' · ' + st.waterCleanL + 'L clean' : ''), st.hydration, st.hydration < 30, 'Hydration') +
       chip('🎒', st.packKg + '/' + st.packCap + 'kg', st.packKg / st.packCap * 100, st.packKg >= st.packCap, 'Pack: ' + st.invKcal + ' kcal carried', 'pack') +
-      (sys ? chip('◈', st.integration + '%', st.integration, false, 'System integration', null, 'sys-ui') : '') +
+      (sys ? chip('◈', '', st.integration, false, 'System integration', null, 'sys-ui') : '') +
       `</div>` + contestRow + beatsRowHTML() + afflictionRow(st);
   }
 
@@ -1556,7 +1567,7 @@
     const passList = Object.entries(passives).filter(([id, t]) => t > 0)
       .map(([id, t]) => {
         const def = Game.PASSIVES ? Game.PASSIVES[id] : null;
-        return def ? `<span class="passive" title="${esc(def.tiers[t-1])}">${esc(def.name)} ${'●'.repeat(t)}${'○'.repeat(3-t)}</span>` : '';
+        return def ? `<span class="passive" title="${esc(def.tiers[t-1])}">${esc(def.name)}</span>` : '';
       }).join(' ');
     return `<div class="statsbar"><span class="ctx-label">you:</span> ${statLine}${passList ? ' <span class="ctx-label">·</span> ' + passList : ''}</div>`;
   }
@@ -13667,7 +13678,7 @@
         : (trust < 30 ? 'Guarded.' : trust < 60 ? 'Warming up.' : 'Trusts you.');
       const hb = health >= 70 ? '\uD83D\uDFE2' : health >= 40 ? '\uD83D\uDFE1' : '\uD83D\uDD34';
       infoHtml = `<p class="small">${esc(vp.formerOccupation || '')}${vp.homeRegion ? ' · ' + esc(vp.homeRegion) : ''}</p>
-        <p class="small">${hb} Health ${health}/100 · ${tone}</p>
+        <p class="small">${hb} Health ${health}/${Math.max(100, health)} · ${tone}</p>
         <p class="small" style="opacity:.8">🗣 ${esc(Game.langLabel(Game.npcLangs(villagerId)))}</p>
         ${(() => { const w = Game.goalWant(villagerId); return w ? `<p class="small" style="opacity:.8">🎯 Wants ${esc(w)}.</p>` : ''; })()}
         <p class="small" style="opacity:.8">👁 Sees you as: ${esc(Game.repWords(villagerId))}.</p>
@@ -13999,7 +14010,7 @@
     const more = !thinking && !atEnd;
     const choiceBtns = choices.map(cn => {
       const cleanLabel = Game.cleanDialogue ? Game.cleanDialogue(cn.label) : cn.label;
-      return `<button class="btn sm dlg-choice${cn.id === 'leave' ? ' ghost' : ''}" data-cid="${esc(cn.id)}"${thinking ? ' disabled' : ''}>${esc(cleanLabel)}</button>`;
+      return `<button class="btn sm dlg-choice${cn.id === 'leave' ? ' ghost' : ''}" data-cid="${esc(cn.id)}"${thinking ? ' disabled' : ''}>${esc(cleanLabel)}${cn.sub ? `<br><span class="small">${esc(cn.sub)}</span>` : ''}</button>`;
     }).join('');
     // HISTORY (Steve 2026-10-05): tap the speaker tab to see the whole
     // conversation. One message at a time is the default (one screen, no
@@ -14788,7 +14799,7 @@
       html:
         '<p>"We have detected elevated attachment to Unit ' + esc(rc.itemName.toUpperCase()) +
         '. This is inefficient. This is also... [PROCESSING] ...valuable? Optimization available."</p>' +
-        '<p>Your <b>' + esc(rc.itemName) + '</b> (bond ' + rc.threshold + ') can become more. Choose one:</p>',
+        '<p>Your <b>' + esc(rc.itemName) + '</b> can become more. Choose one:</p>',
       buttons: rc.options.map(o => ({
         label: '<b>' + esc(o.name) + '</b><br><span class="small">' + esc(o.description) + '</span>' +
           (o.systemCommentary ? '<br><i class="small">' + esc(Game.quoteWrap(o.systemCommentary)) + '</i>' : ''),
@@ -14919,9 +14930,7 @@
     const s = Game.state.scholar;
     const track = String(choices[0].src || '').slice('level_up:'.length);
     const td = Game.trackData ? Game.trackData() : {};
-    const label = ((td.labels || {})[track]) || track;
     const icon = ((td.icons || {})[track]) || '';
-    const lvl = choices[0].level || '';
     const full = (s.abilities || []).length >= Game.abilitySlots();
     // THREE CARDS (presentation B 2026-10-14): each pick shows what it IS at
     // a glance — track icon, path/subclass (only once your class is
@@ -14930,9 +14939,9 @@
     const cards = choices.map((c, i) => levelUpCardHTML(c, i, icon, full)).join('');
     openSheet({
       id: 'offer-ability',
-      title: `${icon} ${esc(label)} ${lvl} \u2014 Level up`,
+      title: `${icon} ${esc(Game.trackFelt ? Game.trackFelt('asks', track) : 'What it left in you')}`,
       cls: 'sheet-levelup',
-      html: `<div class="lu-wrap"><p class="lu-intro">"We've been counting your ${esc(((td.nouns || {})[track]) || 'deeds')}. Pick one."</p>` +
+      html: `<div class="lu-wrap">${Game.trackFelt ? `<p>${esc(Game.trackFelt('own', track, choices[0].level))}</p>` : ''}<p class="lu-intro">"We've been watching: all those ${esc(((td.nouns || {})[track]) || 'deeds')}. Pick one."</p>` +
         (full ? `<p class="lu-full"><b>Slots full (${(s.abilities || []).length}/${Game.abilitySlots()}).</b> A pick replaces one you hold \u2014 you choose which next.</p>` : '') +
         `<div class="lu-cards">${cards}</div></div>`,
       buttons: choices.map(c => ({
@@ -15039,7 +15048,7 @@
       title: 'Make room for ' + esc(choice.name),
       html: '<p>Which ability do you let go? It\u2019s gone for good.</p>',
       buttons: held.map(e => ({
-        label: '<b>' + esc(e.name || e.id) + '</b> <span class="small">(L' + (e.level || 1) + ')</span>',
+        label: '<b>' + esc(e.name || e.id) + '</b>',
         onClick: () => { Game.chooseAbility(choice.id, e.id); refresh(); },
       })).concat([
         { label: 'Keep what I have', onClick: () => { Game.keepAbilities(); refresh(); } },
@@ -15292,14 +15301,12 @@
       const arch = Game.buildArchetype();
       if (!arch) return '';
       const bonus = Game.buildBonus();
-      const title = bonus ? esc(bonus.desc) : '';
-      if (arch.type === 'specialist') {
-        const icons = { combat: '\u2694\uFE0F', care: '\u{1F49A}', fieldcraft: '\u{1F33F}', craft: '\u{1F528}', social: '\u{1F4AC}', exploration: '\u{1F9ED}', investigation: '\u{1F50E}' };
-        const verbs = { combat: 'strikes hit harder', care: 'healing flows stronger', fieldcraft: 'the land yields more', craft: 'your craft holds true', social: 'your words carry weight', exploration: 'you cover ground faster', investigation: "the truth can't hide" };
-        const poolName = arch.pool.charAt(0).toUpperCase() + arch.pool.slice(1);
-        return `<p class="small buildbadge" title="${title}">${icons[arch.pool] || '\u{1F3AF}'} <b>${esc(poolName)} Specialist</b> <span style="color:#ffd166">+25%</span> <span style="opacity:.75">\u2014 ${esc(verbs[arch.pool] || 'your mastery deepens')}. Mastery has its rewards.</span></p>`;
-      }
-      return `<p class="small buildbadge" title="${title}">\u{1F310} <b>Versatile Generalist</b> <span style="color:#ffd166">+10%</span> <span style="opacity:.75">to everything \u2014 no lock you can't work around.</span></p>`;
+      // What it does, in felt words: no name for the way of being, no percent.
+      const does = (bonus && bonus.desc) || '';
+      if (!does) return '';
+      const icons = { combat: '\u2694\uFE0F', care: '\u{1F49A}', fieldcraft: '\u{1F33F}', craft: '\u{1F528}', social: '\u{1F4AC}', exploration: '\u{1F9ED}', investigation: '\u{1F50E}' };
+      const one = arch.type === 'specialist';
+      return `<p class="small buildbadge">${(one && icons[arch.pool]) || '\u{1F310}'} <b>${esc(does[0].toUpperCase() + does.slice(1))}.</b> <span style="opacity:.75">${one ? 'It is where your gifts keep taking you.' : 'Your gifts pull every way at once.'}</span></p>`;
     } catch (e) { return ''; }
   }
 
@@ -15352,7 +15359,7 @@
   }
 
   // SYSTEM INTEGRATION LEVEL (Steve 2026-10-07): game.js tracks linkedCodices
-  // -> systemIntegrationLevel 0-3. One compact line: pips, what the System
+  // -> systemIntegrationLevel 0-3. One compact line: what the System
   // sees at this level, and the next step. The level-up itself announces in
   // the moment (feedback card) — this is the standing readout.
   function renderIntegrationLevel() {
@@ -15362,12 +15369,11 @@
       const linked = (sch.linkedCodices || []).length;
       const lvl = Game.systemIntegrationLevel();
       if (!Game.state.systemArrived && lvl === 0) return '';
-      const pips = '\u25CF'.repeat(lvl) + '\u25CB'.repeat(Math.max(0, 3 - lvl));
       const sees = ['the System barely knows you', 'village power on the map', 'wildlife + travelers tracked', 'full rosters, codex summaries, strategy intel'];
       const prog = lvl >= 3
         ? 'fully integrated'
-        : `study 1 more village codex \u2192 L${lvl + 1}`;
-      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="color:#b48cff">${pips}</span> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
+        : "one more village's way of doing things to learn, from its codex";
+      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
     } catch (e) { return ''; }
   }
 
@@ -15401,13 +15407,9 @@
         const def = defs.find(d => d.id === (ab.id || ab)) || defs.find(d=>d.id===ab.evolvedFrom) || {};
         const name = ab.name || def.name || ab.id || 'Unknown';
         const level = ab.level || 1;
-        const xp = ab.xp || 0;
-        // HONESTY (break-it abilities 2026-10-10): the bar used level*100 --
-        // L1 showed 9% at 9/10 real. The engine's thresholds are 10 (L1) and
-        // 25 (L2) (game.js gainAbilityXP); L3 is maxed.
-        const xpNeed = level === 1 ? 10 : 25;
-        const xpPct = level >= 3 ? 100 : Math.min(100, Math.round((xp / xpNeed) * 100));
         const isActive = !!(def.actions && def.actions.length);
+        // No depth and no count: a gift's growth is felt, not named. The
+        // number below is what it does.
         const badge = isActive
           ? `<span style="background:#4df3ff22;border:1px solid var(--sys-cyan);border-radius:3px;padding:1px 5px;font-size:12px;color:var(--sys-cyan)">ACTIVE</span>`
           : `<span style="background:#8882;border:1px solid var(--muted-2);border-radius:3px;padding:1px 5px;font-size:12px;color:var(--muted)">PASSIVE</span>`;
@@ -15441,8 +15443,7 @@
         // exists in canon; removed rather than left lying.)
         return `<details style="border:1px solid #333;border-radius:6px;padding:6px 8px;margin:4px 0">
           <summary style="cursor:pointer;list-style:none">
-            <b>${esc(name)}</b> ${badge} <span style="opacity:.8">L${level}</span>
-            <div style="background:#222;border-radius:3px;height:4px;margin:4px 0"><div style="background:#4df3ff;height:4px;border-radius:3px;width:${xpPct}%"></div></div>
+            <b>${esc(name)}</b> ${badge}
             ${paths ? `<div>${paths}</div>` : ''}
           </summary>
           <div style="margin-top:6px">${detail}</div>
@@ -15504,15 +15505,11 @@
           const entry = codexSkills[sk.id] || {};
           const lvl = entry.level || 0;
           const levels = sk.levels || {};
-          // PIPS: the data has 3 levels (the old 4th pip was never fillable).
           const maxL = Math.max(1, Object.keys(levels).length || 3);
-          const pips = '\u25CF'.repeat(Math.min(lvl, maxL)) + '\u25CB'.repeat(Math.max(0, maxL - lvl));
           let levelDetail = '';
           for (let l = 1; l <= maxL; l++) {
-            if (levels[String(l)]) {
-              const unlocked = lvl >= l;
-              levelDetail += `<p class="small" style="margin:2px 0 2px 12px;${unlocked ? '' : 'opacity:.4'}"><b>L${l}:</b> ${unlocked ? esc(levels[String(l)]) : '???'}</p>`;
-            }
+            // what they know of it, in its own words: no level, no dots
+            if (levels[String(l)] && lvl >= l) levelDetail += `<p class="small" style="margin:2px 0 2px 12px">${esc(levels[String(l)])}</p>`;
           }
           // Techniques from abilitySynergies
           let techHtml = '';
@@ -15541,7 +15538,7 @@
             if (mechHtml) mechHtml = `<p class="small" style="margin-top:4px"><b>In practice:</b></p>` + mechHtml;
           }
           html += `<details style="margin:4px 0">
-            <summary style="cursor:pointer"><b>${esc(sk.name)}</b> <span style="color:#ffd166">${pips}</span></summary>
+            <summary style="cursor:pointer"><b>${esc(sk.name)}</b></summary>
             <div style="margin-top:4px">${levelDetail}${mechHtml}${techHtml}</div>
           </details>`;
         }
@@ -15876,7 +15873,7 @@
               if (isPlant && !Game.canShow('plant', i.plantId, 'kcal')) return "?";
             }
             return (i.kcalEach || 0) * i.units;
-          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">bond ${i.bond || 0}${(i.enhancements || []).length ? ' \u00B7 ' + i.enhancements.join(', ') : ''}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (${Game.timeWords(128)}, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
+          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">${esc([(Game.isKeepsake && Game.isKeepsake(i)) ? '' : Game.keepsakeFelt(i)].concat(i.enhancements || []).filter(Boolean).join(' \u00B7 '))}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (${Game.timeWords(128)}, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
         }).join('') : '<p class="small">Empty. The world provides.</p>'}
         ${stashSectionHtml()}
         ${tools.length ? `<h3 style="margin-top:12px">🔧 Tools</h3>${tools.map(t => `<p class="small"><b>${t.name}</b> (${t.uses} uses left) <button class="btn ghost sm" data-settrap="${t.recipeId}">Set</button></p>`).join('')}` : ''}
@@ -16408,17 +16405,16 @@
     } catch (e) { return ''; }
   }
 
-  // KEEPSAKE GROWTH (Steve 2026-10-14, COHERENCE-SPINE.md): level pips 0-3
-  // on the item card; the title carries the honest detail (passive, action,
-  // worn = growing / pack = dormant). Compact for 390px.
+  // KEEPSAKE GROWTH (Steve 2026-10-14, COHERENCE-SPINE.md), felt and not
+  // counted: a few words on the item card; the title carries what it does
+  // and whether it is worn. Compact for 390px.
   function ksPips(item) {
     try {
       if (!Game.keepsakeLevel) return '';
-      const lv = Game.keepsakeLevel(item);
-      const pips = '●'.repeat(lv) + '○'.repeat(3 - lv);
+      const felt = Game.keepsakeFelt ? Game.keepsakeFelt(item) : '';
       const t = Game.keepsakeLevelText ? Game.keepsakeLevelText(item) : '';
       const ta = esc(t).replace(/"/g, '&quot;');
-      return ` <span class="small" style="opacity:.8;letter-spacing:1px;white-space:nowrap" title="${ta}" aria-label="${ta}">${pips}</span>`;
+      return ` <span class="small" style="opacity:.8" title="${ta}" aria-label="${ta}">${esc(felt)}</span>`;
     } catch (e) { return ''; }
   }
   function ksWearable(item) {
@@ -16550,7 +16546,7 @@
                 return `<p class="small" style="opacity:.35"><b>${lbl}:</b> <span style="text-decoration:line-through">blocked</span> <span style="opacity:.8">(covered by ${esc((eq.torso||{}).name||'full-body gear')})</span></p>`;
               }
               if (!item) return `<p class="small" style="opacity:.5"><b>${lbl}:</b> —</p>`;
-              const bond = item.bonded ? ` <span class="small" style="opacity:.75">bond ${item.bond||0}${item.heirloom ? ' \u00B7 heirloom' : ''}</span>` : '';
+              const bond = item.bonded ? ` <span class="small" style="opacity:.75">${esc([Game.isKeepsake && Game.isKeepsake(item) ? '' : Game.keepsakeFelt(item), item.heirloom ? 'heirloom' : ''].filter(Boolean).join(' \u00B7 '))}</span>` : '';
               const isKs = !!(Game.isKeepsake && Game.isKeepsake(item));
               const chan = (isKs && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel-slot="${slot}">${esc(Game.channelLabel ? Game.channelLabel() : '💛 Channel')}</button>` : '';
               return `<p class="small"><b>${lbl}:</b> ${itemSpriteHtml(item)}${isKs ? '💛 ' : ''}${esc(item.name)}${bond}${isKs ? ksPips(item) : ''} <button class="btn ghost sm" data-unequip-slot="${slot}">Take off</button>${chan}</p>`;
@@ -19317,7 +19313,7 @@
           // Steve 2026-10-07: player name ALWAYS shows above sprite. No flicker.
           // Fall back to 'You' if villager record not found.
           const meName = meVp ? meVp.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
+          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + heldInFight('p') + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
           cls += ' me';
           // TAP YOURSELF (2026-11-19): the pods and the jackpot wheel answer
           // from your own square; it carries the attention dot while they wait.
@@ -19445,7 +19441,7 @@
           const meVp2 = Game.data.villagers.find(v => v.id === Game.villagerId) || (Game.data.background_survivors || []).find(v => v.id === Game.villagerId);
           const _mspr2 = villagerSpriteHtml(meVp2);
           const meName2 = meVp2 ? meVp2.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
+          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + heldInFight('p') + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
             (_stoodGlyph ? `<span class="stood-glyph${isDepleted ? ' depleted' : ''}" title="Standing on ${_stoodName}" aria-hidden="true">${_stoodGlyph}</span>` : '');
           // TITAN FIGHT (Steve 2026-10-11): spotlight the player among the ants
           try {
@@ -19476,7 +19472,7 @@
             const fullName = showName ? String(ally.name || (person && person.name) || 'Companion') : 'Companion';
             const name = showName ? fullName.split(' ')[0] : '';
             const label = fullName.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>`
+            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>` + heldInFight(ally.key)
               + (name ? `<span class="vname">${esc(name)}</span>` : '') + '</span>';
             cls += ' villager coalition-ally';
             if (tbf && tbf.actingKey === ally.key) cls += ' acting';
@@ -19542,8 +19538,8 @@
               // them by, and what is really in their hand; not a knife standing alone.
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
-                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                const _pf = Game.displayName(mf.villagerId);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;
@@ -20554,7 +20550,7 @@
     const entries = Game.codexEntries();
     const inprog = Game.codexInProgress();
     const mons = Game.state.codex.monsters || {};
-    const LVL = { 1: 'L1 · Named', 2: 'L2 · Parts', 3: 'L3 · Uses', 4: 'L4 · Mastery' };
+    const LVL = { 1: 'you know it by sight', 2: 'you know its parts', 3: 'you know its uses', 4: 'you know its uses, and it holds nothing back from you' };
     // KNOWLEDGE TAXONOMY: skills section — knowledge about ANYTHING, not just plants
     const skills = Object.entries(Game.state.codex.skills || {}).map(([sid, e]) => {
       const k = (Game.data.knowledge || []).find(x => x.id === sid);
@@ -20573,10 +20569,10 @@
       ${(() => { try { const jo = Game.journalOpening ? Game.journalOpening() : null; return jo && jo.line ? `<p class="hand note">${esc(jo.line)}</p>` : ''; } catch (e) { console.warn('[codex] journalOpening', e && e.message); return ''; } })()}
       ${villageMapSection()}
       ${entries.length ? entries.map(e => `
-        <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || 'L1'}]</span></h3>
+        <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || LVL[1]}]</span></h3>
         ${e.contested ? `<p class="small" style="color:#e8a13c"><b>⚠ Disputed:</b> ${esc(e.contested.byName)} insists this is <b>${esc(e.contested.claim)}</b> — you know it's ${esc(e.name)}.${e.contested.deliberate ? ' (You think they knew better.)' : ''}</p>` : ''}
         ${e.wrongAs ? `<p class="small" style="color:#e8a13c"><b>⚠ Taught wrong:</b> ${esc(e.taughtByName || 'someone')} taught you this as <b>${esc(e.wrongAs)}</b>. You haven't verified it yourself.</p>` : ''}
-        <p class="small"><b>Prep:</b> ${e.prepKnown ? (e.prep || '—') : '<i>unknown — eat it or reach L2 to learn</i>'}</p>
+        <p class="small"><b>Prep:</b> ${e.prepKnown ? (e.prep || '—') : '<i>unknown — eat it, or learn its parts</i>'}</p>
         <p class="small"><b>Uses:</b> ${e.uses ? esc(e.uses) : '<i>unknown — harvest and taste to learn</i>'}</p>
         ${(e.knowledgeGaps || []).length ? `<p class="small" style="opacity:.8">🔍 <i>still to learn:</i> ${esc(e.knowledgeGaps.join(' '))}</p>` : ''}
         ${(e.journalMarks || []).length ? e.journalMarks.map(m => `<p class="hand note" style="color:#e8a13c">⚠ ${esc(m.kind)} — day ${m.day}${m.note ? ': ' + esc(m.note) : ''}</p>`).join('') : ''}
@@ -20585,7 +20581,7 @@
         <p class="small"><i>${esc(e.knowledge || '')}</i></p>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div>`).join('')
         : '<div class="card"><h3>No entries yet.</h3><p>Forage something. Survive it. Write it down.</p></div>'}
       ${skills.length ? '<h1 class="title" style="font-size:18px">SKILLS</h1><p class="small"><i>knowledge about anything — not just plants. your old life, books, strangers, hard lessons.</i></p>' + skills.map(s => `
-        <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.8">[L${s.level} · ${esc(s.domain)}]</span></h3>
+        <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.8">[${esc(s.domain)}]</span></h3>
         <p class="small"><i>${esc(s.text)}</i></p>${s.via ? `<p class="small" style="opacity:.5">via ${esc(s.via)}</p>` : ''}</div>`).join('') : ''}
       ${languagesSection()}
       ${techniques.length ? '<h1 class="title" style="font-size:18px">TECHNIQUES</h1><p class="small"><i>preparation, practical skills, and knowledge that amplifies power.</i></p>' + techniques.map(t => `
@@ -20643,10 +20639,10 @@
         const aName = aKnown ? (ad.name || aid) : (ad.unknown || 'something');
         const aLvl = e.level || 1;
         const aText = ((ad.knowledgeLevels || {})[String(aLvl)] || '');
-        return `<div class="card codex"><h3>${esc(aName)} <span class="small" style="opacity:.8">[L${aLvl}]</span></h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
+        return `<div class="card codex"><h3>${esc(aName)}</h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
       }).join('') : ''}
       ${Object.entries(Game.state.codex.trees || {}).length ? '<h1 class="title" style="font-size:18px">TREES</h1><p class="small"><i>timber you know by name.</i></p>' + Object.entries(Game.state.codex.trees).map(([sp, e]) => {
-        return `<div class="card codex"><h3>${esc(sp)} <span class="small" style="opacity:.8">[L${e.level || 1}]</span></h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
+        return `<div class="card codex"><h3>${esc(sp)}</h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
       }).join('') : ''}
       ${codexAliensSection(Game.state.codex.aliens || {})}
       </div></section>`;

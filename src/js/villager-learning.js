@@ -479,7 +479,7 @@
       } catch (e) { warn('knowHealBonus', e); }
       return out;
     },
-    healerPatch(vid) {
+    healerPatch(vid, room) { // room: how much hurt there is to close
       const h = this.healerHands(vid);
       if (h > 1) {
         // the use deepens the skill: a villager's by npcSkillUse, the bearer's by the lane XP (game.js gainSkillLaneXP)
@@ -505,7 +505,7 @@
         try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'patch' }); } catch (e) { warn('tele patch', e); }
       }
       const patch = Math.round(PATCH * h + kb.add);
-      return this.magicHeal ? this.magicHeal(vid, patch, { hands: true }) : patch; // the_touch and its kind (villager-magic.js)
+      return this.magicHeal ? this.magicHeal(vid, patch, { hands: true, room }) : patch; // the_touch and its kind (villager-magic.js)
     },
 
     // ---------- D. the bench, without a coin ----------
