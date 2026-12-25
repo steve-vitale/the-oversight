@@ -103,3 +103,21 @@ arm hit an empty pantry on the same day 20, got food in the next day, and lived.
 ### What is still open
 
 The size question, for both bots. This arm needs its 64 before it merges.
+
+## Terms of the 64, written before its first run
+
+- **Arms, same seeds:** `rd1` = 0017d16338 and `eg1` = 631447b112, as above. The
+  commits since then touch only tests and this file.
+- **Seeds 87601-87664**, capable and playloop, 90 days, varied landing: 256 runs.
+  None of these seeds has been run. The 16 is not pooled in.
+- **It merges unless**, in either bot, resident-days over the days both runs lived
+  are wholly below zero, or lost Havens clearly rise: a 95% interval over seeds
+  wholly on the bad side.
+- **Watched, and not guards:** playloop's whole-run resident-days, which leaned
+  down in the 16 (-257 a run [-584, +29]); wins; and every run that ended early,
+  by cause and arm.
+- **Also read, deciding nothing:** each gift's own line, as in the 16.
+- If an interval still spans zero, the size question is still open and this file
+  will say so. Read once, after the last run. A run that crashes is run once more
+  on its seed; if it crashes again its pair is dropped and named.
+- It runs after the roads' 64, since the roads are this arm's parent.
