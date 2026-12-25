@@ -1,11 +1,18 @@
 # Asked hunting: the terms of its own test (w5, 2026-12-25)
 
-Not started. The hashes will be replaced once w15's follow-up fix (a hunter who
-finds nothing they can safely take gathers on that ground) is in both arms.
+Not started. Hashes written 2026-12-25, before the first run. w15's hunting
+grounds (c20937b806) are in both arms: people judge game by what they could take,
+and a hunt that finds none gathers instead.
 
-- Old rule: agent/w5-askedhunt-old 82a8b4ae40 = 3653c0ca45 (the commit before
-  the asked-hunt work) plus w15's deadly fix 9597691eca.
-- New rule: agent/w5-asked-hunt, game files as at ef5ed13cd9.
+- Old rule: agent/w5-askedhunt-old 41fd2ee6c5 = 3653c0ca45 (the commit before
+  the asked-hunt work) with w15's deadly fix and hunting grounds merged in.
+- New rule: agent/w5-asked-hunt ca6f48c23c. The commit that adds this note
+  changes no game file.
+- Blobs, the same in both: playloop.js 4b8edf1ce9, capable.js 8c70d57904,
+  competent.js cc9f24a349, sim-harness.js 17be957157, goals-probe.js 4561ee8e37.
+- One thing the new rule gained with w15's change: an asked hunt that finds
+  nothing gathers and is told and stored as that. Meat and gathered food are
+  reported apart, because gathering could hide a hunt that pays too little.
 - Bots, harness and goals probe are the same in both. Game files that differ:
   characterGen.json, foodStore, game, havenLife, placeLore, playloop,
   villager-brain, villager-mapmem, villager-objectives.
