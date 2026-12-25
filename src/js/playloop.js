@@ -750,8 +750,17 @@
     // Someone walked out here with you: what the two of you came to do.
     let duo = [];
     try { duo = (!enc && g.outingChoices ? g.outingChoices() : []).map(o => `<button type="button" class="pl-choice" data-pl-duo="${esc(o.vid)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></button>`); } catch (e) { console.warn('[playloop] outing', e); }
-    const rows = askIn.concat(held.first, encShown, duo, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
-    const main = rows.slice(0, nMain), rest = rows.slice(nMain);
+    // The dead here, known (journeys bodiesHere: found or told): the
+    // classic body's five actions, each with its time before the press.
+    // The first leads; the rest wait with the place's own under More here.
+    let bodies = [];
+    try { bodies = g.bodiesHere ? g.bodiesHere() : []; } catch (e) { console.warn('[playloop] bodies', e); }
+    const bodyRows = [];
+    for (const b of bodies) for (const r of b.rows) bodyRows.push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    // A body's line takes a row's room, as a news card does (one phone screen).
+    const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
+    const main = rows.slice(0, nShow), rest = rows.slice(nShow);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
     const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
@@ -771,6 +780,11 @@
     // line to be dealt with, so it is never small print under it.
     const sense = !enc && !pending0 && !woke && g.giftSense ? g.giftSense() : '';
     if (sense) taught = [];
+    // A body here is said in a line of its own, in the lesson's room: who,
+    // as far as the bearer knows them, and since when.
+    const b0 = bodies[0];
+    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    if (bodyLine) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -787,6 +801,7 @@
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${bodyLine && !pending && !sense ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
@@ -1588,6 +1603,12 @@
     try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
     wireFire(root);
     on('[data-pl-duo]', el => act(() => g.outingDo(el.dataset.plDuo)));
+    // A body's row: Search opens the pack sheet on the body; the rest run bodyDo.
+    on('[data-pl-body]', el => {
+      const cid = el.dataset.plBody, v = el.dataset.bv;
+      if (v === 'search') { if (S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(ui, cid); rerender(); } return; }
+      act(() => g.bodyDo(cid, v));
+    });
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {

@@ -356,7 +356,12 @@
       ui.open = ui.feastFrom || null; ui.feastSaid = { day: day(), text };
       if (ui.open === 'list') ui.result = text;
     }));
-    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; }));
+    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => {
+      // A body by the fire: Search opens the pack sheet on the body (w9 2026-12-24).
+      const sm = /^body:(.+):search$/.exec(el.dataset.plhGather);
+      if (sm) { const PL = S.PlayLoop && S.PlayLoop.ui; if (PL && S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(PL, sm[1]); rr(); } return; }
+      run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; });
+    });
     on('[data-plh-do]', el => {
       const id = el.dataset.plhDo, arg = el.dataset.arg;
       const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);
