@@ -273,7 +273,7 @@ All 128 runs of an arm together, both bots. Days are summed over people.
 - **Trophy Room and Nowhere Man still never reach a second depth in a villager.**
   545 marks made 48 lessons; Nowhere Man had 5 lessons in 5,916 days.
 - **Turncoat's quarrel: none kept, none met**, in 256 runs, though the bearer had
-  it at the second depth or deeper for 262 days. That promise is still empty.
+  it at the second depth or deeper for 124 days after the change. That promise is still empty.
 
 ### Retribution, on the watch list
 
