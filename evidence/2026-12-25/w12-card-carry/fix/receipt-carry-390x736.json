@@ -1,0 +1,52 @@
+{
+ "scene": "carry",
+ "viewport": "390x736",
+ "root": "D:\\owtmp\\w12\\wt-carry",
+ "served": {
+  "/src/js/conversation.js": "91fa80a72ad2ecc2",
+  "/src/js/party.js": "745232bf80c1a9aa",
+  "/src/js/villager-objectives.js": "0a835537e5b42ca6",
+  "/src/js/havenLife.js": "1a95fc98f36246b0",
+  "/src/js/playloop-haven.js": "1d0a764f9ac9cb10"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-carry-390x736.png"
+  },
+  {
+   "step": "prepared: evening at Haven, two residents here",
+   "ok": true,
+   "a": "gen_4b68ora",
+   "b": "gen_4dezae4",
+   "shot": "02-prepared-carry-390x736.png"
+  },
+  {
+   "step": "A's card: Ask about..., a topic; their answer on A's card",
+   "ok": true,
+   "topic": "\"What do you want?\"",
+   "answer": "A person, maybe 40s, with ink-stained fingers: \"As long as I'm standing, nobody here gets hurt. That's the deal I made with myself.\"",
+   "shot": "03-a-answer-carry-390x736.png",
+   "fits": {
+    "scrollH": 736,
+    "innerH": 736
+   }
+  },
+  {
+   "step": "Everyone here, then B's card: A's answer is not on it",
+   "ok": true,
+   "answerLead": "A person, maybe 40s, with ink-stained fi",
+   "bCard": "They are by the fire, watching it.",
+   "shots": [
+    "04-list-carry-390x736.png",
+    "05-b-card-carry-390x736.png"
+   ],
+   "fits": {
+    "scrollH": 736,
+    "innerH": 736
+   }
+  }
+ ],
+ "pageErrors": []
+}

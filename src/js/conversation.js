@@ -2064,6 +2064,9 @@
       // quoted as memories. The plant contract is no ghost threads,
       // whatever the caller passes.
       if (!this.convoSnippetIsRealBeat(snippet)) return;
+      // An open favor's ask is not a memory to quote: its own follow-up
+      // (the favor want, with the real giving) carries it.
+      if (this.convoSnippetIsFavorAsk(vid, snippet)) snippet = null;
       // LEDGER GATE (convo rebuild 2026-10-11): no backing event, no plant.
       if (!this.convoThreadBacked(vid, tid)) return;
       try {
@@ -2118,13 +2121,29 @@
             // had substance earlier quotes the substance, not the filler.
             // A thread with no substantive beat at all yields null, and the
             // plant-time gate treats it as the ghost it is.
-            if (this.convoSnippetIsRealBeat(log[i].snippet)) {
+            if (this.convoSnippetIsRealBeat(log[i].snippet) && !this.convoSnippetIsFavorAsk(vid, log[i].snippet)) {
               return clipSnippet(log[i].snippet, 110);
             }
           }
         }
       } catch (e) {}
       return null;
+    },
+    // convoSnippetIsFavorAsk: is this snippet the person's favor ask (or its
+    // why)? Quoted back on a resumed thread it hangs as a yes/no question
+    // ("'Please — have you got anything to spare?'") whose Yes gives
+    // nothing: the giving lives on the favor's own menu (dlg:favor_action),
+    // which the favor want's follow-up opener reaches. So the resume names
+    // the thread without quoting the ask.
+    convoSnippetIsFavorAsk(vid, sn) {
+      if (!sn) return false;
+      const norm = (s) => String(s || '').replace(/["'“”]/g, '').replace(/\s+/g, ' ').trim();
+      const t = norm(sn).replace(/(\.\.\.|…)$/, '');
+      if (!t) return false;
+      let f = null;
+      try { f = this.convoGetFavor ? this.convoGetFavor(vid) : null; } catch (e) { console.warn('[convo] favor ask check', e); }
+      if (!f) return false;
+      return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });
     },
     // convoSnippetIsRealBeat (journey-social r19 2026-10-16): is this
     // snippet a memory worth quoting? The R17 "real beat" gate tested
@@ -2632,7 +2651,7 @@
       };
       const _kindOf = (l) => Object.keys(_favorLabels).find(k => _favorLabels[k] === l) || null;
       const _quoteKindChanged = !!(_kindOf(o.label) && _kindOf(label) && _kindOf(o.label) !== _kindOf(label));
-      if (o.snippet && !_quoteKindChanged) {
+      if (o.snippet && !_quoteKindChanged && !this.convoSnippetIsFavorAsk(vid, o.snippet)) {
         // R17 (journey-social 2026-10-15): never quote a deflection as the
         // "memory" — the sayLine hook no longer notes fallback chunks, so no
         // new deflection snippets are planted; this guards threads planted

@@ -141,7 +141,8 @@ async function main() {
   const res = Game.chooseAbility(pickId);
   ok(res === null && s.abilities.length === 1, 'refused honestly while slots full');
   ok((s.abilityChoices || []).length === 3, 'offer NOT eaten — still pending');
-  ok(/no free ability slots/i.test(lines.join(' ')), 'honest no-slots message');
+  // fef5c0e806 (2026-12-24, w6, agent decision of the lead's): gifts held and room for them, not "slots"
+  ok(/all you have room for\. It waits\. It will come back when there is room\./.test(lines.join(' ')), 'honest no-room message, and that the offer waits', lines.join(' '));
   // integration 20 opens slot 2; the pending gift fills it.
   Game.integrate(20, 'test');
   ok(Game.abilitySlots() === 2, 'slot 2 opened at integration 20', Game.abilitySlots());

@@ -18883,8 +18883,8 @@
    "area": "prey",
    "why": "a deer that has not seen you is still described as raising an alarm",
    "file": "src/js/encounters.js",
-   "find": "    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');\n",
-   "replace": "",
+   "find": " || label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');",
+   "replace": " || label;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-calm-prey-words.js"
@@ -27378,7 +27378,7 @@
    "id": "villager-turn-lost-at-mantle",
    "why": "a villager who takes up the mantle loses what their gift became",
    "file": "src/js/villager-build.js",
-   "find": "if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo);",
+   "find": "if (g.evo && this.evolveAbility) ask('turning', () => this.evolveAbility(a, g.evo));",
    "replace": "",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
@@ -28970,6 +28970,1605 @@
    "checks": [
     {
      "cmd": "scripts/test-break-persistence4-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-tell-where-backwards",
+   "area": "combat",
+   "why": "The line under the foe says a blow is coming 'at where you stand' when it will miss, and nothing when it will land: the scene reads 'does it miss' as 'does it hit' (test-fight-tell-where.js: never 'at where you stand' for a blow that misses).",
+   "file": "src/js/fightChoices.js",
+   "find": "clearSquare(m, tg, p.mx, p.my, []) === false : null, //",
+   "replace": "clearSquare(m, tg, p.mx, p.my, []) : null, //",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-where.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-lands-at-once",
+   "area": "conversation",
+   "why": "the price and the lost trust land on someone who has not heard yet",
+   "file": "src/js/betrayal.js",
+   "find": "const hear = c.accused.filter(a => !unheard.includes(a));",
+   "replace": "const hear = c.accused;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-vote-known-at-once",
+   "area": "conversation",
+   "why": "someone who is out holds your vote against you before they hear of it",
+   "file": "src/js/betrayal.js",
+   "find": "          if (unheard.includes(aid)) { this.mootWordWait(",
+   "replace": "          if (false) { this.mootWordWait(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-walks-while-out",
+   "area": "conversation",
+   "why": "someone sent away while out is gone before anyone told them",
+   "file": "src/js/betrayal.js",
+   "find": "        if (unheard.includes(vid)) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-gate-open",
+   "area": "conversation",
+   "why": "sent away, they come in and hand over what they carried all the same",
+   "file": "src/js/game.js",
+   "find": "            if (this.mootGate && this.mootGate(rid)) continue;",
+   "replace": "            ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-told-by-nobody",
+   "area": "conversation",
+   "why": "they hear the verdict with nobody home to tell them",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!near.length) continue;",
+   "replace": "      if (!near.length) { drop(); this.mootTold(e, e.vid); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-told-out-there",
+   "area": "conversation",
+   "why": "they hear the verdict while they are still out",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!this.mootHome(e.vid)) continue;",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-no-blame",
+   "area": "conversation",
+   "why": "nobody minds a moot called without them",
+   "file": "src/js/betrayal.js",
+   "find": "    const blames = !e.sat && e.caller",
+   "replace": "    const blames = false && e.caller",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-blames-you",
+   "area": "conversation",
+   "why": "they blame you for a moot a villager called",
+   "file": "src/js/betrayal.js",
+   "find": "this.recordGrievance(vid, e.caller, 'judged_unheard'",
+   "replace": "this.recordGrievance(vid, me, 'judged_unheard'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-paid-twice",
+   "area": "conversation",
+   "why": "two accused who hear at different times pay the one price twice",
+   "file": "src/js/betrayal.js",
+   "find": "    if (c.weregildDone) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-never-told",
+   "area": "conversation",
+   "why": "the word is never brought: judged while out, nothing ever follows",
+   "file": "src/js/betrayal.js",
+   "find": "      drop(); this.mootTold(e, teller);",
+   "replace": "      drop();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-for-strangers",
+   "area": "combat",
+   "why": "the nerve of somebody you hardly know is told",
+   "file": "src/js/standOrRun.js",
+   "find": "if (!saw && ((v.trust || {})[vid] || 0) < this.partyTrustFloor()) return '';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-everyone-stands",
+   "area": "combat",
+   "why": "everybody is said to stand, whoever runs",
+   "file": "src/js/standOrRun.js",
+   "find": "tag === 'cautious' ? 'runs' : ''",
+   "replace": "tag === 'cautious' ? 'stands' : ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-nothing-remembered",
+   "area": "combat",
+   "why": "you see somebody run and know nothing about them after",
+   "file": "src/js/game.js",
+   "find": "if (this.noteWhoStood) this.noteWhoStood(f);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-unreached-counts",
+   "area": "combat",
+   "why": "somebody the fight never reached is said to have stood",
+   "file": "src/js/standOrRun.js",
+   "find": "if (!x.fled && !(x._dealt > 0) && !(x._taken > 0)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-hurt-is-running",
+   "area": "combat",
+   "why": "going once badly hurt is told as running",
+   "file": "src/js/standOrRun.js",
+   "find": ": (x._taken || 0) > 0 &&",
+   "replace": ": false &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-off-the-invitation",
+   "area": "combat",
+   "why": "nothing is said where you ask somebody along",
+   "file": "src/js/havenLife.js",
+   "find": "x.id === 'invite_party' && this.standWord",
+   "replace": "false && this.standWord",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-hunt-company-silent",
+   "area": "combat",
+   "why": "a hunt says nothing of who goes with you",
+   "file": "src/js/standOrRun.js",
+   "find": "return this.travelingWith().map(vid => ({ vid, name",
+   "replace": "return [].map(vid => ({ vid, name",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-note-touches-the-fight",
+   "area": "combat",
+   "why": "remembering who stood changes the fighters",
+   "file": "src/js/standOrRun.js",
+   "find": "const how = !x.fled ?",
+   "replace": "x.hp = 1; const how = !x.fled ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "tiger-sees-you-unseen",
+   "area": "prey",
+   "why": "an animal that has not noticed you is described as having seen you first",
+   "file": "src/js/encounters.js",
+   "find": "label = (cd && cd[this.encAnimalKnown(cid) ? 'descriptionCalm' : 'unknownCalm']) || label.replace(",
+   "replace": "label = label.replace(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-prey-words.js"
+    }
+   ]
+  },
+  {
+   "id": "your-own-hands-unread",
+   "area": "combat",
+   "why": "the board cannot tell what you are holding yourself",
+   "file": "src/js/game.js",
+   "find": "m.kind === 'player' ? this.state.scholar : m.villagerId ? this.vpOf",
+   "replace": "m.villagerId ? this.vpOf",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-planted-quoted",
+   "area": "conversation",
+   "why": "a favor ask is not planted as a thread's memory",
+   "file": "src/js/conversation.js",
+   "find": "      if (this.convoSnippetIsFavorAsk(vid, snippet)) snippet = null;",
+   "replace": "      if (false) snippet = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-resume-quoted",
+   "area": "conversation",
+   "why": "a resumed thread does not quote a favor ask",
+   "file": "src/js/conversation.js",
+   "find": "      if (o.snippet && !_quoteKindChanged && !this.convoSnippetIsFavorAsk(vid, o.snippet)) {",
+   "replace": "      if (o.snippet && !_quoteKindChanged) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-ask-unread",
+   "area": "conversation",
+   "why": "the favor ask check reads the person's live favor ask and why",
+   "file": "src/js/conversation.js",
+   "find": "      return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-exception-ignored",
+   "why": "A value allowed by name (dustboar's 22,000 kcal) passes the gate; without the exception read the real data fails.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "return !!(rule && typeof rule.why === 'string' && rule.why && rule.value === val);",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-exception-any-value",
+   "why": "An exception allows only its exact value; a different value on the named entry still fails.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "rule.why && rule.value === val);",
+   "replace": "rule.why);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-exception-needs-why",
+   "why": "An exception without a reason allows nothing.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "return !!(rule && typeof rule.why === 'string' && rule.why && rule.value === val);",
+   "replace": "return !!(rule && rule.value === val);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-oneof-unchecked",
+   "why": "An attack must name a strike or a tactic; one with neither fails.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "if (Array.isArray(shape.$oneOf) &&",
+   "replace": "if (false &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-requireoneof-unchecked",
+   "why": "A synergy needs requires or requires_any; one with neither fails.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "for (const group of schema.requireOneOf || [])",
+   "replace": "for (const group of [])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-union-unread",
+   "why": "A union type (relic effect value number|string) passes either part.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "  if (s.includes('|')) return s.split('|').some(part => checkType(val, part, where));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-unlock-old-list",
+   "why": "The unlock types are the schema's own list, not a shorter second list in the gate.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "const types = Array.isArray(spec.type) ? spec.type : [];",
+   "replace": "const types = ['granted', 'trial', 'discovery', 'mentorship', 'system_offer', 'fallback'];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-events-wrapper-refused",
+   "why": "events.json is read through its {events: [...]} wrapper, as game.js reads it.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "if (file === 'events.json' && arr && !Array.isArray(arr) && Array.isArray(arr.events)) arr = arr.events;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-dustboar-exception-wrong",
+   "why": "The dustboar exception names its real value; a wrong one lets the real data fail the gate.",
+   "file": "src/data/schemas.json",
+   "area": "words",
+   "find": "\"value\": 22000,",
+   "replace": "\"value\": 22001,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-only-unfaced",
+   "why": "A beast leaves sign whatever Haven has faced: a filter on faced kinds would steer the news.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (!mid || x == null || y == null) return;",
+   "replace": "if (!mid || x == null || y == null || faced(mid)) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-reads-table-list",
+   "why": "Sign never reads what the Table still wants.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (!mid || x == null || y == null) return;",
+   "replace": "if (!mid || x == null || y == null) return; if (G.tableSeat && (((G.tableSeat() || {}).detail || {})['w' + ((((G.data.monsters || []).find(q => q.id === mid)) || {}).wave | 0)] | 0) >= 1) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-found-by-standing",
+   "why": "Being on the ground is not finding the sign.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return lookOf(who) + eyeOf(who) >= need;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-rain-ignored",
+   "why": "Rain takes tracks sooner.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (rainy && l[i].kind !== 'kill') l[i].rain = (l[i].rain || 0) + 1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-stale-queued",
+   "why": "Word more than 3 days old is dropped, not queued.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const SEEN_MAX_AGE = 3;",
+   "replace": "const SEEN_MAX_AGE = 99;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-listener-near-ignored",
+   "why": "What is near Haven is told first.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return (killed ? 100 : 0) + Math.max(0, 10 - dist) * 10 + Math.max(0, 10 - (day() - when));",
+   "replace": "return (killed ? 100 : 0) + Math.max(0, 10 - (day() - when));",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-kill-left-none",
+   "why": "A beast that kills one of ours leaves a kill there.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "try { if (mid && at) leave(mid, at.x, at.y, 'kill', null); } catch (e) { warn('kill sign', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-many-a-night",
+   "why": "One telling a night in all.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (v.seenWordDay === d) return out;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-reader-names-all",
+   "why": "A reader names the kind only if Haven has a name for it.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return !!((e && e.villageName) || G.state.systemArrived);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-cap-unbounded",
+   "why": "The ground keeps at most 60 signs in the save.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const SIGN_CAP = 60; ",
+   "replace": "const SIGN_CAP = 6000; ",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-tick-unhooked",
+   "why": "The day leaves sign: advancePart runs the sign tick.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "try { signTick(); } catch (e) { warn('signs', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-same-beast-twice",
+   "why": "The same beast from the same village is told once until it moves.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (was && was.x === a.x && was.y === a.y) { a.told = 'same'; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "unheard-sees-ambusher",
+   "why": "One lying in ambush is not seen by those it did not hear.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (st !== 'ambush') for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
+   "replace": "for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-heard-unmarked",
+   "why": "Word from someone who has not come is marked as heard.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return t.heard ? `${cap(t.say)} had it from ${vn}'s fire: ${it} ${at}, ${ago(s.day)}.` : ",
+   "replace": "return false ? '' : ",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-dawn-says-today",
+   "why": "The dawn line keeps the fire's \"today\" though it is read the next morning.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "try { shift = 1; dawn = words(); }",
+   "replace": "try { shift = 0; dawn = words(); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-passed-on-nobody-home",
+   "why": "News of a find spreads to people who were not at Haven when the finder passed through.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const hearers = here.filter(id => id !== f.who && !K[id]);",
+   "replace": "const hearers = (v.roster || []).filter(id => id !== G.villagerId && id !== f.who && !K[id]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-age-from-telling",
+   "why": "Passed-on news ages from when it was heard, not from when it was found.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (d - f.day > SEEN_MAX_AGE) { f.told = 'old'; continue; } // it ages from when it was found",
+   "replace": "if (d - (((knowsOf(f)[speakerFor(f)] || {}).day) || f.day) > SEEN_MAX_AGE) { f.told = 'old'; continue; } //",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-finder-named-wrongly",
+   "why": "Whoever repeats a find is named as the one who found it.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const line = signLine(f, where);",
+   "replace": "const line = signLine(Object.assign({}, f, { who: by }), where);",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-secretive-tells",
+   "why": "A secretive person passes on and tells what they found.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "&& !secretive(vid) &&",
+   "replace": "&& true &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-full-list-drops-untold",
+   "why": "A full list of finds drops the oldest even if it was never told.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const gone = F.findIndex(x => x.told || d - x.day > SEEN_MAX_AGE);",
+   "replace": "const gone = -1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-bearer-hears-nothing-at-home",
+   "why": "The player at Haven when someone passes through hears nothing until night.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (bearerHere) forBearer.push({ f, t });",
+   "replace": "if (false) forBearer.push({ f, t });",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-missed-reads-seat",
+   "why": "Which sign lines show in the night's missed list depends on what the seat still wants.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (f.named && (v.beastKindsTold || {})[f.mid] == null) return 'first';",
+   "replace": "if (f.named && (v.beastKindsTold || {})[f.mid] == null && ((G.tableSeat().detail || {})['w' + ((G.data.monsters.find(m => m.id === f.mid) || {}).wave | 0)] | 0) < 4) return 'first';",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-missed-every-telling-first",
+   "why": "Every named telling counts as first news, so the missed list fills with repeats.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (f.named && (v.beastKindsTold || {})[f.mid] == null) return 'first';",
+   "replace": "if (f.named) return 'first';",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-gone-reads-sign",
+   "why": "Walking to where sign was found says somebody saw the beast there, and names a kind the finder could not read.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "a.kind !== 'met' || !a.told",
+   "replace": "!a.told",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-say-sign-names-unread",
+   "why": "The few words beside a route name the kind of an unread sign.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "const it = !a.read ? 'something big' : !a.named",
+   "replace": "const it = !a.named",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-say-neighbour-as-ours",
+   "why": "A neighbour village's word reads as one of yours in the few words beside a route.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "if (a.kind === 'met' && a.from) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-count-said",
+   "why": "The second coming-together of two held gifts says a count toward the pair again.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "const line = this.pairStirringLine(syn.id);",
+   "replace": "const line = this.pairStirringLine(syn.id) + ' (' + n + '/3)';",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-hint-said",
+   "why": "The hint that states how to make the pair is said before it is found.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "if (line) this.say(line);",
+   "replace": "if (line) this.say(line); if (dm.hint) this.say(dm.hint);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-stirring-rolls",
+   "why": "The feeling at the second coming-together is drawn from the shared random stream.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "return pool[h % pool.length];",
+   "replace": "return pool[Math.floor(Math.random() * pool.length)];",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-found-sooner",
+   "why": "A pair is found on its second combined use instead of its third.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 2) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-stirring-names",
+   "why": "The pack's Stirrings name the pair not yet found.",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": "data-stirring>",
+   "replace": "data-stirring>${esc(syn.name)} ",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-tease-names-gifts",
+   "why": "A tease line names the gifts the pair is made of.",
+   "file": "src/data/synergies.json",
+   "area": "paths",
+   "find": "Your eyes and what you know of plants agreed on the way.",
+   "replace": "Tracker eyes + plant knowledge.",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-dormant-found-hidden",
+   "why": "A found pair one gift short drops out of the pack entirely.",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": ".concat(nearFound);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-quiet-unsaid",
+   "why": "A found pair one gift short must say it is quiet for now (lead 2026-12-25).",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": "<span style=\"opacity:.8\">(quiet for now)</span>",
+   "replace": "<span style=\"opacity:.8\">(dormant)</span>",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-zero-back-to-15",
+   "why": "a real 0 comes back as 15 when a seen take past the allowance is judged (0 || 15 - 2 = 13): a distrusted bearer could never stay distrusted",
+   "file": "src/js/foodStore.js",
+   "find": "      const cur = v.trust[vid] === undefined ? 15 : v.trust[vid];",
+   "replace": "      const cur = v.trust[vid] || 15;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-below-zero",
+   "why": "the judged -2 takes trust below 0",
+   "file": "src/js/foodStore.js",
+   "find": "      v.trust[vid] = Math.max(0, cur - cost);",
+   "replace": "      v.trust[vid] = cur - cost;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-no-witness-stings",
+   "why": "a take past the allowance with nobody near still costs trust (the old silent notice back)",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (!wit.length) { log.alone++; v.trust = v.trust || {}; const vv = this.state.scholar.villagerId; v.trust[vv] = Math.max(0, (v.trust[vv] === undefined ? 15 : v.trust[vv]) - 2); return { past: true, by: null, line: null }; }"
+  },
+  {
+   "id": "walked-clear-never-ends",
+   "area": "combat",
+   "why": "you walk away from something that does not chase, its warned blow lands on empty ground, and the fight goes on for ever",
+   "file": "src/js/game.js",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach && !a.met && f.round - a.round >= 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat2-breakit-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "plant-line-never-moves",
+   "area": "words",
+   "why": "the journal says you know a plant by sight however well you know it",
+   "file": "src/js/journal.js",
+   "find": "[Math.min(lvl, 4) - 1]);",
+   "replace": "[0]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-journal-knowledge-20261007.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-offer-wait-unsaid",
+   "area": "abilities",
+   "why": "an offer refused for want of room does not say that it waits",
+   "file": "src/js/game.js",
+   "find": "${this.giftWaitLine()} More room comes",
+   "replace": "${this.giftRoomLine()} More room comes",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-never-kept",
+   "area": "saves",
+   "why": "the save before the last one is kept",
+   "file": "src/js/engine/state.js",
+   "find": "    try { localStorage.setItem(copyKey(key), raw); }",
+   "replace": "    try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-used-as-undo",
+   "area": "saves",
+   "why": "the earlier copy is never opened while the current save can be read",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw !== null && !isDamaged(glance(key, raw))) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-after-the-end",
+   "area": "saves",
+   "why": "an ended run's earlier copy no longer loads, even if its bytes are still there",
+   "file": "src/js/engine/state.js",
+   "find": "      if (isTombstoned(key)) return null;\n      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "replace": "      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-left-at-the-end",
+   "area": "saves",
+   "why": "the end of a run removes its earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(copyKey(k)); // an ended run",
+   "replace": "      // an ended run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damaged-run-undeleted",
+   "area": "saves",
+   "why": "deleting a run whose save was damaged ends it for good",
+   "file": "src/js/engine/state.js",
+   "find": "      const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;",
+   "replace": "      const existed = localStorage.getItem(k) !== null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-outlives-new-run",
+   "area": "saves",
+   "why": "a new run leaves no other run an earlier copy",
+   "file": "src/js/game.js",
+   "find": "      S.state.dropEarlierCopies(); // no other run",
+   "replace": "      // no other run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-wipe-all-forgets",
+   "area": "saves",
+   "why": "wiping every save takes the copies",
+   "file": "src/js/engine/state.js",
+   "find": "    for (const k of copyKeys()) localStorage.removeItem(k);\n    const hadLegacy",
+   "replace": "    const hadLegacy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-costs-the-save",
+   "area": "saves",
+   "why": "a full phone gives the room to the current save, not the copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(c);\n      try { localStorage.setItem(k, v); return; }",
+   "replace": "      localStorage.removeItem(c);\n      try { throw failure; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-spent-for-nothing",
+   "area": "saves",
+   "why": "a save that cannot fit at all puts the copy back",
+   "file": "src/js/engine/state.js",
+   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
+   "replace": "      try { } catch (e) { warnCopy('an earlier",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copies-damage",
+   "area": "saves",
+   "why": "damaged bytes never replace the good copy",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw === null || !isWhole(was)) return;",
+   "replace": "    if (raw === null) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damage-overwritten",
+   "area": "saves",
+   "why": "damaged bytes are set aside before a save writes over them",
+   "file": "src/js/engine/state.js",
+   "find": "      if (raw !== null && (copy || !was)) quarantineKey(key, true);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-false-alarm",
+   "area": "saves",
+   "why": "a run that lost nothing is not told its save was damaged",
+   "file": "src/js/engine/state.js",
+   "find": "quarantineKey(key, true);",
+   "replace": "quarantineKey(key);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-unsaid",
+   "area": "saves",
+   "why": "the list says it is offering an earlier save",
+   "file": "src/js/engine/state.js",
+   "find": "    e.earlier = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-old-aside-claimed",
+   "area": "saves",
+   "why": "bytes set aside for an older damage are not claimed for this one",
+   "file": "src/js/engine/state.js",
+   "find": "      forgetLastAside(key); // what was set aside before belongs to older damage\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-new-run-takes-the-run",
+   "area": "saves",
+   "why": "a new run never removes the copy that is all that is left of another",
+   "file": "src/js/engine/state.js",
+   "find": "if (isSpare(k)) localStorage.removeItem(k);",
+   "replace": "localStorage.removeItem(k);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-full-takes-the-run",
+   "area": "saves",
+   "why": "a full store never takes the copy that is all that is left of another run",
+   "file": "src/js/engine/state.js",
+   "find": " && isSpare(x)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-not-told",
+   "area": "saves",
+   "why": "every save attempt is told to the screen, so a failed one is said at once",
+   "file": "src/js/game.js",
+   "find": "      if (this.onSave) this.onSave(S.state.noteSave(this.state, saved), saved);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-room-not-kept",
+   "area": "saves",
+   "why": "a full store still has the room to write the note down",
+   "file": "src/js/engine/state.js",
+   "find": "localStorage.setItem(UNSAVED, ROOM);",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-note-not-kept",
+   "area": "saves",
+   "why": "a failed save is still known after a reload",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.setItem(UNSAVED, JSON.stringify(n));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-wrong-day",
+   "area": "saves",
+   "why": "the note names the day really saved, not the day reached",
+   "file": "src/js/engine/state.js",
+   "find": "n.saved = kept.scholar.day;",
+   "replace": "n.saved = state.scholar.day;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-ends",
+   "area": "saves",
+   "why": "a save that succeeds ends the note",
+   "file": "src/js/engine/state.js",
+   "find": "if (held !== ROOM && ",
+   "replace": "if (held === null && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-other-run-hidden",
+   "area": "saves",
+   "why": "another run saving well does not hide what the first one lost",
+   "file": "src/js/engine/state.js",
+   "find": " && !(note && note.key !== state.runKey)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-the-run",
+   "area": "saves",
+   "why": "a run that ends takes its note",
+   "file": "src/js/engine/state.js",
+   "find": "      dropUnsavedNote(k);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-wipe-all",
+   "area": "saves",
+   "why": "wiping every save takes the note",
+   "file": "src/js/engine/state.js",
+   "find": "    localStorage.removeItem(UNSAVED);\n    // TOMB",
+   "replace": "    // TOMB",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-broken-night-quiet",
+   "area": "saves",
+   "why": "a night that broke is told, not kept quiet",
+   "file": "src/js/engine/state.js",
+   "find": " && result !== 'settlement_failed') return",
+   "replace": " ) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-saved-claims-a-day",
+   "area": "saves",
+   "why": "a run never saved is not given a saved day",
+   "file": "src/js/engine/state.js",
+   "find": "saved: null, reached:",
+   "replace": "saved: 1, reached:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-aside-claimed",
+   "area": "saves",
+   "why": "the player is told the damaged save was set aside only when it was",
+   "file": "src/js/engine/state.js",
+   "find": "    e.setAside = listQuarantines().some(q => q.origKey === key && q.last);",
+   "replace": "    e.setAside = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-empty-unsaid",
+   "area": "saves",
+   "why": "an empty save is announced too",
+   "file": "src/js/engine/state.js",
+   "find": "        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now(), empty: true }));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-newer-version",
+   "area": "saves",
+   "why": "a save from a newer version is never answered with an earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "    return !s || typeof s.version !== 'number' || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": "    return !isWhole(s);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-part-missing",
+   "area": "saves",
+   "why": "a save with a part missing counts as damaged",
+   "file": "src/js/engine/state.js",
+   "find": " || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copy-unchecked",
+   "area": "saves",
+   "why": "a damaged copy is not offered",
+   "file": "src/js/engine/state.js",
+   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-older-tab",
+   "area": "saves",
+   "why": "an older tab cannot write over a run whose newer copy is known",
+   "file": "src/js/engine/state.js",
+   "find": "((copy || was) || {}).saveSeq || 0;",
+   "replace": "(was || {}).saveSeq || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-lost-with-index",
+   "area": "saves",
+   "why": "the copy is found when the index is gone",
+   "file": "src/js/engine/state.js",
+   "find": "          if (known.has(k) || earlierKeys.has(k)) continue;",
+   "replace": "          continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-read-number",
+   "why": "Reading People reads finer in words, never the number.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "          let extra = this.trustLean ? this.trustLean(tv === undefined ? 10 : tv) : '';",
+   "replace": "          let extra = `${Math.round(tv === undefined ? 10 : tv)}/100`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-lean-flat",
+   "why": "The finer read names the band they are near.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (next && t >= hi - w / 5) return `near ${next}`;",
+   "replace": "      if (false) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-gap-unsaid",
+   "why": "Where a number said what was needed, the words say what is missing.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (t >= need) return `${stand}: that is enough ${forWhat}.`;",
+   "replace": "      return `${stand}.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "party-trust-number",
+   "why": "The party refusal says where they stand in words.",
+   "file": "src/js/party.js",
+   "area": "brain",
+   "find": "(${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };",
+   "replace": "(Trust ${trust}/${this.partyTrustFloor()})` };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-medic-home-shown",
+   "why": "Someone hurt is not called untended while a medic is at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      if (tender) return [];",
+   "replace": "      if (false) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-known-away",
+   "why": "The fact is known only by being at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { if (!this.scholarAtHaven || !this.scholarAtHaven()) return []; } catch (e) { console.warn('[havenLife] untended at', e && e.message); return []; }",
+   "replace": "      try { if (false) return []; } catch (e) { return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-fever-unseen",
+   "why": "A fever counts, not only wounds.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        const sick = !!(v.sick || {})[id];",
+   "replace": "        const sick = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-hurt-unseen",
+   "why": "Someone under 70 lies hurt.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        if (!sick && !(typeof hp === 'number' && hp < 70)) continue;",
+   "replace": "        if (!sick) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-duty-only",
+   "why": "Anyone at Haven who tends counts, not only the medic on duty: no 'nobody tending' while someone else is.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { tender = this.campHealerId ? this.campHealerId('haven') : (this.medicDutyHolder ? this.medicDutyHolder() : null); } catch (e) { console.warn('[havenLife] untended medic', e && e.message); }",
+   "replace": "      try { tender = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) { tender = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-feed-raw",
+   "why": "The play loop's lines say trust changes in words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      return G.screenWords((items || []).map(it => it.text).join(' '));",
+   "replace": "      return (items || []).map(it => it.text).join(' ');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-eats-numbers",
+   "why": "Only trust numbers turn into words; kcal and the rest stay.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b([Tt]rust |)([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-upper-only",
+   "why": "Lower-case \"trust -15\" is a trust number too.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b(T)rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-ranks-on-words",
+   "why": "What counts as missed is ranked on the original line, not the words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)",
+   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text), x.e) })).filter(r => r.w >= 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "stake-trust-number",
+   "why": "A choice card names its trust cost in words, not a number.",
+   "file": "src/js/challengeOptions.js",
+   "area": "brain",
+   "find": "      if (d.trust) out.push(this.trustShiftWords ? this.trustShiftWords(d.trust) : (d.trust > 0 ? 'trust grows' : 'trust falls'));",
+   "replace": "      if (d.trust) out.push('trust ' + sign(d.trust));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "full-height-ignores-unsaved",
+   "why": "While the not-saved line shows, a full screen gives up its height for it.",
+   "file": "src/css/main.css",
+   "area": "saves",
+   "find": "body.has-unsaved { --full: calc(100dvh - var(--unsaved-h));",
+   "replace": "body.has-unsaved { --full: 100dvh;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-fit.js"
+    }
+   ]
+  },
+  {
+   "id": "people-line-untended-last",
+   "why": "Someone lying sick or hurt untended is said on the people line ahead of a word.",
+   "file": "src/js/playloop.js",
+   "area": "words",
+   "find": "want: untendWant || (word",
+   "replace": "want: (word",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "people-line-keyed-by-click",
+   "why": "What a press said goes to one person, not to whoever is opened next.",
+   "file": "src/js/playloop.js",
+   "area": "words",
+   "find": "H.saidHere(news, ui.mark || 'unmarked')",
+   "replace": "H.saidHere(news, at.stamp)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
     }
    ]
   }
