@@ -240,11 +240,9 @@
       // the same game. Mouths eat: pop × ~120 kcal/day net shortfall (they
       // forage too — this is the gap, not the whole need). Approached
       // villages run the catch-up sim instead; never double-drain.
-      // THEY GATHER TOO (w10 2026-12-23): the flat pop x 120 kcal drain
-      // (nothing gathered) is gone; an unapproached village lives its days by
-      // the visited villages' own food sim (game.js liveUnvisitedDays).
-      if (!v.generated && this.liveUnvisitedDays) {
-        try { this.liveUnvisitedDays(v); } catch (e) { console.warn('[villageAgency] unvisited day', e && e.message); }
+      if (!v.generated) {
+        var mouths = v.population || 8;
+        v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - mouths * 120);
       }
       var starving = (v.pantryKcal || 0) <= 0;
 

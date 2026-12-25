@@ -11460,16 +11460,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       const targetDay = this.state.scholar.day;
       const daysToSim = targetDay - village.day;
-      // Already lived to today (liveUnvisitedDays): the first visit only meets
-      // them; it neither feeds nor starves them.
-      if (daysToSim <= 0) {
-        if (!village.generated) {
-          if (!village.knowledgeProfile) village.knowledgeProfile = this.genVillageKnowledgeProfile(village);
-          if (!village.roster) this.genVillageRoster(village);
-          village.generated = true;
-        }
-        return;
-      }
+      if (daysToSim <= 0) return;
       // generate their knowledge profile on first sim (geography + people)
       if (!village.knowledgeProfile) {
         village.knowledgeProfile = this.genVillageKnowledgeProfile(village);
@@ -11521,38 +11512,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day); if (typeof s === 'number' && isFinite(s)) f *= s; } } catch (e) { console.warn('[far] season', e); }
       return Math.max(0, f);
     },
-    // liveUnvisitedDays(v): a village Haven has not approached lives its days
-    // by the same food sim as one it has (simVillageDay: their turf, their
-    // ranging, the same year and season, the same cap and hunger), one day
-    // at a time up to today, on the same village.day watermark the catch-up
-    // uses, so a first visit finds nothing left to simulate (Steve: other
-    // villages' people live and work their own paths, "when in doubt we
-    // treat them the same way"; w10 2026-12-23 famine census: the old flat
-    // population x 120 kcal drain, with nothing gathered, starved 76% of
-    // them by day 90). Their profile and roster are the ones rivals.js
-    // already keeps (made from a stream seeded by the world and the
-    // village), and the day's draws come from a stream seeded by the world,
-    // the village and the day, so living early moves none of the game's own
-    // draws. Their ground is taken once a day by rivals.js (stripUnapproached);
-    // with that off, the sim takes it itself.
-    liveUnvisitedDays(v) {
-      if (!v || v.id === 'haven' || v.generated || v.extinct || !((v.population | 0) > 0)) return 0;
-      const today = ((this.state && this.state.scholar) || {}).day || 0;
-      const RC = ((this.data && this.data.migration) || {}).rivals || {};
-      const groundTaken = RC.enabled !== false && RC.stripUnapproached !== false && typeof this.rivalStrip === 'function';
-      try { if (!v.knowledgeProfile && this._rivalProfile) this._rivalProfile(v); } catch (e) { console.warn('[far] unvisited profile', e); }
-      const mr = Math.random;
-      let n = 0;
-      while ((v.day || 0) < today && n < 400) {
-        let h = (((this.map && this.map.worldSeed) || 1) >>> 0) ^ 0x85ebca6b;
-        for (const ch of String(v.id) + ':' + (v.day || 0)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-        Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;
-        try { this.simVillageDay(v, { groundTaken }); } catch (e) { console.warn('[far] unvisited day', e); v.day = (v.day || 0) + 1; } finally { Math.random = mr; }
-        n++;
-      }
-      return n;
-    },
-    simVillageDay(village, opts) {
+    simVillageDay(village) {
       // forage: knowledge-scaled, like the player's village. Strangers in a
       // strange land start near 60% self-sufficient and learn — the same
       // learning curve, abstracted. Villages you meet late are LIVING places,
@@ -11623,7 +11583,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (rivalStripped) is not taken again. The draws above stay.
       const takeN = Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult));
       const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));
-      const alreadyTaken = !!(opts && opts.groundTaken) || !!(this.rivalStripped && this.rivalStripped(village));
+      const alreadyTaken = !!(this.rivalStripped && this.rivalStripped(village));
       const rivalsOn = !!(this.rivalStrip && ((this.data.migration || {}).rivals || {}).enabled !== false);
       if (!alreadyTaken) {
         if (rivalsOn) this.rivalStrip(village, takeN);
@@ -11717,11 +11677,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try {
         var v = this._otherVillage ? this._otherVillage(villageId) : null;
         if (!v || !villageId || villageId === 'haven') return;
-        var today = ((this.state || {}).scholar || {}).day || 0;
         for (var d = 0; d < 7; d++) {
-          // Never ahead of the world: a fire that already lived today
-          // (liveUnvisitedDays, a catch-up) has no week to add.
-          if ((v.day || 0) >= today) break;
           var mouths = Math.max(0, v.population || 0);
           if (mouths <= 0) { v.day = (v.day || 0) + 1; continue; }
           var need = mouths * 2000;
