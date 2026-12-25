@@ -42925,15 +42925,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const t = this.tbFighter(targetKey);
       // EVOLUTION (combat__iron_warden, 2026-10-11): intercept — take an ally's hit, once per fight.
       try {
-        if (t && t.kind === 'villager' && this.hasEvoFlag('intercept_ally') && !(opts && opts.noIntercept)) {
-          const f = this.tbfight;
-          if (f && !f.wardenInterceptUsed) {
+        // An enemy's blow, and one they can stand: the rule a villager who does this follows below.
+        if (t && t.alive && t.kind === 'villager' && dmg > 0 && this.hasEvoFlag('intercept_ally') && !(opts && opts.noIntercept)) {
+          const f = this.tbfight, me = this.tbFighter('p'), from = sourceKey ? this.tbFighter(sourceKey) : null;
+          if (f && !f.wardenInterceptUsed && me && me.alive && !me.fled && me.hp > dmg && from && (from.kind === 'monster' || from.kind === 'hostile')) {
             f.wardenInterceptUsed = true;
             this.say('Iron Warden: you step into the blow meant for your ally!');
-            return this.tbDamage('player', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));
+            return this.tbDamage('p', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));
           }
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[evolution] iron warden', e); }
       // A villager whose gift turned that way does the same, once a fight, for
       // the bearer or anyone beside them, while they can stand the blow.
       if (t && t.alive && (t.kind === 'player' || t.kind === 'villager') && dmg > 0 && !(opts && opts.noIntercept) && this.villagerTurned) {

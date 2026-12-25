@@ -25652,6 +25652,34 @@
    "find": "const findMult = this.modTarget('ruin.find_mult', 1);",
    "replace": "const findMult = 1;",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "warden-blow-lands-nowhere",
+   "why": "The bearer who steps into a blow must take it: it was aimed at a fighter who is not there.",
+   "file": "src/js/game.js",
+   "find": "return this.tbDamage('p', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "replace": "return this.tbDamage('player', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "warden-blow-softened-twice",
+   "why": "A blow stepped into goes through what the bearer wears once, not once for each of them.",
+   "file": "src/js/game.js",
+   "find": "return this.tbDamage('p', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "replace": "return this.tbDamage('p', this.wornDamage(t.villagerId, dmg, { scene: 'tactical', body: t }), sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

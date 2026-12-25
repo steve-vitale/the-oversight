@@ -29,6 +29,17 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   const rm = miss('combat__red_mist'), no = miss();
   T.ok('red mist: a miss is answered, and strikes are 30% harder', rm.back > 0 && rm.hurt === 0 && no.back === 0 && rm.blow === 130 && no.blow === 100 && /30% more damage/.test(says('combat__red_mist')), JSON.stringify([rm, no]));
 
+  // Iron Warden: the blow meant for an ally lands on you, once a fight, if you can stand it
+  const wall = (evo, hp, by) => { const { f, p, a, m } = fight(evo); if (hp) p.hp = hp; const mt = G.modTarget, one = [p.hp, a.hp]; G.modTarget = function (t) { return t === 'combat.dodge_chance' ? -9 : mt.apply(this, arguments); }; const h = K.captureSays(G), hit = () => { const x = [p.hp, a.hp]; G.tbDamage(a.key, 10, 'bite', by === undefined ? m.key : by); return [x[0] - p.hp, x[1] - a.hp]; }; try { return [hit(), hit(), h.some(l => /step into the blow/.test(l)), one]; } finally { h.restore(); G.modTarget = mt; } };
+  const iw = wall('combat__iron_warden'), low = wall('combat__iron_warden', 5), own = wall('combat__iron_warden', 0, null), none = wall();
+  T.ok('iron warden: you take the blow, and only once', iw[0][0] > 0 && iw[0][1] === 0 && iw[1][0] === 0 && iw[1][1] > 0 && iw[2], JSON.stringify(iw));
+  T.ok('not one that would kill you, nor harm no enemy did; and nobody without it', [low, own, none].every(r => r[0][0] === 0 && r[0][1] > 0 && !r[2]), JSON.stringify([low, own, none]));
+
+  // what you wear counts once, and it is yours: the same as a blow aimed at you
+  const worn = straight => { const { p, a, m } = fight('combat__iron_warden'), real = G.wornDamage, mt = G.modTarget, who = [], hp = p.hp; G.modTarget = function (t) { return t === 'combat.dodge_chance' ? -9 : mt.apply(this, arguments); }; G.wornDamage = (id, d) => { who.push(id); return d / 2; }; const h = K.captureSays(G); try { G.tbDamage(straight ? 'p' : a.key, 10, 'bite', m.key); } finally { G.wornDamage = real; G.modTarget = mt; h.restore(); } return [who.length === 1 && who[0] === G.villagerId, hp - p.hp]; };
+  const w1 = worn(false), w2 = worn(true);
+  T.ok('iron warden: what you wear softens it once, as it would your own', w1[0] && w2[0] && w1[1] > 0 && w1[1] === w2[1], JSON.stringify([w1, w2]));
+
   // Smoke Prophet: a fire that dies does not spoil the smoking; it keeps no longer
   const smoke = evo => { take(evo); const f = [G.nearFire, G.knowsTechnique, G.consumeCookFire]; G.nearFire = () => true; G.knowsTechnique = () => true; G.consumeCookFire = () => 'died'; s.inventory = [{ name: 'Rabbit (cooked)', foodKind: 'meat', foodState: 'cooked', kcalEach: 1000, units: 1, spoilDay: 9999, kg: 1, edible: true }]; const h = K.captureSays(G); try { G.preserveFood(); } finally { h.restore(); [G.nearFire, G.knowsTechnique, G.consumeCookFire] = f; } return s.inventory[0].kcalEach; };
   const kept = [smoke('craft__smoke_prophet'), smoke()];
