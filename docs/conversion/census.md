@@ -64,14 +64,14 @@ Systems: 183. Reached from the play loop: 85. Classic screens only: 30. Engine o
 | foodStore | `foodStore.js` | play-loop | 2/23 | 1 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
-| game-core | `game.js` | play-loop | 22/103 | 16 |
+| game-core | `game.js` | play-loop | 23/103 | 16 |
 | game-state | `engine/state.js` | play-loop | 1/21 | 6 |
 | gardenCultivation | `gardenCultivation.js` | play-loop | 1/68 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
 | godpath | `godpath.js` | play-loop | 4/32 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
 | graves | `graves.js` | play-loop | 3/9 | 2 |
-| haven-life | `havenLife.js` | play-loop | 12/16 | 0 |
+| haven-life | `havenLife.js` | play-loop | 13/17 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 2/19 | 1 |
 | havenWork | `havenWork.js` | play-loop | 3/22 | 0 |
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
@@ -150,7 +150,7 @@ Systems: 183. Reached from the play loop: 85. Classic screens only: 30. Engine o
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
-| systemFeed | `systemFeed.js` | play-loop | 10/15 | 0 |
+| systemFeed | `systemFeed.js` | play-loop | 10/16 | 1 |
 | table | `table.js` | play-loop | 5/54 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
@@ -209,7 +209,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | REMOTE ASSIGNMENT: leadership abilities | 7049 | classic | 0 | 1 | 23 |
 | LIVING WORLD: the land remembers | 9405 | play-loop | 1 | 1 | 10 |
 | VILLAGE KNOWLEDGE POOL | 9639 | play-loop | 26 | 26 | 113 |
-| DISEASE REWORK | 15161 | play-loop | 2 | 10 | 28 |
+| DISEASE REWORK | 15161 | play-loop | 4 | 10 | 28 |
 | LINE OF SIGHT | 15972 | play-loop | 26 | 23 | 112 |
 | ALIVE: needs-driven villagers | 19129 | play-loop | 1 | 1 | 2 |
 | STRANGERS → PEOPLE | 19153 | play-loop | 4 | 4 | 22 |
@@ -224,7 +224,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | HAVEN RAID COOLDOWN | 24844 | engine | 0 | 0 | 4 |
 | FARMING | 24927 | play-loop | 3 | 11 | 25 |
 | ALIVE: monsters are animals | 25647 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25657 | play-loop | 3 | 4 | 29 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25657 | play-loop | 4 | 4 | 29 |
 | VILLAGE NAMING | 26338 | play-loop | 2 | 3 | 15 |
 | STANCE MACHINE: monsters are animals | 26850 | play-loop | 5 | 5 | 27 |
 | RELIC BOND | 28127 | play-loop | 3 | 8 | 55 |
@@ -235,21 +235,21 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 5. TRIAL OF THE SYSTEM | 30012 | engine | 0 | 0 | 5 |
 | 6. STORM FRONT | 30187 | play-loop | 3 | 0 | 9 |
 | SYSTEM QUESTS | 31066 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 31981 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 32246 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32400 | play-loop | 5 | 4 | 67 |
-| THE FEAST BUNDLE | 35320 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37964 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39853 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39911 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40252 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40855 | play-loop | 5 | 17 | 83 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45509 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46021 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46939 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47233 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48528 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52308 | play-loop | 8 | 11 | 74 |
+| ABILITY LANES | 31981 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32276 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32430 | play-loop | 5 | 4 | 67 |
+| THE FEAST BUNDLE | 35350 | play-loop | 5 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 37994 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39883 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39941 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40282 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40885 | play-loop | 5 | 17 | 83 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45539 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46051 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46969 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47263 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48558 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52338 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

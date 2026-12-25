@@ -16,6 +16,8 @@ const ONLY = (arg('only') || '').split(',').filter(Boolean);
 const HEIGHT = Number(arg('height')) || 844; // 390x844, or --height 736 for the shorter phone
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 let pass = 0, fail = 0;
+// Trust said as a number on screen: "Trust +5", "trust -15", "Trust in you: -8", "trust 40", "(40/100".
+const TRUST_NUMBER = /\b[Tt]rust(?: (?:in|with) [^:()\n]{1,40}:)? ?[+\u2212-]?\s?\d+|\(\d+\/100\b/;
 const ok = (scene, name, cond, info) => { if (cond) { pass++; console.log(`ok   ${scene}: ${name}`); } else { fail++; console.log(`FAIL ${scene}: ${name}${info === undefined ? '' : ' — ' + JSON.stringify(info).slice(0, 500)}`); } };
 
 function serve() {
@@ -96,7 +98,15 @@ async function phone(browser, base) {
       for (let k = 1; k <= 10; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * k / 10, y: y1 + (y2 - y1) * k / 10 }] }); await page.waitForTimeout(25); }
       await page.waitForTimeout(250); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450);
     },
-    async shot(name) { fs.mkdirSync(SHOTS, { recursive: true }); const f = path.join(SHOTS, name + '.png'); await page.screenshot({ path: f }); return f; },
+    async shot(name) { await P.trustScan(name); fs.mkdirSync(SHOTS, { recursive: true }); const f = path.join(SHOTS, name + '.png'); await page.screenshot({ path: f }); return f; },
+    // TRUST IN WORDS (w12 2026-12-25): no visible text may say trust with a
+    // number ("Trust +5", "trust 40", "(40/100"). Read at every shot and at
+    // the scene's end; every scene carries the check.
+    trustHits: [],
+    async trustScan(at) {
+      const hits = await page.evaluate((src) => { const re = new RegExp(src, 'g'); return (document.body.innerText.match(re) || []); }, TRUST_NUMBER.source).catch(() => []);
+      for (const h of hits) P.trustHits.push(at + ': ' + h);
+    },
     async sheets() { for (let i = 0; i < 5 && await P.has('[data-sheetbtn]'); i++) await P.tap('[data-sheetbtn]'); },
     // PREPARED state: run fn(Game) in the page, then redraw.
     async prep(fn, argv) { const r = await page.evaluate(([src, a]) => { const G = Scattering.Game; const out = (new Function('G', 'a', 'return (' + src + ')(G, a)'))(G, a); if (Scattering.ui && Scattering.ui.rerender) Scattering.ui.rerender(); return out; }, [fn.toString(), argv]); await page.waitForTimeout(300); return r; },
@@ -142,6 +152,8 @@ if (require.main === module) (async () => {
     const P = await phone(browser, base);
     try { await newRun(P); await fn(P, (n, c, i) => ok(name, n, c, i)); }
     catch (e) { ok(name, 'the scene ran', false, e.message); await P.shot(name + '-error').catch(() => {}); }
+    await P.trustScan('end');
+    ok(name, 'no trust number on screen', P.trustHits.length === 0, P.trustHits.slice(0, 3));
     ok(name, 'no page errors', P.errors.length === 0, P.errors.slice(0, 3));
     if (P.panelSwipes.length) console.log(`PANEL-SWIPE ${name}: ${P.panelSwipes.join(' | ')}`);
     await P.close();

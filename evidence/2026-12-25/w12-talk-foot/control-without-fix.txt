@@ -1,0 +1,9 @@
+FAIL t-talk-foot: "End it" sits above the bottom bar — {"endBottom":713,"barTop":672,"hit":false,"replies":3,"more":"More replies (1/2)","topLine":true}
+FAIL t-talk-foot: "End it" is what a touch on it reaches — {"endBottom":713,"barTop":672,"hit":false,"replies":3,"more":"More replies (1/2)","topLine":true}
+ok   t-talk-foot: every reply is still offered across the pages
+ok   t-talk-foot: at least three replies on the first page
+FAIL t-talk-foot: the top line is folded while talking — {"endBottom":713,"barTop":672,"hit":false,"replies":3,"more":"More replies (1/2)","topLine":true}
+ok   t-talk-foot: danger near still shows on the top line during a talk
+FAIL t-talk-foot: "End it" by touch ends the talk, and the top line is back — {"talk":false,"topLine":false}
+ok   t-talk-foot: no page errors
+screen-truth-check: 4 passed, 4 failed

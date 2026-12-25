@@ -310,7 +310,8 @@
       if (d.give) out.push('up to ' + d.give + ' kcal of yours to the pantry');
       if (d.pantry) out.push(sign(d.pantry) + ' kcal pantry');
       if (d.trauma) out.push(sign(d.trauma) + ' trauma');
-      if (d.trust) out.push('trust ' + sign(d.trust));
+      // in words, never the number (w12 2026-12-25: trust shown as a number breaks "Growth is felt")
+      if (d.trust) out.push(this.trustShiftWords ? this.trustShiftWords(d.trust) : (d.trust > 0 ? 'trust grows' : 'trust falls'));
       if (d.favor) { const n = typeof d.favor === 'object' ? d.favor.n : d.favor; if (n) out.push('audience ' + sign(n)); }
       if (d.fracture) out.push('divides the village');
       if (d.unity) out.push('binds the village');

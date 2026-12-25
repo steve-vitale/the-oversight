@@ -252,8 +252,8 @@
         btn('cold', '⚖️ Cold ink (tribute +10%)', true), refuse].join(' ');
     } else if (shape === 'conquest') {
       title = `⚔️ <b>The Iron Court:</b> ${names} kneel because they lost — Haven sets terms for the taken.`;
-      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust −12)'),
-        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust +8)', true),
+      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust falls)'),
+        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust grows)', true),
         btn('release', '🕊️ Release them (realm dissolves, no national)', true), refuse].join(' ');
     } else if (shape === 'belong') {
       let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
@@ -265,13 +265,13 @@
     } else if (shape === 'covenant') {
       let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) {}
       title = `🤝 <b>The Founding Council:</b> ${names} sit as equals — no throne, no kneeling.`;
-      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust +8)'),
-        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust +6)`, true),
+      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust grows)'),
+        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust grows a little)`, true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else if (shape === 'trade') {
       title = `📜 <b>The Charter:</b> ${names} wait for Haven's seal — pooled routes, no mutual defense.`;
-      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust +6)'),
-        btn('bargain', '📜 Bargain for 1,500 (trust −5 if accepted, −3 if refused)', true),
+      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust grows a little)'),
+        btn('bargain', '📜 Bargain for 1,500 (trust falls a little, accepted or not)', true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else {
       // Unknown shape: the engine kills such a beat on any answer but
@@ -13211,7 +13211,9 @@
   let fieldSeenLog = null;
 
   function rememberFieldMessage(text) {
-    const clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    // Trust changes in words, as every screen says them (systemFeed.js screenWords).
+    let clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[messages] screen words', e); }
     if (clean) fieldMessages.push(clean);
     if (fieldMessages.length > 80) fieldMessages.shift();
   }
@@ -14199,6 +14201,7 @@
     // Strip HTML, show as plain narration (</p> boundaries become spaces
     // so adjacent feedback lines don't glue: "slams through!A woman..." fix
     let clean = String(text).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[narration] screen words', e); }
     if (!clean) return '';
     // SYNERGY TEASE (unified surface): the in-the-moment shiver keeps its
     // purple accent and mark inside the one box.
@@ -18410,7 +18413,7 @@
                   const paid = (l.tributePaidWeek >= Math.floor(Game.state.scholar.day / 7));
                   const termsSeg = isPeerLink ? (l.kind === 'covenant' ? `pool ${(l.poolKcalPerWeek || 2000).toLocaleString()} kcal/wk` : `tariff ${(l.tariffRate || 1000).toLocaleString()} kcal/wk`) : `tribute ${(l.tributeKcalPerWeek || 0).toLocaleString()} kcal/wk`;
                   const relSeg = sub ? 'Bows to ' + nm : (isPeerLink ? (l.kind === 'covenant' ? 'League with ' : 'Charter with ') + nm : nm + ' bows to Haven');
-                  let h = `<p class="small">⛓️ ${relSeg} · trust ${l.trust} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
+                  let h = `<p class="small">⛓️ ${relSeg} · trust ${(typeof Game.trustWord === 'function') ? Game.trustWord(l.trust) : ''} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
                   if (sub && !paid) h += ` <button class="btn sm" data-link-pay="${l.id}">Pay tribute</button>`;
                   // SCALE-WALL FIX (2026-10-12): "send grain" — the tending
                   // verb for our subordinates, extended to peer leagues/

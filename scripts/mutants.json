@@ -29947,6 +29947,188 @@
      "cmd": "scripts/godpath/test-earlier-save.js"
     }
    ]
+  },
+  {
+   "id": "trust-read-number",
+   "why": "Reading People reads finer in words, never the number.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "          let extra = this.trustLean ? this.trustLean(tv === undefined ? 10 : tv) : '';",
+   "replace": "          let extra = `${Math.round(tv === undefined ? 10 : tv)}/100`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-lean-flat",
+   "why": "The finer read names the band they are near.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (next && t >= hi - w / 5) return `near ${next}`;",
+   "replace": "      if (false) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "trust-gap-unsaid",
+   "why": "Where a number said what was needed, the words say what is missing.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      if (t >= need) return `${stand}: that is enough ${forWhat}.`;",
+   "replace": "      return `${stand}.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "party-trust-number",
+   "why": "The party refusal says where they stand in words.",
+   "file": "src/js/party.js",
+   "area": "brain",
+   "find": "(${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };",
+   "replace": "(Trust ${trust}/${this.partyTrustFloor()})` };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-medic-home-shown",
+   "why": "Someone hurt is not called untended while a medic is at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      if (tender) return [];",
+   "replace": "      if (false) return [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-known-away",
+   "why": "The fact is known only by being at Haven.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { if (!this.scholarAtHaven || !this.scholarAtHaven()) return []; } catch (e) { console.warn('[havenLife] untended at', e && e.message); return []; }",
+   "replace": "      try { if (false) return []; } catch (e) { return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-fever-unseen",
+   "why": "A fever counts, not only wounds.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        const sick = !!(v.sick || {})[id];",
+   "replace": "        const sick = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-hurt-unseen",
+   "why": "Someone under 70 lies hurt.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "        if (!sick && !(typeof hp === 'number' && hp < 70)) continue;",
+   "replace": "        if (!sick) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "untended-duty-only",
+   "why": "Anyone at Haven who tends counts, not only the medic on duty: no 'nobody tending' while someone else is.",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "      try { tender = this.campHealerId ? this.campHealerId('haven') : (this.medicDutyHolder ? this.medicDutyHolder() : null); } catch (e) { console.warn('[havenLife] untended medic', e && e.message); }",
+   "replace": "      try { tender = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) { tender = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-untended.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-feed-raw",
+   "why": "The play loop's lines say trust changes in words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      return G.screenWords((items || []).map(it => it.text).join(' '));",
+   "replace": "      return (items || []).map(it => it.text).join(' ');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-eats-numbers",
+   "why": "Only trust numbers turn into words; kcal and the rest stay.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b([Tt]rust |)([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "screen-words-upper-only",
+   "why": "Lower-case \"trust -15\" is a trust number too.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "        .replace(/\\b([Tt])rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "replace": "        .replace(/\\b(T)rust ([+\\u2212-])\\s?(\\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-ranks-on-words",
+   "why": "What counts as missed is ranked on the original line, not the words.",
+   "file": "src/js/systemFeed.js",
+   "area": "brain",
+   "find": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text) })).filter(r => r.w >= 3)",
+   "replace": "      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(G.screenWords(x.text)) })).filter(r => r.w >= 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
+  },
+  {
+   "id": "stake-trust-number",
+   "why": "A choice card names its trust cost in words, not a number.",
+   "file": "src/js/challengeOptions.js",
+   "area": "brain",
+   "find": "      if (d.trust) out.push(this.trustShiftWords ? this.trustShiftWords(d.trust) : (d.trust > 0 ? 'trust grows' : 'trust falls'));",
+   "replace": "      if (d.trust) out.push('trust ' + sign(d.trust));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-screen.js"
+    }
+   ]
   }
  ]
 }

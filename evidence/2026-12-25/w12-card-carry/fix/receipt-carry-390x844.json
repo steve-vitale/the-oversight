@@ -1,0 +1,52 @@
+{
+ "scene": "carry",
+ "viewport": "390x844",
+ "root": "D:\\owtmp\\w12\\wt-carry",
+ "served": {
+  "/src/js/conversation.js": "91fa80a72ad2ecc2",
+  "/src/js/party.js": "745232bf80c1a9aa",
+  "/src/js/villager-objectives.js": "0a835537e5b42ca6",
+  "/src/js/havenLife.js": "1a95fc98f36246b0",
+  "/src/js/playloop-haven.js": "1d0a764f9ac9cb10"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-carry-390x844.png"
+  },
+  {
+   "step": "prepared: evening at Haven, two residents here",
+   "ok": true,
+   "a": "gen_q0e1r1p",
+   "b": "gen_egimlkn",
+   "shot": "02-prepared-carry-390x844.png"
+  },
+  {
+   "step": "A's card: Ask about..., a topic; their answer on A's card",
+   "ok": true,
+   "topic": "\"What do you want?\"",
+   "answer": "A woman, maybe 50s, with ink-stained fingers: \"I had people. Out there. I keep thinking I'll see them on the road.\"",
+   "shot": "03-a-answer-carry-390x844.png",
+   "fits": {
+    "scrollH": 844,
+    "innerH": 844
+   }
+  },
+  {
+   "step": "Everyone here, then B's card: A's answer is not on it",
+   "ok": true,
+   "answerLead": "A woman, maybe 50s, with ink-stained fin",
+   "bCard": "They are by the fire, watching it.",
+   "shots": [
+    "04-list-carry-390x844.png",
+    "05-b-card-carry-390x844.png"
+   ],
+   "fits": {
+    "scrollH": 844,
+    "innerH": 844
+   }
+  }
+ ],
+ "pageErrors": []
+}
