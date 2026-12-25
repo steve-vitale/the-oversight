@@ -114,6 +114,9 @@
     const strike = acts.filter(c => /^act:strike:/.test(c.id));
     const hasStrike = main.some(c => /^act:strike:/.test(c.id));
     main.push(...sig.slice(0, 1), ...(hasStrike ? [] : strike.slice(0, 1)));
+    // Somebody hurt or about to be, and one of yours who could help.
+    const ask = free.find(c => /^free:order:(carry|distract|hold):/.test(c.id));
+    if (ask && main.length < max) main.push(ask);
     for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && main.length < max) main.push(c); }
     const close = moves.find(c => /^move:close:/.test(c.id));
     if (close && !strike.length && main.length < max) main.push(close);
@@ -122,7 +125,9 @@
     main.splice(max);
     const end = ends[0];
     const run = runs.filter(c => c.check && c.check.clear)[0] || runs[0];
-    const rest = list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)).concat(free);
+    // Under More: what you could ask of somebody first, then the rest, swaps last.
+    const asks = free.filter(c => /^free:order:/.test(c.id) && !main.includes(c));
+    const rest = asks.concat(list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)), free.filter(c => !/^free:order:/.test(c.id)));
     return { main, end, run, rest };
   }
 

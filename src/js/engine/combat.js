@@ -122,6 +122,27 @@
     return Math.max(0, body.mx - x, x - (body.mx + bodySize(body) - 1),
       body.my - y, y - (body.my + bodySize(body) - 1));
   }
+  // sideOfBody: which side of a body the square (x,y) is on, when the body
+  // faces along (lx,ly): 'front', 'side' or 'behind'. THE ONE READER for
+  // "behind" and "flanked". The whole body counts: behind is past its last
+  // square, in front is past its first, and beside any of it is its side.
+  function sideOfBody(body, x, y, lx, ly) {
+    if (!lx && !ly) return 'side';
+    const s = bodySize(body);
+    let lo = Infinity, hi = -Infinity;
+    for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {
+      const along = (body.mx + dx) * lx + (body.my + dy) * ly;
+      if (along < lo) lo = along;
+      if (along > hi) hi = along;
+    }
+    const at = x * lx + y * ly;
+    return at > hi ? 'front' : at < lo ? 'behind' : 'side';
+  }
+  // facingFrom: the way a body faces when it is looking at (x,y), from its middle.
+  function facingFrom(body, x, y) {
+    const s = bodySize(body);
+    return { x: 2 * x - (2 * body.mx + s - 1), y: 2 * y - (2 * body.my + s - 1) };
+  }
   // pathTo: the shortest walk from (fx,fy) to a square want(x,y) accepts, as
   // [[x,y]..], by the same steps stepToward makes. Never through a blocked
   // or a marked square. [] when already there, null when there is no way.
@@ -480,6 +501,6 @@
   global.Scattering = global.Scattering || {};
   global.Scattering.combat = {
     roll, cheb, key, inGrid, turnOrder, patternCells,
-    isFoe, nearestEnemy, distanceToBody, pathTo, stepToward, straightStep, routeField, stepAway, villagerDecide,
+    isFoe, nearestEnemy, distanceToBody, sideOfBody, facingFrom, pathTo, stepToward, straightStep, routeField, stepAway, villagerDecide,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

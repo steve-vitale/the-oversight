@@ -18,6 +18,8 @@
 //     side    - sideways off the line between you and it (left or right)
 //     behind  - beside it, on the far side from where it is aiming
 //     together- beside an ally
+//   Asks (free): one of the party gets somebody clear, draws it off, stands
+//   fast or gets behind it (party-formal.js orderOffers), at most two.
 //   Actions: strike/shoot each target in reach, swap weapon (free), the
 //   engine's verbs (study, shout, offer food, eat, flip, well, scream, talk,
 //   rally, war cry), food-priced abilities, signature counters, hold, end
@@ -351,10 +353,10 @@
       }
       // BEHIND: beside it, on the far side from where it is aiming.
       const aim = m0.telegraph && m0.telegraph.aim;
-      if (aim && (G.fighterSize ? G.fighterSize(m0) : 1) === 1) {
-        const ax = Math.sign(aim.x - m0.mx), ay = Math.sign(aim.y - m0.my);
-        const ok = sq.filter(c => distTo(m0, c) === 1 && ((c.x - m0.mx) * ax + (c.y - m0.my) * ay) < 0);
-        if ((ax || ay) && ok.length) {
+      if (aim) {
+        const look = S.combat.facingFrom(m0, aim.x, aim.y);
+        const ok = sq.filter(c => distTo(m0, c) === 1 && S.combat.sideOfBody(m0, c.x, c.y, look.x, look.y) === 'behind');
+        if (ok.length) {
           const c = fewest(ok);
           out.push({ id: 'move:behind', group: 'move', label: 'Get behind it', promise: `${wantLabel(c.steps)}. Beside it, on the side away from where it is looking.`,
             steps: c.steps, dest: [c.x, c.y], check: { kind: 'behind', key: m0.key } });
@@ -471,6 +473,10 @@
         out.push(Object.assign({ id: 'free:swap:' + c.key, group: 'free', label: lbl, promise: c.ready ? 'Free: costs no step and no action.' : `No ${c.ammo || 'ammo'} for it.`, risky: false }, c.ready ? {} : { ok: false }));
       }
     } catch (e) { warn('swap', e); }
+    // ASK ONE OF THE PARTY: free to say, before or after your own action.
+    try {
+      for (const o of (G.orderOffers ? G.orderOffers() : [])) out.push({ id: `free:order:${o.order}:${o.vid}`, group: 'free', label: o.label, promise: o.promise, risky: false, ...(o.again && { again: true }) });
+    } catch (e) { warn('orders', e); }
     if (p.acted) return out;
     // SIGNATURE counters (the monster's own answers).
     // The answer to a count that is running (feeding the finale's title card)
@@ -862,6 +868,7 @@
         const q = G.tbFighter('p');
         return { ok: !!r && (!q || q.mx !== bx || q.my !== by || !G.tbfight || G.tbfight.over), choice: c };
       }
+      if (parts[0] === 'free' && parts[1] === 'order') return { ok: !!G.orderMember(parts.slice(3).join(':'), parts[2]).ok, choice: c };
       if (parts[0] === 'free' && parts[1] === 'swap') return { ok: !!G.tbSwapWeapon(parts.slice(2).join(':')), choice: c };
       if (parts[0] === 'escape') return Object.assign(runEscape(parts[1]), { choice: c });
       if (id === 'end:hold') return { ok: !!G.tbPlayerWait(), choice: c };

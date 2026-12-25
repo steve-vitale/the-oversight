@@ -323,9 +323,7 @@
           if (isP && dancing) {
             dmult = 0; why.push('dancing — untouchable');
           } else {
-            var dx = t.mx - m.mx, dy = t.my - m.my;
-            var dot = dx * m.clFacing.x + dy * m.clFacing.y;
-            if (dot <= 0) { dmult *= 0.5; why.push('flank — the kick sweeps past'); }
+            if (_g.Scattering.combat.sideOfBody(m, t.mx, t.my, m.clFacing.x, m.clFacing.y) !== 'front') { dmult *= 0.5; why.push('flank — the kick sweeps past'); }
             if (isP && moved) { dmult *= 0.25; why.push('moving ON the beat — it catches air'); }
           }
           var kdmg = Math.round(base * dmult);
