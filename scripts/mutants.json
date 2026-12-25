@@ -27346,6 +27346,45 @@
      "cmd": "scripts/godpath/test-hunt-ground.js"
     }
    ]
+  },
+  {
+   "id": "empty-hunt-comes-home-empty",
+   "area": "food",
+   "why": "a hunter who found no game walks past the food growing there",
+   "file": "src/js/foodStore.js",
+   "find": "(role === 'hunt' && got.fit > 0)",
+   "replace": "(role === 'hunt')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-hunt-gathers-a-full-day",
+   "area": "food",
+   "why": "a hunter who found no game gathers as if they had set out to",
+   "file": "src/js/foodStore.js",
+   "find": "work = none ? Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)) : n;",
+   "replace": "work = n;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-hunt-told-as-foraging",
+   "area": "food",
+   "why": "a hunter who found no game says they went foraging",
+   "file": "src/js/game.js",
+   "find": "const _fNone = (_fCatch && _fCatch.none) || null;",
+   "replace": "const _fNone = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
   }
  ]
 }
