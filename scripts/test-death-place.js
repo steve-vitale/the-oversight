@@ -131,6 +131,15 @@ const J = (o) => JSON.stringify(o);
     ok('raid death: the body lies at the fire they raided', !!c9 && c9.node.x === ov.x && c9.node.y === ov.y, c9 && J([c9.node, ov.x, ov.y]));
   } else ok('raid death: a seventh resident to send', false, J(roster.length));
 
+  // 10. Killed in a contest (the System's arena, under the bearer; the body
+  // is taken away after). The site names the place: nothing warned (the 16
+  // found three contest deaths on the fallback, 2026-12-25).
+  if (roster[7]) {
+    const w10 = warned.length;
+    Game._cxKillContestant(roster[7], null, null);
+    ok('contest death: placed by the site, nothing warned', Object.prototype.hasOwnProperty.call(Game.state.village.deathSeen || {}, roster[7]) && !warned.slice(w10).some(w => /no place known/.test(w)), J(warned.slice(w10)));
+  } else ok('contest death: an eighth resident', false, J(roster.length));
+
   // 7. The bearer's own place.
   const pb = Game.deathPlaceOf(Game.villagerId);
   ok('bearer: the bearer\'s own tile', !!pb && pb.x === Game.map.px && pb.y === Game.map.py && pb.how === 'bearer', J(pb));

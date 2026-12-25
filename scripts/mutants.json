@@ -29804,6 +29804,19 @@
      "cmd": "scripts/test-death-news.js"
     }
    ]
+  },
+  {
+   "id": "death-place-contest-unplaced",
+   "area": "contests",
+   "why": "A contest death names no place and falls back to the bearer's tile with a warning.",
+   "file": "src/js/contests.js",
+   "find": "cause: 'contest', node: { x: this.map.px, y: this.map.py }, killerId:",
+   "replace": "cause: 'contest', killerId:",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
   }
  ]
 }
