@@ -2971,8 +2971,8 @@
    "area": "food",
    "why": "feeding costs no food: growth from nothing",
    "file": "src/js/foodStore.js",
-   "find": "else { const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken; }",
-   "replace": "else { paid = t.kcal; }",
+   "find": "          const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken;",
+   "replace": "          paid = t.kcal;",
    "checks": [
     {
      "cmd": "scripts/test-feed-ability.js"
@@ -6462,8 +6462,8 @@
    "id": "titan-lurer-always-lives",
    "why": "the lurer survives whatever their speed",
    "file": "src/js/roads.js",
-   "find": "      if (_lSpeed <= _tSpeed) {",
-   "replace": "      if (false) {"
+   "find": "if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, {",
+   "replace": "if (false && !this.standsAgain(lurer, {"
   },
   {
    "area": "combat",
@@ -11176,8 +11176,8 @@
    "area": "brain",
    "why": "a beloved, calm player is not plotted against",
    "file": "src/js/betrayal.js",
-   "find": "if (avg > 55 && heat < 20) return;",
-   "replace": "if (avg > 999 && heat < 20) return;",
+   "find": "return avg > 55 && this.justiceHeat() < 20;",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-social-causes.js"
@@ -11618,8 +11618,8 @@
    "area": "brain",
    "why": "route endOpen lets the end itself be a known blockage",
    "file": "src/js/journeys.js",
-   "find": "if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;",
-   "replace": "if (blocked && known(nx, ny)) continue;",
+   "find": "          if (cc && !(isEnd && endOpen)) {",
+   "replace": "          if (cc) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"
@@ -14070,8 +14070,8 @@
    "area": "combat",
    "why": "a bleed that finishes a villager names whoever applied it",
    "file": "src/js/statusEffects.js",
-   "find": "cause: 'combat', killerId: byPerson, witnesses:",
-   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "find": "self.tbPersonFalls(target, { byPerson: byPerson })",
+   "replace": "self.tbPersonFalls(target, { byPerson: null })",
    "checks": [
     {
      "cmd": "scripts/godpath/test-kill-xp.js"
@@ -15223,8 +15223,8 @@
    "area": "brain",
    "why": "the hot-headed take a refusal personally",
    "file": "src/js/betrayal.js",
-   "find": "if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
-   "replace": "if (false) { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
+   "find": "if (kind === 'hot' && (!you || p.declined)) {",
+   "replace": "if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15236,7 +15236,7 @@
    "area": "brain",
    "why": "a target pressed again trusts the one asking less",
    "file": "src/js/betrayal.js",
-   "find": "if (p.inviter && p.inviter !== p.target && this.bondAdd) {",
+   "find": "if (!you && p.inviter && p.inviter !== p.target && this.bondAdd) {",
    "replace": "if (false) {",
    "checks": [
     {
@@ -15249,8 +15249,8 @@
    "area": "brain",
    "why": "after standing down, only a stronger motive moves them against that person again",
    "file": "src/js/betrayal.js",
-   "find": "        if (sd && m.score <= sd.score) continue;\n",
-   "replace": "",
+   "find": "if (sd && (m.score <= sd.score || (sd.own != null && m.own <= sd.own) || !this.plotNewCause(a, b, sd))) continue;",
+   "replace": "if (sd && !this.plotNewCause(a, b, sd)) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15262,8 +15262,8 @@
    "area": "brain",
    "why": "no clock ends a villager plot: people do",
    "file": "src/js/betrayal.js",
-   "find": "if (age > 4 && this.isPlayer(p.target)) {",
-   "replace": "if (age > 4) {",
+   "find": "if (this.plotCooled(p)) { this.plotStandDown(p, 'cooled'); continue; }",
+   "replace": "if (day - (p.day || 0) > 4) { p.active = false; p.resolved = true; continue; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -16793,8 +16793,8 @@
    "area": "combat",
    "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
    "file": "src/js/raidSources.js",
-   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
-   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
+   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
+   "replace": "const falls = met[i] >= 2;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -17395,9 +17395,9 @@
   {
    "id": "refusal-holds-lifts-famine",
    "area": "conversation",
-   "why": "their home going hungry does not lift the hold",
+   "why": "their home going hungry does not lift the hold (retargeted 2026-12-25: joining b added a shortage at home to the same key; both are removed, so neither lifts the hold)",
    "file": "src/js/membership.js",
-   "find": "ov.famine ? 'famine' : '', trouble",
+   "find": "ov.famine ? 'famine' : (this.villageShort(ov) ? 'short' : ''), trouble",
    "replace": "'', trouble",
    "checks": [
     {
@@ -22695,8 +22695,8 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
-   "replace": "          kept = null;",
+   "find": "if (this.standsAgain(victim, {",
+   "replace": "if (false && this.standsAgain(victim, {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -23785,8 +23785,8 @@
    "area": "food",
    "why": "The join card shows the evening header's nights (stores over the measured draw, plus the newcomer). A heads x 2000 count must be seen by test-join-food-words.js.",
    "file": "src/js/membership.js",
-   "find": "draw = (b == null ? 0 : b) + add;",
-   "replace": "draw = (((v.roster || []).length) || 12) * 2000 + add;",
+   "find": "      return (b == null ? 0 : b) + add;",
+   "replace": "      return (((v.roster || []).length) || 12) * 2000 + add;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-join-food-words.js"
@@ -23796,10 +23796,10 @@
   {
    "id": "bot-app-reads-words",
    "area": "instruments",
-   "why": "The play-loop bot reads the join card's answer field (fed), not its words. Reading the words must be seen by test-join-food-words.js.",
+   "why": "The play-loop bot reads the join card's answer field (fed) when the card has one, not its words. Reading the words there must be seen by test-join-food-words.js.",
    "file": "scripts/policies/playloop.js",
-   "find": "x.id === (a.fed !== false ? 'accept' : 'refuse')",
-   "replace": "x.id === (!/cannot/.test(a.text || '') ? 'accept' : 'refuse')",
+   "find": "  if (a.fed != null) return a.fed !== false;",
+   "replace": "  if (a.fed != null) return !/cannot/.test(a.text || '');",
    "checks": [
     {
      "cmd": "scripts/godpath/test-join-food-words.js"
@@ -25115,7 +25115,7 @@
   },
   {
    "id": "bot-pet-vote-without-them",
-   "area": "brain",
+   "area": "instruments",
    "why": "The play-loop bot's petition vote reads the stores with the petitioners in (playloop.js petitionNights); a vote on today's nights alone took whole villages in on a few nights' food. test-playloop-petition must see five turned away on 10 nights.",
    "file": "scripts/policies/playloop.js",
    "find": "  return H.kcal / (draw + n * 2000);",
