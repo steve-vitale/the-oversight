@@ -12,7 +12,7 @@ const K = require('./lib'), T = K.reporter('knack-wait');
   globalThis.localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k), key: i => [...storage.keys()][i] ?? null, get length() { return storage.size; } };
   const G = await K.load({ seed: Number(process.env.SEED || 7), narration: true });
   const said = (re) => (G.log || []).filter(e => re.test(String((e && e.text) || e))).length;
-  const WAIT = /It waits\. It will come back when a slot opens/;
+  const WAIT = /It waits\. It will come back when there is room/;
 
   K.newRun(G);
   let s = G.state.scholar;
@@ -35,7 +35,7 @@ const K = require('./lib'), T = K.reporter('knack-wait');
   const oldGate = !!(s.knackChoices && s.knackChoices.length);
   const n0 = (G.log || []).length;
   const r = G.chooseKnack(G.liveKnackChoices()[0].id);
-  T.ok('control: the old gate opens the sheet while full and its pick fails', oldGate && r === null && s.abilities.length === 1 && (G.log || []).slice(n0).some(e => /No free ability slots/.test(String((e && e.text) || e))));
+  T.ok('control: the old gate opens the sheet while full and its pick fails', oldGate && r === null && s.abilities.length === 1 && (G.log || []).slice(n0).some(e => WAIT.test(String((e && e.text) || e))));
   T.ok('a failed pick loses nothing: the choice stays pending', !s.knackChosen && G.liveKnackChoices().length === 3);
 
   const before = said(WAIT);

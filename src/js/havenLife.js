@@ -4,6 +4,7 @@
 // provides:
 //   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor, the season's put-by), a rival's tribute (rivals.js), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, fewer mouths in a famine and a merit claim on a place (darkPulls.js), a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
+//   - havenUntended() -> [{vid, name, why: 'sick'|'hurt'}]: while the player is at Haven, who lies sick or hurt (under 70) there with nobody at Haven to tend them (nobody at Haven tends: campHealerId); a standing fact, not a line in the log
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
@@ -509,6 +510,36 @@
       const by = {};
       for (const r of distinctNames(this, rows)) by[r.vid] = r.name;
       return by;
+    },
+    // THE UNTENDED (w12 2026-12-25, coordinator after the busy-day trace):
+    // a medic who goes out can leave someone hurt, and on a bare-pantry day
+    // that line scrolls past with everyone else's. Someone lying sick or hurt
+    // with nobody at Haven to tend them is a standing fact, so the Haven
+    // screen shows it for as long as it is true. Known only by being there:
+    // empty unless the player is at Haven.
+    havenUntended() {
+      const v = this.state.village || {};
+      try { if (!this.scholarAtHaven || !this.scholarAtHaven()) return []; } catch (e) { console.warn('[havenLife] untended at', e && e.message); return []; }
+      // Whoever tends at Haven, as the heal check and the rounds read it
+      // (campHealerId): the medic on duty, the player with the skill, anyone
+      // trained, or hands that close wounds. Not the duty holder alone, so
+      // "nobody tending" is never said while someone else is.
+      let tender = null;
+      try { tender = this.campHealerId ? this.campHealerId('haven') : (this.medicDutyHolder ? this.medicDutyHolder() : null); } catch (e) { console.warn('[havenLife] untended medic', e && e.message); }
+      if (tender) return [];
+      let here = [];
+      try { here = this.campPeopleIds ? (this.campPeopleIds('haven') || []) : []; } catch (e) { console.warn('[havenLife] untended here', e && e.message); }
+      const out = [];
+      for (const id of here) {
+        if (id === this.villagerId) continue;
+        const sick = !!(v.sick || {})[id];
+        const hp = (v.health || {})[id];
+        if (!sick && !(typeof hp === 'number' && hp < 70)) continue;
+        let name = '';
+        try { name = this.firstRef ? this.firstRef(id) : this.displayName(id); } catch (e) { console.warn('[havenLife] untended name', e && e.message); }
+        out.push({ vid: id, name, why: sick ? 'sick' : 'hurt' });
+      }
+      return out;
     },
     havenPeople() {
       const out = [];
