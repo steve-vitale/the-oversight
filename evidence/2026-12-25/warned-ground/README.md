@@ -156,3 +156,67 @@ The Network has one staged proof, in the test, for all three of its pieces.
 
 The campaign 16 keeps its terms, seeds and guards; its after arm is this commit's
 `src` in place of 1463e5b814's. No run of it had started.
+
+### Results (352 fights, all finished)
+
+Totals over 32 fights an arm, 384 helpers. Before = ae55464812; fix only = 1463e5b814;
+fix + rule = b159cc059a. Whole reading with intervals: `learned-read.txt`; rows:
+`learned-fights.jsonl.gz`.
+
+| The Herald | before | fix only | fix + rule (learned as it goes) | never learned | all known |
+|---|---|---|---|---|---|
+| helpers fallen | 70 | 0 | 0 | 53 | 0 |
+| ran | 307 | 144 | 168 | 318 | 139 |
+| helper health lost | 16,375 | 4,941 | 5,710 | 15,796 | 4,801 |
+| bearer health lost | 188 | 331 | 301 | 46 | 398 |
+| rounds | 967 | 586 | 632 | 1,125 | 576 |
+| won | 32 | 31 | 31 | 32 | 31 |
+
+The surprise costs 28 more helper health a fight than knowing it all [8, 56], and
+nobody's life. The bearer never died.
+
+| The Finale's first two fights | crew: before | fix only | fix + rule | opening: before | fix only | fix + rule |
+|---|---|---|---|---|---|---|
+| helpers fallen | 21 | 63 | 30 | 56 | 24 | 28 |
+| ran | 178 | 48 | 143 | 61 | 26 | 35 |
+| helper health lost | 10,262 | 7,531 | 9,684 | 8,113 | 3,173 | 4,097 |
+| bearer deaths | 14 | 13 | 14 | 12 | 13 | 14 |
+| rounds | 141 | 224 | 166 | 507 | 408 | 445 |
+| won | 0 | 0 | 0 | 14 | 10 | 11 |
+
+**What this can't show.** The crew fight was lost every time on every build: the staged
+party is a fresh bearer with no late gear and twelve helpers. It can't speak to wins.
+The opening went from 14 won to 11 (-0.09 a fight, [-0.28, +0.09]): nothing, or a real
+drop too small for 32 fights to separate. Bearer deaths there, 12 to 14, likewise.
+
+### The Finale with real late parties: terms, fixed before any of these runs
+
+**Where the parties come from.** None of 192 finished ordinary runs (160 `capable`, 32
+`playloop`, 120 days) ever fought any part of the Finale; their 72 wins all came at the
+Table. The road bot does meet it (`scripts/endgame-reach.js`, ROAD=1, 180 days: `capable`
+plus a layer that calls coalitions and marches on titans): 57 of 64 earlier runs met the
+crew, day 111, with 40 to 43 people beside the bearer in the middle case. So these
+parties stand for a player who sets out after titans, not for ordinary play. The twelve
+used above were far too few.
+
+1. The road bot plays seeds 716201-716212 on ae55464812 with `capture.js`, which only
+   reads: the whole saved game is kept the moment before the crew fight opens, and again
+   before the opening does. If fewer than four seeds give a state for a fight, more seeds
+   run in order until four do, and the number is stated.
+2. For each fight, the four states nearest the middle: the sum of the distances from
+   the median, each divided by its interquartile range, in helpers beside the bearer,
+   bearer health and number of abilities. Ties go to the lower seed. Chosen before
+   any staged fight is run, and listed here with the rest.
+3. `full-party.js` loads the saved game and opens the fight, on seeds 716301-716316 for
+   each of the four parties: 64 fights an arm for the crew and 64 for the opening.
+   Two arms: before (ae55464812) and fix + rule (b159cc059a). 256 fights.
+   The bearer is played by the fight-choice bot, as above. What the save knows of the
+   foes' blows it keeps; the rest is learned as the game teaches.
+4. Reported: won, bearer deaths, helpers fallen and ran, helper and bearer health
+   lost, rounds, foe health left; in total and for each party.
+5. **Sixteen seeds on each of four parties is four parties, not 64 independent
+   fights.** The interval resamples parties and then seeds within them. With four
+   parties it will be wide, and it says little about parties unlike these.
+6. If the crew is still never beaten, that is reported as its own finding.
+
+This tip's quick: 668 passed, 4 failed, the four stale proofs known before it.
