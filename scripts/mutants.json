@@ -29427,6 +29427,146 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "tongue-day-one",
+   "area": "abilities",
+   "why": "a villager translates a tongue they never heard from the first day",
+   "file": "src/js/conversation.js",
+   "find": "return deep || Object.keys(theirs).some(",
+   "replace": "return true || Object.keys(theirs).some(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-no-faster",
+   "area": "abilities",
+   "why": "the gift hears no better than anybody",
+   "file": "src/js/conversation.js",
+   "find": "ear[l] = (ear[l] || 0) + 2;",
+   "replace": "ear[l] = (ear[l] || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-any-ground",
+   "area": "abilities",
+   "why": "they hear people on other ground",
+   "file": "src/js/conversation.js",
+   "find": "if (!n || n.nx !== spot.nx || n.ny !== spot.ny) continue;",
+   "replace": "if (!n) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-full",
+   "area": "abilities",
+   "why": "the carried talk is better than the bearer's own few words",
+   "file": "src/js/game.js",
+   "find": "return via ? { level: 'partial', mult: 0.5, lang: own.lang, via } : own;",
+   "replace": "return via ? { level: 'full', mult: 1, lang: own.lang, via } : own;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-gone",
+   "area": "abilities",
+   "why": "nobody carries a talk",
+   "file": "src/js/game.js",
+   "find": "if (own.level !== 'none' || !this.tongueBridge) return own;",
+   "replace": "return own;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-leaves",
+   "area": "abilities",
+   "why": "they walk off in the middle of it",
+   "file": "src/js/conversation.js",
+   "find": "if (c && c.active && c.bridge && alive(c.bridge)) return c.bridge;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-no-words",
+   "area": "abilities",
+   "why": "somebody you can't talk to carries the talk",
+   "file": "src/js/conversation.js",
+   "find": "if (this.ownComm(h).level === 'none') return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-bridge-any-friend",
+   "area": "abilities",
+   "why": "anybody bilingual counts as the gift",
+   "file": "src/js/conversation.js",
+   "find": "if (!alive(h) || !this.giftOn('translator', h)) return false;",
+   "replace": "if (!alive(h)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-learned-lost",
+   "area": "abilities",
+   "why": "a tongue they picked up is forgotten",
+   "file": "src/js/game.js",
+   "find": "      if (!got) return own;\n",
+   "replace": "      return own;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "tongue-taught-anyway",
+   "area": "abilities",
+   "why": "a talk you had the words for teaches the gift",
+   "file": "src/js/conversation.js",
+   "find": "      if (comm.via) this.tongueCarried(vid, c, comm.via);",
+   "replace": "      this.tongueCarried(vid, c, comm.via || (this.npcsOnNode().find(h => this.giftOn('translator', h)) || vid));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-translator.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "dowse-coin-back",
    "area": "abilities",
    "why": "the stick is a coin again",

@@ -2188,15 +2188,26 @@
       const v = this.state && this.state.village;
       // UNIFIED: hydrated seeds carry languages directly. bgLangs is legacy fallback.
       const person = this.getPerson(vid) || {};
-      if (person.languages) return person.languages;
-      if (v && v.bgLangs && v.bgLangs[vid]) return v.bgLangs[vid];
-      return null;
+      const own = person.languages || (v && v.bgLangs && v.bgLangs[vid]) || null;
+      // tongues picked up at Haven (conversation.js tonguesDay)
+      const got = v && v.npcLearned && v.npcLearned[vid];
+      if (!got) return own;
+      return { native: (own && own.native) || 'english', levels: Object.assign({}, got, this.levelsOf(own)) };
     },
 
     // commLevel: do you share ANY language? Best shared tongue wins, limited by
     // the weaker party — a non-fluent player can't lean on a villager's fluency.
     // full (2): normal. partial (1): halved. none: quarter + misunderstandings.
+    // With no words in common, somebody beside you who has both may carry
+    // the talk (conversation.js tongueBridge): then it is what a few words of
+    // your own would be, never more, and via says who.
     commLevel(vid) {
+      const own = this.ownComm(vid);
+      if (own.level !== 'none' || !this.tongueBridge) return own;
+      const via = this.tongueBridge(vid);
+      return via ? { level: 'partial', mult: 0.5, lang: own.lang, via } : own;
+    },
+    ownComm(vid) {
       const vl = this.levelsOf(this.npcLangs(vid));
       const s = this.state.scholar || {};
       const pl = this.levelsOf(s.languages, s.englishLevel);
@@ -37639,6 +37650,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // WATER REALITY (Steve 2026-10-08): the hearth boils the day's haul,
       // then everyone drinks — villagers drink like people now.
       if (this.magicWater) this.magicWater(); // rain caught, water cleaned (villager-magic.js)
+      if (this.tonguesDay) this.tonguesDay(); // what they heard spoken round them (conversation.js)
       try { this.hearthBoil(); } catch (e) {}
       try { this.villageDrinks(); } catch (e) {}
       // PARITY (2026-10-08): villagers get sick like you do — same vectors.

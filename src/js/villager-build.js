@@ -145,6 +145,8 @@
     'eyes_in_back',
     // game.js dowserHome: water felt on the way, told when they are home
     'dowsing',
+    // conversation.js tongueBridge, tonguesDay
+    'translator',
   ];
   // THE EMPTY ONES: magic a villager can hold and nothing they do ever reads.
   // It is still offered and still counts toward a class or a synergy, but it
@@ -155,7 +157,7 @@
   const NPC_EMPTY = [
     'beard_moss', 'blood_magic', 'cannibal_frenzy', 'cartographers_eye', 'cornered_rat', 'crowd_favorite',
     'haggle', 'harvest_table', 'hive_mind', 'hoarder', 'keepers_oath',
-    'loud_chewer', 'night_eyes', 'pact', 'taste_vision', 'time_skip', 'translator',
+    'loud_chewer', 'night_eyes', 'pact', 'taste_vision', 'time_skip',
   ];
   // Modifier targets the villager fight engines sum over a villager's
   // abilities (godpath.js field kit: strike, dodge, armor).

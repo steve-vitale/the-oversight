@@ -133,7 +133,7 @@
     back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], cornucopia: [2, 3], // the last three: the beds they work (gardenCultivation.js)
   };
   // what a depth changes in a villager's hands only
-  const GROWS_THEIRS = { eyes_in_back: [2] };
+  const GROWS_THEIRS = { eyes_in_back: [2], translator: [2] };
   const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
     'It used to take a breath to find it. You did not take the breath.',
     'Your hands shook afterward, every time. You look down at them now. They are still.',
