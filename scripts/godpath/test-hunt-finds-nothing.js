@@ -40,7 +40,7 @@ const K = require('./lib');
   ok(G.tileAt(X, Y).wildlife.lion === 2, 'nobody touched the lions');
   ground({ [rabbit]: 3 }); const got = catchOf('hunt', 6, 0.99);
   ok(got.kcal > 0 && got.role === 'hunt' && got.kind === 'meat' && !got.none, 'control: with game they can take it is a hunt', got);
-  ground({ [rabbit]: 3 }); const away = catchOf('hunt', 0.01, 0);
+  ground({ [rabbit]: 3 }); v.huntStalk = {}; const away = catchOf('hunt', 0.01, 0);
   ok(away.kcal === 0 && away.role === 'hunt' && !away.none, 'game that was there and got away is still an empty hunt, not a gathering', away);
 
   // 2. A lion is a beast on that ground to them, not game.

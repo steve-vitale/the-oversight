@@ -10464,8 +10464,8 @@
    "area": "food",
    "why": "a hunter by trade takes no more than anyone",
    "file": "src/js/foodStore.js",
-   "find": "fishHand * fishKnow : tier * (1 + wb))",
-   "replace": "fishHand * fishKnow : (1 + wb))",
+   "find": "(base + (tier >= 1.4 ? Number(C.trade) || 0 : 0) + (wb || 0))",
+   "replace": "(base + (wb || 0))",
    "checks": [
     {
      "cmd": "scripts/test-hunt-duty-causes.js"
@@ -18561,8 +18561,8 @@
    "area": "food",
    "why": "what a fisher knows of fishing (fish_yield) does not reach the work-food fish take",
    "file": "src/js/foodStore.js",
-   "find": "const skill = (role === 'fish' ? fishHand * fishKnow : tier * (1 + wb)) * find * mult * snare;",
-   "replace": "const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult * snare;",
+   "find": "const skill = fishHand * fishKnow * mult;",
+   "replace": "const skill = fishHand * mult;",
    "checks": [
     {
      "cmd": "scripts/test-villager-skills-2.js"
@@ -28556,6 +28556,71 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-rate-any-animal",
+   "area": "food",
+   "why": "a warthog is as easy to bring home as a hare",
+   "file": "src/js/foodStore.js",
+   "find": "const base = Number(per[this.huntHardness(animal)]) || 0;",
+   "replace": "const base = Number(per.easy) || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-trail-forgotten",
+   "area": "food",
+   "why": "an empty day of hunting is lost, not kept for the next",
+   "file": "src/js/foodStore.js",
+   "find": "(V.huntStalk = V.huntStalk || {})[vid] = Math.max(0, all - Math.floor(all + 1e-9));",
+   "replace": "(V.huntStalk = V.huntStalk || {})[vid] = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-empty-day-worthless",
+   "area": "food",
+   "why": "a hunter who got closer to a kill remembers the day as one that paid nothing",
+   "file": "src/js/foodStore.js",
+   "find": "out.worth = out.takes < want ? out.kcal :",
+   "replace": "out.worth = out.takes <= want ? out.kcal :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-trail-told-as-no-game",
+   "area": "food",
+   "why": "a hunter home without the kill says there was no game",
+   "file": "src/js/game.js",
+   "find": "else if (_fDid === 'hunting' && (_fCatch.faced || []).length)",
+   "replace": "else if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-short-day-whole",
+   "area": "food",
+   "why": "a hunt begun late in the day brings as much as a whole day of it",
+   "file": "src/js/foodStore.js",
+   "find": "days = parts / (Number((cfg.hunt || {}).dayParts) || 3) * mult;",
+   "replace": "days = mult;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-rate.js"
     }
    ]
   }

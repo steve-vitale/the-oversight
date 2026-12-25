@@ -19,7 +19,7 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
-//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
+//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find) -> how much of one a day's hunting brings; huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
@@ -1297,7 +1297,7 @@
             d.stripped = !d.bare && !!t && t.maxStock > 0 && (t.stock || 0) <= 0;
             this.readGround(d.got.at.x, d.got.at.y);
           }
-          this.noteFoodReturn(vid, d.got.role, h.kcal, parts);
+          this.noteFoodReturn(vid, d.got.role, g.worth != null ? g.worth : h.kcal, parts);
         }
       }
       if (d.left <= 0) return null;
@@ -1461,9 +1461,35 @@
 
     // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the
     // game on the ground they walk (the node and its neighbours), a fisher
-    // the fish in the water there. How many: parts x takesPerPart x their
-    // skill (hunter's hands, weapon, what they know of tracking); which: the
-    // commonest they can take. Each take leaves the tile's wildlife.
+    // the fish in the water there. How many: for a hunter, huntRate and what
+    // they had already worked towards (v.huntStalk); for a fisher, parts x
+    // takesPerPart x their skill. Which: the commonest they can take. Each
+    // take leaves the tile's wildlife.
+    // huntRate(animal, tier, wb, find) -> how much of one of these a day's
+    // hunting brings this person: the animal's difficulty, a hunting trade,
+    // their weapon, then what they know of tracking. One rule for a hunt they
+    // chose and one they were asked for (the lead 2026-12-25). It was the asked
+    // hunt's own (w9 2026-12-18); a chosen hunt took half an animal a part of
+    // anything it was allowed to take at all, a hare or a warthog alike.
+    huntRate(animal, tier, wb, find) {
+      const C = this.workFoodCfg().hunt || {}, per = C.perDay || {};
+      const base = Number(per[this.huntHardness(animal)]) || 0;
+      return Math.min(Number(C.most) || 1, (base + (tier >= 1.4 ? Number(C.trade) || 0 : 0) + (wb || 0)) * (find || 1));
+    },
+    // huntTrailLine(vid, animalId) -> what a hunter who came home without the
+    // kill says of the day. The hunt is not lost: how close they are to that
+    // animal is kept (v.huntStalk), and the end of the line says how close.
+    huntTrailLine(vid, aid) {
+      const first = this.displayName(vid), a = (this.data.animals || []).find(q => q.id === aid), an = (a && a.name) || 'animal', it = `${this.indefArt(an)} ${an}`;
+      const near = ((this.state.village || {}).huntStalk || {})[vid] || 0;
+      const line = this.leadPick('stalkfail', vid, [
+        `${first} stalks ${it} all morning — the wind turns mid-stalk and it winds them. Nothing to bring home.`,
+        `${first} stalks ${it} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
+        `${first} stalks ${it} all morning — a lookout crow kicks up the alarm call and the whole stand melts away. Nothing to bring home.`,
+        `${first} stalks ${it} all morning — never gets closer than old sign; the morning goes still and stays still. Nothing to bring home.`,
+      ]);
+      return '🏹 ' + line + (near >= 0.65 ? ' "I followed it on to dusk. It\'ll be back at the same water, and so will I."' : near >= 0.3 ? ' "I know which way it goes now. Give me another day."' : ' "I found where it beds down. That\'s a start."');
+    },
     takeGameNear(vid, x, y, role, parts, roll, mult) {
       // fit / unfit: how many kinds on that ground they can take, and the names
       // of those they can't.
@@ -1506,7 +1532,7 @@
           if (!a || !(a.calories > 0) || (role === 'fish') !== isFish(id)) continue;
           if (canTake(a)) out.fit++; else out.unfit.push(a.name || a.id);
         }
-        const per = role === 'fish' ? (Number((cfg.fish || {}).takesPerPart) || 1.5) : (Number((cfg.hunt || {}).takesPerPart) || 0.5);
+        const per = Number((cfg.fish || {}).takesPerPart) || 1.5;
         // a fisher by trade (workFood.jobLean.fish) works the water better
         let fishHand = 1;
         if (role === 'fish') {
@@ -1522,31 +1548,21 @@
         // the fishing skill's fish_yield, the target the player's nets read.
         let fishKnow = 1;
         if (role === 'fish') { try { fishKnow = this.fishingYield ? this.fishingYield(vid) : 1; } catch (e) { warn('take fishing', e); } }
-        const skill = (role === 'fish' ? fishHand * fishKnow : tier * (1 + wb)) * find * mult * snare;
-        const want = Math.floor(parts * per * skill + roll);
+        const skill = fishHand * fishKnow * mult;
+        // A HUNT IS WORKED TOWARDS, NOT ROLLED: a day adds huntRate of an
+        // animal, more or less by the season, their body, their magic and wire
+        // set on the way, and what is short of a whole one is kept for the next
+        // hunt (v.huntStalk: the trails and habits they have learned).
+        const V = this.state.village || {}, days = parts / (Number((cfg.hunt || {}).dayParts) || 3) * mult;
+        let first = null, had = 0, rate = 0;
+        const hunted = m => Math.floor(had + days * rate * m + 1e-9);
         // a day on the water is a use of what they know of fishing, whether
         // or not its level adds yet (level 1 adds nothing); told when it did
         if (role === 'fish') { try { this.npcSkillUse(vid, 'fishing', 1); } catch (e) { warn('take fishing use', e); } }
         if (fishKnow > 1) {
-          out.byFishing = want - Math.floor(parts * per * (skill / fishKnow) + roll);
+          out.byFishing = Math.floor(parts * per * skill + roll) - Math.floor(parts * per * (skill / fishKnow) + roll);
           if (out.byFishing > 0) { try { this.tele('skill_changed', { skill: 'fishing', who: vid, kind: 'take' }); } catch (e) { warn('take fishing tell', e); } }
         }
-        out.bySnare = snare > 1 ? want - Math.floor(parts * per * (skill / snare) + roll) : 0;
-        // THE BAIT (villager-learning.js trapCatchChance): scarecrow's and
-        // poisoner's catch on the same wire. Each one held deepens by the
-        // take it raised; a take it did not raise is not a use.
-        if (role === 'hunt' && snare > 1 && this.snareLaneSkills) {
-          try {
-            const bait = this.snareLaneSkills(vid);
-            if (bait.length) {
-              const plain = this.huntSnareMultWithout(vid);
-              const wantPlain = Math.floor(parts * per * (skill / snare) * plain + roll);
-              out.byBait = Math.max(0, want - wantPlain);
-              if (out.byBait > 0) for (const sid of bait) { this.npcSkillUse(vid, sid, 1); try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'take' }); } catch (eT) { warn('tele bait', eT); } }
-            }
-          } catch (e) { warn('take bait', e); }
-        }
-
         let share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
         if (gift('field_dressing')) share = Math.min(1, share * 1.3); // 0.78 of it, the duty's own figure
         // A lighter back brings more of the carcass home (villager-magic.js).
@@ -1579,8 +1595,28 @@
           }
           return best;
         };
-        // a hunt too short for a kill still walked up on something
-        if (role === 'hunt' && want < 1) { const near = commonest(); if (near) out.faced.push(near.id); }
+        if (role === 'hunt' && (first = commonest())) {
+          had = (V.huntStalk || {})[vid] || 0;
+          rate = this.huntRate(first.a, tier, wb, find);
+        }
+        const want = role === 'fish' ? Math.floor(parts * per * skill + roll) : hunted(snare);
+        out.bySnare = snare > 1 ? want - hunted(1) : 0;
+        // THE BAIT (villager-learning.js trapCatchChance): scarecrow's and
+        // poisoner's catch on the same wire. Each one held deepens by the
+        // take it raised; a take it did not raise is not a use.
+        if (role === 'hunt' && snare > 1 && this.snareLaneSkills) {
+          try {
+            const bait = this.snareLaneSkills(vid);
+            if (bait.length) {
+              const plain = this.huntSnareMultWithout(vid);
+              const wantPlain = hunted(plain);
+              out.byBait = Math.max(0, want - wantPlain);
+              if (out.byBait > 0) for (const sid of bait) { this.npcSkillUse(vid, sid, 1); try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'take' }); } catch (eT) { warn('tele bait', eT); } }
+            }
+          } catch (e) { warn('take bait', e); }
+        }
+        // a hunt that ended short of a kill still walked up on something
+        if (first && want < 1) out.faced.push(first.id);
         for (let i = 0; i < want; i++) {
           const best = commonest();
           if (!best || room < 200) break;
@@ -1594,6 +1630,14 @@
           if (!out.ids.includes(best.id)) { out.ids.push(best.id); out.faced.push(best.id); }
           names[best.a.name || best.id] = (names[best.a.name || best.id] || 0) + 1;
           if (!out.at) out.at = { x: best.tt.x, y: best.tt.y };
+        }
+        if (first) {
+          const worked = days * rate * snare, all = had + worked;
+          (V.huntStalk = V.huntStalk || {})[vid] = Math.max(0, all - Math.floor(all + 1e-9));
+          // What the day was worth to them, for the next choice of work: the
+          // share of an animal it brought closer, not only the meat in hand.
+          // Game that ran out is worth what was carried home.
+          out.worth = out.takes < want ? out.kcal : Math.round(worked * Math.min(first.a.calories * share, carry));
         }
         // What they walked away from, for their memory of the ground.
         if (role === 'hunt') {

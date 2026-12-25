@@ -7576,12 +7576,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           else if (set) this.say(`🌿 ${first} ${found}, and the ground gave nothing to pick.`);
         }
         else if (kcal > 0) this.say(set ? `🏹 ${first} brings down ${got.what}: +${kcal} kcal to the pantry.` : `🏹 ${first} hauls in more of the kill: +${kcal} kcal to the pantry.`);
-        else if (set) this.say('🏹 ' + (met ? this.leadPick('stalkfail', vid, [
-          `${first} stalks ${this.indefArt(name)} ${name} all morning — the wind turns mid-stalk and it winds them. Gone. Nothing to bring home.`,
-          `${first} stalks ${this.indefArt(name)} ${name} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
-          `${first} stalks ${this.indefArt(name)} ${name} all morning — a lookout crow kicks up the alarm call and the whole stand melts away. Nothing to bring home.`,
-          `${first} stalks ${this.indefArt(name)} ${name} all morning — never gets closer than old sign; the morning goes still and stays still. Nothing to bring home.`,
-        ]) : `${first} works the ground all day and finds no game they can take. Nothing to bring home.`));
+        else if (set) this.say(met ? this.huntTrailLine(vid, met) : `🏹 ${first} works the ground all day and finds no game they can take. Nothing to bring home.`);
         if (set) this.bumpTrust(vid, 2, 'hunted for Haven');
       } else if (a.task === 'wood') {
         // WOOD YIELD (survival-food 2026-10-10): R(3,6) was unrealistically
@@ -18891,7 +18886,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 if ((away.role === 'fish' || away.role === 'hunt') && _fCatch.role !== away.role) this.noteFoodWork(rid, away.role, 0); // nothing there for them, gathered instead
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
-              try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
+              try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fCatch.worth != null ? _fCatch.worth : _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
               if (away.askedHunt && _fCatch && _fCatch.role === 'hunt') {
                 const hurtBy = this.askedHuntHome(rid, _fCatch);
                 if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
@@ -18934,6 +18929,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 else if (_fNone) this.say(`🌿 ${first}${_fFound}, and the ground gave nothing to pick.`);
                 else if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.${bigDay}`);
                 else if (kcal > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${kcal} kcal to the pantry.${bigDay}`);
+                else if (_fDid === 'hunting' && (_fCatch.faced || []).length) this.say(this.huntTrailLine(rid, _fCatch.faced[0]));
                 else this.say(`🌿 ${first} returns from ${_fDid} with nothing. ${_fDid === 'hunting' ? 'They found no game they could take.' : 'The ground gave nothing today.'}`);
               }
               // WORKING THE LAND TEACHES (moved from villageLives' roll, sense

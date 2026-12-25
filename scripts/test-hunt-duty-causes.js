@@ -2,10 +2,11 @@
 // test-hunt-duty-causes.js: the hunt duty without dice (w9 2026-12-18;
 // Steve 2026-12-17, verbatim: "ver few things in this should be 'dice3
 // driven"). Since 2026-12-25 an asked hunt is a hunt of the person's own
-// (foodStore.js dutyFood, takeGameNear; test-asked-hunt.js), so what was a
-// stalk carried from day to day is now the day's own take. On the real
+// (foodStore.js dutyFood, takeGameNear; test-asked-hunt.js), and both kinds are
+// worked towards from day to day (godpath/test-hunt-rate.js). On the real
 // engine, a day of the hunt duty:
-// 1. draws nothing from the random stream, and the same day is the same take;
+// 1. draws nothing from the random stream, and the same day from the same
+//    trail is the same take;
 // 2. works the commonest game on the ground they walk;
 // 3. a better hunter (a hunting trade) takes more in the same day;
 // 4. ground with no game brings no meat, and says so; they gather there
@@ -35,7 +36,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   v.health = v.health || {};
   G.villagerGearUp = () => {}; // both go out with what is in their hands
   const day = (vid, n0, n1) => {
-    setGround(n0, n1); v.dutyTrip = {}; v.workedToday = {}; v.away = {}; v.health[vid] = 100; v.foodBrought = {};
+    setGround(n0, n1); v.huntStalk = { [vid]: 0.6 }; v.dutyTrip = {}; v.workedToday = {}; v.away = {}; v.health[vid] = 100; v.foodBrought = {};
     const rnd = Math.random, said = []; let draws = 0; const say = G.say;
     G.say = t => { said.push(String(t)); };
     Math.random = function () { draws++; return rnd(); };
@@ -48,9 +49,11 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('and the same day is the same take', a.kcal > 0 && a.kcal === a2.kcal, JSON.stringify([a.kcal, a2.kcal]));
   ok('the hunter works the commonest game on the ground', a.ids[0] === land[1].id && day(plain, 40, 2).ids[0] === land[0].id, JSON.stringify(a.ids));
   const h = day(hunter, 2, 40);
-  ok('a hunter by trade takes more in the same day', h.kcal > a.kcal, JSON.stringify({ hunter: h.kcal, plain: a.kcal }));
+  // from the same trail, the trade ends the day further on
+  const on = vid => day(vid, 2, 40).ids.length && v.huntStalk[vid] + G.foodBroughtToday(vid) / a.kcal, further = [on(plain), on(hunter)];
+  ok('a hunter by trade takes at least as much in the same day, and is further on after it', h.kcal >= a.kcal && further[1] > further[0], JSON.stringify({ hunter: h.kcal, plain: a.kcal, further }));
   // the trade itself, apart from the body and the day: the same ground, longer
-  const takes = id => { setGround(2, 40); return G.takeGameNear(id, (v.px ?? 4) + 1, v.py ?? 4, 'hunt', 8, 0.5, 1).takes; };
+  const takes = id => { setGround(2, 40); v.huntStalk = {}; return G.takeGameNear(id, (v.px ?? 4) + 1, v.py ?? 4, 'hunt', 30, 0.5, 1).takes; };
   { const p = takes(plain), t = takes(hunter); ok('the trade alone finds more game on the same ground', t > p && p > 0, JSON.stringify([p, t])); }
   const none = day(plain, 0, 0);
   ok('ground with no game brings no meat, and says so', none.ids.length === 0 && none.draws === 0 && none.said.some(t => /went out to hunt and found no game/.test(t)) && !none.said.some(t => /brings down|Game meat/.test(t)), JSON.stringify(none));
