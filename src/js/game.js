@@ -4,6 +4,8 @@
 // provides:
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
+//   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
+//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a resident's body load for the same litres (cisternCupDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's 0.3 a drink; cisternCupDose(who) -> a day's cup from the creek side, CISTERN_CUP_DOSE (residents and bearer, one reader); waterSickens(source)
 //   - tickAction(n)
 //   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
@@ -351,6 +353,8 @@
       // and choice (stageBeats.js). Own load: a missing file leaves every
       // stage the banner it was.
       try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
+      // TABLE UNNAMED: lines with a BeforeTable twin wait for the Table (table.js tableGateData).
+      try { if (typeof this.tableGateData === 'function') this.tableGateData(); } catch (e) { console.warn('[table unnamed] data', e && e.message); }
       // EARLY VARIETY (2026-11-15): wayfarers on the road and seeded
       // landmarks (wayfarers.js, landmarks.js). Own load: a missing file
       // leaves the road empty and the map unmarked, nothing else.
@@ -7752,14 +7756,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // pattern); the ledger counts every redirect. The alt branch draws
           // exactly one RNG pull, same as the water branch below, so paired
           // trajectories stay byte-identical except the avoided trip.
-          const _alt = ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          // A COLD HEARTH (w8 2026-12-24, the lead's call): someone at a
+          // cistern full of creek water beside a hearth with no wood can see
+          // that wood is what it needs, so the turned-away hauler goes to the
+          // wood run; it is then held to the woodlot's rule like any wood run
+          // (below). Otherwise the old alternation stays.
+          let _fuel = 1;
+          try { _fuel = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (eF) { console.warn('[haul] fuel', eF); }
+          // The woodlot's rule (the lead: "they respect the same rule as
+          // every other wood run ... and don't go alone"): a water hauler is
+          // worked only while the yard is open, and the woodlot opens with
+          // it, in pairs (shelter.js musterPlan); where the wood ask would be
+          // held for a crew, the cold-hearth redirect does not send them.
+          let _lotHeld = null;
+          try { _lotHeld = this.havenYardHold ? this.havenYardHold(vid, 'wood') : null; } catch (eY) { console.warn('[haul] woodlot', eY); }
+          const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;
+          const _alt = _cold ? 'wood' : ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          if (_cold) v.cisternColdRedirects = (v.cisternColdRedirects || 0) + 1;
           const _ccGateOff = (typeof process !== 'undefined' && process.env && process.env.CISTERNCHECK_GATE === '0');
           let _ccToday = 0;
           try { _ccToday = (this.state.scholar || {}).day || 0; } catch (e) {}
           if (_ccGateOff || this._ccRedDay !== _ccToday) {
             if (!_ccGateOff) this._ccRedDay = _ccToday;
             const _altName = _alt === 'wood' ? 'wood run' : 'stone pile';
-            this.say(`💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
+            this.say(_cold ? `💧 ${first} eyes the cistern — full of creek water, and nothing to boil it with. They turn to the wood run instead.` : `💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
           }
           v.cisternRedirects = (v.cisternRedirects || 0) + 1;
           a.task = _alt;
@@ -8835,11 +8855,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // is at hand: the camp healer patches them up (+25, narrated). No healer —
     // they rest instead of departing (the +2/day passive still applies) and
     // try again tomorrow. Returns true when the villager sits this one out.
+    // The health below which nobody sets out to range: they rest or are
+    // healed first (villagerHealCheck), and out there they turn for home
+    // (expeditionLeg, HOMEWARD). One line for everyone.
+    fitToRangeHp() { return 70; },
     villagerHealCheck(vid, first, opts) {
       const v = this.state.village || {};
       v.health = v.health || {};
       const cur = (v.health[vid] !== undefined) ? v.health[vid] : 100;
-      if (cur >= 70) return false;
+      if (cur >= this.fitToRangeHp()) return false;
       const nm = first || 'Someone';
       const noSitOut = !!(opts && opts.noSitOut);
       // PHARMACY (Steve 2026-10-09): before bothering the healer, a hurt
@@ -8961,7 +8985,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      v.health[worst] = Math.min(100, worstHp + (this.magicHeal ? this.magicHeal(caregiverId, 15) : 15));
+      const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true }) : 15;
+      v.health[worst] = Math.min(100, worstHp + closed);
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -8969,7 +8994,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let nm = 'Someone';
       try { nm = this.displayName ? this.displayName(worst).split(' ')[0] : nm; } catch (e) {}
       if (place !== 'haven' || this.playerAtHaven())
-        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
+        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') && closed > 15 ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
           : `🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
       try {
         // HEALER ROAD (2026-11-05): the player-as-caregiver was nulled out
@@ -9909,6 +9934,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       // PIN: you are at the village now (safe even when called without walking).
       try { this.map.px = this.state.village.px ?? 4; this.map.py = this.state.village.py ?? 4; } catch (e) {}
+      // HEARD (w13): the bearer home tells what they saw out there.
+      try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }
       // HOMECOMING (drifter loop, Steve 2026-10-06): walking back into Haven
       // after days away lands as a beat. No leaks: this names nothing you
       // didn't live. Sets homecomingSaid so the haul block below doesn't
@@ -15791,8 +15818,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { duty = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) {}
       if (duty && people.includes(duty)) return duty;
       return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
-        // With nobody trained, the one whose hands close wounds (the_touch).
-        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100) || null;
+        // With nobody trained, the one whose hands close wounds (the_touch),
+        // while they have the food for it (villager-magic.js giftCanUse).
+        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100 && this.giftCanUse(id, 'healing.amount')) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);
@@ -16288,7 +16316,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // haulers refill it; the meal, cooking, and your bottles draw it down).
     // Creek and wild sources are free but risky (unknown) — boil at a fire,
     // or drink raw and roll the dice.
-    fillWater() {
+    fillWater(opts) {
+      opts = opts || {};
       const s = this.state.scholar;
       s.water = s.water || [];
       // WATER HAS MASS. 1L = 1kg against your carry limit — the pack from the
@@ -16312,15 +16341,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('No water here — find a creek, pond, or wetland. Dry ground doesn\'t fill a bottle.');
         return null;
       }
+      let unboiled = false;
       if (atHaven) {
         // THE CISTERN IS REAL. Haven water comes from the shared supply —
         // that's why the well is where Haven is. It can run dry.
         const vw = this.state.village.water = this.state.village.water || { clean: 0, dirty: 0 };
+        // CREEK WATER IN THE CISTERN (w8 2026-12-24, the lead's call): with
+        // no clean water the bearer may take what residents drink, unboiled
+        // creek water, but only by choosing it (opts.unboiled). The bottle
+        // keeps the unboiled mark (risky), so a fire can boil it later.
+        // "Dry" only when it is.
         if ((vw.clean || 0) < 1) {
-          this.say('The cistern is dry. Haul from a creek (risky water), or put someone on water duty.');
-          return null;
-        }
-        vw.clean -= 1;
+          if ((vw.dirty || 0) >= 1 && opts.unboiled) {
+            vw.dirty -= 1; unboiled = true;
+          } else if ((vw.dirty || 0) >= 1) {
+            this.say(`The cistern holds only unboiled creek water: ${this.cisternWhy()}. You can fill a bottle with it unboiled; it can make you sick, and a fire can boil it later.`);
+            return null;
+          } else {
+            this.say('The cistern is dry. Haul from a creek (risky water), or put someone on water duty.');
+            return null;
+          }
+        } else vw.clean -= 1;
       }
       // HAULING WATER IS WORK. 10 kcal per liter. (nothing is free)
       // COST HONESTY (survivalist loop 2026-10-10): the charge was silent —
@@ -16330,14 +16371,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const haulBefore = s.kcal || 0;
       s.kcal = Math.max(0, haulBefore - 10);
       const haulSpent = Math.round(haulBefore - s.kcal);
-      const quality = atHaven ? 'clean' : 'risky';
+      const quality = atHaven && !unboiled ? 'clean' : 'risky';
       // NAME THE WATER (survivalist loop 2026-10-08): the old fallback called
       // every non-creek source "Wild source (unknown)" — wetlands and ponds
       // are real water and deserve their names.
       const wname = !t ? 'Wild' : t.type === 'creek' ? 'Creek' : t.type === 'wetland' ? 'Wetland' : t.type === 'pond' ? 'Pond' : 'Wild';
-      const source = atHaven ? 'Haven well' : `${wname} source (unknown)`;
+      const source = unboiled ? 'Haven cistern, unboiled creek water' : atHaven ? 'Haven well' : `${wname} source (unknown)`;
       s.water.push({ liters: 1, quality, source });
-      const left = atHaven ? ` Cistern: ${Math.floor((this.state.village.water || {}).clean || 0)}L left.` : '';
+      const left = unboiled ? ` Cistern: ${Math.floor((this.state.village.water || {}).dirty || 0)}L of creek water left.` : atHaven ? ` Cistern: ${Math.floor((this.state.village.water || {}).clean || 0)}L left.` : '';
       this.say(`Filled 1L (${quality} — ${source}). ${s.water.length}L carried (${s.water.length}kg). (-${haulSpent} kcal hauling, 1 tick.)${left}`);
       // ACTION CLOCK: filling a bottle = 1 tick.
       this.tickAction(1);
@@ -17449,15 +17490,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
         // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
         // each risky drink doses 0.3; the 4th close together sickens.
-        if (this.exposeBody('scholar', 'water', 0.3)) {
-          this.addHealth(-5);
-          this.contractDisease('gutrot', { source: 'the creek water' });
-          this.state.codex = this.state.codex || {};
-          this.state.codex.waterWise = true; // learned the hard way
-          // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
-          // the learn aid quest can suggest Boiling Water. Records the event;
-          // grants nothing.
-          this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
+        if (this.riskyWaterDose()) {
           this.say(`Drank risky water (${b.source}). Stomach cramps within the hour — something's wrong in the gut. (-5 health. Boil it next time.)`);
         } else {
           this.say(`Drank risky water (${b.source}). Got lucky this time.`);
@@ -17469,6 +17502,38 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.audioEvent('itemDrink', {}); } catch (e) { }
       s.hydration = Math.min(100, (s.hydration || 0) + 50);
       return null;
+    },
+    // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
+    // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
+    // drinkWater's. True when it sickened.
+    riskyWaterDose(source) {
+      if (!this.exposeBody('scholar', 'water', 0.3)) return false;
+      this.waterSickens(source);
+      return true;
+    },
+    // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
+    // same to anyone"): a day's drinking from the cistern's creek side, up to
+    // the CISTERN_CUP_L a resident drinks (villageDrinks), doses
+    // CISTERN_CUP_DOSE: villageSicknessTick's number for a resident's day on
+    // dirty water (BODY LOAD, w5 2026-12-17), unchanged. One reader for
+    // residents and the bearer. A bottle filled there and drunk later is a
+    // risky bottle (riskyWaterDose, 0.3 a drink), as any bottle is; the gap
+    // between cup and bottle is an open question (docs/OPEN-QUESTIONS.md).
+    CISTERN_CUP_DOSE: 0.10,
+    CISTERN_CUP_L: 2,
+    cisternCupDose(who) {
+      return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
+    },
+    // waterSickens: the bearer's gut rot from unboiled water (-5 health).
+    waterSickens(source) {
+      this.addHealth(-5);
+      this.contractDisease('gutrot', { source: source || 'the creek water' });
+      this.state.codex = this.state.codex || {};
+      this.state.codex.waterWise = true; // learned the hard way
+      // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
+      // the learn aid quest can suggest Boiling Water. Records the event;
+      // grants nothing.
+      this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
     },
     // waterWeight: 1L = 1kg. Counts toward carry limit.
     waterWeight() {
@@ -18941,6 +19006,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HEARD (w13): home, they tell what they saw out there.
+            try { if (this.winPlanTellerHome) this.winPlanTellerHome(rid); } catch (eH) { console.warn('[winplan] teller home', eH); }
             // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
             // home with them (storage.js); the stash's real inflow.
             try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
@@ -25664,6 +25731,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // monsterDisplayName: what the UI calls it. Village-agreed name wins;
     // otherwise the strange descriptor. The TRUE name never shows pre-System.
+    // fighterShownNames(list): what the board calls those on the other side who
+    // are alike, one kind to a call. A beast by its gated name, with how many;
+    // a person by name if you know them, else as they look (displayName), so a
+    // neighbour is never "something". A stranger by what their fighter says.
+    fighterShownNames(list) {
+      const m = list[0] || {}, mid = m.mdef ? m.mdef.id : m.monsterId;
+      if (!this.fighterIsPerson(m)) return this.monsterDisplayName(mid) + (list.length > 1 ? ` ×${list.length}` : '');
+      const short = x => { if (!x.villagerId) return String(x.name || 'someone'); const n = this.displayName(x.villagerId); return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };
+      return list.map(short).join(' · ');
+    },
+    // What a neighbour has in hand, to anybody's eye: the item, or null for
+    // bare hands. The same gear their blows are reckoned from (tbHumanFighter).
+    fighterInHand(m) {
+      const E = S.equipment, p = m && m.villagerId ? this.vpOf(m.villagerId) : null;
+      const w = p && E ? E.meleeWeaponOf(p) || E.rangedWeaponOf(p) : null;
+      return w ? (this.data.items || []).find(i => i.id === w.itemId) || null : null;
+    },
+    // A person and not a beast, whichever side they are on.
+    fighterIsPerson(m) { return !!(m && (m.villagerId || m.alienPid)); },
     monsterDisplayName(mid) {
       const mdef = (this.data.monsters || []).find(m => m.id === mid);
       if (!mdef) return 'something';
@@ -28728,6 +28814,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wound-aware cap is preserved via `actual` (maxHealth is wound-aware);
         // addHealth lands it on the fighter mid-fight.
         this.addHealth(actual);
+        // Binding their own wound is the healing deed a villager earns for it
+        // (tbVillagerTurn): the same credit, only when a wound was closed.
+        if (actual > 0) this.creditDeed(this.villagerId, 'healing');
         this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
@@ -33305,6 +33394,60 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // THE HALL'S CUP (2026-12-17): drinking at home is part of the meal, not
     // a separate press. Each litre is a bottle's worth (+50, drinkWater) and
     // comes out of the cistern's clean side; no tick, no roll.
+    // cisternWhy: why the cistern's creek water is not boiled, in words: no
+    // wood (the woodlot shut or nothing left to burn), or not yet (the hearth
+    // boils at the day's end, hearthBoil).
+    cisternWhy() {
+      const v = this.state.village || {};
+      let wood = 0;
+      try { wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (e) { console.warn('[cistern] wood', e); }
+      if (wood > 0) return 'the hearth has not boiled it yet';
+      let shut = false;
+      try { shut = !!(this.havenWoodlotOpen && !this.havenWoodlotOpen()); } catch (e) { console.warn('[cistern] woodlot', e); }
+      return shut ? 'no wood to boil it, and the woodlot is in the beast\'s reach' : 'no wood to boil it';
+    },
+    // cisternOffer: what the bearer at Haven could drink from the cistern now.
+    // open when clean is out and creek water is in it: the stores' rows.
+    cisternOffer() {
+      const s = this.state.scholar || {}, v = this.state.village || {};
+      const vw = v.water || {};
+      let home = false;
+      try { home = !!(this.pantryInReach && this.pantryInReach()) && !s.joinedVillage; } catch (e) { console.warn('[cistern] reach', e); }
+      const clean = Math.floor(vw.clean || 0), creek = Math.floor(vw.dirty || 0);
+      const h = s.hydration || 0;
+      const litres = h >= 95 ? 0 : Math.min(Math.ceil((100 - h) / 50), creek);
+      let canFill = false;
+      try { canFill = !!(this.canCarry && this.canCarry(1)); } catch (e) { console.warn('[cistern] carry', e); }
+      const open = home && clean < 1 && creek >= 1;
+      return { home, clean, creek, litres, thirsty: h < 95, open, canDrink: open && litres > 0, canFill: open && canFill, why: open ? this.cisternWhy() : '' };
+    },
+    // drinkCisternCreek: the bearer's choice to drink unboiled creek water
+    // from Haven's cistern, as residents do when clean runs out (villageDrinks:
+    // clean first, then creek). A litre for each 50 short, at a resident's
+    // body load for the same litres (cisternCupDose). One tick.
+    drinkCisternCreek() {
+      const s = this.state.scholar;
+      const o = this.cisternOffer();
+      if (!o.home) { this.say('You are not at Haven\'s cistern.'); return null; }
+      if (!o.thirsty) { this.say("You're not thirsty — save it."); return null; }
+      if (o.clean >= 1) { const cup = this.hallCup(); this.say(`You drink ${cup.litres}L of clean water from the cistern.`); this.tickAction(1); return { litres: cup.litres, creek: false }; }
+      if (o.creek < 1) { this.say('The cistern is dry.'); return null; }
+      const vw = this.state.village.water;
+      let n = 0, sick = false;
+      // A resident's day: each CISTERN_CUP_L begun today is one cup's dose.
+      const day = s.day || 0;
+      const cup = (s.creekCup && s.creekCup.day === day) ? s.creekCup : (s.creekCup = { day, litres: 0 });
+      for (let i = 0; i < o.litres; i++) {
+        vw.dirty = Math.max(0, (vw.dirty || 0) - 1);
+        s.hydration = Math.min(100, (s.hydration || 0) + 50);
+        n++;
+        if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) { this.waterSickens('the cistern\'s creek water'); sick = true; }
+        cup.litres++;
+      }
+      this.say(`You drink ${n}L of unboiled creek water from the cistern.${sick ? ' Stomach cramps within the hour — something\'s wrong in the gut. (-5 health. Boil it next time.)' : ' Nothing turns in your gut yet.'}`);
+      this.tickAction(1);
+      return { litres: n, creek: true, sick };
+    },
     hallCup() {
       const s = this.state.scholar || {};
       const v = this.state.village || {};
@@ -33313,7 +33456,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (h0 >= 95) return { litres: 0, line: '' };
       const want = Math.ceil((100 - h0) / 50);
       const litres = Math.min(want, Math.floor(vw.clean || 0));
-      if (litres <= 0) return { litres: 0, line: ' The cistern has no clean water for the table; drink from your bottles.' };
+      // CREEK WATER (w8 2026-12-24): residents drink it when clean runs out;
+      // the bearer's cup never pours it unasked. The line names the choice
+      // (drinkCisternCreek, the stores' row) and the real reason.
+      if (litres <= 0 && (vw.dirty || 0) >= 1) return { litres: 0, creek: true, line: ` The cistern holds only unboiled creek water (${this.cisternWhy()}). You can drink it from the stores; it can make you sick.` };
+      if (litres <= 0) return { litres: 0, line: ' The cistern is dry; drink from your bottles.' };
       vw.clean -= litres;
       s.hydration = Math.min(100, h0 + 50 * litres);
       return { litres, line: ` You drink ${litres}L from the cistern with it.` };
@@ -35161,7 +35308,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? `🍖 The bundle sheet: tonight's table fills all 6 gifts a bundle needs (any 6 of 12 kinds) — light the fire and the bundle is served.`
         : `🍖 The bundle sheet: tonight's table fills ${count} of the 6 gifts a bundle needs (any 6 of 12 kinds).`;
       const plannerDetail = `On the sheet: ${filled.join(', ') || 'nothing yet'}. Still missing: ${missing.join(', ')}. Serve a feast with 6 different gifts — or buy the bundle out with pantry stores — and it counts toward the feast-embassy deed (National Standing is the other half).`;
-      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts on the table (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
+      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts ${(this.tableKnown && this.tableKnown()) ? 'on the table' : 'gathered'} (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
       return { count, needed: 6, total: defs.length, complete, filledIds, missingIds, filled, missing, plannerLine, plannerDetail, servedLine };
     },
     // feastBundleBuyOut(): the Joja path (leg 2, brief §b.5). Pay 8000 kcal
@@ -36527,7 +36674,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.exposeBody(vid, 'water', 0.10)) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid)) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;
@@ -38936,30 +39083,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           : (i === 0 ? { x: srcMx, y: srcMy } : freeSpotNear(srcMx, srcMy, takenSpots));
         // MULTI-TILE (Steve 2026-10-06): reserve all occupied tiles.
         const msize = Math.max(1, Math.min(3, mdef.size || 1));
-        // Validate the spawn block fits — find a valid 2x2 if needed.
+        // The whole body on free ground if there is any, as far from you as a
+        // one-square animal would open here, and never on anybody. Where the
+        // trees or the water leave no room for it, it lies partly among them.
         let sx = spot.x, sy = spot.y;
         if (msize > 1) {
-          const tryBlock = (bx, by) => {
+          const held = new Set(takenSpots);
+          if (i === 0 && (srcMx !== px || srcMy !== py)) held.delete(srcMx + ',' + srcMy);
+          const want = Math.max(1, Math.abs(spot.x - px), Math.abs(spot.y - py));
+          let best = null;
+          for (let by = 0; by + msize <= 9; by++) for (let bx = 0; bx + msize <= 9; bx++) {
+            let shut = 0, on = false;
             for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++) {
-              const x = bx + dx, y = by + dy;
-              if (x < 0 || x > 8 || y < 0 || y > 8) return false;
-              if (terrainBlocked(x, y)) return false;
-              if (takenSpots.has(x + ',' + y)) return false;
+              if (held.has((bx + dx) + ',' + (by + dy))) on = true;
+              if (terrainBlocked(bx + dx, by + dy)) shut++;
             }
-            return true;
-          };
-          if (!tryBlock(sx, sy)) {
-            // Search for a valid block near the spawn point
-            let found = false;
-            for (let r = 1; r <= 4 && !found; r++) {
-              for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
-                const bx = sx + dx, by = sy + dy;
-                if (tryBlock(bx, by)) { sx = bx; sy = by; found = true; }
-              }
-            }
-            // If no 2x2 fits (extremely rare), fall back to size 1
-            if (!found) { /* keep sx,sy; size handled at fighter level */ }
+            if (on) continue;
+            const gap = Math.max(bx - px, px - bx - msize + 1, by - py, py - by - msize + 1);
+            const rank = [shut, Math.abs(gap - want), -gap, Math.max(Math.abs(bx - spot.x), Math.abs(by - spot.y))];
+            const k = best ? rank.findIndex((v, j) => v !== best.rank[j]) : 0;
+            if (!best || (k >= 0 && rank[k] < best.rank[k])) best = { x: bx, y: by, rank };
           }
+          if (best) { sx = best.x; sy = best.y; }
           for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++)
             takenSpots.add((sx + dx) + ',' + (sy + dy));
         } else {
@@ -39993,7 +40138,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let guard = 0;
       for (let t = 1; guard++ < 24; t++) {
         const cx = Math.round(mx + ux * t), cy = Math.round(my + uy * t);
-        if (cx < 0 || cx > 8 || cy < 0 || cy > 8) break;
+        if (cx < 0 || cx > this.tbGridMax() || cy < 0 || cy > this.tbGridMax()) break;
         const last = cells[cells.length - 1];
         if (last && last.cx === cx && last.cy === cy) continue;
         cells.push({ cx, cy });
@@ -40496,14 +40641,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // HERON DRIFT: after the strike it is somewhere else. You didn't see it move.
     tbHeronDrift(m) {
-      const detail = this.genDetail(this.map.px, this.map.py);
       const opts = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = m.mx + dx, ny = m.my + dy;
-        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
-        const cell = detail[ny] && detail[ny][nx];
-        if (!this.cellProps(cell).blocks) opts.push([nx, ny]);
+        if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);
       }
       if (opts.length) {
         const pick = opts[Math.floor(Math.random() * opts.length)];
@@ -40566,7 +40708,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const nx = x + dx, ny = y + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || seen.has(key(nx, ny))) continue;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || seen.has(key(nx, ny))) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
           if (occupied.has(key(nx, ny))) continue;
@@ -42387,8 +42529,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (existing) {
           // Spawn just 1 per round (trickle, not swarm)
           for (let i = 0; i < 1; i++) {
-            const nx = Math.max(0, Math.min(8, existing.mx + (i % 2 === 0 ? 1 : -1)));
-            const ny = Math.max(0, Math.min(8, existing.my + 1));
+            const nx = Math.max(0, Math.min(this.tbGridMax(), existing.mx + (i % 2 === 0 ? 1 : -1)));
+            const ny = Math.max(0, Math.min(this.tbGridMax(), existing.my + 1));
             // Roll HP properly (mdef.hp is [min,max], not a number)
             const hpDef = pp.mdef.hp;
             const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
@@ -42410,7 +42552,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               stunned: 0,
               threatQueue: [],
             };
-            f.fighters.push(newFighter);
+            f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
             f.order.push(newFighter.key);
           }
         } else {
@@ -42418,8 +42560,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // (the chorus answers even when the pack is wiped)
           const p = this.tbFighter('p');
           const px = p ? p.mx : 4, py = p ? p.my : 4;
-          const nx = Math.max(0, Math.min(8, px + 2));
-          const ny = Math.max(0, Math.min(8, py));
+          const nx = Math.max(0, Math.min(this.tbGridMax(), px + 2));
+          const ny = Math.max(0, Math.min(this.tbGridMax(), py));
           const hpDef = pp.mdef.hp;
           const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
           const hpInt = Math.round(hpRoll);
@@ -42440,7 +42582,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             stunned: 0,
             threatQueue: [],
           };
-          f.fighters.push(newFighter);
+          f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
           f.order.push(newFighter.key);
         }
         }
@@ -42717,14 +42859,35 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     for (let i = 0; i < segs.length - 1; i++) bodySet.add(segs[i].mx + ',' + segs[i].my);
     const detail = this.genDetail(this.map.px, this.map.py);
     const tileBlocked = (x, y) => {
-      if (x < 0 || x > 8 || y < 0 || y > 8) return true;
-      const cell = detail[y] && detail[x];
+      if (x < 0 || x > this.tbGridMax() || y < 0 || y > this.tbGridMax()) return true;
+      const cell = detail[y] && detail[y][x];
       return !!(cell && this.cellProps(cell).blocks);
     };
+    // The way round: the fewest steps from the head to its prey, past walls
+    // and its own line. null when there is none.
+    const wayRound = () => {
+      const from = { [m.mx + ',' + m.my]: null }, q = [[m.mx, m.my]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (x === p.mx && y === p.my) {
+          const way = [];
+          for (let k = x + ',' + y; k; k = from[k]) { const c = k.split(','); way.unshift({ x: +c[0], y: +c[1] }); }
+          return way;
+        }
+        for (const [cx, cy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const nx = x + cx, ny = y + cy, k = nx + ',' + ny;
+          if (k in from || tileBlocked(nx, ny)) continue;
+          if (bodySet.has(k) && !(nx === p.mx && ny === p.my)) continue;
+          from[k] = x + ',' + y; q.push([nx, ny]);
+        }
+      }
+      return null;
+    };
+    let walled = false; // something solid turned it aside on the straight way
     // Head moves toward player, up to speed tiles. Record the full trail —
     // the body slithers along it (true snake), so the train stays contiguous.
     const speed = m.speed || 7;
-    const trail = [{ x: m.mx, y: m.my }];
+    let trail = [{ x: m.mx, y: m.my }];
     let hx = m.mx, hy = m.my;
     for (let i = 0; i < speed; i++) {
       const dx = Math.sign(p.mx - hx), dy = Math.sign(p.my - hy);
@@ -42745,7 +42908,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (tried.has(k2)) continue;
         tried.add(k2);
         const nx = hx + cx, ny = hy + cy;
-        if (tileBlocked(nx, ny)) continue;
+        if (tileBlocked(nx, ny)) { if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax()) walled = true; continue; }
         if (nx !== p.mx || ny !== p.my) {
           if (bodySet.has(nx + ',' + ny)) continue;
           if (trail.some(t => t.x === nx && t.y === ny)) continue;
@@ -42758,6 +42921,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       trail.push({ x: hx, y: hy });
       if (hx === p.mx && hy === p.my) break;
     }
+    // Straight at it walked into a wall: take the way round, if there is one.
+    const way = walled ? wayRound() : null;
+    if (way) { trail = way.slice(0, speed + 1); hx = trail[trail.length - 1].x; hy = trail[trail.length - 1].y; }
     const steps = trail.length - 1;
     m.mx = hx; m.my = hy;
     // TRUE SNAKE FOLLOW: segment i takes the tile the head was at i steps ago;
@@ -42801,13 +42967,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fx = foe ? foe.mx : head.mx, fy = foe ? foe.my : head.my;
       let dx = Math.sign(head.mx - fx), dy = Math.sign(head.my - fy);
       // prefer the axis with more room behind the head
-      const roomX = dx >= 0 ? 8 - head.mx : head.mx;
-      const roomY = dy >= 0 ? 8 - head.my : head.my;
+      const roomX = dx >= 0 ? this.tbGridMax() - head.mx : head.mx;
+      const roomY = dy >= 0 ? this.tbGridMax() - head.my : head.my;
       if (roomY > roomX && dy !== 0) { dx = 0; } else if (dx !== 0) { dy = 0; }
       if (!dx && !dy) dx = 1;
       for (let i = 1; i < segs.length; i++) {
         const nx = head.mx + dx * i, ny = head.my + dy * i;
-        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) break;
+        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) break;
         if (this.tbBlocked(nx, ny)) break;
         segs[i].mx = nx; segs[i].my = ny;
       }
@@ -43412,6 +43578,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
+            this.practiceGift(t.villagerId, 'unbreakable', 2);
           }
         } catch (e) {}
       }
@@ -44205,6 +44372,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return true;
     },
+    // PUT DOWN (one body a square, 2026-12-24): stand f on (x, y), or on the
+    // nearest free square when somebody is there. For whoever is set down
+    // rather than walking: landings, returns, rewinds, arrivals. Walking
+    // checks tbCanOccupy step by step. With no free square on the board the
+    // fighter stays put. True when they ended on the square named.
+    tbStand(f, x, y) {
+      let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;
+      for (let r = 1; !to && r <= this.tbGridMax(); r++) for (let dy = -r; dy <= r && !to; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && this.tbCanOccupy(f, x + dx, y + dy)) { to = [x + dx, y + dy]; break; }
+      }
+      if (!to) return false;
+      f.mx = to[0]; f.my = to[1];
+      if (f.kind === 'player') { this.state.scholar.mx = f.mx; this.state.scholar.my = f.my; }
+      else if (f.kind === 'villager') this.tbVillagerSyncPos(f);
+      return to[0] === x && to[1] === y;
+    },
     // tbBlocked excluding fighter f itself (for occupancy validation).
     tbBlockedFor(f, x, y) {
       const detail = this.genDetail(this.map.px, this.map.py);
@@ -44816,6 +44999,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _pick = this.combatAbilityPick(v, _opts);
       if (!_pick) return false;
       const _done = _pick.cast() === true;
+      if (_done && this.practiceGift) this.practiceGift(vid, _pick.id === 'settle_debt' ? 'trade_of_blows' : _pick.id, 2);
       if (_done) { try { this.tele && this.tele('combat_brain_cast', { who: vid, ability: _pick.id, score: _pick.sc, offered: _opts.length }); } catch (e) { console.warn('[tele] combat_brain_cast', e); } }
       return _done;
     },
@@ -45797,7 +45981,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             bx += Math.sign(mm.mx - o.mx); by += Math.sign(mm.my - o.my);
           }
           const nx = mm.mx + Math.sign(bx), ny = mm.my + Math.sign(by);
-          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
             mm.mx = nx; mm.my = ny;
           }
         }
@@ -45992,7 +46176,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (phase === 'bolt') {
         // for the nearest edge, fast. it wants your stuff, not a fight.
         let ex = 0, ey = 0, bd = 99;
-        for (const [cx, cy] of [[0, m.my], [8, m.my], [m.mx, 0], [m.mx, 8]]) {
+        for (const [cx, cy] of [[0, m.my], [this.tbGridMax(), m.my], [m.mx, 0], [m.mx, this.tbGridMax()]]) {
           const dd = Math.max(Math.abs(cx - m.mx), Math.abs(cy - m.my));
           if (dd < bd) { bd = dd; ex = cx; ey = cy; }
         }
@@ -46002,7 +46186,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!stepTo(ex, ey)) break;
         }
         const boltMoved = (m.mx !== bx0 || m.my !== by0);
-        if (m.mx === 0 || m.mx === 8 || m.my === 0 || m.my === 8) {
+        if (m.mx === 0 || m.mx === this.tbGridMax() || m.my === 0 || m.my === this.tbGridMax()) {
           m.fled = true;
           const lost = m.stolen ? m.stolen.name : 'nothing';
           if (m.stolen) (f.lostItems || (f.lostItems = [])).push(lost);
@@ -46141,7 +46325,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             let cnx = m.mx, cny = m.my;
             if (Math.abs(foe.mx - m.mx) >= Math.abs(foe.my - m.my)) cnx = m.mx + cdx;
             else cny = m.my + cdy;
-            if (cnx >= 0 && cnx <= 8 && cny >= 0 && cny <= 8 && !this.tbBlocked(cnx, cny)) {
+            if (cnx >= 0 && cnx <= this.tbGridMax() && cny >= 0 && cny <= this.tbGridMax() && !this.tbBlocked(cnx, cny)) {
               m.mx = cnx; m.my = cny;
             }
           }
@@ -46157,7 +46341,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
         const dd = dirs[Math.floor(Math.random() * dirs.length)];
         const nx = m.mx + dd[0], ny = m.my + dd[1];
-        if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
+        if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
         if (m.catfishDark <= 0) {
           setP('lure'); m.lureSaid = false;
           this.say('A tile or two over, the green glow rekindles. Pretty. That\'s still the problem.');
@@ -46414,9 +46598,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
-          let occ = false;
-          for (const o of f.fighters) { if (o !== m && o.alive && !o.fled && o.mx === nx && o.my === ny) { occ = true; break; } }
-          if (occ) continue;
+          if (!this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny; break;
         }
         this.say(`${this.encSubject(m)} flinches — its note dies mid-croak. It hops back, throat fluttering.`);
@@ -46720,7 +46902,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dx = Math.sign(m.mx - px), dy = Math.sign(m.my - py);
         if (dx || dy) {
           const nx = px + dx, ny = py + dy;
-          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny) &&
+          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny) &&
               !((tgt.kind === 'player' || tgt.kind === 'villager') && this.keepsakeHoldsGround && this.keepsakeHoldsGround(tgt))) {
             tgt.mx = nx; tgt.my = ny;
             if (tgt.kind === 'player') { this.state.scholar.mx = nx; this.state.scholar.my = ny; }
@@ -47043,7 +47225,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
         for (let n = 0; n < 2; n++) {
           const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
-          const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+          const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
           if (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny;
         }
@@ -47060,7 +47242,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (fx) {
           for (let i = 0; i < (m.speed || 3); i++) {
             const dx = Math.sign(m.mx - fx.mx), dy = Math.sign(m.my - fx.my);
-            const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+            const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
             if ((nx === m.mx && ny === m.my) || (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny))) break;
             m.mx = nx; m.my = ny;
           }
@@ -47107,7 +47289,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               name: 'Picket', emoji: md.emoji || '🐺', mx: m.mx, my: m.my,
               hp: 30, maxHp: 30, alive: true, fled: false, speed: 3,
               moveLeft: 3, acted: false, stunned: 0, telegraph: null };
-            f.fighters.push(nf); f.order.push(k);
+            f.fighters.push(nf); f.order.push(k); this.tbStand(nf, m.mx, m.my);
             this.say(cue + ' A picket lopes in, answering the call.');
           } else this.say(cue);
         } catch (e) { this.say(cue); }
@@ -47895,7 +48077,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // vulnerable for a turn. Kill it when it lands.
           if (this.glasswingIs(m) && tg.kind === 'squares') {
             const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-            m.mx = dc.cx; m.my = dc.cy;
+            this.tbStand(m, dc.cx, dc.cy);
             if (anyoneHit) {
               if (useFifo) this.encSetPhase(m, 'circle');
               m.altitude = 'high'; // climbed back into the sky
@@ -47920,7 +48102,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const dd = Math.max(Math.abs(nx - vx), Math.abs(ny - vy));
                 if (dd > best || (dd === best && Math.random() < 0.5)) { best = dd; bx = nx; by = ny; }
               }
-              m.mx = bx; m.my = by;
+              this.tbStand(m, bx, by);
             } else {
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.gwGrounded = 2; m.groundedNoted = false;
@@ -47958,7 +48140,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // no audio. The silence is the telegraph.
             } else {
               const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-              m.mx = dc.cx; m.my = dc.cy; m.altitude = 'low';
+              this.tbStand(m, dc.cx, dc.cy); m.altitude = 'low';
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.ncGrounded = 2; m.groundedNoted = false; m.ncWasRedive = false;
               this.say(anyoneHit
@@ -47972,7 +48154,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.statickiteIs(m) && tg.kind === 'squares') {
             if (useFifo) this.encSetPhase(m, 'transmit');
             m.altitude = 'low'; m.skDip = 1; m.groundedNoted = false;
-            if (tg.aim) { m.mx = tg.aim.x; m.my = tg.aim.y; }
+            if (tg.aim) this.tbStand(m, tg.aim.x, tg.aim.y);
             this.say(anyoneHit
               ? 'The square SCREAMS — static made solid. And the kite DIPS, low, its screen strobing with footage of you. IT\'S YOURS. NOW.'
               : 'The square screams at empty ground — you\'re not in the frame. The kite dips anyway, transmitting to no one. IT\'S YOURS. NOW.');
@@ -48817,7 +48999,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const gd = Math.max(Math.abs(nx - t.mx), Math.abs(ny - t.my));
               if (gd > gbest) { gbest = gd; gbx = nx; gby = ny; }
             }
-            m.mx = gbx; m.my = gby;
+            this.tbStand(m, gbx, gby);
             this.say('The darter\'s wings find the air — it climbs, screaming, back into the sun. It\'s circling for another dive.');
             this.audioEvent('glasswingClimb');
             this.audioEvent('glasswingCircle');
@@ -49121,7 +49303,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cells = [];
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             const cx = t.mx + dx, cy = t.my + dy;
-            if (cx >= 0 && cx <= 8 && cy >= 0 && cy <= 8) cells.push({ cx, cy });
+            if (cx >= 0 && cx <= this.tbGridMax() && cy >= 0 && cy <= this.tbGridMax()) cells.push({ cx, cy });
           }
           const cueText = known
             ? 'Scan-grid on the ground — a 3x3 square of your life. TWO beats. MOVE.'
@@ -49648,7 +49830,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           for (let dy = -1; dy <= 1 && spread < 3; dy++) for (let dx = -1; dx <= 1 && spread < 3; dx++) {
             if (!dx && !dy) continue;
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbTerrainAt(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbTerrainAt(nx, ny)) {
               this.tbTerraform(nx, ny, 'claimed'); spread++;
             }
           }
@@ -49995,7 +50177,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`"PICKET LINE!" A ${this.monsterNoun(pick.id)} lumbers in, holding a tiny sign. (The rep called backup — from the OLD wave.)`);
           try { this.audioEvent('unionPicket', {}); } catch (e) {}
           // Spawn adjacent to rep
-          const spot = { x: Math.min(8, m.mx + 1), y: m.my };
+          const spot = { x: Math.min(this.tbGridMax(), m.mx + 1), y: m.my };
           let hp = pick.hp[0] + Math.floor(Math.random() * (pick.hp[1] - pick.hp[0]));
           f.fighters.push({
             key: 'm_ur_' + Date.now() % 100000, kind: 'monster', monsterId: pick.id,
@@ -50004,6 +50186,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             alive: true, fled: false, telegraph: null, mdef: pick,
             hesitate: 0, blind: 0, stunned: 0, threatQueue: [],
           });
+          this.tbStand(f.fighters[f.fighters.length - 1], spot.x, spot.y);
           f.order = S.combat.turnOrder(f.fighters);
           this.tbRefreshTelegraphUI(); this.tbEndCheck(); return;
         }
@@ -50422,7 +50605,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // Too far from pack — step toward centroid
             const dx = Math.sign(cx - m.mx), dy = Math.sign(cy - m.my);
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
               m.mx = nx; m.my = ny;
             }
           } else if (p && Math.max(Math.abs(m.mx - p.mx), Math.abs(m.my - p.my)) <= 3) {
@@ -50485,6 +50668,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (t === 'direct' || t === 'single' || t === 'lockon' || t === 'lunge') return pat.range || 3;
       if (t === 'burst' || t === 'ambush') return pat.radius || 1;
       return 2;
+    },
+
+    // tbWalkedClear(m, ourSide): have the people it was fighting left it
+    // behind? To walk clear of something you have to have been near it. A fight
+    // can begin from across the ground (standoff.js one_space): it was read as
+    // over before anybody had a turn, with your party still to join, and each
+    // time it counted as an encounter survived. Until it has had somebody
+    // within reach, it holds while they are still closing on it, and comes
+    // apart after a whole round in which nobody came any nearer.
+    tbWalkedClear(m, ourSide) {
+      const f = this.tbfight, reach = Math.max(2, this.tbMonsterReach(m));
+      const gap = Math.min(...ourSide.map(a => this.fighterDistTo(m, a.mx, a.my)));
+      const a = m.approach = m.approach || { gap: null, round: 0, met: false };
+      if (a.gap == null) { a.gap = gap; a.round = f.round - 1; }
+      else if (gap < a.gap) { a.gap = gap; a.round = f.round; }
+      if (gap <= reach) a.met = true;
+      return gap > reach && (a.met || f.round - a.round >= 2);
     },
 
     tbEndCheck() {
@@ -50573,7 +50773,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hold the fight open.
       if (p && p.alive && !p.fled) {
         const ourSide = f.fighters.filter(x => x.alive && !x.fled && (x.kind === 'player' || x.kind === 'ally' || x.kind === 'villager'));
-        const allGone = monstersFighting.every(m => {
+        // Each is read, whatever the one before it said: how near anybody has come.
+        const allGone = monstersFighting.map(m => {
           // A TITAN IS NOT WALKED AWAY FROM BY ACCIDENT (endgame-reach
           // 2026-11-14): the Nielsen does not chase (follows:false), so a
           // coalition fight that opened out of its reach ended on the spot as
@@ -50585,11 +50786,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
           if ((m.mdef || {}).follows !== false) return false;
+          const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;
           // The bearer can stand behind a fighting coalition. Their retreat
           // alone does not make enemies disengage from everyone else's blows.
-          return ourSide.every(a => this.fighterDistTo(m, a.mx, a.my) > Math.max(2, this.tbMonsterReach(m)));
-        });
+          return clear;
+        }).every(Boolean);
         if (allGone) {
           // HONEST (brawler loop 2026-10-09 r7): the old code marked the
           // PLAYER fled — but the player didn't run; the monsters disengaged
@@ -51678,6 +51880,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const _seenT = new Set();
             for (const _m of f.fighters) {
               if (_m.kind !== 'monster' || !_m.alive || !_m.mdef) continue;
+              // One nobody ever got near to shows nobody its moves.
+              if (_m.approach && !_m.approach.met) continue;
               const _tmid = _m.mdef.id;
               if (_seenT.has(_tmid)) continue;
               _seenT.add(_tmid);
@@ -52070,6 +52274,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
+        const g = ((this.state.village || {}).npcGifts || {})[vid];
+        if (g) delete g[id]; // what they had made of it goes with it, as the bearer's does
       } catch (e) {}
     },
     // checkVillagerGodhoodAscension(vid): GODHOOD REWORK (Steve 2026-10-13).

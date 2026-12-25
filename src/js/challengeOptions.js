@@ -8,7 +8,7 @@
 //   - challengeStake(d, ctx) -> the stake line for an effect object ("Cover +2 · 4-16 dmg · -150 kcal")
 //   - challengeOptions(ctx) -> {options, base, baseWhy, mods}; ctx = {kind, id, cat, phase, meter:{label,key}, dmgScale, max}
 //   - challengeApply(ctx, choices) -> authored choices with mods applied + at most ctx.max gated options appended (never at index 0)
-//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
+//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment, pod, jackpot)
 //   - challengeBeat(def) -> opens (or queues) a played choice beat on the contest modal; challengePump() opens the next queued beat when nothing else holds the modal
 //   - beatFoodNote() -> "Haven has food for N nights." (the Stores row's number), added to a beat whose def says foodNote
 //   - challengePumpSettled(where) -> the pump after a settled press, sleep or load (doAction, sleep, load, and the play loop's presses); a held modal keeps the beat queued in place
@@ -323,6 +323,7 @@
       // a real morning, and says so).
       if (d.trial) { const early = ((this.state.scholar || {}).dayTicks || 0) < 32; out.push((early ? 'the morning, ' : '') + (this.timeWords ? this.timeWords(128) : 'about six hours') + ' · ' + sign(-250) + ' kcal'); }
       if (d.trialDecline) out.push('costs nothing');
+      if (d.pod && this.podStake) { const ps = this.podStake(d.pod); if (ps) out.push(ps); }
       if (d.learn) out.push('you learn something');
       return out.join(' · ');
     },
@@ -477,6 +478,13 @@
       // The System's trial: run the one chosen, or turn it down (game.js).
       if (d.trial) { try { this.chooseTrialOption(d.trial); log.push('trial: ' + d.trial); } catch (e) { warn('trial: ' + e.message); } }
       if (d.trialDecline) { try { this.declineTrialOffer(); log.push('trial declined'); } catch (e) { warn('trial decline: ' + e.message); } }
+      // The pods (pods.js): an intrusion's answer, and the jackpot's spin or walk.
+      if (d.pod && this.podAnswer) { this.podAnswer(d.pod === 'act' ? 'act' : 'shrug'); log.push('pods ' + d.pod); }
+      if (d.jackpot) {
+        if (d.jackpot === 'walk') { if (this.podJackpotWalk) this.podJackpotWalk(); }
+        else if (this.podJackpotApproach) this.podJackpotApproach(d.jackpot);
+        log.push('jackpot ' + d.jackpot);
+      }
       return log;
     },
 

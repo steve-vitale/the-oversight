@@ -194,3 +194,43 @@ Example: the communal-reserve warning follows a written cause chain, not a new s
 `sim-harness.js` remains the only Node Game loader. `sweep-compare.js` is its per-case driver; scorecard adds whole-game end facts, balance-panel adds the contracted observer, and coverage adds an API call census. `sim-audit.js`, historical sweep variants and experimental policy files are retained for reproducing named old studies, not as competing release gates. Use a relevant diagnostic only to answer a written question that the main report cannot answer.
 
 After changes, refresh the real neutral and phone proofs through their actual updaters, run quick/full, and follow the existing owner-review and ship-loop rules. Tool validity, campaign evidence, human playability and release safety must retain separate statuses.
+
+## A bot fault in capable's past figures (2026-12-24)
+
+Until f69625d041 (branch agent/w9-haven-putdown), the competent bots'
+`competentEat` (scripts/policies/competent.js, shared by capable and
+about 60 other competent-derived bots) kept a pack full of the haul and was
+refused every pantry take as "Too heavy". A bearer could die of thirst or
+hunger at Haven beside full stores. A classic player in the same place puts
+loot down and takes again. The fix puts the haul down first (stash, counter,
+then a drop at home only).
+
+capable, development seeds 76401-76432, 120 days, varied landing, old bot
+against fixed bot:
+
+| capable | old (with the fault) | fixed |
+|---|---|---|
+| refused takes per run | 1,769.7 | 111.4 |
+| bearer deaths | 20 | 12 |
+| of them dehydration | 6 | 0 |
+| of them starvation | 1 | 0 |
+| lost Havens | 2 | 2 |
+| wins | 7 | 9 |
+| resident-days | 35,173 | 34,730 |
+
+Two consequences for every panel:
+
+- **Past figures carry the fault.** capable's death and win figures from
+  before the fix count deaths the bot caused itself: 6 of 20 bearer deaths in
+  this panel were thirst from it, and the one starvation too. Read old capable
+  bearer-death, death-cause and win numbers with that in mind. Neither the
+  figures nor their pass marks are rewritten.
+- **No comparison across the revision.** The fix changes the policy revision.
+  A panel run before it and a panel run after it differ in the bot as well as
+  the game, so they may not be compared as if only the game changed. Re-run
+  both roots under the same bot.
+
+A later change on the same branch (e7d34b34bb, after the A/B) keeps
+ammunition with its weapon and sends trapped animals to the kitchen counter
+rather than dropping them. It was checked by its test and a short trace, not
+a new A/B. Evidence: `evidence/2026-12-24/haven-putdown/`.

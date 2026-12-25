@@ -173,6 +173,19 @@ function ok(name, cond, extra) {
   ok('and it is met when walked, as a block', ru.stop === 'blocked' && ru.blocked && ru.blocked.x === 7 && ru.blocked.y === 5, JSON.stringify(ru));
   Game.mapSeen = seen0;
 
+  // --- walled in, with an unseen pocket: the line names only seen walls ---
+  // 7,5 and 8,4 are fast creeks (seen). 8,6 is unseen, with a rockfall on
+  // its north side; past it 7,6 and 8,7 are fast creeks too, so there is no
+  // way home even blind. The line may name the creeks, never the rockfall
+  // on ground the bearer has not seen.
+  await quietLog(() => board({ walled: true }));
+  const t86 = Game.tileAt(8, 6); delete t86.needsBridge; t86.blockFrom = { dx: 0, dy: -1, type: 'rockfall' }; t86.revealed = false;
+  for (const [x, y] of [[7, 6], [8, 7]]) Game.tileAt(x, y).needsBridge = true;
+  Game.mapSeen = function (x, y) { if (x === 8 && y === 6) return false; return seen0.apply(this, arguments); };
+  const pocket = NWH();
+  ok('walled with an unseen pocket: no way home, the creek named, the unseen rockfall not', /No way home/.test(pocket || '') && /creek runs fast/.test(pocket || '') && !/hands cannot clear/.test(pocket || ''), pocket);
+  Game.mapSeen = seen0;
+
   console.log(`\nstranded: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e.stack); process.exit(1); });

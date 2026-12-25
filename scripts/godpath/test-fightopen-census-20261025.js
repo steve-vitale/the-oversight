@@ -6,11 +6,13 @@
 // that opens its record only after a live fight returns (the dmg-audit
 // pattern) records nothing for it.
 //
-// Fight A (comes apart): follows:false heckler (speed 5, direct pattern,
-// reach 3) placed 6 tiles from the player. The monster is faster, so the
-// opening tbAdvance runs; out of reach and unable to chase, tbEndCheck's
-// DISENGAGE rule routes it: "It comes apart — no one in reach, no one
-// chasing" -> tbEnd('routed').
+// Fight A (over in the opening pass): the end is forced from inside the opening
+// tbAdvance. It used to come from the game: a fight begun six squares off was
+// over before anybody's turn. That was a fault, fixed 2026-12-24 (game.js
+// tbWalkedClear), so the instrument's own case is now made here.
+// Fight C (comes apart in play): that same six-square opening. It is a fight
+// when it opens, and comes apart only after whole rounds in which nobody came
+// nearer: "It comes apart — no one in reach, no one chasing" -> 'routed'.
 // Fight B (control): same species adjacent to the player -> a live fight
 // both the census and the wrapper record.
 const K = require('./lib'), T = K.reporter('fightopen census');
@@ -37,16 +39,22 @@ const { attachFightCensus } = require('../fightopen-census-20261025');
 
   const says = captureSays(Game);
 
-  // --- Fight A: comes apart ---
+  // --- Fight A: over in the opening pass ---
+  const origAdvance = Game.tbAdvance; let forced = 0;
+  Game.tbAdvance = function (...args) {
+    if (!forced++) return this.tbEnd('routed');
+    return origAdvance.apply(this, args);
+  };
   fight(Game, 'heckler', { px: 1, py: 4, mx: 7, my: 4 });
+  Game.tbAdvance = origAdvance;
+  T.ok('the end came from inside the opening pass', forced >= 1);
   const a = census.assignments[0] || {};
-  T.ok('comes-apart fight assignment observed', census.assignments.length === 1);
-  T.ok('comes-apart fight species recorded', a.mid === 'heckler');
-  T.ok('comes-apart fight follows:false recorded', a.follows === false);
-  T.ok('comes-apart fight closed as routed', census.outcomes.length === 1 && census.outcomes[0].result === 'routed');
-  T.ok('comes-apart fight ended at round 1 (opening pass)', census.outcomes[0] && census.outcomes[0].round === 1);
-  T.ok('comes-apart line spoken', says.some(l => /comes apart/.test(l)));
-  T.ok('startCombat wrapper recorded nothing for the comes-apart fight', wrapperRecords === 0);
+  T.ok('opening-pass fight assignment observed', census.assignments.length === 1);
+  T.ok('opening-pass fight species recorded', a.mid === 'heckler');
+  T.ok('opening-pass fight follows:false recorded', a.follows === false);
+  T.ok('opening-pass fight closed as routed', census.outcomes.length === 1 && census.outcomes[0].result === 'routed');
+  T.ok('opening-pass fight ended at round 1 (opening pass)', census.outcomes[0] && census.outcomes[0].round === 1);
+  T.ok('startCombat wrapper recorded nothing for the opening-pass fight', wrapperRecords === 0);
   T.ok('census routed-before-record count is 1', census.routedBeforeRecord().length === 1);
 
   // --- Fight B: live control fight ---
@@ -56,6 +64,16 @@ const { attachFightCensus } = require('../fightopen-census-20261025');
   try { Game.tbEnd('fled'); } catch (e) {}
   T.ok('control fight closed as fled', census.outcomes.length === 2 && census.outcomes[1].result === 'fled');
   T.ok('census and wrapper agree on live fights (2 assignments, 1 wrapper record for the live one only)', census.assignments.length === 2 && wrapperRecords === 1);
+
+  // --- Fight C: begun six squares off, it is a fight, then comes apart ---
+  const before = says.length;
+  fight(Game, 'heckler', { px: 1, py: 4, mx: 7, my: 4 });
+  T.ok('begun six squares off, it is not over when it opens', !!Game.tbfight && !Game.tbfight.over && census.outcomes.length === 2);
+  T.ok('startCombat wrapper recorded it too', wrapperRecords === 2 && census.assignments.length === 3);
+  for (let i = 0; i < 12 && census.outcomes.length === 2; i++) { if (Game.tbIsPlayerTurn()) Game.tbPlayerEndTurn(); else Game.tbAdvance(); }
+  const c = census.outcomes[2] || {};
+  T.ok('nobody came nearer: it comes apart after the opening round', c.result === 'routed' && c.round > 1, JSON.stringify(c));
+  T.ok('comes-apart line spoken', Array.from(says).slice(before).some(l => /comes apart/.test(l)));
 
   says.restore();
   Game.startCombat = origStartCombat;

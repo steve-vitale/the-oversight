@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadGame, quietLog, ROOT } = require('./sim-harness');
+const CP = require('./lib/conversation-playtest');
 
 // ---- localStorage stub (save/load in node) ----
 const _store = {};
@@ -95,22 +96,25 @@ async function main() {
   // Drive a real conversation: answer what they ask, take 'ask:where' when
   // the menu offers it. Returns {offered, line}.
   const askWhere = (vid) => {
-    let r = Game.startConvo(vid);
-    let offered = false, line = null;
-    for (let i = 0; i < 8 && r && !r.ended; i++) {
-      const ids = (r.choices || []).map(c => c.id);
-      if (ids.indexOf('ask:where') !== -1) {
-        offered = true;
-        r = Game.convoTurn(vid, 'ask:where');
-        line = r && r.line;
-        break;
-      }
-      const pick = ids.find(x => x.indexOf('ans:') === 0) || ids.find(x => x === 'goon') || ids.find(x => x === 'silence') || ids[0];
-      if (!pick) break;
-      r = Game.convoTurn(vid, pick);
-    }
+    // The menu is paged and opens on the villager's own want (2026-10-19):
+    // reach() turns pages, answers what they ask and changes the subject,
+    // all through choices the menu actually offers.
+    Game.startConvo(vid);
+    let line = null;
+    const offered = !!CP.reach(Game, vid, ['ask:where']);
+    if (offered) line = (CP.choose(Game, vid, 'ask:where') || {}).line;
     try { if (Game.convoGet(vid).active) Game.endConvo(vid, 'left'); } catch (e) { console.log('  (endConvo: ' + e.message + ')'); }
     return { offered, line };
+  };
+  // Fixture guard (journey landing 2026-10-15, all tiers 2026-12-24): the
+  // tiers are about knowing the LAND, not the language barrier. A roster draw
+  // can hand a tier to someone with no shared tongue; their conversation is
+  // nonverbal and rightly never offers a spoken topic.
+  const shareEnglish = (vid) => {
+    const sp = Game.getPerson(vid);
+    sp.languages = sp.languages || { native: 'english', levels: {} };
+    sp.languages.levels = sp.languages.levels || {};
+    if (!(sp.languages.levels.english >= 1)) sp.languages.levels.english = 1;
   };
   const seasonLabel = () => Game.wawSeasonLabel(Game.season().id);
 
@@ -133,6 +137,7 @@ async function main() {
 
   // ============ W2 local ============
   console.log('\n[W2] a local villager knows');
+  shareEnglish(locals[0]);
   const loc = askWhere(locals[0]);
   console.log('    local says: ' + loc.line);
   ok(loc.offered, "conversation menu offers 'where'");
@@ -161,6 +166,7 @@ async function main() {
   console.log('\n[W3] a visitor guesses');
   await start();
   const v1 = byTier(1)[0];
+  shareEnglish(v1);
   const vis = askWhere(v1);
   console.log('    visitor says: ' + vis.line);
   ok(vis.offered, "visitor conversation offers 'where'");
@@ -176,18 +182,7 @@ async function main() {
   console.log('\n[W4] a stranger does not know');
   await start();
   const s1 = byTier(0)[0];
-  // Fixture guard (journey landing 2026-10-15): W4 is about place-knowledge —
-  // "a stranger to the LAND" — not the language barrier. Region-first roster
-  // draws (2026-10-14) can yield a tier-0 villager with no shared tongue;
-  // their conversation is nonverbal and never offers the spoken 'where'
-  // topic, so the two assertions below fail on fixture luck, not game
-  // behavior. Guarantee the fixture stranger shares basic English.
-  try {
-    const sp = Game.getPerson(s1) || {};
-    sp.languages = sp.languages || { native: 'english', levels: {} };
-    sp.languages.levels = sp.languages.levels || {};
-    if (!(sp.languages.levels.english >= 1)) sp.languages.levels.english = 1;
-  } catch (e) { /* fixture best-effort */ }
+  shareEnglish(s1);
   const str = askWhere(s1);
   console.log('    stranger says: ' + str.line);
   ok(str.offered, "stranger conversation offers 'where'");

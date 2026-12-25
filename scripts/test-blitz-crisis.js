@@ -237,7 +237,11 @@ function setupScenario(Game, scenario) {
     // running. The crisis is the clock — production is fine, but the bins are
     // empty and the village needs a bridge before the scattering. Deep, not
     // hopeless: the relief must arrive in time and add up.
-    v.pantry = []; v.pantryKcal = 0; v.hungryDays = 0;
+    // The first empty night is behind them (1 of 3). Work food can refill the
+    // bins the same day, before the morning's hunger is spoken, so the relief the
+    // first hungry day opens (safetyNetsDayTick) is already open here.
+    v.pantry = []; v.pantryKcal = 0; v.hungryDays = 1;
+    if (Game.raiseRelief('hunger', { early: true })) v._hungerReliefEpisode = true;
     // A healthy village (full health = max production) hit by a sudden
     // pantry wipe — the acute crisis, not chronic insufficiency.
     for (const id of livingRoster(Game)) {

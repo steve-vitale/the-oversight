@@ -3048,7 +3048,7 @@
     // 14-day probation — a voted-in full member who re-petitioned lost their
     // standing and the village gained a ghost. Join is idempotent now.
     if (s.joinedVillage === villageId) {
-      this.say(`You're already one of ${ov.name}'s — no new probation, no new vote. The seat's yours.`);
+      this.say(`You're already one of ${ov.name}'s — no new probation, no new vote. ${(this.tableKnown && this.tableKnown()) ? "The seat's yours." : 'You belong there already.'}`);
       return true;
     }
     // DRIFTER BREAK-IT r3 2026-10-08: switching villages released nothing —
@@ -3210,7 +3210,7 @@
   carryPersonKnowledge(old, v, id) {
     if (!old || !v || !id) return 0;
     const copyOf = (x) => { try { return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; } catch (e) { console.warn('[adopt] carry copy', e); return x; } };
-    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGodhood', 'npcGodpath', 'npcKnow',
+    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcGodhood', 'npcGodpath', 'npcKnow',
       'npcKnacks', 'npcKnackSlotted', 'npcSynergies', 'npcSynergyDays', 'npcBuild', 'npcSecondWind',
       'familiar', 'taught', 'taughtByPlayer', 'plantKnowledge', 'mapmem'];
     let n = 0;
