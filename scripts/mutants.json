@@ -30350,6 +30350,162 @@
      "cmd": "scripts/test-death-place.js"
     }
    ]
+  },
+  {
+   "id": "warned-ground-back-in",
+   "area": "combat",
+   "why": "Out of the marked squares, they close straight back onto them; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!s || (careful && marked(s.x, s.y))) break;",
+   "replace": "if (!s) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-one-step",
+   "area": "combat",
+   "why": "Nobody looks further than one square for the way out; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const way = stepsLeft > 0 ? wayOffMarked(stepsLeft * turns) : null;",
+   "replace": "const way = stepsLeft > 0 ? wayOffMarked(1) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-one-turn",
+   "area": "combat",
+   "why": "A way out that takes two turns, with two turns left, is not taken; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "wayOffMarked(stepsLeft * turns)",
+   "replace": "wayOffMarked(stepsLeft)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-partway-for-nothing",
+   "area": "combat",
+   "why": "They walk part of a way that does not get them out in time; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "wayOffMarked(stepsLeft * turns)",
+   "replace": "wayOffMarked(99)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-no-way-round",
+   "area": "combat",
+   "why": "A clear square that reaches the foe this turn is not used; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (round && round.length <= stepsLeft)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-rallied-leaves",
+   "area": "combat",
+   "why": "Somebody rallied leaves with the rest; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || !!f.holding || finishesNow() || goingToHurt();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-holder-leaves",
+   "area": "combat",
+   "why": "Somebody braced to stand fast leaves with the rest; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || finishesNow() || goingToHurt();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-sure-blow-leaves",
+   "area": "combat",
+   "why": "Somebody whose blow surely ends it leaves instead; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || goingToHurt();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-hurt-friend-left",
+   "area": "combat",
+   "why": "Somebody on the way to a badly hurt friend turns back at the edge; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "sure-blow-counts-luck",
+   "area": "combat",
+   "why": "A blow is called sure on its average, not its least; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "return 4 + Math.round((v.wbonus || 0) / 2) >= t.hp;",
+   "replace": "return 6 + Math.round((v.wbonus || 0) / 2) >= t.hp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "six-read-unlearned",
+   "area": "combat",
+   "why": "People read the Herald's, the Finale's and the Network's blows before anybody has lived through one; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const mustKnow = this.encUsesFifo(m) || (m.kind === 'monster' && !excludeKey);",
+   "replace": "const mustKnow = this.encUsesFifo(m);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "beasts-forget-each-others-blows",
+   "area": "combat",
+   "why": "A beast stops minding the ground another beast has marked until our people have learned it; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "(m.kind === 'monster' && !excludeKey);",
+   "replace": "(m.kind === 'monster');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
   }
  ]
 }
