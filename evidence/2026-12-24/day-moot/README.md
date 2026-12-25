@@ -10,9 +10,13 @@ they are counted. It was measured as registered (`register.md`) and dropped.
 - In 11 of those 12 the first moot in both arms is the same one, called by the
   player from the same state. **The rule counted fewer people in all 11.** Seven of
   the 11 bound the village before; none did under the rule.
-- The reason: eight of the 11 were called around nightfall, ticks 373 to 445,
-  and three in the afternoon. Few were home at the call (2 to 4), and the old
-  order counted the ones who walked in while it sat. The rule left them out.
+- **The reason first given here was wrong (corrected 2026-12-25).** It said the rule lost people walking
+  home at dusk. The second set of pairs records late arrivals apart, and they
+  are rare. The old order counts every accused person as there, even one who is
+  out on a trip; the rule stopped doing that. In nine of the 11 no part of the
+  day turned while the moot sat, so nobody could have walked in, and all of the
+  drop is accused people who were out. The other two (called at ticks 373 and
+  374, across nightfall) cannot be split from what was recorded.
 - Over all the runs, moots the player called: 14 with 10 binding before, 24 with
   7 binding under the rule. More calls because a moot that could not bind left
   the case open and the players called again. Moots villagers called: 3 with 2
@@ -32,6 +36,7 @@ These run totals move for whatever follows a changed verdict; 16 pairs cannot
 tell them from chance and nothing is claimed from them.
 
 What was registered as expected (moots the player calls bind more often) was
-wrong: it had the morning in mind, when people walk out, and not the dusk,
-when they walk home. The rule that replaces it is registered in `register-2.md`.
+wrong: people seldom walk out on a moot in these runs, because few are called
+as a part of the day turns, and the absent accused had been making up the
+number. The next rule is registered in `register-2.md`.
 Every moot of every run is in `pairs-1.json.gz`.
