@@ -11881,7 +11881,7 @@
    "area": "brain",
    "why": "a plotter lures after their patience in days at Haven, not on a 20% coin",
    "file": "src/js/party.js",
-   "find": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "find": "if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;",
    "replace": "if (Math.random() > 0.2) continue;",
    "checks": [
     {
@@ -25420,6 +25420,292 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-opening-holds.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-card-not-opened",
+   "area": "conversation",
+   "why": "A pods intrusion opens a card in the play loop. test-pods-card.js must see no card queued.",
+   "file": "src/js/pods.js",
+   "find": "try { this.podCard(type); } catch (e) { console.warn('[pods] card', e && e.message); }",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-famine-phantom",
+   "area": "conversation",
+   "why": "Defending the pods takes real food off the shelf (2,000 kcal). test-pods-card.js must see the pantry unchanged.",
+   "file": "src/js/pods.js",
+   "find": "const want = Math.min(2000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-lapse-ignores-card",
+   "area": "conversation",
+   "why": "The 3-day lapse waits while the intrusion's card is open or queued. test-pods-card.js must see the card's question lapse unasked.",
+   "file": "src/js/pods.js",
+   "find": "if (d - p.pending.day >= 3 && !(this.podCardPending && this.podCardPending())) {",
+   "replace": "if (d - p.pending.day >= 3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-jackpot-walk-noop",
+   "area": "conversation",
+   "why": "Walking away closes the wheel. test-pods-card.js must see it still open.",
+   "file": "src/js/pods.js",
+   "find": "pods.jackpot.resolved = true; pods.jackpot.how = 'walked';",
+   "replace": "pods.jackpot.how = 'walked';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-answer-not-applied",
+   "area": "conversation",
+   "why": "A pods card's choice runs podAnswer. test-pods-card.js must see the intrusion unanswered.",
+   "file": "src/js/challengeOptions.js",
+   "find": "if (d.pod && this.podAnswer) { this.podAnswer(",
+   "replace": "if (false && this.podAnswer) { this.podAnswer(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-phantom",
+   "area": "conversation",
+   "why": "The Table's pod tribute takes real food off the shelf (12,000 kcal). test-pods-card.js must see the pantry unchanged.",
+   "file": "src/js/pods.js",
+   "find": "const want = Math.min(POD_TRIBUTE, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-never-cleared",
+   "area": "brain",
+   "why": "The plotter's lure clears at the next dawn or when they leave you. test-lure-clears.js must see one lure a run again.",
+   "file": "src/js/party.js",
+   "find": "        if (((this.state.scholar || {}).day || 0) > L.day || !with_) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-wait-shortens",
+   "area": "brain",
+   "why": "The same plotter waits at least as long as the first time before asking again. test-lure-clears.js must see a hungrier day shorten it.",
+   "file": "src/js/party.js",
+   "find": "if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;",
+   "replace": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-names-north",
+   "area": "brain",
+   "why": "The invitation names no place the player cannot go. test-lure-clears.js must see North again.",
+   "file": "src/js/party.js",
+   "find": "`\"Hey — I found something in the woods. Come see? Just us.\"`,",
+   "replace": "`\"Hey — I found something in the woods. North. Come see? Just us.\"`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-no-warier",
+   "area": "brain",
+   "why": "Told no, a plotter waits twice as long before asking again. test-lure-clears.js must see the same wait again.",
+   "file": "src/js/party.js",
+   "find": "            bs.lureWait = (bs.lureWait || this.lurePatience(L.vid)) * 2;",
+   "replace": "            void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-asks-forever",
+   "area": "brain",
+   "why": "After the third no a plotter stops asking and thinks it over. test-lure-clears.js must see them ask for ever.",
+   "file": "src/js/party.js",
+   "find": "            if (bs.lureNos >= LURE_NOS) { bs.lureDone = true; this.betrayalIntent(L.vid, true); }",
+   "replace": "            void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-went-counts-no",
+   "area": "brain",
+   "why": "Going out with them is not a no. test-lure-clears.js must see it counted.",
+   "file": "src/js/party.js",
+   "find": "        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;",
+   "replace": "        void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-again-unsaid",
+   "area": "brain",
+   "why": "Asked again, the line lets the player notice it. test-lure-clears.js must see the first line every time.",
+   "file": "src/js/party.js",
+   "find": "        this.say(bs.lureNos ? `(${fn} asks again if you'll come out alone. Go with ${fn}, or stay at Haven.)` : `(Go out with ${fn}, or stay at Haven.)`);",
+   "replace": "        this.say(`(Go out with ${fn}, or stay at Haven.)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-row-unsaid",
+   "area": "conversation",
+   "why": "Before the press, the Table's food price says what it takes and what it leaves Haven. test-pods-card.js must see the old bare row.",
+   "file": "src/js/table.js",
+   "find": "            (() => { let t = null; try { t = this.podTributeOffer ? this.podTributeOffer() : null; } catch (e) { console.warn('[table] tribute offer', e); } return t ? { id: 'demandprice:tribute', label: t.label, sub: t.sub } : null; })(),",
+   "replace": "            { id: 'demandprice:tribute', label: 'Pay in food — 12,000 kcal off the village\\'s plate.' },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-empty-free",
+   "area": "conversation",
+   "why": "An empty shelf has nothing to pay with: no food row, so the pods cannot be opened for free. test-pods-card.js must see the row offered.",
+   "file": "src/js/pods.js",
+   "find": "      if (take < 1) return null;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-empties-unsaid",
+   "area": "conversation",
+   "why": "A price that takes all the food says it leaves the shelf empty. test-pods-card.js must see the takes-less-than-a-night words.",
+   "file": "src/js/pods.js",
+   "find": "      if (take >= shelf && leaves) leaves = leaves.split(';')[0] + '; this leaves the shelf empty.';",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-no-row",
+   "area": "conversation",
+   "why": "The ask about the pods is on the card of someone you told you would ask. test-pods-ask.js must see the row gone.",
+   "file": "src/js/havenLife.js",
+   "find": "        if (told && G.podAskReady && G.podAskReady()) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-oldest-only",
+   "area": "conversation",
+   "why": "Asking for someone keeps their promise, not the oldest. test-pods-ask.js must see the oldest kept instead.",
+   "file": "src/js/pods.js",
+   "find": "          const vid = prefer && open.indexOf(prefer) >= 0 ? prefer : open[0];",
+   "replace": "          const vid = open[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-no-week",
+   "area": "conversation",
+   "why": "The classic rule: a week between asks. test-pods-ask.js must see the row back the next day.",
+   "file": "src/js/pods.js",
+   "find": "      return d - ((p && p.lastAsk) || 0) >= 7;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-shrug-hints-table",
+   "area": "conversation",
+   "why": "Nothing on the pods' road hints at the Table before it is set. test-pods-ask.js must catch the old famine line.",
+   "file": "src/js/pods.js",
+   "find": "The math hangs over the fire like a knife nobody picks up.",
+   "replace": "The math stays on the table like a knife nobody picks up.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-row-unwired",
+   "area": "conversation",
+   "why": "The card's ask runs podAsk. test-pods-ask.js must see a press that keeps no promise.",
+   "file": "src/js/havenLife.js",
+   "find": "      if (actId === 'podask') return { ok: !!G.podAsk(vid) };",
+   "replace": "      if (actId === 'podask') return { ok: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-crowd-is-alone",
+   "area": "brain",
+   "why": "Out with the whole party around you is not what they asked: still a no. test-lure-clears.js must see it counted.",
+   "file": "src/js/party.js",
+   "find": "        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;",
+   "replace": "        if (!atHaven && with_) L.went = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
     }
    ]
   }

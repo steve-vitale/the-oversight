@@ -3010,10 +3010,12 @@
         this.tablePrompt(
           `<p>The table will open the pods. But the table always charges. Pick your price:</p>`,
           [
-            { id: 'demandprice:tribute', label: 'Pay in food — 12,000 kcal off the village\'s plate.' },
+            // The food price says what it takes and what it leaves Haven,
+            // before the press (pods.js podTributeOffer); none on an empty shelf.
+            (() => { let t = null; try { t = this.podTributeOffer ? this.podTributeOffer() : null; } catch (e) { console.warn('[table] tribute offer', e); } return t ? { id: 'demandprice:tribute', label: t.label, sub: t.sub } : null; })(),
             { id: 'demandprice:favor', label: 'Pay in debt — two favors owed to the System, terms unspecified.' },
             { id: 'demandprice:standing', label: 'Pay in leverage — your bargaining strength, spent openly.' },
-          ],
+          ].filter(Boolean),
           'the Table'
         );
         try { this.save(); } catch (e) {}
@@ -3199,7 +3201,7 @@
         const name = first(m.id);
         const kinFirst = (m.kin.name || 'the sleeper').split(' ')[0];
         const kept = promises[m.id];
-        lines.push(`${name} pushes through the crowd — and stops. "${kinFirst}?" Then the running. The crying. The kind of crying that has no sound at first.${kept ? ` You asked the System, all those weeks ago. You kept your word. ${name} looks at you over ${kinFirst}'s head, and doesn't need to say it.` : ''}`);
+        lines.push(`${name} pushes through the crowd — and stops. "${kinFirst}?" Then the running. The crying. The kind of crying that has no sound at first.${kept ? ` You asked the System, all those weeks ago. You kept your word. ${name} looks at you over ${kinFirst}'s shoulder, and doesn't need to say it.` : ''}`);
       }
       if (!cast.length) {
         lines.push('The village surges forward as one — every sleeper claimed by shouting, laughing family. Nobody is left standing alone by an empty pod.');

@@ -1036,7 +1036,13 @@
     try { feedable = !!(S.PlayloopFeed && S.PlayloopFeed.row()); } catch (e) { console.warn('[playloop] feed row', e); }
     const storesWant = short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
     const storesSay = `Food for ${nights(st.pantryDays)} for ${people0} ${people0 === 1 ? 'person' : 'people'}${sd ? `; water for ${nights(sd.water)}${sd.wood != null ? `, wood for ${nights(sd.wood)}` : ''}` : ''}.`;
-    out.push({ id: 'stores', name: 'Stores', words: `Food ${nights(st.pantryDays)}${onCounter ? ` · ${onCounter} on the counter` : ''}`,
+    // One food count on the line (lead 2026-12-24, after "Food 1 night" beside
+    // "Food: 1 night"): when food is what runs short, the want says it, in
+    // the warning's colour, and the words drop it; the want is the part that
+    // survives a narrow screen.
+    const foodWanted = /^Food: /.test(storesWant);
+    const storesWords = [foodWanted ? '' : `Food ${nights(st.pantryDays)}`, onCounter ? `${onCounter} on the counter` : ''].filter(Boolean).join(' · ');
+    out.push({ id: 'stores', name: 'Stores', words: storesWords,
       want: storesWant, hot: !!(short && short[1] < 1), pinned: outside,
       panel: () => {
         const PF = S.PlayloopFeed;
@@ -1641,6 +1647,8 @@
         else if (k === 'pack' && u.invSheet) u.invSheet();
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
+        // A waiting evolution opens as its sheet, here, not the You page (w11 2026-12-24).
+        else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
       } catch (e) { console.warn('[playloop] menu', e); }
