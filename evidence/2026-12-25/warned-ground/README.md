@@ -65,7 +65,9 @@ Before is ae55464812; after is that with this branch's two source files. Both ha
 the bot fixes fa550b0591 and fa9085a1cd. Harm guards: resident-days over each
 pair's shared window not wholly below zero at 95%, and lost Havens not clearly up
 (one-sided exact test on the pairs that differ, p under 0.05). Sixteen pairs can
-only show a large harm. Also reported: helper and bearer deaths, wins.
+only show a large harm. Also reported: helper and bearer deaths, wins, and bearer
+deaths by foe (added on the lead's word before the first run, because the bearer came
+out slightly worse in the party fights).
 
 This makes party fights safer. By how much is reported plainly for Steve, and no
 difficulty is added back to cancel it.
