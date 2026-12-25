@@ -44142,7 +44142,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // true danger cells — for AI instincts only. NEVER shown to the player.
     // (Direct-target telegraphs have no cells — the AI can't dodge those either.)
     tbDangerCells(excludeKey) {
-      const f = this.tbfight, set = new Set();
+      const f = this.tbfight, set = new Set(), turns = set.turns = new Map();
+      set.sureBlow = (v, t) => this.tbSureBlow(v, t); // for villagerDecide: who may stay to finish it
       for (const m of f.fighters) {
         // Hostile people (alien players) telegraph too: their heavy strike
         // marks a 3x3 that villagers stood in because only monsters counted.
@@ -44154,9 +44155,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // monster itself is scary. No more preemptive beam-dodging by people
         // who've never seen a beam.
         if (this.encUsesFifo(m) && !this.encTelegraphKnown(m)) continue;
-        for (const c of m.telegraph.cells) set.add(c.cx + ',' + c.cy);
+        // set.turns: how many of its turns until the soonest blow lands there.
+        const left = Math.max(1, m.telegraph.turnsLeft || 1);
+        for (const c of m.telegraph.cells) {
+          const k = c.cx + ',' + c.cy;
+          set.add(k);
+          if (!turns.has(k) || turns.get(k) > left) turns.set(k, left);
+        }
       }
       return set;
+    },
+    // Whether the least a helper's strike can do ends this foe now, whatever
+    // the roll. False wherever something of the foe's own may take the edge off.
+    tbSureBlow(v, t) {
+      if (!t || !t.alive || t.kind !== 'monster' || (t.hp || 0) <= 0) return false;
+      if ((t.turtleBunker || 0) > 0 || (t.walkout || 0) > 0 || (t.sigG && t.sigG.facing)) return false;
+      if (((this.tbfight || {}).tsDmgMult || 1) < 1) return false;
+      // The light already gathered keeps a beam beast up at 1 (tbDamage).
+      const pat = ((t.mdef || {}).attack || {}).pattern;
+      if (pat && pat.sweep && t.telegraph && !t.hasFired && !t._lightHeld) return false;
+      return 4 + Math.round((v.wbonus || 0) / 2) >= t.hp;
     },
 
     // TERRAFORM (Steve 2026-10-06): monsters reshape the ground. Terrain
