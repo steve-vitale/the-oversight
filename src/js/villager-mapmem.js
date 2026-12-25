@@ -102,7 +102,7 @@
       var day = 0;
       try { day = this.state.scholar.day || 0; } catch (e) {}
       var spoilBy = meat.spoilDay != null ? meat.spoilDay : (corpse.dayDied || day) + 3;
-      if (day > spoilBy) return null; // already rot — no memory worth having
+      if (day >= spoilBy) return null; // already rot (a body's raw meat is swept at the dawn of its spoilDay: food.js isSpoiled) — no memory worth having
       var label = this.mapmemSiteLabel(corpse);
       var site = {
         nx: corpse.node ? corpse.node.x : 4, ny: corpse.node ? corpse.node.y : 4,
@@ -119,7 +119,7 @@
       while (mem.sites.length > MEM_CAP) {
         var ei = -1;
         for (var j = 0; j < mem.sites.length; j++) {
-          if (day > mem.sites[j].spoilBy) { ei = j; break; }
+          if (day >= mem.sites[j].spoilBy) { ei = j; break; }
         }
         if (ei === -1) {
           ei = 0;
@@ -189,7 +189,7 @@
       var corpses = [];
       try { corpses = this.corpses ? this.corpses() : []; } catch (e) {}
       mem.sites = mem.sites.filter(function (s) {
-        if (day > s.spoilBy) return false;
+        if (day >= s.spoilBy) return false;
         var c = null;
         for (var i = 0; i < corpses.length; i++) {
           if (corpses[i].id === s.ref) { c = corpses[i]; break; }
@@ -268,7 +268,7 @@
       var best = null;
       for (var i = 0; i < tmem.sites.length; i++) {
         var s = tmem.sites[i];
-        if (day > s.spoilBy) continue;
+        if (day >= s.spoilBy) continue;
         if (!best || s.estKcal > best.estKcal) best = s;
       }
       if (!best) return null;
@@ -435,7 +435,7 @@
         // it has not turned the day they reach it. r12's figure asked for the
         // walk home too, at three parts a day: a kill of yours two tiles off
         // keeps two days, and nobody could ever be sent for it.
-        if (foodWork && ranked[ri].known) { if ((this.dayPart || 0) + Math.ceil(1.5 * dist) >= 4 * (sleft + 1)) continue; }
+        if (foodWork && ranked[ri].known) { if ((this.dayPart || 0) + Math.ceil(1.5 * dist) >= 4 * sleft) continue; }
         else if (sleft < (2 * dist + 3) / 3) continue;
         if (foodWork && ranked[ri].known) {
           // is there still a load for me, past what the others can carry
@@ -523,7 +523,7 @@
       var meat = this.mapmemMeatItem(corpse);
       var day = 0;
       try { day = this.state.scholar.day || 0; } catch (e) {}
-      if (!meat || (meat.spoilDay != null && day > meat.spoilDay)) {
+      if (!meat || (meat.spoilDay != null && day >= meat.spoilDay)) {
         // SENTENCE-SAFE (playtest deepening r18 2026-10-18, #542 class):
         // haulLabel is monsterDisplayName — proper names keep casing.
         if (playerHere) this.say(`🥩 ${nm} finds ${this.articlePhrase ? this.articlePhrase(o.haulLabel || 'carcass') : 'the ' + (o.haulLabel || 'carcass')} — too far gone. "Not touching that. Nobody should."`);

@@ -25656,6 +25656,32 @@
      "cmd": "scripts/godpath/test-kill-carry.js"
     }
    ]
+  },
+  {
+   "id": "known-meat-dead-errand",
+   "area": "food",
+   "why": "people set out in the evening for meat that turns at dawn",
+   "file": "src/js/villager-mapmem.js",
+   "find": "Math.ceil(1.5 * dist) >= 4 * sleft)",
+   "replace": "Math.ceil(1.5 * dist) >= 4 * (sleft + 1))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-turned-counts",
+   "area": "food",
+   "why": "meat that has turned still counts as something to fetch",
+   "file": "src/js/killCarry.js",
+   "find": "if (!raw(it) || !fresh(it) || room <= 0) continue;",
+   "replace": "if (!raw(it) || room <= 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
   }
  ]
 }

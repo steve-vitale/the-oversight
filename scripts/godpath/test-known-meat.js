@@ -85,6 +85,13 @@ const K = require('./lib'), T = K.reporter('known-meat');
   T.ok('a body that turns before they could reach it is not weighed', !r.haul);
   clear(); c = body('km-tomorrow', 'dustboar', 40000, 2, 1); G.mapmemRemember(vid, c);
   T.ok('one two tiles off that keeps till tomorrow is: they are there today', !!choose(vid, 1).haul);
+  // The body's raw meat is swept at the dawn of its spoil day (isSpoiled), so
+  // an evening's start for one that turns tomorrow finds nothing.
+  { const p0 = G.dayPart; G.dayPart = 3;
+    T.ok('in the evening the same body is not: at dawn it has turned', !G.mapmemHaulCandidate(vid, hx, hy));
+    G.dayPart = p0; const s = G.state.scholar; s.day += 1;
+    T.ok('and at that dawn the game calls it spoiled, and there is nothing on it to fetch', G.isSpoiled(c.items[0], 0) && G.bodyMeatKcal(c) === 0 && G.takeBodyMeat(c, 99).kcal === 0);
+    s.day -= 1; T.ok('while tonight it is still meat', G.bodyMeatKcal(c) > 0); }
 
   T.section('one person is enough, and a fed Haven sends nobody');
   clear(); c = body('km-one', 'dustboar', 40000, 2); G.mapmemRemember(vid, c); G.mapmemRemember(other, c);

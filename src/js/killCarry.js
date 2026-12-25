@@ -327,7 +327,7 @@
     if (!c || c.buried) return 0;
     let n = 0;
     for (const it of (c.items || [])) {
-      if (!raw(it) || (it.spoilDay != null && today() > it.spoilDay)) continue;
+      if (!raw(it) || !fresh(it)) continue;
       n += it.foodState === 'carcass' ? (it.hiddenKcal || 0) * HAUL_YIELD : (it.kcalEach || 0) * units(it);
     }
     return Math.round(n);
@@ -336,7 +336,7 @@
     const out = { kcal: 0, kg: 0, unknown: [], leftKcal: 0 };
     let room = Math.max(0, roomKg);
     for (const it of (c.items || [])) {
-      if (!raw(it) || (it.spoilDay != null && today() > it.spoilDay) || room <= 0) continue;
+      if (!raw(it) || !fresh(it) || room <= 0) continue;
       const mid = String(it.plantId || '').replace(/^meat_/, '');
       let known = c.kind === 'animal';
       if (!known) known = !!(G.monsterFoodSafe && ((mid && G.monsterFoodSafe(mid)) || (c.monsterId && G.monsterFoodSafe(c.monsterId))));
