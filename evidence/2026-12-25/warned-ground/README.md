@@ -220,3 +220,40 @@ used above were far too few.
 6. If the crew is still never beaten, that is reported as its own finding.
 
 This tip's quick: 668 passed, 4 failed, the four stale proofs known before it.
+
+## The campaign 16: result
+
+Seeds 716101-716116, before ae55464812, after b159cc059a, read once. Both guards hold.
+
+| | before | after | a run |
+|---|---|---|---|
+| **Resident-days, shared window** | 15,345 | 15,191 | **-10 [-25, 1]** |
+| **Lost Havens** | 1 | 1 | the same seed |
+| Resident-days, whole run | 17,058 | 15,231 | -114 [-218, -36]; a won run stops counting |
+| Table wins | 12 | 14 | |
+| Helpers fallen in party fights | 15 | 22 | +0.44 [0.13, 0.81] |
+| Deaths, everyone | 67 | 81 | +0.88 [0.13, 1.88] |
+| Helper health lost | 4,408 | 5,163 | +47 [-11, 109] |
+| Bearer deaths | 3 | 3 | the same fights: Audit, Gavel, Reunion |
+
+**Every helper who fell, in both arms, fell in a fight with people**: 37 fights before,
+42 after, 15 and 22 fallen, 2,148 and 2,760 health. No beast killed a helper in 32
+runs, and nobody met the Herald or the Finale, so the large gains above are not in
+these runs. By foe: `campaign-16-by-foe.txt`. In 11 of the 12 pairs that split, the
+first fight that differs is with a beast and every earlier fight with people is the
+same in both. So the seven may be drift. The 480 staged fights had no people in them,
+and a stranger's raised weapon does mark ground that helpers now stay off, so it was
+tested next.
+
+## Fights with people: terms, fixed before any of them is played
+
+1. ae55464812 plays `playloop` on fresh seeds 716401-716416, 120 days, with
+   `capture-people.js`, which only reads: the whole saved game is kept the moment
+   before a fight with a person opens with two or more of ours beside the bearer.
+2. `people-fight.js` loads each saved game and opens that same fight on ae55464812 and
+   on b159cc059a, eight seeds each (716501-716508), the fight-choice bot as bearer.
+3. The branch waits if helpers fallen, or helper health lost, a fight is clearly up:
+   95% interval wholly above zero. The interval resamples the saved fights and then the
+   seeds within them; eight plays of one fight are not eight fights.
+4. Reported beside it: bearer health and deaths, rounds, won, turns begun with ground
+   marked and turns ended on it.
