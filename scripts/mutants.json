@@ -28569,6 +28569,19 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "walked-clear-never-ends",
+   "area": "combat",
+   "why": "you walk away from something that does not chase, its warned blow lands on empty ground, and the fight goes on for ever",
+   "file": "src/js/game.js",
+   "find": "return gap > reach && (a.met || f.round - a.round >= 2);",
+   "replace": "return gap > reach && !a.met && f.round - a.round >= 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat2-breakit-20261008.js"
+    }
+   ]
   }
  ]
 }
