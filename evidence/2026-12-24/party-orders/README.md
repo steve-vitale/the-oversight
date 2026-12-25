@@ -282,3 +282,8 @@ separate stories make a common cause less likely. They do not rule out a small o
 - **Raids lean easy, in both arms.** A bearer who runs into Haven ends the fight,
   and an ordinary monster chasing it is gone for good. A bot that leaves that way
   makes raids look easier than they should be. The repair is w8's.
+- **The lair loop is only partly fixed.** fa9085a1cd cuts the bot's repeat walks to a
+  held lair by half to two thirds, not altogether. It is the same in both arms.
+  Arrivals at each spot are counted for every run.
+- **Known gap, for later:** the grid's bot gives no orders. Nothing about it is
+  changed for this panel.
