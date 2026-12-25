@@ -68,5 +68,15 @@ const K = require('./lib');
   ok(!/hunt/.test(h.line) && h.returns.hunt === undefined, 'control: a forager\'s return says nothing of hunting', h);
   told.length = 0; h = back('hunt', { [rabbit]: 3 });
   ok(!/found/.test(h.line) && told.length === 0, 'control: nor does a hunt with game there speak of finding none', h);
+
+  // 4. A fisher at empty water: as before they gather by the bank, a whole day of it, and now they remember the water paid nothing.
+  told.length = 0; const wet = wl => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const t = G.tileAt(X + a, Y + b); if (t && t.type !== 'haven' && !(a || b)) t.type = 'creek'; } G.tileAt(X, Y).wildlife = wl; };
+  const g0 = ground; ground({}); wet({}); const dry = catchOf('fish', 4), g = (g0({}), wet({}), catchOf('gather', 4));
+  ok(dry.kcal === g.kcal && dry.kind === 'greens' && dry.none && dry.none.role === 'fish', 'empty water: a gatherer\'s haul for the whole day, and the trip says it was fishing', dry);
+  const real = G.foodTripCatch; G.foodTripCatch = function (...a) { wet({}); return real.apply(this, a); };
+  h = back('fish', {}); G.foodTripCatch = real;
+  ok(/went out to fish and found the water empty, so they picked what grew there/.test(h.line) && h.returns.fish === 0 && h.returns.gather > 0 && told.length === 0, 'at home: the water was empty, and fishing is remembered as paying nothing', h);
+  ground({}); wet({ [fishId]: 9 }); const wetCatch = catchOf('fish', 4, 0.99);
+  ok(wetCatch.kcal > 0 && wetCatch.kind === 'fish' && !wetCatch.none, 'control: with fish there they bring fish', wetCatch);
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -27365,7 +27365,7 @@
    "area": "food",
    "why": "a hunter who found no game gathers as if they had set out to",
    "file": "src/js/foodStore.js",
-   "find": "work = none ? Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)) : n;",
+   "find": "work = none && role === 'hunt' ? Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)) : n;",
    "replace": "work = n;",
    "checks": [
     {
@@ -27380,6 +27380,19 @@
    "file": "src/js/game.js",
    "find": "const _fNone = (_fCatch && _fCatch.none) || null;",
    "replace": "const _fNone = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-finds-nothing.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-water-forgotten",
+   "area": "food",
+   "why": "a fisher forgets the water gave nothing and goes back to it as if it paid",
+   "file": "src/js/foodStore.js",
+   "find": "if (role === 'hunt' || !(got.fit > 0)) none =",
+   "replace": "if (role === 'hunt') none =",
    "checks": [
     {
      "cmd": "scripts/godpath/test-hunt-finds-nothing.js"

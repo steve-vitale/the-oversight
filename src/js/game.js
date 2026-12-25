@@ -18981,14 +18981,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const _fKind = _fCatch ? _fCatch.kind : 'greens';
               const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
               const _fWhat = _fCatch && _fCatch.what ? ' (' + _fCatch.what + ')' : '';
-              // They went to hunt and found nothing they could take: that counts
-              // against hunting, is told at the fire as a hunt, and is what they say.
+              // They went to hunt or fish and found nothing they could take: that
+              // counts against it next time, and is what they say. An empty hunt is
+              // told at the fire as a hunt.
               const _fNone = (_fCatch && _fCatch.none) || null;
               const _fUnfit = _fNone ? _fNone.unfit.join(' and ') : '';
-              const _fFound = _fNone ? ` went out to hunt and found ${_fUnfit ? 'nothing they could take, only ' + _fUnfit : 'no game'}` : '';
+              const _fFound = _fNone ? (_fNone.role === 'fish' ? ` went out to fish and found ${_fUnfit ? 'nothing they could land, only ' + _fUnfit : 'the water empty'}` : ` went out to hunt and found ${_fUnfit ? 'nothing they could take, only ' + _fUnfit : 'no game'}`) : '';
               if (_fNone) {
                 try { if (this.noteFoodReturn) this.noteFoodReturn(rid, _fNone.role, 0, 1); } catch (eN) { console.warn('[workFood] empty hunt', eN); }
-                try { if (this.placeLoreVillagerHunt && away.nx != null) this.placeLoreVillagerHunt(rid, { x: away.nx, y: away.ny }, 0, null); } catch (eH) { console.warn('[placeLore] empty hunt', eH); }
+                try { if (_fNone.role === 'hunt' && this.placeLoreVillagerHunt && away.nx != null) this.placeLoreVillagerHunt(rid, { x: away.nx, y: away.ny }, 0, null); } catch (eH) { console.warn('[placeLore] empty hunt', eH); }
               }
               try { if (_wfOn && this.noteFoodBrought) this.noteFoodBrought(rid, kcal); } catch (eB) { console.warn('[workFood] brought', eB); }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
