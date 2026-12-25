@@ -1019,7 +1019,7 @@
     else tail += ' They wouldn\'t bow to Haven yet.';
     if (!alliedNow) {
       if (ways.equals) tail += ' Or we meet them as equals, with a feast.';
-      else if (ways.equalsGate === 'regard') tail += ' As equals? They don\'t know us well enough yet.';
+      else if (ways.equalsGate === 'regard') tail += ' As equals? They don\'t know us well enough yet. We\'d sit at their fire, share food.';
       else if (ways.equalsGate === 'feast') tail += ' As equals? Not until we can spare a feast.';
     }
     if (ways.bind && ways.equals && ways.lean === 'bind') tail += ' I\'d have them bow.';

@@ -105,6 +105,7 @@ async function streamProbe(mode) {
   line = lineNow(); ch = choicesNow();
   T.ok('regard short: the raiser says they don\'t know us well enough', /As equals\? They don't know us well enough yet\./.test(line), line);
   T.ok('regard short: equals is not offered', !ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
+  T.ok('regard short: the raiser says how it is earned (their fire, food shared)', /We'd sit at their fire, share food\./.test(line), line);
   // Feast short.
   ov.opinion = Math.max(20, opinionFor(45)); fill(400);
   T.ok('fixture: understanding shut on the feast', G.allianceBlock(ov.id).gate === 'feast', G.allianceBlock(ov.id));

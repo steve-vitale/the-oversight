@@ -27398,6 +27398,19 @@
      "cmd": "scripts/godpath/test-link-bot.js"
     }
    ]
+  },
+  {
+   "id": "link-regard-how-silent",
+   "area": "words",
+   "why": "When meeting a village as equals is shut on regard, the villager says how regard is earned (their fire, food shared), not only that it is missing.",
+   "file": "src/js/bond-initiation.js",
+   "find": " We\\'d sit at their fire, share food.';",
+   "replace": "';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
   }
  ]
 }
