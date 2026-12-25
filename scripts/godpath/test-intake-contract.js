@@ -25,7 +25,8 @@ const assert=require('assert'),K=require('./lib'),B=require('../balance-panel');
  s.inventory=[food()];G.eatOne(0);assert.equal(v.harvestIntake[85][me].harvestKcal[npc],500,'a dead producer still produced the stored food');
  for(const ration of [false,true]){
    fresh();
-   s.kcal=G.kcalCap()-100;v.pantry=[food(1000)];if(ration)v.rationing={until:s.day+1};
+   // A clipped meal: since the bearer eats by need (agent/w8-bearer-meal), a belly at the bank cap draws nothing, so the scene's belly is 100 short of the need; the whole 1,000-kcal piece is still more than the room.
+    s.kcal=G.tableNeed(G.villagerId)-100;v.pantry=[food(1000)];if(ration)v.rationing={until:s.day+1};
    try{const before=s.kcal;G.villageMeal();const r=v.harvestIntake[85][me], returned=G.pantryKcal();
      assert.equal(r.kcal,1000-returned,'physical intake excludes both real leftover and ration returns');
      assert.equal(r.nourishment,Math.max(0,s.kcal-before),'cap-clipped ration does not invent useful reserve');
