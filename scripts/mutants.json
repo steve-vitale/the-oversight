@@ -582,8 +582,8 @@
    "area": "combat",
    "why": "footwork never dodges",
    "file": "src/js/game.js",
-   "find": "if (dodgeCh > 0 && Math.random() < dodgeCh) {",
-   "replace": "if (false && dodgeCh > 0 && Math.random() < dodgeCh) {"
+   "find": "if (_slip < dodgeCh) {",
+   "replace": "if (false && _slip < dodgeCh) {"
   },
   {
    "id": "contest-duel-cap-flipped",
@@ -27742,8 +27742,8 @@
    "id": "passive-gift-bearer-unwired",
    "why": "The bearer's gifts must learn by the same rule as a villager's.",
    "file": "src/js/villager-magic.js",
-   "find": "if (me) this.bearerGiftGrows(own); else",
-   "replace": "if (!me)",
+   "find": "return me ? this.bearerGiftGrows(own) :",
+   "replace": "return me ? false :",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
