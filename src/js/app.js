@@ -17838,6 +17838,16 @@
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
       <div class="inline-body">${bodyHtml}</div>
       <p class="small pantry-leaves" id="ps-leaves" style="margin:6px 10px 0" hidden></p>
+      ${(() => {
+        // LIGHT FINGERS (foodStore.js lightFingersWatch, w9 2026-12-25): with the
+        // gift, who is in the hall and how watchful each is, in words, as far
+        // as the bearer knows them, before anything is packed. No numbers.
+        let w = null;
+        try { w = Game.lightFingersWatch ? Game.lightFingersWatch() : null; } catch (e) { console.warn('[pantry] watch', e); }
+        if (!w) return '';
+        const txt = w.length ? 'In the hall: ' + w.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.';
+        return `<p class="small pantry-watch" id="ps-watch" style="margin:4px 10px 0;opacity:.85">${esc(txt)}</p>`;
+      })()}
       <div class="inline-btns"><button class="btn sm" data-act="pack" id="pack-btn" disabled>Pack it</button></div>
     </div>`;
     wireInlineX(slot);

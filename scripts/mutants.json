@@ -28178,6 +28178,123 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-nobody-sees",
+   "why": "nobody in the hall can still see a big lift (the empty hall is not checked)",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!by || over <= cover * (1 - sharp)) {",
+   "replace": "      if (over <= cover * (1 - sharp)) {"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-temper-ignored",
+   "why": "every watcher is as sharp as every other: who they are does not count",
+   "file": "src/js/foodStore.js",
+   "find": "      let s = typeof T[t] === 'number' ? T[t] : (typeof T.default === 'number' ? T.default : 0.3);",
+   "replace": "      let s = 0.3;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-hunger-ignored",
+   "why": "a hungry watcher is no sharper about the food",
+   "file": "src/js/foodStore.js",
+   "find": "s += (L.hungry == null ? 0.3 : L.hungry); }",
+   "replace": "s += 0; }"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-grudge-ignored",
+   "why": "a watcher with a grudge against you is no sharper",
+   "file": "src/js/foodStore.js",
+   "find": "if (g > 0) s += (L.grudge",
+   "replace": "if (false) s += (L.grudge"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-single-press",
+   "why": "only the single press counts, so ten small lifts are never seen",
+   "file": "src/js/foodStore.js",
+   "find": "      const over = rec.taken - rec.allow;",
+   "replace": "      const over = Math.min(rec.taken - rec.allow, Math.max(0, Math.round(kcal || 0)));"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-within-theft",
+   "why": "a take within the day's allowance is treated as a lift",
+   "file": "src/js/foodStore.js",
+   "find": "      if (over <= 0) return { within: true };",
+   "replace": "      if (false) return { within: true };"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-caught-free",
+   "why": "being caught costs nothing",
+   "file": "src/js/foodStore.js",
+   "find": "this.bumpTrust(vid, -n, 'caught stealing from the pantry');",
+   "replace": "this.bumpTrust(vid, 0, 'caught stealing from the pantry');"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-watch-reveals",
+   "why": "someone the bearer does not know well has their watchfulness shown anyway",
+   "file": "src/js/foodStore.js",
+   "find": "          const words = !well ?",
+   "replace": "          const words = false ?"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-light-fingers.js"
+    }
+   ],
+   "id": "lf-confront-after-palm",
+   "why": "a take that said No one sees is still confronted and judged (the old contradiction)",
+   "file": "src/js/game.js",
+   "find": "      if (!lf1) {",
+   "replace": "      if (true) {"
   }
  ]
 }
