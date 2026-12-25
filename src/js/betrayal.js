@@ -11,6 +11,9 @@
 //   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
 //   - mootSit(c, ticks) -> whoever is home when a moot is called stays at the fire till it is over; the time passes once
 //   - mootHolds(vid) -> bool: at the fire, so not at work
+//   - mootRoom(c) -> {present, playerVoter}: who votes at this moot
+//   - mootForecast(c) -> {living, present, quorum}: the count it would have if you called it now
+//   - mootCallNote(caseId) -> the line under the choice to call it: how many would be there, and whether it can bind
 //   - mootPresent(c, id) -> bool: counted at this moot (came when it was called)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
@@ -2441,10 +2444,9 @@
       return hp >= 25;
     } catch (e) { console.warn('[moot] attends', e); return false; }
   },
-  tallyVotes(c, wildDay, rng) {
-    const R = rng || Math.random;
-    const v = this.state.village;
-    const accused = c.accused[0]; // the ringleader stands trial (accomplices judged with them)
+  // mootRoom(c) -> {present, playerVoter}: who votes at this moot. tallyVotes
+  // counts these people and mootForecast reads them out before the call.
+  mootRoom(c) {
     let voters = this.npcIds().filter(id => !c.accused.includes(id));
     // SWITCHBOARD COST (comms 2026-10-10): the relay holder runs the relay,
     // not the moot — they're not at the fire to vote.
@@ -2458,6 +2460,35 @@
     // (health 25+) when it is called. mootAttends says which, mootSit keeps
     // them there.
     const present = voters.filter(id => this.mootPresent(c, id));
+    // the player's role: always at the moot unless they're the one accused.
+    // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
+    // the vote is unconditional. Otherwise attendance is 90%.
+    // EXILE (break-it social r9 2026-10-09): the exiled aren't at the fire.
+    const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : this.mootAttends(this.villagerId));
+    return { present, playerVoter };
+  },
+  // mootForecast(c) -> {living, present, quorum}: the count this moot would
+  // have if you called it now, through the same mootRoom and mootQuorum.
+  mootForecast(c) {
+    const f = Object.assign({}, c, { playerConvened: true, mootHere: null });
+    f.trial = this.mootRoom(f);
+    return this.mootQuorum(f);
+  },
+  // mootCallNote(caseId) -> what the choice to call it says under itself.
+  // From off Haven's ground you can't see who is home, and it says so.
+  mootCallNote(caseId) {
+    const c = this.getCase(caseId);
+    if (!c || c.trial) return '';
+    if (!this.mootAttends(this.villagerId)) return "You can't tell from here who is home to hear it.";
+    const q = this.mootForecast(c);
+    const n = `${q.present} of ${q.living} would be at the fire, you included.`;
+    return q.quorum ? n + ' Enough to bind the village.' : n + ' Too few to bind anyone: it would only be talk.';
+  },
+  tallyVotes(c, wildDay, rng) {
+    const R = rng || Math.random;
+    const v = this.state.village;
+    const accused = c.accused[0]; // the ringleader stands trial (accomplices judged with them)
+    const { present, playerVoter } = this.mootRoom(c);
     const mood = this.villageMood();
     // THE ROOM (no coin): a raw room (trialRoomRaw: a killing or an exile
     // is fresh) leans hard toward guilty; otherwise the room is the
@@ -2469,11 +2500,6 @@
     try { if (this.switchboardTalkerCost && this.switchboardTalkerCost()) _swingAdj = -8; } catch (e) {}
     const _trialSwing = trialSwing + _swingAdj;
     let guilty = 0, votes = [];
-    // the player's role: always at the moot unless they're the one accused.
-    // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
-    // the vote is unconditional. Otherwise attendance is 90%.
-    // EXILE (break-it social r9 2026-10-09): the exiled aren't at the fire.
-    const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : this.mootAttends(this.villagerId));
     for (const vid of present) {
       if (vid === this.villagerId) continue; // player votes via choice below
       // belief is capped in its pull: evidence matters enormously, but the
@@ -6431,7 +6457,7 @@
     }
     const unexposed = (c.foundBribes || []).find(b => !(c.exposedBribes || []).includes(b.voter));
     if (unexposed) acts.push({ id: 'expose', label: '🔥 Expose the bribery', hint: 'At the moot. Publicly.' });
-    acts.push({ id: 'demandmoot', label: '⚖️ Force the moot NOW', hint: 'Bold. Dangerous. Tonight.' });
+    acts.push({ id: 'demandmoot', label: '⚖️ Force the moot NOW', hint: 'Bold. Dangerous. Tonight. ' + this.mootCallNote(c.id) });
     acts.push({ id: 'flee', label: '🏃 Flee (exile by flight)', hint: "Don't wait for the count." });
     return acts;
   },

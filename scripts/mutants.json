@@ -25409,6 +25409,32 @@
      "cmd": "scripts/godpath/test-day-moot.js"
     }
    ]
+  },
+  {
+   "id": "moot-note-counts-everyone",
+   "area": "social",
+   "why": "the choice to call a moot says everyone alive would be there",
+   "file": "src/js/betrayal.js",
+   "find": "return this.mootQuorum(f);",
+   "replace": "return Object.assign(this.mootQuorum(f), { present: (this.state.village.roster || []).length });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-note-always-binds",
+   "area": "social",
+   "why": "the choice to call a moot always says it can bind the village",
+   "file": "src/js/betrayal.js",
+   "find": "return q.quorum ? n + ' Enough",
+   "replace": "return true ? n + ' Enough",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
   }
  ]
 }

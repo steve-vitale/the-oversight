@@ -14000,7 +14000,7 @@
     const more = !thinking && !atEnd;
     const choiceBtns = choices.map(cn => {
       const cleanLabel = Game.cleanDialogue ? Game.cleanDialogue(cn.label) : cn.label;
-      return `<button class="btn sm dlg-choice${cn.id === 'leave' ? ' ghost' : ''}" data-cid="${esc(cn.id)}"${thinking ? ' disabled' : ''}>${esc(cleanLabel)}</button>`;
+      return `<button class="btn sm dlg-choice${cn.id === 'leave' ? ' ghost' : ''}" data-cid="${esc(cn.id)}"${thinking ? ' disabled' : ''}>${esc(cleanLabel)}${cn.sub ? `<br><span class="small">${esc(cn.sub)}</span>` : ''}</button>`;
     }).join('');
     // HISTORY (Steve 2026-10-05): tap the speaker tab to see the whole
     // conversation. One message at a time is the default (one screen, no

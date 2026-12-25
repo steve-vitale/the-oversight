@@ -35,7 +35,7 @@ const K = require('./lib'), T = K.reporter('day-moot');
     const bs = G.betrayalState();
     const belief = {}; for (const id of ids) belief[id] = -40;
     const c = { id: 'dm' + (++n), day: s.day, status: 'open', charge: 'theft', accuser: target, target, accused: [accused], belief, evidence: [], inconsistencies: [], bribes: [], exposedBribes: [], foundBribes: [], playerRole: 'juror' };
-    bs.cases.push(c); return c;
+    bs.cases = [c]; return c;
   };
   const worked = [];
   { const real = G.resolveOneAssignment; G.resolveOneAssignment = function (id) { worked.push(id); return real.apply(this, arguments); }; }
@@ -82,5 +82,48 @@ const K = require('./lib'), T = K.reporter('day-moot');
     const real = G.tickAction; G.tickAction = function () { const r = real.apply(this, arguments); delete v.away[abroad]; G.npcSetNode(abroad, hx, hy); return r; };
     G.callMoot(c.id, me); G.tickAction = real;
     T.ok('someone who walks in while it sits is home, and still not counted', G.mootAttends(abroad) && !c.trial.present.includes(abroad)); }
+
+  T.section('what the choice says before you press it');
+  // a real talk at Haven, turning its pages to the choice, and a real press
+  const press = (c, change) => {
+    if (change) change();
+    // whoever is home and has the words for it, on another subject if theirs is up
+    let ch = null, vid = null;
+    for (const who of ids) {
+      if (ch || !G.mootAttends(who) || who === accused) continue;
+      vid = who; G.havenPersonDo(vid, 'talk');
+      for (let i = 0; i < 12 && !ch; i++) {
+        const cs = G.havenTalkState(vid).choices; ch = cs.find(x => x.id === 'betrayal:moot:' + c.id);
+        if (!ch) { const more = cs.find(x => x.id === 'menu:more') || cs.find(x => x.id === 'dlg:subject'); if (!more) break; G.havenTalkReply(vid, more.id); }
+      }
+      if (!ch && G.convoUI(vid).active) G.havenTalkEnd(vid);
+    }
+    if (!ch) return { q: {}, choices: 'never offered' };
+    const m = /^(\d+) of (\d+) would be at the fire, you included\. (Enough|Too few)/.exec(ch.sub || '');
+    G.havenTalkReply(vid, ch.id);
+    if (G.convoUI(vid).active) G.havenTalkEnd(vid);
+    const q = c.trial ? G.mootQuorum(c) : {};
+    return { sub: ch.sub, shown: m && +m[1], of: m && +m[2], enough: !!m && m[3] === 'Enough', q, same: !!m && +m[1] === q.present && +m[2] === q.living && (m[3] === 'Enough') === q.quorum };
+  };
+  const out = (id) => { v.away[id] = { nx: hx + 1, ny: hy, purpose: 'forage', sinceDay: s.day, sincePart: 1, duration: 9 }; G.npcSetNode(id, hx + 1, hy); };
+  const cases = [
+    ['most are home', null, true],
+    ['one of them hurt in bed, the accused out', () => { v.health[ids[5]] = 10; out(accused); }, true],
+    ['most are out', () => { for (const id of ids) if (id !== ids[4] && id !== target) out(id); }, false],
+  ];
+  for (const [name, change, binds] of cases) {
+    const r = press(morning(), change);
+    T.ok(name + ': the number shown is the number counted', r.same, JSON.stringify(r));
+    T.ok(name + ': it says whether it can bind, and lets you call it', r.enough === binds && r.q && r.q.present > 0, JSON.stringify(r));
+  }
+  { const real = G.mootSit; G.mootSit = function (c, t) { delete c.mootHere; this.tickAction(t); };
+    const r = press(morning()); G.mootSit = real;
+    T.ok('control: if they may leave after the call, it says more than are counted', r.shown > r.q.present, JSON.stringify(r)); }
+  { const c = morning(); c.accused = [me]; c.playerRole = 'accused'; const hint = G.caseDossierActions(c).find(a => a.id === 'demandmoot').hint;
+    G.demandMoot(c.id); const q = G.mootQuorum(c);
+    T.ok('forcing your own moot says the same count', hint.includes(q.present + ' of ' + q.living + ' would be at the fire'), hint + JSON.stringify(q)); }
+  { const c = morning(), tile = G.playerTile, inside = s.insideHaven; s.insideHaven = false; G.playerTile = () => ({ type: 'forest' });
+    const n = G.mootCallNote(c.id); G.playerTile = tile; s.insideHaven = inside;
+    T.ok('off Haven\'s ground it gives no number', !/\d/.test(n) && n.length > 0, n); }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
