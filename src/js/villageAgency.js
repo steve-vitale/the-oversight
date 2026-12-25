@@ -11,7 +11,6 @@
 //   - answerPetition(petitionId, how)
 //   - petitionFoodWords(pet) -> {text, now, withThem, comeIn, n}: what the petition card says about food: the nights Haven's stores last as things stand and with the ones who would come in (beds allowing), each eating a full day's food, by the join card's own count (membership.js havenNightsWithOneMore). Advice only (w10 2026-12-24)
 //   - aidVillage(villageId, kcal)
-//   - heardFamine(villageId, famine, how) -> what Haven last learned of a neighbour's hunger (a visit, news, its own people's word); knownFamine(v) -> whether Haven believes they starve; screens read this, never the live famine (w10 far days 2026-12-24)
 //   - answerBeg(how)
 //   - answerRaidDefense(how)
 //   - answerSuccession(how)
@@ -244,12 +243,7 @@
       // THEY GATHER TOO (w10 2026-12-23): the flat pop x 120 kcal drain
       // (nothing gathered) is gone; an unapproached village lives its days by
       // the visited villages' own food sim (game.js liveUnvisitedDays).
-      // EVERY NEIGHBOUR LIVES (w10, the lead 2026-12-24): a visited village
-      // too, by the same food sim on its own ground (game.js liveFarDays);
-      // before, its stores stood still between visits.
-      if (this.liveFarDays) {
-        try { this.liveFarDays(v); } catch (e) { console.warn('[villageAgency] far day', e && e.message); }
-      } else if (!v.generated && this.liveUnvisitedDays) {
+      if (!v.generated && this.liveUnvisitedDays) {
         try { this.liveUnvisitedDays(v); } catch (e) { console.warn('[villageAgency] unvisited day', e && e.message); }
       }
       var starving = (v.pantryKcal || 0) <= 0;
@@ -281,9 +275,6 @@
       if (v.famine && !starving && (v.pantryKcal || 0) > 6000) {
         v.famine = null;
         inner.tension = Math.max(0, inner.tension - 15);
-        // The end of a famine is news too, or Haven goes on hearing of a
-        // hunger long over (w10, far days 2026-12-24).
-        this.queueVillageEventRumor(v.id, 'famine-ended', {});
       }
 
       // SUCCESSION: the leader dies of something that happened to them
@@ -1290,8 +1281,6 @@
       inner.tension = Math.max(0, inner.tension - 15);
       var famineEnded = false;
       if (v.famine && (v.pantryKcal || 0) > 6000) { v.famine = null; famineEnded = true; }
-      // The runner sees how they are for Haven (heardFamine).
-      try { this.heardFamine(v.id, !!v.famine, 'aid'); } catch (eHA) { console.warn('[villageAgency] aid heard', eHA && eHA.message); }
       try { if (this._nudgeOpinion) this._nudgeOpinion(villageId, 10); } catch (e) {}
       var link = null;
       try { link = this.linkWith(villageId); } catch (e) {}
@@ -1644,24 +1633,6 @@
     // queueVillageEventRumor: their inner life reaches you through the rumor
     // pipeline — delayed, possibly wrong, never omniscience. Only villages
     // you know (heard-of or visited). Linked fires travel faster and truer.
-    // heardFamine(villageId, famine, how): what Haven last learned of a
-    // neighbour's hunger, by a visit, by news, or from its own people asking
-    // in ("If you don't know, it doesn't show": the lead 2026-12-24). The
-    // village's real famine moves day by day (liveFarDays); Haven's screens
-    // read this, never the live flag.
-    heardFamine(villageId, famine, how) {
-      var v = null;
-      try { v = this._otherVillage(villageId); } catch (e) { console.warn('[villageAgency] heard village', e && e.message); }
-      if (!v) return null;
-      v.heard = { famine: !!famine, day: ((this.state || {}).scholar || {}).day || 0, how: how || 'news' };
-      return v.heard;
-    },
-    // knownFamine(v): whether Haven believes this neighbour is starving, from
-    // what it last heard (heardFamine). Never heard: not known. Pure read.
-    knownFamine(v) {
-      return !!(v && v.heard && v.heard.famine);
-    },
-
     queueVillageEventRumor(villageId, kind, opts) {
       opts = opts || {};
       var v = null;
@@ -1696,10 +1667,6 @@
       var nm = v.name || 'a village';
       var dir = 'the wilds';
       try { dir = this.directionTo(4, 4, v.x ?? 4, v.y ?? 4); } catch (e) {}
-      if (kind === 'famine-ended') {
-        if (wrong) return `A traveler says ${nm}, ${dir}, is still starving. (Old news: their jars are filling again.)`;
-        return `A traveler from ${dir} says ${nm} is eating again: smoke from every fire, and ${faces.speaker.name} trading at the edge of their ground.`;
-      }
       if (kind === 'famine') {
         if (wrong) return `A traveler swears ${nm}, ${dir}, is feasting — a whole elk, they say. (They're wrong. ${nm} is starving.)`;
         return `A traveler from ${dir} says ${nm} is starving — ${faces.speaker.name}'s been seen counting empty jars, and the fires have gone quiet.`;
@@ -1752,7 +1719,6 @@
           var ru = rumors[i];
           if (ru && ru.type === 'village_event' && !ru.delivered && (ru.deliverDay || 0) <= day) {
             ru.delivered = true;
-            if (ru.kind === 'famine' || ru.kind === 'famine-ended') { try { this.heardFamine(ru.villageId, ru.kind === 'famine', 'news'); } catch (eH) { console.warn('[villageAgency] heard', eH && eH.message); } }
             this.say(`🧳 ${ru.text}`);
             try { if (this.journalNote) this.journalNote('village', 'rumor', ru.text); } catch (e) {}
             return true;

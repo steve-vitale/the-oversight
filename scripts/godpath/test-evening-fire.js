@@ -44,9 +44,6 @@ const T = K.reporter('test-evening-fire');
   ];
   G.villageLinks = () => links;
   C.famine = true;
-  // DESIGN CHANGE ON PURPOSE (far days, the lead 2026-12-24: "If you don't
-  // know, it doesn't show"): the fire shows a famine Haven has heard of.
-  G.heardFamine(C.id, true, 'news');
   G.state.rivals = G.state.rivals || {};
   G.state.rivals.courts = { [A.id]: { by: D.id, day: G.state.scholar.day } };
   const ms = G.mshipState ? G.mshipState() : null;
@@ -108,10 +105,9 @@ const T = K.reporter('test-evening-fire');
   T.ok('a fraying link reads fraying', /fraying/.test(line(A.id).words), line(A.id).words);
   T.ok('Haven bowing reads so, and its tribute is due', /^Haven bows to them, steady/.test(line(B.id).words) && line(B.id).want.some(w => w.text === 'Tribute due'), line(B.id).words);
   T.ok('a village in famine is Starving', line(C.id).want.some(w => w.text === 'Starving'));
-  T.ok('control: the same famine unheard of does not show', (() => { const h = C.heard; C.heard = null; const f = G.havenFireLines({ asks: [], gathers: [], news: [] }); const l = f.villages.find(v => v.id === C.id); C.heard = h; return !l || !(l.want || []).some(w => w.text === 'Starving'); })());
   T.ok('the most pressing line comes first', fl.villages[0].id === A.id);
   const fl2 = G.havenFireLines({ asks: [], gathers: [], news: [] });
-  T.ok('with nothing asked, a known village with no ties is quiet', (() => { G.state.rivals.courts = {}; C.famine = false; C.heard = null; links.length = 0; const f = G.havenFireLines({ asks: [], gathers: [], news: [] }); return f.villages.every(v => v.quiet) && f.villages.length === 3; })());
+  T.ok('with nothing asked, a known village with no ties is quiet', (() => { G.state.rivals.courts = {}; C.famine = false; links.length = 0; const f = G.havenFireLines({ asks: [], gathers: [], news: [] }); return f.villages.every(v => v.quiet) && f.villages.length === 3; })());
   T.ok('control: the same villages with the courting and famine were not quiet', fl2.villages.some(v => !v.quiet));
 
   T.section("5. news naming a village is that village's line");
