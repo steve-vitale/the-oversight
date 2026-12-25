@@ -37,7 +37,7 @@
 const { capable, chooseOffers, scoreTableOption, watchBeatRules, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
-const { counterPlay, workWater, releaseAsks, havenTakeKcal } = require('./competent');
+const { counterPlay, workWater, releaseAsks, havenTakeKcal, foodAskGain, readsAskCard } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const KS = require('./knack-sheet');
@@ -1326,7 +1326,14 @@ function staffHaven(Game, P, ctx) {
   const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
   const b = k();
   const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);
-  try { counterPlay(G, ctx, { noGarden: true, fixedCrew: true }); releaseFoodAsks(G, P, ctx); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
+  // With the ask card's food figures (w5 2026-12-25, the lead's order) this bot
+  // reads them too: who is asked, moved or sent back is competent's
+  // staffFoodByRead. The evening's extra hands stay until the stores hold
+  // twice FOOD_ASK_DAYS, then the crew is the size competent wants. A version
+  // with no card (or COMPETENT_ASK_READ=0) is staffed as before.
+  const reads = readsAskCard(Game);
+  const full = () => { const d = P.status().pantryDays; return d != null && d >= FOOD_ASK_DAYS * 2; };
+  try { counterPlay(G, ctx, { noGarden: true, keepExtra: reads && !full() }); if (!reads) releaseFoodAsks(G, P, ctx); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
   bump(ctx, 'plStaffed', k() - b);
 }
 // The evening's food asks (people(): "Could you go forage?" or "Could you
@@ -2128,7 +2135,21 @@ function partyUp(P, ctx) {
     if (t2 && t2.active) P.havenTalkEnd(p.vid);
   }
 }
-function people(P, ctx, days) {
+// The evening's food ask. With no figures on the card, the first of forage or
+// hunt it offers, as before. With them (foodStore.js askFoodRead), the work
+// the card says brings most over that person's own day; none that brings more,
+// nobody asked. Work with no figure yet is tried by one person at a time.
+function foodAskPick(Game, P, vid, opts) {
+  if (!Game || !readsAskCard(Game)) return opts.find(x => x.id === 'forage' || x.id === 'hunt') || null;
+  const rows = opts.filter(x => ['forage', 'hunt', 'fish'].includes(x.id) && x.ok !== false).map(o => ({ o, g: foodAskGain(Game, vid, o.id) }));
+  if (rows.some(x => x.o.now)) return null; // already on food work: the morning moves them
+  const best = rows.filter(x => x.g != null).sort((a, b) => b.g - a.g)[0];
+  if (best && best.g > 0) return best.o;
+  const on = Object.values((P.st().village || {}).assignments || {});
+  const untried = rows.find(x => x.g == null && !on.some(a => a && a.task === x.o.id));
+  return untried ? untried.o : null;
+}
+function people(P, ctx, days, Game) {
   const ppl = P.havenPeople() || [];
   if (!ppl.length) return;
   bump(ctx, 'plPeopleSeen');
@@ -2174,7 +2195,7 @@ function people(P, ctx, days) {
     // it is short (the People row shows who is hungry, the meter the pantry).
     const hungry = (((P.st().village || {}).needs || {})[p.vid] || {}).hunger >= 40;
     if (has('give') && !NOFOODCALLS('give') && days >= 8 && hungry) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
-    if (has('ask') && !NOFOODCALLS('ask') && days < FOOD_ASK_DAYS) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
+    if (has('ask') && !NOFOODCALLS('ask') && days < FOOD_ASK_DAYS) { const o = foodAskPick(Game, P, p.vid, has('ask').opts || []); if (o) act('ask', o.id); else if (Game && readsAskCard(Game)) bump(ctx, 'plFoodAskHeldBack'); }
   }
 }
 // The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
@@ -2372,7 +2393,7 @@ function gatherings(P, ctx, days) {
   once(first(/^relay:probe$/), 'relay:probe', 7);
   once(first(/^relay:commune$/), 'relay:commune', 7);
 }
-function evening(P, ctx) {
+function evening(P, ctx, Game) {
   try {
     const days = P.status().pantryDays || 0;
     bump(ctx, 'plEvenings');
@@ -2383,7 +2404,7 @@ function evening(P, ctx) {
     standingRows(P, ctx);
     if (P.over() || P.inCombat()) return;
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
-    people(P, ctx, days);
+    people(P, ctx, days, Game);
     partyUp(P, ctx);
     gatherings(P, ctx, days);
     readNight(P, ctx);
@@ -2438,7 +2459,7 @@ const playloop = {
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
         staffHaven(Game, P, ctx);
         talkAtHaven(Game, P, ctx);
-        if (!process.env.PL_NOHAVEN) evening(P, ctx);
+        if (!process.env.PL_NOHAVEN) evening(P, ctx, Game);
         eatIfHungry(P, ctx);
         bedtime(P, ctx);
         feed(P, ctx);
@@ -2479,4 +2500,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

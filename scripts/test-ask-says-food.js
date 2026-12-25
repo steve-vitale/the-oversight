@@ -103,5 +103,33 @@ const C = require('./policies/competent');
   T.ok('when the card says foraging pays them better, the fisher is asked to forage instead', (moved[A] || {}).task === 'forage' && !Object.values(moved).some(a => a.task === 'fish'), JSON.stringify(moved));
   const wet = day({ _haven: { fish: 3300, own: 1500 } }, dry);
   T.ok('with no fish in the water, nobody is kept fishing or asked to', !Object.values(wet).some(a => a.task === 'fish'), JSON.stringify(wet));
+  T.section('the play-loop bot reads it too');
+  // Same prepared Haven, through the play loop's own surface: the morning crew
+  // (staffHaven) and the evening's food ask (people), each a press on the card.
+  const PL = require('./policies/playloop'), P = PL.field.surface(G);
+  const withRead = (env, f) => { const e = process.env.COMPETENT_ASK_READ; if (env) process.env.COMPETENT_ASK_READ = env; try { return f(); } finally { if (e == null) delete process.env.COMPETENT_ASK_READ; else process.env.COMPETENT_ASK_READ = e; } };
+  const onFood = () => Object.values(G.state.village.assignments).filter(a => /^(fish|forage|hunt)$/.test(a.task));
+  const plCrew = (fd, env, days, start) => withRead(env, () => {
+    reset(); G.state.village.foodDays = fd; for (const id of (start || [])) set(id, 'forage');
+    const h = G.playerAtHaven, st = P.status; G.playerAtHaven = () => true;
+    if (days != null) P.status = function () { return Object.assign({}, st.apply(this, arguments), { pantryDays: days }); };
+    const c = {}; try { PL.staff.staffHaven(G, P, c); } finally { G.playerAtHaven = h; P.status = st; }
+    return onFood().map(a => a.task);
+  });
+  const pPoor = plCrew({ _haven: { fish: 1000, own: 3000 } }), pGood = plCrew({ _haven: { fish: 4000, own: 3000 } }), pOld = plCrew({ _haven: { fish: 1000, own: 3000 } }, '0');
+  T.ok('morning: nobody is asked for work that brings less than their own day', pPoor.length === 0, JSON.stringify(pPoor));
+  T.ok('morning: a crew is asked for work that brings more', pGood.length === 3 && pGood.every(x => x === 'fish'), JSON.stringify(pGood));
+  T.ok('failing control: the crew that does not read asks for fishers anyway', pOld.length === 3 && pOld.every(x => x === 'fish'), JSON.stringify(pOld));
+  const many = R.slice(0, 5), pays = { _haven: { forage: 4000, own: 1500 } };
+  const short = plCrew(pays, null, 4, many), stocked = plCrew(pays, null, 9, many);
+  T.ok('hands the evening asked are kept while the stores are short, sent back once they hold', short.length === 5 && stocked.length < 5 && stocked.length >= 1, JSON.stringify({ short, stocked }));
+  const pick = (fd, env, start, before) => withRead(env, () => { reset(); if (before) before(); G.state.village.foodDays = fd; if (start) set(start[0], start[1]); const o = PL.sense.foodAskPick(G, P, A, G.havenPersonActs(A).find(x => x.id === 'ask').opts); return o && o.id; });
+  T.ok('evening: asked for the work the card says brings most over their own day', pick({ _haven: { forage: 2000, hunt: 4000, own: 1500 } }) === 'hunt');
+  T.ok('evening: not asked when none brings more', pick({ _haven: { forage: 1000, hunt: 900, fish: 800, own: 3000 } }) === null);
+  T.ok('failing control: without reading, the first on the card is asked', pick({ _haven: { forage: 1000, hunt: 900, fish: 800, own: 3000 } }, '0') === 'forage');
+  T.ok('evening: work with no figure is tried by one person at a time', pick({ _haven: { fish: 800, hunt: 900, own: 3000 } }) === 'forage' && pick({ _haven: { fish: 800, hunt: 900, own: 3000 } }, null, [B, 'forage']) === null);
+  const seen = (withGame) => { reset(); G.state.village.foodDays = { _haven: { forage: 1000, hunt: 900, fish: 800, own: 3000 } }; const c = {}; PL.table.evening(P, c, withGame ? G : undefined); return { on: onFood().length, c }; };
+  const eR = seen(true), eO = seen(false);
+  T.ok('and the evening round itself follows it', eR.on === 0 && eR.c.plFoodAskHeldBack > 0 && !eO.c.plFoodAskHeldBack && eO.c.plPerson_ask > 0, JSON.stringify([eR, eO]));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

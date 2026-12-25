@@ -24581,6 +24581,45 @@
    ]
   },
   {
+   "id": "instruments-playloop-evening-ignores-the-card",
+   "area": "instruments",
+   "why": "The play-loop bot reads the ask card before its evening food ask.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (best && best.g > 0) return best.o;",
+   "replace": "if (best) return best.o;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-sends-short-crew-home",
+   "area": "instruments",
+   "why": "The evening's extra hands stay while the stores are short.",
+   "file": "scripts/policies/playloop.js",
+   "find": "keepExtra: reads && !full()",
+   "replace": "keepExtra: false",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-evening-has-no-game",
+   "area": "instruments",
+   "why": "The evening round is given the card to read.",
+   "file": "scripts/policies/playloop.js",
+   "find": "people(P, ctx, days, Game);",
+   "replace": "people(P, ctx, days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-bot-ignores-the-card",
    "area": "instruments",
    "why": "The capable bot reads the ask card by default.",

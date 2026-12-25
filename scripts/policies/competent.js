@@ -4600,13 +4600,16 @@ function staffDeadfallDuty(Game, ctx) {
 // 2026-12-24); COMPETENT_ASK_READ=0 is the old fixed crew at the creek, which
 // is also how it plays a version that has no card.
 const FOOD_ASKS = ['fish', 'forage', 'hunt'];
+const readsAskCard = Game => process.env.COMPETENT_ASK_READ !== '0' && !!Game.askFoodRead;
 function foodAskGain(Game, vid, task) {
   const own = Game.ownDayRead(vid), r = Game.askFoodRead(vid, task);
   if (!r || !own || (r.kcal == null && !r.none)) return null; // not known
   const shown = k => Math.round(k / 100);
   return shown(r.none ? 0 : r.kcal) - shown(own.kcal); // none: no fish in the water
 }
-function staffFoodByRead(Game, want, ctx) {
+// opts.keepExtra: people asked beyond the crew are not sent home here (the
+// play-loop bot also asks in the evening, playloop.js people()).
+function staffFoodByRead(Game, want, ctx, opts) {
   const v = Game.state.village || {};
   const asked = () => Object.keys(v.assignments || {}).filter(id => FOOD_ASKS.includes((v.assignments[id] || {}).task));
   for (const id of asked()) {
@@ -4619,7 +4622,7 @@ function staffFoodByRead(Game, want, ctx) {
     if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' }); ctx.foodAskDropped = (ctx.foodAskDropped || 0) + 1; }
   }
   const extra = asked().map(id => ({ id, g: foodAskGain(Game, id, v.assignments[id].task) || 0 })).sort((a, b) => b.g - a.g).slice(want);
-  for (const x of extra) Game.assignTask(x.id, 'rest', { via: 'in-person' });
+  if (!(opts && opts.keepExtra)) for (const x of extra) Game.assignTask(x.id, 'rest', { via: 'in-person' });
   const picks = [];
   for (const id of freeVillagers(Game)) for (const task of FOOD_ASKS) {
     const g = foodAskGain(Game, id, task);
@@ -4661,8 +4664,8 @@ function counterPlay(Game, ctx, opts) {
       const fishers = Object.values(v.assignments || {}).filter(a => a && a.task === 'fish').length;
       const day = (Game.state.scholar || {}).day || 0;
       const wantFishers = pantryKcal < 15000 ? 3 : (pantryKcal < 30000 || day <= 5) ? 2 : 1;
-      const byRead = process.env.COMPETENT_ASK_READ !== '0' && !(opts && opts.fixedCrew) && !!Game.askFoodRead;
-      if (byRead) staffFoodByRead(Game, wantFishers, ctx);
+      const byRead = readsAskCard(Game);
+      if (byRead) staffFoodByRead(Game, wantFishers, ctx, opts);
       for (let i = fishers; !byRead && i < wantFishers; i++) {
         if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx))
           ctx.fishStaffed = (ctx.fishStaffed || 0) + 1;
@@ -7285,5 +7288,7 @@ module.exports.HEARTH_WOOD_HANDS = HEARTH_WOOD_HANDS;
 module.exports.COOK_ASK_KCAL = COOK_ASK_KCAL;
 module.exports.assignAnother = assignAnother;
 module.exports.staffFoodByRead = staffFoodByRead; // test-ask-says-food.js
+module.exports.foodAskGain = foodAskGain; // playloop.js people()
+module.exports.readsAskCard = readsAskCard;
 module.exports.releaseAsks = releaseAsks; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)
