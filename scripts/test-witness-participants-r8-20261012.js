@@ -40,7 +40,8 @@ const WITNESS_FRAGS = ['jaw tight', 'whoops', 'It\'s dead?', 'stares at the body
     const smx = Game.state.scholar.mx != null ? Game.state.scholar.mx : 4;
     const smy = Game.state.scholar.my != null ? Game.state.scholar.my : 4;
     for (const rid of Object.keys(pos)) {
-      if (rid === allyId || rid === Game.villagerId) continue;
+      // The ally goes too: they are heard as a fighter, never as a bystander on the map.
+      if (rid === Game.villagerId) continue;
       pos[rid] = { mx: smx + 50, my: smy + 50 };
     }
     // belt-and-suspenders: if a roster villager has no position entry, they

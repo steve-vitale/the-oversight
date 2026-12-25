@@ -26163,6 +26163,45 @@
      "cmd": "scripts/godpath/test-foes-by-name.js"
     }
    ]
+  },
+  {
+   "id": "acute-ask-buried",
+   "area": "conversation",
+   "why": "w16 2026-12-24: a bleeding or starving person's ask lost the opening to a morning's small talk (dawn leans add up to +4)",
+   "file": "src/js/convo-wants.js",
+   "find": "!(acuteAsk && id !== 'ask_favor')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-favor-system-20261011.js"
+    }
+   ]
+  },
+  {
+   "id": "mute-never-bites",
+   "area": "combat",
+   "why": "the Moderator says a verb is muted and it works anyway, so waiting is worth nothing",
+   "file": "src/js/game.js",
+   "find": "if (!(m.modMuted || []).includes(verb)) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-counter-effect-20261011.js"
+    }
+   ]
+  },
+  {
+   "id": "deer-move-not-the-trick",
+   "area": "combat",
+   "why": "moving while the Highbeam Deer aims teaches nothing",
+   "file": "src/js/game.js",
+   "find": "case 'move_windup': hit = ev.type === 'move' && !!ev.windup; break;",
+   "replace": "case 'move_windup': hit = false; break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-counter-effect-20261011.js"
+    }
+   ]
   }
  ]
 }
