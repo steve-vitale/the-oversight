@@ -26777,7 +26777,7 @@
   },
   {
    "id": "stand-word-for-strangers",
-   "area": "party",
+   "area": "combat",
    "why": "the nerve of somebody you hardly know is told",
    "file": "src/js/standOrRun.js",
    "find": "if (!saw && ((v.trust || {})[vid] || 0) < this.partyTrustFloor()) return '';",
@@ -26790,7 +26790,7 @@
   },
   {
    "id": "stand-word-everyone-stands",
-   "area": "party",
+   "area": "combat",
    "why": "everybody is said to stand, whoever runs",
    "file": "src/js/standOrRun.js",
    "find": "tag === 'cautious' ? 'runs' : ''",
@@ -26803,7 +26803,7 @@
   },
   {
    "id": "stand-nothing-remembered",
-   "area": "party",
+   "area": "combat",
    "why": "you see somebody run and know nothing about them after",
    "file": "src/js/game.js",
    "find": "if (this.noteWhoStood) this.noteWhoStood(f);",
@@ -26816,7 +26816,7 @@
   },
   {
    "id": "stand-unreached-counts",
-   "area": "party",
+   "area": "combat",
    "why": "somebody the fight never reached is said to have stood",
    "file": "src/js/standOrRun.js",
    "find": "if (!x.fled && !(x._dealt > 0) && !(x._taken > 0)) continue;",
@@ -26829,7 +26829,7 @@
   },
   {
    "id": "stand-hurt-is-running",
-   "area": "party",
+   "area": "combat",
    "why": "going once badly hurt is told as running",
    "file": "src/js/standOrRun.js",
    "find": ": (x._taken || 0) > 0 &&",
@@ -26842,7 +26842,7 @@
   },
   {
    "id": "stand-word-off-the-invitation",
-   "area": "party",
+   "area": "combat",
    "why": "nothing is said where you ask somebody along",
    "file": "src/js/havenLife.js",
    "find": "x.id === 'invite_party' && this.standWord",
@@ -26855,7 +26855,7 @@
   },
   {
    "id": "stand-hunt-company-silent",
-   "area": "party",
+   "area": "combat",
    "why": "a hunt says nothing of who goes with you",
    "file": "src/js/standOrRun.js",
    "find": "return this.travelingWith().map(vid => ({ vid, name",
@@ -26868,7 +26868,7 @@
   },
   {
    "id": "stand-note-touches-the-fight",
-   "area": "party",
+   "area": "combat",
    "why": "remembering who stood changes the fighters",
    "file": "src/js/standOrRun.js",
    "find": "const how = !x.fled ?",
