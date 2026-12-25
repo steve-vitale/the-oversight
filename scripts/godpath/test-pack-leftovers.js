@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// What is left in a pack is eaten first the next day (2026-12-24, the lead).
+// A ration is whole pieces, so there was often some over, and it vanished with
+// yesterday's pack: 0.8 to 0.9% of a Haven's food. Proves:
+//   - over ten days out and home again, what left the stores is what was
+//     eaten and what is still in the pack, kcal for kcal;
+//   - the pack is filled around what is left, and home they eat it first;
+//   - food that has gone off is not eaten, and what was wrong with it is met once;
+//   - a pack looked into at home is that person's supper, not a second one.
+// Usage: node scripts/godpath/test-pack-leftovers.js [seed]
+'use strict';
+const K = require('./lib'), T = K.reporter('pack-leftovers');
+const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
+
+(async () => {
+  const G = await K.load({ seed });
+  let s, v, me, id;
+  function fresh(piece, spoil, need) {
+    G.over = false; G.won = false; G.tbfight = null; K.newRun(G);
+    s = G.state.scholar; v = G.state.village; me = G.villagerId; id = v.roster.filter(x => x !== me && G.npcAge(x) >= 18)[0];
+    s.day = 40; v.roster = [me, id]; v.party = []; v.followers = []; v.health = { [id]: 100 }; v.pack = {}; v.ownStores = {}; v.npcAbilities = {};
+    v.away = { [id]: { until: 9999, reason: 'fishing' } }; G.vpOf(id).kcalPerDay = need || 1800;
+    v.pantry = [{ name: 'Prepared stores', units: 4000, kcalEach: piece || 500, safe: true, spoilDay: spoil || 9999 }];
+  }
+  const stores = () => (v.pantry || []).reduce((n, i) => n + (i.units || 0) * (i.kcalEach || 0), 0);
+  function supper() { // one day's eating, nothing caught; returns {drawn, ate}
+    const had = stores(), rh = G.mealRhythm, pl = G.wellFedPlate, pr = G.villagerDayProduction; G.mealRhythm = () => 'steady'; G.wellFedPlate = () => 1; G.villagerDayProduction = () => 0; v.health[id] = 100; G.npcNeeds(id).hunger = 20;
+    let r; try { r = G.villagerMealDay(id, G.vpOf(id), v, {}); } finally { G.mealRhythm = rh; G.wellFedPlate = pl; G.villagerDayProduction = pr; }
+    return { drawn: had - stores(), ate: r.ate };
+  }
+  for (const piece of [500, 700, 180]) {
+    fresh(piece); let drawn = 0, ate = 0; const days = [];
+    for (let i = 0; i < 10; i++) { s.day++; const r = supper(); drawn += r.drawn; ate += r.ate; days.push(r.drawn); }
+    const left = G.packLeft(id);
+    T.ok(`ten days out on pieces of ${piece}: drawn is eaten or still carried`, ate > 10000 && Math.abs(drawn - ate - left) < 1 && left < piece, JSON.stringify({ drawn, ate, left, days }));
+    delete v.away[id]; s.day++; const home = supper();
+    T.ok(`home, pieces of ${piece}: the pack is emptied before the stores are touched`, G.packLeft(id) === 0 && home.drawn <= home.ate - left + 1, JSON.stringify({ left, home }));
+  }
+  fresh(500); s.day++; supper(); const over = G.packLeft(id); s.day++; supper(); s.day++; const third = supper();
+  T.ok('a day\'s pack is filled around what the days before left', over === 200 && third.drawn === 1500 && third.ate === 1800, over + ' ' + JSON.stringify(third));
+  fresh(500, 60); s.abilities = []; s.backgroundAbilities = []; v.pantry[0].spoilDay = 42 - G.spoilBonusDays(); s.day = 41; supper(); const kept = G.packLeft(id); v.pantry[0].spoilDay = 9999; s.day = 42; const gone = G.packLeft(id), next = supper();
+  T.ok('gone off, it is no food', kept > 0 && gone === 0 && next.drawn === 2000, JSON.stringify({ kept, gone, next }));
+  fresh(500); delete v.away[id]; s.day++; const h0 = stores(); const inPack = G.packKcal(id); const sup = supper();
+  T.ok('a pack looked into at home is eaten at supper, not on top of it', inPack > 0 && Math.abs(h0 - stores() - sup.ate - G.packLeft(id)) < 1 && G.packLeft(id) === 0, JSON.stringify({ inPack, sup }));
+  fresh(500); v.pantry[0].safe = false; s.day++; supper(); v.pantry[0].safe = true; s.day++; const ex = G.freshExposure(); G.packMeal(id, 1800, ex);
+  T.ok('what was wrong with it is met once', ex.unsafe === 0 && G.packLeft(id) > 0, JSON.stringify(ex));
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

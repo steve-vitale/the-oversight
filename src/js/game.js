@@ -4435,6 +4435,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // packKcal: what this person is carrying today (kcal of rations).
     // Reseeds at dawn. Drawn from their share — the village feeds people.
+    // packLeft(vid) -> what is still good in it; packEat(vid, want, exposure) -> eaten from it.
     // packKcal(vid, mealWant): the meal path (packMeal) passes the eater's
     // actual dayWant. AWAY-RATION SIZE (sim-awayration2-b 2026-11-03):
     // a meal-path pack is sized to dayWant — NO random term, NO hunger
@@ -4461,24 +4462,59 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const base = 800 + Math.random() * 500 - (need.hunger || 0) * 3 + (temp === 'bold' ? 150 : 0);
           want = Math.max(200, Math.round(base));
         }
+        // WHAT IS LEFT IS EATEN FIRST (2026-12-24): a ration is whole pieces,
+        // so there is often some over. It used to vanish with yesterday's
+        // pack; now today's is filled up around it, until it goes off.
+        const over = this.packLeft(vid), old = over > 0 ? p : null;
         // HONEST RATIONS (2026-10-08): the ration is real items drawn from
         // the pantry at dawn — not phantom kcal. Risks ride along in
         // p.risks for the eat-time roll (claimed once, see packMeal).
         const risks = this.freshExposure();
         let drawn = {taken:0,items:[]};
-        try { drawn = this.pantryDraw(v, want, { cook: false, exposure: risks }); }
+        try { if (want > over) drawn = this.pantryDraw(v, want - over, { cook: false, exposure: risks }); }
         catch (e) { console.warn('[food] ration draw failed', e); }
-        p = v.pack[vid] = { day: today, kcal: Math.round(drawn.taken), risks };
+        p = v.pack[vid] = { day: today, kcal: Math.round(drawn.taken) + over, risks };
+        // the first piece in it to go off: past that day what is left is no food
+        const goes = drawn.items.map(d => d.item.spoilDay).concat(old ? old.goes : []).filter(d => Number.isFinite(d));
+        if (goes.length) p.goes = Math.min(...goes);
+        if (old && old.risks && !old.risksClaimed) for (const k of Object.keys(old.risks)) {
+          if (Array.isArray(old.risks[k])) risks[k] = (risks[k] || []).concat(old.risks[k]);
+          else if (typeof old.risks[k] === 'number') risks[k] = (risks[k] || 0) + old.risks[k];
+        }
         // TAIL PACK (sim-packtail-b 2026-10-25): the dawn pack size, for
         // the meal-time top-up in packMeal. Theft/intimidation callers
         // read packKcal only — this field changes no formula, no caller.
         p.dawnKcal = p.kcal; p.topUpDone = false;
-        const shares=this.blendHarvestShares(drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})));
+        const parts = drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})).concat(old ? [{ item: old, weight: over }] : []);
+        const shares=this.blendHarvestShares(parts);
         if (Object.keys(shares).length) p.harvestShares=shares;
-        const garden=this.blendGardenShares(drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})));
+        const garden=this.blendGardenShares(parts);
         if (Object.keys(garden).length) p.gardenShares=garden;
       }
       return p.kcal;
+    },
+    // packLeft(vid): kcal of food still good in what they last packed. Pure read.
+    packLeft(vid) {
+      const p = ((this.state.village || {}).pack || {})[vid];
+      return p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }) ? p.kcal : 0;
+    },
+    // packEat(vid, want, exposure): eat from it, with whatever was wrong with it.
+    packEat(vid, want, exposure) {
+      const p = ((this.state.village || {}).pack || {})[vid], take = Math.min(this.packLeft(vid), want);
+      if (!(take > 0)) return 0;
+      p.kcal = Math.max(0, p.kcal - take);
+      this.recordHarvestIntake(vid,[{item:p,kcal:take,nourishment:take}],'ration');
+      // the ration's risks ride with it — claimed once, on the first meal
+      if (p.risks && !p.risksClaimed) {
+        p.risksClaimed = true;
+        for (const r of (p.risks.raw || [])) exposure.raw.push(r);
+        exposure.unsafe += p.risks.unsafe || 0;
+        for (const r of (p.risks.poison || [])) exposure.poison.push(r);
+        for (const r of (p.risks.monster || [])) exposure.monster.push(r);
+        exposure.spoiled += p.risks.spoiled || 0;
+        exposure.spoiledFlesh = (exposure.spoiledFlesh || 0) + (p.risks.spoiledFlesh || 0);
+      }
+      return take;
     },
     packSpend(vid, kcal) {
       const v = this.state.village;
@@ -33650,6 +33686,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const extra = this.pantryDraw(v, want - dawn, { cook: false, exposure });
             if (extra && extra.taken > 0) {
               p.kcal = (p.kcal || 0) + Math.round(extra.taken);
+              const goes = extra.items.map(d => d.item.spoilDay).concat(p.goes).filter(d => Number.isFinite(d));
+              if (goes.length) p.goes = Math.min(...goes);
               // Provenance: the topped-up pack's shares are the
               // kcal-weighted blend of the dawn draw and the top-up
               // draw (pseudo-items carry the dawn shares at dawn
@@ -33675,18 +33713,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // AWAY-HUNGER VOICE (sim-awayvoice-b 2026-10-25): the narration call
       // lives in awayHungerVoice below — words only, see that method.
       if (take <= 0) { this.awayHungerVoice(vid, want, take, pool); return 0; }
-      this.packSpend(vid, take);
-      this.recordHarvestIntake(vid,[{item:p,kcal:take,nourishment:take}],'ration');
-      // the ration's risks ride with it — claimed once, on the first meal
-      if (p && p.risks && !p.risksClaimed) {
-        p.risksClaimed = true;
-        for (const r of (p.risks.raw || [])) exposure.raw.push(r);
-        exposure.unsafe += p.risks.unsafe || 0;
-        for (const r of (p.risks.poison || [])) exposure.poison.push(r);
-        for (const r of (p.risks.monster || [])) exposure.monster.push(r);
-        exposure.spoiled += p.risks.spoiled || 0;
-        exposure.spoiledFlesh = (exposure.spoiledFlesh || 0) + (p.risks.spoiledFlesh || 0);
-      }
+      this.packEat(vid, take, exposure);
       this.awayHungerVoice(vid, want, take, pool);
       return take;
     },
@@ -34761,16 +34788,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the day's food, drawn once
       const exposure = this.freshExposure();
       let pile = { taken: 0, items: [] };
-      let cookId = null;
+      let cookId = null, fromPack = 0;
       if (!fasting && dayWant > 50) {
         if (!away) {
           cookId = ctx.cookId;
+          // home with food still in the pack: that first (packKcal)
+          fromPack = this.packEat(vid, dayWant, exposure);
+          dayWant -= fromPack;
           pile = this.pantryDraw(v, dayWant, { cook: true, exposure, round: 'floor1' });
           if (pile.shortOfFresh) {
             // DESPERATION: the fresh candidates ran out — the spoiled
             // stores rather than starve. The rot collects, honestly.
             pile.taken += this.drawSpoiled(v, dayWant - pile.taken, exposure);
           }
+          pile.taken += fromPack;
         } else {
           pile.taken = this.packMeal(vid, dayWant, exposure);
         }
@@ -34896,7 +34927,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (storeAte > 0) this.recordHarvestIntake(intakeEater,[{kcal:storeAte,nourishment:storeAte}],'own-store');
       if (!away) {
         this.recordHarvestDraw(intakeEater,{items:pile.items},'npc-pantry',Math.min(freshTaken,Math.max(0,need-ownEat)));
-        const spoiled=Math.max(0,pile.taken-freshTaken);
+        const spoiled=Math.max(0,pile.taken-fromPack-freshTaken);
         this.recordHarvestIntake(intakeEater,[{kcal:spoiled,nourishment:Math.min(spoiled,Math.max(0,need-ownEat-freshTaken))}],'desperation');
       }
       if (capdoorOn && refused - refusedKept > 0) this.recordHarvestIntake(intakeEater,[{kcal:refused - refusedKept,
