@@ -313,6 +313,34 @@ prepared fights instead.
 - **What it can't say:** the bearer is the fight-choice bot, which steps back for ever
   from a nip it cannot place. That is the bot's limit and is the same in both arms.
 
+**Result (384 fights): it meets its terms, and the nipping case is fixed.** Per fight,
+95% interval over seeds.
+
+| | before | after | a fight |
+|---|---|---|---|
+| Rounds, all six | 3,849 | 3,316 | -2.8 [-3.6, -2.0] |
+| Won | 103 | 121 | +0.09 [0.06, 0.12] |
+| Bearer deaths | 86 | 69 | -0.09 [-0.12, -0.06] |
+| Bearer health lost | 8,836 | 7,308 | -8.0 [-11.0, -4.8] |
+| Helpers fallen | 1 | 0 | |
+| Helper health lost | 10,984 | 11,365 | +2.0 [-0.8, 4.7] |
+| Turns spent standing | 1,485 | 233 | -6.5 [-7.9, -5.2] |
+
+| turns standing / bearer deaths of 32 | before | after |
+|---|---|---|
+| nips, one helper | 272 / 30 | 25 / 25 |
+| nips, three | 427 / 10 | 55 / 3 |
+| big slow blow, one | 53 / 0 | 14 / 0 |
+| big slow blow, three | 88 / 0 | 57 / 0 |
+| both, one | 260 / 31 | 25 / 30 |
+| both, three | 385 / 15 | 57 / 11 |
+
+- With one helper against nips they lose more health of their own (+6.9 [2.8, 12.0] a
+  fight): they now trade blows instead of standing. None fell.
+- The bearer still dies in most fights with one helper: the foe has four times its
+  usual health, and the bot steps back for ever. Read the difference, not the level.
+- Against the big slow blow alone little changes, as meant.
+
 ## The `playloop` 64: result (2026-12-25)
 
 Seeds 714601-714664, before ae55464812, after with the orders. Per run, 95% interval.
