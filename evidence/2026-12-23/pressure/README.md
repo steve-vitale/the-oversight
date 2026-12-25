@@ -252,3 +252,66 @@ Leaving a part out against everything: without the wood day, resident-days +2.9 
 - **Warning, not a stop:** a bot's nights under 60% of full need, when the range is wholly above zero or the rise is 1.0 point or more. That figure is reported beside the rule whatever the result, because every arm of the split had more such nights than the old game.
 - Nothing is read until all 256 runs are in. If it fails, the set is split again with the mended card.
 - **Order of the checks:** the runs began at 01:55 on 2026-12-25, about 20 minutes before the 390x844 screen run on 2643800182 ended (02:15). Both screen runs came out clean, 276 passed and 0 failed at 390x736 and the same at 390x844. The code did not change and nothing had been read, so the lead let the runs stand.
+
+## The mended set failed (2026-12-25)
+
+All 256 runs, seeds 89608-89671, 64 pairs a bot, none missing. **The set does not merge.** Capable shows clear harm on both stop measures. The play loop's better numbers do not cancel that.
+
+| Mean a run, before to after | Capable | Play loop |
+|---|---|---|
+| **Stop:** resident-days, shared window | 887.0 to 835.6, **-51.4 [-102.0, -4.2]** | 924.4 to 983.7, +59.3 [-9.5, +133.8] |
+| **Stop:** Havens lost, of 64 | 1 to 6, **+0.08 [+0.02, +0.16]** | 5 to 3, -0.03 [-0.11, +0.05] |
+| Nights under 60% of full need | 1.08% to 1.58%, +0.50 [-0.33, +1.33] | 2.95% to 1.75%, -1.20 [-3.18, +0.69] |
+| Nights under 95% | 18.92% to 19.26%, +0.35 [-1.35, +1.97] | 15.99% to 14.06%, -1.93 [-4.27, +0.08] |
+| Rationed nights | none | 1.60% to 1.02%, -0.58 [-2.00, +0.67] |
+| Resident-days, whole run | 887.2 to 837.1, -50.1 [-100.6, -3.8] | 1,022.5 to 1,046.3, +23.8 [-83.1, +127.6] |
+| Food in a resident-day | 2,353 to 2,304, -49 [-172, +65] | 2,523 to 2,615, +92 [-102, +295] |
+| Days of plenty | 24.8 to 20.3, -4.5 [-9.6, +0.5] | 36.4 to 34.8, -1.6 [-7.0, +3.8] |
+| Deaths | 1.19 to 1.14, -0.05 [-0.42, +0.34] | 3.41 to 3.03, -0.38 [-0.94, +0.17] |
+| Runs won, of 64 | 2 to 1, -0.02 [-0.08, +0.03] | 34 to 39, +0.08 [-0.06, +0.22] |
+
+Neither bot trips the warning on nights under 60%. Every Haven lost, in both arms, was lost to empty stores. These seeds are now for diagnosis only.
+
+### The five losses, traced
+
+Each lost run was replayed day by day beside its own before run (the replays match the recorded runs). No capable seed was lost before and kept after, so 89668, lost in both arms, stands in for it. 89665 and 89609 had the largest falls in resident-days with no Haven lost.
+
+| Seed | First difference | What it led to | Starts in |
+|---|---|---|---|
+| 89634, day 9 | Day 2: one fisher asked, not two. From day 3 an asked fisher is paid one day's work. In the old game two fishers were paid for fishing on top of a full trip of their own. | By day 8 the old run had 27,200 kcal of that extra pay, and the after run was 24,800 behind. | One day's work for one day asked |
+| 89660, day 25 | Day 2: other people asked | From day 14 two or three of nine people were kept on asked hunts that brought next to nothing. The old run's one fisher was again paid on top, 117,600 kcal by day 26. | The ask card's hunting figure, then one day's work |
+| 89618, day 19 | Day 2: one fisher asked, not two | Food in was ahead of the old run to day 9. Up to three people stood on asked hunts: 18 days of it, nothing brought. | The ask card's hunting figure |
+| 89611, day 11 | Day 2: a forager asked, not a second fisher | Food in was level to day 9. On day 10 four people walked out for strange meat the bearer had killed, and brought none. | Nothing in the set found. That errand is in both arms. |
+| 89616, day 80 | Day 3: a different crew asked | Two people died on day 17, both set out on hauling errands. Seven people were left by day 20 and food in never recovered. | Nothing in the set found |
+| 89668, both arms | Day 2 | A run of relatives arrived, one a night, and emptied the stores in both arms. | Not the set |
+| 89665, not lost | Day 2 | Two people were lost when something got inside on day 11. Also 12 asked hunt days that brought almost nothing. | Partly the hunting figure |
+| 89609, not lost | Day 2 | The old run's fisher was paid about 10,800 kcal a day on top. In the after run 13 asked hunt days brought 81 kcal each, and two people died on day 37. | One day's work, and the hunting figure |
+
+**They do not share one cause.** Two start at the hunting figure, one at the end of double pay, and two at nothing found in this set. Across all 64 seeds, how much paid-on-top food the old run had does not predict how far the after run fell (correlation +0.10).
+
+### The fault found: the card's hunting figure is false
+
+In the eight after runs traced, for days asked start to finish:
+
+| Asked to | Days | The card said | Brought, mean | Brought nothing |
+|---|---|---|---|---|
+| Forage | 343 | 4,200 | 4,313 | 6% |
+| Fish | 24 | 4,250 | 2,140 | 8% |
+| **Hunt** | **70** | **12,993** | **40** | **90%** |
+
+These runs were chosen because they went badly, so 40 is not the usual pay. Over all 64 capable after runs an asked hunt brought 4,824 kcal each time one was worked, but one run holds 43% of that and 12 of the 38 runs with asked hunts got nothing.
+
+- A hunt people choose and a hunt you ask for are two different pieces of code. On their own they take the richest game they can handle on nearby ground. Asked, they stalk the commonest game over days. Asked foraging and fishing were made the same as people's own; hunting was not.
+- The card puts both kinds of hunt under one figure, so a big kill somebody made on day 1 is offered as what asking brings.
+- A day an asked hunter did not get out is left out of the figure, while a person's own idle days count in theirs. Evenings with the bearer away are not learned from, so the figure stays high while nothing comes in.
+
+This is a fault in the game: a player who believed the card would do the same. **Bot finding, kept apart:** capable leaves people on a hunt that has brought nothing for days while the stores run down. A careful player would call them off. That does not change the result.
+
+### What a player could have done
+
+- **89634:** leave the best foragers to their own day. Asked for water, the best one stayed on water, stone and wood from day 6 and brought no food.
+- **89660 and 89618:** call the hunters off. Foragers were bringing 3,000 to 7,200 kcal a trip in 89660 and 1,000 to 6,800 in 89618.
+- **89611:** hard to save. It was winter with no fish, everyone was hungry in both arms, and the old run had under a night of food by day 12. Releasing the cook asked on day 3 would have freed one more forager.
+- **89616:** few ways out late. Seven people brought in about half of what ten had. The stores still held 57,800 kcal on day 52.
+- **Play loop, 89618 and 89647:** not traced.
+
