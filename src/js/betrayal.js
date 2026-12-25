@@ -9,6 +9,9 @@
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
+//   - mootSit(c, ticks) -> whoever is home when a moot is called stays at the fire till it is over; the time passes once
+//   - mootHolds(vid) -> bool: at the fire, so not at work
+//   - mootPresent(c, id) -> bool: counted at this moot (came when it was called)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
 //   - plotStandDown(p, how) / plotCooled(p) / plotNewCause(a, b, sd) / plotMotiveNow(p) / quarrelCount(a, b): when a plot is let go, and what it takes to start again (one rule for you and for villagers)
@@ -2152,18 +2155,46 @@
     if (this.isPlayer(caller)) {
       // HONESTY (break-it social 2026-10-08): the engine seats ~88% of
       // voters (tallyVotes) — the old line promised "everyone comes".
-      this.say(`You call a moot. The fire gets built up. Word travels fast — almost everyone comes, even the ones who'd rather not.`);
+      this.say(`You call a moot. The fire gets built up. Word travels fast — almost everyone at home comes, even the ones who'd rather not.`);
     } else {
       const n = (() => { try { return this.whoTag(caller); } catch (e) { return 'Someone'; } })();
-      this.say(`${this.capFirst(n)} calls the moot. The fire gets built up — word travels fast, and almost everyone comes.`);
+      this.say(`${this.capFirst(n)} calls the moot. The fire gets built up — word travels fast, and almost everyone at home comes.`);
     }
     // DRAMA (Steve 2026-10-07, C1): the moot is a spectacle — fire pulse + banner
     try {
       const callerName = this.isPlayer(caller) ? 'You' : (() => { try { return this.whoTag(caller); } catch (e) { return 'Someone'; } })();
       this.drama('social', { type: 'moot', caller: callerName });
     } catch (e) {}
-    try { this.tickAction(48); } catch (e) {}
+    this.mootSit(c, 48);
     return this.conductTrial(c);
+  },
+  // mootSit(c, ticks): the people come to the fire, and the time the moot
+  // takes passes once (w16 2026-12-24, the lead's call). Whoever is home when
+  // it is called (mootAttends) is at the fire until it is over: nobody hears
+  // the call, sets off for work and is missing from the count. They give up
+  // that work: held, they neither leave, do their chores nor work an ask
+  // (mootHolds, read by game.js isEngaged and resolveAssignments). Whoever is
+  // out when it is called is not counted, even if they walk in while it sits.
+  mootSit(c, ticks) {
+    const v = this.state.village || {};
+    c.mootHere = (v.roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));
+    this._mootSitting = { ids: new Set(c.mootHere), day: this.state.scholar.day };
+    try { this.tickAction(ticks); }
+    catch (e) { console.warn('[moot] sitting', e); }
+    finally { this._mootSitting = null; }
+  },
+  // mootHolds(vid): at the fire, while a moot sits (until the day turns).
+  mootHolds(vid) {
+    const m = this._mootSitting;
+    return !!(m && m.day === this.state.scholar.day && m.ids.has(vid));
+  },
+  // mootPresent(c, id): counted at this moot: they came when it was called and
+  // are alive. A trial nobody was called to is counted on who is home now.
+  mootPresent(c, id) {
+    if (!c || !c.mootHere) return this.mootAttends(id);
+    if (!c.mootHere.includes(id) || !((this.state.village || {}).roster || []).includes(id)) return false;
+    const p = this.getPerson ? this.getPerson(id) : null;
+    return !(p && p.dead);
   },
   // bribe a voter. Expensive, secret, detonable.
   // bribe price: temperament sets the tag. Extracted so the choice gating
@@ -2380,7 +2411,7 @@
     const v = this.state.village;
     const living = (v.roster || []).length;
     const t = c.trial || {};
-    const accusedPresent = (c.accused || []).filter(id => !this.isPlayer(id)).length;
+    const accusedPresent = (c.accused || []).filter(id => !this.isPlayer(id) && this.mootPresent(c, id)).length;
     let playerPresent = 0;
     try {
       if (!this.state.scholar.exiled) {
@@ -2405,7 +2436,7 @@
       const p = this.getPerson ? this.getPerson(id) : null;
       if (p && p.dead) return false;
       const nd = this.npcNode ? this.npcNode(id) : null;
-      if (nd && !(nd.nx === 4 && nd.ny === 4)) return false;
+      if (nd && !(nd.nx === (v.px ?? 4) && nd.ny === (v.py ?? 4))) return false;
       const hp = (v.health && v.health[id] !== undefined) ? v.health[id] : 100;
       return hp >= 25;
     } catch (e) { console.warn('[moot] attends', e); return false; }
@@ -2424,8 +2455,9 @@
     // WHO IS AT THE FIRE (dice census #8, 2026-12-17; was an 88% coin per
     // voter, and it decided trials through the quorum): a voter comes when
     // they are home (not away on a trip, at Haven's node) and on their feet
-    // (health 25+). mootAttends says which.
-    const present = voters.filter(id => this.mootAttends(id));
+    // (health 25+) when it is called. mootAttends says which, mootSit keeps
+    // them there.
+    const present = voters.filter(id => this.mootPresent(c, id));
     const mood = this.villageMood();
     // THE ROOM (no coin): a raw room (trialRoomRaw: a killing or an exile
     // is fresh) leans hard toward guilty; otherwise the room is the
@@ -6176,7 +6208,7 @@
     // engine must not stack a second trial underneath).
     if (c.trial) return null;
     this.say(`You stand before they finish gathering voices. "No more whispering. We settle this NOW — all of it, in the open." Bold. Dangerous. The fire gets built up.`);
-    try { this.tickAction(24); } catch (e) {}
+    this.mootSit(c, 24);
     return this.conductTrial(c);
   },
   // (e) flee before the verdict: exile by flight

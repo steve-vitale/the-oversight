@@ -7143,6 +7143,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((v.assignments || {})[leadVid]) continue;
         // SHELTER (2026-10-16): a mustered lead is inside, not working their domain.
         if (shelteredIdle(leadVid)) continue;
+        if (this.mootHolds && this.mootHolds(leadVid)) continue; // at the fire, not at work
         try { this.resolveOneAssignment(leadVid, { task }); } catch (e) {}
       }
       const asg = v.assignments || {};
@@ -7181,6 +7182,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // The assignment is KEPT (not deleted) — they resume it on release.
         // This is the verb's honest cost: shelter trades production for lives.
         if (shelteredIdle(vid)) continue;
+        if (this.mootHolds && this.mootHolds(vid)) continue; // at the fire: this part's work is given up, the ask stands
         // PARTY-BOND (2026-10-12): fitness gate at resolution too — wounds
         // happen mid-part, and task leads assign themselves. Under 40 HP,
         // outdoor work becomes rest. Honest, narrated.
@@ -22201,6 +22203,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     isEngaged(vid) {
       const v = this.state.village;
       if (v.engaged && (v.engaged[vid] || 0) > 0) return true;
+      // AT THE MOOT (betrayal.js mootSit): they stay at the fire till it is over.
+      if (this.mootHolds && this.mootHolds(vid)) return true;
       // TITAN-COMMITTED (2026-10-13): marched with the muster reads as
       // engaged — out of the workforce, out of the loan/conversation pools,
       // until the commitment releases (victory/defeat). One choke point.

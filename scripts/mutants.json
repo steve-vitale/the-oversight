@@ -25357,6 +25357,58 @@
      "cmd": "scripts/test-counter-effect-20261011.js"
     }
    ]
+  },
+  {
+   "id": "moot-lets-them-leave",
+   "area": "social",
+   "why": "people called to a moot set off for work while it gathers",
+   "file": "src/js/betrayal.js",
+   "find": "return !!(m && m.day === this.state.scholar.day && m.ids.has(vid));",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-counts-after-work",
+   "area": "social",
+   "why": "the moot counts who is at Haven when it is over, not who came when it was called",
+   "file": "src/js/betrayal.js",
+   "find": "if (!c || !c.mootHere) return this.mootAttends(id);",
+   "replace": "return this.mootAttends(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-counts-the-away",
+   "area": "social",
+   "why": "people out on a trip are counted at the moot",
+   "file": "src/js/betrayal.js",
+   "find": "!this.isPlayer(id) && this.mootAttends(id));",
+   "replace": "!this.isPlayer(id));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-and-work-too",
+   "area": "social",
+   "why": "people at a moot work their asks as well",
+   "file": "src/js/game.js",
+   "find": "if (this.mootHolds && this.mootHolds(vid)) continue; // at the fire: this part's work is given up, the ask stands",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
   }
  ]
 }
