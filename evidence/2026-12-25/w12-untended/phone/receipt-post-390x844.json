@@ -1,0 +1,62 @@
+{
+ "scene": "post",
+ "viewport": "390x844",
+ "root": "D:\\owtmp\\w12\\wt-untend",
+ "served": {
+  "/src/js/conversation.js": "40cbce929b8771ea",
+  "/src/js/party.js": "745232bf80c1a9aa",
+  "/src/js/villager-objectives.js": "ed2bd01891445aa1",
+  "/src/js/havenLife.js": "68bb4bbf8a79008a",
+  "/src/js/playloop-haven.js": "1d0a764f9ac9cb10"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-post-390x844.png"
+  },
+  {
+   "step": "prepared: a medic at Haven, nobody needing them, the pantry bare",
+   "ok": true,
+   "id": "gen_ft1h7m8",
+   "ref": "the person in their 60s",
+   "holder": "gen_ft1h7m8",
+   "postRead": {
+    "post": "medic",
+    "hold": false,
+    "why": "free",
+    "low": true,
+    "left": "gen_ehwojaj"
+   },
+   "shot": "02-prepared-post-390x844.png"
+  },
+  {
+   "step": "tap through the day at Haven until the medic decides; the line on the phone",
+   "ok": true,
+   "taps": [
+    "Stay and tend Haven",
+    "Around Haven",
+    "Rest",
+    "Rest"
+   ],
+   "state": {
+    "away": true,
+    "left": {
+     "medic": 1,
+     "keeper": 0
+    },
+    "part": 1
+   },
+   "lineTxt": "Haven's people 1 at the fire 1 hurt, untended",
+   "shots": [
+    "07-untended-line-post-390x844.png",
+    "08-untended-open-post-390x844.png"
+   ],
+   "fits": {
+    "scrollH": 844,
+    "innerH": 844
+   }
+  }
+ ],
+ "pageErrors": []
+}

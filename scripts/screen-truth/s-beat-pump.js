@@ -7,8 +7,12 @@
 // queued in the middle of a day (evTrialOffer, deferred: no pump). Then real
 // taps: the menu opened and closed (two draws, no press), then Stay at Haven.
 const { SCENES } = require('../screen-truth-check');
+// app.js saves every 30 seconds, and a save writes the lines said so far into the
+// state and counts itself. On a slow run one fell between two looks and read as the
+// drawing's doing (w15 2026-12-25). So each look saves first and leaves out the save's
+// own count: a line said by a redraw is now in what is compared, too.
 const look = (P) => P.page.evaluate(() => {
-  const G = Scattering.Game; const s = JSON.stringify(G.state);
+  const G = Scattering.Game; G.save(); const s = JSON.stringify(Object.assign({}, G.state, { saveSeq: 0 }));
   let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return { hash: h, q: (G.state.challengeQueue || []).length, beat: (G.state.activeContest || {}).beatId || null,
     card: [...document.querySelectorAll('[data-pl-contest]')].filter(b => b.getClientRects().length).length };

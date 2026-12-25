@@ -233,9 +233,51 @@ function foodOrder(P, ctx) {
 //   else the map is explored.
 const VISIT_GAP = 7;
 const FOOD_KINDS = { forage: 1, hunt: 1 };
+// A found spot whose last visit showed nothing the bot could do there (a
+// lair with something already in it, no choice it could press) is not gone
+// back to until something it can see from here changes (w9 2026-12-25, the
+// lead: "until something it could see changes (the thing there leaves, it
+// has what it lacked, or news of it)"): what the dawn row says of the
+// place's risk, whether the spot is only heard of, and the gear it has
+// taken up (the pack sheet's Equip and Wear). The trace that found it: 77108 cand walked to
+// one occupied lair 42 times, alternate days, once Haven was fed.
+const SPOT_PENDING = '?';
+function spotSight(P, t) {
+  let risk = '';
+  // The words, not the level: the level fades as accounts age (7 and 21
+  // days), which is no news; the words change when someone tells of
+  // something new there.
+  try { const r = P.placeRisk(t.x, t.y, 'light') || {}; risk = r.say || ''; } catch (e) { risk = 'err'; }
+  // What it has taken up (the pack sheet's Equip and Wear), not what it
+  // carries: sticks, stones and fibre come and go with every forage.
+  const eq = ((P.st() || {}).scholar || {}).equipped || {};
+  const kit = Object.keys(eq).sort().map(k => { const v = eq[k]; return k + ':' + (v && typeof v === 'object' ? (v.itemId || v.id || v.name || '') : (v || '')); }).join(',');
+  return [risk, t.spotHeard ? 'heard' : 'seen', kit].join('#');
+}
+function spotNothing(P, ctx, plan) {
+  const t = plan && plan.target;
+  if (!t || !t.landmark) return false;
+  const m = ctx.plSpotNothing || {}, k = t.x + ',' + t.y, was = m[k];
+  if (!was) return false;
+  // Read at the first dawn after the visit, once its own telling (the
+  // keeper met, the fight) is in: the bot's own visit is not news.
+  if (was === SPOT_PENDING) { m[k] = spotSight(P, t); return true; }
+  return was === spotSight(P, t);
+}
+// At the day's spot: what it showed. Nothing pressable (or the bot backed
+// off from what was there) is remembered with what it could see; a choice
+// pressed forgets it.
+function spotSeen(P, ctx, today, pressed) {
+  const t = today && today.target;
+  if (!t || !t.landmark) return;
+  const m = ctx.plSpotNothing || (ctx.plSpotNothing = {}), k = t.x + ',' + t.y;
+  if (pressed) { delete m[k]; return; }
+  m[k] = SPOT_PENDING;
+  bump(ctx, 'plSpotEmpty');
+}
 function chooseKind(P, ctx, st) {
   const days = st.pantryDays == null ? 0 : st.pantryDays;
-  const kinds = P.journeyKinds() || [];
+  const kinds = (P.journeyKinds() || []).map(k => k.id === 'explore' ? Object.assign({}, k, { plans: (k.plans || []).filter(p => { const no = spotNothing(P, ctx, p); if (no) bump(ctx, 'plSpotSkipped'); return !no; }) }) : k);
   const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
   const today = (P.st().scholar || {}).day || 0;
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_KIND');
@@ -628,6 +670,7 @@ function workPlace(P, ctx, kind) {
   try {
     const lm = (P.landmarkHereActions() || []).find(c => c.ok !== false);
     if (lm) { P.landmarkAct(lm.poi, lm.id); bump(ctx, 'plLandmarks'); acted++; }
+    spotSeen(P, ctx, ctx.plToday, !!lm);
   } catch (e) { note(ctx, 'landmark: ' + e.message); }
   acted += fieldStores(P, ctx);
   const field = !process.env.PL_NOFIELD;
@@ -1015,7 +1058,7 @@ function continueDay(P, ctx) {
     const atTarget = j.kind !== 'home' && j.at >= j.path.length;
     // Backed off from a drawn monster at the day's place: the place is left
     // unworked (its work is risked only when workBesideReads says so).
-    if (m === 'leave' && atTarget && !today.worked) { today.worked = true; bump(ctx, 'plLeftUnworked'); }
+    if (m === 'leave' && atTarget && !today.worked) { today.worked = true; bump(ctx, 'plLeftUnworked'); spotSeen(P, ctx, today, false); }
     if (atTarget && !today.worked) {
       today.worked = true;
       workPlace(P, ctx, today.kind);
@@ -1434,6 +1477,7 @@ function foodFavorHeld(G, vid) {
   const c = G && G.convoGet ? G.convoGet(vid) : null;
   return FOOD_FAVORS.includes((((c || {}).want || {}).favor || {}).kind);
 }
+const { readMoot } = require('./moot-wait');
 const foodPromise = id => id === 'dlg:commit' || id === 'dlg:favor_action';
 function staffHaven(Game, P, ctx) {
   if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
@@ -2243,7 +2287,7 @@ function talk(P, ctx, vid) {
   for (let t = 0; t < 6; t++) {
     const ts = P.havenTalkState(vid);
     if (!ts || !ts.active) break;
-    const ch = (ts.choices || []).filter(c => c.id !== 'leave' && !(foodPromise(c.id) && foodFavorHeld(P.game, vid)));
+    const ch = readMoot(P.game, ts.choices || [], ctx).filter(c => c.id !== 'leave' && !(foodPromise(c.id) && foodFavorHeld(P.game, vid)));
     if (!ch.length) break;
     // The conversation's own next thread: the first choice not yet taken
     // with this person (no coin; review 2026-12-17).
@@ -2655,4 +2699,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };

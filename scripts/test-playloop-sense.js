@@ -549,15 +549,16 @@ function monsterP(sd, o) {
     const PLS = PL.sense;
     const pl = (x, y, extra) => ({ target: Object.assign({ x, y }, extra || {}), path: [{ x, y }] });
     const K = (o) => [{ id: 'forage', plans: [pl(1, 1), pl(2, 2)] }, { id: 'hunt', plans: [pl(3, 3)] },
-      { id: 'explore', plans: [o && o.spot ? pl(5, 5, { landmark: 'cache' }) : pl(5, 5)] }, { id: 'visit', plans: [pl(7, 7, { village: 'v1' })].concat(o && o.two ? [pl(8, 8, { village: 'v2' })] : []) }];
+      { id: 'explore', plans: [o && o.spot ? pl(5, 5, { landmark: 'lair' }) : pl(5, 5)].concat(o && o.spot2 ? [pl(6, 6)] : []) }, { id: 'visit', plans: [pl(7, 7, { village: 'v1' })].concat(o && o.two ? [pl(8, 8, { village: 'v2' })] : []) }];
     const mkP = (o) => {
       const calls = [];
-      const sc = { day: o.day == null ? 20 : o.day, health: o.hp == null ? 90 : o.hp };
+      const sc = { day: o.day == null ? 20 : o.day, health: o.hp == null ? 90 : o.hp, equipped: o.eq || {} };
       const view = { state: { scholar: sc, otherVillages: [], village: {} }, playerAtHaven: () => false, pantryKcal: () => o.kcal || 0 };
       return {
         calls, view,
         st: () => ({ scholar: sc, village: o.village || {}, journey: null }),
-        status: () => ({ pantryDays: o.days }),
+        status: () => ({ pantryDays: o.days, inventory: o.inv || [] }),
+        placeRisk: (x, y) => (o.risk || {})[x + ',' + y] || { level: 'none', say: '' },
         journeyKinds: () => K(o),
         placeGains: (x, y) => ((o.gains || {})[x + ',' + y] || []).map(a => Object.assign({ who: 'you' }, a)),
         scatterActive: () => false,
@@ -598,6 +599,53 @@ function monsterP(sd, o) {
     ok('kind: a week since the last visit: the neighbour never visited goes first', v2.id === 'visit' && v2.plan.target.village === 'v2', JSON.stringify(v2));
     ok('kind: deep pantry, explored on the last day out: food', kindOf({ days: 8 }, { plDawnKind: 'explore', plVisitDay: { v1: 15 } }).id === 'forage');
     { const P = mkP({ days: 1 }); const c = { plDawnKind: 'forage' }; PLS.rememberOut(P, c, 'hunt', { x: 3, y: 3 }, true); const d1 = c.plDawnKind; PLS.rememberOut(P, c, 'visit', { x: 7, y: 7, village: 'v1' }); ok('kind: a dusk outing is not the day\'s own (the dawn kind stays); the dawn\'s is', d1 === 'forage' && c.plDawnKind === 'visit' && c.plVisitDay.v1 === 20, JSON.stringify(c)); }
+    // A found spot that showed nothing to do (w9 2026-12-25): a lair with
+    // something already in it. The trace (77108) walked to one 42 times.
+    {
+      const lair = { x: 5, y: 5, landmark: 'lair' };
+      // The visit, then the first dawn after it (where what it can see is read).
+      const seenNothing = (o) => { const c = { plDawnKind: 'forage' }; PLS.spotSeen(mkP(o), c, { target: lair }, false); kindOf(o, c); c.plDawnKind = 'forage'; return c; };
+      const c1 = seenNothing({ days: 4, spot: true });
+      ok('spot: its last visit showed nothing to do: not gone back to, food instead', kindOf({ days: 4, spot: true }, c1).id === 'forage', JSON.stringify(c1));
+      ok('spot: control, never visited: gone to', kindOf({ days: 4, spot: true }, { plDawnKind: 'forage' }).id === 'explore');
+      const c2 = seenNothing({ days: 4, spot: true });
+      const news = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'low', say: 'the Bear that was there left' } } }, c2);
+      ok('spot: news of the place (what the dawn row says of it changed): gone back to', news.id === 'explore' && news.plan.target.landmark === 'lair', JSON.stringify(news));
+      const c3 = seenNothing({ days: 4, spot: true });
+      const kit = kindOf({ days: 4, spot: true, eq: { weapon: { itemId: 'spear', name: 'Spear' } } }, c3);
+      ok('spot: it has taken up a weapon it did not have: gone back to', kit.id === 'explore', JSON.stringify(kit));
+      const c4 = seenNothing({ days: 4, spot: true });
+      const meal = kindOf({ days: 4, spot: true, inv: [{ name: 'Berries', units: 3, kcalEach: 60 }, { name: 'Sticks', units: 4 }, { name: 'Stone', units: 2 }] }, c4);
+      ok('spot: food and materials in the pack are not what it lacked: still not gone back to', meal.id === 'forage', JSON.stringify(meal));
+      const own = { plDawnKind: 'forage' };
+      PLS.spotSeen(mkP({ days: 4, spot: true }), own, { target: lair }, false);
+      const o1 = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, own); own.plDawnKind = 'forage';
+      const o2 = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, own);
+      ok('spot: its own visit\'s telling (the keeper met) is not news', o1.id === 'forage' && o2.id === 'forage', JSON.stringify([o1.id, o2.id]));
+      const fade = { plDawnKind: 'forage' };
+      PLS.spotSeen(mkP({ days: 4, spot: true }), fade, { target: lair }, false);
+      kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, fade); fade.plDawnKind = 'forage';
+      ok('spot: the risk only fading with time is not news', kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'low', say: 'you saw a Jaguar here' } } }, fade).id === 'forage');
+      const c5 = seenNothing({ days: 4, spot: true });
+      PLS.spotSeen(mkP({ days: 4, spot: true }), c5, { target: lair }, true);
+      ok('spot: a later visit where a choice was pressed forgets it', kindOf({ days: 4, spot: true }, c5).id === 'explore', JSON.stringify(c5));
+      const c6 = seenNothing({ days: 8, spot: true, spot2: true });
+      c6.plVisitDay = { v1: 15 };
+      const other = kindOf({ days: 8, spot: true, spot2: true }, c6);
+      ok('spot: on a map day it is passed over for the next place to explore', other.id === 'explore' && other.plan.target.x === 6, JSON.stringify(other));
+      // Wired at the place: workPlace remembers a spot that offered nothing
+      // pressable, and forgets it when it offers something.
+      const at = (acts) => {
+        const c = {}; const sc = { day: 20, health: 90, inventory: [] };
+        const P = Object.assign(mkP({ days: 4 }), { st: () => ({ scholar: sc, village: {}, journey: null }), part: () => 0, over: () => false, inCombat: () => false,
+          placeSkillActions: () => [], landmarkHereActions: () => acts, landmarkAct: () => ({ ok: true }), areaActions: () => [] });
+        c.plToday = { kind: 'explore', target: lair };
+        try { PLS.workPlace(P, c, 'visit'); } catch (e) { c.after = e.message; }
+        return c;
+      };
+      ok('spot: at the place, only "Something else is already here": remembered', !!(at([{ poi: 'p1', id: 'rouse', ok: false, why: 'Something else is already here.' }]).plSpotNothing || {})['5,5']);
+      ok('spot: at the place, a choice it can press: not remembered', !((at([{ poi: 'p1', id: 'claim', ok: true }]).plSpotNothing || {})['5,5']));
+    }
     // The dawn's plan.
     const plan = (o, ctx) => { const P = mkP(o); const k = K(o)[0]; const t = noCoin(() => PLS.pickPlan(P, ctx, k)); return { at: t.r.target.x, used: t.used }; };
     const p1 = plan({ days: 1 }, { plFoodOut: outF });
@@ -686,6 +734,26 @@ function monsterP(sd, o) {
       try { PL.day.continueDay(fakeP, cx); } catch (e) { err = e.message; }
       return { pressed, err, cx };
     };
+    // The lair's keeper drawn at the day's spot, the pantry deep: the place
+    // is left unworked (handleMonster 'leave'), and the spot is remembered
+    // as one that showed nothing to do (w9 2026-12-25).
+    const lairRun = () => {
+      const sc = { day: 30, health: 90, hydration: 100 };
+      let walks = 0;
+      const sd = { mid: 'x', aware: 'unaware', shown: true };
+      const fakeP = Object.assign(monsterP(sd, { days: 6, journey: { kind: 'explore', at: 1, path: [{ x: 5, y: 5 }] } }), {
+        st: () => ({ scholar: sc, journey: walks ? null : { kind: 'explore', at: 1, path: [{ x: 5, y: 5 }] }, village: {}, codex: { monsters: {} } }),
+        heldHereActions: () => [], woodCount: () => 0, placeRisk: () => ({ level: 'some', say: 'something lives here' }),
+        journeyWalk: () => { walks++; return { stop: 'home' }; }, journeyAtHome: () => true,
+        areaActions: () => [], status: () => ({ pantryDays: 6, inventory: [] }), counterOptions: () => null, placeSkillActions: () => [], equipment: () => null,
+      });
+      const cx = { plToday: { kind: 'explore', target: { x: 5, y: 5, landmark: 'lair' } } };
+      let err = null;
+      try { PL.day.continueDay(fakeP, cx); } catch (e) { err = e.message; }
+      return { err, cx };
+    };
+    const lr = lairRun();
+    ok('spot: left unworked under the keeper\'s eye: remembered as nothing to do', !!(lr.cx.plSpotNothing || {})['5,5'] && lr.cx.plLeftUnworked === 1, JSON.stringify({ err: lr.err, spot: lr.cx.plSpotNothing, left: lr.cx.plLeftUnworked }));
     const b0 = blockRun(0);
     ok('block card: a creek it offers nothing for is turned from at once (Turn for home), never "cleared"', !b0.err && b0.pressed[0] === 'on' && b0.pressed[1] === 'home' && !b0.pressed.includes('clear') && b0.cx.plBlockNoOffer === 1, JSON.stringify(b0));
     const b4 = blockRun(4);

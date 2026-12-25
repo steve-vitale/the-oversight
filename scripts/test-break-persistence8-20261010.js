@@ -566,8 +566,8 @@ console.log('\n--- H: honesty ---');
     /Game\.listQuarantines\(\)/.test(app) && /Game\.restoreQuarantine\(b\.dataset\.q\)/.test(app) &&
     /a live save already occupies that slot/.test(app));
   check('H5. autosave surfaces all four save statuses (true/false/tombstoned/stale)',
-    /r === 'tombstoned'/.test(app) && /r === 'stale'/.test(app) &&
-    /Another tab saved this/.test(app) && /ended somewhere else/.test(app));
+    /n\.why === 'tombstoned'/.test(app) && /n\.why === 'stale'/.test(app) && /n\.why === 'settlement_failed'/.test(app) &&
+    /another tab has a newer save/.test(app) && /this run ended in another tab/.test(app) && /storage may be full/.test(app));
   const savesCard = app.match(/willMigrate[\s\S]{0,200}/);
   check('H6. migratable saves labeled "upgrades on load" (not silently stale)',
     /willMigrate/.test(app) && /upgrades on load/.test(app));
@@ -594,7 +594,7 @@ console.log('\n--- M: dead code + migration registry ---');
   check('M1. every S.state persistence export has a live caller (no dead machinery)',
     dead.length === 0, dead.join(', ') || 'all wired');
   // M3: Game entry points reachable
-  for (const m of ['save', 'load', 'wipe', 'deleteSave', 'wipeAllSaves', 'hasSave', 'listSaves',
+  for (const m of ['save', 'load', 'wipe', 'deleteSave', 'wipeAllSaves', 'listSaves',
     'takeQuarantineNotice', 'listQuarantines', 'restoreQuarantine']) {
     check('M3. Game.' + m + ' defined', typeof Game[m] === 'function');
   }

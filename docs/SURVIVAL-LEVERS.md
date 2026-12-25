@@ -2945,3 +2945,27 @@ so runs will move; that is not measured yet.
 Less food comes home, on purpose, and no other food was raised to make up for
 it. Not yet measured against the old game: the paired runs are registered
 before they start, in evidence/2026-12-23/pressure/README.md.
+## Strangers keep what the last fight left on them (2026-12-23, w15)
+
+| A stranger's health when they return | alienPlayers.js (wound, purse) | whole every time | the wound stays and mends 3 a day; the cruel hunt again at six tenths, the raging in any state they would not run from, everyone else whole |
+| How often one can come back in a new body or better gear | the purse (alienPlayers.js) | no limit | rich three, comfortable one, broke none; the loser of a fight between strangers needs it to come back |
+| Falling to a stranger | game.js tbWouldFall, tbPersonFalls | its own copy of the rule: a friend's Lifeline never asked, falling together counted as a win at 0 health | judged as any other fall |
+| Killed by a beam | apBeamHit, through the same two | asked no refusal of death | the same refusals and last rites as a blow |
+| Someone who met a stranger and lived | game.js | nobody heard | first light has it; news only |
+
+## Plots against you follow the rule villagers' plots do (2026-12-23, w15)
+
+| How often the same few plot against the bearer | betrayal.js plotNewCause, plotCooled, plotStandDown | every six days in one run, 18 times, nearly all expired unseen | staying home is a refusal; they let it go when nerve runs out, the quarrel mends or the village stands with you; the careful, and anyone without a quarrel, need something new and worse; a better harvest is not that |
+| Knowing of one | plotConscience, plotTell, plotWhy | only in the leader's hints | the weakest of them may tell, and says why; hearing it ends the plot and gives a case for the moot |
+| Killings nobody saw | knownCrimes | counted in fear, accusations, amends, moods and an exile's asking | only the ones somebody saw |
+
+## What cannot be fought does not hold you; an ambusher that can follow does (2026-12-24, w15)
+
+| Leaving a monster whose fight is refused | standoff.js leaveOf | only from an edge; one bearer died of thirst in a hollow (seed 84711) | from any square |
+| A Network piece loose in the wild | network-campaign.js | could not be fought | fights; only a piece of the march is the march's |
+| The anaconda and other ambushers that follow (data `follows`) | game.js monster turn | stood where the fight opened | spend the turn coming closer and strike on the next, measured by the whole body |
+| Where a big animal opens | game.js startCombat | could open on top of the bearer (16 of 324 openings) | on free ground, if there is any |
+
+Correctness fixes, none tuned. Measured together only for the plots (64 seeds, see
+evidence/2026-12-23/world-truth). The strangers' wounds and purse, the refusals and
+the ambushers have no holdout of their own.

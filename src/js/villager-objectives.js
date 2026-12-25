@@ -13,6 +13,8 @@
 //   - objResourceSee(vid)
 //   - objMaybeDepart(rid, node, atHaven, hx, hy)
 //   - objAwayStep(rid, node, away, hx, hy)
+//   - tripBackWord(at) -> 'by dusk' | 'late tonight' | 'by midday tomorrow' | 'in three days': when a trip's last part (day * 4 + part) is out
+//   - tripSaid(vid, obj) -> {at, said}|null: when they expect to be back from the trip they planned, in their own way of saying it
 //   - objFooting(vid, x, y, away) -> wound | null: a fall on the trip's own ground (sense review 2026-12-17 #13; replaces villageLives' wound roll)
 //   - villagerMishap(vid, dmg, how) -> health left: a trip wound through hurtVillager, with leech and field surgery when the bearer is beside them
 //   - objAskCompanion(vid, obj, hx, hy, opts)
@@ -2324,6 +2326,25 @@
       }
       return v.health[vid] !== undefined ? v.health[vid] : 100;
     },
+    // tripBackWord(at): when that part of the day is over, as people say it.
+    // Trips come home at the turn of a part (npcNodeTravel): the last part of
+    // a trip out, in day * 4 + part.
+    tripBackWord(at) {
+      var days = Math.floor(at / 4) - this.state.scholar.day, q = at % 4;
+      if (days > 1) return 'in ' + (['', '', 'two', 'three', 'four'][days] || days) + ' days';
+      if (q === 3) return days ? 'late tomorrow night' : 'late tonight';
+      return ['by midday', 'by dusk', 'by dark'][q] + (days ? ' tomorrow' : '');
+    },
+    // tripSaid(vid, obj): when they expect to be back, worked out from the
+    // trip they planned (the lead, 2026-12-24: "Back before dark" was said by
+    // foragers who are out until the night is over). null for whoever sets off
+    // without knowing: a wander, a haul, the old ruin, walking away.
+    tripSaid(vid, obj) {
+      if (['forage', 'water', 'traps', 'visit', 'guard', 'hunt'].indexOf(obj.purpose) < 0 || !(obj.partsLeft > 0)) return null;
+      var at = this.state.scholar.day * 4 + this.dayPart + obj.partsLeft, w = this.tripBackWord(at), h = 0, id = String(vid);
+      for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+      return { at: at, word: w, said: [' Back ' + w + ', they say.', ' They mean to be home ' + w + '.', ' "Look for me ' + w + '."', ' Home ' + w + ', if it goes well.'][h % 4] };
+    },
     objDepart(vid, obj, hx, hy, playerAtHaven) {
       // HEAL GATE (2026-10-13): hurt villagers are patched or sat out
       // (objHealGate) BEFORE the move. Returns true when they departed.
@@ -2366,6 +2387,10 @@
         nx: obj.tx, ny: obj.ty, purpose: obj.purpose,
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
+      // WHAT THEY SAID AT THE DOOR: kept with the trip when someone who stays
+      // behind was there to hear it (betrayal.js mootDue reads it).
+      var _told = this.tripSaid(vid, obj);
+      if (_told && (playerAtHaven || (v.roster || []).some(function (id) { return id !== vid && id !== obj.companion && id !== this.villagerId && this.mootAttends(id); }, this))) v.away[vid].saidBack = _told.at;
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
       if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
       if (_rest) v.away[vid].rest = _rest;
@@ -2403,7 +2428,7 @@
       // deterministic vid+day hash plus a per-day sequence kept OFF-STATE
       // on the Game object — zero engine-RNG draws, zero game-state moves.
       // FOODVOICE2_GATE='0' (testing only) restores the single line.
-      var purposeLine;
+      var purposeLine, _back = _told ? _told.word : 'when I\'ve found some';
       // GAP-W4-NARR #588/#721: the water departure was the same single
       // stock line every day ("The well won't fill itself."). Water
       // departures share the FOODVOICE2 pool machinery (per-day sequence,
@@ -2419,11 +2444,11 @@
           '"Thirst doesn\'t negotiate. Going."',
           '"Fetching water. Somebody has to."',
         ] : [
-          '"Back before dark. Probably."',
-          '"Gone looking. Don\'t wait up."',
-          '"There\'s food out there. Going to find it."',
-          '"Out for a forage. If I\'m late, start without me."',
-          '"Bringing dinner back. One way or another."',
+          '"Back ' + _back + '. Probably."',
+          '"Gone looking. Back ' + _back + '. Don\'t hold the pot."',
+          '"There\'s food out there. Going to find it. Home ' + _back + '."',
+          '"Out for a forage. I\'ll be back ' + _back + '. Start without me."',
+          '"Bringing dinner back ' + _back + '. One way or another."',
         ];
         var fvKey = String(vid) + ':' + fvToday;
         var fvH = 0;
@@ -2439,10 +2464,10 @@
         purposeLine = (obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
       } else {
         purposeLine = {
-        forage: 'heads out to forage. "Back before dark. Probably."',
+        forage: 'heads out to forage. "Back ' + _back + '. Probably."',
         water: 'heads out for water. "The well won\'t fill itself."',
         traps: 'heads out to check the snares. "Wire doesn\'t lie."',
-        visit: 'sets out to find ' + (function () { try { return this.displayName(obj.targetVid); } catch (e) { return 'someone'; } }.call(this)) + '. "Won\'t be long."',
+        visit: 'sets out to find ' + (function () { try { return this.displayName(obj.targetVid); } catch (e) { return 'someone'; } }.call(this)) + '. "Been a while since we talked."',
         explore: 'wanders off. "I want to see what\'s out there."',
         leave: 'walks away from Haven. They don\'t look back.',
         guard: 'walks out with ' + (function () { try { return this.displayName(obj.targetVid); } catch (e) { return 'someone'; } }.call(this)) + '. "Nobody walks alone today."',
@@ -2457,6 +2482,7 @@
         hunt: 'sets out to hunt ' + (function () { try { var _mn = this.monsterDisplayName ? this.monsterDisplayName(obj.huntMid) : 'the beast'; return this.articlePhrase ? this.articlePhrase(_mn) : _mn; } catch (e) { return 'the beast'; } }.call(this)) + '. "It was there. Going back for it."',
       }[obj.purpose] || 'heads out.';
       }
+      if (_told && obj.purpose !== 'forage') purposeLine += _told.said;
       // VILLAGER GOALS (goals-sys 2026-11-03): when a goal contributed
       // weight to this objective, say why — no silent actions. The line
       // is a plain-words reason clause, never a new verb or surface.

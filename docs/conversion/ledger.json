@@ -790,7 +790,7 @@
    "status": "classic-only",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay. BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine, carried as journalLine by codexEntries) is drawn on no screen; the Codex card has its own words for how well a plant is known. The tests that read the line (test-journal-knowledge-20261007, test-break-knowledge-deadcode-20261008) do not show that a player sees it."
   },
   "journeys": {
    "status": "native",
@@ -1470,6 +1470,18 @@
    "work": "C8",
    "disposition": "keep",
    "why": "Built for the play loop (nightWord.js): dawn tells what the traps took and who waits for you, and the walk you promised someone can be taken from there."
+  },
+  "stand-or-run": {
+   "status": "native",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Built for the play loop (standOrRun.js): who will stand beside you and who will run, said under the invitation, on the plan when they walk out with you and on the person card, for people you know or have seen in a fight."
+  },
+  "seen-word": {
+   "status": "unwired",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Live: it wraps advancePart, sleep, placeLoreHearFire, registerDeath, villagersHeard, fieldFight, villageTalk and the arrival hooks (the census cannot see wrappers). Built for the play loop (seenWord.js, w13 2026-12-25): every beast leaves sign; people off Haven find it by causes; news passes through Haven by people and is told at the fire or as a day line, one a day, the most pressing first."
   },
   "loot-claims": {
    "status": "engine",

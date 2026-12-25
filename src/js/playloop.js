@@ -65,6 +65,7 @@
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const cap1 = (t) => { const x = String(t == null ? '' : t); return x.charAt(0).toUpperCase() + x.slice(1); };
   const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
   const pct = (v, max) => Math.max(0, Math.min(100, Math.round(100 * (v || 0) / (max || 100))));
 
@@ -559,6 +560,11 @@
     // end when they leave (villager-objectives tripBackWord: late tonight).
     const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
     const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    // Whoever walks out with you: will they stand, as far as you know them.
+    // A hunt: everyone who goes with you, those who run first.
+    let outWord = '', company = [];
+    try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
+      else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -586,13 +592,13 @@
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
     const castList = castOpen ? nightList(word, morning) : '';
-    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${company.length ? ` style="--who:${company.length * 21}px"` : ''}>
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
@@ -1030,7 +1036,7 @@
   function firePanel(id, html) { return `<div class="pf-panel" data-pl-panel="${esc(id)}">${html}</div>`; }
   function fireLines(st) {
     const g = G(), H = PLH();
-    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null });
+    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null, folded: null });
     if (H) H.dayCheck();
     const out = [];
     // The evening's own news (the lines since the last press): a line that
@@ -1099,8 +1105,19 @@
     try { people = (g.havenPeople() || []).length; } catch (e) { console.warn('[playloop] people count', e); }
     try { for (const r of (g.villagerRoadsTonight ? g.villagerRoadsTonight() : [])) { if (!roads[r.vid]) roads[r.vid] = r.text; if (!word) word = r; } } catch (e) { console.warn('[playloop] roads', e); }
     try { const pw = g.plotWord ? g.plotWord() : null; if (pw) { roads[pw.vid] = pw.text; word = pw; } } catch (e) { console.warn('[playloop] word', e); }
-    out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: word ? `A word from ${String(word.name).split(' ')[0]}` : people ? 'Sit and talk' : '', pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
-      panel: () => (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
+    // Someone lying sick or hurt with nobody to tend them (havenLife.js
+    // havenUntended) is said on this line for as long as it is true, ahead
+    // of a word or "Sit and talk", in the warning's colour; the open line
+    // says it in a sentence. Not a log line: it cannot scroll away.
+    let untended = [];
+    try { untended = g.havenUntended ? (g.havenUntended() || []) : []; } catch (e) { console.warn('[playloop] untended', e); }
+    // Short enough that the line's own name keeps its room on a phone; the
+    // open line names who. An aside in a name ("A man, 30s, broad") closes
+    // with a comma before the verb.
+    const untendWant = untended.length ? `${untended.length} ${untended.every(u => u.why === 'sick') ? 'sick' : 'hurt'}, untended` : '';
+    const untendSay = untended.length ? `<p class="hot">${esc(untended.map(u => { const nm = cap1(u.name); return `${nm}${nm.includes(',') ? ',' : ''} lies ${u.why}`; }).join('; '))}, and nobody at Haven is tending ${untended.length === 1 ? 'them' : 'any of them'}.</p>` : '';
+    out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: untendWant || (word ? `A word from ${(() => { try { return g.firstRef ? cap1(g.firstRef(word.vid)) : String(word.name).split(' ')[0]; } catch (e) { return String(word.name).split(' ')[0]; } })()}` : people ? 'Sit and talk' : ''), hot: !!untendWant, pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
+      panel: () => untendSay + (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
     // Tonight's asks at Haven's own door: a line each, or one shared line when the screen needs the room.
     const asks = (fl.asks || []).filter(a => !(H && H.asideTonight(a.id)));
     if (fire.merged && asks.length > 1) out.push({ id: 'asks', name: 'Tonight', words: asks.map(a => a.eyebrow).join(' · '), want: `${asks.length} waiting`, merge: true, first: asks[0].id });
@@ -1147,14 +1164,38 @@
     let top = news;
     const at = fire.pressAt;
     if (at && news && !pending) {
-      if (at.id === 'people' && H) { if (H.saidHere(news, at.stamp)) top = ''; }
+      // Keyed by the press that said it (ui.mark: a new one only when a
+      // press runs something), not by the click: opening another person,
+      // Back or the list are clicks in the panel too, and keyed by those the
+      // same words were handed to whoever was opened next (w12 2026-12-25).
+      if (at.id === 'people' && H) { if (H.saidHere(news, ui.mark || 'unmarked')) top = ''; }
       else {
         const l = out.find(x => x.id === at.id && x.panel);
         if (l) { const inner = l.panel; l.panel = () => `<p class="pl-result pf-said">${esc(news)}</p>` + inner(); top = ''; }
         else { out.splice(pending ? 1 : 0, 0, { id: 'said', name: at.name || 'Said', words: news, want: '', panel: () => `<p class="pl-result pf-said">${esc(news)}</p>` }); if (fire.open === at.id || fire.saidOpen !== at.stamp) { fire.open = 'said'; fire.saidOpen = at.stamp; } top = ''; }
       }
     }
+    // A TALK TAKES THE TOP LINE'S ROOM (coordinator 2026-12-25, after a
+    // talk card at 390x736 had room for one reply a page): while a talk is
+    // open the evening's top line folds away, unread (playCut: it is offered
+    // again at night), and it is back when the talk ends. A line that must
+    // be seen (danger near, night falling, someone hurt or gone) stays.
+    const talking = !!(H && H.ui && H.ui.open === 'talk');
+    if (top && talking && !topMustShow(top)) {
+      try { if (g.playCut) g.playCut(havenItems); } catch (e) { console.warn('[playloop] talk fold', e); }
+      if (havenItems.length) fire.folded = { items: havenItems.slice() };
+      top = '';
+    } else if (!talking && fire.folded) {
+      // the talk is over: the folded line has its room back until a press
+      // puts something new on the top line (what the talk's end said goes
+      // on the person's card, not here)
+      if (!top) top = showLines(fire.folded.items, 'haven');
+      else fire.folded = null;
+    }
     return { lines: out, news: top, pending: !!pending };
+  }
+  function topMustShow(t) {
+    return /[\u26A0\u2620]|\b(danger|beast|monster|raid|raiders|attack|stalk|circling|hunting you)\b|\bnight(fall| is falling| falls| is coming)\b|\b(getting|going) dark\b|\bdark soon\b|\b(died|dead|killed|dying|bleeding|missing|fire is out)\b/i.test(String(t || ''));
   }
   // The line that is open: the one the game waits on, the one the player
   // opened, the people line while a person or a talk is open.

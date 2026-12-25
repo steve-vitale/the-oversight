@@ -5,6 +5,7 @@
 'use strict';
 const idle = require('./idle');
 const {chooseConversationChoice}=require('./conversation-pages');
+const {readMoot}=require('./moot-wait');
 const { vinebank } = require('./vinebank'); // materials-banking arm (VINEBANK=1, default OFF)
 const snareteach = require('./snareteach'); // teach-drive arm (SNARETEACH=1, default OFF)
 const {answerNearbyRequest}=require('./village-requests');
@@ -3557,7 +3558,7 @@ function holdConversation(Game, ctx, vid) {
           try {
             const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
             if (!pending && Game.convoChoices) {
-              const page1 = Game.convoChoices(vid) || [];
+              const page1 = readMoot(Game, Game.convoChoices(vid) || [], ctx);
               const p1 = pickTalkChoice(page1, seen);
               if (p1 && talkChoiceScore(p1.id) >= 68) {
                 pick = p1;
@@ -3567,7 +3568,7 @@ function holdConversation(Game, ctx, vid) {
           } catch (e) { pick = null; }
         }
         let capturedMenu = null;
-        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = choices; return pickTalkChoice(choices,seen); },ctx);
+        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = readMoot(Game, choices, ctx); return pickTalkChoice(capturedMenu,seen); },ctx);
         if (!pick) break;
         // ENDFILLER: only filler remains on the full unseen menu —
         // leave instead of recapping / sitting silent. Pending-raise
