@@ -29336,6 +29336,19 @@
      "cmd": "scripts/test-seen-word.js"
     }
    ]
+  },
+  {
+   "id": "finale-runner-said-as-your-retreat",
+   "area": "combat",
+   "why": "One of the Finale's crew got away and the screen says the coalition fell back, as it did in 77 of 128 staged crew fights (2026-12-25); scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "      if (away.length) Game.say(",
+   "replace": "      if (false) Game.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
   }
  ]
 }

@@ -464,6 +464,13 @@
     } catch (e) { return null; }
   }
 
+  // Their names as you know them now: a fight survived can teach one.
+  function namesNow(list) {
+    return list.map(function (e) {
+      try { return Game.monsterDisplayName ? Game.monsterDisplayName(e.id) : e.name; } catch (x) { console.warn('finale name', x); return e.name; }
+    }).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join('; ');
+  }
+
   function finaleResolveNode(snap) {
     var node = snap.campaign;
     if (node !== 'finale_crew' && node !== 'finale_opening' && node !== 'finale_heart') return;
@@ -505,7 +512,10 @@
       // licks its wounds — it does not disband from one lost node), the
       // node stays to be re-faced. The dead stay dead.
       if (node === 'finale_crew' && snap.crewLeft) c.crewWounds = snap.crewLeft;
-      Game.say('💀 The node holds. The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
+      // When it was the enemy that left, say who, and who did not.
+      var away = snap.result === 'routed' ? (snap.away || []) : [], fell = snap.down || [];
+      if (away.length) Game.say('📺 It is not finished. Got away: ' + namesNow(away) + '.' + (fell.length ? ' Fell: ' + namesNow(fell) + '.' : '') + (node === 'finale_crew' ? ' The crew has' : ' This has') + ' to be faced again. (' + survivors() + ' blades still with you.)');
+      else Game.say('💀 The node holds. The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign pauses at ' + node + '.'); } catch (e) {}
     }
   }
@@ -529,6 +539,9 @@
               .filter(function (f) { var id = (f.mdef || {}).id || f.monsterId; return f.kind === 'monster' && id !== 'finale_crew' && f.alive && (f.hp || 0) > 0; })
               .map(function (f) { return { id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) }; }),
           };
+          var foes = this.tbfight.fighters.filter(function (f) { return f.kind === 'monster'; }), called = function (f) { return { id: (f.mdef || {}).id || f.monsterId, name: f.name }; };
+          snap.away = foes.filter(function (f) { return f.alive && (f.hp || 0) > 0 && f.fled; }).map(called);
+          snap.down = foes.filter(function (f) { return !f.alive || (f.hp || 0) <= 0; }).map(called);
           // The crew is the whole production staff; the other nodes are one body.
           if (Game.titanFellNote) {
             if (tf.campaign === 'finale_crew') Game.titanFellNote(result, this.tbfight, null, snap);
