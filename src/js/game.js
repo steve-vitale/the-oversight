@@ -53692,13 +53692,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // not just identification. prepKnown is a separate track from level —
         // you can know HOW to prepare something without knowing WHAT it is.
         const prepKnown = !!(e.prepKnown || lvl >= 2);
+        // TAUGHT-WRONG LABEL (ROADMAP known issue, native 2026-10-17): a
+        // plant taught under a false name keeps that name: the lie is the
+        // point, until you verify it. Its level line opens with the true
+        // name ("Dandelion. Jagged leaves..."), so the card read "Cattail
+        // (as taught)" over "Dandelion. ...". The opening label is the
+        // name you believe; what you see in hand stays true.
+        let knowledge = (p.knowledgeLevels || {})[String(lvl)] || '';
+        if (e.wrongAs && knowledge) {
+          const cut = knowledge.search(/\. |, | — /);
+          knowledge = cut > 0 && knowledge.slice(0, cut).split(/\s+/).length <= 4
+            ? e.wrongAs + knowledge.slice(cut) : knowledge;
+          if (p.name) knowledge = knowledge.split(p.name).join(e.wrongAs);
+        }
         return { pid, name: p.name, level: lvl,
           kcal: prepKnown ? p.caloriesPerUnit : null,
           kcalKnown: prepKnown,
           unit: p.unit,
           prep: prepKnown ? p.preparation : null,
           prepKnown,
-          text: fullText, knowledge: (p.knowledgeLevels || {})[String(lvl)] || '',
+          text: fullText, knowledge,
           uses: this.plantUsesText(pid),
           // CONTESTED (Steve 2026-10-06): the codex is honest about
           // disagreement — "Mara says X, but you know Y."
