@@ -24644,6 +24644,32 @@
      "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
     }
    ]
+  },
+  {
+   "id": "wild-limb-read-as-a-march-node",
+   "why": "A mast or limb that walks the map refuses its fight as the march's own (seed 84711)",
+   "file": "src/js/network-campaign.js",
+   "area": "standoff",
+   "find": "if (!mid || !pieceIds()[mid] || wildPiece(mid)) return null;",
+   "replace": "if (!mid || !pieceIds()[mid]) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-static-piece.js"
+    }
+   ]
+  },
+  {
+   "id": "refused-fight-still-holds-you",
+   "why": "A monster that cannot be fought holds you in place anywhere but an edge",
+   "file": "src/js/standoff.js",
+   "area": "standoff",
+   "find": "    if (fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true,",
+   "replace": "    if (false) return { ok: true, kind: 'edge', refused: true,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-static-piece.js"
+    }
+   ]
   }
  ]
 }
