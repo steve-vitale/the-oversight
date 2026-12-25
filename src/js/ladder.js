@@ -132,7 +132,9 @@
         // ~d52-70 (playloop / capable, seeds 610001-610012, evidence
         // 2026-12-17/stage-pacing).
         thresholds: [30, 64, 96], // cumulative: Village, Regional, National
-        stageNames: ['Unranked', 'Village Standing', 'Regional Standing', 'National Standing', 'Galactic Seat'],
+        // The top rung names the Galactic Seat only once the Table is set
+        // (TABLE UNNAMED, w13 2026-12-24): before that it is the last rung.
+        stageNames: ['Unranked', 'Village Standing', 'Regional Standing', 'National Standing', (this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'The Last Rung'],
         capFrac: 0.6, // one track counts at most 60% of the next rung's threshold (18 @ 30; 38 @ 64; 57 @ 96)
         fightPerLedger: 2, // 1 Fight point per 2 wave-ledger points, waves 3-5 only
         fightWaves: [3, 4, 5],
@@ -463,9 +465,9 @@
     ladderStageBeat(stage) {
       try {
         const say = (t) => { try { if (typeof this.sysSay === 'function') this.sysSay(t); } catch (e) { warn('ladderStageBeat say', e); } };
-        if (stage === 1) say('\uD83D\uDCE1 VILLAGE STANDING \u2014 the System has noticed Haven. A village that fights, feeds, builds, befriends and explores is a village worth watching. The lesser seat is priced on what you did, not on one dinner.');
+        if (stage === 1) say('\uD83D\uDCE1 VILLAGE STANDING \u2014 the System has noticed Haven. A village that fights, feeds, builds, befriends and explores is a village worth watching. ' + ((this.tableKnown && this.tableKnown()) ? 'The lesser seat is priced on what you did, not on one dinner.' : 'What it did is what it will be measured by, not one dinner.'));
         else if (stage === 2) say('\uD83D\uDCE1 REGIONAL STANDING \u2014 Haven\u2019s name travels. The fires around you repeat it. Keep climbing: no one kind of work carries the next rung alone.');
-        else if (stage === 3) say('\uD83D\uDCE1 NATIONAL STANDING \u2014 the galaxy has to reckon with Haven now. One last deed stands between the village and the Galactic Seat: tribute, charter, or embassy.');
+        else if (stage === 3) say('\uD83D\uDCE1 NATIONAL STANDING \u2014 the galaxy has to reckon with Haven now. One last deed stands between the village and the ' + ((this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'top of the ladder') + ': tribute, charter, or embassy.');
       } catch (e) { warn('ladderStageBeat', e); }
     },
 

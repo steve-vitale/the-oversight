@@ -8,10 +8,10 @@
 //   1. L0 (never seen) + materials -> NO craft (no free learning).
 //   2. L1 + 2 hide + 1 vine -> blind craft attempt (35%, materials at real
 //      risk); success teaches L2 (the engine's PRACTICE rule).
-//   3. crafted hide armor gets equipped by the parent's gearUp -> P=20.
+//   3. crafted hide armor gets equipped by the parent's gearUp -> P=30.
 //   4. lost armor is re-crafted (re-craft when destroyed/lost).
 //   5. FIGHT: a real tb fight vs review_drone (wave 2, Scored Assessment
-//      28-40) — damage taken bare vs P=20, proving the r14 math live.
+//      28-40) — damage taken bare vs P=30, proving the r14 math live.
 // Re-verifies competent's armor suite (test-armor-up-20261012) still green.
 //
 // Seeded RNG (modules capture Math.random at load); no Game.save stub.
@@ -127,7 +127,8 @@ function ownHideArmor(Game) {
       'worn=' + JSON.stringify(wornIds));
     let prot = -1;
     try { prot = Game.armorBonus() || 0; } catch (e) {}
-    check('GREEN5 armorBonus() = 20 (P=20 halves wave-2 hits)', prot === 20, 'P=' + prot);
+    // Hide armor protects 30 since the gear retune (50881fbf2f, Steve 2026-11-05).
+    check('GREEN5 armorBonus() = 30 (hide armor, worn)', prot === 30, 'P=' + prot);
     delete process.env.HIDE_R15;
   }
 
@@ -210,7 +211,7 @@ function ownHideArmor(Game) {
     const armored = await fightHpLost(61001, true);
     check('FIGHT real tb fight vs review_drone ran both ways', bare >= 0 && armored >= 0,
       `bare=${bare} armored=${armored}`);
-    check('FIGHT P=20 reduces damage taken (r14 math live)', bare > 0 && armored < bare,
+    check('FIGHT P=30 reduces damage taken (r14 math live)', bare > 0 && armored < bare,
       `bare=${bare} armored=${armored}`);
   }
 

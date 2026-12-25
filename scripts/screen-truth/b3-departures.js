@@ -12,8 +12,11 @@ SCENES['b3-departures'] = async (P, ok) => {
   const names = await P.prep((G) => {
     const ids = G.state.village.roster.filter(id => id !== G.villagerId);
     const a = ids[0], b = ids[1];
-    const out = { left: String(G.displayName(a)), died: String(G.displayName(b)) };
+    // Each name as it is when that person goes: two who share a first name are
+    // told apart ("Ana with the scar") only while both are here.
+    const out = { left: String(G.displayName(a)) };
     G.leaverLands(a);
+    out.died = String(G.displayName(b));
     G.hurtVillager(b, 99999, 'monster', null, { monsterName: 'a beast' });
     return out;
   });
