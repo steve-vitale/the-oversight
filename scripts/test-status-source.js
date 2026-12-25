@@ -73,6 +73,66 @@ const K = require('./godpath/lib.js');
       waits.length >= 4 && caused.has('blind') && caused.has('hesitate') && dead({ status: ['stun_full'] }) && !dead({ status: ['stun_full', 'stun'] }), { waits: waits.length, caused: [...caused].sort() });
   }
 
+  T.section('a pair waiting on a status can be fed by its own parts');
+  {
+    // For each pair that answers a status on a foe, each of its part sets is
+    // put in the bearer's hands and used once (every action, then a strike).
+    // At least one set must cause a status the pair answers to, and every set
+    // that causes none must be named here, so a new dead set fails quick.
+    // (A rule that only asked "does anything cause it" would not have caught
+    // Paid to Leave, which waited on fear its own parts never cause.)
+    const NONE_BY_DESIGN = {
+      // agent decision, for the lead: these sets cause no status in the
+      // bearer's hands; reported, not changed (w13 2026-12-25).
+      'paid_to_leave:rally_aura+sweetener': 'no status from either part',
+      'paid_to_leave:fear_aura+hoarder': 'fear_aura staggers only in a resident\'s hands',
+      'paid_to_leave:crowd_favorite+haggle': 'no status from either part',
+      'sand_and_knuckles:blink+rage': 'no blind from either part',
+      'sand_and_knuckles:turncoat+unbreakable': 'no blind from either part',
+      'sand_and_knuckles:nowhere_man+cornered_rat': 'no blind from either part',
+      'sand_and_knuckles:second_skin+adrenaline_control': 'no blind from either part',
+    };
+    const caused = [];
+    const AS = G.applyStatus;
+    G.applyStatus = function (t, id, o) { if (t && typeof t === 'object' && t.kind === 'monster' && o && o.by === 'p') caused.push(id); return AS.apply(this, arguments); };
+    const bad = [], fed = {}, seen = [];
+    try {
+      for (const y of G.data.synergies) for (const t of y.triggers || []) {
+        if (t.on !== 'onStatusApplied' || !t.if || t.if.targetKind !== 'foe' || t.if.status == null) continue;
+        const want = [].concat(t.if.status);
+        for (const set of (y.requires_any || [y.requires])) {
+          const key = y.id + ':' + set.join('+'); seen.push(key);
+          let hit = false;
+          for (const leg of set) {
+            const def = G.data.abilities.find(a => a.id === leg) || {};
+            for (const act of ((def.actions || []).map(a => a.id)).concat(['strike'])) {
+              if (hit) break;
+              K.newRun(G);
+              const v = G.state.village; v.party = [v.roster.find(i => i !== G.villagerId)];
+              for (const l of set) K.giveAbility(G, l, { force: true, level: 3 });
+              G.state.scholar.synergies = [y.id]; G.recomputeActiveSynergies();
+              G.state.scholar.kcal = 5000;
+              const m = K.fight(G, 'hushwolf', { px: 3, py: 4, mx: 4, my: 4, party: true });
+              caused.length = 0;
+              const R = Math.random; Math.random = () => 0.01;
+              try { if (act === 'strike') G.tbPlayerStrike(m.key); else G.useAbility(leg, act, m.key); }
+              finally { Math.random = R; }
+              if (caused.some(c => want.includes(c))) hit = true;
+            }
+          }
+          if (hit) fed[y.id] = true;
+          if (hit && NONE_BY_DESIGN[key]) bad.push(key + ': named as dead but its parts feed it now; take it off the list');
+          if (!hit && !NONE_BY_DESIGN[key]) bad.push(key + ': its parts cause none of ' + want.join('/'));
+        }
+      }
+    } finally { G.applyStatus = AS; }
+    const pairs = [...new Set(seen.map(k => k.split(':')[0]))];
+    for (const id of pairs) if (!fed[id]) bad.push(id + ': no part set feeds it');
+    for (const k of Object.keys(NONE_BY_DESIGN)) if (!seen.includes(k)) bad.push(k + ': named but no such part set');
+    T.ok('every status-waiting pair is fed by its own parts, dead sets named', bad.length === 0, bad);
+    T.ok('control: the pairs were read and fed (Sand and Knuckles, Paid to Leave among them)', pairs.length >= 4 && fed.sand_and_knuckles && fed.paid_to_leave, { pairs, fed });
+  }
+
   T.section('a blind the bearer throws is theirs, and Sand and Knuckles answers it');
   const fired = [];
   const tele = G.tele;

@@ -15439,7 +15439,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // L3 herbalist reads sickness like a book (no diagnosis needed); L3
       // field medicine knows infection (bacterial yields unnamed); L3 triage
       // turns even severe cases; Fever's End (the synergy) ends all of it.
-      const trueCure = this.magicTarget('player', 'healing.true_cure', 0) > 0;
+      const trueCure = !!this.magicTarget && this.magicTarget('player', 'healing.true_cure', 0) > 0;
       const herbL3 = abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 3;
       const triageL3 = abilityId === 'triage' && this.abilityLevel('triage') >= 3;
       const easeParts = (abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 2) ? 5 : 3;
@@ -15843,7 +15843,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const def = this.seDef(did);
         let eff = this.cureEffectFor(did, abilityId);
         const diagnosed = !!rec.diagnosed || this.villageKnowsDisease(did);
-        const trueCure = this.magicTarget('player', 'healing.true_cure', 0) > 0;
+        const trueCure = !!this.magicTarget && this.magicTarget('player', 'healing.true_cure', 0) > 0;
         const herbL3 = abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 3;
         if (trueCure && eff !== 'no' && eff !== 'cure') eff = 'cure';
         if (def.cure.needsDiagnosis && !diagnosed && !(herbL3 || trueCure) && (eff === 'cure' || eff === 'support')) eff = 'ease';
@@ -36490,7 +36490,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let gutResist = 1;
       try {
         const _purify = !!(this.npcHasAbility && this.npcHasAbility(vid, 'purify'));
-        gutResist = this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1);
+        gutResist = this.magicTarget ? this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1) : ((_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1);
         // The gut was tested by this meal: the ability held is the one used.
         if (gutResist < 1 && ((exposure.raw || []).length || exposure.unsafe))
           this.villagerAbilityEffect(vid, this.npcHasAbility(vid, 'iron_stomach') ? 'iron_stomach' : 'purify', { meal: true });
@@ -37031,7 +37031,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // A healer whose gifts end sickness (healing.true_cure: Fever's End)
       // ends it in a villager's hands as in the bearer's (treatVillager):
       // what their tools can touch at all is cured, diagnosed or not.
-      const trueCure = this.magicTarget(holder, 'healing.true_cure', 0) > 0;
+      const trueCure = !!this.magicTarget && this.magicTarget(holder, 'healing.true_cure', 0) > 0;
       for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
         if (!this.npcHasAbility || !this.npcHasAbility(holder, ab)) continue;
         let eff = 'no';
@@ -37151,7 +37151,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (duty && duty !== pid) {
           const diagnosed = !!rec.diagnosed || (this.villageKnowsDisease && this.villageKnowsDisease(did));
           let abilityCure = false;
-          const dutyTrue = this.magicTarget(duty, 'healing.true_cure', 0) > 0;
+          const dutyTrue = !!this.magicTarget && this.magicTarget(duty, 'healing.true_cure', 0) > 0;
           for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
             if (!this.npcHasAbility || !this.npcHasAbility(duty, ab)) continue;
             let eff = 'no';
@@ -44991,7 +44991,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           let affected = 0, fled = 0;
           // Their magic on the foe's nerve (combat.enemy_morale), read the
           // bearer's way (tbPlayerWarCry): Fear Itself makes it break.
-          const _morale = Math.max(0.05, this.magicTarget(vid, 'combat.enemy_morale', 1));
+          const _morale = Math.max(0.05, this.magicTarget ? this.magicTarget(vid, 'combat.enemy_morale', 1) : 1);
           const _fail = Math.min(0.95, 0.6 / _morale);
           for (const m of liveMonsters) {
             if (Math.random() < _fail) {
@@ -45032,7 +45032,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const fearless = m.fearless || (m.mdef && m.mdef.fearless);
             if (fearless) {
               this.say(`${v.name} locks eyes. It doesn't blink. This one doesn't know fear — or doesn't care. It's still coming. (Stare Down — truly fearless.)`);
-            } else if (Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget(vid, 'social.intimidate', 0)))) {
+            } else if (Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget ? this.magicTarget(vid, 'social.intimidate', 0) : 0))) {
               m.fled = true;
               try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }
               this.say(`${v.name} locks eyes and doesn't look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down.)`);
@@ -45052,7 +45052,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v._vWalkedIn = true;
           const talkable = liveMonsters.filter(m => !m.elderCalm);
           // drama.resolve_bonus, the bearer's Walk In rule (peacemaker.walk_in).
-          const _bonus = Math.round(this.magicTarget(vid, 'drama.resolve_bonus', 0));
+          const _bonus = this.magicTarget ? Math.round(this.magicTarget(vid, 'drama.resolve_bonus', 0)) : 0;
           if (talkable.length && Math.random() * 100 < Math.min(90, 35 + _bonus * 2)) {
             for (const m of talkable) { m.fled = true; if (m.telegraph) m.telegraph = null; }
             try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }

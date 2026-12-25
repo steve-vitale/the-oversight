@@ -18126,8 +18126,8 @@
    "area": "prey",
    "why": "the trap line catches at 0.4 whatever the trapper knows",
    "file": "src/js/villager-learning.js",
-   "find": "return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));",
-   "replace": "return 0.4;",
+   "find": "const lane = this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid));",
+   "replace": "const lane = 0.4;",
    "checks": [
     {
      "cmd": "scripts/test-villager-learning.js"
@@ -18477,8 +18477,8 @@
    "area": "prey",
    "why": "scarecrow and poisoner do not move a villager's trap catch (the work-food hunt's wire)",
    "file": "src/js/villager-learning.js",
-   "find": "return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));",
-   "replace": "return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid));",
+   "find": "const lane = this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid));",
+   "replace": "const lane = this.knowTarget('hunt.trap_catch', 0.4, vid);",
    "checks": [
     {
      "cmd": "scripts/test-villager-skills-2.js"
@@ -30200,7 +30200,7 @@
    "why": "A resident's gut must read held magic (Clean Plate, the iron stomach card) as the bearer's does, not a flat half.",
    "file": "src/js/game.js",
    "area": "food",
-   "find": "gutResist = this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1);",
+   "find": "gutResist = this.magicTarget ? this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1) : ((_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1);",
    "replace": "gutResist = (_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1;",
    "checks": [
     {
@@ -30239,7 +30239,7 @@
    "why": "A resident's stare must carry their magic on intimidation (Fear Itself).",
    "file": "src/js/game.js",
    "area": "combat",
-   "find": "Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget(vid, 'social.intimidate', 0)))",
+   "find": "Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget ? this.magicTarget(vid, 'social.intimidate', 0) : 0))",
    "replace": "Math.random() < 0.5",
    "checks": [
     {
@@ -30265,7 +30265,7 @@
    "why": "A resident healer holding Fever's End must end what their hands touch.",
    "file": "src/js/game.js",
    "area": "abilities",
-   "find": "const trueCure = this.magicTarget(holder, 'healing.true_cure', 0) > 0;",
+   "find": "const trueCure = !!this.magicTarget && this.magicTarget(holder, 'healing.true_cure', 0) > 0;",
    "replace": "const trueCure = false;",
    "checks": [
     {
@@ -30319,6 +30319,19 @@
    "area": "abilities",
    "find": "\"status\": \"blind\",",
    "replace": "\"status\": \"blinded\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-source.js"
+    }
+   ]
+  },
+  {
+   "id": "pair-unfed-by-parts",
+   "why": "A pair that waits on a status none of its own parts cause must fail quick, even when something else in the game causes it.",
+   "file": "src/data/synergies.json",
+   "area": "abilities",
+   "find": "\"status\": [\n            \"stun\",\n            \"stun_full\"\n          ],",
+   "replace": "\"status\": [\n            \"fear\",\n            \"stun_full\"\n          ],",
    "checks": [
     {
      "cmd": "scripts/test-status-source.js"
