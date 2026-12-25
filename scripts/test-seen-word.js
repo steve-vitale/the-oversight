@@ -246,6 +246,97 @@ const T = K.reporter('test-seen-word');
     T.ok('one lying in ambush is not seen', !(v4.seenWord || []).length);
   }
 
+  T.section('news passes through Haven by people');
+  {
+    // The save round trip above replaced the state: read it afresh.
+    const v = G.state.village, ag = G.agencyState(), world = G.worldMonsters();
+    const reset = () => { v.beastSign = []; v.signFinds = []; v.seenWord = []; v.seenArrivals = []; v.seenSaid = {}; delete v.seenWordDay; };
+    reset(); world.length = 0;
+    const d0 = G.state.scholar.day;
+    const live = (v.roster || []).filter(id => id !== G.villagerId && !((G.getPerson(id) || {}).dead));
+    const vid2 = live.find(id => id !== vid && G.placeLoreWho(id) !== G.placeLoreWho(vid));
+    const away = v.away || (v.away = {});
+    const home = id => { G.npcSetNode(id, hx, hy); delete (ag.exped || {})[id]; delete away[id]; };
+    const out = id => { away[id] = { nx: A.x, ny: A.y, purpose: 'forage', sinceDay: d0, sincePart: 0 }; };
+    const onlyHome = ids => { for (const id of live) { if (ids.includes(id)) home(id); else out(id); } };
+    const jh = G.journeyAtHome;
+    const bearerAway = () => { G.journeyAtHome = () => false; };
+    const bearerBack = () => { G.journeyAtHome = jh; };
+    const find = (extra) => Object.assign({ who: vid, mid: m1.id, x: A.x, y: A.y, day: d0, left: d0, kind: 'track', read: true, named: false, toward: null, told: false }, extra || {});
+    const pV = G.getPerson(vid), sh0 = pV.personality && pV.personality.sharing;
+    T.ok('setup: a second resident with another name', !!vid2, String(vid2));
+
+    v.signFinds = [find()];
+    onlyHome([vid, vid2]); bearerAway();
+    G.seenWordSignTick();
+    let f = v.signFinds[0];
+    T.ok('the finder passing through Haven tells whoever is there', !!(f.knows && f.knows[vid2] && f.knows[vid2].from === vid), JSON.stringify(f.knows));
+    T.ok('and it is not yet told to the player', !f.told);
+    onlyHome([vid2]); bearerBack(); says.length = 0;
+    let told = G.seenWordTell();
+    const finder = G.placeLoreWho(vid), speaker = G.placeLoreWho(vid2);
+    const lead = t => /^(A|An|The|Someone) /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+    T.ok('at the fire whoever heard it says it, as the finder\'s word', told.length === 1 && told[0].text.startsWith(speaker.charAt(0).toUpperCase() + speaker.slice(1) + ' says ') && told[0].text.includes(lead(finder) + ' found sign'), told[0] && told[0].text);
+    T.ok('the account names the finder', G.placeAccounts(A.x, A.y).some(a => a.kind === 'sign' && a.by === vid));
+
+    reset();
+    v.signFinds = [find()];
+    onlyHome([vid]); bearerAway();
+    G.seenWordSignTick();
+    f = v.signFinds[0];
+    T.ok('nobody else at Haven, nobody learns it', !Object.keys(f.knows || {}).length, JSON.stringify(f.knows));
+    onlyHome(live.filter(id => id !== vid)); bearerBack();
+    T.ok('so with the finder away it stays untold', G.seenWordTell().length === 0 && !f.told);
+
+    reset();
+    v.signFinds = [find({ day: d0, left: d0 })];
+    onlyHome([vid, vid2]); bearerAway();
+    G.state.scholar.day = d0 + 2;
+    G.seenWordSignTick();
+    f = v.signFinds[0];
+    T.ok('heard two days after it was found', !!(f.knows && f.knows[vid2] && f.knows[vid2].day === d0 + 2));
+    G.state.scholar.day = d0 + 4;
+    onlyHome([vid2]); bearerBack();
+    T.ok('it still ages from when it was found: four days on, it is dropped', G.seenWordTell().length === 0 && f.told === 'old', String(f.told));
+    G.state.scholar.day = d0;
+
+    reset();
+    v.signFinds = [find()];
+    onlyHome([vid, vid2]); says.length = 0;
+    const nw0 = ((G.state.nightWord || {}).items || []).length;
+    G.seenWordSignTick();
+    f = v.signFinds[0];
+    T.ok('the player at Haven hears it then, in the day\'s messages', f.told === true && says.some(t => /found sign/.test(t)), says.join(' | '));
+    T.ok('not as a dawn line', ((G.state.nightWord || {}).items || []).length === nw0);
+
+    reset();
+    pV.personality = pV.personality || {}; pV.personality.sharing = 'secretive';
+    v.signFinds = [find()];
+    onlyHome([vid, vid2]); bearerAway();
+    G.seenWordSignTick();
+    f = v.signFinds[0];
+    T.ok('a secretive finder keeps it to themselves', !Object.keys(f.knows || {}).length && !f.told);
+    onlyHome([vid]); bearerBack();
+    T.ok('even at the fire', G.seenWordTell().length === 0);
+    pV.personality.sharing = sh0;
+
+    reset();
+    const other = live.find(id => id !== vid && id !== vid2) || vid2;
+    v.signFinds = [find({ who: other, x: B.x, y: B.y })];
+    for (let i = 1; i < 24; i++) v.signFinds.push(find({ who: other, x: B.x, y: B.y, day: d0, told: true, n: i }));
+    const keep = v.signFinds[0], drop = v.signFinds[1];
+    onlyHome([]); bearerAway();
+    G.npcSetNode(vid, A.x, A.y); delete away[vid];
+    ag.xp[vid] = { tracking: 60, survival: 0, bravery: 0 };
+    ag.exped = ag.exped || {}; ag.exped[vid] = { day: d0, encounters: [] };
+    world.push({ id: m1.id, tx: A.x, ty: A.y, hp: 30, mx: 4, my: 4 });
+    G.seenWordSignTick();
+    world.length = 0; bearerBack();
+    T.ok('a full list of finds drops what was told before what is not', v.signFinds.length === 24 && v.signFinds.includes(keep) && !v.signFinds.includes(drop) && v.signFinds.some(x => x.who === vid && !x.n), `${v.signFinds.length} keep:${v.signFinds.includes(keep)} drop:${v.signFinds.includes(drop)}`);
+    delete ag.exped[vid];
+    for (const id of live) home(id);
+  }
+
   T.section('the day itself leaves sign');
   {
     const G5 = await K.load({ seed: 77205 });

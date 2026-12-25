@@ -25513,6 +25513,84 @@
      "cmd": "scripts/test-seen-word.js"
     }
    ]
+  },
+  {
+   "id": "seen-passed-on-nobody-home",
+   "why": "News of a find spreads to people who were not at Haven when the finder passed through.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const hearers = here.filter(id => id !== f.who && !K[id]);",
+   "replace": "const hearers = (v.roster || []).filter(id => id !== G.villagerId && id !== f.who && !K[id]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-age-from-telling",
+   "why": "Passed-on news ages from when it was heard, not from when it was found.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (d - f.day > SEEN_MAX_AGE) { f.told = 'old'; continue; } // it ages from when it was found",
+   "replace": "if (d - (((knowsOf(f)[speakerFor(f)] || {}).day) || f.day) > SEEN_MAX_AGE) { f.told = 'old'; continue; } //",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-finder-named-wrongly",
+   "why": "Whoever repeats a find is named as the one who found it.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const line = signLine(f, where);",
+   "replace": "const line = signLine(Object.assign({}, f, { who: by }), where);",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-secretive-tells",
+   "why": "A secretive person passes on and tells what they found.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "&& !secretive(vid) &&",
+   "replace": "&& true &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-full-list-drops-untold",
+   "why": "A full list of finds drops the oldest even if it was never told.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const gone = F.findIndex(x => x.told || d - x.day > SEEN_MAX_AGE);",
+   "replace": "const gone = -1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-bearer-hears-nothing-at-home",
+   "why": "The player at Haven when someone passes through hears nothing until night.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (bearerHere) forBearer.push({ f, t });",
+   "replace": "if (false) forBearer.push({ f, t });",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
   }
  ]
 }

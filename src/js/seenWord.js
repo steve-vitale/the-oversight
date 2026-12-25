@@ -20,6 +20,8 @@
 //   - sign_fades: tracks can be read for 3 days, a kill for 6; each part of rain ages tracks by a quarter day; at most 60 signs are kept (agent decisions, w13 2026-12-25) (code: SIGN_LASTS, SIGN_CAP, signAge)
 //   - found_by_causes: being on the ground is not finding it. A person finds sign when what they were doing there (hunting or ranging 2, foraging, exploring or traps 1, else 0) and their eye for it (the bearer's Tracker or Trail Eyes; a resident's tracking from ranging, one level per 20) reach its age in days, plus one for tracks. No dice; the bearer reads by the same rule; a beast in front of the bearer is no sign (code: finds1, eyeOf, lookOf)
 //   - what_they_make_of_it: someone with no eye for sign says "something big"; a reader names the kind only if Haven has a name for it or the System has spoken, otherwise "a beast nobody here has a name for"; a reader says how old it is and whether it was coming toward Haven or going away (code: signLine)
+//   - passes_by_people: whoever knows of a find and is at Haven at any part of the day tells whoever else is there; nobody else there, nobody learns it. At the fire whoever knows it can say it and says whose word it is ("X says Y found sign ..."). The player, at Haven when it passes, hears it then as a line in the day's messages (one telling a day in all, shared with the fire). It ages from when it was found. A secretive person (personality.sharing) keeps it to themselves (the lead, 2026-12-25; agent decisions) (code: passOn, speakerFor, heardLine, secretive)
+//   - finds_bounded: at most 24 finds are kept; when full, one told or past telling goes first, then the oldest (code: signTick0)
 //   - listener_first: tellings are ordered by what matters to whoever listens: a kill first, then how near Haven, then how fresh; word more than 3 days old is dropped, not queued (code: value, SEEN_MAX_AGE)
 //   - one_list: the telling is a place account (journeys.js placeTell 'met', by = the teller) and a dawn line (nightWord.js nightNote); there is no second list of monsters (code: seenWordTell, placeTell)
 //   - gone_is_gone: arriving where somebody saw one and nothing is there reads as gone, never as a lie (code: journeyLeg wrapper)
@@ -177,9 +179,10 @@
     }
     for (const f of finds()) {
       if (f.told) continue;
-      if (d - f.day > SEEN_MAX_AGE) { f.told = 'old'; continue; }
-      if (!alive(f.who) || !resident(f.who) || !homeAtHaven(f.who)) continue;
-      cands.push({ s: f, rank: value(f.x, f.y, f.left, f.kind === 'kill'), sign: true });
+      if (d - f.day > SEEN_MAX_AGE) { f.told = 'old'; continue; } // it ages from when it was found
+      const by = speakerFor(f);
+      if (!by) continue;
+      cands.push({ s: f, rank: value(f.x, f.y, f.left, f.kind === 'kill'), sign: true, by });
     }
     if (!cands.length) return out;
     v.seenWordDay = d;
@@ -195,7 +198,7 @@
     // The same words at the fire tonight and on tomorrow's dawn line, each
     // with its own 'how long ago'.
     const words = () => {
-      if (sign) return signLine(s, where);
+      if (sign) return heardLine(s, where, cands[0].by);
       if (own) {
         let who = 'Someone';
         try { who = G.placeLoreWho ? G.placeLoreWho(s.who) : who; } catch (e) { warn('who', e); }
@@ -212,7 +215,7 @@
     let dawn = text;
     try { shift = 1; dawn = words(); } finally { shift = 0; }
     if (sign) {
-      try { if (G.placeTell) G.placeTell('sign', s.mid, s.x, s.y, { day: s.left, by: s.who, told: true, what: s.kind, read: s.read, named: s.named }); } catch (e) { warn('account', e); }
+      try { if (G.placeTell) G.placeTell('sign', s.mid, s.x, s.y, { day: s.left, by: s.who, via: cands[0].by !== s.who ? cands[0].by : undefined, told: true, what: s.kind, read: s.read, named: s.named }); } catch (e) { warn('account', e); }
     } else if (own) {
       try { if (G.placeTell) G.placeTell('met', s.mid, s.x, s.y, { day: s.day, part: s.part, by: s.who, told: true }); } catch (e) { warn('account', e); }
     } else {
@@ -309,9 +312,65 @@
     if (you) return `You find ${what} here. It is ${age}.${make}`;
     return `${cap(who)} found ${what} at ${where} ${ago(f.day)}. It was ${age}.${make}`;
   }
+  // News of sign travels by people (the lead, 2026-12-25): whoever passes
+  // through Haven tells whoever is there; at the fire whoever knows it can
+  // say it, and says whose word it is. A secretive person keeps it.
+  function secretive(vid) {
+    try { const p = G.getPerson ? G.getPerson(vid) : null; return String(((p && p.personality) || {}).sharing || '').toLowerCase() === 'secretive'; } catch (e) { warn('secretive', e); return false; }
+  }
+  function knowsOf(f) { return f.knows || (f.knows = {}); }
+  function canSay(f, vid) { return (vid === f.who || !!knowsOf(f)[vid]) && !secretive(vid) && alive(vid) && resident(vid); }
+  // Who says it at the fire: the finder if home, else the first home who heard it.
+  function speakerFor(f) {
+    if (canSay(f, f.who) && homeAtHaven(f.who)) return f.who;
+    for (const vid of Object.keys(knowsOf(f))) if (canSay(f, vid) && homeAtHaven(vid)) return vid;
+    return null;
+  }
+  const lowerLead = t => /^(A|An|The|Someone) /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  function heardLine(f, where, by) {
+    const line = signLine(f, where);
+    if (!by || by === f.who) return line;
+    let who = 'Someone';
+    try { who = G.placeLoreWho ? G.placeLoreWho(by) : who; } catch (e) { warn('who', e); }
+    return `${cap(who)} says ${lowerLead(line)}`;
+  }
+  // Each part: anyone who knows of a find and is at Haven tells whoever else
+  // is there. Nobody else there, nobody learns it. The bearer, if home then,
+  // hears it as a line in the day's messages (one telling a day in all,
+  // shared with the fire; the most pressing first).
+  function passOn() {
+    const v = G.state.village, d = day();
+    const here = (v.roster || []).filter(id => id !== G.villagerId && alive(id) && homeAtHaven(id));
+    let bearerHere = false;
+    try { bearerHere = !!(G.journeyAtHome && G.journeyAtHome()); } catch (e) { warn('home', e); }
+    const forBearer = [];
+    for (const f of finds()) {
+      if (f.who === 'bearer' || f.told || d - f.day > SEEN_MAX_AGE) continue;
+      const K = knowsOf(f);
+      const tellers = here.filter(id => canSay(f, id));
+      if (!tellers.length) continue;
+      const t = tellers[0];
+      const hearers = here.filter(id => id !== f.who && !K[id]);
+      for (const id of hearers) K[id] = { from: t, day: d };
+      if (bearerHere) forBearer.push({ f, t });
+    }
+    if (!forBearer.length || v.seenWordDay === d || G.over) return;
+    forBearer.sort((p, q) => value(q.f.x, q.f.y, q.f.left, q.f.kind === 'kill') - value(p.f.x, p.f.y, p.f.left, p.f.kind === 'kill'));
+    const { f, t } = forBearer[0];
+    v.seenWordDay = d; f.told = true; f.toldDay = d; f.toldTo = "bearer";
+    let where = 'out there';
+    try { where = G.journeyPlaceName ? G.journeyPlaceName(f.x, f.y) : where; } catch (e) { warn('place', e); }
+    if (/^(The|Unknown|A|An) /.test(where)) where = where[0].toLowerCase() + where.slice(1);
+    try { if (G.say) G.say(heardLine(f, where, t)); } catch (e) { warn('say', e); }
+    try { if (G.placeTell) G.placeTell('sign', f.mid, f.x, f.y, { day: f.left, by: f.who, via: t !== f.who ? t : undefined, told: true, what: f.kind, read: f.read, named: f.named }); } catch (e) { warn('account', e); }
+  }
   // Each part: beasts leave sign where they are; people on ground with sign
-  // find it or not.
+  // find it or not; then news passes at Haven.
   function signTick() {
+    signTick0();
+    try { if (!G.over && G.state && G.state.village) passOn(); } catch (e) { warn('pass on', e); }
+  }
+  function signTick0() {
     if (G.over || !G.state || !G.state.village) return;
     const v = G.state.village, hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
     for (const m of (G.worldMonsters ? G.worldMonsters() : [])) {
@@ -359,7 +418,11 @@
           try { if (G.placeTell) G.placeTell('sign', g.mid, x, y, { day: g.day, by: G.villagerId, what: g.kind, read: f.read, named: f.named }); } catch (e) { warn('own sign', e); }
         }
         F.push(f);
-        if (F.length > 24) F.splice(0, F.length - 24);
+        if (F.length > 24) {
+          // Full: what was told or is past telling goes first, then the oldest.
+          const gone = F.findIndex(x => x.told || d - x.day > SEEN_MAX_AGE);
+          F.splice(gone >= 0 ? gone : 0, 1);
+        }
         break; // one find a part each
       }
     }

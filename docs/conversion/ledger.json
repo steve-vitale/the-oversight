@@ -1463,6 +1463,12 @@
    "disposition": "keep",
    "why": "Built for the play loop (nightWord.js): dawn tells what the traps took and who waits for you, and the walk you promised someone can be taken from there."
   },
+  "seen-word": {
+   "status": "unwired",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Live: it wraps advancePart, sleep, placeLoreHearFire, registerDeath, villagersHeard, fieldFight, villageTalk and the arrival hooks (the census cannot see wrappers). Built for the play loop (seenWord.js, w13 2026-12-25): every beast leaves sign; people off Haven find it by causes; news passes through Haven by people and is told at the fire or as a day line, one a day, the most pressing first."
+  },
   "loot-claims": {
    "status": "engine",
    "work": "C9",
