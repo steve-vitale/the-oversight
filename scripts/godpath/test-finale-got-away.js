@@ -46,7 +46,16 @@ const T = K.reporter('finale-got-away');
   const run = G.fightChoices ? G.fightChoices().choices.filter(c => /^escape:/.test(c.id)) : [];
   T.ok('on the way out itself', run.length > 0 && run.every(c => c.promise.includes('Still to face: The Spoiler')), run.map(c => c.promise).join(' | '));
   r = end({}, 'fled');
-  T.ok('then it is the coalition that falls back, and who is left is said', /The coalition falls back in good order.*Still to face: The Spoiler \(badly hurt\); The Network Note\.$/.test(r.line) && !/Got away/.test(r.line), r.line);
+  T.ok('then it is the coalition that falls back, and who is left is said', /The node holds\. Still to face: The Spoiler \(badly hurt\); The Network Note\. The coalition falls back in good order/.test(r.line) && !/Got away/.test(r.line), r.line);
+
+  T.section('one screen to the end');
+  const home = G.playerAtHaven; G.playerAtHaven = () => true;
+  try {
+    place(); start(); const whole = G.fightInPlace(); foe('finale_crew').alive = false; foe('finale_crew').hp = 0;
+    T.ok('a step from Haven, the fight stays in the place screen when the Break falls', whole && G.fightInPlace());
+    G.state.titans._fight = null; T.ok('control: the same two on no march are not', !G.fightInPlace());
+    G.state.titans._fight = { campaign: 'finale_crew', titan: null, day: 80 }; foe('spoiler').hp = 100; end({}, 'fled');
+  } finally { G.playerAtHaven = home; }
 
   T.section('the dead stay dead');
   T.ok('the place on the map is still there, at once', piece().length === 1 && piece()[0].tx === 6 && piece()[0].ty === 4, JSON.stringify(piece()));

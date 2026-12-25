@@ -560,7 +560,7 @@
       // When it was the enemy that left, say who, and who did not.
       var away = snap.result === 'routed' ? (snap.left || []) : [], fell = snap.down || [];
       if (away.length) Game.say('📺 It is not finished. Got away: ' + namesNow(away) + '.' + (fell.length ? ' Fell: ' + namesNow(fell) + '.' : '') + ' Whoever is left has to be faced again. (' + survivors() + ' blades still with you.)');
-      else Game.say('💀 The node holds. The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)' + (node === 'finale_crew' && (snap.left || []).length ? ' Still to face: ' + namesNow(snap.left) + '.' : ''));
+      else Game.say('💀 The node holds. ' + (node === 'finale_crew' && (snap.left || []).length ? 'Still to face: ' + namesNow(snap.left) + '. ' : '') + 'The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign pauses at ' + node + '.'); } catch (e) {}
     }
   }

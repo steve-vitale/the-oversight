@@ -924,7 +924,10 @@
     // stands. The Network's heart holds Haven's own sector, so its place is
     // always one step from the fire: read as "at Haven", the last boss was
     // always sent to the classic grid.
-    if (R && R.foes.some(m => familyOf(m) === 6)) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
+    // The same for who is left of a march piece once its titan is dead: the
+    // screen changed to the grid in the middle of the fight.
+    const march = /^(finale_|network:)/.test(String((((G.state || {}).titans || {})._fight || {}).campaign || ''));
+    if (R && R.foes.length && (march || R.foes.some(m => familyOf(m) === 6))) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
     if (!R || !R.foes.length) return false;
     // A contest's arena is the System's own ground, wherever it took you
     // from (nearly always Haven): played here like any other fight (C2).
