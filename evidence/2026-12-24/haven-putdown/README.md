@@ -450,3 +450,52 @@ What could reach these deaths:
 - A hunt that stops when hurt, or one that does not take on an apex animal
   with a tool the game calls "a real long shot", would.
 - That is w15's lane, so no change is made here.
+
+## Before/after: the known-state fall rule and ammunition by what it feeds
+
+- Before: ecbdaabbb4 (the 30-day fall rule, ammunition by class name).
+- After: 888659e3ad (093bddaf42, the fall ground opens by what is known;
+  888659e3ad, ammunition by what it feeds).
+- Fresh development seeds 76601-76616, playloop and capable, 120 days,
+  varied landing. Each arm runs from its own frozen tree.
+- The per-run rows are in `before-after-summary.json.gz`.
+
+Resident-days per pair are after minus before, as a mean with a 95%
+interval (t, 15 degrees of freedom), windowed (goals-eval `pairWindow`) and
+unwindowed side by side.
+
+| | playloop before | playloop after | capable before | capable after |
+|---|---|---|---|---|
+| bearer deaths | 11 | 9 | 3 | 3 |
+| Eurasian Badger | 4 | 3 | 0 | 0 |
+| Bengal Tiger | 2 | 2 | 0 | 0 |
+| sickness | 2 | 2 | 0 | 0 |
+| the trembles | 1 | 0 | 0 | 0 |
+| the wild, night, expedition, phoenix link | 2 | 2 | 3 | 3 |
+| lost Havens | 3 | 3 | 0 | 0 |
+| wins | 10 | 10 | 0 | 0 |
+| resident-days | 16,059 | 16,400 | 21,079 | 21,079 |
+| per pair, windowed | | +6.4 [-1.1, 14.0] | | 0.0 (all identical) |
+| per pair, unwindowed | | +21.3 [-13.9, 56.5] | | 0.0 (all identical) |
+| pairs better / worse / equal | | 3 / 0 / 13 | | 0 / 0 / 16 |
+
+The playloop pairs that differ:
+
+| seed | before | after |
+|---|---|---|
+| 76603 | 80 days, table-won, 684; deaths day 11 the wild, day 32 the Bengal Tiger | 82 days, table-won, 727; the same deaths |
+| 76609 | 92 days, table-won, 1,168; deaths day 4 and day 65 the Eurasian Badger | 107 days, table-won, 1,432; death day 4 only |
+| 76615 | 120 days, running, 997; death day 170 the trembles | 120 days, running, 1,031; no death |
+
+Read:
+- capable: identical on all 16 seeds. No Fusion cell came up there, so the
+  ammunition fix is proven by its test and its killed mutant, not by these
+  runs.
+- playloop: 13 pairs identical and 3 better.
+  - 76609 is the case the rule is for. The successor of the bearer the
+    Badger killed on day 4 died to a Badger again on day 65 under the
+    30-day rule, after the ground had reopened. Under the known-state rule
+    that ground stays closed until something known reopens it, and that
+    death is gone.
+  - Both intervals span zero. No harm is shown, and the gain is three
+    pairs: a lead.
