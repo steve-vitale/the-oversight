@@ -96,6 +96,7 @@ const ASSETS = [
   "./src/js/minds.js?v=d8eaf1dea-20261219-112428",
   "./src/js/bond-initiation.js?v=d8eaf1dea-20261219-112428",
   "./src/js/villager-mapmem.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/killCarry.js?v=d8eaf1dea-20261219-112428",
   "./src/js/codex-people.js?v=d8eaf1dea-20261219-112428",
   "./src/js/fallen-memorial.js?v=d8eaf1dea-20261219-112428",
   "./src/js/graves.js?v=d8eaf1dea-20261219-112428",
