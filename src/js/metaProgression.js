@@ -32,6 +32,7 @@
 //   - _ladderRewardTrader()
 //   - _ladderRewardShelter()
 //   - _ladderRewardLink()
+//   - _ladderUnderstandingOpen(v)
 //   - _es()
 //   - _esRead()
 //   - _esKills()
@@ -656,26 +657,43 @@
     // full seat demands, and a link is the biggest grant short of the seat.
     // Fallback when no known unlinked village exists: a free shelter (the
     // village builds upward while it waits to be known).
+    // NEVER BINDS AN UNDERSTANDING (w10, the lead 2026-12-25): a village
+    // Haven has an understanding with is never bound, and a village an
+    // understanding is open with (they would meet Haven as equals: known,
+    // unlinked, regard enough; the feast may still be owed) is passed over
+    // while another fits. If no other fits, the reward is the free shelter,
+    // and nothing is closed off. The line says what binding closes.
+    _ladderUnderstandingOpen(v) {
+      try {
+        if (!v || !v.id) return false;
+        if (typeof this.isAllied === 'function' && this.isAllied('haven', v.id)) return true;
+        if (typeof this.allianceBlock !== 'function') return false;
+        const b = this.allianceBlock(v.id) || {};
+        return !!(b.ok || b.gate === 'feast');
+      } catch (e) { console.warn('[meta] understanding open', e && e.message); return false; }
+    },
     _ladderRewardLink() {
       try {
         const ovs = ((this.state && this.state.otherVillages) || []);
-        let best = null;
+        let best = null, passed = 0;
         for (const v of ovs) {
           if (!v || !v.id || v.id === 'haven') continue;
           try { if (typeof this.linkWith === 'function' && this.linkWith(v.id)) continue; } catch (e) {}
           try { if (typeof this.knowsVillage === 'function' && !this.knowsVillage(v)) continue; } catch (e) {}
+          if (this._ladderUnderstandingOpen(v)) { passed++; continue; }
           if (!best || ((v.opinion || 0) > (best.opinion || 0))) best = v;
         }
         if (best && typeof this._formLink === 'function') {
           const link = this._formLink(best.id, { asSubordinate: false, tributeKcalPerWeek: 4000 }, null);
           if (link) {
-            this.say('⛓️ Word of Haven\'s standing reaches ' + (best.name || 'a neighboring fire') + ' before any speaker does — they send word back: they will bow to Haven. One organization, us primary.');
+            this.say('⛓️ Word of Haven\'s standing reaches ' + (best.name || 'a neighboring fire') + ' before any speaker does — they send word back: they will bow to Haven. One organization, us primary. Bound to us, there is no meeting them as equals now.');
             return { ok: true, kind: 'link', detail: { village: best.id, link: link.id } };
           }
         }
         const sh = this._ladderRewardShelter();
-        if (sh && sh.ok) return { ok: true, kind: 'shelter-fallback', detail: { housing: (sh.detail && sh.detail.housing) || null, reason: 'no-link-candidate' } };
-        return { ok: false, why: 'no-link-candidate' };
+        const reason = passed ? 'understanding-open' : 'no-link-candidate';
+        if (sh && sh.ok) return { ok: true, kind: 'shelter-fallback', detail: { housing: (sh.detail && sh.detail.housing) || null, reason } };
+        return { ok: false, why: reason };
       } catch (e) { return { ok: false, why: 'read-error' }; }
     },
     metaNoteDisease(effectId) {

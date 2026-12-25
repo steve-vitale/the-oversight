@@ -27255,6 +27255,45 @@
      "cmd": "scripts/godpath/test-network-end.js"
     }
    ]
+  },
+  {
+   "id": "ladder-binds-understanding",
+   "area": "conversation",
+   "why": "The ladder's stage-3 reward passes over a village an understanding is open with while another fits (metaProgression _ladderRewardLink). test-ladder-understanding must see the open village kept unbound.",
+   "file": "src/js/metaProgression.js",
+   "find": "          if (this._ladderUnderstandingOpen(v)) { passed++; continue; }",
+   "replace": "          if (false) { passed++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-binds-allied",
+   "area": "conversation",
+   "why": "The ladder's reward never binds a village Haven already has an understanding with (_ladderUnderstandingOpen counts an allied village). test-ladder-understanding must see the allied village kept unbound.",
+   "file": "src/js/metaProgression.js",
+   "find": "        if (typeof this.isAllied === 'function' && this.isAllied('haven', v.id)) return true;",
+   "replace": "        if (false) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-bind-line-silent",
+   "area": "words",
+   "why": "The ladder reward's bow line says binding closes meeting them as equals. test-ladder-understanding must see it said.",
+   "file": "src/js/metaProgression.js",
+   "find": " Bound to us, there is no meeting them as equals now.');",
+   "replace": "');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
   }
  ]
 }
