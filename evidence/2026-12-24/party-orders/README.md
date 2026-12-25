@@ -127,3 +127,11 @@ evidence/2026-12-24/make-way/README.md).
 
 The same goes for the orders set: this panel speaks for ordinary play. It says
 nothing about orders in a mustered titan fight.
+
+### A bot fault known before the first run (2026-12-24)
+
+When a policy leaves its turn unfinished, the harness's driver strikes only
+beasts, so a bearer left alone with a hostile person passes. It is in both arms
+and light here: 10 and 11 fights with people in the 16 pairs, 14 rounds at the
+longest. It is fixed on agent/w14-bot-people; which driver both arms carry is
+written beside their hashes.
