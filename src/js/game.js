@@ -31916,6 +31916,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // net HP via field_medicine. Now farming the Price ratchets max HP down;
     // ~1 use/day is sustainable (+500 kcal — a real min-max edge, not dinner),
     // and the body refuses past 50 wound. Emergency use is untouched.
+    // A villager's whole health when nothing they hold makes them bigger;
+    // villager-magic.js reads their gifts over this.
+    villagerMaxHealth() { return 100; },
     maxHealth() {
       const base = 100 + Math.round(this.modTarget('health.max_add', 0));
       const sch = (this.state && this.state.scholar) || {};
@@ -51830,7 +51833,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             this.keepsakeGrow(r, this.keepsakeStoryBond(), 'victory');
           }
         }
-        this.keepsakeStoryFelt();
+        if (this.keepsakeStoryFelt) this.keepsakeStoryFelt();
         // BOND PERCEPTION (Steve 2026-10-05): the bond grows whether you
         // understand it or not — but you only PERCEIVE it with knowledge.
         // Before the System teaches resonance harmonics, it's just clutching
