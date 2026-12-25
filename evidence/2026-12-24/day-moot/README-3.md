@@ -32,7 +32,7 @@ were run again with a count per day, and each came out the same as its first run
 | Havens lost | 4 -> 4, no pair differs | 1 -> 2, mean +0.06 (-0.07 to +0.20) |
 
 Neither is wholly on the bad side for either player. The intervals are wide: a
-loss of up to about 6% of resident-days would not have been seen.
+loss of up to 9% of resident-days (`playloop`) or 6% (`capable`) is not ruled out.
 
 | 32 pairs | base | rule, player waits | rule, no wait in the 13 |
 |---|---|---|---|
