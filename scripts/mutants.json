@@ -28621,6 +28621,123 @@
      "cmd": "scripts/test-combat-r3-async.js"
     }
    ]
+  },
+  {
+   "id": "ended-won-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "      this.tableSettle(T);\n      try { this.wipe(); } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // tableEndingLines(fid, outcome)",
+   "replace": "      this.tableSettle(T);\n      try {  } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // tableEndingLines(fid, outcome)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-pods-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "      this.tableSettle(T);\n      try { this.wipe(); } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // ============ SLEEPERS IN STASIS",
+   "replace": "      this.tableSettle(T);\n      try {  } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // ============ SLEEPERS IN STASIS",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-hosts-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "      try { this.wipe(); } catch (e) { console.warn('hosts wipe', e); }\n",
+   "replace": "      try {  } catch (e) { console.warn('hosts wipe', e); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-rockbottom-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "          this.tableSettle(T, true);\n          try { this.wipe(); } catch (e) {}\n",
+   "replace": "          this.tableSettle(T, true);\n          try {  } catch (e) {}\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-road-death-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/game.js",
+   "find": "this.playerDeath('the expedition'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
+   "replace": "this.playerDeath('the expedition'); } catch (e) { this.over = true; try {  } catch (e2) {} }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-night-death-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/game.js",
+   "find": "this.playerDeath(honestCause); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
+   "replace": "this.playerDeath(honestCause); } catch (e) { this.over = true; try {  } catch (e2) {} }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-fight-death-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/game.js",
+   "find": "this.playerDeath(this.tbFightDeathCause(f)); } catch (e5) { this.over = true; try { this.wipe(); } catch (e6) {} }",
+   "replace": "this.playerDeath(this.tbFightDeathCause(f)); } catch (e5) { this.over = true; try {  } catch (e6) {} }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-arena-death-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/ledger.js",
+   "find": "this.playerDeath('the arena'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
+   "replace": "this.playerDeath('the arena'); } catch (e) { this.over = true; try {  } catch (e2) {} }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-contest-death-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/contests.js",
+   "find": "this.playerDeath('contest'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }",
+   "replace": "this.playerDeath('contest'); } catch (e) { this.over = true; try {  } catch (e2) {} }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
   }
  ]
 }
