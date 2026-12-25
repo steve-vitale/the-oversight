@@ -29,6 +29,15 @@ const FILES = {
 const MISSING_OK = new Set(['events.json', 'systemMessages.json', 'shop.json', 'trials.json']);
 
 function checkType(val, spec, where) {
+  // A nested shape inside a shape ({ k: spec }): an object whose present
+  // fields each pass their own spec (an array spec is an enum). It used to
+  // reach spec.endsWith and crash the whole gate.
+  if (spec && typeof spec === 'object' && !Array.isArray(spec)) {
+    if (val === undefined || val === null) return true;
+    if (typeof val !== 'object' || Array.isArray(val)) return false;
+    return Object.entries(spec).every(([k, ks]) => val[k] === undefined || val[k] === null ||
+      (Array.isArray(ks) ? ks.includes(val[k]) : checkType(val[k], ks, where)));
+  }
   if (spec.endsWith('?') && (val === undefined || val === null)) return true;
   const s = spec.replace(/\?$/, '');
   if (s === 'string') return typeof val === 'string';
@@ -148,7 +157,9 @@ function main() {
   const extra = schemas.refAllowlist || {}; // planned ids not yet defined in a registry file
   const has = (key, id) => (ids[key] && ids[key].has(id)) || (extra[key] || []).includes(id);
   const ref = (file, where, key, id) => { if (id && !has(key, id)) err(file, `${where}: dangling reference '${id}' -> ${key}`); };
-  const get = f => { const p = path.join(DATA, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : []; };
+  // A file whose top level is not an array is already reported above; the
+  // cross-references skip it rather than crash the gate.
+  const get = f => { const p = path.join(DATA, f); const j = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : []; return Array.isArray(j) ? j : []; };
   get('villagers.json').forEach(v => (v.items || []).forEach(id => ref('villagers.json', v.id, 'item', id)));
   get('plants.json').forEach(pl => (pl.biomes || []).forEach(b => ref('plants.json', pl.id, 'biome', b)));
   get('monsters.json').forEach(m => (m.biomes || []).forEach(b => ref('monsters.json', m.id, 'biome', b)));

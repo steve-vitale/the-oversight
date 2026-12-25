@@ -520,16 +520,22 @@
     const routeTxt = plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
-    let worst = '', nightNew = false;
+    // Its reason, in the few words the one who heard it knows (placeRisk
+    // say: "the Jaguar that killed Gina"), gets its own line under the
+    // route (w9 2026-12-24): a ground where one of yours died no longer
+    // reads the same as one where something was only seen.
+    let worst = '', nightNew = false, worstSay = '';
     try {
       for (const p of (plan ? plan.path : [])) {
         const r = g.placeRisk(p.x, p.y, when);
         if (r.darkUnknown) nightNew = true;
-        if (r.level === 'high') { worst = 'high'; break; }
-        if (r.level === 'some') worst = 'some';
+        if (r.level === 'high') { worst = 'high'; worstSay = r.say || ''; break; }
+        if (r.level === 'some' && worst !== 'some') { worst = 'some'; worstSay = r.say || ''; }
       }
     } catch (e) { console.warn('[playloop] route risk', e); }
-    let riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
+    const riskWord = worst === 'high' ? '<em class="danger">Risk high</em>' : worst === 'some' ? 'Risk some' : '';
+    const whyLine = riskWord && worstSay ? `<span class="pl-why">${riskWord} · ${esc(cap(worstSay))}</span>` : '';
+    let riskTxt = riskWord && !whyLine ? ' · ' + riskWord : '';
     const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
     const ringKey = S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
     if (heldNote) riskTxt += ` · <em class="danger">${esc(heldNote)}</em>`;
@@ -548,7 +554,11 @@
     // The seen blocks on the way and what each takes (journeys crossings,
     // game.js blockCrossing): a known cost is on the plan, not met on arrival.
     const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    // The walk, in words that stay true whatever is done there (journeys
+    // backBy). Night and the next day in the words people use for a trip's
+    // end when they leave (villager-objectives tripBackWord: late tonight).
+    const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -582,7 +592,7 @@
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
@@ -628,7 +638,10 @@
     const known = (lore && lore.knownWord) || visits;
     // Risk is what survivors know of this place (placeRisk); never visited
     // and never told of, it shows nothing.
-    const riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
+    const riskWord = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
+    // High or some, with a reason known: said on its own line (placeRisk say).
+    const placeWhy = (risk.level === 'high' || risk.level === 'some') && risk.say ? `<span class="pl-why">${riskWord} · ${esc(cap(risk.say))}</span>` : '';
+    const riskTxt = placeWhy ? '' : riskWord;
     const jkind = j ? (j.kind === 'home' ? 'Heading home' : cap(j.kind)) : 'Out';
     const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100);
     // Route bar: the planned stops, then Home.
@@ -774,7 +787,7 @@
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
-        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span></div>
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
@@ -1034,10 +1047,21 @@
     let gardenRaise = false, feedable = false;
     try { const gc = g.gardenChoices ? g.gardenChoices() : null; gardenRaise = !!(gc && gc.raise); } catch (e) { console.warn('[playloop] garden raise', e); }
     try { feedable = !!(S.PlayloopFeed && S.PlayloopFeed.row()); } catch (e) { console.warn('[playloop] feed row', e); }
-    const storesWant = short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
+    // CREEK WATER ONLY (w8 2026-12-24): no clean water, and the bearer is
+    // thirsty: the stores say so first, and their panel holds the choice.
+    let cis = null;
+    try { cis = g.cisternOffer ? g.cisternOffer() : null; } catch (e) { console.warn('[playloop] cistern', e); }
+    const creekWant = !!(cis && cis.open && cis.thirsty);
+    const storesWant = creekWant ? 'Water: unboiled only' : short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
     const storesSay = `Food for ${nights(st.pantryDays)} for ${people0} ${people0 === 1 ? 'person' : 'people'}${sd ? `; water for ${nights(sd.water)}${sd.wood != null ? `, wood for ${nights(sd.wood)}` : ''}` : ''}.`;
-    out.push({ id: 'stores', name: 'Stores', words: `Food ${nights(st.pantryDays)}${onCounter ? ` · ${onCounter} on the counter` : ''}`,
-      want: storesWant, hot: !!(short && short[1] < 1), pinned: outside,
+    // One food count on the line (lead 2026-12-24, after "Food 1 night" beside
+    // "Food: 1 night"): when food is what runs short, the want says it, in
+    // the warning's colour, and the words drop it; the want is the part that
+    // survives a narrow screen.
+    const foodWanted = /^Food: /.test(storesWant);
+    const storesWords = [foodWanted ? '' : `Food ${nights(st.pantryDays)}`, onCounter ? `${onCounter} on the counter` : ''].filter(Boolean).join(' · ');
+    out.push({ id: 'stores', name: 'Stores', words: storesWords,
+      want: storesWant, hot: creekWant || !!(short && short[1] < 1), pinned: outside,
       panel: () => {
         const PF = S.PlayloopFeed;
         const pantry = H ? H.gatherRows(fl.haven.stores) : '';
@@ -1274,6 +1298,7 @@
     try {
       const cup = g.state.scholar.supperCup;
       if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
+      else if (cup && cup.day === st.day && cup.creek) felt = [{ kind: 'meal', text: 'The cistern held only unboiled creek water. You did not drink it.' }].concat(felt);
     } catch (e) { console.warn('[playloop] supper cup', e); }
     // A first gift's first two nights (spawn-knack.js giftTonight), in place of a quiet line.
     const gift = g.giftTonight ? g.giftTonight() : null;
@@ -1641,6 +1666,8 @@
         else if (k === 'pack' && u.invSheet) u.invSheet();
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
+        // A waiting evolution opens as its sheet, here, not the You page (w11 2026-12-24).
+        else if (k === 'you' && u.evolutionOffer && u.evolutionOffer() && u.evolveSheet) u.evolveSheet();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
         else if (k === 'settings' && u.openSettings) u.openSettings();
       } catch (e) { console.warn('[playloop] menu', e); }

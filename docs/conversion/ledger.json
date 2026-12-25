@@ -1011,10 +1011,10 @@
    "why": "Built for the play loop: draws the field choices and the animal's pill in the place scene."
   },
   "pods": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every decision the classic own tile offered is in the play loop (w11 2026-12-24): the intrusion is a card with its two answers and their costs, the Jackpot a card with its three spins or walking away, and the ask a row on the card of someone you told you would ask, with the classic rules (havenLife.js). The Table's demand is the Table's own final. Its content and rules stay."
   },
   "practice-deeds": {
    "status": "engine",

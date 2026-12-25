@@ -1,3 +1,6 @@
+// After editing this file run both, as quick does not (they take minutes):
+//   node scripts/check.js --only panels
+//   node scripts/check.js --only cache-flags
 'use strict';
 const crypto = require('crypto');
 const key = r => r.row.policy + ':' + r.row.seed;

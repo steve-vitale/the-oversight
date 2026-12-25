@@ -98,6 +98,7 @@
       "line": "📡 \"The galaxy has to reckon with Haven now. The galaxy sends its regards — with teeth.\"",
       "choice": {
         "prompt": "One last deed stands between Haven and the Galactic Seat. How does the village carry itself?",
+        "promptBeforeTable": "One last deed stands between Haven and the top of the ladder. How does the village carry itself?",
         "options": [
           { "id": "tribute", "label": "🛡️ As protectors", "desc": "Haven spends 2,500 kcal guarding the road for everyone.", "effects": { "kcal": 2500, "ledger": { "protected": 1, "foodShared": 1 } } },
           { "id": "feared", "label": "💀 As a power", "desc": "Haven lets the woods fill: one more roams for two weeks, and the headliner pays double.", "effects": { "roam": 1, "days": 14, "rewardMult": 2, "ledger": { "might": 1 } } }
