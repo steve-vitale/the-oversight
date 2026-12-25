@@ -29336,6 +29336,110 @@
      "cmd": "scripts/test-seen-word.js"
     }
    ]
+  },
+  {
+   "id": "pairs-count-said",
+   "why": "The second coming-together of two held gifts says a count toward the pair again.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "const line = this.pairStirringLine(syn.id);",
+   "replace": "const line = this.pairStirringLine(syn.id) + ' (' + n + '/3)';",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-hint-said",
+   "why": "The hint that states how to make the pair is said before it is found.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "if (line) this.say(line);",
+   "replace": "if (line) this.say(line); if (dm.hint) this.say(dm.hint);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-stirring-rolls",
+   "why": "The feeling at the second coming-together is drawn from the shared random stream.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "return pool[h % pool.length];",
+   "replace": "return pool[Math.floor(Math.random() * pool.length)];",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-found-sooner",
+   "why": "A pair is found on its second combined use instead of its third.",
+   "file": "src/js/game.js",
+   "area": "paths",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 2) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-stirring-names",
+   "why": "The pack's Stirrings name the pair not yet found.",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": "data-stirring>",
+   "replace": "data-stirring>${esc(syn.name)} ",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-tease-names-gifts",
+   "why": "A tease line names the gifts the pair is made of.",
+   "file": "src/data/synergies.json",
+   "area": "paths",
+   "find": "Your eyes and what you know of plants agreed on the way.",
+   "replace": "Tracker eyes + plant knowledge.",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-dormant-found-hidden",
+   "why": "A found pair one gift short drops out of the pack entirely.",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": ".concat(nearFound);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
+  },
+  {
+   "id": "pairs-quiet-unsaid",
+   "why": "A found pair one gift short must say it is quiet for now (lead 2026-12-25).",
+   "file": "src/js/app.js",
+   "area": "paths",
+   "find": "<span style=\"opacity:.8\">(quiet for now)</span>",
+   "replace": "<span style=\"opacity:.8\">(dormant)</span>",
+   "checks": [
+    {
+     "cmd": "scripts/test-hidden-pairs.js"
+    }
+   ]
   }
  ]
 }

@@ -237,19 +237,19 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | SYSTEM QUESTS | 31059 | play-loop | 4 | 1 | 18 |
 | ABILITY LANES | 31974 | play-loop | 2 | 2 | 16 |
 | KNOWLEDGE EFFECTS | 32239 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32393 | play-loop | 5 | 4 | 66 |
-| THE FEAST BUNDLE | 35302 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37946 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39835 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39893 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40234 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40837 | play-loop | 5 | 17 | 83 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45491 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46003 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46921 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47215 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48510 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52290 | play-loop | 8 | 11 | 74 |
+| ABILITY SYNERGIES | 32393 | play-loop | 5 | 4 | 67 |
+| THE FEAST BUNDLE | 35313 | play-loop | 4 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 37957 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39846 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39904 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40245 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40848 | play-loop | 5 | 17 | 83 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45502 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46014 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46932 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47226 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48521 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52301 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
