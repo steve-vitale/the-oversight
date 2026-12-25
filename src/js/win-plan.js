@@ -2388,13 +2388,13 @@
     if (!sg || sg.told !== false) return true;
     return !!(members && members.indexOf(sg.source) !== -1);
   }
+  // signs arrive already filtered to what the party heard (meetAimSign).
   function meetSignAccount(signs, mid, day, members) {
     var acc = null;
     for (var i = 0; i < signs.length; i++) {
       var s = signs[i];
       if (!s || s.mid !== mid || !s.seen || !(s.seen.rounds > 0)) continue;
       if (day - s.day > MEET_SIGN_MAX_AGE) continue;
-      if (!signHeardBy(s, members)) continue;
       acc = acc || { n: 0, died: 0, hardest: 0 };
       acc.n += Math.max(0, s.seen.n | 0); acc.died += Math.max(0, s.seen.died | 0);
       acc.hardest = Math.max(acc.hardest, s.seen.hardest | 0);

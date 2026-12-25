@@ -24533,8 +24533,21 @@
    "area": "journeys",
    "why": "a block on unseen ground is planned around (the plan knows what the bearer does not)",
    "file": "src/js/journeys.js",
-   "find": "        if (known(nx, ny)) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "find": "        if (known(nx, ny) || (avoid && avoid[k])) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
    "replace": "        if (true) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-unseen-wall-named",
+   "area": "journeys",
+   "why": "the no-way-home line names a wall on ground the bearer has not seen",
+   "file": "src/js/journeys.js",
+   "find": "        const cc = (known(nx, ny) || (met && met[k])) ? crossCost(nx, ny, c.x, c.y) : null;",
+   "replace": "        const cc = crossCost(nx, ny, c.x, c.y);",
    "checks": [
     {
      "cmd": "scripts/test-stranded.js"
@@ -25090,8 +25103,8 @@
    "area": "brain",
    "why": "A party judged a walk by an account nobody had brought home.",
    "file": "src/js/win-plan.js",
-   "find": "      if (!signHeardBy(s, members)) continue;",
-   "replace": "      if (false) continue;",
+   "find": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });",
+   "replace": "      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return true; });",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
