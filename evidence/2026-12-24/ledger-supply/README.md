@@ -40,6 +40,10 @@ put it within the player's reach?
 
 - **Not set:** 34 runs never set the Table: 26 playloop and 8 capable.
 - **What was last missing, all 254 runs:** a wave in 111 runs, crises in 8.
+- **What was last missing, the 34 unset runs:**
+  - A wave in 29. In 27 of them waves were the only gap; in the other 2 rank, and in one also contests, were missing too.
+  - Crises alone in 4: B5 capable 77014, B5 playloop 77040, L5 capable 77006, L5 capable 77015.
+  - Nothing in 1. L5 playloop 77062 completed the ledger on day 98, and the run ended on day 99 before the Table was set.
 
 ### Waves
 
