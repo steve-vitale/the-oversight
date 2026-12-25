@@ -5,6 +5,8 @@
 //   - over ten days out and home again, what left the stores is what was
 //     eaten and what is still in the pack, kcal for kcal;
 //   - the pack is filled around what is left, and home they eat it first;
+//   - home, only what is still wanted leaves the stores, and the rest of a
+//     piece goes back;
 //   - food that has gone off is not eaten, and what was wrong with it is met once;
 //   - a pack looked into at home is that person's supper, not a second one.
 // Usage: node scripts/godpath/test-pack-leftovers.js [seed]
@@ -38,6 +40,12 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   }
   fresh(500); s.day++; G.packKcal(id, 1000); const carried = G.packLeft(id); delete v.away[id]; s.day++; const back = supper();
   T.ok('home with a thousand left: that, and only the rest from the stores', carried === 1000 && G.packLeft(id) === 0 && back.drawn === 500 && back.ate === 1500, JSON.stringify({ carried, back }));
+  const homeWith = (kcal, piece) => { fresh(piece); delete v.away[id]; s.day++; v.pack = { [id]: { day: s.day - 1, kcal } }; return supper(); };
+  const most = homeWith(1600, 700), bin = v.pantry.filter(i => i.name === 'Meal leftovers').reduce((n, i) => n + i.units * i.kcalEach, 0);
+  T.ok('home with nearly enough: what is not eaten of the last piece goes back', most.ate === 1800 && most.drawn === 200 && bin === 500, JSON.stringify({ most, bin }));
+  const all = homeWith(1780, 700);
+  T.ok('home with enough: nothing from the stores', all.drawn === 0 && all.ate === 1780 && G.packLeft(id) === 0, JSON.stringify(all));
+  for (const kcal of [300, 900, 1300, 1500, 1700]) { const r = homeWith(kcal, 700); T.ok(`home with ${kcal}: never more than the day's need`, r.ate <= 1800 && Math.abs(r.drawn + kcal - r.ate) < 1, JSON.stringify(r)); }
   fresh(500); s.day++; supper(); const over = G.packLeft(id); s.day++; supper(); s.day++; const third = supper();
   T.ok('a day\'s pack is filled around what the days before left', over === 200 && third.drawn === 1500 && third.ate === 1800, over + ' ' + JSON.stringify(third));
   fresh(500, 60); s.abilities = []; s.backgroundAbilities = []; v.pantry[0].spoilDay = 42 - G.spoilBonusDays(); s.day = 41; supper(); const kept = G.packLeft(id); v.pantry[0].spoilDay = 9999; s.day = 42; const gone = G.packLeft(id), next = supper();

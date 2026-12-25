@@ -34788,14 +34788,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the day's food, drawn once
       const exposure = this.freshExposure();
       let pile = { taken: 0, items: [] };
-      let cookId = null, fromPack = 0;
+      let cookId = null, fromPack = 0, putBack = 0;
       if (!fasting && dayWant > 50) {
         if (!away) {
           cookId = ctx.cookId;
           // home with food still in the pack: that first (packKcal)
           fromPack = this.packEat(vid, dayWant, exposure);
           dayWant -= fromPack;
-          pile = this.pantryDraw(v, dayWant, { cook: true, exposure, round: 'floor1' });
+          // After that the kitchen serves only what is still wanted. Food comes
+          // in whole pieces, so what they do not eat of one goes back.
+          if (!fromPack || dayWant > 50) pile = this.pantryDraw(v, dayWant, { cook: true, exposure, round: 'floor1' });
+          if (fromPack && pile.taken > dayWant) {
+            putBack = Math.round(pile.taken - dayWant);
+            const parts = pile.items.map(d => ({ item: d.item, weight: d.units * d.effectiveKcal }));
+            this.stockPantry(putBack, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile), risk: this.drawReturnRisk(pile), harvestShares: this.blendHarvestShares(parts), gardenShares: this.blendGardenShares(parts) });
+            pile.taken -= putBack;
+          }
           if (pile.shortOfFresh) {
             // DESPERATION: the fresh candidates ran out — the spoiled
             // stores rather than starve. The rot collects, honestly.
@@ -34808,7 +34816,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // Capture before meal consequences can kill or replace the eater.
       const intakeEater=this.captureIntakeEater(vid);
-      const freshTaken=pile.items.reduce((n,d)=>n+d.units*d.effectiveKcal,0);
+      const freshTaken=pile.items.reduce((n,d)=>n+d.units*d.effectiveKcal,0)-putBack;
       const ate = ownEat + storeAte + pile.taken;
       // sittings: company happens here, organically, per part of day
       for (let m = 0; m < meals; m++) {

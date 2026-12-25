@@ -24683,6 +24683,32 @@
      "cmd": "scripts/godpath/test-pack-leftovers.js"
     }
    ]
+  },
+  {
+   "id": "pack-leftovers-whole-piece",
+   "why": "Someone home with leftovers is served only what they still want; the rest of a piece goes back to the stores.",
+   "find": "if (fromPack && pile.taken > dayWant) {",
+   "replace": "if (false) {",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-put-back-lost",
+   "why": "What is not eaten of a piece goes back to the stores.",
+   "find": "this.stockPantry(putBack, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "replace": "this.stockPantry(0, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
   }
  ]
 }
