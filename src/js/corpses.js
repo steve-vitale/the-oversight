@@ -328,7 +328,10 @@
       try {
         if ((corpse.kind === 'person' || corpse.kind === 'villager') && corpse.villagerId && corpse.villagerId !== this.villagerId && this.fireCrisis) {
           const nm = (() => { try { return this.displayName(corpse.villagerId); } catch (e) { return corpse.name || 'Someone'; } })();
-          this.fireCrisis('first-grave', { name: nm });
+          // Where the body lies: at Haven's fire, or out where they fell.
+          let away = false;
+          try { const h = this.havenNodeXY ? this.havenNodeXY() : null; away = !!(h && corpse.node && (corpse.node.x !== h.x || corpse.node.y !== h.y)); } catch (e) { console.warn('[corpses] first grave where', e && e.message); }
+          this.fireCrisis('first-grave', { name: nm, away });
         }
       } catch (e) {}
       // REARM (sim-rearm-b, finding #2717): a witness who needs the cells

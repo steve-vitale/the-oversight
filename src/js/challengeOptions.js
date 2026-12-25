@@ -587,7 +587,11 @@
       if (!def) return null;
       // An exiled bearer has no fire to decide at.
       if (kind === 'schism' && ctx && ctx.name === 'You') return null;
-      return this.challengeBeat({ kind: 'crisis', id: kind, title: def.title, text: def.text, choices: def.choices }, { defer: true });
+      // A death far from Haven (corpses.js: ctx.away): the card's away words,
+      // where they exist, so it never says a grave was dug or filled for a
+      // body still lying where it fell (w9 2026-12-25, the lead).
+      const v = ctx && ctx.away && def.away ? def.away : def;
+      return this.challengeBeat({ kind: 'crisis', id: kind, title: def.title, text: v.text || def.text, choices: v.choices || def.choices }, { defer: true });
     },
 
     // events.json: every event with a `beat` names this handler.

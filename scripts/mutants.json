@@ -27060,6 +27060,45 @@
    "file": "src/js/game.js",
    "find": "if (now && line.length > 1) {",
    "replace": "if (false) {"
+  },
+  {
+   "id": "first-grave-away-ignored",
+   "area": "conversation",
+   "why": "A death far from Haven uses the card's away words; the old card said the grave was dug and filled while the body still lay out.",
+   "file": "src/js/challengeOptions.js",
+   "find": "      const v = ctx && ctx.away && def.away ? def.away : def;",
+   "replace": "      const v = def;",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-where-unread",
+   "area": "conversation",
+   "why": "Where the body lies is read at the death; reading it as always at Haven brings back the untrue burial.",
+   "file": "src/js/corpses.js",
+   "find": "this.fireCrisis('first-grave', { name: nm, away });",
+   "replace": "this.fireCrisis('first-grave', { name: nm, away: false });",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-line-untrue",
+   "area": "conversation",
+   "why": "The crisis line says there is no body to bury yet when the body lies out.",
+   "file": "src/js/progression.js",
+   "find": "      line: (ctx) => ctx.away\n",
+   "replace": "      line: (ctx) => false\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
   }
  ]
 }
