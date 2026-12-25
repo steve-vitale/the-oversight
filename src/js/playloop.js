@@ -1322,6 +1322,8 @@
         const said = v ? (v.words ? `, in ${v.tongue}: ${v.words}` : `, telling it in ${v.tongue}`) : '';
         told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}${said}` });
       }
+      // Who went for a kill, and what came of it (killCarry.js).
+      for (const n of (g.haulNews ? g.haulNews() : [])) told.push({ name: g.journeyPlaceName(n.x, n.y), text: n.text });
       // And what you told them (C5): it is theirs now, a story they act on.
       for (const t of (g.placeLoreToldTonight ? g.placeLoreToldTonight() : [])) {
         told.push({ name: g.journeyPlaceName(t.x, t.y), text: toldText(t) });

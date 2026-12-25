@@ -12,6 +12,9 @@
 //   - mapmemHaulAt(vid)
 //   - mapmemFoodKnown(corpse)
 //   - mapmemMeatItem(corpse)
+//   - mapmemHaulLoad(vid, site) -> kcal one trip of theirs would bring, past what those on the way can carry
+//   - mapmemHaulWatched(site) -> the monster somebody at Haven fought on or beside that ground since yesterday | null
+//   - mapmemArmed(vid)
 // rules:
 //   - memory_is_knowledge_gated: remembered sites store the descriptor the villager knows, never the true name pre-identification (code: villager-mapmem.js)
 //   - secondhand_is_fuzzed: gossip-passed memories carry estimation error and are marked secondhand (code: villager-mapmem.js)
@@ -21,7 +24,7 @@
 //   - expedition_kills_leave_bodies: an expedition kill registers a real corpse — the body is really there, on the real rot clock (code: villager-mapmem.js)
 // consumes:
 //   - state.corpses, state.scholar.day, village.roster, village.pantry, village.mapmem
-//   - npcNode, displayName, monsterDisplayName, monsterFoodSafe, stockPantry, seedGossip, registerDeath, monsterMeatEntry
+//   - carryRoomOf, carryRoomKcal, takeBodyMeat, bodyMeatKcal, npcNode, displayName, monsterDisplayName, monsterFoodSafe, stockPantry, seedGossip, registerDeath, monsterMeatEntry
 /* VILLAGER MAP MEMORY — src/js/villager-mapmem.js
  *
  * Steve (2026-10-13): "They need objectives that carry past whatever node
@@ -63,7 +66,8 @@
   // village doesn't need. FORAGE gates at 4000; haul is opportunistic, so
   // the bar is a little higher — but personal hunger always qualifies.
   var HAUL_PANTRY_GATE = 5000;
-  var MAX_HAULERS_PER_CORPSE = 2;
+  var MIN_LOAD_KCAL = 1500; // a second back is not sent for scraps
+  var MAX_HAULERS_PER_CORPSE = 3; // two or three together; each only while there is a load left for them (mapmemHaulLoad)
 
   var methods = {
 
@@ -86,7 +90,11 @@
       if (corpse.kind === 'person' || corpse.kind === 'villager') return null;
       var mem = this.mapmemOf(vid);
       for (var i = 0; i < mem.sites.length; i++) {
-        if (mem.sites[i].ref === corpse.id) return mem.sites[i]; // already known
+        if (mem.sites[i].ref !== corpse.id) continue;
+        // already known; standing over it again, they see what is left of it
+        var again = mem.sites[i], leftNow = this.bodyMeatKcal(corpse);
+        if (leftNow > 0 && leftNow < again.estKcal) again.estKcal = leftNow;
+        return again;
       }
       var meat = this.mapmemMeatItem(corpse);
       if (!meat) return null; // nothing edible on the body — not a site
@@ -94,7 +102,6 @@
       try { day = this.state.scholar.day || 0; } catch (e) {}
       var spoilBy = meat.spoilDay != null ? meat.spoilDay : (corpse.dayDied || day) + 3;
       if (day > spoilBy) return null; // already rot — no memory worth having
-      var gross = meat.hiddenKcal || 0;
       var label = this.mapmemSiteLabel(corpse);
       var site = {
         nx: corpse.node ? corpse.node.x : 4, ny: corpse.node ? corpse.node.y : 4,
@@ -102,7 +109,7 @@
         label: label,
         mid: corpse.monsterId || null,
         animalId: corpse.kind === 'animal' ? (corpse.animalId || null) : null,
-        estKcal: Math.round(gross * HAUL_YIELD),
+        estKcal: this.bodyMeatKcal(corpse),
         seenDay: day, spoilBy: spoilBy,
         secondhand: false, toldBy: null,
       };
@@ -152,7 +159,8 @@
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
         if (!it || (it.units == null ? 1 : it.units) <= 0) continue;
-        if (it.foodKind === 'meat' && it.foodState === 'carcass') return it;
+        // a kill already cut where it lies is meat too (killCarry.js)
+        if (it.foodKind === 'meat' && (it.foodState === 'carcass' || (corpse.kill && it.foodState === 'cleaned'))) return it;
       }
       return null;
     },
@@ -367,9 +375,36 @@
     // FOOD WORK (w16 2026-12-24): while Haven is short of food for its people
     // (havenFoodNeed, by the pantry as this person last saw it: believed),
     // meat known to be safe is worth fetching, long before the bins are bare;
-    // the offer is weighed as a food trip (foodStore.js haulWorkWeight). One
-    // person is enough: whoever gets there first takes all of the meat, so
-    // nobody follows a hauler already on the way to it.
+    // the offer is weighed as a food trip (foodStore.js haulWorkWeight). A
+    // body one back can empty is one person's errand; a bigger one draws a
+    // second or a third while there is still a load for them (mapmemHaulLoad),
+    // and a second trip only if what is left is worth one.
+    // mapmemHaulLoad(vid, site) -> kcal: what this person would bring back of
+    // it: what they believe lies there, less what those already on the way can
+    // carry, up to what their own back takes (killCarry.js).
+    mapmemHaulLoad(vid, site) {
+      var left = Number(site.estKcal) || 0;
+      var objs = this.objState ? this.objState() : {};
+      for (var k in objs) {
+        var o = objs[k];
+        if (k === vid || !o || o.kind !== 'HAUL' || o.targetRef !== site.ref || (o.state !== 'ready' && o.state !== 'out')) continue;
+        left -= this.carryRoomKcal(k);
+      }
+      return Math.max(0, Math.min(left, this.carryRoomKcal(vid)));
+    },
+    // mapmemHaulWatched(site): what somebody at Haven saw hunting on or beside
+    // that ground today or yesterday (they fought it there: monsterSightings).
+    mapmemHaulWatched(site) {
+      var v = this.state.village, day = (this.state.scholar || {}).day || 0, all = v.monsterSightings || {};
+      for (var id in all) {
+        if ((v.roster || []).indexOf(id) < 0) continue;
+        for (var i = 0; i < (all[id] || []).length; i++) {
+          var m = all[id][i];
+          if (m && day - m.day <= 1 && Math.max(Math.abs(m.tx - site.nx), Math.abs(m.ty - site.ny)) <= 1) return m.mid;
+        }
+      }
+      return null;
+    },
     mapmemHaulCandidate(vid, hx, hy, believed) {
       var ranked = [];
       try { ranked = this.mapmemHaulSites ? this.mapmemHaulSites(vid, hx, hy) : []; } catch (e) {}
@@ -394,8 +429,19 @@
         // trip runs (2*dist+3) parts ≈ /3 days; the meat must survive until
         // the villager gets there. A doomed haul wastes the trip and the meat.
         var sleft = Math.max(0, site.spoilBy - day);
-        if (sleft < (2 * dist + 3) / 3) continue;
-        if (foodWork && ranked[ri].known && ranked[ri].claimed > 0) continue;
+        // KNOWN MEAT (2026-12-25): they walk one tile a part, four parts a day,
+        // with some wandering (npcNodeTravel), and a body can be cut as long as
+        // it has not turned the day they reach it. r12's figure asked for the
+        // walk home too, at three parts a day: a kill of yours two tiles off
+        // keeps two days, and nobody could ever be sent for it.
+        if (foodWork && ranked[ri].known) { if ((this.dayPart || 0) + Math.ceil(1.5 * dist) >= 4 * (sleft + 1)) continue; }
+        else if (sleft < (2 * dist + 3) / 3) continue;
+        if (foodWork && ranked[ri].known) {
+          // is there still a load for me, past what the others can carry
+          if (this.mapmemHaulLoad(vid, site) < MIN_LOAD_KCAL && ranked[ri].claimed > 0) continue;
+          // the beast that hunts there is still about: nobody walks to it with empty hands
+          if (this.mapmemHaulWatched(site) && !this.mapmemArmed(vid)) continue;
+        }
         if (pantry < 5000 || hunger > 50) return site;
         if (short && ranked[ri].known) return site;
         // knowledge channel: is this site's meat still unrevealed?
@@ -409,6 +455,11 @@
       return null;
     },
 
+    mapmemArmed(vid) {
+      var S = _g.Scattering || {}, p = this.getPerson ? this.getPerson(vid) : null;
+      return !!(p && S.equipment && S.equipment.weaponBonusOf && S.equipment.weaponBonusOf(p, this.data.items) > 0);
+    },
+
     // mapmemButcherForCarry(vid, corpse): butcher carcass-state meat on the
     // spot, for carrying (not a haul objective). Returns
     // {kcal, unknown: [items], label} — known-safe meat as kcal, unrevealed
@@ -420,47 +471,19 @@
     // 3-day rot beats any round trip from haven.
     mapmemButcherForCarry(vid, corpse) {
       if (!corpse) return null;
-      var out = { kcal: 0, unknown: [], label: 'meat' };
-      var items = corpse.items || [];
-      var tookAny = false;
-      for (var i = 0; i < items.length; i++) {
-        var meat = items[i];
-        if (!meat || (meat.units == null ? 1 : meat.units) <= 0) continue;
-        if (meat.foodKind !== 'meat' || meat.foodState !== 'carcass') continue;
-        var mid = String(meat.plantId || '').replace(/^meat_/, '');
-        var known = false;
-        try { known = this.mapmemFoodKnown ? this.mapmemFoodKnown({ kind: corpse.kind, monsterId: mid }) : false; } catch (e) {}
-        // belltoad legs gate on their own part id
-        if (!known && mid) {
-          try { known = !!(this.monsterFoodSafe && this.monsterFoodSafe(mid)); } catch (e) {}
-        }
-        var gross = meat.hiddenKcal || 0;
-        if (!known && mid && corpse.kind === 'monster') {
-          var unet = Math.round(gross * HAUL_YIELD);
-          // PANTRY ATOM LAW (r16 2026-10-18): ceil, not round — a single
-          // rounded unit here later reveals into a >500-kcal atom via
-          // markMonsterFoodSafe (gross 1400 -> 560, the r15 trip).
-          var uunits = Math.max(1, Math.ceil(unet / 500));
-          out.unknown.push({
-            name: 'Unknown flesh',
-            foodKind: 'meat', foodState: 'cleaned',
-            plantId: 'meat_' + mid, edible: false, kcalEach: 0, hiddenKcal: gross,
-            units: uunits, unit: 'portion',
-            kg: Math.max(0.01, (Number(meat.kg) || 0.5) * HAUL_YIELD),
-            prep: '⚠️ Unknown flesh. You have no idea if this is food or poison. Test it cautiously, or ask someone who knows.',
-            diseaseRisk: 'rawMeat',
-          });
-          out.label = 'strange meat';
-        } else {
-          out.kcal += Math.round(gross * HAUL_YIELD);
-          out.label = 'meat';
-        }
-        meat.units = 0; // taken
-        tookAny = true;
+      // (killCarry.js): as much as one back takes, beside what this trip's
+      // earlier kills already put on it; the rest stays with the body.
+      var had = 0;
+      var ex = this.agencyState ? (this.agencyState().exped || {})[vid] : null;
+      ((ex && ex.meat) || []).forEach(function (m) { had += Number(m && m.kg) || 0; });
+      var got = this.takeBodyMeat(corpse, this.carryRoomOf(vid) - had);
+      if (!(got.kcal > 0) && !got.unknown.length) return null;
+      var out = { kcal: got.kcal, unknown: got.unknown, kg: got.kg, label: got.unknown.length ? 'strange meat' : 'meat' };
+      if (got.leftKcal >= MIN_LOAD_KCAL) { // they still know where it lies
+        try { this.mapmemRemember(vid, corpse); } catch (e) { console.warn('[mapmem] left behind', e); }
+        try { this.bumpTrust(vid, 1); } catch (e) {}
+        return out;
       }
-      if (!tookAny) return null;
-      var emptied = !items.some(function (it) { return (it.units == null ? 1 : it.units) > 0; });
-      if (emptied) { try { corpse.looted = true; } catch (e) {} }
       // the memory served its purpose — drop it (fresh kills make new ones)
       try {
         var mem = this.mapmemOf(vid);
@@ -505,74 +528,34 @@
         if (playerHere) this.say(`🥩 ${nm} finds ${this.articlePhrase ? this.articlePhrase(o.haulLabel || 'carcass') : 'the ' + (o.haulLabel || 'carcass')} — too far gone. "Not touching that. Nobody should."`);
         o.state = 'returning'; return false;
       }
-      if (!this.mapmemFoodKnown(corpse)) {
-        // HAUL-UNREVEALED (Steve 2026-10-16): villagers haul unknown flesh.
-        // The knowledge law still gates EATING (0 kcal, not edible until
-        // tested) — but transport is not consumption. The hauled flesh
-        // arrives as "unknown flesh" and the cautious-test loop
-        // (testMonsterMeat) is how it gets revealed — the same try/test/
-        // reveal loop as every other food. "How else do they get it to
-        // revealed?" — by bringing it home and trying it.
-        var umid = corpse.monsterId || null;
-        var ugross = meat.hiddenKcal || 0;
-        var unet = Math.round(ugross * HAUL_YIELD);
-        // PANTRY ATOM LAW (journey-deepening r19 2026-10-19): ceil, not
-        // round — round() minted single-unit chunks here (gross 1400 ->
-        // unet 700 -> 1 unit) that the reveal had to rescue. Same law as
-        // mapmemButcherForCarry's r16 fix.
-        var uunits = Math.max(1, Math.ceil(unet / 500));
-        var uper = Math.round(unet / uunits);
-        var uitem = {
-          name: 'Unknown flesh',
-          foodKind: 'meat', foodState: 'cleaned',
-          plantId: umid ? ('meat_' + umid) : 'meat_unknown',
-          edible: false, kcalEach: 0, hiddenKcal: ugross,
-          units: uunits, unit: 'portion',
-          kg: Math.max(0.01, (Number(meat.kg) || 0.5) * HAUL_YIELD),
-          // MEAT CHANNEL (2026-10-27): cleaned flesh keeps ~2 days
-          // (PRESERVATION.md) — without a clock, untested and poison-tested
-          // flesh sat in the pantry forever as immortal 0-kcal clutter.
-          spoilDay: day + 2,
-          prep: '⚠️ Unknown flesh. You have no idea if this is food or poison. Test it cautiously, or ask someone who knows.',
-          diseaseRisk: 'rawMeat',
-        };
-        meat.units = 0; // taken
-        var uemptied = !(corpse.items || []).some(function (it) { return (it.units == null ? 1 : it.units) > 0; });
-        if (uemptied) corpse.looted = true;
-        o.haulUnknown = [uitem];
-        o.haulName = (o.haulLabel || 'Strange meat');
-        o.state = 'returning';
-        try {
-          var umem = this.mapmemOf(vid);
-          umem.sites = umem.sites.filter(function (s) { return s.ref !== corpse.id; });
-        } catch (e) {}
-        if (playerHere) {
-          this.say(`🥩 ${nm} works the carcass over, wrapping the strange meat. "Don't know what this is. Someone at the fire will — or we'll learn the hard way." (Unknown flesh, heading home.)`);
-        }
-        try { this.bumpTrust(vid, 1); } catch (e) {}
-        return true;
-      }
-      var gross = meat.hiddenKcal || 0;
-      var net = Math.round(gross * HAUL_YIELD);
-      meat.units = 0; // taken
-      var emptied = !(corpse.items || []).some(function (it) { return (it.units == null ? 1 : it.units) > 0; });
-      if (emptied) corpse.looted = true;
-      o.haulKcal = net;
-      o.haulName = (o.haulLabel || 'Hauled meat');
+      // HAUL-UNREVEALED (Steve 2026-10-16): villagers haul unknown flesh.
+      // The knowledge law still gates EATING (0 kcal, not edible until
+      // tested), but transport is not consumption: it arrives as "unknown
+      // flesh" and the cautious-test loop (testMonsterMeat) reveals it.
+      // WHAT ONE BACK CARRIES (killCarry.js takeBodyMeat): the rest stays.
+      var got = this.takeBodyMeat(corpse, this.carryRoomOf(vid));
+      var strange = got.unknown.length > 0;
+      o.haulUnknown = strange ? got.unknown : null;
+      o.haulKcal = got.kcal;
+      o.haulKg = got.kg; o.haulLeft = got.leftKcal;
+      o.haulName = o.haulLabel || (strange ? 'Strange meat' : 'Hauled meat');
       o.state = 'returning';
-      // the memory served its purpose — drop it (fresh kills make new ones)
+      // Emptied, the memory served its purpose; with meat left on it, they
+      // know what is left, and whether it is worth a second trip.
       try {
         var mem = this.mapmemOf(vid);
-        mem.sites = mem.sites.filter(function (s) { return s.ref !== corpse.id; });
-      } catch (e) {}
-      if (playerHere && net > 0) {
+        mem.sites = mem.sites.filter(function (s) { return s.ref !== corpse.id || got.leftKcal > 0; });
+        for (var si = 0; si < mem.sites.length; si++) if (mem.sites[si].ref === corpse.id) mem.sites[si].estKcal = got.leftKcal;
+      } catch (e) { console.warn('[mapmem] haul memory', e); }
+      if (playerHere) {
         // SENTENCE-SAFE (playtest deepening r18 2026-10-18, #542 class).
-        this.say(`🥩 ${nm} butchers ${this.articlePhrase ? this.articlePhrase(o.haulLabel || 'carcass') : 'the ' + (o.haulLabel || 'carcass')} — working fast, wasting little. (+${net} kcal of meat, heading home.)`);
-      } else if (playerHere) {
-        this.say(`🥩 ${nm} works the carcass over — barely anything worth taking.`);
+        var it = this.articlePhrase ? this.articlePhrase(o.haulLabel || 'carcass') : 'the ' + (o.haulLabel || 'carcass');
+        if (strange) this.say(`🥩 ${nm} works the carcass over, wrapping the strange meat. "Don't know what this is. Someone at the fire will — or we'll learn the hard way." (Unknown flesh, heading home.)`);
+        else if (got.kcal > 0) this.say(`🥩 ${nm} butchers ${it} — working fast, wasting little. (+${got.kcal} kcal of meat, heading home.)` + (got.leftKcal > 0 ? ' There is more than one back can carry.' : ''));
+        else this.say(`🥩 ${nm} works the carcass over — barely anything worth taking.`);
       }
       try { this.bumpTrust(vid, 1); } catch (e) {}
-      return net > 0;
+      return strange || got.kcal > 0;
     },
   };
 

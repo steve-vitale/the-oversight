@@ -1080,6 +1080,14 @@
             : Number(((fr[id] || {})[role]) != null ? fr[id][role] : ((fr._haven || {})[role] || 0)) || 0;
           if (per > 0) out.push({ kcal: per * parts, spoilDay: sd });
         }
+        // who is on the way to a known body, or back from it, brings its meat
+        for (const id of (v.roster || [])) {
+          if (id === exceptVid) continue;
+          const o = this.objOf ? this.objOf(id) : null;
+          if (!o || o.kind !== 'HAUL') continue;
+          const kcal = o.haulKcal > 0 ? o.haulKcal : (o.state === 'ready' || o.state === 'out') && o.haulWhy === 'food' ? Number(o.haulExpect) || 0 : 0;
+          if (kcal > 0) out.push({ kcal, spoilDay: sd });
+        }
       } catch (e) { warn('havenBringingToday', e); }
       return out;
     },
@@ -1098,7 +1106,9 @@
         if (!site || !this.workFoodOn || !this.workFoodOn()) return null;
         const pick = (this.foodWorkPick(vid, pantryKcal) || []).find(c => c.kind === 'FORAGE');
         if (!pick) return null;
-        const useful = this.huntMeatUseful(Number(site.estKcal) || 0, this.havenBringingToday(vid));
+        // one trip brings what one back carries of what is not already spoken for
+        const load = this.mapmemHaulLoad ? this.mapmemHaulLoad(vid, site) : Number(site.estKcal) || 0;
+        const useful = this.huntMeatUseful(load, this.havenBringingToday(vid));
         const per = useful / (2 * Math.max(0, Number(dist) || 0) + 3);
         const usual = Math.max(1, Number(this.foodReturnExpect(vid)[pick.foodRole || 'gather']) || 0);
         return Math.round(pick.w * per / usual * 1000) / 1000;
@@ -1356,10 +1366,14 @@
         // 2026-12-17): a fish costs the work of landing it by its size, and
         // what they carry home has a limit: a fisher's parts of work land
         // about fish.landKcalPerPart of fish each (by their skill), never more
-        // than fish.carryKcal on one trip. A fish bigger than what is left of
-        // the day's work or the carry stays in the water.
+        // than they and who walks with them can carry (killCarry.js). A fish
+        // bigger than what is left of the day's work or the carry stays in the
+        // water; a hunter's kill too big to carry whole lies where it fell, and
+        // they know where.
         const F = cfg.fish || {};
-        let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, Number(F.carryKcal) || 12000) : Infinity;
+        let carry = this.carryRoomKcal(vid);
+        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
+        let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry) : carry;
         const names = {};
         for (let i = 0; i < want; i++) {
           let best = null;
@@ -1369,16 +1383,18 @@
               if ((role === 'fish') !== isFish(id)) continue;
               const a = (this.data.animals || []).find(q => q.id === id);
               if (!canTake(a)) continue;
-              if (a.calories * share > room) continue;
+              if (role === 'fish' && a.calories * share > room) continue;
               const score = tt.wl[id] * 10 - tt.d;
               if (!best || score > best.score || (score === best.score && id < best.id)) best = { tt, id, a, score };
             }
           }
-          if (!best) break;
+          if (!best || room < 200) break;
           best.tt.wl[best.id]--;
           if (best.tt.wl[best.id] <= 0) delete best.tt.wl[best.id];
-          out.kcal += Math.round(best.a.calories * share);
-          room -= best.a.calories * share;
+          const whole = best.a.calories * share, got = Math.min(whole, room);
+          out.kcal += Math.round(got);
+          room -= got;
+          if (got < whole) { out.left = (out.left || 0) + Math.round(whole - got); this.leaveKill(vid, best.a, best.a.calories * (1 - got / whole), best.tt.x, best.tt.y, 'hunted'); }
           out.takes++;
           names[best.a.name || best.id] = (names[best.a.name || best.id] || 0) + 1;
           if (!out.at) out.at = { x: best.tt.x, y: best.tt.y };

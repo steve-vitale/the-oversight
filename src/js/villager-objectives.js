@@ -1263,7 +1263,7 @@
         } catch (eHF) { console.warn('[objectives] haul as food work', eHF); }
         if (haulFood != null) hw = haulFood;
         else hw *= gwHaulMul; // DORMANT MOTIVATIONS (rogue P1): survive/peace avoid the haul
-        if (hw > 0) cands.push({ kind: 'HAUL', w: hw, site: haulSite, foodWork: haulFood != null });
+        if (hw > 0) cands.push({ kind: 'HAUL', w: hw, site: haulSite, foodWork: haulFood != null, why: haulKnow ? 'strange' : 'food' });
       }
       // HUNT (return-to-fight, gap-routing 2026-10-27): a villager with a
       // fresh fight memory may be offered the trip back to that fight's
@@ -1620,6 +1620,11 @@
       }
       return false;
     },
+    objHaulStrange(site) {
+      var cs = this.corpses ? this.corpses() : [];
+      for (var i = 0; i < cs.length; i++) if (cs[i] && cs[i].id === site.ref) return !!(this.mapmemFoodKnown && !this.mapmemFoodKnown(cs[i]));
+      return false;
+    },
     // objHaulFromSite(vid, hx, hy, o, site) (r13 2026-10-17): build the HAUL
     // objective for a remembered carcass site. Extracted from the lottery
     // path so the dawn-after-kill prioritization builds byte-identical
@@ -1637,6 +1642,11 @@
       o.tightness = Math.max(1, hdist);
       o.partsLeft = 2 * hdist + 3;
       o.targetVid = null; o.companion = null;
+      // why they go, and what they mean to bring (killCarry.js haulNews,
+      // foodStore.js havenBringingToday)
+      o.haulWhy = this.objHaulStrange(site) ? 'strange' : 'food';
+      o.haulKcal = 0; o.haulUnknown = null; o.haulKg = 0; o.haulLeft = 0;
+      o.haulExpect = this.mapmemHaulLoad ? this.mapmemHaulLoad(vid, site) : 0;
       try {
         var _mates = (v.roster || []).filter(function (id) {
           if (id === vid) return false;
@@ -2403,7 +2413,7 @@
         // SENTENCE-SAFE (playtest deepening r18 2026-10-18, #542 class):
         // haulLabel is monsterDisplayName — proper names keep casing ("The
         // Loud Beast"), descriptors carry articles. Never "the The X".
-        haul: 'sets out for ' + (this.articlePhrase ? this.articlePhrase(obj.haulLabel || 'carcass') : 'the ' + (obj.haulLabel || 'carcass')) + '. "Meat\'s meat. Back with it or not at all."',
+        haul: 'sets out for ' + (this.articlePhrase ? this.articlePhrase(obj.haulLabel || 'carcass') : 'the ' + (obj.haulLabel || 'carcass')) + '. ' + (obj.haulWhy === 'strange' ? '"Somebody has to find out what it is."' : 'Food is short. "Meat\'s meat. Back with what I can carry."'),
         // RETURN-TO-FIGHT (gap-routing 2026-10-27): the hunt line names
         // the beast the way the village knows it (monsterDisplayName:
         // descriptor or village name, never the true name pre-System).
@@ -3376,6 +3386,8 @@
           if (playerAtHaven) this.say(`🥩 ${nm} is back with strange meat: unknown flesh in the pantry. "Test it cautiously before anyone eats."`);
           try { this.bumpTrust(vid, 1); } catch (e) {}
         }
+        // told at the fire (killCarry.js haulNews): who went, for what, what came back
+        try { if (this.haulNote) this.haulNote(vid, ho, ho.haulKg, ho.haulLeft); } catch (eN) { console.warn('[objectives] haul news', eN); }
         var hk = 0, hn = 'Hauled meat';
         try {
           hk = ho.haulKcal || 0; hn = ho.haulName || hn;

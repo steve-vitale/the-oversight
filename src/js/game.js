@@ -4040,7 +4040,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // (butcherYieldFrac, capped 0.95) — the cards promise "less
             // waste" and "full yield", both bounded by the gross.
             const catchKcal = animal.calories;
-            this.state.scholar.inventory.push(this.foodCarcass(animal, catchKcal, this.state.scholar.day, 'trapped'));
+            this.landKill(this.foodCarcass(animal, catchKcal, this.state.scholar.day, 'trapped'), animal, { x, y });
             try { if (this.noteDeed) this.noteDeed('trapping'); } catch (eT) { console.warn('[tracks] trap deed', eT); } // unified tracks: field
             // a body in hand teaches you what it was — same as a kill.
             try { if (this.encIdentifyAnimal) this.encIdentifyAnimal(catchId); } catch (e) {}
@@ -4250,7 +4250,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // (butcherYieldFrac), like hunt.meat_yield. fishing.yield is
               // still the skill channel — just an honest one.
               const kcal = adef.calories || 200;
-              this.state.scholar.inventory.push(this.foodCarcass(adef, kcal, this.state.scholar.day, 'netted'));
+              this.landKill(this.foodCarcass(adef, kcal, this.state.scholar.day, 'netted'), adef, { x, y });
               try { if (this.noteDeed) this.noteDeed('fishing'); } catch (eT) { console.warn('[tracks] net deed', eT); } // unified tracks: field
               // a body in hand teaches you what it was — same as a trap catch.
               try { if (this.encIdentifyAnimal) this.encIdentifyAnimal(fid); } catch (e) {}
@@ -7411,7 +7411,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try {
         if (this.npcHasAbility && this.npcHasAbility(vid, 'field_dressing')) frac = 0.78; // +30% waste reduction, mirroring the player's skill direction
       } catch (e) {}
-      const kcal = Math.max(50, Math.round((animal.calories || 400) * frac * eff));
+      const allKcal = Math.max(50, Math.round((animal.calories || 400) * frac * eff));
+      // WHAT ONE BACK CARRIES (killCarry.js): the rest lies where it fell, and
+      // this hunter knows where.
+      const kcal = Math.min(allKcal, Math.round(this.carryRoomKcal(vid)));
+      if (kcal < allKcal) this.leaveKill(vid, animal, (animal.calories || 400) * (1 - kcal / allKcal), best.x, best.y, 'hunted');
       try { best.wl[aid] = Math.max(0, (best.wl[aid] || 1) - 1); } catch (e) {}
       try { this.creditDeed && this.creditDeed(vid, 'hunting'); } catch (e) { console.warn('[tracks] deed', e); }
       // PRACTICE (establishment r112 2026-11-07; r128 2026-11-10 dial (a)):
@@ -17483,7 +17487,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const adef = (this.data.animals || []).find(a => a.id === fid) || { id: fid, name: 'fish', calories: 200 };
         const kcal = Math.round((adef.calories || 200) * yieldMult);
         // FOOD REALITY: a fish is a carcass — clean it (knife), don't just eat it.
-        s.inventory.push(this.foodCarcass(adef, kcal, s.day, 'fished'));
+        this.landKill(this.foodCarcass(adef, kcal, s.day, 'fished'), adef);
         // DEPLETION 2026-10-10: the skilled fisher works the spot, not just
         // the bite — fishWise (known water) sometimes doubles up. Two real
         // fish, two real decrements: species-honesty preserved.
@@ -17500,7 +17504,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _wl[fid2]--; if (_wl[fid2] <= 0) delete _wl[fid2];
             const adef2 = (this.data.animals || []).find(a => a.id === fid2) || { id: fid2, name: 'fish', calories: 200 };
             bonusKcal = Math.round((adef2.calories || 200) * yieldMult);
-            s.inventory.push(this.foodCarcass(adef2, bonusKcal, s.day, 'fished'));
+            this.landKill(this.foodCarcass(adef2, bonusKcal, s.day, 'fished'), adef2);
           }
         }
         // a body in hand teaches you what it was — same as a trap/net catch.
@@ -18681,13 +18685,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const charsMeat = wdef && wdef.weapon && wdef.weapon.charsMeat;
         if (charsMeat) {
           const charredKcal = Math.round(kcal * 0.1);
-          s.inventory.push(this.foodCarcass(animal, charredKcal, s.day, 'charred'));
+          this.landKill(this.foodCarcass(animal, charredKcal, s.day, 'charred'), animal);
           this.say(`The beam takes it apart. Charred remains — about ${charredKcal} kcal of edible bits. Energy weapons don't hunt, they unmake.`);
         } else {
           // a kill teaches you what it was — you're holding the body. Identify
           // BEFORE the carcass and the kill line, so the name is earned, not leaked.
           try { if (this.encIdentifyAnimal) this.encIdentifyAnimal(animal.id); } catch (e) {}
-          s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted'));
+          this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal);
           // Knowledge-gated: don't leak the species name on first catch (Steve 2026-10-06)
           const dispName = (this.encDescribeAnimal ? this.encDescribeAnimal(animal) : animal.name);
           // If not known, don't give kcal details either - you don't know what it is

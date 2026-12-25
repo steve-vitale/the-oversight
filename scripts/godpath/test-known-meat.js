@@ -81,9 +81,10 @@ const K = require('./lib'), T = K.reporter('known-meat');
   const site = G.mapmemOf(vid).sites[0];
   const useful = G.huntMeatUseful(site.estKcal, []);
   T.ok('meat Haven could not eat or rack in time counts for nothing', useful < site.estKcal && G.haulWorkWeight(vid, site, 2) === G.haulWorkWeight(vid, Object.assign({}, site, { estKcal: site.estKcal * 2 }), 2), String(useful));
-  clear(); c = body('km-late', 'dustboar', 40000, 2, 1); G.mapmemRemember(vid, c);
-  r = choose(vid, 1);
-  T.ok('a body that turns before they could be back with it is not weighed', !r.haul);
+  clear(); c = body('km-late', 'dustboar', 40000, 2, 0); G.mapmemRemember(vid, c); { const p0 = G.dayPart; G.dayPart = 1; r = choose(vid, 1); G.dayPart = p0; }
+  T.ok('a body that turns before they could reach it is not weighed', !r.haul);
+  clear(); c = body('km-tomorrow', 'dustboar', 40000, 2, 1); G.mapmemRemember(vid, c);
+  T.ok('one two tiles off that keeps till tomorrow is: they are there today', !!choose(vid, 1).haul);
 
   T.section('one person is enough, and a fed Haven sends nobody');
   clear(); c = body('km-one', 'dustboar', 40000, 2); G.mapmemRemember(vid, c); G.mapmemRemember(other, c);

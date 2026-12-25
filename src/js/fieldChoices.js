@@ -729,8 +729,28 @@
   }
 
   // ---------- the pack ----------
+  // A KILL TOO BIG TO CARRY (killCarry.js): one card where it lies. What you
+  // and the people with you can take, what would have to come out of the pack
+  // for more, and whether Haven hears of the rest. One press takes it all in.
+  function killChoices() {
+    const r = G.killRead ? G.killRead() : null;
+    if (!r) return [];
+    const out = [], left = r.leftKg >= 0.5, wt = n => (n >= 10 ? Math.round(n) : n) + ' kg';
+    const turns = r.turns <= 0 ? 'turns today' : r.turns === 1 ? 'turns tomorrow' : 'good for ' + r.turns + ' days';
+    const stuck = !(r.canKg > 0);
+    if (stuck && r.whole && !r.blade) out.push({ id: 'kill:take', group: 'carry', label: 'Cut up the ' + r.name, promise: 'Nobody here has a blade for this', ok: false, cost: '' });
+    else if (stuck) { if (!r.putDown && !r.tell) out.push({ id: 'kill:take', group: 'carry', label: 'Take some of the ' + r.name, promise: 'Your pack is full', ok: false, cost: '' }); }
+    else {
+      const who = r.mates.length ? 'You ' + wt(r.ownKg) + ', the others ' + wt(Math.max(0, Math.round((r.canKg - r.ownKg) * 10) / 10)) : wt(r.canKg);
+      out.push({ id: 'kill:take', group: 'carry', label: (r.whole && r.blade ? 'Cut up the ' + r.name + (r.count > 1 ? 's' : '') : 'Take the ' + r.name) + (left ? ', take what fits' : ''), promise: who + (left ? ' · ' + wt(r.leftKg) + ' stays, ' + turns : ' · all of it') + (r.whole && r.blade ? ' · smells of blood' : ''), cost: r.whole && r.blade ? 'A short job' : '' });
+    }
+    if (r.putDown) out.push({ id: 'kill:drop', group: 'carry', label: 'Put down the ' + String(r.putDown.name).toLowerCase(), promise: wt(r.putDown.kg) + ' out of the pack, that much more meat', cost: '' });
+    if (left) out.push(r.tell ? { id: 'kill:quiet', group: 'carry', label: 'Keep it to yourself', promise: 'You mean to tell Haven of the ' + wt(r.leftKg), cost: '' }
+      : { id: 'kill:tell', group: 'carry', label: "Tell Haven when you're back", promise: 'Someone may come for ' + wt(r.leftKg) + ', ' + turns, cost: '' });
+    return out;
+  }
   function carryChoices() {
-    const out = [];
+    const out = killChoices();
     const c = carryRead();
     if (c.spoils.length && G.hasCuttingTool && G.hasCuttingTool()) {
       const sp = c.spoils[0];
@@ -860,6 +880,10 @@
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach it' };
           G.examineCell(xy[0], xy[1]);
           return { ok: true, ran: 'examineCell' };
+        case 'kill': {
+          const k = rest === 'take' ? G.killTake() : rest === 'drop' ? G.killPutDown() : G.killTell(rest === 'tell');
+          return { ok: k.ok, ran: 'kill:' + rest, line: k.line };
+        }
         case 'dress': G.cleanCarcass(+rest); return { ok: true, ran: 'cleanCarcass' };
       }
     } catch (e) { warn('do ' + id, e); return { ok: false, why: 'error' }; }
