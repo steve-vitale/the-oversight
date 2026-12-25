@@ -165,8 +165,13 @@ const K = require('./lib');
   try { G.tallySource('tribute', 'yoke', 100); G.considerApplications(); G.arrivalTick(); } catch (e) { dayOk = false; console.error(e); }
   T.ok('and plays on: tribute still tallies, applications and arrivals still run, the old join count untouched', dayOk && G.state.sourceTally.tribute.yoke === 600 && G.state.sourceTally.join['applicant:famine'] === 3);
   const raw = G.state; const sch = raw.scholar;
-  const S = G.state; delete S.scholar; G.save(); S.scholar = sch;
-  T.ok('control: a save with no scholar does not load', G.load(key) === false);
+  // DESIGN CHANGE ON PURPOSE (lead/next 12b2eed1e9, w16's save-failed: a save
+  // that cannot be read says so, and an earlier copy can bring the run back):
+  // the control is that the save with no scholar never loads as the run;
+  // what loads, if anything, is a whole run from a copy with its scholar.
+  const S = G.state; delete S.scholar; const wroteBad = G.save(); S.scholar = sch;
+  const loadedBack = G.load(key);
+  T.ok('control: a save with no scholar never loads as the run', (loadedBack === false || (G.state !== S && !!(G.state && G.state.scholar))), JSON.stringify({ wroteBad, loadedBack, scholar: !!(G.state && G.state.scholar) }));
   G.state = raw; G.save();
 
   T.done();
