@@ -2886,7 +2886,7 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | People who attack you | game.js tbHostileTurn | bled without harm, and a stun or a falter cost them nothing | they bleed, lose the turn, and can be spared when it is all they have |
 | Lifeline, Molt, Ember Heart, Second Wind | game.js tbWouldFall | not asked when a bleed was what killed | asked, as for a blow |
 | When somebody who came at you gives up | party.js NERVE, tbBroken, tbKneel | a 55% roll below 12/30/45% health, or a 40% roll to run; one kneeling ended it for all | no roll: health lost plus what they saw (fell .25, knelt .2, ran .15, the one who began it double) against nerve (.88/.7/.55); each alone |
-| Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most; nobody has: the nearest, you first |
+| Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most, by blows whose striker they saw (not a trap, a wound's toll, a blow out of cover or one while blind); nobody has: the nearest, you first |
 | Somebody beaten with an enemy beside them | party.js tbWayClear | knelt, whatever ground was open | runs for ground they can reach this turn with none of you beside it, and is gone next turn unless run down; caught, held or hemmed in, they kneel |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
 

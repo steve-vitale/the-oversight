@@ -783,7 +783,7 @@
         // A stranger is a person: how they carry themselves shows (apBearing).
         bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace()) : null,
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
-        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, untouchable: untouchable(m),
+        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
         feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };

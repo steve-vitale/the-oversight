@@ -450,7 +450,7 @@
           n = (fx.damage || 0) + (fx.damagePerStack || 0) * stacks;
           if (n > 0 && isObj && target.alive && target.key && this.tbDamage && this.tbfight && !this.tbfight.over) {
             // Through tbDamage: worn avoidance, armor, kills and the bus all apply.
-            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true });
+            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true, indirect: true });
           }
           fired++;
           try { if (this.tele) this.tele('statusInteraction', { id: ix.id, on: effectId }); } catch (e) { console.warn('[status] interaction tele', e); }

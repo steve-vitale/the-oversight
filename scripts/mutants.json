@@ -24266,8 +24266,8 @@
    "why": "What you did to them counts as much as what your friend did.",
    "file": "src/js/game.js",
    "area": "combat",
-   "find": "const by = sourceKey || (sourceLabel === 'you' ? 'p' : null);",
-   "replace": "const by = sourceKey;",
+   "find": "this.tbFighter(sourceKey || (sourceLabel === 'you' ? 'p' : null));",
+   "replace": "this.tbFighter(sourceKey);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-each-gives-up-alone.js"
@@ -24294,6 +24294,32 @@
    "area": "combat",
    "find": "near && !h._running && !h._rooted",
    "replace": "near && !h._rooted",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-unseen-blow-counted",
+   "why": "An attacker holds nobody to a blow whose striker they never saw.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (by && by !== t && this.canSee(t.mx, t.my, by.mx, by.my))",
+   "replace": "if (by && by !== t)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-runs-down-the-beaten",
+   "why": "The sims' player turns to whoever still means it, and lets a runner go.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "area": "instruments",
+   "find": "const gone = process.env.FB_CHASE === '1' ? []",
+   "replace": "const gone = true ? []",
    "checks": [
     {
      "cmd": "scripts/godpath/test-each-gives-up-alone.js"

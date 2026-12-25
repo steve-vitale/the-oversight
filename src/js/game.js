@@ -43453,10 +43453,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) {}
       t.hp -= final;
-      // Who hurt a person who came at you, and how much (party.js tbWhomTheyGoFor).
-      if (t.kind === 'hostile' && t.villagerId && !t.alienPid && final > 0) {
-        const by = sourceKey || (sourceLabel === 'you' ? 'p' : null);
-        if (by && by !== t.key) (t._hurt = t._hurt || {})[by] = (t._hurt[by] || 0) + final;
+      // Who hurt a person who came at you, and how much, as far as they know it
+      // (party.js tbWhomTheyGoFor): a blow whose striker they saw. Not a trap, nor
+      // a wound taking its toll, nor a stone out of the trees, nor one while blind.
+      if (t.kind === 'hostile' && t.villagerId && !t.alienPid && final > 0 && !(opts && opts.indirect) && !(t.blind > 0)) {
+        const by = this.tbFighter(sourceKey || (sourceLabel === 'you' ? 'p' : null));
+        if (by && by !== t && this.canSee(t.mx, t.my, by.mx, by.my)) (t._hurt = t._hurt || {})[by.key] = (t._hurt[by.key] || 0) + final;
       }
       // SCAR TISSUE (ability-gaps 2026-10-14): once per fight, when the player
       // would drop below 25% HP, the scars remember and hold them at 25%.

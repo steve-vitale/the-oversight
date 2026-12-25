@@ -88,11 +88,20 @@ const seed = Number(process.argv[2]) || 7;
   m.p.mx = 5; m.p.my = 4; m.hs[0].mx = 6; m.hs[0].my = 4; G.tbHostileTurn(m.hs[0]);
   T.ok('hemmed in with nowhere clear of you, they give up', m.hs[0].knelt && !m.hs[0]._running);
 
+  // The sims' player lets a runner go and turns to whoever still means it.
+  m = runner(); m.p.mx = m.hs[0].mx - 1; m.p.my = m.hs[0].my; m.hs[1].mx = m.p.mx - 1; m.hs[1].my = m.p.my; G.tbfight.turnIdx = 0; m.p.moveLeft = 4;
+  const B = require('../lib/fight-choice-bot'), hits = []; const ps = G.tbPlayerStrike; G.tbPlayerStrike = function (k) { hits.push(k); return ps.apply(this, arguments); };
+  const turnOf = () => { const f = G.tbfight, r = f.round; for (let i = 0; i < 6 && G.tbfight === f && f.round === r && !m.p.acted; i++) if (!B.turn({ fightChoices: () => G.fightChoices(), fightChoose: id => G.fightChoose(id) }, B.state({ committed: true }))) break; };
+  turnOf(); G.tbPlayerStrike = ps;
+  T.ok('a bot strikes the one still in it, not the one running', hits.length > 0 && hits.every(k => k === m.hs[1].key), hits.join() + ' of ' + m.hs.map(h => h.key));
+
   T.section('whom they go for');
   const fv = G.state.village.roster.find(x => x !== G.villagerId && !ids.includes(x) && G.npcAge(x) >= 18);
   const struck = (o) => {
     const q = mob([at(5, 4)]), h = q.hs[0]; const fr = Object.assign(G.tbHumanFighter(fv, 'villager', { mx: 0, my: 0 }), { mx: 6, my: 4, hp: 100, maxHp: 100 }, o.fr || {}); if (o.held) h._bound = 9;
     G.tbfight.fighters.push(fr); G.tbfight.order.push(fr.key);
+    if (o.wall) for (let y = 0; y < 9; y++) cells['6,' + y] = 'wall'; if (o.blind) h.blind = 1;
+    if (o.wound) { G.applyStatus(h, 'bleed', { source: 'a wire', by: fr.key }); G.seList(h).forEach(x => { x.ticked = false; }); const was = h.hp; G.tickStatuses(h, 'turn'); G.tickStatuses(h, 'turn'); o.bled = was - h.hp; h.statuses = []; }
     if (o.byFriend) G.tbDamage(h.key, o.byFriend, fr.name, fr.key, { quiet: true }); if (o.byYou) G.tbDamage(h.key, o.byYou, 'you', null, { quiet: true });
     const hit = []; const td = G.tbDamage; G.tbDamage = function (k, d, l, src) { if (src === h.key) hit.push(k); return td.apply(this, arguments); };
     Math.random = () => 0.99; try { G.tbHostileTurn(h); } finally { Math.random = mr; G.tbDamage = td; } return hit[0] === 'p' ? 'you' : hit[0] === fr.key ? 'friend' : String(hit[0]);
@@ -100,6 +109,11 @@ const seed = Number(process.argv[2]) || 7;
   T.ok('nobody has hurt them: you, whom they came for', struck({}) === 'you');
   T.ok('your friend beside them has hurt them: your friend', struck({ byFriend: 12 }) === 'friend');
   T.ok('you have hurt them more: you', struck({ byFriend: 5, byYou: 20 }) === 'you');
+  const w = { wound: true };
+  T.ok('a wound taking its toll tells them nothing of whose it was: you', struck(w) === 'you' && w.bled > 0, w.bled);
+  T.ok('nor a blow while they are blind: you', struck({ byFriend: 12, blind: true }) === 'you');
+  const unseen = { byFriend: 12, wall: true, fr: { mx: 7, my: 4 } };
+  T.ok('nor one from where they cannot see: you', struck(unseen) === 'you' && !G.tbfight.fighters.find(x => x.villagerId === ids[0])._hurt);
   T.ok('a friend who hurt them and is out of their reach: you', struck({ byFriend: 12, held: true, fr: { mx: 8, my: 8 } }) === 'you');
 
   T.section('it ends when nobody is left in it');
