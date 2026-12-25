@@ -8835,11 +8835,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // is at hand: the camp healer patches them up (+25, narrated). No healer —
     // they rest instead of departing (the +2/day passive still applies) and
     // try again tomorrow. Returns true when the villager sits this one out.
+    // The health below which nobody sets out to range: they rest or are
+    // healed first (villagerHealCheck), and out there they turn for home
+    // (expeditionLeg, HOMEWARD). One line for everyone.
+    fitToRangeHp() { return 70; },
     villagerHealCheck(vid, first, opts) {
       const v = this.state.village || {};
       v.health = v.health || {};
       const cur = (v.health[vid] !== undefined) ? v.health[vid] : 100;
-      if (cur >= 70) return false;
+      if (cur >= this.fitToRangeHp()) return false;
       const nm = first || 'Someone';
       const noSitOut = !!(opts && opts.noSitOut);
       // PHARMACY (Steve 2026-10-09): before bothering the healer, a hurt
@@ -8961,7 +8965,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      v.health[worst] = Math.min(100, worstHp + (this.magicHeal ? this.magicHeal(caregiverId, 15) : 15));
+      const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true }) : 15;
+      v.health[worst] = Math.min(100, worstHp + closed);
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -8969,7 +8974,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let nm = 'Someone';
       try { nm = this.displayName ? this.displayName(worst).split(' ')[0] : nm; } catch (e) {}
       if (place !== 'haven' || this.playerAtHaven())
-        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
+        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') && closed > 15 ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
           : `🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
       try {
         // HEALER ROAD (2026-11-05): the player-as-caregiver was nulled out
@@ -9909,6 +9914,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       // PIN: you are at the village now (safe even when called without walking).
       try { this.map.px = this.state.village.px ?? 4; this.map.py = this.state.village.py ?? 4; } catch (e) {}
+      // HEARD (w13): the bearer home tells what they saw out there.
+      try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }
       // HOMECOMING (drifter loop, Steve 2026-10-06): walking back into Haven
       // after days away lands as a beat. No leaks: this names nothing you
       // didn't live. Sets homecomingSaid so the haul block below doesn't
@@ -15713,8 +15720,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { duty = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) {}
       if (duty && people.includes(duty)) return duty;
       return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
-        // With nobody trained, the one whose hands close wounds (the_touch).
-        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100) || null;
+        // With nobody trained, the one whose hands close wounds (the_touch),
+        // while they have the food for it (villager-magic.js giftCanUse).
+        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100 && this.giftCanUse(id, 'healing.amount')) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);
@@ -18863,6 +18871,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HEARD (w13): home, they tell what they saw out there.
+            try { if (this.winPlanTellerHome) this.winPlanTellerHome(rid); } catch (eH) { console.warn('[winplan] teller home', eH); }
             // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
             // home with them (storage.js); the stash's real inflow.
             try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
@@ -28650,6 +28660,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wound-aware cap is preserved via `actual` (maxHealth is wound-aware);
         // addHealth lands it on the fighter mid-fight.
         this.addHealth(actual);
+        // Binding their own wound is the healing deed a villager earns for it
+        // (tbVillagerTurn): the same credit, only when a wound was closed.
+        if (actual > 0) this.creditDeed(this.villagerId, 'healing');
         this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
@@ -38856,30 +38869,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           : (i === 0 ? { x: srcMx, y: srcMy } : freeSpotNear(srcMx, srcMy, takenSpots));
         // MULTI-TILE (Steve 2026-10-06): reserve all occupied tiles.
         const msize = Math.max(1, Math.min(3, mdef.size || 1));
-        // Validate the spawn block fits — find a valid 2x2 if needed.
+        // The whole body on free ground if there is any, as far from you as a
+        // one-square animal would open here, and never on anybody. Where the
+        // trees or the water leave no room for it, it lies partly among them.
         let sx = spot.x, sy = spot.y;
         if (msize > 1) {
-          const tryBlock = (bx, by) => {
+          const held = new Set(takenSpots);
+          if (i === 0 && (srcMx !== px || srcMy !== py)) held.delete(srcMx + ',' + srcMy);
+          const want = Math.max(1, Math.abs(spot.x - px), Math.abs(spot.y - py));
+          let best = null;
+          for (let by = 0; by + msize <= 9; by++) for (let bx = 0; bx + msize <= 9; bx++) {
+            let shut = 0, on = false;
             for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++) {
-              const x = bx + dx, y = by + dy;
-              if (x < 0 || x > 8 || y < 0 || y > 8) return false;
-              if (terrainBlocked(x, y)) return false;
-              if (takenSpots.has(x + ',' + y)) return false;
+              if (held.has((bx + dx) + ',' + (by + dy))) on = true;
+              if (terrainBlocked(bx + dx, by + dy)) shut++;
             }
-            return true;
-          };
-          if (!tryBlock(sx, sy)) {
-            // Search for a valid block near the spawn point
-            let found = false;
-            for (let r = 1; r <= 4 && !found; r++) {
-              for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
-                const bx = sx + dx, by = sy + dy;
-                if (tryBlock(bx, by)) { sx = bx; sy = by; found = true; }
-              }
-            }
-            // If no 2x2 fits (extremely rare), fall back to size 1
-            if (!found) { /* keep sx,sy; size handled at fighter level */ }
+            if (on) continue;
+            const gap = Math.max(bx - px, px - bx - msize + 1, by - py, py - by - msize + 1);
+            const rank = [shut, Math.abs(gap - want), -gap, Math.max(Math.abs(bx - spot.x), Math.abs(by - spot.y))];
+            const k = best ? rank.findIndex((v, j) => v !== best.rank[j]) : 0;
+            if (!best || (k >= 0 && rank[k] < best.rank[k])) best = { x: bx, y: by, rank };
           }
+          if (best) { sx = best.x; sy = best.y; }
           for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++)
             takenSpots.add((sx + dx) + ',' + (sy + dy));
         } else {
@@ -39913,7 +39924,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let guard = 0;
       for (let t = 1; guard++ < 24; t++) {
         const cx = Math.round(mx + ux * t), cy = Math.round(my + uy * t);
-        if (cx < 0 || cx > 8 || cy < 0 || cy > 8) break;
+        if (cx < 0 || cx > this.tbGridMax() || cy < 0 || cy > this.tbGridMax()) break;
         const last = cells[cells.length - 1];
         if (last && last.cx === cx && last.cy === cy) continue;
         cells.push({ cx, cy });
@@ -40416,14 +40427,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // HERON DRIFT: after the strike it is somewhere else. You didn't see it move.
     tbHeronDrift(m) {
-      const detail = this.genDetail(this.map.px, this.map.py);
       const opts = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = m.mx + dx, ny = m.my + dy;
-        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
-        const cell = detail[ny] && detail[ny][nx];
-        if (!this.cellProps(cell).blocks) opts.push([nx, ny]);
+        if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);
       }
       if (opts.length) {
         const pick = opts[Math.floor(Math.random() * opts.length)];
@@ -40486,7 +40494,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const nx = x + dx, ny = y + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || seen.has(key(nx, ny))) continue;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || seen.has(key(nx, ny))) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
           if (occupied.has(key(nx, ny))) continue;
@@ -42307,8 +42315,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (existing) {
           // Spawn just 1 per round (trickle, not swarm)
           for (let i = 0; i < 1; i++) {
-            const nx = Math.max(0, Math.min(8, existing.mx + (i % 2 === 0 ? 1 : -1)));
-            const ny = Math.max(0, Math.min(8, existing.my + 1));
+            const nx = Math.max(0, Math.min(this.tbGridMax(), existing.mx + (i % 2 === 0 ? 1 : -1)));
+            const ny = Math.max(0, Math.min(this.tbGridMax(), existing.my + 1));
             // Roll HP properly (mdef.hp is [min,max], not a number)
             const hpDef = pp.mdef.hp;
             const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
@@ -42330,7 +42338,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               stunned: 0,
               threatQueue: [],
             };
-            f.fighters.push(newFighter);
+            f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
             f.order.push(newFighter.key);
           }
         } else {
@@ -42338,8 +42346,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // (the chorus answers even when the pack is wiped)
           const p = this.tbFighter('p');
           const px = p ? p.mx : 4, py = p ? p.my : 4;
-          const nx = Math.max(0, Math.min(8, px + 2));
-          const ny = Math.max(0, Math.min(8, py));
+          const nx = Math.max(0, Math.min(this.tbGridMax(), px + 2));
+          const ny = Math.max(0, Math.min(this.tbGridMax(), py));
           const hpDef = pp.mdef.hp;
           const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
           const hpInt = Math.round(hpRoll);
@@ -42360,7 +42368,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             stunned: 0,
             threatQueue: [],
           };
-          f.fighters.push(newFighter);
+          f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
           f.order.push(newFighter.key);
         }
         }
@@ -42637,14 +42645,35 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     for (let i = 0; i < segs.length - 1; i++) bodySet.add(segs[i].mx + ',' + segs[i].my);
     const detail = this.genDetail(this.map.px, this.map.py);
     const tileBlocked = (x, y) => {
-      if (x < 0 || x > 8 || y < 0 || y > 8) return true;
-      const cell = detail[y] && detail[x];
+      if (x < 0 || x > this.tbGridMax() || y < 0 || y > this.tbGridMax()) return true;
+      const cell = detail[y] && detail[y][x];
       return !!(cell && this.cellProps(cell).blocks);
     };
+    // The way round: the fewest steps from the head to its prey, past walls
+    // and its own line. null when there is none.
+    const wayRound = () => {
+      const from = { [m.mx + ',' + m.my]: null }, q = [[m.mx, m.my]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (x === p.mx && y === p.my) {
+          const way = [];
+          for (let k = x + ',' + y; k; k = from[k]) { const c = k.split(','); way.unshift({ x: +c[0], y: +c[1] }); }
+          return way;
+        }
+        for (const [cx, cy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const nx = x + cx, ny = y + cy, k = nx + ',' + ny;
+          if (k in from || tileBlocked(nx, ny)) continue;
+          if (bodySet.has(k) && !(nx === p.mx && ny === p.my)) continue;
+          from[k] = x + ',' + y; q.push([nx, ny]);
+        }
+      }
+      return null;
+    };
+    let walled = false; // something solid turned it aside on the straight way
     // Head moves toward player, up to speed tiles. Record the full trail —
     // the body slithers along it (true snake), so the train stays contiguous.
     const speed = m.speed || 7;
-    const trail = [{ x: m.mx, y: m.my }];
+    let trail = [{ x: m.mx, y: m.my }];
     let hx = m.mx, hy = m.my;
     for (let i = 0; i < speed; i++) {
       const dx = Math.sign(p.mx - hx), dy = Math.sign(p.my - hy);
@@ -42665,7 +42694,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (tried.has(k2)) continue;
         tried.add(k2);
         const nx = hx + cx, ny = hy + cy;
-        if (tileBlocked(nx, ny)) continue;
+        if (tileBlocked(nx, ny)) { if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax()) walled = true; continue; }
         if (nx !== p.mx || ny !== p.my) {
           if (bodySet.has(nx + ',' + ny)) continue;
           if (trail.some(t => t.x === nx && t.y === ny)) continue;
@@ -42678,6 +42707,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       trail.push({ x: hx, y: hy });
       if (hx === p.mx && hy === p.my) break;
     }
+    // Straight at it walked into a wall: take the way round, if there is one.
+    const way = walled ? wayRound() : null;
+    if (way) { trail = way.slice(0, speed + 1); hx = trail[trail.length - 1].x; hy = trail[trail.length - 1].y; }
     const steps = trail.length - 1;
     m.mx = hx; m.my = hy;
     // TRUE SNAKE FOLLOW: segment i takes the tile the head was at i steps ago;
@@ -42721,13 +42753,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fx = foe ? foe.mx : head.mx, fy = foe ? foe.my : head.my;
       let dx = Math.sign(head.mx - fx), dy = Math.sign(head.my - fy);
       // prefer the axis with more room behind the head
-      const roomX = dx >= 0 ? 8 - head.mx : head.mx;
-      const roomY = dy >= 0 ? 8 - head.my : head.my;
+      const roomX = dx >= 0 ? this.tbGridMax() - head.mx : head.mx;
+      const roomY = dy >= 0 ? this.tbGridMax() - head.my : head.my;
       if (roomY > roomX && dy !== 0) { dx = 0; } else if (dx !== 0) { dy = 0; }
       if (!dx && !dy) dx = 1;
       for (let i = 1; i < segs.length; i++) {
         const nx = head.mx + dx * i, ny = head.my + dy * i;
-        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) break;
+        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) break;
         if (this.tbBlocked(nx, ny)) break;
         segs[i].mx = nx; segs[i].my = ny;
       }
@@ -43332,6 +43364,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
+            this.practiceGift(t.villagerId, 'unbreakable', 2);
           }
         } catch (e) {}
       }
@@ -44125,6 +44158,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return true;
     },
+    // PUT DOWN (one body a square, 2026-12-24): stand f on (x, y), or on the
+    // nearest free square when somebody is there. For whoever is set down
+    // rather than walking: landings, returns, rewinds, arrivals. Walking
+    // checks tbCanOccupy step by step. With no free square on the board the
+    // fighter stays put. True when they ended on the square named.
+    tbStand(f, x, y) {
+      let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;
+      for (let r = 1; !to && r <= this.tbGridMax(); r++) for (let dy = -r; dy <= r && !to; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && this.tbCanOccupy(f, x + dx, y + dy)) { to = [x + dx, y + dy]; break; }
+      }
+      if (!to) return false;
+      f.mx = to[0]; f.my = to[1];
+      if (f.kind === 'player') { this.state.scholar.mx = f.mx; this.state.scholar.my = f.my; }
+      else if (f.kind === 'villager') this.tbVillagerSyncPos(f);
+      return to[0] === x && to[1] === y;
+    },
     // tbBlocked excluding fighter f itself (for occupancy validation).
     tbBlockedFor(f, x, y) {
       const detail = this.genDetail(this.map.px, this.map.py);
@@ -44736,6 +44785,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _pick = this.combatAbilityPick(v, _opts);
       if (!_pick) return false;
       const _done = _pick.cast() === true;
+      if (_done && this.practiceGift) this.practiceGift(vid, _pick.id === 'settle_debt' ? 'trade_of_blows' : _pick.id, 2);
       if (_done) { try { this.tele && this.tele('combat_brain_cast', { who: vid, ability: _pick.id, score: _pick.sc, offered: _opts.length }); } catch (e) { console.warn('[tele] combat_brain_cast', e); } }
       return _done;
     },
@@ -45717,7 +45767,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             bx += Math.sign(mm.mx - o.mx); by += Math.sign(mm.my - o.my);
           }
           const nx = mm.mx + Math.sign(bx), ny = mm.my + Math.sign(by);
-          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
             mm.mx = nx; mm.my = ny;
           }
         }
@@ -45912,7 +45962,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (phase === 'bolt') {
         // for the nearest edge, fast. it wants your stuff, not a fight.
         let ex = 0, ey = 0, bd = 99;
-        for (const [cx, cy] of [[0, m.my], [8, m.my], [m.mx, 0], [m.mx, 8]]) {
+        for (const [cx, cy] of [[0, m.my], [this.tbGridMax(), m.my], [m.mx, 0], [m.mx, this.tbGridMax()]]) {
           const dd = Math.max(Math.abs(cx - m.mx), Math.abs(cy - m.my));
           if (dd < bd) { bd = dd; ex = cx; ey = cy; }
         }
@@ -45922,7 +45972,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!stepTo(ex, ey)) break;
         }
         const boltMoved = (m.mx !== bx0 || m.my !== by0);
-        if (m.mx === 0 || m.mx === 8 || m.my === 0 || m.my === 8) {
+        if (m.mx === 0 || m.mx === this.tbGridMax() || m.my === 0 || m.my === this.tbGridMax()) {
           m.fled = true;
           const lost = m.stolen ? m.stolen.name : 'nothing';
           if (m.stolen) (f.lostItems || (f.lostItems = [])).push(lost);
@@ -46061,7 +46111,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             let cnx = m.mx, cny = m.my;
             if (Math.abs(foe.mx - m.mx) >= Math.abs(foe.my - m.my)) cnx = m.mx + cdx;
             else cny = m.my + cdy;
-            if (cnx >= 0 && cnx <= 8 && cny >= 0 && cny <= 8 && !this.tbBlocked(cnx, cny)) {
+            if (cnx >= 0 && cnx <= this.tbGridMax() && cny >= 0 && cny <= this.tbGridMax() && !this.tbBlocked(cnx, cny)) {
               m.mx = cnx; m.my = cny;
             }
           }
@@ -46077,7 +46127,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
         const dd = dirs[Math.floor(Math.random() * dirs.length)];
         const nx = m.mx + dd[0], ny = m.my + dd[1];
-        if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
+        if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
         if (m.catfishDark <= 0) {
           setP('lure'); m.lureSaid = false;
           this.say('A tile or two over, the green glow rekindles. Pretty. That\'s still the problem.');
@@ -46334,9 +46384,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
-          let occ = false;
-          for (const o of f.fighters) { if (o !== m && o.alive && !o.fled && o.mx === nx && o.my === ny) { occ = true; break; } }
-          if (occ) continue;
+          if (!this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny; break;
         }
         this.say(`${this.encSubject(m)} flinches — its note dies mid-croak. It hops back, throat fluttering.`);
@@ -46640,7 +46688,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dx = Math.sign(m.mx - px), dy = Math.sign(m.my - py);
         if (dx || dy) {
           const nx = px + dx, ny = py + dy;
-          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny) &&
+          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny) &&
               !((tgt.kind === 'player' || tgt.kind === 'villager') && this.keepsakeHoldsGround && this.keepsakeHoldsGround(tgt))) {
             tgt.mx = nx; tgt.my = ny;
             if (tgt.kind === 'player') { this.state.scholar.mx = nx; this.state.scholar.my = ny; }
@@ -46963,7 +47011,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
         for (let n = 0; n < 2; n++) {
           const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
-          const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+          const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
           if (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny;
         }
@@ -46980,7 +47028,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (fx) {
           for (let i = 0; i < (m.speed || 3); i++) {
             const dx = Math.sign(m.mx - fx.mx), dy = Math.sign(m.my - fx.my);
-            const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+            const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
             if ((nx === m.mx && ny === m.my) || (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny))) break;
             m.mx = nx; m.my = ny;
           }
@@ -47027,7 +47075,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               name: 'Picket', emoji: md.emoji || '🐺', mx: m.mx, my: m.my,
               hp: 30, maxHp: 30, alive: true, fled: false, speed: 3,
               moveLeft: 3, acted: false, stunned: 0, telegraph: null };
-            f.fighters.push(nf); f.order.push(k);
+            f.fighters.push(nf); f.order.push(k); this.tbStand(nf, m.mx, m.my);
             this.say(cue + ' A picket lopes in, answering the call.');
           } else this.say(cue);
         } catch (e) { this.say(cue); }
@@ -47815,7 +47863,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // vulnerable for a turn. Kill it when it lands.
           if (this.glasswingIs(m) && tg.kind === 'squares') {
             const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-            m.mx = dc.cx; m.my = dc.cy;
+            this.tbStand(m, dc.cx, dc.cy);
             if (anyoneHit) {
               if (useFifo) this.encSetPhase(m, 'circle');
               m.altitude = 'high'; // climbed back into the sky
@@ -47840,7 +47888,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const dd = Math.max(Math.abs(nx - vx), Math.abs(ny - vy));
                 if (dd > best || (dd === best && Math.random() < 0.5)) { best = dd; bx = nx; by = ny; }
               }
-              m.mx = bx; m.my = by;
+              this.tbStand(m, bx, by);
             } else {
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.gwGrounded = 2; m.groundedNoted = false;
@@ -47878,7 +47926,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // no audio. The silence is the telegraph.
             } else {
               const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-              m.mx = dc.cx; m.my = dc.cy; m.altitude = 'low';
+              this.tbStand(m, dc.cx, dc.cy); m.altitude = 'low';
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.ncGrounded = 2; m.groundedNoted = false; m.ncWasRedive = false;
               this.say(anyoneHit
@@ -47892,7 +47940,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.statickiteIs(m) && tg.kind === 'squares') {
             if (useFifo) this.encSetPhase(m, 'transmit');
             m.altitude = 'low'; m.skDip = 1; m.groundedNoted = false;
-            if (tg.aim) { m.mx = tg.aim.x; m.my = tg.aim.y; }
+            if (tg.aim) this.tbStand(m, tg.aim.x, tg.aim.y);
             this.say(anyoneHit
               ? 'The square SCREAMS — static made solid. And the kite DIPS, low, its screen strobing with footage of you. IT\'S YOURS. NOW.'
               : 'The square screams at empty ground — you\'re not in the frame. The kite dips anyway, transmitting to no one. IT\'S YOURS. NOW.');
@@ -48737,7 +48785,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const gd = Math.max(Math.abs(nx - t.mx), Math.abs(ny - t.my));
               if (gd > gbest) { gbest = gd; gbx = nx; gby = ny; }
             }
-            m.mx = gbx; m.my = gby;
+            this.tbStand(m, gbx, gby);
             this.say('The darter\'s wings find the air — it climbs, screaming, back into the sun. It\'s circling for another dive.');
             this.audioEvent('glasswingClimb');
             this.audioEvent('glasswingCircle');
@@ -49041,7 +49089,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cells = [];
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             const cx = t.mx + dx, cy = t.my + dy;
-            if (cx >= 0 && cx <= 8 && cy >= 0 && cy <= 8) cells.push({ cx, cy });
+            if (cx >= 0 && cx <= this.tbGridMax() && cy >= 0 && cy <= this.tbGridMax()) cells.push({ cx, cy });
           }
           const cueText = known
             ? 'Scan-grid on the ground — a 3x3 square of your life. TWO beats. MOVE.'
@@ -49568,7 +49616,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           for (let dy = -1; dy <= 1 && spread < 3; dy++) for (let dx = -1; dx <= 1 && spread < 3; dx++) {
             if (!dx && !dy) continue;
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbTerrainAt(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbTerrainAt(nx, ny)) {
               this.tbTerraform(nx, ny, 'claimed'); spread++;
             }
           }
@@ -49915,7 +49963,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`"PICKET LINE!" A ${this.monsterNoun(pick.id)} lumbers in, holding a tiny sign. (The rep called backup — from the OLD wave.)`);
           try { this.audioEvent('unionPicket', {}); } catch (e) {}
           // Spawn adjacent to rep
-          const spot = { x: Math.min(8, m.mx + 1), y: m.my };
+          const spot = { x: Math.min(this.tbGridMax(), m.mx + 1), y: m.my };
           let hp = pick.hp[0] + Math.floor(Math.random() * (pick.hp[1] - pick.hp[0]));
           f.fighters.push({
             key: 'm_ur_' + Date.now() % 100000, kind: 'monster', monsterId: pick.id,
@@ -49924,6 +49972,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             alive: true, fled: false, telegraph: null, mdef: pick,
             hesitate: 0, blind: 0, stunned: 0, threatQueue: [],
           });
+          this.tbStand(f.fighters[f.fighters.length - 1], spot.x, spot.y);
           f.order = S.combat.turnOrder(f.fighters);
           this.tbRefreshTelegraphUI(); this.tbEndCheck(); return;
         }
@@ -50342,7 +50391,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // Too far from pack — step toward centroid
             const dx = Math.sign(cx - m.mx), dy = Math.sign(cy - m.my);
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
               m.mx = nx; m.my = ny;
             }
           } else if (p && Math.max(Math.abs(m.mx - p.mx), Math.abs(m.my - p.my)) <= 3) {
@@ -51990,6 +52039,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
+        const g = ((this.state.village || {}).npcGifts || {})[vid];
+        if (g) delete g[id]; // what they had made of it goes with it, as the bearer's does
       } catch (e) {}
     },
     // checkVillagerGodhoodAscension(vid): GODHOOD REWORK (Steve 2026-10-13).

@@ -9,6 +9,9 @@
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
+//   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
+//   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
+//   - giftPractice(who, day) -> {rec, n}: the gift they used most that day, for a full plate to grow (foodStore.js wellFedPractice)
 //   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
@@ -16,17 +19,20 @@
 //   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
 //   - magicBody(who, need, away) -> what a villager must eat today after their magic and its price
 //   - (magicWork reads travel.cost_mult; magicLoad reads carry.weight_mult)
+//   - magicHeal(who, hp, {hands}) -> healing after their gifts; with hands (laid on another's wound) the use burns food, and too hungry leaves hp as it was
+//   - giftUsePrice(who, target) -> kcal one use of their unpriced gifts for that work burns; giftCanUse(who, target) -> have they the food for it
 //   - magicLoad(who, load) -> how much a person brings home in one trip
 //   - magicHearthTold() -> the hearth's saving, on record and now and then felt
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
 //   - scholar.giftRest (written by settleGifts, read by metabolicDaily and engine/modifiers.js)
-//   - state.village.npcAbilities, npcSynergies, npcReserve, npcRest, water, away, party, roster, state.weather
+//   - state.village.npcAbilities, npcGifts, npcSynergies, npcReserve, npcRest, water, away, party, roster, state.weather
 //   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, wentHungry, vpOf
 // rules:
 //   - one_reader: every use asks magicTarget; no ability is named in this file (code: magicTarget)
 //   - fuel_is_real: a villager eats for their magic every day, as the player does (code: magicPrice, magicBody)
+//   - a_use_burns_food: a gift with no daily price that is laid on another's wound burns the price of a use, bearer and villager alike (code: magicHeal, giftUsePrice)
 //   - hungry_people_rest_a_gift: a day on under 60% of what the body needs and a person's paid gifts that bring no food are off until a day finds them fed, price and effect together; villagers and the bearer by the same rule, asked when the day's eating is done (code: settleGifts, magicResting, held, giftOn, engine/modifiers.js giftRests)
 //   - no_dice: a chance on a card adds up in the cause tally (code: magicWork)
 //   - only_where_it_is: someone away from Haven changes nothing at Haven (code: atHome)
@@ -74,6 +80,19 @@
   // where it is in; the same 60% until then. Drop the fallback once merged.
   const hungry = (g, ate, need) => g.wentHungry ? g.wentHungry(ate, need) : ate < need * 0.6;
   const modsOn = (card, target) => (card.modifiers || []).filter(m => m && m.target === target && !m.condition);
+  // A deepened gift's number: the card's own level scaling (engine/modifiers.js).
+  const atLevel = (g, who, card, m) => {
+    if (m.scale !== 'level') return m;
+    const lv = isPlayer(g, who) ? g.abilityLevel(card.id) : g.npcAbilityLevel(who, card.id);
+    return lv > 1 ? Object.assign({}, m, { value: S.modifiers.scaledValue(m, lv) }) : m;
+  };
+  // Haven can tell a gift has grown in someone; no one can say what it is.
+  const GROWN = {
+    2: [n => `${n} has stopped flinching at the strange thing in them. It comes when they reach for it now.`,
+      n => `Whatever is in ${n}, it has settled. They move like someone who knows where the step is in the dark.`],
+    3: [n => `${n} does not reach for it any more. It is there, like a hand is there. People leave them a little more room at the table.`,
+      n => `Something in ${n} has gone quiet and very deep. "It isn't getting stronger," they say. "I'm getting out of its way."`],
+  };
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
     return (v.roster || []).filter(id => {
@@ -117,7 +136,7 @@
       try {
         if (!who) return base;
         const mods = [];
-        for (const c of held(this, who)) for (const m of modsOn(c, target)) mods.push(m);
+        for (const c of held(this, who)) for (const m of modsOn(c, target)) mods.push(atLevel(this, who, c, m));
         return mods.length ? S.modifiers.resolve(base, target, mods, {}) : base;
       } catch (e) { warn('magicTarget', e); return base; }
     },
@@ -162,6 +181,49 @@
         else if (holds) this.say('Food in you, and the strange part of you turns over and wakes. It is hungry too. It takes its share and goes back to work.');
         return still;
       } catch (e) { warn('settleGifts', e); return false; }
+    },
+    // ---------- a gift deepens with use ----------
+    // The bearer's keeps its level on its own record (scholar.abilities);
+    // a villager's kit is plain ids, so theirs is kept beside it, by person
+    // and id (village.npcGifts). An old save's record in the kit still counts.
+    npcAbilityLevel(who, id) {
+      try {
+        const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
+        const rec = own.find(e => e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id));
+        if (rec) return rec.level || 1;
+        if (!own.includes(id)) return this.npcHasAbility(who, id) ? 1 : 0;
+        return (((v.npcGifts || {})[who] || {})[id] || {}).level || 1;
+      } catch (e) { warn('npcAbilityLevel', e); return 1; }
+    },
+    practiceGift(who, id, amount) {
+      try {
+        const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
+        if (!who || isPlayer(this, who)) return false;
+        const held = own.find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
+        if (!held || (this.isSkillLane && this.isSkillLane(id))) return false; // a skill deepens as a skill (villager-learning.js)
+        const all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
+        const rec = typeof held === 'object' ? held : (mine[id] = mine[id] || { level: 1, xp: 0 });
+        const day = (this.state.scholar || {}).day || 0;
+        if (rec.day !== day) { rec.day = day; rec.uses = 0; }
+        rec.uses++;
+        return this.giftGrows(who, id, rec, amount || 1);
+      } catch (e) { warn('practiceGift', e); return false; }
+    },
+    giftGrows(who, id, rec, amount) {
+      if (!this.advanceAbilityPractice(rec, amount)) return false;
+      this.tele('villager_gift_deepened', { who, ability: id, level: rec.level });
+      const lines = GROWN[rec.level] || GROWN[3], name = nameOf(this, who);
+      if ((this.playerAtHaven && this.playerAtHaven()) || (this.tbfight && (this.tbfight.fighters || []).some(f => f.villagerId === who))) this.say(lines[name.length % lines.length](name));
+      return true;
+    },
+    giftPractice(who, day) {
+      const v = this.state.village || {}, mine = (v.npcGifts || {})[who] || {};
+      let out = null;
+      for (const id of ((v.npcAbilities || {})[who] || [])) {
+        const rec = typeof id === 'string' ? mine[id] : null;
+        if (rec && rec.day === day && (rec.level || 1) < 3 && rec.uses > (out ? out.n : 0)) out = { id, rec, n: rec.uses };
+      }
+      return out;
     },
     giftOn(id, who) {
       const me = !who || isPlayer(this, who);
@@ -261,10 +323,29 @@
         return Math.max(1, Math.round(n));
       } catch (e) { warn('magicBody', e); return need; }
     },
-    magicHeal(who, hp) {
+    // opts.hands: laid on somebody else's wound. That is a use of the gift, and
+    // a use burns food (foodPower.js abilityKcalCost, the one price of a use).
+    // Too hungry to pay: only what they know without it.
+    magicHeal(who, hp, opts) {
       const r = Math.round(this.magicTarget(who, 'healing.amount', hp));
-      if (r > hp) this.magicDid(who, 'healing.amount', { hp: r - hp });
+      if (r <= hp) return r;
+      const kcal = opts && opts.hands ? this.giftUsePrice(who, 'healing.amount') : 0;
+      if (kcal > 0) {
+        if (!this.giftCanUse(who, 'healing.amount')) return hp;
+        if (isPlayer(this, who)) this.state.scholar.kcal -= kcal;
+        else { const n = this.npcNeeds(who); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+      }
+      this.magicDid(who, 'healing.amount', { hp: r - hp, kcal });
       return r;
+    },
+    giftUsePrice(who, target) {
+      return held(this, who).filter(c => c.lane && priceOf(c) === 0 && modsOn(c, target).length)
+        .reduce((n, c) => n + this.abilityKcalCost(c.id, null, isPlayer(this, who) ? undefined : who), 0);
+    },
+    giftCanUse(who, target) {
+      const kcal = this.giftUsePrice(who, target);
+      if (isPlayer(this, who)) return this.foodPowerGate().ok && (this.state.scholar.kcal || 0) >= kcal;
+      return this.villagerBodyCanCast(who);
     },
     // ---------- the road ----------
     magicLoad(who, load) { return load / Math.max(0.1, this.magicTarget(who, 'carry.weight_mult', 1)); },
