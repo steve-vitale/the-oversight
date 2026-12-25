@@ -28998,6 +28998,123 @@
      "cmd": "scripts/godpath/test-earlier-save.js"
     }
    ]
+  },
+  {
+   "id": "fight-continue-named-fields",
+   "area": "saves",
+   "why": "what a fight remembers is kept whole, not by a chosen list of names",
+   "file": "src/js/game.js",
+   "find": "        if (FIGHT_NOT_KEPT.has(key) || value === undefined) continue;",
+   "replace": "        if (!/^(?:sig|fi|cx|ed|rr|ts|ni|sp|buf)[A-Z]/.test(key) && key !== 'spawnSeq') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-titan-gone",
+   "area": "saves",
+   "why": "the monster a fight was lifted from is kept, so running from it leaves it in the world",
+   "file": "src/js/game.js",
+   "find": "new Set(['fighters', 'order',",
+   "replace": "new Set(['worldOrigin', 'fighters', 'order',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-ground-a-set",
+   "area": "saves",
+   "why": "the ground the Moderator holds is a list, which a save can hold",
+   "file": "src/js/game.js",
+   "find": "      m.modField = keys;",
+   "replace": "      m.modField = new Set(keys);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-turn-skipped",
+   "area": "saves",
+   "why": "an enemy whose turn was said and not done takes it after Continue",
+   "file": "src/js/game.js",
+   "find": "            pendingTurnKey: f.pendingTurnKey || null,",
+   "replace": "            pendingTurnKey: null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-turn-repeated",
+   "area": "saves",
+   "why": "an enemy that has acted does not act again after Continue",
+   "file": "src/js/game.js",
+   "find": "          delete f.pendingTurnKey;\n          try {",
+   "replace": "          try {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-not-restarted",
+   "area": "saves",
+   "why": "Continue on an enemy turn restarts the turns",
+   "file": "src/js/app.js",
+   "find": "if (f && !f.over && (!Game.tbIsPlayerTurn() ||",
+   "replace": "if (f && !f.over && (false ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-save-fresh",
+   "area": "saves",
+   "why": "a fight saved before its marks were kept has them used",
+   "file": "src/js/game.js",
+   "find": "          if (!tbS.whole) this.tbMarksUnknown(this.tbfight);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-ember",
+   "area": "saves",
+   "why": "an older save gives nobody a second Ember Heart",
+   "file": "src/js/game.js",
+   "find": "{ _emberUsed: true, _scar",
+   "replace": "{ _scar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-wall",
+   "area": "saves",
+   "why": "a raised wall in an older save still falls",
+   "file": "src/js/game.js",
+   "find": "      if (raised.length) f._wardenWall = { cells: raised, expires };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
   }
  ]
 }

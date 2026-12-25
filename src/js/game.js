@@ -32,6 +32,7 @@
 //   - tbPatternCells(f, pattern, tx, ty) (live arena bounds and titan body origin)
 //   - targetCovers(t, cx, cy), fighterDistTo(f, x, y) (multi-tile targeting)
 //   - fieldFitBlock(tx, ty, mx, my, size) (world-spawn footprint validation)
+//   - tbSignatureState(f), tbMarksUnknown(f) (what a saved fight keeps; a fight from an older save has its once-a-fight things used)
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
@@ -137,6 +138,7 @@
 //   - maps_are_social: pre-System, ground knowledge spreads by comparing maps in conversation (code: compareMaps, Steve 2026-10-06)
 //   - load_resets_session_death: load() clears villageLost (session state of a dead run, not save data) — a Continued living run always has a home (code: load, break-it persistence r5 2026-10-09)
 //   - fight_gates_round_trip: per-fight gates on the fight object (alien beam _beamCooldown) and the uprising's identity (uprising/uprisingAttackers, rebuilt into _lastBetrayal) persist in tbSave and restore verbatim — a mid-fight reload can neither re-arm the beam nor downgrade an uprising to an ordinary betrayal (code: syncRun, load, break-it persistence r6 2026-10-09)
+//   - fight_kept_whole: everything a fight remembers about itself is saved and comes back, except a short list that has its own place or only runs now; a new field needs no naming (code: tbSignatureState, w16 2026-12-25)
 //   - fight_gate_sibling_sweep: the same save-scum class in related systems — hummice sound pressure (humStacks/humMice/humRiseRound/humDecayRound), the player shout cap (shouts) + its chorus-break duration (chorusBrokenUntil), the scorch narration flag (terraformScorched), the pending order re-sort (orderDirty) — all persist in tbSave and restore verbatim (code: syncRun, load, break-it persistence r6 2026-10-09)
 //   - fight_gate_counter_sweep: the same save-scum class in the counter engine (postdates the r6 sweep; r16 added _counterLastMoveDir without touching the boundary) — _counterStrikes (union_rep strike_first first-blood gate), _counterLastMoveRound/_counterLastMoveDir (review_drone move_x2 vary chain) persist in tbSave and restore verbatim. A mid-fight reload can neither re-arm firstStrike (save-scum counter discovery) nor silently break the drone's chain (code: syncRun, load, break-it persistence r11 2026-10-11)
 //   - scout_reports_are_shared: a scout's mapped tiles set t.revealed AND markSeen 'shared' — the world-map overlay agrees with the "mapped N new areas" log; never 'visited' (code: resolveOneAssignment, explorer break-it 2026-10-08)
@@ -10334,18 +10336,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // --- autosave: one writer, one format. run data lives in state.run ---
     // the phone kills background tabs; an expedition must survive a refresh.
-    // Signature encounters keep counters, floor items and armed hazards on the
-    // fight as well as on fighters. Persist their data namespaces together;
-    // never restore core fight fields or asynchronous execution tokens here.
+    // Everything a fight remembers about itself, whoever wrote it: what has been
+    // used once, whose duel or trial it is, the wild monster it was lifted from.
+    // Named one by one, whatever nobody thought to name came back fresh after
+    // Continue (w16 2026-12-25). Left out: what has its own place in the save,
+    // and what only says that a timer or a call is running now.
     tbSignatureState(f) {
+      const FIGHT_NOT_KEPT = new Set(['fighters', 'order', 'turnIdx', 'round', 'over', 'result', 'pendingTurnKey', 'actingKey', 'asyncRunning', 'asyncGen', '_aegisBusy',
+        'terraform', '_gpApexHunt', '_gpWardRescues', '_gpUses', '_gpVUses', '_gv', '_lifelineUsedBy', '_lifelineUsed']); // saved below, by syncRun
       const state = {};
       for (const [key, value] of Object.entries(f || {})) {
-        if (!/^(?:sig|fi|cx|ed|rr|ts|ni|sp|buf)[A-Z]/.test(key) && key !== 'spawnSeq') continue;
-        if (value === undefined || typeof value === 'function') continue;
+        if (FIGHT_NOT_KEPT.has(key) || value === undefined) continue;
+        if (typeof value === 'function' || value instanceof Set || value instanceof Map) { console.warn('[save] a fight cannot keep', key); continue; }
         try { state[key] = JSON.parse(JSON.stringify(value)); }
         catch (e) { console.warn('[save] signature fight state', key, e); }
       }
       return state;
+    },
+    // A fight saved before 2026-12-25 did not say what had been used in it. Take
+    // it as used: nobody gets a second life out of the update.
+    tbMarksUnknown(f) {
+      Object.assign(f, { _emberUsed: true, _scarTissueUsed: true, rallyUsed: true, warCryUsed: true, wardenInterceptUsed: true });
+      if (this.keepsakesSpent) f.ksUsed = this.keepsakesSpent();
+      // A raised wall lost the day it falls, and would have stood for good.
+      const cells = (type) => Object.keys(f.terraform || {}).filter(k => f.terraform[k] === type), expires = (f.round || 1) + 3;
+      const raised = cells('warden_wall'), evicted = cells('eviction_wall');
+      if (raised.length) f._wardenWall = { cells: raised, expires };
+      if (evicted.length) f.evictionWall = { cells: evicted, expires };
     },
     syncRun() {
       // Capture actual live resident objects, not summaries or a fresh kit.
@@ -10373,7 +10390,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             id: f.id || null,
             gridSize: f.gridSize,
             tableTrial: !!f.tableTrial,
-            signatureState: this.tbSignatureState(f),
+            signatureState: this.tbSignatureState(f), whole: true,
             ...(f.coalitionArena ? {gridSize:f.gridSize,coalitionArena:f.coalitionArena,worldOrigin:f.worldOrigin || null} : {}),
             fighters: (f.fighters || []).map(ft => {
               try {
@@ -11019,6 +11036,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _counterLastMoveRound: (tbS.counterLastMoveRound == null) ? undefined : tbS.counterLastMoveRound,
             _counterLastMoveDir: tbS.counterLastMoveDir || null,
           };
+          if (!tbS.whole) this.tbMarksUnknown(this.tbfight);
           // BETRAYAL AFTERMATH CONTEXT (break-it combat r7 2026-10-09):
           // _lastBetrayal is session state, not save data — rebuild it from
           // the restored fight so betrayalAftermath still resolves (gossip,
@@ -45706,8 +45724,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     modPlayerInField(m) {
       const p = this.tbFighter('p');
-      if (!p || !m.modFieldSet) return false;
-      return m.modFieldSet.has(p.mx + ',' + p.my);
+      if (!p || !m.modField) return false;
+      return m.modField.includes(p.mx + ',' + p.my); // a list: a Set would not survive a save
     },
     // Suppression field: radius r diamond around the moderator, projected as
     // terraform every one of its turns. Old tiles are cleared first so the
@@ -45726,7 +45744,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.tbTerraform(nx, ny, type);
         keys.push(k);
       }
-      m.modField = keys; m.modFieldSet = new Set(keys);
+      m.modField = keys;
       return keys;
     },
     // Mute enforcement choke point. Called at the top of tbPlayerStrike /
