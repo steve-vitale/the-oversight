@@ -20432,7 +20432,7 @@
    "area": "combat",
    "why": "The Network's heart always stands one step from Haven, so reading it as a raid on Haven sent the last boss to the classic grid every time. Dropping the titan reading does that again; test-network-road.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "if (R && R.foes.some(m => familyOf(m) === 6)) return",
+   "find": "if (R && R.foes.length && (march || R.foes.some(m => familyOf(m) === 6))) return",
    "replace": "if (R && false) return",
    "checks": [
     {
