@@ -27021,6 +27021,19 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "titan-refusal-hides-debt-direction",
+   "area": "food",
+   "why": "A fire refusing a titan call for a debt does not say which way it runs or how much; test-titan-debt-words.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "      why.push(havenOwes ? 'Haven still owes them ' + n + ' kcal of tribute' : 'they still owe Haven ' + n + ' kcal of tribute');",
+   "replace": "      why.push('debts unpaid between you');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-debt-words.js"
+    }
+   ]
   }
  ]
 }
