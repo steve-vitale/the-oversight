@@ -223,6 +223,7 @@
           const at = t => this.modTarget(t, 1), b = at('food.bank_mult'), e = at('food.eat_target_mult'), plain = this.kcalCap() / Math.max(0.01, b * e);
           this.giftWorked('player', 'meal', [['food.bank_mult', 1, x => Math.min(ate, plain * e * x)], ['food.eat_target_mult', 1, x => Math.min(ate, plain * b * x)]]);
         }
+        if (me) this.nextEvolution(); // a gift that came or went: whichever choice is oldest is open
         const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
         const still = holds && hungry(this, ate, need);
         if (still === was) return still;

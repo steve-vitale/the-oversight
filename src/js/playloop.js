@@ -520,16 +520,22 @@
     const routeTxt = plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
-    let worst = '', nightNew = false;
+    // Its reason, in the few words the one who heard it knows (placeRisk
+    // say: "the Jaguar that killed Gina"), gets its own line under the
+    // route (w9 2026-12-24): a ground where one of yours died no longer
+    // reads the same as one where something was only seen.
+    let worst = '', nightNew = false, worstSay = '';
     try {
       for (const p of (plan ? plan.path : [])) {
         const r = g.placeRisk(p.x, p.y, when);
         if (r.darkUnknown) nightNew = true;
-        if (r.level === 'high') { worst = 'high'; break; }
-        if (r.level === 'some') worst = 'some';
+        if (r.level === 'high') { worst = 'high'; worstSay = r.say || ''; break; }
+        if (r.level === 'some' && worst !== 'some') { worst = 'some'; worstSay = r.say || ''; }
       }
     } catch (e) { console.warn('[playloop] route risk', e); }
-    let riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
+    const riskWord = worst === 'high' ? '<em class="danger">Risk high</em>' : worst === 'some' ? 'Risk some' : '';
+    const whyLine = riskWord && worstSay ? `<span class="pl-why">${riskWord} · ${esc(cap(worstSay))}</span>` : '';
+    let riskTxt = riskWord && !whyLine ? ' · ' + riskWord : '';
     const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
     const ringKey = S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
     if (heldNote) riskTxt += ` · <em class="danger">${esc(heldNote)}</em>`;
@@ -548,7 +554,11 @@
     // The seen blocks on the way and what each takes (journeys crossings,
     // game.js blockCrossing): a known cost is on the plan, not met on arrival.
     const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    // The walk, in words that stay true whatever is done there (journeys
+    // backBy). Night and the next day in the words people use for a trip's
+    // end when they leave (villager-objectives tripBackWord: late tonight).
+    const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -582,7 +592,7 @@
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
@@ -628,7 +638,10 @@
     const known = (lore && lore.knownWord) || visits;
     // Risk is what survivors know of this place (placeRisk); never visited
     // and never told of, it shows nothing.
-    const riskTxt = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
+    const riskWord = risk.level === 'high' ? '<em class="danger">Risk high</em>' : risk.level === 'some' ? 'Risk some' : risk.level === 'low' ? 'Risk low' : '';
+    // High or some, with a reason known: said on its own line (placeRisk say).
+    const placeWhy = (risk.level === 'high' || risk.level === 'some') && risk.say ? `<span class="pl-why">${riskWord} · ${esc(cap(risk.say))}</span>` : '';
+    const riskTxt = placeWhy ? '' : riskWord;
     const jkind = j ? (j.kind === 'home' ? 'Heading home' : cap(j.kind)) : 'Out';
     const food = pct(st.kcal, st.kcalCap || 2400), water = pct(st.hydration, 100);
     // Route bar: the planned stops, then Home.
@@ -741,8 +754,19 @@
     // Someone walked out here with you: what the two of you came to do.
     let duo = [];
     try { duo = (!enc && g.outingChoices ? g.outingChoices() : []).map(o => `<button type="button" class="pl-choice" data-pl-duo="${esc(o.vid)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></button>`); } catch (e) { console.warn('[playloop] outing', e); }
-    const rows = askIn.concat(held.first, encShown, duo, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
-    const main = rows.slice(0, nMain), rest = rows.slice(nMain);
+    // The dead here, known (journeys bodiesHere: found or told): the
+    // classic body's five actions, each with its time before the press.
+    // The first leads; the rest wait with the place's own under More here.
+    let bodies = [];
+    try { bodies = g.bodiesHere ? g.bodiesHere() : []; } catch (e) { console.warn('[playloop] bodies', e); }
+    // Butcher is the dark one: it waits at the very bottom, never beside
+    // Bury and the words as if it were their equal.
+    const bodyRows = [], bodyDark = [];
+    for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
+    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later, bodyDark);
+    // A body's line takes a row's room, as a news card does (one phone screen).
+    const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
+    const main = rows.slice(0, nShow), rest = rows.slice(nShow);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
     const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
@@ -762,6 +786,11 @@
     // line to be dealt with, so it is never small print under it.
     const sense = !enc && !pending0 && !woke && g.giftSense ? g.giftSense() : '';
     if (sense) taught = [];
+    // A body here is said in a line of its own, in the lesson's room: who,
+    // as far as the bearer knows them, and since when.
+    const b0 = bodies[0];
+    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    if (bodyLine) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -774,10 +803,11 @@
         <div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
-        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span></div>
+        <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span>${placeWhy}</div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
+        ${bodyLine && !pending && !sense ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
@@ -1591,6 +1621,12 @@
     try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
     wireFire(root);
     on('[data-pl-duo]', el => act(() => g.outingDo(el.dataset.plDuo)));
+    // A body's row: Search opens the pack sheet on the body; the rest run bodyDo.
+    on('[data-pl-body]', el => {
+      const cid = el.dataset.plBody, v = el.dataset.bv;
+      if (v === 'search') { if (S.PlayLoopPack && S.PlayLoopPack.openBody) { S.PlayLoopPack.openBody(ui, cid); rerender(); } return; }
+      act(() => g.bodyDo(cid, v));
+    });
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {

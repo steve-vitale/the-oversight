@@ -811,8 +811,8 @@
         for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo); }
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
-        const ripe = s.abilities.find(a => a.level >= 3 && !a.evolution);
-        if (ripe && this.stageEvolution) this.stageEvolution(ripe);
+        const ripe = this.evolutionsWaiting ? this.evolutionsWaiting()[0] : null;
+        if (ripe) this.stageEvolution(ripe);
         s.knackChoices = null; s.knackChosen = true; // their first ability is already theirs
         // tracks: theirs
         const x = (v.npcXp || {})[newId] || (this.npcXp ? this.npcXp(newId) : null) || {};
