@@ -44,3 +44,39 @@
   fightopen-census 19 of 19, party-disengage 17 of 17. Neither arm had a new full quick.
 - Hashes, written before the first run: before eebf26eb0dba0572a6300a79790cca659361409e,
   after a6f57ebe5df7e2d88d535eab191720af2a8e542c.
+
+## Result (read once, 2026-12-25, all 256 runs, none failed)
+
+**It passes by its terms**: in neither bot is the resident-days interval wholly below zero
+or the lost-Havens interval wholly above it.
+
+| after minus before, a run | capable | playloop |
+|---|---|---|
+| resident-days, shared window | +12.1 [-47.6, 74.8] | -17.8 [-66.3, 29.8] |
+| lost Havens | 8 -> 6: -0.03 [-0.14, 0.08] | 5 -> 5: 0.00 [-0.06, 0.06] |
+
+Beside it, not deciding:
+
+| before -> after | capable | playloop |
+|---|---|---|
+| whole-run resident-days | 72678 -> 72981 | 64302 -> 66177 |
+| Table wins | 18 -> 22 | 55 -> 55 |
+| people dead | 134 -> 134 | 226 -> 234 |
+| bearers down | 44 -> 41 | 9 -> 8 |
+| of those, in monster fights in the wild or arena | 30 -> 29 | 5 -> 4 |
+| fights with monsters | 2127 -> 2141 | 1251 -> 1342 |
+| fights with people | 21 -> 20 | 7 -> 4 |
+| fights with strangers | 28 -> 39 | 141 -> 152 |
+| two or more came for you | 1 -> 2 | 0 -> 1 |
+
+What it does not say:
+
+- **Little about fights with people.** They came about once in five runs for one bot and
+  once in ten or more for the other, and two or more attackers four times in 256 runs. The
+  changes to how people falter, bleed and come at you together were hardly played here. The
+  people set (people-16) and the drills are what speak to those.
+- It does not show no harm: the intervals still allow a loss of about 48 and 66
+  resident-days a run, some 4 and 7 in a hundred of what a run has.
+- Nothing was split by part, because nothing met the terms for harm.
+
+`runs.json.gz` is every run's own summary.
