@@ -5384,7 +5384,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _playerId = (this.state.scholar || {}).villagerId || 'player';
         for (const [pvid, name] of Object.entries(e.proposals || {})) {
           votes[name] = votes[name] || { n: 0, backers: [] };
-          votes[name].n += (pvid === _playerId || pvid === 'player') ? 2 : 1;
+          votes[name].n += this.namingVoteWeight(e, pvid);
           if (pvid === _playerId || pvid === 'player' || _rosterNow.includes(pvid)) {
             votes[name].backers.push(this.firstRef(pvid));
           }
@@ -26284,6 +26284,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const pid = (this.state.scholar || {}).villagerId || 'player';
       e.proposals[pid] = name;
       e.playerBacked = name;
+      e.playerBackedBy = pid;
       this.say(`You back "${name}." Word gets around.`);
       this.monsterNamingCheck(mid);
     },
@@ -26294,7 +26295,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const me = ((this.state.scholar || {}).villagerId || 'player');
       const wtally = {};
       for (const [pvid, pname] of Object.entries(e.proposals || {})) {
-        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
+        wtally[pname] = (wtally[pname] || 0) + this.namingVoteWeight(e, pvid);
       }
       const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
       if (top && top[0]) {
@@ -26322,6 +26323,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
     },
+    // namingVoteWeight(e, pvid): the player's backing counts double, and
+    // only a vote cast as the player is that backing (backMonsterName
+    // records who cast it). A villager's vote stays one vote when that
+    // villager later takes the mantle (ROADMAP known issue: the heir's old
+    // vote counted double). A save from before the record doubles the
+    // 'player' key, or the bearer's vote only when it is the backed name.
+    namingVoteWeight(e, pvid) {
+      if (e && e.playerBackedBy) return pvid === e.playerBackedBy ? 2 : 1;
+      if (pvid === 'player') return 2;
+      const me = (this.state.scholar || {}).villagerId || 'player';
+      return pvid === me && e && e.playerBacked && (e.proposals || {})[me] === e.playerBacked ? 2 : 1;
+    },
     monsterNamingCheck(mid) {
       const e = (this.state.codex.monsters || {})[mid];
       if (!e || e.villageName) return;
@@ -26329,7 +26342,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const votes = {};
       for (const [vid, name] of Object.entries(e.proposals || {})) {
         // the player's backing counts double — you're the one who bled for it
-        votes[name] = (votes[name] || 0) + (vid === ((this.state.scholar || {}).villagerId || 'player') || vid === 'player' ? 2 : 1);
+        votes[name] = (votes[name] || 0) + this.namingVoteWeight(e, vid);
       }
       const majority = Math.floor(roster.length / 2) + 1;
       for (const [name, n] of Object.entries(votes)) {
