@@ -573,7 +573,6 @@
     // backBy). Night and the next day in the words people use for a trip's
     // end when they leave (villager-objectives tripBackWord: late tonight).
     const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
     // Whoever walks out with you: will they stand, as far as you know them.
     // A hunt: everyone who goes with you, those who run first.
     let outWord = '', company = [];
