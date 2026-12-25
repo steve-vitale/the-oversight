@@ -33,7 +33,7 @@ async function run(noPutDown, mode) {
   let haven = null;
   for (let y = 0; y < 9 && !haven; y++) for (let x = 0; x < 9; x++) { const t = Game.tileAt(x, y); if (t && t.type === 'haven') { haven = { x, y }; break; } }
   if (haven) { s.x = haven.x; s.y = haven.y; }
-  s.insideHaven = mode === 'hall' || mode === 'byuse';
+  s.insideHaven = mode === 'hall' || mode === 'byuse' || mode === 'cell';
   if (mode !== 'hall') { Game.state.systemArrived = true; s.integration = 80; }
   if (mode === 'field' || mode === 'fieldbare') {
     const px = Game.map.px, py = Game.map.py;
@@ -53,12 +53,20 @@ async function run(noPutDown, mode) {
     s.inventory.push({ id: 'stone', material: 'stone', name: 'Stone', kg: 0.3, units: 12, kcalEach: 0 });
     s.inventory.push({ id: 'bolt', itemId: 'bolt', material: 'bolt', name: 'Crossbow bolt', kg: 0.08, units: 40, kcalEach: 0 });
     s.inventory.push(Game.foodCarcass({ id: 'opossum', name: 'Virginia Opossum' }, 2000, s.day || 1, 'trapped'));
+    // A Fusion cell: a 'material' by class that the fusion weapons fire (dropped once in the re-baseline, capable new arm).
+    s.inventory.push({ id: 'fusion_cell', itemId: 'fusion_cell', name: 'Fusion cell', kg: 0.3, units: 2, kcalEach: 0 });
   }
   s.inventory.push({ id: 'gland_sac', name: 'Gland sac', kg: 0.3, units: 2, kcalEach: 0 });
   const cap = Game.carryCapacity();
   const kg = () => s.inventory.reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + Game.waterWeight();
   for (let n = 0; kg() + 1.5 <= cap && n < 40; n++) s.inventory.push({ id: 'stripped_hide', name: 'Stripped hide', kg: 1.5, units: 1, kcalEach: 0 });
   if (mode === 'fieldbare' || mode === 'byuse') for (let n = 0; kg() + 0.1 <= cap && n < 40; n++) s.inventory.push({ id: 'hide_scrap', name: 'Hide scrap', kg: 0.1, units: 1, kcalEach: 0 });
+  // cell: only Fusion cells could go (the rest is an unopened package), so
+  // the put-down has to decide them.
+  if (mode === 'cell') {
+    s.inventory = [{ id: 'care_package', name: 'Fan care package (unopened)', kg: Math.max(1, cap - Game.waterWeight() - 2.5), units: 1, kcalEach: 0, unopened: true },
+      { id: 'fusion_cell', itemId: 'fusion_cell', name: 'Fusion cell', kg: 0.3, units: 8, kcalEach: 0 }];
+  }
   v.pantry = [{ name: 'Smoked meat', kcalEach: 400, units: 400, kg: 0.2, foodState: 'smoked', edible: true, safe: true, spoilDay: (s.day || 1) + 60 }];
   s.kcal = 600;
   const full = kg() + 0.2 > cap;
@@ -108,6 +116,11 @@ async function main() {
   ok('by use: the trapped animal goes to the kitchen counter and the bearer eats', u.counter.includes('Virginia Opossum (trapped)') && !u.names.includes('Virginia Opossum (trapped)') && u.ate > 0, JSON.stringify(u.counter) + ' ate ' + u.ate);
   ok('by use: stones stay while the sling that fires them is carried', u.names.includes('Stone') && !u.log.stashed.Stone && !u.log.dropped.Stone, JSON.stringify(u.log));
   ok('by use: crossbow bolts with no crossbow are never dropped', u.names.includes('Crossbow bolt') && !u.log.dropped['Crossbow bolt'], JSON.stringify(u.log));
+  const fc = child('cell', false);
+  console.log('cells only:', JSON.stringify({ full: fc.full, ate: fc.ate, log: fc.log, names: fc.names }));
+  ok('scene: in the hall, full, with only Fusion cells to put down', fc.full && fc.access === 'inside', JSON.stringify({ full: fc.full, access: fc.access }));
+  ok('a Fusion cell is what the fusion weapons fire: never dropped, whatever its class', !fc.log.dropped['Fusion cell'] && (fc.names.includes('Fusion cell') || !!fc.log.stashed['Fusion cell']), JSON.stringify(fc.log));
+  ok('by use: a Fusion cell with no fusion weapon carried is never dropped (it is what a weapon fires, whatever its class)', !u.log.dropped['Fusion cell'] && (u.names.includes('Fusion cell') || !!u.log.stashed['Fusion cell']), JSON.stringify(u.log));
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

@@ -23974,6 +23974,19 @@
      "cmd": "scripts/test-playloop-fall-ground.js"
     }
    ]
+  },
+  {
+   "id": "competent-putdown-ammo-by-class",
+   "area": "instruments",
+   "why": "Ammunition is what some weapon fires; keeping it by its class name drops a Fusion cell (class material) that the fusion weapons fire (re-baseline, capable new arm).",
+   "file": "scripts/policies/competent.js",
+   "find": "function isAmmo(Game, it) { return feedsAWeapon(Game, it); }",
+   "replace": "function isAmmo(Game, it) { const d = itemDef(Game, it); return !!(d && d.class === 'ammo'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
   }
  ]
 }

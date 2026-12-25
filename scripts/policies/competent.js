@@ -175,7 +175,17 @@ function carriedAmmoKeys(Game) {
   for (const w of carried) { const d = itemDef(Game, w); if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo); }
   return keys;
 }
-function isAmmo(Game, it) { const d = itemDef(Game, it); return !!(d && d.class === 'ammo'); }
+// Ammunition by what it feeds (the lead, 2026-12-24: "Keep by what the item
+// feeds, not by its class name"): anything some weapon fires (its def's
+// weapon.ammo, the key the game's ammoCount reads). A Fusion cell is a
+// 'material' that the fusion weapons fire; Heartseeker Arrows are class
+// 'ammo' that no weapon fires.
+function feedsAWeapon(Game, it) {
+  const keys = new Set();
+  for (const d of ((Game.data || {}).items || [])) if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo);
+  return keys.has(ammoKey(it));
+}
+function isAmmo(Game, it) { return feedsAWeapon(Game, it); }
 function toPrep(Game, it) { try { return !!(Game.isUnprocessed && Game.isUnprocessed(it)); } catch (e) { console.warn('[competent] unprocessed', e && e.message); return false; } }
 function neverDrop(Game, it) { return isAmmo(Game, it) || toPrep(Game, it); }
 function keepInPack(Game, it) {
