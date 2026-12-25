@@ -23677,7 +23677,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           warn = meatWarn + (warn ? ' ' + warn : '');
         }
       } catch (e) { console.warn('[sleep] meat', e); }
-      return {
+      const out = {
         quality: q,
         // SURVIVAL-ATTRITION (2026-10-10): heal ladder raised.
         // Measured overnight attrition averaged -18 HP/night vs hall +20 —
@@ -23694,6 +23694,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         note: { bunk: 'Best rest. Deep sleep, real healing.', tent: 'Sheltered. Decent rest.', hall: 'By the fire. Good enough.', fireside: 'Warm by your own fire. Better than cold ground.', coldhall: 'The hearth is cold. Walls and a roof, no fire.', ground: 'Exposed. You\'ll wake stiff.' }[q] || '',
         warn, meatWarn,
       };
+      // EYES IN THE BACK, a night with nobody near: they never close. It rests
+      // you like the next worse bed; on the cold ground, worse again. sleep()
+      // takes the rest of the price at dawn, on any bed.
+      if (this.eyesAwake && this.eyesAwake('player')) {
+        out.eyesAwake = true;
+        out.eyesWarn = 'Nobody is near, and the eyes in your back will not close. It will be a long night.';
+        out.heal = { 44: 33, 33: 30, 30: 24, 24: 20, 20: 16, 16: 12 }[out.heal];
+        out.warn = (out.warn ? out.warn + ' ' : '') + out.eyesWarn;
+      }
+      return out;
     },
     sleep() {
       const s = this.state.scholar;
@@ -23869,6 +23879,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           exposureNote += ' You sealed the flap with the fire lit and breathed smoke all night — headache, raw throat, no real rest. (Vent the tent or let the fire die before you sleep.)';
         }
       } catch (e) {}
+      if (prev.eyesAwake) {
+        const was = s.energy || 0;
+        s.energy = Math.max(0, was - this.EYES_REST);
+        if (rested === 'rested' || rested === 'deeply rested') rested = 'tired';
+        exposureNote += ' With nobody near, the eyes in your back never closed. Neither did you, much.';
+        this.tele('eyes_alone', { who: 'player', lost: was - s.energy, heal: prev.heal });
+      }
       // NIGHTMARES: trauma follows you into sleep. You did things. The dark replays them.
       let nightmareNote = '';
       const trauma = s.trauma || 0;
@@ -37652,6 +37669,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // WATER REALITY (Steve 2026-10-08): the hearth boils the day's haul,
       // then everyone drinks — villagers drink like people now.
       if (this.magicWater) this.magicWater(); // rain caught, water cleaned (villager-magic.js)
+      if (this.eyesNight) this.eyesNight(); // a night alone with eyes that never close (party.js)
       if (this.tonguesDay) this.tonguesDay(); // what they heard spoken round them (conversation.js)
       try { this.hearthBoil(); } catch (e) {}
       try { this.villageDrinks(); } catch (e) {}

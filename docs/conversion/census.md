@@ -103,7 +103,7 @@ Systems: 181. Reached from the play loop: 84. Classic screens only: 30. Engine o
 | npc-triggers | `npc-triggers.js` | engine | 0/1 | 0 |
 | overtime | `overtime.js` | engine | 0/10 | 0 |
 | pantheon | `pantheon.js` | engine | 0/11 | 0 |
-| party | `party.js` | play-loop | 1/34 | 4 |
+| party | `party.js` | play-loop | 1/35 | 4 |
 | party-bond | `party-bond.js` | engine | 0/15 | 0 |
 | party-formal | `party-formal.js` | unwired | 0/0 | 0 |
 | party-tactics | `partyTactics.js` | engine | 0/16 | 0 |
@@ -218,36 +218,36 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | NPC TIME ECONOMY | 22191 | play-loop | 2 | 0 | 5 |
 | DAY/NIGHT: continuous time | 22338 | play-loop | 2 | 1 | 32 |
 | SLEEP | 23594 | play-loop | 6 | 0 | 13 |
-| THE COMMONS | 24784 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 24893 | engine | 0 | 0 | 4 |
-| FARMING | 24976 | play-loop | 3 | 11 | 25 |
-| ALIVE: monsters are animals | 25696 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25706 | play-loop | 3 | 3 | 28 |
-| VILLAGE NAMING | 26383 | play-loop | 2 | 3 | 15 |
-| STANCE MACHINE: monsters are animals | 26895 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 28180 | play-loop | 3 | 8 | 55 |
-| 1. FAN CARE PACKAGE | 29735 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 29786 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29857 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 29918 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 30048 | engine | 0 | 0 | 5 |
-| 6. STORM FRONT | 30223 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 31106 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 32022 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 32287 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32441 | play-loop | 5 | 4 | 66 |
-| THE FEAST BUNDLE | 35350 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38006 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 39908 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39966 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40307 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40910 | play-loop | 5 | 17 | 83 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45578 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46090 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47008 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47302 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48605 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52386 | play-loop | 8 | 11 | 74 |
+| THE COMMONS | 24801 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 24910 | engine | 0 | 0 | 4 |
+| FARMING | 24993 | play-loop | 3 | 11 | 25 |
+| ALIVE: monsters are animals | 25713 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25723 | play-loop | 3 | 3 | 28 |
+| VILLAGE NAMING | 26400 | play-loop | 2 | 3 | 15 |
+| STANCE MACHINE: monsters are animals | 26912 | play-loop | 5 | 5 | 27 |
+| RELIC BOND | 28197 | play-loop | 3 | 8 | 55 |
+| 1. FAN CARE PACKAGE | 29754 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 29805 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29876 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 29937 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 30067 | engine | 0 | 0 | 5 |
+| 6. STORM FRONT | 30242 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 31125 | play-loop | 4 | 1 | 18 |
+| ABILITY LANES | 32041 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 32306 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32460 | play-loop | 5 | 4 | 66 |
+| THE FEAST BUNDLE | 35369 | play-loop | 4 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 38026 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 39928 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39986 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40327 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40930 | play-loop | 5 | 17 | 83 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45598 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46110 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47028 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47322 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48625 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52406 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

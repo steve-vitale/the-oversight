@@ -100,6 +100,54 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   meet(hides, mid, { held: [], theirs: [EYES] });
   T.ok('the lesson goes to the one with the eyes', xp(other) === '1.1' && xp(id) === '1.0', xp(id) + ' ' + xp(other));
 
+  T.section('a night with nobody near');
+  // One night on this ground, at this bed. who: the ids standing here with you.
+  function night(o) {
+    fresh([], []);
+    if (o.mine) s.abilities = [{ id: EYES, level: 1, xp: 0 }];
+    if (o.lies) s.giftRest = 1;
+    const node = G.npcNode, q = G.sleepQuality, tick = G.tickAction, d0 = s.day;
+    G.npcNode = w => (o.who || []).includes(w === id ? 'id' : w === other ? 'other' : '') ? { nx: 6, ny: 6 } : { nx: 0, ny: 0 };
+    G.pendingEncounter = null; G.pendingInTent = false; s.insideTent = null; G.wanderer = null;
+    G.map.px = 6; G.map.py = 6; G.sleepQuality = () => o.bed; G.state.weather = o.cold ? 'cold' : 'clear';
+    G.dayPart = 3; s.dayTicks = G.TIME.TICKS_PER_BATCH * 2; s.kcal = 6000; s.hydration = 100; s.health = 30; s.energy = 40; s.trauma = 0; s.statuses = [];
+    if (o.dead) G.getPerson(o.dead === 'other' ? other : id).dead = true;
+    G.tickAction = () => { s.day = d0 + 1; };  // the night passes; only the body's account is under test
+    let pre;
+    try { pre = G.sleepPreview(); G.sleep(); } finally { G.npcNode = node; G.sleepQuality = q; G.tickAction = tick; if (o.dead) G.getPerson(o.dead === 'other' ? other : id).dead = false; }
+    return { hp: Math.round(s.health) - 30, energy: s.energy, shown: pre.heal, warned: /eyes in your back/.test(pre.warn || ''), row: !!pre.eyesWarn, told: said.some(l => /the eyes in your back never closed/.test(l)) };
+  }
+  const beds = ['bunk', 'tent', 'hall', 'fireside', 'coldhall', 'ground'];
+  const wide = beds.map(b => night({ bed: b, mine: true })), shut = beds.map(b => night({ bed: b }));
+  T.ok('every bed rests you like the next worse one', beds.slice(0, 5).every((b, i) => wide[i].hp === shut[i + 1].hp), JSON.stringify([wide, shut].map(x => x.map(y => y.hp))));
+  T.ok('the cold ground, with nothing worse under it, rests you less than itself', wide[5].hp > 0 && wide[5].hp < shut[5].hp, wide[5].hp + ' ' + shut[5].hp);
+  T.ok('and on any bed you wake short of rest', wide.every((x, i) => x.energy === shut[i].energy - G.EYES_REST) && G.EYES_REST > 0, JSON.stringify(wide.map(x => x.energy)));
+  T.ok('it is said before you lie down, with the healing you will really get, and again at dawn', wide.every(x => x.warned && x.row && x.told && x.shown === x.hp));
+  T.ok('control: nobody without them hears of it', shut.every(x => !x.warned && !x.told));
+  const co = night({ bed: 'tent', mine: true, who: ['id'] });
+  T.ok('with one person on the same ground it is an ordinary night', co.hp === shut[1].hp && co.energy === shut[1].energy && !co.warned, JSON.stringify(co));
+  T.ok('control: the dead are no company', night({ bed: 'tent', mine: true, who: ['id'], dead: 'id' }).warned);
+  T.ok('control: a gift that lies still sleeps too', !night({ bed: 'tent', mine: true, lies: true }).warned);
+  const cold = night({ bed: 'ground', mine: true, cold: true }), cold0 = night({ bed: 'ground', cold: true });
+  T.ok('a night in a cold snap still costs more alone', cold.energy === cold0.energy - G.EYES_REST, cold.energy + ' ' + cold0.energy);
+  // A villager's, by the same question.
+  function theirs(o) {
+    fresh(o.held || [], []);
+    if (o.rest) v.npcRest = { [id]: 1 };
+    const node = G.npcNode, n = G.npcNeeds(id); n.energy = 70; n.social = 40;
+    G.map.px = o.me ? 2 : 6; G.map.py = 6;
+    G.npcNode = w => w === id || (o.with && w === other) ? { nx: 2, ny: 6 } : { nx: 0, ny: 0 };
+    try { G.eyesNight(); } finally { G.npcNode = node; }
+    return [n.energy, n.social];
+  }
+  const alone = theirs({ held: [EYES] });
+  T.ok('a villager alone out there loses the same rest, and wants company more', alone[0] === 70 - G.EYES_REST && alone[1] > 40, JSON.stringify(alone));
+  T.ok('control: not with somebody beside them', String(theirs({ held: [EYES], with: true })) === '70,40');
+  T.ok('control: nor when the somebody is you', String(theirs({ held: [EYES], me: true })) === '70,40');
+  T.ok('control: nor without the eyes', String(theirs({})) === '70,40');
+  T.ok('control: nor when the gift lies still', String(theirs({ held: [EYES], rest: true })) === '70,40');
+  { let ran = 0; const f = G.eyesNight; G.eyesNight = function () { ran++; return f.apply(this, arguments); }; fresh([EYES]); try { G.endDay(); } finally { G.eyesNight = f; } T.ok('the day really asks it, once', ran === 1, String(ran)); }
+
   T.section('what it costs');
   fresh([EYES]);
   T.ok('it works now, so they eat for it, as the bearer does', G.magicPrice(id) === 100 && G.villagerAbilityUsable(EYES) === 'cast' && !G.villagerGiftEmpty(EYES), String(G.magicPrice(id)));

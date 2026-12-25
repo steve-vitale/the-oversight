@@ -29427,6 +29427,118 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "compost-good-meal",
+   "area": "abilities",
+   "why": "Compost King must never bury a good meal.",
+   "file": "src/js/food.js",
+   "find": "findIndex(i => this.isRot(i));",
+   "replace": "findIndex(i => i && (i.kcalEach || 0) > 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-flies",
+   "area": "abilities",
+   "why": "Its holder keeps what spoils, or there is never any to bury.",
+   "file": "src/js/food.js",
+   "find": "if (cont === this.state.scholar.inventory && this.rotKept(it)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "compost-meal-tosses",
+   "area": "abilities",
+   "why": "A meal must not throw out the rot its holder kept.",
+   "file": "src/js/game.js",
+   "find": "filter(i => !isSpoiled(i) || (this.rotKept && this.rotKept(i)));",
+   "replace": "filter(i => !isSpoiled(i));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-compost-rot.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-free",
+   "area": "abilities",
+   "why": "A night alone with Eyes in the Back must cost the bearer rest on every bed.",
+   "file": "src/js/game.js",
+   "find": "s.energy = Math.max(0, was - this.EYES_REST);",
+   "replace": "s.energy = was;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-bed",
+   "area": "abilities",
+   "why": "It rests you like the next worse bed.",
+   "file": "src/js/game.js",
+   "find": "30: 24, 24: 20, 20: 16, 16: 12 }",
+   "replace": "30: 24, 24: 20, 20: 16, 16: 16 }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-company",
+   "area": "abilities",
+   "why": "Company on the same ground is what lets the eyes close, for the bearer and a villager alike.",
+   "file": "src/js/party.js",
+   "find": "return this.giftOn('eyes_in_back', who) && this.nobodyNear(who);",
+   "replace": "return this.giftOn('eyes_in_back', who);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-dead",
+   "area": "abilities",
+   "why": "The dead are no company.",
+   "file": "src/js/party.js",
+   "find": "if (x === id || (this.vpOf(x) || {}).dead) return false; const b",
+   "replace": "if (x === id) return false; const b",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eyes-night-villager",
+   "area": "abilities",
+   "why": "A villager pays for the same night.",
+   "file": "src/js/game.js",
+   "find": "if (this.eyesNight) this.eyesNight();",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-eyes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "tongue-day-one",
    "area": "abilities",
    "why": "a villager translates a tongue they never heard from the first day",

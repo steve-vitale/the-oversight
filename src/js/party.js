@@ -27,6 +27,7 @@
 //   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - nobodyNear(who), eyesAwake(who), eyesNight() -> a night alone with Eyes in the Back, the bearer's and a villager's
 //   - eyesBehind() -> 'player' | villager id | null: who here can't be walked up on; eyesSaw(who) -> their warning on record, and what it taught them
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 //   - meatScent() -> 0-2: how strongly you smell of raw meat, carried or lying dead here
@@ -88,6 +89,10 @@
   const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
   // After this many noes a plotter stops asking you out (lead 2026-12-24).
   const LURE_NOS = 3;
+  // Eyes in the Back, a night with nobody near (agent decision, 2026-12-25):
+  // the rest it costs, the bearer's and a villager's alike, out of 100; and
+  // what it adds to a villager's need for company (two day parts' worth).
+  const EYES_REST = 15, EYES_LONELY = 12;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -95,6 +100,7 @@
   let partyPanelOpen = false;
 
   const methods = {
+    EYES_REST,
 
     // ---------- STATE ----------
 
@@ -151,6 +157,27 @@
     eyesSaw(who) {
       if (who !== 'player') this.villagerAbilityEffect(who, 'eyes_in_back', { warned: true });
       if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught) this.giftTaught(who, 'eyes_in_back', 'road', 'guard');
+    },
+    // nobodyNear(who): are they alone on their ground? The same question for the
+    // bearer and a villager: no other living person on the same map tile.
+    nobodyNear(who) {
+      const v = this.state.village || {}, me = this.villagerId, id = who === 'player' ? me : who;
+      const at = x => x === me ? { nx: this.map.px, ny: this.map.py } : this.npcNode(x), a = at(id);
+      return !(v.roster || []).some(x => { if (x === id || (this.vpOf(x) || {}).dead) return false; const b = at(x); return b.nx === a.nx && b.ny === a.ny; });
+    },
+    // eyesAwake(who): a night alone with Eyes in the Back: they never close.
+    eyesAwake(who) { return this.giftOn('eyes_in_back', who) && this.nobodyNear(who); },
+    // eyesNight(): at dawn, what such a night took from a villager: as much rest
+    // as it takes from the bearer (sleep, game.js), and they feel the lack of
+    // company, which is the need the bearer has no number for.
+    eyesNight() {
+      const v = this.state.village || {};
+      for (const id of (v.roster || [])) {
+        if (id === this.villagerId || (this.vpOf(id) || {}).dead || !this.eyesAwake(id)) continue;
+        const n = this.npcNeeds(id), was = n.energy || 0;
+        n.energy = Math.max(0, was - EYES_REST); n.social = Math.min(100, (n.social || 0) + EYES_LONELY);
+        this.tele('eyes_alone', { who: id, lost: was - n.energy });
+      }
     },
     travelingWith() {
       const v = this.partyState();
