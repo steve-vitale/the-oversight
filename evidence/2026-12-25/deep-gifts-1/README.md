@@ -195,3 +195,111 @@ threshold moved:
 - Playloop's walks to occupied lairs are in both arms, as above.
 - **Said again at the merge:** the depth 2 and 3 work named above is proved by
   tests only.
+
+## The 64, read (2026-12-25)
+
+256 runs, none failed, read once, after the last. `dn` 207da799b2, `d2b`
+8135199c16. Nothing was tuned on them.
+
+**It passes by the terms: in neither bot is lost Havens or shared-day
+resident-days wholly on the bad side. The size question is still open, because
+both shared-day intervals span zero.**
+
+| before -> after | capable | playloop |
+|---|---|---|
+| resident-days over the days both runs lived | -1.1% [-2.5, +0.2] | -0.5% [-4.2, +3.3] |
+| lost Havens | 1 -> 3, +3.1 points [0.0, +7.8] | 6 -> 6 |
+| whole-run resident-days per run (watched) | -3 [-17, +11] | -34 [-103, +37] |
+| wins by about day 90 | 6 -> 0 | 40 -> 44 |
+| deaths, all runs | 71 -> 66 | 226 -> 224 |
+| fights away that ended in a death | 3.2% -> 3.0% [-0.8, +0.4] | 4.1% -> 3.6% [-1.3, +0.4] |
+| fights away per run | 53 -> 54 | 48 -> 48 |
+
+- **Capable's lost Havens are the closest thing to a warning.** Its interval
+  stops at zero. The two new ones are 86701 (day 67) and 86728 (day 86), both
+  scattered. 86748 is lost on day 22 in both arms. Two runs are too few to call.
+- **The 16's playloop loss did not come back.** It was -80 resident-days a run,
+  wholly below zero. Here it is -34 and spans zero.
+
+### Runs that ended early
+
+| | capable before | capable after | playloop before | playloop after |
+|---|---|---|---|---|
+| Haven scattered | 1 | 3 | 6 | 6 |
+| won at the Table | 6 | 0 | 40 | 44 |
+| reached the end of the run | 57 | 61 | 18 | 14 |
+
+Playloop lost the same six seeds in both arms: 86701, 86705, 86728, 86750, 86754
+and 86761.
+
+### Capable's wins, 6 to 0
+
+Every Table walk in the 256 runs was won, so the question is only when a run gets
+there. Capable gets there around day 90, which is where these runs stop: the six
+were won on days 89 to 101. The six seeds were run again with more room, 130 days.
+This explains, and clears nothing, because the seeds were picked for having been
+won before.
+
+| seed | before, won on day | after, won on day |
+|---|---|---|
+| 86709 | 101 | 98 |
+| 86723 | 94 | 126 |
+| 86736 | 90 | 118 |
+| 86740 | 89 | 102 |
+| 86760 | 97 | 125 |
+| 86761 | 93 | 99 |
+
+All six are won in both arms. The after arm gets there about 17 days later on
+average, and seeds chosen because one arm won early will always lean that way.
+Whether capable is truly slower to the Table is not known. A run to 120 days on
+fresh seeds would say, and the count of depths at 120 days already asks for one.
+
+### Each gift
+
+All 128 runs of an arm together, both bots. Days are summed over people.
+
+| gift | villager days | villagers' uses | villagers past depth 1: second, third | bearer days |
+|---|---|---|---|---|
+| Trophy Room | 8,095 -> 13,918 | 107 -> 545 | 0, 0 -> 0, 0 | 1,643 -> 1,519 |
+| Nowhere Man | 2,666 -> 5,916 | passive | 0, 0 -> 0, 0 | 490 -> 442 |
+| Mourner's Bond | 745 -> 2,998 | passive | 0, 0 -> 57, 53 | 41 -> 135 |
+| Freeze Tag | 705 -> 1,981 | 25 -> 57 | 3, 0 -> 10, 0 | none |
+| Cheese Wheel | 4,628 -> 4,434 | 606 -> 608 | 51, 23 -> 46, 20 | 319 -> 274 |
+| Turncoat | 4,186 -> 4,365 | 40 -> 46 | 5, 0 -> 6, 0 | 500 -> 571 |
+| Retribution | 2,433 -> 2,137 | 20 -> 97 | 3, 0 -> 13, 4 | 74 -> 59 |
+
+- **Mourner's Bond grows fast.** 57 of the 64 villagers who held it reached the
+  second depth and 53 the third. No other villager gift here is close.
+- **Trophy Room and Nowhere Man still never reach a second depth in a villager.**
+  545 marks made 48 lessons; Nowhere Man had 5 lessons in 5,916 days.
+- **Turncoat's quarrel: none kept, none met**, in 256 runs, though the bearer had
+  it at the second depth or deeper for 262 days. That promise is still empty.
+
+### Retribution, on the watch list
+
+| let go by | before | after |
+|---|---|---|
+| the bearer, one fight set aside | 3 times, 180 dealt, 14 paid | 2 times, 44 dealt, 7 paid |
+| villagers on the board | 4 times, 31 dealt, nothing paid | 13 times, 1,505 dealt, 203 paid |
+| villagers away | 16 times, 482 dealt, nothing paid | 84 times, 3,945 dealt, 961 paid |
+
+It gives back four to seven times what it costs a villager. It is reported and
+not weakened.
+
+**The fight set aside** is capable's 86717, where one blow dealt 130,444. It was
+replayed byte for byte and read. The bot had locked on to a foe that had already
+run. The game refused the blow every turn, and the fight went on for 34,707
+rounds while the bearer's armour turned each small hit and fed the gift 3 a round.
+The game did nothing wrong, and the bot is mended on agent/w6-bot-fled. The same
+bot was in both arms. How many other fights it dragged out in these runs was not
+counted.
+
+One thing it does show about the gift: nothing limits what it can hold, and the
+quarter it costs the bearer never takes them below 1 health. A long safe fight in
+good armour is a very strong way to charge it. That is for the broken-builds list.
+
+### What is proved by tests only
+
+Said again, as promised: the second and third depths of Trophy Room and Nowhere
+Man for villagers, Turncoat's quarrel, and Freeze Tag's third depth were not seen
+working in play. Their tests are the only proof.
