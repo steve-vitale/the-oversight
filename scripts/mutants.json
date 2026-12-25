@@ -25318,6 +25318,45 @@
      "cmd": "scripts/godpath/test-opening-holds.js"
     }
    ]
+  },
+  {
+   "id": "risk-say-killer-unnamed",
+   "area": "journeys",
+   "why": "A bearer's body brought home names what killed them (the fallen card said it); without it a cat's kill reads like any fall.",
+   "file": "src/js/journeys.js",
+   "find": "if (a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(",
+   "replace": "if (false && a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(",
+   "checks": [
+    {
+     "cmd": "scripts/test-risk-reasons.js"
+    }
+   ]
+  },
+  {
+   "id": "risk-teller-always-you",
+   "area": "journeys",
+   "why": "The fear belongs to who heard it: a sight told by another is theirs, not the bearer's own.",
+   "file": "src/js/journeys.js",
+   "find": "      if (a.by && a.by !== G.villagerId) {",
+   "replace": "      if (false && a.by && a.by !== G.villagerId) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-risk-reasons.js"
+    }
+   ]
+  },
+  {
+   "id": "risk-by-not-recorded",
+   "area": "journeys",
+   "why": "Each account keeps who heard it, or a successor cannot tell their own sight from a story.",
+   "file": "src/js/journeys.js",
+   "find": "part: G.dayPart != null ? G.dayPart : null, by: G.villagerId || null }, extra || {}));",
+   "replace": "part: G.dayPart != null ? G.dayPart : null }, extra || {}));",
+   "checks": [
+    {
+     "cmd": "scripts/test-risk-reasons.js"
+    }
+   ]
   }
  ]
 }
