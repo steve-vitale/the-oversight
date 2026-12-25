@@ -72,3 +72,52 @@ difficulty is added back to cancel it.
 
 These runs assume the blows are known. In play, people don't leave a blow nobody
 has learned, so the effect in whole runs should be smaller.
+
+## Party fights: what went wrong on the first try
+
+The first after arm recorded nothing. Its folder had been copied only in part, so
+every fight stopped on a missing file before it began. The copy was finished and both
+folders were checked against their commits file by file (`src`, `scripts` and
+`index.html`, line endings aside). Before: 14,216 files, none missing, four
+different, all of them the bot files named in the terms. After: the same four, plus
+the mutant and test lists and one new test that these fights don't load. One seed was
+then run and recorded its rows before the arm was restarted. The before rows already
+made were kept: same folder, same seeds, same recorder.
+
+## Party fights: result (480 pairs, every blow known)
+
+Totals over 32 seeds a foe. "Fell" is helpers at no health when the fight ended.
+
+| Foe | Helpers fell | Helper health lost | Helpers who ran | Bearer health lost | Rounds | Won |
+|---|---|---|---|---|---|---|
+| The Herald (12 helpers) | 54 -> 0 | 15,241 -> 4,801 | 308 -> 139 | 184 -> 398 | 986 -> 576 | 32 -> 31 |
+| Paparazzo | 0 -> 0 | 2,009 -> 889 | 17 -> 15 | 77 -> 58 | 94 -> 103 | 31 -> 31 |
+| Belltoad | 0 -> 0 | 865 -> 648 | 24 -> 23 | 52 -> 32 | 263 -> 276 | 32 -> 32 |
+| Focus Group | 0 -> 0 | 441 -> 241 | 23 -> 20 | 725 -> 806, one death | 139 -> 138 | 0 -> 0 (28 and 27 routed) |
+| Sanjun | 0 -> 0 | 476 -> 591 | 22 -> 22 | 208 -> 264 | 105 -> 137 | 32 -> 31 |
+| Static Kite | 0 -> 0 | 8 -> 54 | 22 -> 22 | 0 -> 19 | 93 -> 96 | 32 -> 32 |
+| Murkcap, Living Wire | 0 -> 0 | 33 -> 33 | 42 -> 42 | 0 -> 0 | 135 -> 135 | 64 -> 64 |
+
+**How much safer.** Over the eleven foes named as marking ground: helpers who fell
+54 -> 0 of 1,984, helper health lost 24,109 -> 12,293 (-34 a fight, [-38, -29]),
+fights won 310 -> 308. Nearly all of it is the Herald: from about one helper in
+seven falling to none, in a fight four tenths shorter, because people who are not
+struck stay and fight.
+
+**Not safer everywhere.** The bearer lost more, 1,348 -> 1,679 over those foes (+0.9 a
+fight, [0.3, 2.0]), and died once where it had not: probably
+because the foe turns to whoever is still in reach; that wasn't traced. Sanjun's fights are a third longer and a little worse for
+everybody: people keep stepping off its wide pounce and strike less.
+
+**The foes that should not move.** Lockpick Raccoon, Spool and Gavel are the same row
+for row. Nightcourt moved a little (helper health lost 74 -> 0, rounds 53 -> 56)
+because it did mark ground twice. Landlord, Chorus Line and Callback, named as marking,
+never marked any ground a helper stood on here and are also unchanged. Split by what
+really happened, the foes that never did are identical in every count.
+
+**What this does not show.** Every blow was known. In play the Herald's blows are
+unknown until somebody has lived through them, so today this saving mostly doesn't
+reach its fight. If the Herald branch lets allies see the white sky from the first
+time, it will.
+
+Rows: `party-fights.jsonl.gz`; the whole reading: `party-read.txt` (`read-party.js`).
