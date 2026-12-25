@@ -280,11 +280,11 @@
       "cap": 60
     }
   },
-  "_deathNews": "DEATH NEWS (w9 2026-12-25, our decision under Steve's 'If you don't know, it doesn't show'; the lead's call, not Steve's): Haven hears of a death away from it only when word comes home. Someone out longer than their errand takes is overdue, then given up. Both are counted from that errand's own length (its parts away), never one number for all: overdue after the errand's length times overdueOver past its due part (at least overdueMinParts), given up after giveUpOver times its length past the due part (at least giveUpMinParts). A death with no errand of its own (out with the bearer, or wandering) counts from the part they died, with the minimums. Parts: four to a day.",
+  "_deathNews": "DEATH NEWS (w9 2026-12-25, our decision under Steve's 'If you don't know, it doesn't show'; the lead's call, not Steve's): Haven hears of a death away from it only when word comes home. Someone out longer than their errand takes is overdue, then given up. Both are counted from that errand's own length (its parts away), never one number for all: overdue after the errand's length times overdueOver past its due part (at least overdueMinParts), given up after giveUpOver times its length past the due part (at least giveUpMinParts: 16 parts, four days, the lead's call 2026-12-25: two days is too quick to stop hoping for someone you live with, in a world where trips go wrong; longer trips keep twice their length). A death with no errand of its own (out with the bearer, or wandering) counts from the part they died, with the minimums. Parts: four to a day.",
   "deathNews": {
     "overdueOver": 0.5,
     "overdueMinParts": 2,
     "giveUpOver": 2,
-    "giveUpMinParts": 8
+    "giveUpMinParts": 16
   }
 }

@@ -140,6 +140,7 @@ const J = (o) => JSON.stringify(o);
   Game.registerDeath({ kind: 'villager', villagerId: B, name: nameOf(B), cause: 'a Black Bear', witnesses: [W] });
   try { Game.removeVillager(B, 'killed'); } catch (e) { console.log('remove ' + e.message); }
   tick();
+  ok('timing: a death with no errand of its own waits the floors (overdue 2 parts, given up 16 parts: four days)', dn(B).overdue === dn(B).due + 2 && dn(B).giveUp === dn(B).due + 16, J([dn(B).due, dn(B).overdue, dn(B).giveUp]));
   ok('witness out: Haven has not heard', !hk(B) && grief === g2, J(dn(B)));
   n1 = said.length;
   Game.npcSetNode(W, hav.x, hav.y); tick();

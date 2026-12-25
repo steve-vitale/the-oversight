@@ -1095,7 +1095,7 @@
       return un.reduce((t, r) => t + 2000 * Math.min(hist.length, Math.max(0, day - (r.day || 0))) / hist.length, 0);
     },
     _dnNow() { return (((this.state.scholar || {}).day || 0) * 4) + (this.dayPart || 0); },
-    _dnCfg() { return ((this.data && this.data.tracks) || {}).deathNews || { overdueOver: 0.5, overdueMinParts: 2, giveUpOver: 2, giveUpMinParts: 8 }; },
+    _dnCfg() { return ((this.data && this.data.tracks) || {}).deathNews || { overdueOver: 0.5, overdueMinParts: 2, giveUpOver: 2, giveUpMinParts: 16 }; },
     _dnCorpse(rec) { return (this.corpses() || []).find(c => c && c.id === rec.cid) || null; },
     // deathNewsOpen(corpse, opts) -> true when Haven knows at once. Called
     // from registerDeath before removeVillager, so their errand is still on

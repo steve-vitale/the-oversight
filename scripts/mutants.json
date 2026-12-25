@@ -29817,6 +29817,19 @@
      "cmd": "scripts/test-death-place.js"
     }
    ]
+  },
+  {
+   "id": "death-news-give-up-two-days",
+   "area": "journeys",
+   "why": "Haven gives up on someone with no long errand after two days, not four.",
+   "file": "src/data/tracks.json",
+   "find": "\"giveUpMinParts\": 16",
+   "replace": "\"giveUpMinParts\": 8",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-news.js"
+    }
+   ]
   }
  ]
 }
