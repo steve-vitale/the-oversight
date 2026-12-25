@@ -1,0 +1,139 @@
+// test-link-two-ways: a villager's link idea is answered three ways, and
+// each answer says what it closes and costs before the press.
+//
+// 1. Both ways open (they'd bow; regard and a feast in the pantry): the
+//    raiser says both, the reply list holds bind (never equals after),
+//    equals (a feast, 1,500 kcal) and not now.
+// 2. Shut ways are said before the pick: a village that wouldn't bow is
+//    named so (bind stays on offer as a negotiation, marked as a likely
+//    refusal); an understanding short of regard or of the feast says why
+//    and is not offered.
+// 3. The raiser leans by temper, and only when both ways are open.
+// 4. Pressing equals seals an understanding (proposeAlliance: the feast
+//    leaves the pantry, no link), consumes the ask and records 'equals'.
+// 5. The weighing draws nothing from the shared stream: the same state
+//    gives the same answer every time (judgeLink's day roll is skipped).
+//    Control: judgeLink with its roll does move across calls.
+//
+// Run: node scripts/godpath/test-link-two-ways.js
+'use strict';
+const K = require('./lib');
+const T = K.reporter('test-link-two-ways');
+
+(async () => {
+  const G = await K.load({ seed: 64302 });
+  K.newRun(G);
+  const S = G.state;
+  const ovs = (S.otherVillages || []).filter(o => o && !o.extinct && o.id !== 'haven');
+  for (const o of ovs) o.generated = true;
+  const ov = ovs[0];
+  const unlink = () => { const h = G.hierarchyState(); h.length = 0; };
+  const unally = () => { const m = G.mshipState(); m.allies = []; };
+  const fill = kcal => { S.village.pantry = [{ name: 'Foraged food', kcalEach: kcal, units: 1 }]; };
+  const vid = (S.village.roster || []).find(id => id !== G.villagerId && G.commLevel(id).level !== 'none') ||
+    (S.village.roster || []).find(id => id !== G.villagerId);
+  T.ok('a villager to raise the link', !!vid);
+  const person = G.getPerson(vid);
+  person.personality = person.personality || {};
+  person.personality.temperament = person.personality.temperament || 'plain';
+  const stage = () => { G.state.village.linkRaises = { [vid]: { villageId: ov.id, day: S.scholar.day } }; };
+  const lineNow = () => { stage(); return G.linkRaiseLine(vid); };
+  // The ask was heard this sitting (the spoken-ask gate, journey-scale r132).
+  const choicesNow = () => { stage(); const c = G.convoGet(vid); if (c) c.linkRaiseSpoken = true; return G.bondChoices(vid); };
+  // judgeLink without its roll: 38 + rep standing/2 + opinion/2, minus 10
+  // when Haven is the weaker. Find the opinion that puts it at a target.
+  const settled = () => G.judgeLink(ov.id, { noRoll: true }).score;
+  const opinionFor = target => { ov.opinion = 0; const base = settled(); return Math.round((target - base) * 2); };
+
+  T.section('1. both ways open: three answers, each priced');
+  unlink(); unally();
+  ov.opinion = Math.max(20, opinionFor(45)); fill(4000);
+  T.ok('fixture: they would bow (settled score 35+)', settled() >= 35, settled());
+  T.ok('fixture: an understanding is open', G.allianceBlock(ov.id).ok, G.allianceBlock(ov.id));
+  person.personality.temperament = 'plain';
+  let line = lineNow();
+  T.ok('the raiser says they would bow, and the price', /They'd bow to Haven, and once they're bound to us there's no understanding with them as equals\./.test(line), line);
+  T.ok('the raiser says equals is open, with a feast', /Or we meet them as equals, with a feast\./.test(line), line);
+  T.ok('a plain temper leans neither way', !/I'd have them bow|I'd rather we stood as equals/.test(line), line);
+  let ch = choicesNow();
+  const ids = ch.map(c => c.id);
+  T.ok('three answers: bind, equals, not now', ['link:accept', 'link:equals', 'link:decline'].every(x => ids.includes(x)), ids);
+  // The same three reach the sitting's own menu (convoChoices, through the
+  // spoken-ask ownership filter).
+  if (G.startConvo) G.startConvo(vid);
+  stage(); { const c = G.convoGet(vid); if (c) { c.linkRaiseSpoken = true; } }
+  const menu = (G.convoChoices(vid) || []).map(c => c.id);
+  T.ok('the sitting menu holds all three answers', ['link:accept', 'link:equals', 'link:decline'].every(x => menu.includes(x)), menu);
+  const bind = ch.find(c => c.id === 'link:accept'), eq = ch.find(c => c.id === 'link:equals');
+  T.ok('bind says they bow and pay tribute, never equals after', /Bind them to Haven/.test(bind.label) && /pay Haven tribute/.test(bind.label) && /Never equals after/.test(bind.label), bind.label);
+  T.ok('equals says the feast in kcal, and no one bows', /as equals/.test(eq.label) && /1,500 kcal/.test(eq.label) && /No one bows/.test(eq.label), eq.label);
+
+  T.section('2. a shut way is said before the pick');
+  ov.opinion = 12; fill(4000);
+  const wouldNot = settled() < 35;
+  if (!wouldNot) { ov.opinion = Math.min(12, opinionFor(30)); }
+  T.ok('fixture: they would not bow (settled score under 35)', settled() < 35, settled());
+  line = lineNow(); ch = choicesNow();
+  T.ok('the raiser says they would not bow yet', /They wouldn't bow to Haven yet\./.test(line), line);
+  T.ok('and does not claim they would', !/They'd bow to Haven/.test(line), line);
+  const bindShut = ch.find(c => c.id === 'link:accept');
+  T.ok('bind stays on offer, marked as a likely refusal', !!bindShut && /likely refuse/.test(bindShut.label), bindShut && bindShut.label);
+  if (G.allianceBlock(ov.id).ok) T.ok('equals still on offer when open', ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
+  // Regard short: no equals answer, and the line says why.
+  ov.opinion = 0; fill(4000);
+  T.ok('fixture: understanding shut on regard', G.allianceBlock(ov.id).gate === 'regard', G.allianceBlock(ov.id));
+  line = lineNow(); ch = choicesNow();
+  T.ok('regard short: the raiser says they don\'t know us well enough', /As equals\? They don't know us well enough yet\./.test(line), line);
+  T.ok('regard short: equals is not offered', !ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
+  // Feast short.
+  ov.opinion = Math.max(20, opinionFor(45)); fill(400);
+  T.ok('fixture: understanding shut on the feast', G.allianceBlock(ov.id).gate === 'feast', G.allianceBlock(ov.id));
+  line = lineNow(); ch = choicesNow();
+  T.ok('feast short: the raiser says not until we can spare a feast', /Not until we can spare a feast\./.test(line), line);
+  T.ok('feast short: equals is not offered', !ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
+  T.ok('feast short: bind is offered as they would bow', /pay Haven tribute/.test((ch.find(c => c.id === 'link:accept') || {}).label || ''), ch);
+
+  T.section('3. the raiser leans by temper, only when both ways are open');
+  ov.opinion = Math.max(20, opinionFor(45)); fill(4000);
+  person.personality.temperament = 'bold';
+  T.ok('bold: "I\'d have them bow."', /I'd have them bow\./.test(lineNow()), lineNow());
+  person.personality.temperament = 'warm';
+  T.ok('warm: "I\'d rather we stood as equals."', /I'd rather we stood as equals\./.test(lineNow()), lineNow());
+  fill(400);
+  T.ok('warm, feast short: no lean (one way open)', !/I'd rather we stood as equals/.test(lineNow()), lineNow());
+  person.personality.temperament = 'plain';
+
+  T.section('4. pressing equals seals an understanding and charges the feast');
+  unlink(); unally();
+  ov.opinion = Math.max(20, opinionFor(45)); fill(4000);
+  stage();
+  const before = G.pantryKcal();
+  { const c = G.convoGet(vid); if (c) c.linkRaiseSpoken = true; }
+  const r = G.convoTurn(vid, 'link:equals');
+  T.ok('the press, through the sitting, answers in the villager\'s words', r && /Equals, then/.test(r.line || ''), r && r.line);
+  T.ok('an understanding now holds', G.isAllied('haven', ov.id));
+  T.ok('no link was made', !G.linkWith(ov.id), G.linkWith(ov.id));
+  T.ok('the feast left the pantry (1,500 kcal)', Math.round(before - G.pantryKcal()) === 1500, before - G.pantryKcal());
+  T.ok('the ask is consumed', !G.pendingLinkRaise(vid));
+  const key = G.bondKey ? G.bondKey(vid, ov.id) : null;
+  const st = S.village.linkRaiseState || {};
+  const rec = key ? st[key] : Object.values(st).find(x => x && x.outcome);
+  T.ok('the outcome is recorded as equals', !!rec && rec.outcome === 'equals', rec);
+  // Short of the feast, the press refuses honestly and nothing is spent.
+  unlink(); unally(); fill(400); stage();
+  const before2 = G.pantryKcal();
+  const r2 = G.acceptLinkRaiseEquals(vid);
+  T.ok('feast short: no understanding formed', !G.isAllied('haven', ov.id));
+  T.ok('feast short: the pantry is untouched', G.pantryKcal() === before2);
+  T.ok('feast short: the villager says not yet', r2 && /not yet/i.test(r2.line || ''), r2);
+
+  T.section('5. the weighing draws nothing from the shared stream');
+  unlink(); unally();
+  ov.opinion = 0; ov.opinion = opinionFor(35); fill(4000);
+  const seenWays = new Set(), seenRoll = new Set();
+  for (let i = 0; i < 40; i++) { stage(); seenWays.add(G.linkRaiseWays(vid).bind); seenRoll.add(G.judgeLink(ov.id, {}).score); }
+  T.ok('near the line, the same state gives the same answer every time', seenWays.size === 1, [...seenWays]);
+  T.ok('control: judgeLink with its day roll does move', seenRoll.size > 1, [...seenRoll]);
+
+  T.done();
+})().catch(e => { console.error(e); process.exitCode = 1; });

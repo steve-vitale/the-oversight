@@ -27294,6 +27294,84 @@
      "cmd": "scripts/godpath/test-ladder-understanding.js"
     }
    ]
+  },
+  {
+   "id": "link-ways-roll-drawn",
+   "area": "conversation",
+   "why": "A villager weighing a link aloud reads judgeLink without its day roll, so the line draws nothing from the shared stream and says the same thing for the same state.",
+   "file": "src/js/bond-initiation.js",
+   "find": "G.judgeLink(id, { noRoll: true })",
+   "replace": "G.judgeLink(id, {})",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-not-offered",
+   "area": "conversation",
+   "why": "When an understanding is open, meeting them as equals is one of the three answers to a link idea.",
+   "file": "src/js/bond-initiation.js",
+   "find": "if (ways.equals) out.push({ id: 'link:equals'",
+   "replace": "if (false) out.push({ id: 'link:equals'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-shut-bind-silent",
+   "area": "words",
+   "why": "A village that would not bow is said so before the pick.",
+   "file": "src/js/bond-initiation.js",
+   "find": "else tail += ' They wouldn\\'t bow to Haven yet.';",
+   "replace": "else tail += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-press-binds",
+   "area": "conversation",
+   "why": "Pressing equals seals an understanding (proposeAlliance, the feast), never a link.",
+   "file": "src/js/bond-initiation.js",
+   "find": "res = G.proposeAlliance ? G.proposeAlliance(pending.villageId) : null;",
+   "replace": "res = G.proposeLink ? G.proposeLink(pending.villageId) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-lean-ignores-temper",
+   "area": "words",
+   "why": "The raiser leans by their own temper when both ways are open.",
+   "file": "src/js/bond-initiation.js",
+   "find": "out.lean = LEAN_BIND.indexOf(t) >= 0 ?",
+   "replace": "out.lean = null && LEAN_BIND.indexOf(t) >= 0 ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-feast-unpriced",
+   "area": "words",
+   "why": "The equals answer names the feast in kcal before the press.",
+   "file": "src/js/bond-initiation.js",
+   "find": "'\"Meet them as equals.\" (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows.)'",
+   "replace": "'\"Meet them as equals.\"'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
   }
  ]
 }

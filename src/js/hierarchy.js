@@ -753,7 +753,9 @@
       // offer from a stranger is suspicious; from a village that's sat
       // with you (opinion 5+, i.e. courtship started), it's generous.
       if (opts.asSubordinate && trib >= 3000 && opinion >= 5) { score += 8; reasons.push('The tribute offered is generous.'); }
-      score += R() * 20 - 10;
+      // opts.noRoll (w10 2026-12-25): the settled judgement without the
+      // day's mood, for a villager weighing it aloud. Draws nothing.
+      if (!opts.noRoll) score += R() * 20 - 10;
       return { score: Math.round(score), reasons: reasons, rep: rep };
     },
 

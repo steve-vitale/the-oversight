@@ -45,7 +45,13 @@ const T = K.reporter('test-link-honest');
     for (let d = 0; d < 12; d++) { S.scholar.day = 40 + d; seen.add(raise()); }
     const lines = [...seen];
     T.ok(`${how || 'no lore'}: every line says they would bow to Haven`, lines.every(l => /bow to Haven/.test(l)), lines.find(l => !/bow to Haven/.test(l)));
-    T.ok(`${how || 'no lore'}: every line says a bound village has no understanding`, lines.every(l => /no understanding with them/.test(l)), lines.find(l => !/no understanding/.test(l)));
+    // Changed 2026-12-25 on purpose (w10, the lead's two ways): the price
+    // is said whenever binding is on offer; when that village would not bow,
+    // the line says so instead and the bind answer is not offered.
+    const ways = new Set();
+    for (let d = 0; d < 12; d++) { S.scholar.day = 40 + d; const l = raise(); ways.add((G.linkRaiseWays(vid, G.state.village.linkRaises[vid]).bind ? 'bind|' : 'shut|') + l); }
+    const priced = l => l.startsWith('bind|') ? /no understanding with them/.test(l) : /wouldn't bow to Haven yet/.test(l);
+    T.ok(`${how || 'no lore'}: every line says a bound village has no understanding, or that they would not bow`, [...ways].every(priced), [...ways].find(l => !priced(l)));
     T.ok(`${how || 'no lore'}: the old raise phrase still reads`, lines.every(l => RAISE_LINE.test(l)));
   }
   // The remembered voices (a refused ask, one and two unanswered) keep it.
@@ -55,7 +61,8 @@ const T = K.reporter('test-link-honest');
     const seen = new Set();
     for (let d = 0; d < 12; d++) { S.scholar.day = 70 + d; seen.add(raise()); }
     const lines = [...seen];
-    T.ok(`${name}: the remembered voice keeps the price`, lines.length > 0 && lines.every(l => /bow to Haven/.test(l) && /no understanding with them/.test(l)), lines.find(l => !/no understanding/.test(l)));
+    const bindOn2 = G.linkRaiseWays(vid, G.state.village.linkRaises[vid]).bind;
+    T.ok(`${name}: the remembered voice keeps the price`, lines.length > 0 && lines.every(l => /bow to Haven/.test(l) && (bindOn2 ? /no understanding with them/ : /wouldn't bow to Haven yet/).test(l)), lines.find(l => !/no understanding|wouldn't bow/.test(l)));
   }
   S.village.linkRaiseState = {};
   // What a yes does, in the engine: proposeLink with no options puts Haven
