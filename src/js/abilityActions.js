@@ -1710,7 +1710,7 @@
             // nothing read. applyStatus bridges to m.stunned, which
             // tbMonsterTurn consumes.
             try {
-              if (game.applyStatus) game.applyStatus(m, 'stun', { turns: 1, source: 'War Cry' });
+              if (game.applyStatus) game.applyStatus(m, 'stun', { turns: 1, source: 'War Cry', by: 'p' });
               else m.stunned = (m.stunned || 0) + 1;
             } catch (e) { try { m.stunned = (m.stunned || 0) + 1; } catch (e2) {} }
             affected++;
@@ -2139,7 +2139,7 @@
         if (d < bestD) { bestD = d; best = m; }
       }
       if (!best) { game.say('Nothing left to throw sand at.'); return false; }
-      game.applyControl(best, 'blind', 2);
+      game.applyControl(best, 'blind', 2, { by: 'p' });
       var label = game.encSubject ? game.encSubject(best) : (best.name || 'it');
       game.say('You fling a handful of grit into ' + label + '\'s eyes. It reels, clawing at its face — half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)');
       return true;
@@ -2238,7 +2238,7 @@
     'tripwire.string': function (game, target) {
       var f = game.tbfight;
       if (f._tripwireSet) { game.say('The wire is already strung. (Tripwire: one at a time.)'); return false; }
-      f._tripwireSet = true;
+      f._tripwireSet = true; f._tripwireBy = 'p';
       game.say('You string a wire at ankle height, almost invisible. The next monster that moves eats dirt. (Tripwire: set.)');
       return true;
     },
@@ -2295,7 +2295,7 @@
         m = best;
       }
       if (!m) { game.say('Nothing adjacent to tag. (Freeze Tag: touch range.)'); return false; }
-      game.applyControl(m, 'frozen', 2);
+      game.applyControl(m, 'frozen', 2, { by: 'p' });
       var label = game.encSubject ? game.encSubject(m) : (m.name || 'it');
       game.say('You touch ' + label + ' and yell "YOU\'RE IT!" It freezes — rooted for 2 rounds. Nobody\'s coming to tag it back. (Freeze Tag: cannot move.)');
       return true;

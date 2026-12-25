@@ -833,7 +833,7 @@
           s.ambushReady = { mult: Math.max(mult, (s.ambushReady && s.ambushReady.mult) || 0) };
         }
         else p._nextStrikes = { mult, n: 1, label: 'AMBUSH' };
-        for (const m of mons) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+        for (const m of mons) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
         let armed = 0;
         for (const a of liveOurs(f)) {
           const allyId = a.kind === 'player' ? Game.villagerId : a.villagerId;
@@ -870,7 +870,7 @@
           `${C.name} sets the distance: ${moved} foe${moved === 1 ? '' : 's'} driven back. (Choose the Terms: Range)`);
       } else {
         const root = P.groundRoot || 2;
-        for (const m of mons) Game.applyControl(m, 'frozen', root, { mode: 'max' });
+        for (const m of mons) Game.applyControl(m, 'frozen', root, { mode: 'max', by: p.key });
         line(C, `The ground is yours: every foe is rooted ${root} rounds${mons.some(isTitanish) ? ', even the titan' : ''}, and you dodge +${Math.round((P.groundDodge || 0.25) * 100)}% until contact. (Choose the Terms: Ground)`,
           `${C.name} picks the ground: every foe rooted ${root} rounds. (Choose the Terms: Ground)`);
       }
@@ -896,7 +896,7 @@
       // Charge the actual speaker before commanded turns can pass the mantle.
       if (P.grounding) Game.addGrounding(-P.grounding, 'the voice', C.isP ? Game.villagerId : C.vid);
       const rr = P.rallyRounds || 3;
-      for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+      for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
       line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates. (Speak and Be Heard)`,
         `${C.name} speaks and every ally hears it at once. Every foe hesitates. (Speak and Be Heard)`);
       for (const v of allies) {

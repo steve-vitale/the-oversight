@@ -42358,7 +42358,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const prevBinds = m._bindCount || 0;
       const rounds = Math.max(1, 3 - prevBinds);
       m._bindCount = prevBinds + 1;
-      this.applyControl(m, 'bound', rounds);
+      this.applyControl(m, 'bound', rounds, { by: p.key });
       if (!opts.viaAbility) p.acted = true;
       this.say(`You hogtie ${this.encSubject(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
       this.tbRefreshTelegraphUI();
@@ -44855,7 +44855,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const { m, d } = nearest(v.mx, v.my);
           if (m && d <= 3 && !(m.blind > 0)) offer('pocket_sand', { isFocus: !!(_I && _I.focus === m), followUp: ['come_get_some', 'hogtie', 'shoulder_check'].some(id => this.npcHasAbility(vid, id)) }, () => {
             v._vSandThrown = true;
-            this.applyControl(m, 'blind', 2);
+            this.applyControl(m, 'blind', 2, { by: v.key });
             this.say(`${v.name} flings grit into ${mname(m)}'s eyes — it reels, half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)`);
             return true;
           });
@@ -44870,7 +44870,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const outmatched = liveMonsters.length >= 2 || (m && (m.hp || 0) > (v.maxHp || 1) * 3);
           if (m && outmatched) offer('fear_aura', {}, () => {
             v._vLoomed = true;
-            this.applyControl(m, 'hesitate', 1, { mode: 'add' });
+            this.applyControl(m, 'hesitate', 1, { mode: 'add', by: v.key });
             this.say(`${v.name} goes very still and LOOMS. ${mname(m)} hesitates — something about the eyes. (Dread: loses its next attack.)`);
             return true;
           });
@@ -44981,7 +44981,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const skittish = m.mdef && (m.mdef.aggression === 'skittish' || m.mdef.aggression === 'curious');
               if (!fearless && skittish && Math.random() < 0.25) { m.fled = true; fled++; }
               else {
-                try { this.applyStatus(m, 'stun', { turns: 1, source: 'War Cry' }); }
+                try { this.applyStatus(m, 'stun', { turns: 1, source: 'War Cry', by: v.key }); }
                 catch (e) { m.stunned = (m.stunned || 0) + 1; }
                 affected++;
               }
@@ -44997,7 +44997,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // consumer fires it. Once per fight by construction (flag gate).
       if (!f._tripwireSet) {
         if (this.npcHasAbility(vid, 'tripwire')) offer('tripwire', { movers: liveMonsters.some(m => cheb(m) > 1) }, () => {
-          f._tripwireSet = true;
+          f._tripwireSet = true; f._tripwireBy = v.key;
           this.say(`${v.name} strings a wire at ankle height, almost invisible. The next monster that moves eats dirt. (Tripwire: set.)`);
           return true;
         });
@@ -45080,7 +45080,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const prevBinds = m._bindCount || 0;
             const rounds = Math.max(1, 3 - prevBinds);
             m._bindCount = prevBinds + 1;
-            this.applyControl(m, 'bound', rounds);
+            this.applyControl(m, 'bound', rounds, { by: v.key });
             v._vBound = true;
             try { this.tbRefreshTelegraphUI(); } catch (e) { console.warn('[twin] tbRefreshTelegraphUI', e); }
             this.say(`${v.name} hogties ${mname(m)} while it can't fight back — ${rounds} round${rounds > 1 ? 's' : ''}, it isn't going anywhere and can't wind up for anything big. (Bind: rooted, no telegraphs.${prevBinds ? ' Diminishing — it\'s learning the rope.' : ''})`);
@@ -45312,7 +45312,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 let _wcFoe = null;
                 try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
                 if (_wcFoe && _wcFoe.f) {
-                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
+                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add', by: v.key });
                   this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
                 } else {
                   this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
@@ -46230,7 +46230,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 p.moveLeft = 0;
                 p.acted = true;
                 // STUN (statusEffects engine, Steve 2026-10-07): full turn loss.
-                this.applyStatus(p, 'stun_full', { turns: 1, source: 'the belltoad croak', silent: true });
+                this.applyStatus(p, 'stun_full', { turns: 1, source: 'the belltoad croak', silent: true, by: o.key });
                 this.say('Your ears ring — the world tilts. The croak hits like a wall. You lose your turn.');
                 this.audioEvent('belltoadStun');
               }
@@ -46900,7 +46900,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (fearless) continue;
         if (Math.random() < failChance) {
           try {
-            if (this.applyStatus) this.applyStatus(m, 'stun', { turns: 1, source: 'War Cry' });
+            if (this.applyStatus) this.applyStatus(m, 'stun', { turns: 1, source: 'War Cry', by: 'p' });
             else m.stunned = (m.stunned || 0) + 1;
           } catch (e) { try { m.stunned = (m.stunned || 0) + 1; } catch (e2) {} }
           staggered++;
@@ -47213,11 +47213,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _f = this.tbfight;
       if (m && _f && _f._tripwireSet) {
         _f._tripwireSet = false;
+        const _twBy = _f._tripwireBy || null; _f._tripwireBy = null;
         this.say(`${this.encSubject(m)} steps — and hits the tripwire! It eats dirt, prone and stunned! (Tripwire!)`);
-        try { this.applyStatus(m, 'stun', { rounds: 1 }); } catch (e) { m.stunned = Math.max(m.stunned || 0, 1); }
+        try { this.applyStatus(m, 'stun', { rounds: 1, by: _twBy }); } catch (e) { m.stunned = Math.max(m.stunned || 0, 1); }
         // Deepening 2 ("Barbed wire. The prone monster also bleeds.") —
         // coherence audit 2026-10-14: the text promised it, nothing applied it.
-        try { if (this.abilityLevel('tripwire') >= 2) this.applyStatus(m, 'bleed', { source: 'barbed wire' }); } catch (e) {}
+        try { if (this.abilityLevel('tripwire') >= 2) this.applyStatus(m, 'bleed', { source: 'barbed wire', by: _twBy }); } catch (e) {}
         return null;
       }
       return S.combat.stepToward(m.mx, m.my, tx, ty, blocked, danger, this.tbGridMax());
@@ -47575,8 +47576,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         m._birdStrike -= 1;
         const _bd = 8 + Math.floor(Math.random() * 5);
         this.say(`The birds dive — talons rake ${this.encSubject(m)}! (${_bd}, Bird Strike${m._birdStrike ? ' — ' + m._birdStrike + ' rounds left' : ''})`);
-        this.tbDamage(m.key, _bd, 'bird strike', 'p', { quiet: true });
-        if (Math.random() < 0.2) { this.applyControl(m, 'blind', 1, { mode: 'max' }); this.say('(The birds go for the eyes — it\'s blinded!)'); }
+        this.tbDamage(m.key, _bd, 'bird strike', m._birdStrikeBy || 'p', { quiet: true });
+        if (Math.random() < 0.2) { this.applyControl(m, 'blind', 1, { mode: 'max', by: m._birdStrikeBy || 'p' }); this.say('(The birds go for the eyes — it\'s blinded!)'); }
         if (!m.alive) { if (this.tbEndCheck()) return; return; }
       }
       // FREEZE TAG: rooted — it can still act at range, but it cannot move.
@@ -48169,7 +48170,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             for (const o of hitFighters) {
               if (o.kind === 'player' && o.alive) {
                 // STUN (statusEffects engine, Steve 2026-10-07): lose movement, keep action.
-                this.applyStatus(o, 'stun', { turns: 1, source: 'the paparazzo flash', silent: true });
+                this.applyStatus(o, 'stun', { turns: 1, source: 'the paparazzo flash', silent: true, by: m.key });
                 this.say(`FLASH. The world goes white — you're frozen mid-step. (Prediction ${m.pzPrediction}/4 — it learns your dodge.)`);
               }
             }
@@ -48191,7 +48192,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                   p.moveLeft = 0;
                   p.acted = true;
                   // STUN (statusEffects engine, Steve 2026-10-07): full turn loss.
-                  this.applyStatus(p, 'stun_full', { turns: 1, source: 'the belltoad croak', silent: true });
+                  this.applyStatus(p, 'stun_full', { turns: 1, source: 'the belltoad croak', silent: true, by: m.key });
                   this.say('Your ears ring — the world tilts. The croak hits like a wall. You lose your turn.');
                   this.audioEvent('belltoadStun');
                 }
