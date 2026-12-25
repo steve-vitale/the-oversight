@@ -27242,6 +27242,19 @@
      "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
+  },
+  {
+   "id": "refusal-holds-nights-count",
+   "area": "conversation",
+   "why": "A no is held against the card's food answer, not the nights count that moves every day; with the count in the hold, the same person asks again the next day.",
+   "file": "src/js/membership.js",
+   "find": "if (jd.foodAt != null && jd.foodAt < reasons.length) reasons[jd.foodAt] = 'fed:' + !!jd.fed;",
+   "replace": "if (false) reasons[jd.foodAt] = 'fed:' + !!jd.fed;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ]
   }
  ]
 }

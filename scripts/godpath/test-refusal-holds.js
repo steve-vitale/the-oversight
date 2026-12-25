@@ -99,6 +99,11 @@ async function probe(seed, control) {
   G.foodSupports = function () { return { ok: !was }; };
   T.ok("the pantry line on the card turns over: the hold lifts", G.applicationHeld(mk(a)) === false);
   G.foodSupports = fs0;
+  // The stores move (the nights the card counts change) but the answer
+  // stays: still held (w10 2026-12-25).
+  G.foodSupports = function () { const r = fs0.apply(this, arguments); return Object.assign({}, r, { stores: (r.stores | 0) + 900, nightsShown: (r.nightsShown | 0) + 4, reserveShown: (r.reserveShown | 0) + 3 }); };
+  T.ok('the stores move but the card\'s answer does not: still held', G.applicationAsks(mk(a)) !== '' && G.applicationHeld(mk(a)) === true, G.applicationAsks(mk(a)));
+  G.foodSupports = fs0;
 
   const gs0 = G.growthStatus; const room0 = (gs0.call(G).room || 0) > 0;
   G.growthStatus = function () { const g = gs0.apply(this, arguments); return Object.assign({}, g, { room: room0 ? 0 : 3 }); };

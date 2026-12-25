@@ -785,7 +785,15 @@
       if (!app) return '';
       var ov = ((this.state && this.state.otherVillages) || []).find(function (o) { return o && o.id === app.fromVillage; }) || {};
       var reasons = [];
-      try { reasons = this.judgeApplication(app).reasons || []; } catch (e) { console.warn('[membership] asks judge', e && e.message); }
+      // The food line counts the nights the stores hold, which move every
+      // day; a no is held against the answer it gives (can Haven feed one
+      // more), not the count (w10 2026-12-25: with the count in, the same
+      // person asked again the next day, up to 21 times on one seed).
+      try {
+        var jd = this.judgeApplication(app);
+        reasons = (jd.reasons || []).slice();
+        if (jd.foodAt != null && jd.foodAt < reasons.length) reasons[jd.foodAt] = 'fed:' + !!jd.fed;
+      } catch (e) { console.warn('[membership] asks judge', e && e.message); }
       var trouble = false;
       try {
         var face = (ov.roster || []).find(function (q) { return q && q.id === app.faceId; }) || null;
@@ -902,6 +910,7 @@
       var fs = this.foodSupports(1, [app]);
       if (fs.ok) score += 15; else score -= 20;
       var fed = !!fs.ok;
+      var foodAt = reasons.length;
       reasons.push(this.applicationFoodWords(fs));
       // ROOF
       var g = this.growthStatus();
@@ -914,7 +923,7 @@
         else if (mod <= -5) { score -= 10; reasons.push('Nobody trusts ' + (app.fromVillageName || 'that place') + '.'); }
         if (this.isAllied('haven', app.fromVillage)) { score += 10; reasons.push('They\'re one of an allied village — nearly one of ours already.'); }
       }
-      return { score: Math.max(0, Math.min(100, score)), reasons: reasons, fed: fed };
+      return { score: Math.max(0, Math.min(100, score)), reasons: reasons, fed: fed, foodAt: foodAt };
     },
 
     acceptApplication(appId) {
