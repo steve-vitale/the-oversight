@@ -606,7 +606,6 @@
           const d = this.buildDecide(vid, offers);
           q.shift();
           x.seekFor = null;
-          const label = (T.labels || {})[sh.track] || sh.track;
           const vname = (() => { try { return this.displayName ? this.displayName(vid) : 'Someone'; } catch (e) { return 'Someone'; } })();
           if (d.keep) {
             try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, kept: true, offers }); } catch (e) { warn('tele', e); }
@@ -618,8 +617,8 @@
           this.npcLearnAbility(vid, d.pick, 3, 'held');
           const aname = ((this.abilityDef && this.abilityDef(d.pick)) || {}).name || d.pick;
           const rname = d.replace ? (((this.abilityDef && this.abilityDef(d.replace)) || {}).name || d.replace) : null;
-          this.say(`◈ THE SYSTEM has been watching ${vname} — ${label} ${sh.level}. Three offers; they took ${aname}${rname ? ', letting go of ' + rname : ''}. Earned, chosen. (${d.pick}: villager level-up)`);
-          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname} (${d.pick}) at ${label} ${sh.level}.`); } catch (e) { warn('journalNote', e); }
+          this.say(`${this.trackFelt('seen', sh.track, sh.level, vname)} ◈ The System has been watching too. It held out three things, and ${vname} took ${aname}${rname ? ', letting go of ' + rname : ''}.`);
+          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname}.`); } catch (e) { warn('journalNote', e); }
           try { this.tele('villager_grant', { vid, ability: d.pick, track: sh.track, xp: x[sh.track] }); } catch (e) { warn('tele', e); }
           try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, pick: d.pick, replaced: d.replace || null, offers }); } catch (e) { warn('tele', e); }
           last = d.replace ? 'replaced' : 'picked';

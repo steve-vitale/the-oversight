@@ -14920,9 +14920,7 @@
     const s = Game.state.scholar;
     const track = String(choices[0].src || '').slice('level_up:'.length);
     const td = Game.trackData ? Game.trackData() : {};
-    const label = ((td.labels || {})[track]) || track;
     const icon = ((td.icons || {})[track]) || '';
-    const lvl = choices[0].level || '';
     const full = (s.abilities || []).length >= Game.abilitySlots();
     // THREE CARDS (presentation B 2026-10-14): each pick shows what it IS at
     // a glance — track icon, path/subclass (only once your class is
@@ -14931,9 +14929,9 @@
     const cards = choices.map((c, i) => levelUpCardHTML(c, i, icon, full)).join('');
     openSheet({
       id: 'offer-ability',
-      title: `${icon} ${esc(label)} ${lvl} \u2014 Level up`,
+      title: `${icon} ${esc(Game.trackFelt ? Game.trackFelt('asks', track) : 'What it left in you')}`,
       cls: 'sheet-levelup',
-      html: `<div class="lu-wrap"><p class="lu-intro">"We've been counting your ${esc(((td.nouns || {})[track]) || 'deeds')}. Pick one."</p>` +
+      html: `<div class="lu-wrap">${Game.trackFelt ? `<p>${esc(Game.trackFelt('own', track, choices[0].level))}</p>` : ''}<p class="lu-intro">"We've been watching: all those ${esc(((td.nouns || {})[track]) || 'deeds')}. Pick one."</p>` +
         (full ? `<p class="lu-full"><b>Slots full (${(s.abilities || []).length}/${Game.abilitySlots()}).</b> A pick replaces one you hold \u2014 you choose which next.</p>` : '') +
         `<div class="lu-cards">${cards}</div></div>`,
       buttons: choices.map(c => ({
@@ -15040,7 +15038,7 @@
       title: 'Make room for ' + esc(choice.name),
       html: '<p>Which ability do you let go? It\u2019s gone for good.</p>',
       buttons: held.map(e => ({
-        label: '<b>' + esc(e.name || e.id) + '</b> <span class="small">(L' + (e.level || 1) + ')</span>',
+        label: '<b>' + esc(e.name || e.id) + '</b>',
         onClick: () => { Game.chooseAbility(choice.id, e.id); refresh(); },
       })).concat([
         { label: 'Keep what I have', onClick: () => { Game.keepAbilities(); refresh(); } },

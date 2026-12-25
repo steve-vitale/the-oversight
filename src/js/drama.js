@@ -150,8 +150,6 @@
       this.spawn('<svg width="150" height="150" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd54a" stroke-width="2.5"/><circle cx="50" cy="50" r="32" fill="none" stroke="#fff2b0" stroke-width="1.2" opacity=".7"/></svg>',
         'position:absolute;left:50%;top:9%;margin-left:-75px;margin-top:-75px;', 'dfx-ring-out', 1100, 'screen');
       sparks.call(this, 7, '#ffd54a', 'dfx-rise', 'screen', 6, '13%');
-      this.spawn(`<div style="font-size:13px;letter-spacing:5px;color:#ffe9a0;text-shadow:0 2px 6px #000;">LEVEL ${esc(d.level || '')}</div>`,
-        'position:absolute;left:50%;top:9%;transform:translate(-50%,-50%);', 'dfx-fadeinout', 1300, 'screen');
     },
     // KEEPSAKE FLASHBACK: warm, soft, human — never System.
     flashback(d) {

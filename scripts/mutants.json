@@ -25414,6 +25414,48 @@
    "find": "this.drama('levelUp', s.mx, s.my);",
    "replace": "this.drama('levelUp', s.mx, s.my, ab.name, ab.level);",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-work-felt.js"
+    }
+   ],
+   "id": "work-felt-own-unsaid",
+   "why": "When work changes the bearer, something they notice is said.",
+   "file": "src/js/tracks.js",
+   "find": "if (felt) this.say(`💭 ${felt}`);",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-work-felt.js"
+    }
+   ],
+   "id": "work-felt-track-named",
+   "why": "The System's line when work has changed someone names no track or level.",
+   "file": "src/js/tracks.js",
+   "find": "`\"We've been watching: all those",
+   "replace": "`\"${lu.track.toUpperCase()} ${lu.level}. We've been watching: all those",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-work-felt.js"
+    }
+   ],
+   "id": "work-felt-villager-named",
+   "why": "What others notice in a villager names no track or level.",
+   "file": "src/js/villager-build.js",
+   "find": "◈ The System has been watching too.",
+   "replace": "◈ (${sh.track} ${sh.level}) The System has been watching too.",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

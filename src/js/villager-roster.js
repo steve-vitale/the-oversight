@@ -149,16 +149,13 @@
       if (!R.entries.length) return head + '<p class="small">No one else was on the roster.</p>';
       const rows = R.entries.map(e => {
         const hb = e.health >= 70 ? '🟢' : e.health >= 40 ? '🟡' : '🔴';
-        const tr = (e.tracks || []).filter(t => t.level > 0)
-          .map(t => `${(T.icons || {})[t.track] || ''}${esc((T.labels || {})[t.track] || t.track)} ${t.level}`).join(' · ');
         const ab = e.abilities.length ? esc(e.abilities.join(', ')) : '<span style="opacity:.8">none</span>';
         const gear = e.gear.length ? esc(e.gear.map(x => x.name).join(', ')) : '<span style="opacity:.8">nothing worn</span>';
         return `<div class="card roster-row" data-roster-id="${esc(e.id)}" style="margin:6px 0;padding:8px 10px">
           <p class="small"><b>${esc(e.name)}</b>${e.age ? ', ' + e.age : ''} — ${esc(e.occupation || 'survivor')}${e.away ? ' · <i>away</i>' : ''}</p>
           <p class="small">${hb} ${e.health}/${Math.max(100, e.health)}${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
-          <p class="small">✦ ${ab}${e.sheets ? ` <span style="opacity:.75">(+${e.sheets} level-up pending)</span>` : ''}</p>
+          <p class="small">✦ ${ab}${e.sheets ? ` <span style="opacity:.75">(something in them is waiting to settle)</span>` : ''}</p>
           ${e.skills.length ? `<p class="small" style="opacity:.8">Skills: ${esc(e.skills.join(', '))}</p>` : ''}
-          <p class="small" style="opacity:.8">${tr || 'No track levels yet'}</p>
           <p class="small" style="opacity:.8">🛡 ${gear}</p>
         </div>`;
       }).join('');

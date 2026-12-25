@@ -888,7 +888,7 @@
         this.say(`◈ ARC II — THE SHOW. The sky tore open a week ago and the village is still here. Still eating. The audience has noticed. Strangers will come — not because the plot says so, but because surviving is worth watching.`);
       } else if (n === 3) {
         try { if (this.ledgerAdd) this.ledgerAdd('might', 1); } catch (e) {}
-        let arc3line = `◈ ARC III — ENGINES. SYSTEM: "VIEWERSHIP MILESTONE. Organic unit demonstrates compounding capability. Resonance protocols unlocked." — Your gifts deepen. Used in sequence, they resonate. The village is no longer just surviving. It is becoming something.`;
+        let arc3line = `◈ ARC III — ENGINES. SYSTEM: "VIEWERSHIP MILESTONE. Organic unit demonstrates compounding capability. Resonance protocols unlocked." — Your gifts have begun to answer one another. Used in sequence, they resonate. The village is no longer just surviving. It is becoming something.`;
         // GRAVE-FIRST ACKNOWLEDGMENT (pacing build 2026-10-10): the crucible
         // usually opens with a grave. Name it — the village survived the worst
         // thing together, and the beat should say so.
