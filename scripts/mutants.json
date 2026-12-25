@@ -9906,8 +9906,8 @@
    "area": "combat",
    "why": "a titan whose fight a lone bearer cannot start cuts them off at the edge again (the pin w6 found: 99 streaks in 16 runs)",
    "file": "src/js/standoff.js",
-   "find": "    if (d <= reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', why: 'It does not stop one person. Slip out at the edge' };\n",
-   "replace": "",
+   "find": "    if (fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true,",
+   "replace": "    if (cheb(you().x, you().y, m.mx, m.my) > reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true,",
    "checks": [
     {
      "cmd": "scripts/test-titan-pin.js"
