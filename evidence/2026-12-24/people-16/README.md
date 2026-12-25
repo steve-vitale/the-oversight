@@ -16,3 +16,7 @@
 - Beside it: resident-days over the shared window, and lost Havens, as mean paired
   difference a run with a 95% interval. Sixteen pairs can only show a large harm.
 - Nothing is tuned on these seeds.
+- Added before the first run: both arms also have the shared driver fix c31ea77299,
+  as the 64 does. Hashes: before a6f57ebe5df7e2d88d535eab191720af2a8e542c (the 64's after arm),
+  after 19b60931cfd85135f1791eca4bd6514c3f2196f6.
+- If the 64 rejects the loop branch, this stops too: the people set sits on it.
