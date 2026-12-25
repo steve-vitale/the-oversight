@@ -20,6 +20,14 @@ work), and no longer adds its own rule of AFFORD_DAYS (5) nights in the
 pantry. This is a controller revision: measure it as its own arm against the
 same Game root, never mixed with a Game change.
 
+No way home (w13 2026-12-24, agent/w13-stranded): the play-loop bot reads
+game.js blockCrossing for what the block card offers. On journeyWalk's
+'nohome' it stops pressing and stays put, and away with no journey is no
+longer taken for home. strandWatch adds the counters plStrandedDays,
+plStrandings and plStrandLog (read-only). This is a policy revision. Do not
+compare playloop panels across it as if only the Game changed. PL_NOWAYHOME=0
+is the old reading, for a same-Game A/B. See test-playloop-stranded.
+
 ## Interface
 
 Each module exports a policy object:
@@ -136,3 +144,5 @@ job/region cohorts and independent holdouts before viability claims.
    genuinely need a different base — say why in the header.
 3. Document the behavior AND what it measures in the header comment.
 4. One file, deterministic, guarded. Add a row to the table above.
+
+- PL_PETFOOD (w10 2026-12-24, policy revision): the play-loop bot's petition vote reads the stores with the petitioners in. It counts their names on the card and adds a full day's need each to the draw behind today's nights. PL_PETFOOD=old is the vote on today's nights alone. It is a bot fault, so it applies to both arms of the far-days comparison.

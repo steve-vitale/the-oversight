@@ -130,7 +130,11 @@
           if (asked.length < maxQ) for (const q of qs) if (asked.indexOf(q[0]) < 0) choices.push(ch('q:' + q[0], q[1]));
           choices.push(ch('moot', 'Call a moot'), ch('vote:reject', 'Turn them away at the fire'));
         }
-        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
+        // What taking them in means for the stores (villageAgency.js
+        // petitionFoodWords, the join card's count). Advice only.
+        let food = '';
+        try { food = G.petitionFoodWords ? ' ' + G.petitionFoodWords(p).text : ''; } catch (e) { console.warn('[havenLife] petition food', e && e.message); }
+        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${food}${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
       },
       answer: (G, p, c) => {
         const [a, b] = String(c).split(':');

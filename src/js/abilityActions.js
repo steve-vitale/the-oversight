@@ -734,7 +734,7 @@
           available: bpAvail,
           // BAR-WHY: an enabled row carries no refusal sentence; the reason
           // appears only when the button is actually disabled.
-          why: bpAvail ? null : (bpCapped ? 'Used twice this day part.' : (bpWoundRefused ? 'Recover wound damage overnight before using again.' : 'Need at least ' + (bc + 1) + ' HP.'))
+          why: bpAvail ? null : (bpCapped ? 'Used twice this part of the day.' : (bpWoundRefused ? 'Recover wound damage overnight before using again.' : 'Need at least ' + (bc + 1) + ' HP.'))
         });
       }
       if (hasAb('time_skip')) {
@@ -744,7 +744,7 @@
         out.push({
           abilityId: 'time_skip', actionId: null, id: 'time_skip',
           target: 'none', name: 'Time Skip',
-          desc: 'Skip to the next day part instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.',
+          desc: 'Skip to the next part of the day instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.',
           available: !tsUsed, why: tsUsed ? 'Used today.' : null
         });
       }
@@ -776,7 +776,7 @@
           target: 'self', name: 'Field Medicine',
           desc: medicineDesc,
           available: fmAvail,
-          why: fmAvail ? null : (used ? 'Used this day part.' : 'Already at full health.'), combat: true
+          why: fmAvail ? null : (used ? 'Used this part of the day.' : 'Already at full health.'), combat: true
         });
       }
       if (hasAb('herbal_remedy')) {

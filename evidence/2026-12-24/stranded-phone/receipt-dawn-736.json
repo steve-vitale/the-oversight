@@ -1,0 +1,230 @@
+{
+ "height": 736,
+ "mode": "dawn",
+ "seed": 4242,
+ "prepared": {
+  "key": "scattering-save-v1-gen_3uowwtn-1798146913352",
+  "bearer": "gen_3uowwtn",
+  "wood": 0,
+  "mode": "dawn"
+ },
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1798146913352\"]",
+  "[data-sheetbtn]",
+  "[data-pl-kind=\"forage\"]",
+  "[data-pl-kind=\"hunt\"]",
+  "[data-pl-kind=\"visit\"]"
+ ],
+ "trace": [
+  {
+   "label": "dawn at Haven",
+   "screen": "dawn",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "pos": [
+    4,
+    4
+   ],
+   "home": true,
+   "journey": null,
+   "kcal": 2200,
+   "bank": null,
+   "card": null,
+   "cardRect": null,
+   "line": null,
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": ""
+    },
+    {
+     "data": "pl=other",
+     "text": "Another way (1/3)"
+    },
+    {
+     "data": "plKind=forage",
+     "text": "Forage What grows"
+    },
+    {
+     "data": "plKind=hunt",
+     "text": "Hunt What runs"
+    },
+    {
+     "data": "plKind=explore",
+     "text": "Explore Nothing known"
+    },
+    {
+     "data": "plKind=visit",
+     "text": "Visit Emberhold"
+    },
+    {
+     "data": "pl=setout",
+     "text": "Set out"
+    },
+    {
+     "data": "pl=stay",
+     "text": "Stay and tend Haven"
+    }
+   ],
+   "touches": 2
+  },
+  {
+   "label": "dawn board",
+   "board": {
+    "at": [
+     4,
+     4
+    ],
+    "b": [
+     [
+      6,
+      4,
+      {
+       "dx": -1,
+       "dy": 0,
+       "type": "fallen_tree"
+      },
+      "{\"blockType\":\"fallen_tree\",\"x\":6,\"y\":4,\"can\":true,\"how\":\"cut\",\"label\":\"Clear it\",\"ticks\":32,\"kcal\":60,\"wood\":-2,\"why\":\"\"}"
+     ],
+     [
+      2,
+      4,
+      {
+       "dx": 1,
+       "dy": 0,
+       "type": "rockfall"
+      },
+      "{\"blockType\":\"rockfall\",\"x\":2,\"y\":4,\"can\":false,\"how\":null,\"label\":\"\",\"ticks\":0,\"kcal\":0,\"wood\":0,\"why\":\"Something blocks the path that hands cannot clear.\"}"
+     ],
+     [
+      4,
+      2,
+      {
+       "dx": 0,
+       "dy": 1,
+       "type": "rockfall"
+      },
+      "{\"blockType\":\"rockfall\",\"x\":4,\"y\":2,\"can\":false,\"how\":null,\"label\":\"\",\"ticks\":0,\"kcal\":0,\"wood\":0,\"why\":\"Something blocks the path that hands cannot clear.\"}"
+     ],
+     [
+      4,
+      6,
+      {
+       "dx": 0,
+       "dy": -1,
+       "type": "rockfall"
+      },
+      "{\"blockType\":\"rockfall\",\"x\":4,\"y\":6,\"can\":false,\"how\":null,\"label\":\"\",\"ticks\":0,\"kcal\":0,\"wood\":0,\"why\":\"Something blocks the path that hands cannot clear.\"}"
+     ]
+    ],
+    "first": [
+     [
+      "forage",
+      "[{\"x\":4,\"y\":3}]"
+     ],
+     [
+      "hunt",
+      "[{\"x\":4,\"y\":3}]"
+     ],
+     [
+      "explore",
+      null
+     ],
+     [
+      "visit",
+      "[{\"x\":5,\"y\":4},{\"x\":6,\"y\":4},{\"x\":7,\"y\":4},{\"x\":7,\"y\":3}]"
+     ],
+     [
+      "tend",
+      "[]"
+     ]
+    ]
+   }
+  },
+  {
+   "label": "plan names the tree",
+   "screen": "dawn",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "pos": [
+    4,
+    4
+   ],
+   "home": true,
+   "journey": null,
+   "kcal": 2200,
+   "bank": null,
+   "card": null,
+   "cardRect": null,
+   "line": null,
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": ""
+    },
+    {
+     "data": "pl=other",
+     "text": "Another way (1/3)"
+    },
+    {
+     "data": "plKind=forage",
+     "text": "Forage What grows"
+    },
+    {
+     "data": "plKind=hunt",
+     "text": "Hunt What runs"
+    },
+    {
+     "data": "plKind=explore",
+     "text": "Explore Nothing known"
+    },
+    {
+     "data": "plKind=visit",
+     "text": "Visit Emberhold"
+    },
+    {
+     "data": "pl=setout",
+     "text": "Set out"
+    },
+    {
+     "data": "pl=stay",
+     "text": "Stay and tend Haven"
+    }
+   ],
+   "touches": 5
+  },
+  {
+   "label": "routes",
+   "routes": [
+    {
+     "kind": "forage",
+     "route": "Open meadow 1 leg · back by midday"
+    },
+    {
+     "kind": "hunt",
+     "route": "Open meadow 1 leg · back by midday"
+    },
+    {
+     "kind": "visit",
+     "route": "Open meadow → Open meadow → Open meadow → Open meadow 4 legs · back by midday · Crosses a fallen tree to clear"
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "failure": null
+}

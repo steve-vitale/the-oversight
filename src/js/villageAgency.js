@@ -9,6 +9,7 @@
 //   - petitionInterview(petitionId, qid)
 //   - conductPetitionMoot(petitionId)
 //   - answerPetition(petitionId, how)
+//   - petitionFoodWords(pet) -> {text, now, withThem, comeIn, n}: what the petition card says about food: the nights Haven's stores last as things stand and with the ones who would come in (beds allowing), each eating a full day's food, by the join card's own count (membership.js havenNightsWithOneMore). Advice only (w10 2026-12-24)
 //   - aidVillage(villageId, kcal)
 //   - heardFamine(villageId, famine, how) -> what Haven last learned of a neighbour's hunger (a visit, news, its own people's word); knownFamine(v) -> whether Haven believes they starve; screens read this, never the live famine (w10 far days 2026-12-24)
 //   - answerBeg(how)
@@ -772,6 +773,39 @@
       pet.interviewBonus = (pet.interviewBonus || 0) + bonus;
       this.say(text);
       return true;
+    },
+
+    // petitionFoodWords(pet): what the petition card says about food, by
+    // the join card's own count (membership.js havenNightsWithOneMore: the
+    // evening header's draw with the newcomers' need added), so the two
+    // cards and the header agree (the lead 2026-12-24: a whole village asked
+    // at the fire and the card never said what taking them in would cost).
+    // The nights the stores last as things stand, and with everyone who
+    // would come in: all of them for a merging village (it brings its own
+    // roofs), otherwise as many as Haven has beds for (_vaAdmitPetitioners
+    // takes havenRoom() of them), each eating a full day's food. The game
+    // moves no food with petitioners, so the card claims none. Advice only:
+    // it changes no choice and refuses no one. Pure.
+    petitionFoodWords(pet) {
+      var p = pet || {};
+      var n = (p.petitioners || []).length;
+      var room = n;
+      if (!p.mergeVillage) { try { room = Math.max(0, Math.min(n, this.havenRoom() | 0)); } catch (e) { console.warn('[petition] room', e && e.message); room = n; } }
+      var comeIn = room;
+      var pk = 0;
+      try { var v = this.state.village || {}; for (var i = 0; i < (v.pantry || []).length; i++) pk += (v.pantry[i].kcalEach || 0) * (v.pantry[i].units || 1); } catch (e) { console.warn('[petition] stores', e && e.message); }
+      var now = null, withThem = null;
+      try { now = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(0) : null; withThem = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(comeIn) : null; } catch (e) { console.warn('[petition] nights', e && e.message); }
+      var nights = function (k) { return k === 1 ? '1 night' : k + ' nights'; };
+      var who = comeIn === n ? (n === 1 ? 'them' : 'all ' + n + ' of them') : 'those ' + comeIn;
+      var beds = '';
+      if (!p.mergeVillage && comeIn < n) beds = comeIn <= 0 ? 'Every bed in Haven is taken. ' : 'Haven has beds for ' + comeIn + ' of the ' + n + '. ';
+      var text;
+      if (pk <= 0) text = beds + 'Haven has no stores put by' + (comeIn > 0 ? ', and ' + who + ' would eat a full day\'s food each.' : '.');
+      else if (comeIn <= 0) text = beds + (now == null ? 'The stores are not being drawn on.' : 'The stores hold ' + nights(now) + ' as things stand.');
+      else if (now == null && withThem == null) text = beds + 'The stores are not being drawn on, even with ' + who + ' in.';
+      else text = beds + 'The stores hold ' + (now == null ? 'steady' : nights(now)) + ' as things stand, ' + nights(withThem) + ' with ' + who + ' in, each eating a full day\'s food.';
+      return { text: text, now: now, withThem: withThem, comeIn: comeIn, n: n };
     },
 
     // _vaPantryPerMouth: days of food per mouth — the room's real arithmetic.

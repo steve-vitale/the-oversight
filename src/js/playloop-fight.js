@@ -217,6 +217,7 @@
           const r = g.fightChoose(btn.dataset.plFc);
           if (r && r.ok === false && r.why && !r.refused) g.say(r.why);
         } catch (e) { console.warn('[pl-fight] choose', e); }
+        if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled();
         rerender();
       };
     });

@@ -103,6 +103,11 @@
    "sim": true,
    "name": "^scripts/paths-win\\.js$",
    "content": "^$"
+  },
+  "journeys": {
+   "why": "the bearer's journeys: routes over known ground, what a block takes (blockCrossing), the way home and saying when there is none",
+   "name": "journey|stranded|playloop-roads",
+   "content": "journeyHomePlan|journeyHeadHome|journeyNoWayHome|blockCrossing|journeyLeg"
   }
  },
  "unmeasured": {
@@ -118,7 +123,6 @@
    "disease",
    "raids-waves",
    "succession",
-   "journeys",
    "nomad",
    "scale-national",
    "party",
