@@ -26241,6 +26241,84 @@
      "cmd": "scripts/godpath/test-check-list.js"
     }
    ]
+  },
+  {
+   "id": "network-end-one-tap",
+   "area": "combat",
+   "why": "one tap on the stand-down row throws the whole Network march away",
+   "file": "src/js/titans.js",
+   "find": "    if (marching && st.pendingStand !== titanId) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-unmarked",
+   "area": "combat",
+   "why": "the march is sent home and never marked lost, so the run stands unwinnable and unsaid",
+   "file": "src/js/titans.js",
+   "find": "    if (marching) Game.networkMarchLost(",
+   "replace": "    if (marching) (function () {})(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-false-promise",
+   "area": "combat",
+   "why": "after ending the march for good it says to sound the call again, which is refused",
+   "file": "src/js/titans.js",
+   "find": "    if (!marching) line += ' The lair waits.",
+   "replace": "    line += ' The lair waits.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-dawn-deaf",
+   "area": "combat",
+   "why": "a march whose people left or died at home stands there with nobody able to join it",
+   "file": "src/js/titans.js",
+   "find": "      if (Game.networkMarchCheck) Game.networkMarchCheck();\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-heart-floor",
+   "area": "combat",
+   "why": "a march of five to nine stands at the heart, which refuses it, for the rest of the run",
+   "file": "src/js/network-campaign.js",
+   "find": "    return cur && cur.piece === 'heart' ? (campCfg().heartMinSurvivors || 10) : (campCfg().floor || 5);",
+   "replace": "    return campCfg().floor || 5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-council-promises",
+   "area": "combat",
+   "why": "the council counts who a call would bring to a march nobody can join",
+   "file": "src/js/titans.js",
+   "find": "      if (titanId === 'the_network' && ((titanState().campaigns || {}).network || {}).started) {\n        // No call",
+   "replace": "      if (false) {\n        // No call",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
   }
  ]
 }
