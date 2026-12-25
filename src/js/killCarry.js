@@ -25,9 +25,10 @@
 //   - one_card: one decision at the body (take, put something down, tell Haven); no repeated trips by hand (code: fieldChoices.js killChoices)
 //   - one_weight_rule: a villager's catch is held by the same kilos as yours, by their own body (code: carryCapacityOf, foodStore.js takeGameNear)
 //   - nothing_doubles: what is taken comes off the body, in the same share of its gross (code: takeBodyMeat)
+//   - hunters_tell: a hunter home for the evening tells whoever is there what they left lying; one who does not share the pot keeps it to themselves (code: huntersTell)
 //   - only_what_haven_knows: the errand's news says who went, for what, and what came back or was left (code: haulNote)
 // consumes:
-//   - Game.registerDeath, corpses, cleanCarcass, hasCuttingTool, butcherYieldFrac, canCarry, packWeight, packCapacity, stacksMatch, prepStash, isSafeTile, isSpoiled, travelingWith, npcNode, havenBody, ageCapacity, magicLoad, mapmemRemember, workFoodCfg, displayName, returnToVillage (wrapped), registerDeath (wrapped), endDay (wrapped)
+//   - Game.registerDeath, corpses, cleanCarcass, hasCuttingTool, butcherYieldFrac, canCarry, packWeight, packCapacity, stacksMatch, prepStash, isSafeTile, isSpoiled, travelingWith, npcNode, havenBody, ageCapacity, magicLoad, mapmemRemember, sharesThePot, workFoodCfg, displayName, returnToVillage (wrapped), registerDeath (wrapped), endDay (wrapped)
 //   - state.corpses, state.village.killShares, state.village.haulNews, data.items, data.animals
 (function () {
   'use strict';
@@ -297,6 +298,30 @@
     }
   }
 
+  // The evening at Haven: a hunter back from the hunt says what they had to
+  // leave lying, to whoever is home. Someone who does not share the pot, by
+  // temperament or because they do not trust Haven yet, keeps it to themselves
+  // and may go back for it alone.
+  function huntersTell() {
+    const v = G.state.village;
+    if (!v) return;
+    const home = atHavenNow();
+    for (const c of G.corpses()) {
+      if (!c || !c.kill || c.buried || c.toldHaven || !c.killerId || c.killerId === G.villagerId || !home.includes(c.killerId)) continue;
+      if (!(bodyMeatKcal(c) > 0)) continue;
+      const p = G.getPerson(c.killerId), trust = ((v.trust || {})[c.killerId]) || 0;
+      if (!G.sharesThePot(p, trust)) continue;
+      const own = G.mapmemOf(c.killerId).sites.find(q => q.ref === c.id);
+      if (!own) continue;
+      c.toldHaven = today();
+      for (const id of home) {
+        if (id === c.killerId || G.mapmemOf(id).sites.some(q => q.ref === c.id)) continue; // they were there, or have heard
+        const site = G.mapmemRemember(id, c);
+        if (site) { site.secondhand = true; site.toldBy = c.killerId; site.estKcal = own.estKcal; }
+      }
+    }
+  }
+
   // ---------- the errand ----------
   function bodyMeatKcal(c) {
     if (!c || c.buried) return 0;
@@ -372,6 +397,7 @@
   };
   const _end = G.endDay;
   G.endDay = function () {
+    try { huntersTell(); } catch (e) { warn('hunters tell', e); }
     const r = _end.apply(this, arguments);
     try { killSharesHome(); } catch (e) { warn('dawn', e); }
     return r;

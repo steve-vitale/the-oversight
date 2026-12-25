@@ -25630,6 +25630,32 @@
      "cmd": "scripts/godpath/test-kill-carry.js"
     }
    ]
+  },
+  {
+   "id": "kill-carry-hunter-silent",
+   "area": "food",
+   "why": "a hunter comes home and never says what was left lying",
+   "file": "src/js/killCarry.js",
+   "find": "    try { huntersTell(); } catch (e) { warn('hunters tell', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
+  },
+  {
+   "id": "kill-carry-hoarder-tells",
+   "area": "food",
+   "why": "someone who shares nothing with the pot tells everyone of their kill",
+   "file": "src/js/killCarry.js",
+   "find": "if (!G.sharesThePot(p, trust)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-carry.js"
+    }
+   ]
   }
  ]
 }

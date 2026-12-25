@@ -136,6 +136,16 @@ const K = require('./lib'), T = K.reporter('kill-carry');
   T.ok('a hunter brings what one back carries and the rest lies there', got.takes >= 2 && got.kcal <= G.carryRoomKcal(a) + 1 && got.left > 0 && G.corpses().length === 1, JSON.stringify([got.kcal, got.left, G.carryRoomKcal(a)]));
   T.ok('they know where it lies', G.mapmemOf(a).sites.length === 1);
   G.occHuntTier = tier0; for (const [q, w] of near) q.wildlife = w;
+  // The evening: the hunter, home, says what they left. End of day is the hook.
+  const body2 = G.corpses()[0], b2 = home.find(id => id !== a), share0 = G.sharesThePot;
+  const knows = id => G.mapmemOf(id).sites.find(q => q.ref === body2.id);
+  G.npcNode = () => ({ nx: hx, ny: hy }); G.map.px = hx; G.map.py = hy;
+  T.ok('fixture: only the hunter knows', !!knows(a) && !knows(b2) && body2.killerId === a);
+  G.sharesThePot = () => false; await G.endDay();
+  T.ok('one who does not share the pot keeps it to themselves', !knows(b2) && !body2.toldHaven);
+  G.sharesThePot = () => true; body2.items.forEach(i => { i.spoilDay = 999; }); G.mapmemOf(a).sites.forEach(q => { q.spoilBy = 999; });
+  await G.endDay(); G.sharesThePot = share0;
+  T.ok('one who shares tells whoever is home, in time to go', !!body2.toldHaven && !!knows(b2) && knows(b2).toldBy === a, JSON.stringify([body2.toldHaven, body2.items.length, G.mapmemOf(a).sites.length]));
   G.npcNode = nn0;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
