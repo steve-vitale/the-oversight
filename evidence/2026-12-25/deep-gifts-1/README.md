@@ -303,3 +303,27 @@ good armour is a very strong way to charge it. That is for the broken-builds lis
 Said again, as promised: the second and third depths of Trophy Room and Nowhere
 Man for villagers, Turncoat's quarrel, and Freeze Tag's third depth were not seen
 working in play. Their tests are the only proof.
+
+### Said again, so it isn't misread
+
+- The size question is open.
+- Capable's lost Havens, 1 to 3 with an interval that touches zero, are a watch
+  item.
+- The six seeds run for 130 days were chosen because the before arm had won them.
+  They can't show whether capable is slower to the Table.
+
+## Terms: is capable slower to the Table? (written before its first run)
+
+- **Arms, same seeds:** `dn` = 207da799b2 and `d2b` = 8135199c16, as in the 64.
+- **Seeds 87401-87416**, capable only, 150 days, varied landing: 32 runs. None of
+  these seeds has been run, and none was picked for anything.
+- **Recorded for each run:** the day the Table is first announced, the day the
+  seat is taken, the day it is won, and how the run ended.
+- **Read out:** the paired difference in the day the Table is announced and the
+  day it is won, over pairs where both runs got there, with 95% intervals over
+  seeds; and beside it how many runs in each arm got there at all, since a run
+  that never arrives has no day.
+- **What it can settle:** a difference of a week or more. Sixteen pairs can't
+  settle a small one, and this file will say so if the interval is wide.
+- It is not a condition of merging. Nothing is tuned on it. Read once, after the
+  last run. The counter is proved to change nothing before the first.
