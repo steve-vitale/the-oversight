@@ -21928,8 +21928,8 @@
    "area": "table",
    "why": "The National Standing beat says the top of the ladder, not the Galactic Seat, before the Table exists. test-table-unnamed.js must see it.",
    "file": "src/js/ladder.js",
-   "find": "One last deed stands between the village and the top of the ladder: tribute",
-   "replace": "One last deed stands between the village and the Galactic Seat: tribute",
+   "find": "((this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'top of the ladder') + ': tribute",
+   "replace": "'Galactic Seat' + ': tribute",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-unnamed.js"
@@ -21956,6 +21956,32 @@
    "file": "src/data/stage-beats.json",
    "find": "between Haven and the top of the ladder. How does",
    "replace": "between Haven and the Galactic Seat. How does",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "table-data-twin-ungated",
+   "area": "table",
+   "why": "A data line with a BeforeTable twin reads the twin until the Table is set (abilities flavor, stage prompt). test-table-unnamed.js must see THE TABLE IS SET early.",
+   "file": "src/js/table.js",
+   "find": "if (m && typeof o[k] === 'string' && typeof o[m[1]] === 'string') {",
+   "replace": "if (false && m && typeof o[k] === 'string' && typeof o[m[1]] === 'string') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-lesser-seat-line-cut",
+   "area": "table",
+   "why": "Nothing is cut, only delayed: the Village Standing beat says 'the lesser seat is priced' once the Table is set. test-table-unnamed.js must see it lost.",
+   "file": "src/js/ladder.js",
+   "find": "? 'The lesser seat is priced on what you did, not on one dinner.' :",
+   "replace": "? 'What it did is what it will be measured by, not one dinner.' :",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-unnamed.js"

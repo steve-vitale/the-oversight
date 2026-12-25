@@ -4242,7 +4242,7 @@
       }
       var nm = ov.name || 'them';
       this.state.pendingRaid = { target: vid, fighters: fighters, day: (this.state.scholar || {}).day || 0 };
-      this.say(`⚔️ The war party musters against ${nm}: ${this.pluralize(fighters.length, 'fighter')}, three days gone, blood on the line. STRIKE and take them by force — the dead don't negotiate. Offer TERMS — yield or bleed. Or WITHDRAW the party before it marches.`);
+      this.say(`⚔️ The war party musters against ${nm}: ${this.pluralize(fighters.length, 'fighter')}, three days gone, blood on the ${(this.tableKnown && this.tableKnown()) ? 'table' : 'line'}. STRIKE and take them by force — the dead don't negotiate. Offer TERMS — yield or bleed. Or WITHDRAW the party before it marches.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'raid-mustered:' + vid); } catch (e) {}
       return true;
     },

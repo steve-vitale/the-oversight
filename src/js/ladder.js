@@ -465,9 +465,9 @@
     ladderStageBeat(stage) {
       try {
         const say = (t) => { try { if (typeof this.sysSay === 'function') this.sysSay(t); } catch (e) { warn('ladderStageBeat say', e); } };
-        if (stage === 1) say('\uD83D\uDCE1 VILLAGE STANDING \u2014 the System has noticed Haven. A village that fights, feeds, builds, befriends and explores is a village worth watching. What it did is what it will be measured by, not one dinner.');
+        if (stage === 1) say('\uD83D\uDCE1 VILLAGE STANDING \u2014 the System has noticed Haven. A village that fights, feeds, builds, befriends and explores is a village worth watching. ' + ((this.tableKnown && this.tableKnown()) ? 'The lesser seat is priced on what you did, not on one dinner.' : 'What it did is what it will be measured by, not one dinner.'));
         else if (stage === 2) say('\uD83D\uDCE1 REGIONAL STANDING \u2014 Haven\u2019s name travels. The fires around you repeat it. Keep climbing: no one kind of work carries the next rung alone.');
-        else if (stage === 3) say('\uD83D\uDCE1 NATIONAL STANDING \u2014 the galaxy has to reckon with Haven now. One last deed stands between the village and the top of the ladder: tribute, charter, or embassy.');
+        else if (stage === 3) say('\uD83D\uDCE1 NATIONAL STANDING \u2014 the galaxy has to reckon with Haven now. One last deed stands between the village and the ' + ((this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'top of the ladder') + ': tribute, charter, or embassy.');
       } catch (e) { warn('ladderStageBeat', e); }
     },
 

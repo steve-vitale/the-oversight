@@ -162,7 +162,7 @@
     exposed: [
       { at: 2, kind: 'witness', text: () => `People bring you their suspicions, written down. You keep every one.` },
       { at: 6, kind: 'witness', text: () => `Three more names. The list is getting heavy. Strangers send you their truths now — sealed, hopeful, terrified.` },
-      { at: 12, kind: 'show', text: () => `📺 The broadcast calls you "the one who kept the list." The audience is watching. Good.` },
+      { at: 12, kind: 'show', text: (G) => `📺 The broadcast calls you "the one who kept the list." The ${(G && G.tableKnown && G.tableKnown()) ? 'judges are' : 'audience is'} watching. Good.` },
     ],
     protected: [
       { at: 5, kind: 'lived', text: () => `Someone drew you on the haven wall. You're very tall, and there are a lot of teeth on the other side.` },
