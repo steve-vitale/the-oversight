@@ -26776,6 +26776,526 @@
    ]
   },
   {
+   "id": "bodies-known-always",
+   "area": "journeys",
+   "why": "A body shows only once found or told; shown always, ground nobody walked would show its dead.",
+   "file": "src/js/journeys.js",
+   "find": "  function bodyKnown(c) {\n    if (c.recovered) return true;",
+   "replace": "  function bodyKnown(c) {\n    if (c) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-told-ignored",
+   "area": "journeys",
+   "why": "Another's account of a body is enough to know it; read only as the bearer's own, a told body stays hidden.",
+   "file": "src/js/journeys.js",
+   "find": "if (list.some(a => a && a.kind === 'body' && a.id === c.id)) return true;",
+   "replace": "if (list.some(a => a && a.kind === 'body' && a.id === c.id && a.by === G.villagerId)) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-name-ungated",
+   "area": "journeys",
+   "why": "The account names them only if the bearer knows the name; with c.name always, the risk would name a stranger.",
+   "file": "src/js/journeys.js",
+   "find": "    try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }\n",
+   "replace": "    try { if (false && c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-ashes",
+   "area": "journeys",
+   "why": "Ashes are never butchered (the classic !ash condition).",
+   "file": "src/js/journeys.js",
+   "find": "    if (!c.ash && !c.butchered && G.corpseButcher) {",
+   "replace": "    if (!c.butchered && G.corpseButcher) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-bladeless",
+   "area": "journeys",
+   "why": "No blade, no butchering: the row is shown, not pressable, as the classic refuses.",
+   "file": "src/js/journeys.js",
+   "find": "      rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: blade,",
+   "replace": "      rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: true,",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-bury-time-wrong",
+   "area": "journeys",
+   "why": "The time said before the press is the classic cost on the same clock: burial is 16 ticks.",
+   "file": "src/js/journeys.js",
+   "find": "const BODY_TICKS = { search: 8, words: 4, bury: 16, butcher: 4 };",
+   "replace": "const BODY_TICKS = { search: 8, words: 4, bury: 8, butcher: 4 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-words-repeat",
+   "area": "journeys",
+   "why": "Say a few words is offered once (the classic !respectsPaid).",
+   "file": "src/js/journeys.js",
+   "find": "    if (!c.respectsPaid) rows.push({ verb: 'words',",
+   "replace": "    if (true) rows.push({ verb: 'words',",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-unprepared",
+   "area": "journeys",
+   "why": "The bearer steps to the body before a take (areaPrepare); without it the classic range check refuses the take.",
+   "file": "src/js/journeys.js",
+   "find": "      if (!this.areaPrepare(c.mx, c.my)) return { ok: false, why: 'Too far — get closer to the body.' };",
+   "replace": "      if (false) return { ok: false, why: 'Too far — get closer to the body.' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-seen-death-unfound",
+   "area": "journeys",
+   "why": "A death where the bearer stands is found there and then; without the hook it hides until the next arrival.",
+   "file": "src/js/journeys.js",
+   "find": "            && c.node.x === G.map.px && c.node.y === G.map.py) tell('body',",
+   "replace": "            && c.node.x === G.map.px && c.node.y === -99) tell('body',",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-haven-absent",
+   "area": "journeys",
+   "why": "At Haven the fire offers the body's rows (a bearer brought home lies by the dug grave).",
+   "file": "src/js/havenLife.js",
+   "find": "        for (const b of (G.bodiesHere ? G.bodiesHere() : [])) {",
+   "replace": "        for (const b of []) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-takeall-human",
+   "area": "journeys",
+   "why": "Take all never takes the human meat (the classic loot view's skip).",
+   "file": "src/js/journeys.js",
+   "find": "() => G.corpseLootAll(cid, it => it.plantId === 'meat_human')",
+   "replace": "() => G.corpseLootAll(cid, null)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-portions-rolled",
+   "area": "journeys",
+   "why": "Butcher's portions come from the body and the hands, not a roll (the lead 2026-12-25). Back to the old 2-4 roll; the same body must give the same.",
+   "file": "src/js/corruption.js",
+   "find": "      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));",
+   "replace": "      return 2 + Math.floor(Math.random() * 3);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-size-ignored",
+   "area": "journeys",
+   "why": "A big body gives one more portion; ignoring the body's size must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost",
+   "replace": "2 + (skilled ? 1 : 0) - lost",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-skill-ignored",
+   "area": "journeys",
+   "why": "Hands that know how to clean a kill take one more portion; ignoring the cutter's skill must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost",
+   "replace": "2 + (big ? 1 : 0) - lost",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-rot-ignored",
+   "area": "journeys",
+   "why": "A bloating body loses a portion, a rotting one two; ignoring freshness must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "      const lost = stage >= 3 ? 2 : stage === 2 ? 1 : 0;",
+   "replace": "      const lost = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-range-unbounded",
+   "area": "journeys",
+   "why": "The portions stay within the old 2-4 so the cause makes it no richer; dropping the floor must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));",
+   "replace": "      return Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-beside-bury-haven",
+   "area": "journeys",
+   "why": "At the fire Butcher waits at the bottom of the list, never beside Bury as its equal (the lead 2026-12-25).",
+   "file": "src/js/havenLife.js",
+   "find": "for (const r of b.rows) (r.dark ? late : out).push({ id: `body:",
+   "replace": "for (const r of b.rows) out.push({ id: `body:",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-beside-bury-place",
+   "area": "journeys",
+   "why": "At the place Butcher is the last choice offered, apart from Bury and the words; screen-truth r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(",
+   "replace": "for (const b of bodies) for (const r of b.rows) bodyRows.push(",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "second-choice-replaces-first",
+   "why": "A gift that reaches its bottom while another choice waits must not push that choice out for good.",
+   "file": "src/js/game.js",
+   "find": "if (!open) { this.openEvolution(ab); s.evolutionDeferred = false; }",
+   "replace": "this.openEvolution(ab);"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "next-choice-never-comes",
+   "why": "When one choice is made the next one waiting has to come up.",
+   "file": "src/js/game.js",
+   "find": "const next = this.nextEvolution();",
+   "replace": "const next = null;"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "lost-choice-stays-lost",
+   "why": "A choice an older build lost is offered again when the save is opened.",
+   "file": "src/js/game.js",
+   "find": "try { this.nextEvolution(); } catch (e) { console.warn('[evolutions] nextEvolution', e); }",
+   "replace": ""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-choices-wait.js"
+    }
+   ],
+   "id": "not-yet-shuts-the-rest-out",
+   "why": "A choice put off steps behind the others, so none of them is shut out.",
+   "file": "src/js/game.js",
+   "find": "if (now && line.length > 1) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "convo-news-offer-untagged",
+   "area": "conversation",
+   "why": "a share_news opener's \"Have you heard?\" is tagged as the want's story offer",
+   "file": "src/js/conversation.js",
+   "find": "          c.genericQ.storyWant = c.want.id;",
+   "replace": "          c.genericQ.storyWant = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-acks",
+   "area": "conversation",
+   "why": "an answer to the news offer tells the news instead of a generic acknowledgment",
+   "file": "src/js/conversation.js",
+   "find": "              resp = w.def.engageBeat.call(this, vid) || null;",
+   "replace": "              resp = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-not-engaged",
+   "area": "conversation",
+   "why": "telling the news engages the want, so it is not left hanging",
+   "file": "src/js/conversation.js",
+   "find": "              if (resp) { if (aid !== 'unsure') gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }",
+   "replace": "              if (resp) { if (aid !== 'unsure') gqTrust = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-def-off",
+   "area": "conversation",
+   "why": "share_news declares that an answer to its opener tells the news",
+   "file": "src/js/convo-wants.js",
+   "find": "      answerTells: true,",
+   "replace": "      answerTells: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "village-talk-names-table-early",
+   "area": "table",
+   "why": "village talk (news, lately lines) does not name the Table before it is set",
+   "file": "src/js/convoTopics.js",
+   "find": "        if (tableEv && typeof this.tableKnown === 'function' && !this.tableKnown()) tableEv = null;",
+   "replace": "        if (false) tableEv = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-news-offer-yes-no-leadin",
+   "area": "conversation",
+   "why": "Yes to \"Have you heard?\" is owned by a lead-in before the news",
+   "file": "src/js/conversation.js",
+   "find": "              if (resp && aid === 'yes') {",
+   "replace": "              if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-news-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-one-tap",
+   "area": "combat",
+   "why": "one tap on the stand-down row throws the whole Network march away",
+   "file": "src/js/titans.js",
+   "find": "    if (marching && st.pendingStand !== titanId) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-unmarked",
+   "area": "combat",
+   "why": "the march is sent home and never marked lost, so the run stands unwinnable and unsaid",
+   "file": "src/js/titans.js",
+   "find": "    if (marching) Game.networkMarchLost(",
+   "replace": "    if (marching) (function () {})(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-false-promise",
+   "area": "combat",
+   "why": "after ending the march for good it says to sound the call again, which is refused",
+   "file": "src/js/titans.js",
+   "find": "    if (!marching) line += ' The lair waits.",
+   "replace": "    line += ' The lair waits.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-dawn-deaf",
+   "area": "combat",
+   "why": "a march whose people left or died at home stands there with nobody able to join it",
+   "file": "src/js/titans.js",
+   "find": "      if (Game.networkMarchCheck) Game.networkMarchCheck();\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-heart-floor",
+   "area": "combat",
+   "why": "a march of five to nine stands at the heart, which refuses it, for the rest of the run",
+   "file": "src/js/network-campaign.js",
+   "find": "    return cur && cur.piece === 'heart' ? (campCfg().heartMinSurvivors || 10) : (campCfg().floor || 5);",
+   "replace": "    return campCfg().floor || 5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-council-promises",
+   "area": "combat",
+   "why": "the council counts who a call would bring to a march nobody can join",
+   "file": "src/js/titans.js",
+   "find": "      if (titanId === 'the_network' && ((titanState().campaigns || {}).network || {}).started) {\n        // No call",
+   "replace": "      if (false) {\n        // No call",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-no-warning",
+   "area": "combat",
+   "why": "a march down to too few is told so a morning before it ends, never the same morning",
+   "file": "src/js/network-campaign.js",
+   "find": "if (!n || c.breaksUp) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-near-unsaid",
+   "area": "combat",
+   "why": "the number is said as it nears what the next piece needs, while the camp can still be fed",
+   "file": "src/js/network-campaign.js",
+   "find": "    if (n < was && (n - need <= 2 ||",
+   "replace": "    if (false && (n - need <= 2 ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "network-end-late-commit",
+   "area": "combat",
+   "why": "Haven's own can't join a begun march, so its count never goes back up",
+   "file": "src/js/titans.js",
+   "find": "    if (titanId === 'the_network' && st.campaigns && st.campaigns.network && st.campaigns.network.started) {\n      if (st.pendingCommit",
+   "replace": "    if (false) {\n      if (st.pendingCommit",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-planted-quoted",
+   "area": "conversation",
+   "why": "a favor ask is not planted as a thread's memory",
+   "file": "src/js/conversation.js",
+   "find": "      if (this.convoSnippetIsFavorAsk(vid, snippet)) snippet = null;",
+   "replace": "      if (false) snippet = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-resume-quoted",
+   "area": "conversation",
+   "why": "a resumed thread does not quote a favor ask",
+   "file": "src/js/conversation.js",
+   "find": "      if (o.snippet && !_quoteKindChanged && !this.convoSnippetIsFavorAsk(vid, o.snippet)) {",
+   "replace": "      if (o.snippet && !_quoteKindChanged) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-plea-ask-unread",
+   "area": "conversation",
+   "why": "the favor ask check reads the person's live favor ask and why",
+   "file": "src/js/conversation.js",
+   "find": "      return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-convo-plea-quote.js"
+    }
+   ]
+  },
+  {
    "id": "validate-data-exception-ignored",
    "why": "A value allowed by name (dustboar's 22,000 kcal) passes the gate; without the exception read the real data fails.",
    "file": "scripts/validate-data.js",
@@ -26889,45 +27409,6 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-validate-data-schema.js"
-    }
-   ]
-  },
-  {
-   "id": "convo-plea-planted-quoted",
-   "area": "conversation",
-   "why": "a favor ask is not planted as a thread's memory",
-   "file": "src/js/conversation.js",
-   "find": "      if (this.convoSnippetIsFavorAsk(vid, snippet)) snippet = null;",
-   "replace": "      if (false) snippet = null;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-convo-plea-quote.js"
-    }
-   ]
-  },
-  {
-   "id": "convo-plea-resume-quoted",
-   "area": "conversation",
-   "why": "a resumed thread does not quote a favor ask",
-   "file": "src/js/conversation.js",
-   "find": "      if (o.snippet && !_quoteKindChanged && !this.convoSnippetIsFavorAsk(vid, o.snippet)) {",
-   "replace": "      if (o.snippet && !_quoteKindChanged) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-convo-plea-quote.js"
-    }
-   ]
-  },
-  {
-   "id": "convo-plea-ask-unread",
-   "area": "conversation",
-   "why": "the favor ask check reads the person's live favor ask and why",
-   "file": "src/js/conversation.js",
-   "find": "      return [f.line, f.whyLine].some(l => { const n = norm(l); return !!n && (n === t || n.indexOf(t) === 0 || t.indexOf(n) === 0); });",
-   "replace": "      return false;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-convo-plea-quote.js"
     }
    ]
   }

@@ -6973,6 +6973,12 @@
           c.genericQ.resumeOffer = true;
           c.genericQ.resumeTid = op.thread || opThread;
         }
+        // STORY OFFER (want): a want opener whose question promises a story
+        // (def.answerTells, e.g. share_news "Have you heard?") tells it on
+        // the answer — the gq:yn handler speaks the want's engageBeat.
+        if (c.genericQ && c.genericQ.kind === 'yn' && opThread === 'want' && c.want && c.want.def && c.want.def.answerTells) {
+          c.genericQ.storyWant = c.want.id;
+        }
       }
       this.convoNoteFlora(vid, opLine);
       // SPOKEN LURE (journey landing 2026-10-12): a pending invite used to
@@ -8424,9 +8430,38 @@
             structuralTurn = !beat;
             gqTrust = 1;
           } else {
-            const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
-            resp = this.convoPick(vid, 'gq:yn:' + aid, acknowledgments) || acknowledgments[0];
-            if (aid !== 'unsure') gqTrust = 1;
+            // STORY OFFER (want): "Have you heard?" answered either way is
+            // the cue for the news itself. A null beat (every variant
+            // ledger-blocked) falls back to the acknowledgment below.
+            const w = c.want;
+            if (wasGq && wasGq.storyWant && w && w.id === wasGq.storyWant && (w.stage || 0) < 3 &&
+                w.def && typeof w.def.engageBeat === 'function') {
+              resp = w.def.engageBeat.call(this, vid) || null;
+              // Yes means "I already have": they say so, in their own
+              // temper, before telling it their way. No and "I don't know"
+              // need no lead-in — the opener already expects them.
+              if (resp && aid === 'yes') {
+                let tm = 'steady';
+                try { tm = (typeof this.npcTemper === 'function' && this.npcTemper(vid)) || 'steady'; } catch (e) { console.warn('[convo] news lead-in temper', e); }
+                const LEAD = {
+                  bold: '"Then you heard it wrong. Here\'s how it went."',
+                  hotheaded: '"Then you heard it wrong. Here\'s how it went."',
+                  reckless: '"Did you. Bet you didn\'t hear this part."',
+                  warm: '"Oh, you have? Then let me tell you the part they leave out."',
+                  gentle: '"Oh, you have? Then let me tell you the part they leave out."',
+                  anxious: '"You have? Who from? Never mind. Here\'s what I heard."',
+                  curious: '"You have? Tell me yours after. Here\'s mine."',
+                };
+                resp = (LEAD[tm] || '"Have you. Then you\'ve heard half of it."') + ' ' + resp;
+              }
+              // Trust as the acknowledgment gave it (yes/no +1, unsure 0).
+              if (resp) { if (aid !== 'unsure') gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }
+            }
+            if (!resp) {
+              const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
+              resp = this.convoPick(vid, 'gq:yn:' + aid, acknowledgments) || acknowledgments[0];
+              if (aid !== 'unsure') gqTrust = 1;
+            }
           }
         } else if (kind === 'howru') {
           youLine = aid === 'bad' ? '"Honestly? Not great."' : aid === 'fine' ? '"I\'m fine."' : '"Better when I\'m busy."';

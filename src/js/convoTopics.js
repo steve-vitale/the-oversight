@@ -567,6 +567,11 @@
         } else if ((pg && pg.tableWaiting) || active) {
           tableEv = { kind: 'table', phase: (pg && pg.tableWaiting && !active) ? 'waiting' : 'sitting', seat };
         }
+        // NO SPOILERS (Steve 2026-10-14: "Not just greyed out before 90,
+        // nonexistent."): the village talks about the Table only once it is
+        // set (tableKnown). A run saved while the Table waited unannounced
+        // (the old day-90 floor) must not hear "the table's coming".
+        if (tableEv && typeof this.tableKnown === 'function' && !this.tableKnown()) tableEv = null;
       } catch (e) { tableEv = null; }
       // SHOW MEMORY (journey crisis r17 2026-10-15): a televised grab within
       // the 7-day window. Computed up here so the naming debate can yield to

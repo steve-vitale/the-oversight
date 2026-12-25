@@ -599,6 +599,10 @@
       // A reaction ("huh", "no kidding") engages news — that's the point.
       // Answering an unrelated question does not.
       reactEngages: true,
+      // STORY OFFER: the opener's own question ("Have you heard? No? Good,
+      // I get to tell you first.") promises the news. Any yes/no answer to
+      // it gets the news (engageBeat), never a generic "Okay."
+      answerTells: true,
       pick(vid) {
         // They've seen something, heard something — bursting to tell.
         // More likely if they haven't talked in a while.
