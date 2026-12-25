@@ -298,9 +298,16 @@ arm has all three bot repairs. The old arm switches each of them off:
 
 ### Results
 
-Resident-days are the per-pair difference, new minus old, as mean with a
-95% interval (t, 31 degrees of freedom). The pooled loss uses goals-eval's own
-`pairWindow` and `pairRd`.
+Resident-days per pair are new minus old, as a mean with a 95% interval
+(t, 31 degrees of freedom), given two ways:
+
+- In the shared window: each pair is cut to goals-eval's own `pairWindow`,
+  the days both runs lived. This is the figure the totals do not show.
+- Unwindowed: each run's whole total.
+
+The totals row is unwindowed. It falls by 823 for playloop and by 91 for
+capable, which matches the unwindowed means of -25.7 and -2.8 a pair. The
+pooled loss uses goals-eval's `pairRd`.
 
 | | capable old | capable new | playloop old | playloop new |
 |---|---|---|---|---|
@@ -318,7 +325,8 @@ Resident-days are the per-pair difference, new minus old, as mean with a
 | lost Havens | 3 | 3 | 3 | 3 |
 | wins | 6 | 8 | 23 | 24 |
 | resident-days | 36,251 | 36,160 | 32,831 | 32,008 |
-| per pair, new - old | | +11.4 [-16.4, 39.1] | | +0.9 [-12.7, 14.4] |
+| per pair in the shared window, new - old | | +11.4 [-16.4, 39.1] | | +0.9 [-12.7, 14.4] |
+| per pair unwindowed, new - old | | -2.8 [-36.9, 31.2] | | -25.7 [-123.3, 71.8] |
 | pairs better / worse / equal | | 12 / 14 / 6 | | 5 / 6 / 21 |
 | pooled loss, windowed / unwindowed | | -0.010 / 0.003 | | -0.001 / 0.025 |
 | refused takes per run | 1,563.9 | 81.2 | 0 | 0 |
@@ -345,8 +353,35 @@ playloop:
 - Wins: 23 to 24. Lost Havens unchanged. Resident-days: the interval spans
   zero.
 
-Only the wins moved. They moved up, by 2 and by 1. These are single seeds,
-so they are a lead to look into, not a verdict.
+Verdict: no clear harm, no proven gain.
+
+- Neither interval excludes zero, windowed or unwindowed.
+- Wins rose by 2 (capable) and by 1 (playloop). Those are single seeds:
+  leads, not findings.
+
+### Why the playloop totals fall: runs that ended at different days
+
+A won run stops at the Table, so it counts fewer resident-days. These are
+the playloop pairs whose resident-days differ:
+
+| seed | old: days, end, resident-days | new: days, end, resident-days | new - old |
+|---|---|---|---|
+| 76408 | 70, table-won, 787 | 120, still running, 1,775 | +988 |
+| 76409 | 115, table-won, 2,496 | 113, table-won, 2,342 | -154 |
+| 76411 | 70, table-won, 648 | 68, table-won, 639 | -9 |
+| 76414 | 75, table-downgraded, 755 | 120, still running (Jaguar death day 99), 912 | +157 |
+| 76416 | 120, 1,534 | 120, 1,532 | -2 |
+| 76421 | 120, still running (sickness death), 1,981 | 75, table-won, 1,062 | -919 |
+| 76422 | 120, still running, 834 | 68, table-won, 604 | -230 |
+| 76424 | 83, table-won, 808 | 82, table-won, 706 | -102 |
+| 76429 | 68, table-won, 689 | 73, table-won, 736 | +47 |
+| 76431 | 85, table-downgraded, 463 | 70, table-downgraded, 460 (Tiger death day 104, after its resident record ends) | -3 |
+| 76432 | 97, table-won, 1,931 | 72, table-won, 1,335 | -596 |
+
+No playloop Haven was lost in either arm on these pairs, and no bearer
+death shortened a run. The unwindowed fall comes from earlier wins:
+76421, 76422 and 76432 together give -1,745, and 76408's earlier win in
+the old arm gives +988 the other way.
 
 ### Found, not fixed
 
