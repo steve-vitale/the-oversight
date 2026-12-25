@@ -29349,6 +29349,19 @@
      "cmd": "scripts/godpath/test-finale-got-away.js"
     }
    ]
+  },
+  {
+   "id": "finale-crew-ends-out-of-reach",
+   "area": "combat",
+   "why": "A crew fight ends, with the Spoiler and the Network Note alive, because the last of your side stand a step out of their reach (16 of 32 staged fights, 2026-12-25); scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (/^finale_/.test(",
+   "replace": "if (/^never_/.test(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
   }
  ]
 }
