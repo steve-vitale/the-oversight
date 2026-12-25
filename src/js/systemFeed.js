@@ -212,8 +212,11 @@
       if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
       if (/[\u26A0\u2620\u{1F480}\u{1FA78}]|\b(beast|monster|danger|warning)\b/iu.test(t)) w += 1;
       // What a master took, waited for or sent back (tributeWeek.js, w8
-      // 2026-12-25): the answer to the week's tribute decides the next one.
-      if (/\b(tribute|owed|arrears)\b|off Haven's shelf|comes the other way/i.test(t)) w += 3;
+      // 2026-12-25): Haven's food and its standing with the master, and the
+      // next week's answer, rest on it. It ranks with a death or a sickness
+      // (4 and a name), above an open question (4): in the famine the card
+      // is for, a crowded morning of sickness and asks had dropped it.
+      if (/\b(tribute|owed|arrears)\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;
       try {
         const v = (G.state && G.state.village) || {};
         for (const id of v.roster || []) {

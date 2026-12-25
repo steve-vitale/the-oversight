@@ -7,7 +7,12 @@
 // someone to ask for time. Then the last evening of the week, Go to the fire and Sleep:
 // the wagons come, and the morning says what the master answered.
 const { SCENES } = require('../screen-truth-check');
-SCENES['k-tribute-week'] = async (P, ok) => {
+// k-tribute-crowded (the lead's ask, 2026-12-25): the same week, but the
+// last night's stores are spoiled, so several residents sicken in the same
+// night the wagons come: the famine this card is for. The master's answer
+// must still be offered at first light, and the sickness is one line.
+const run = async (P, ok, crowded) => {
+  const tag = crowded ? 'k-tribute-crowded' : 'k-tribute-week';
   const st = await P.prep((G) => {
     const s = G.state.scholar, v = G.state.village;
     s.day = 14;
@@ -45,21 +50,23 @@ SCENES['k-tribute-week'] = async (P, ok) => {
   ok('part says what it leaves', !!card && /Pay part: 2,500 kcal/.test((card.btns.find(b => b.c === 'part') || {}).text || '') && /Haven has food for 2 nights/.test((card.btns.find(b => b.c === 'part') || {}).text || ''), card && card.btns);
   ok('nothing on the card says how the master will answer', !!card && !/steady|turn round|waits|written down/i.test(card.text), card && card.text);
   ok('the answers are on screen without scrolling', !!card && card.btns.every(b => b.bottom <= card.inner), card);
-  await P.shot('k-tribute-week-card');
+  await P.shot(tag + '-card');
   await P.tap(`[data-plh-ask="tributeweek:${st.id}"][data-c="time"]`); await P.sheets();
   const after = await P.prep((G) => { const m = G.mshipState(); const l = G.hierarchyState().find(x => x.primary === 'vm' && x.status === 'active'); return { loaned: m.loaned, ans: l && l.weekAnswer, asks: G.havenAsks().map(a => a.id) }; });
   ok('touched, someone walks to Eichenau for two days', after.loaned && after.loaned.to === 'vm' && after.loaned.untilDay === 23 && after.ans && after.ans.how === 'time', after);
   ok('and the card is gone for the week', !after.asks.includes('tributeweek:' + st.id), after.asks);
   const said1 = await P.page.evaluate(() => document.body.innerText);
   ok('the screen says who went and why', /walks to Eichenau's fire to ask for time/.test(said1), said1.slice(0, 400));
-  await P.shot('k-tribute-week-sent');
+  await P.shot(tag + '-sent');
   // The week's end by touch. The weekly tick runs on the first night of the
   // next week (hierarchy.js linkTick settles the week that ended). PREPARED:
   // day 28, the speaker home; then Stay, Go to the fire and Sleep. The
   // wagons come. The week's stores are laid in fresh again (a week-old
   // scene stock spoils, and five sick residents would rightly outrank the
   // master's answer at first light).
-  await P.prep((G) => { G.state.scholar.day = 28; const m = G.mshipState(); m.loaned = null; G.state.village.pantry = []; G.stockPantry(16000, 'scene stores', { pieceKcal: 500 }); });
+  // CROWDED: the stores on the shelf are a week old and spoiled (meat), so
+  // the night's meals sicken several people at once.
+  await P.prep((G, crowded) => { G.state.scholar.day = 28; const m = G.mshipState(); m.loaned = null; const v = G.state.village; v.pantry = []; if (crowded) { G.stockPantry(16000, 'old stores', { pieceKcal: 500, foodKind: 'meat' }); for (const p of v.pantry) p.spoilDay = 20; v.sick = {}; } else G.stockPantry(16000, 'scene stores', { pieceKcal: 500 }); }, crowded);
   await P.tap('[data-pl="stay"]'); await P.sheets();
   await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});
   await P.tap('[data-pl="fire"]'); await P.sheets();
@@ -74,7 +81,13 @@ SCENES['k-tribute-week'] = async (P, ok) => {
   if (await P.has('[data-pl="dawn-cast"]')) { await P.tap('[data-pl="dawn-cast"]'); await P.sheets(); }
   const said2 = await P.page.evaluate(() => document.body.innerText);
   const at = said2.indexOf('Eichenau');
+  if (crowded) {
+    const spoiled = await P.page.evaluate(() => [...document.querySelectorAll('.pl-cast-line')].map(e => e.textContent).filter(t => /spoiled stores/.test(t)));
+    ok('the night was crowded: the spoiled stores sickened several, told as one line', spoiled.length === 1 && /of them ate from the spoiled stores: .+ and /.test(spoiled[0]), spoiled);
+  }
   ok('the morning\'s list says what Eichenau answered', /Eichenau hears Haven out and gives it time|Eichenau's wagons see Haven's shelves and turn round/.test(said2), at >= 0 ? said2.slice(Math.max(0, at - 100), at + 200) : said2.slice(0, 300));
   await P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-cast-line')].find(p => /Eichenau/.test(p.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
-  await P.shot('k-tribute-week-answered');
+  await P.shot(tag + '-answered');
 };
+SCENES['k-tribute-week'] = (P, ok) => run(P, ok, false);
+SCENES['k-tribute-crowded'] = (P, ok) => run(P, ok, true);

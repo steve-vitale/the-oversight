@@ -23,6 +23,8 @@
 //      (more food); a fed master with a cool bond does not call
 //  10. a bow's counter-offer says what a week of it leaves Haven
 //  11. no roll anywhere in the week's answer
+//  12. the crowded morning: spoiled stores sicken several at once; one line
+//      names them, and the master's answer is still offered at first light
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -240,6 +242,50 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
       runs.push(JSON.stringify([l.lastSettle, l.trust, l.arrears, !!l.pendingDemand]));
     }
     T.ok('the same week answers the same whatever the dice', runs[0] === runs[1], runs);
+  }
+
+  T.section('12. the crowded morning: spoiled stores, several sick, the master\'s word due');
+  {
+    // The famine this card is for: hungry, the stores spoiled, the week's
+    // end. The day's sickness from one meal is one line with its names
+    // (game.js sayMealFold), and the master's answer is offered at first
+    // light among them (systemFeed.js missWeight).
+    const { l } = setup();
+    G.answerTributeWeek(l.id, 'time');
+    G.mshipState().loaned = null;
+    s.day = 28;
+    v.pantry = []; G.stockPantry(30000, 'old stores', { pieceKcal: 500, foodKind: 'meat' });
+    for (const p of v.pantry) p.spoilDay = 20;
+    v.sick = {};
+    G._miss = [];
+    said.length = 0;
+    G.villageEats();
+    const sick = Object.keys(v.sick || {}).length;
+    const spoiledLines = said.filter(t => /spoiled stores/.test(t));
+    T.ok('several residents sicken from the spoiled stores', sick >= 3, sick);
+    T.ok('one line says who ate from them, by name', spoiledLines.length === 1 && /of them ate from the spoiled stores: .+ and /.test(spoiledLines[0]), spoiledLines);
+    T.ok('the cook\'s blame is one line too', said.filter(t => /cooked that meal/.test(t)).length <= 1, said.filter(t => /cooked that meal/.test(t)));
+    G.linkTick();
+    // The harness silences say (sim-harness); in the game say is emit's
+    // narration, so the night's lines go to the same write path here.
+    for (const t of said) G.emit(t, 'narration');
+    // And the night's open questions, as the phone's crowded morning had
+    // them (k-tribute-crowded): three asks that outrank chatter.
+    for (const q of ['Vera wants to know who tends the sick tonight.', 'Jorge asks you whether the triage tent goes up. (Answer at Haven)', 'The cameras are on: what does Haven show them? (Answer at Haven)']) G.emit(q, 'narration');
+    s.day = 29;
+    const m = G.missedDawn(29);
+    const offered = (m.top || []).concat(m.rest || []);
+    T.ok('the master\'s answer is offered at first light among them', offered.some(t => /^Eichenau('s wagons see Haven's shelves| hears Haven out)/.test(t)), offered);
+    T.ok('and the sickness is offered too', offered.some(t => /spoiled stores/.test(t)), offered);
+    // CONTROL: told one line per person (the old narration), one meal's
+    // sickness takes every place first light has, before anything else
+    // the night held is weighed.
+    G._miss = [];
+    for (let i = 0; i < 6; i++) G.missNote({ text: `🤢 ${['Jorge', 'Sanne', 'Jesse', 'Kofi', 'Aki', 'Yara'][i]} ate the spoiled stores. It was that or starve — now it's both.`, type: 'narration' });
+    G.missNote({ text: 'Someone wants to know whether the east field is dug this week.', type: 'narration' });
+    const c = G.missedDawn(29);
+    const cl = (c.top || []).concat(c.rest || []);
+    T.ok('CONTROL: one line per person fills first light with one meal', cl.length === 5 && cl.every(t => /spoiled/.test(t)), cl);
   }
 
   T.done();

@@ -26371,6 +26371,45 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "tribute-answer-unweighted",
+   "area": "food",
+   "why": "The master's answer at the week's end is not weighted for first light, so a crowded morning drops it into Messages; test-tribute-week.js section 12 must see it go.",
+   "file": "src/js/systemFeed.js",
+   "find": "      if (/\\b(tribute|owed|arrears)\\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;",
+   "replace": "      // (tribute weight removed)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "meal-sickness-unfolded",
+   "area": "food",
+   "why": "Several people sickened by the same spoiled stores are told one line each again, burying the night; test-tribute-week.js section 12 must see it.",
+   "file": "src/js/game.js",
+   "find": "        const fold = this._mealFold;\n        if (fold) { fold.spoiled.push(nm);",
+   "replace": "        const fold = null;\n        if (fold) { fold.spoiled.push(nm);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-answer-underweighted",
+   "area": "food",
+   "why": "The master's answer weighs as little as before the crowded morning (3), below the night's open questions; test-tribute-week.js section 12 must see it dropped.",
+   "file": "src/js/systemFeed.js",
+   "find": "      if (/\\b(tribute|owed|arrears)\\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;",
+   "replace": "      if (/\\b(tribute|owed|arrears)\\b|off Haven's shelf|comes the other way/i.test(t)) w += 3;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

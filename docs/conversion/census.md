@@ -237,18 +237,18 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY LANES | 31886 | play-loop | 2 | 2 | 16 |
 | KNOWLEDGE EFFECTS | 32151 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32305 | play-loop | 5 | 4 | 63 |
-| THE FEAST BUNDLE | 35120 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37751 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39640 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39698 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40039 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40642 | play-loop | 5 | 17 | 82 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45266 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45778 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46696 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46990 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48285 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52064 | play-loop | 8 | 11 | 74 |
+| THE FEAST BUNDLE | 35120 | play-loop | 4 | 2 | 37 |
+| TURN-BASED GRID COMBAT | 37786 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39675 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39733 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40074 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40677 | play-loop | 5 | 17 | 82 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45301 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45813 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46731 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47025 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48320 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52099 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
