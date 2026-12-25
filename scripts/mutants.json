@@ -26254,6 +26254,19 @@
      "cmd": "scripts/godpath/test-calm-prey-words.js"
     }
    ]
+  },
+  {
+   "id": "your-own-hands-unread",
+   "area": "combat",
+   "why": "the board cannot tell what you are holding yourself",
+   "file": "src/js/game.js",
+   "find": "m.kind === 'player' ? this.state.scholar : m.villagerId ? this.vpOf",
+   "replace": "m.villagerId ? this.vpOf",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
   }
  ]
 }

@@ -222,32 +222,32 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | HAVEN RAID COOLDOWN | 24826 | engine | 0 | 0 | 4 |
 | FARMING | 24909 | play-loop | 3 | 11 | 25 |
 | ALIVE: monsters are animals | 25629 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25639 | play-loop | 3 | 3 | 28 |
-| VILLAGE NAMING | 26316 | play-loop | 2 | 3 | 14 |
-| STANCE MACHINE: monsters are animals | 26815 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 28092 | play-loop | 3 | 7 | 49 |
-| 1. FAN CARE PACKAGE | 29613 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 29664 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29735 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 29796 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 29926 | engine | 0 | 0 | 5 |
-| 6. STORM FRONT | 30101 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30975 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 31886 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 32151 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32305 | play-loop | 5 | 4 | 63 |
-| THE FEAST BUNDLE | 35120 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37751 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39640 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39698 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40039 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40642 | play-loop | 5 | 17 | 82 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45266 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45778 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46696 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46990 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48285 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52064 | play-loop | 8 | 11 | 74 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25639 | play-loop | 3 | 4 | 29 |
+| VILLAGE NAMING | 26320 | play-loop | 2 | 3 | 14 |
+| STANCE MACHINE: monsters are animals | 26819 | play-loop | 5 | 5 | 27 |
+| RELIC BOND | 28096 | play-loop | 3 | 7 | 49 |
+| 1. FAN CARE PACKAGE | 29617 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 29668 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29739 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 29800 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 29930 | engine | 0 | 0 | 5 |
+| 6. STORM FRONT | 30105 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 30979 | play-loop | 4 | 1 | 18 |
+| ABILITY LANES | 31890 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 32155 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32309 | play-loop | 5 | 4 | 63 |
+| THE FEAST BUNDLE | 35124 | play-loop | 4 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 37755 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39644 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39702 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40043 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40646 | play-loop | 5 | 17 | 82 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45270 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45782 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46700 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46994 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48289 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 52068 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
