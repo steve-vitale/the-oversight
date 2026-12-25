@@ -26774,6 +26774,240 @@
      "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
     }
    ]
+  },
+  {
+   "id": "bodies-known-always",
+   "area": "journeys",
+   "why": "A body shows only once found or told; shown always, ground nobody walked would show its dead.",
+   "file": "src/js/journeys.js",
+   "find": "  function bodyKnown(c) {\n    if (c.recovered) return true;",
+   "replace": "  function bodyKnown(c) {\n    if (c) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-told-ignored",
+   "area": "journeys",
+   "why": "Another's account of a body is enough to know it; read only as the bearer's own, a told body stays hidden.",
+   "file": "src/js/journeys.js",
+   "find": "if (list.some(a => a && a.kind === 'body' && a.id === c.id)) return true;",
+   "replace": "if (list.some(a => a && a.kind === 'body' && a.id === c.id && a.by === G.villagerId)) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-name-ungated",
+   "area": "journeys",
+   "why": "The account names them only if the bearer knows the name; with c.name always, the risk would name a stranger.",
+   "file": "src/js/journeys.js",
+   "find": "    try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }\n",
+   "replace": "    try { if (false && c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-ashes",
+   "area": "journeys",
+   "why": "Ashes are never butchered (the classic !ash condition).",
+   "file": "src/js/journeys.js",
+   "find": "    if (!c.ash && !c.butchered && G.corpseButcher) {",
+   "replace": "    if (!c.butchered && G.corpseButcher) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-bladeless",
+   "area": "journeys",
+   "why": "No blade, no butchering: the row is shown, not pressable, as the classic refuses.",
+   "file": "src/js/journeys.js",
+   "find": "      rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: blade,",
+   "replace": "      rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: true,",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-bury-time-wrong",
+   "area": "journeys",
+   "why": "The time said before the press is the classic cost on the same clock: burial is 16 ticks.",
+   "file": "src/js/journeys.js",
+   "find": "const BODY_TICKS = { search: 8, words: 4, bury: 16, butcher: 4 };",
+   "replace": "const BODY_TICKS = { search: 8, words: 4, bury: 8, butcher: 4 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-words-repeat",
+   "area": "journeys",
+   "why": "Say a few words is offered once (the classic !respectsPaid).",
+   "file": "src/js/journeys.js",
+   "find": "    if (!c.respectsPaid) rows.push({ verb: 'words',",
+   "replace": "    if (true) rows.push({ verb: 'words',",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-unprepared",
+   "area": "journeys",
+   "why": "The bearer steps to the body before a take (areaPrepare); without it the classic range check refuses the take.",
+   "file": "src/js/journeys.js",
+   "find": "      if (!this.areaPrepare(c.mx, c.my)) return { ok: false, why: 'Too far — get closer to the body.' };",
+   "replace": "      if (false) return { ok: false, why: 'Too far — get closer to the body.' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-seen-death-unfound",
+   "area": "journeys",
+   "why": "A death where the bearer stands is found there and then; without the hook it hides until the next arrival.",
+   "file": "src/js/journeys.js",
+   "find": "            && c.node.x === G.map.px && c.node.y === G.map.py) tell('body',",
+   "replace": "            && c.node.x === G.map.px && c.node.y === -99) tell('body',",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-haven-absent",
+   "area": "journeys",
+   "why": "At Haven the fire offers the body's rows (a bearer brought home lies by the dug grave).",
+   "file": "src/js/havenLife.js",
+   "find": "        for (const b of (G.bodiesHere ? G.bodiesHere() : [])) {",
+   "replace": "        for (const b of []) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-takeall-human",
+   "area": "journeys",
+   "why": "Take all never takes the human meat (the classic loot view's skip).",
+   "file": "src/js/journeys.js",
+   "find": "() => G.corpseLootAll(cid, it => it.plantId === 'meat_human')",
+   "replace": "() => G.corpseLootAll(cid, null)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-portions-rolled",
+   "area": "journeys",
+   "why": "Butcher's portions come from the body and the hands, not a roll (the lead 2026-12-25). Back to the old 2-4 roll; the same body must give the same.",
+   "file": "src/js/corruption.js",
+   "find": "      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));",
+   "replace": "      return 2 + Math.floor(Math.random() * 3);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-size-ignored",
+   "area": "journeys",
+   "why": "A big body gives one more portion; ignoring the body's size must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost",
+   "replace": "2 + (skilled ? 1 : 0) - lost",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-skill-ignored",
+   "area": "journeys",
+   "why": "Hands that know how to clean a kill take one more portion; ignoring the cutter's skill must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost",
+   "replace": "2 + (big ? 1 : 0) - lost",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-rot-ignored",
+   "area": "journeys",
+   "why": "A bloating body loses a portion, a rotting one two; ignoring freshness must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "      const lost = stage >= 3 ? 2 : stage === 2 ? 1 : 0;",
+   "replace": "      const lost = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "butcher-range-unbounded",
+   "area": "journeys",
+   "why": "The portions stay within the old 2-4 so the cause makes it no richer; dropping the floor must be caught.",
+   "file": "src/js/corruption.js",
+   "find": "      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));",
+   "replace": "      return Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-beside-bury-haven",
+   "area": "journeys",
+   "why": "At the fire Butcher waits at the bottom of the list, never beside Bury as its equal (the lead 2026-12-25).",
+   "file": "src/js/havenLife.js",
+   "find": "for (const r of b.rows) (r.dark ? late : out).push({ id: `body:",
+   "replace": "for (const r of b.rows) out.push({ id: `body:",
+   "checks": [
+    {
+     "cmd": "scripts/test-bodies-playloop.js"
+    }
+   ]
+  },
+  {
+   "id": "bodies-butcher-beside-bury-place",
+   "area": "journeys",
+   "why": "At the place Butcher is the last choice offered, apart from Bury and the words; screen-truth r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(",
+   "replace": "for (const b of bodies) for (const r of b.rows) bodyRows.push(",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
   }
  ]
 }

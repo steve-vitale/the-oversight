@@ -24,6 +24,9 @@
 //   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
+//   - bodiesHere() -> [{id, who, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
+//   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
 //   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
@@ -45,6 +48,7 @@
 //   - own_actions: a character's skills reach the play loop as offers only they get (placeSkillActions); social actions stay in the conversation, targeted ones in the classic bar
 //   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
 //   - counter_hands: Steve 2026-12-17, "We want the player making decisions, not just grinding out resources constantly." Free residents clean (butcher skill), cook or smoke (cook/preserver skill, by the standing choice), shell and shelve; never lumps, unknown flesh, materials, bonded items or keepsakes; only while the bearer is at Haven; no cost in the bearer's time and nothing watched (code: counterHandsTurn, handsPlan, askSpecialist opts.hands)
+//   - the_dead_known: a person's body shows only once found (an arrival there, or a death where the bearer stands, leaves the body account) or told (anyone's account, or brought home); its account names them only if the bearer knows the name, so the dawn row's risk and the body on the place say the same death (code: bodyKnown, bodyWho, registerDeath wrap; w9 2026-12-24)
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster or an animal here: then the steps are real microMove steps it answers, and a fight stops the action
 //   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
@@ -723,7 +727,7 @@
         for (const c of (G.corpses ? G.corpses() : (G.state.corpses || []))) {
           if (!c || c.buried || c.recovered || !c.node || c.node.x !== next.x || c.node.y !== next.y) continue;
           if (!(G.corpseIsPerson && G.corpseIsPerson(c))) continue;
-          tell('body', c.id, next.x, next.y, { who: c.name || '' });
+          tell('body', c.id, next.x, next.y, { who: bodyWho(c) });
         }
       } catch (e) { console.warn('[journeys] body account', e); }
       return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
@@ -911,6 +915,63 @@
       }
       s.mx = best.x; s.my = best.y;
       return true;
+    },
+
+    // ---------- the human dead on the map (w9 2026-12-24) ----------
+    // The classic cell's five body actions (app.js CORPSE SYSTEM: Look
+    // closely, Search the body, Say a few words, Bury them, Butcher the
+    // body), with the classic conditions and the classic functions, for a
+    // person's body the bearer knows lies here. Known only once found (the
+    // arrival's account, or the death seen here) or told (another's account
+    // of it, or brought home to the fire). Each row says its time before the
+    // press: the classic tick cost, in the play loop's words (timeWords).
+    bodiesHere() {
+      const out = [];
+      const x = G.map.px, y = G.map.py;
+      for (const c of (G.corpses ? G.corpses() : [])) {
+        if (!c || c.buried || !c.node || c.node.x !== x || c.node.y !== y) continue;
+        if (!(G.corpseIsPerson && G.corpseIsPerson(c)) || !bodyKnown(c)) continue;
+        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));
+        out.push({ id: c.id, who: bodyWho(c), ash: !!c.ash, days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: bodyRows(c) });
+      }
+      return out;
+    },
+    // A body's things, for the pack sheet: the classic loot view's rows
+    // (Take; Use when usable; Eat when it is food; Leave until left).
+    bodyItems(cid) {
+      const c = (G.corpses ? G.corpses() : []).find(k => k && k.id === cid);
+      if (!c || c.buried) return [];
+      return (c.items || []).map((it, idx) => ({ it, idx })).filter(({ it }) => it && (it.units == null ? 1 : it.units) > 0).map(({ it, idx }) => ({
+        idx, item: Object.assign({}, it),
+        verbs: ['take'].concat(G.isUsable && G.isUsable(it) ? ['use'] : [], (it.kcalEach || 0) > 0 && it.edible !== false ? ['eat'] : [], it._left ? [] : ['leave']),
+      }));
+    },
+    // Run one: the bearer steps to the body first (areaPrepare), then the
+    // classic function runs. 'search' is the pack sheet's to open; its rows
+    // are take, use, eat, leave (one item) and takeall (the classic Take
+    // all: never the human meat).
+    bodyDo(cid, verb, idx) {
+      const b = this.bodiesHere().find(k => k.id === cid);
+      if (!b) return { ok: false, why: 'Nothing there.' };
+      const item = ['take', 'use', 'eat', 'leave', 'takeall'].indexOf(verb) >= 0;
+      const row = b.rows.find(r => r.verb === (item ? 'search' : verb));
+      if (!row) return { ok: false, why: 'Not now.' };
+      if (row.ok === false) { if (row.why) G.say(row.why); return { ok: false, why: row.why }; }
+      if (verb === 'search') return { ok: false, ui: 'search', cid };
+      if (item && verb !== 'takeall' && !this.bodyItems(cid).some(r => r.idx === idx && r.verbs.indexOf(verb) >= 0)) return { ok: false, why: 'Nothing left of that.' };
+      const c = G.corpses().find(k => k.id === cid);
+      if (!this.areaPrepare(c.mx, c.my)) return { ok: false, why: 'Too far — get closer to the body.' };
+      const run = (name, fn) => { const r = fn(); return { ok: r != null && r !== false, ran: name, result: r }; };
+      if (verb === 'look') return run('examineCorpse', () => G.examineCorpse(cid));
+      if (verb === 'words') return run('payRespects', () => G.payRespects(cid));
+      if (verb === 'bury') return run('buryCorpse', () => G.buryCorpse(cid));
+      if (verb === 'butcher') return run('corpseButcher', () => G.corpseButcher(cid));
+      if (verb === 'takeall') return run('corpseLootAll', () => G.corpseLootAll(cid, it => it.plantId === 'meat_human'));
+      if (verb === 'take') return run('corpseTakeItem', () => G.corpseTakeItem(cid, idx));
+      if (verb === 'use') return run('corpseUseItem', () => G.corpseUseItem(cid, idx));
+      if (verb === 'eat') return run('corpseEatItem', () => G.corpseEatItem(cid, idx));
+      if (verb === 'leave') { c.items[idx]._left = true; return { ok: true, ran: 'leave' }; }
+      return { ok: false, why: 'Not now.' };
     },
 
     // ---------- the play loop's choices, engine side ----------
@@ -1283,6 +1344,41 @@
     return { shared: false, lang: cl.lang, tongue: (def && def.name) || cl.lang, words: r ? r.text : null };
   }
 
+  // ---------- the human dead on the map (w9 2026-12-24) ----------
+  // Found or told: an account of this body at its place (by anyone), or
+  // brought home (recoverBearer). At Haven's own fire, where no account is
+  // kept, the village tells you (deathKnown). Read from the save, never
+  // creating an empty list (accountsAt would).
+  function bodyKnown(c) {
+    if (c.recovered) return true;
+    const list = ((G.state.placeAccounts || {})[c.node.x + ',' + c.node.y]) || [];
+    if (list.some(a => a && a.kind === 'body' && a.id === c.id)) return true;
+    return !!(G.isSafeTile && G.isSafeTile(c.node.x, c.node.y) && c.deathKnown);
+  }
+  // Their name only once the bearer knows it (the classic body's own gate).
+  function bodyWho(c) {
+    try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }
+    try { return String((c.villagerId && G.displayName ? G.displayName(c.villagerId) : '') || c.name || ''); } catch (e) { console.warn('[journeys] body name', e); return String(c.name || ''); }
+  }
+  // The classic tick costs: examineCorpse none; the first handling of the
+  // body 8 (_corpseFirstTouch), then each take none; payRespects 4;
+  // buryCorpse 16; corpseButcher 4.
+  const BODY_TICKS = { search: 8, words: 4, bury: 16, butcher: 4 };
+  function bodyRows(c) {
+    const tw = (t) => { const w = G.timeWords ? G.timeWords(t) : 'a while'; return w.charAt(0).toUpperCase() + w.slice(1); };
+    const rows = [{ verb: 'look', label: 'Look closely', sub: 'Who it was. No time', ok: true }];
+    const left = (c.items || []).filter(i => i && (i.units == null ? 1 : i.units) > 0).length;
+    if (left) rows.push({ verb: 'search', label: c.ash ? 'Sift the ashes' : 'Search the body', sub: c._touched ? 'Take what you choose. No time' : `${tw(BODY_TICKS.search)} the first time you handle ${c.ash ? 'them' : 'the body'}, then take what you choose`, ok: true });
+    if (!c.respectsPaid) rows.push({ verb: 'words', label: 'Say a few words', sub: tw(BODY_TICKS.words), ok: true });
+    rows.push({ verb: 'bury', label: c.ash ? 'Bury the ashes' : 'Bury them', sub: `${tw(BODY_TICKS.bury)}${left ? '; what they carry goes with them' : ''}`, ok: true });
+    if (!c.ash && !c.butchered && G.corpseButcher) {
+      let blade = true;
+      try { blade = !G.hasCuttingTool || !!G.hasCuttingTool(); } catch (e) { console.warn('[journeys] blade', e); }
+      rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: blade, why: blade ? '' : 'You need a blade for this.', dark: true });
+    }
+    return rows;
+  }
+
   // ---------- what survivors know of a place ----------
   const WEIGHT = { body: 3, fought: 2, met: 1.5, hurt: 1 };
   function accountsAt(x, y) {
@@ -1380,6 +1476,20 @@
         if (a && a.id && s.health < h0 && s.health > 0 && !G.over && G.villagerId === bearer) tell('hurt', a.id, at.x, at.y);
       } catch (e) { console.warn('[journeys] hurt account', e); }
       return r;
+    };
+  }
+  // A person who dies where the bearer stands is found there and then
+  // (w9 2026-12-24): the body is known on this ground, as on arrival.
+  const _rd = G.registerDeath;
+  if (typeof _rd === 'function') {
+    G.registerDeath = function () {
+      const bearer = G.villagerId;
+      const c = _rd.apply(this, arguments);
+      try {
+        if (c && c.node && !G.over && G.villagerId === bearer && c.villagerId !== bearer && G.corpseIsPerson && G.corpseIsPerson(c)
+            && c.node.x === G.map.px && c.node.y === G.map.py) tell('body', c.id, c.node.x, c.node.y, { who: bodyWho(c) });
+      } catch (e) { console.warn('[journeys] body seen', e); }
+      return c;
     };
   }
   // A fallen bearer brought home: the village knows where they fell.

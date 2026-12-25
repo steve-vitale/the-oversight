@@ -36,7 +36,7 @@
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
-//   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
+//   - hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
 //   - switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
@@ -717,7 +717,9 @@
         why: ok ? '' : `${sub}; the woodpile has ${pile}${pack ? `, your pack ${pack},` : ''} of the 10 wood` };
     },
     havenGatherings() {
-      const G = this, out = [];
+      // late: rows that wait at the bottom of the fire's list (a body's
+      // Butcher, never beside its Bury).
+      const G = this, out = [], late = [];
       // WATER (favor-water.js, blind study 1): what you carry can go into the
       // cistern; when it runs short, someone can be asked to fetch it.
       try {
@@ -778,6 +780,16 @@
         const fc = G.havenFeastCard();
         out.push({ id: 'feast', label: fc.cost ? `Host a feast (${num(fc.cost)} kcal)` : 'Host a feast', sub: fc.endsDay ? 'Everyone at Haven; it ends the day' : `Everyone at Haven, ${fc.timeWord}`, ok: true, opens: true });
       } catch (e) { console.warn('[havenLife] feast', e && e.message); }
+      // The dead at the fire, not yet buried (w9 2026-12-24): a bearer the
+      // village brought home lies by the dug grave, "the filling of it is
+      // yours" (recoverBearer). The body's own rows (journeys bodiesHere),
+      // each run by bodyDo; Search opens the pack sheet on the body.
+      try {
+        for (const b of (G.bodiesHere ? G.bodiesHere() : [])) {
+          const nm = b.who ? String(b.who).split(' ')[0] : '';
+          for (const r of b.rows) (r.dark ? late : out).push({ id: `body:${b.id}:${r.verb}`, label: r.verb === 'look' ? `Look at ${nm || 'the body'}` : r.verb === 'words' ? `Say a few words for ${nm || 'them'}` : r.verb === 'bury' ? (b.ash ? `Bury ${nm ? nm + "'s" : 'the'} ashes` : `Bury ${nm || 'them'}`) : r.label, sub: r.sub, ok: r.ok !== false, why: r.why || '', opens: r.verb === 'search', dark: !!r.dark });
+        }
+      } catch (e) { console.warn('[havenLife] bodies', e && e.message); }
       try {
         for (const g of (G.graves ? G.graves() : [])) {
           if (!g.respectsPaid) out.push({ id: 'respects:' + g.id, label: `Say a few words for ${g.name || 'the dead'}`, sub: 'At the marker by the fire', ok: true });
@@ -931,7 +943,7 @@
           for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: shield`, sub: '', ok: true });
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
-      return out;
+      return out.concat(late);
     },
     // ---- the evening fire: one line per village (w10 2026-12-23) ----
     // Where every ask and every row of the fire lives on the evening's
@@ -1094,6 +1106,7 @@
       if (k === 'fetchwater') return { ok: G.askForWater().ok };
       if (k === 'creekdrink') { const r = G.drinkCisternCreek(); return { ok: !!r, result: r }; }
       if (k === 'creekfill') { const n0 = (G.state.scholar.water || []).length; G.fillWater({ unboiled: true }); return { ok: (G.state.scholar.water || []).length > n0 }; }
+      if (k === 'body') { const r = G.bodyDo(a, b, arg); return { ok: !!(r && r.ok), why: r && r.why, ui: r && r.ui, result: r }; }
       if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
