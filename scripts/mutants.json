@@ -25318,6 +25318,201 @@
      "cmd": "scripts/godpath/test-opening-holds.js"
     }
    ]
+  },
+  {
+   "id": "sign-only-unfaced",
+   "why": "A beast leaves sign whatever Haven has faced: a filter on faced kinds would steer the news.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (!mid || x == null || y == null) return;",
+   "replace": "if (!mid || x == null || y == null || faced(mid)) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-reads-table-list",
+   "why": "Sign never reads what the Table still wants.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (!mid || x == null || y == null) return;",
+   "replace": "if (!mid || x == null || y == null) return; if (G.tableSeat && (((G.tableSeat() || {}).detail || {})['w' + ((((G.data.monsters || []).find(q => q.id === mid)) || {}).wave | 0)] | 0) >= 1) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-found-by-standing",
+   "why": "Being on the ground is not finding the sign.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return lookOf(who) + eyeOf(who) >= need;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-rain-ignored",
+   "why": "Rain takes tracks sooner.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (rainy && l[i].kind !== 'kill') l[i].rain = (l[i].rain || 0) + 1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-stale-queued",
+   "why": "Word more than 3 days old is dropped, not queued.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const SEEN_MAX_AGE = 3;",
+   "replace": "const SEEN_MAX_AGE = 99;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-listener-near-ignored",
+   "why": "What is near Haven is told first.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return (killed ? 100 : 0) + Math.max(0, 10 - dist) * 10 + Math.max(0, 10 - (day() - when));",
+   "replace": "return (killed ? 100 : 0) + Math.max(0, 10 - (day() - when));",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-kill-left-none",
+   "why": "A beast that kills one of ours leaves a kill there.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "try { if (mid && at) leave(mid, at.x, at.y, 'kill', null); } catch (e) { warn('kill sign', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-many-a-night",
+   "why": "One telling a night in all.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (v.seenWordDay === d) return out;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-reader-names-all",
+   "why": "A reader names the kind only if Haven has a name for it.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return !!((e && e.villageName) || G.state.systemArrived);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-cap-unbounded",
+   "why": "The ground keeps at most 60 signs in the save.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "const SIGN_CAP = 60; ",
+   "replace": "const SIGN_CAP = 6000; ",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "sign-tick-unhooked",
+   "why": "The day leaves sign: advancePart runs the sign tick.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "try { signTick(); } catch (e) { warn('signs', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-same-beast-twice",
+   "why": "The same beast from the same village is told once until it moves.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (was && was.x === a.x && was.y === a.y) { a.told = 'same'; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "unheard-sees-ambusher",
+   "why": "One lying in ambush is not seen by those it did not hear.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (st !== 'ambush') for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
+   "replace": "for (const id of (ids || [])) note(id, m.id, m.tx, m.ty, 'saw');",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "arrival-heard-unmarked",
+   "why": "Word from someone who has not come is marked as heard.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "return t.heard ? `${cap(t.say)} had it from ${vn}'s fire: ${it} ${at}, ${ago(s.day)}.` : ",
+   "replace": "return false ? '' : ",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-dawn-says-today",
+   "why": "The dawn line keeps the fire's \"today\" though it is read the next morning.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "try { shift = 1; dawn = words(); }",
+   "replace": "try { shift = 0; dawn = words(); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
   }
  ]
 }
