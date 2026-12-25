@@ -337,7 +337,10 @@
       {
         "target": "forage.yield",
         "op": "multiply",
-        "value": 1.5
+        "value": 1.5,
+        "at": {
+          "2": 2
+        }
       }
     ],
     "metabolic": {
@@ -3673,6 +3676,7 @@
     "flavor": "OH. OH NO. THE AUDIENCE IS COUNTING. THREE! FOUR! DON'T YOU DARE MISS!",
     "role": "payoff",
     "slotRole": "nuke",
+    "useKcal": 50,
     "tier": "overpowered",
     "pool": "system",
     "unlock": {

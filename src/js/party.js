@@ -1136,7 +1136,7 @@
     partyMemberStatus(vid) {
       const v = (this.state || {}).village || {};
       let hp = (v.health || {})[vid];
-      let maxHp = 100;
+      let maxHp = Math.max(100, Math.round(hp || 0)); // someone sound reads whole; a bigger body reads bigger, never as a hurt one
       try {
         const tf = this.tbfight;
         if (tf && tf.fighters) {

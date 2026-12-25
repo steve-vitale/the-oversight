@@ -75,7 +75,7 @@ async function run(seed) {
     G.readBook('tallow_and_keeping');
     const e = (G.state.codex.animals || {}).black_bear || {};
     out.b25_bookGrantsL4 = e.level === 4;
-    out.b25_narratesL4 = lines.some(l => /Black Bear.*Level 4/.test(l));
+    out.b25_narratesL4 = lines.some(l => /Learned: Black Bear\. \S/.test(l));
     out.b25_renderTechnique = G.knowsTechnique('render') === true;
     out.b25_bookConsumed = !G.state.scholar.inventory.some(i => i.bookId === 'tallow_and_keeping');
     // control: a level-1 animal book still grants exactly L1
@@ -101,7 +101,7 @@ async function run(seed) {
     eatBearTimes(G, 4); // 10 total
     const e = (G.state.codex.animals || {}).black_bear || {};
     out.b26_l4Recorded = e.level === 4;
-    out.b26_masteryNarrated = lines.some(l => /MASTERY: Black Bear/.test(l));
+    out.b26_masteryNarrated = lines.some(l => /Black Bear: there is nothing left of it you don't know/.test(l));
     out.b26_renderViaMastery = G.knowsTechnique('render') === true;
     // pemmican is now genuinely reachable: technique known, gate honest
     out.b26_pemmicanGateHonest = G.knowsTechnique('render') === true;

@@ -131,7 +131,7 @@ const ORPHANS = ['thief', 'grave_robber', 'scarecrow', 'draw_fire', 'bodyguard',
   T.ok('level 2 teaches ' + expect, lvl(Game.abilitySkillId(expect)) >= 1);
   says.restore();
   const nm = (Game.abilityDef(expect) || {}).name;
-  T.ok('the level-up line names it ("Field 2: the work taught you ' + nm + '")', says.some(l => /2: the work taught you/.test(l) && l.indexOf(nm) >= 0), says.slice(-4).join(' | '));
+  T.ok('they notice the skill in their own hands (' + nm + '), with no track or level', says.some(l => l.indexOf(nm) >= 0) && !says.some(l => /Field \d|\blevel/i.test(l)), says.slice(-4).join(' | '));
   const lu2 = (Game.state.scholar.levelUpQueue || []).find(lu => lu.track === 'field' && lu.level === 2);
   T.ok('the queued level-up sheet carries it for the System line', !!lu2 && lu2.skill === nm);
 

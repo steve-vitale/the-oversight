@@ -524,7 +524,7 @@
    "area": "food",
    "why": "unfed villagers take no starvation harm",
    "file": "src/js/game.js",
-   "find": "if (ateAll < need * 0.6 && !fasting) {",
+   "find": "if (fedAll < dueAll * 0.6 && !fasting) {",
    "replace": "if (ateAll < need * 0 && !fasting) {"
   },
   {
@@ -728,7 +728,7 @@
    "area": "abilities",
    "why": "abilities without a declared cost burn nothing",
    "file": "src/js/foodPower.js",
-   "find": "let base = TIER_KCAL[ab.tier] || DEFAULT_KCAL;",
+   "find": "let base = ab.useKcal || TIER_KCAL[ab.tier] || DEFAULT_KCAL;",
    "replace": "let base = 0;",
    "mustKill": "\"they were always meant to be powered by food\" (AGENTS.md)"
   },
@@ -7213,7 +7213,7 @@
    "area": "prey",
    "why": "a rationing vote halves the body's need with the draw, so the rationed are as fed on half (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see the rationed hungrier",
    "file": "src/js/game.js",
-   "find": "      const bodyNeed = person._rationHalf ? need * 2 : need;",
+   "find": "      const bodyNeed = person._rationHalf ? (need - burned) * 2 + burned : need;",
    "replace": "      const bodyNeed = need;",
    "checks": [
     {
@@ -20117,7 +20117,7 @@
    "area": "abilities",
    "why": "A healer's gift closes more of the hurt. Returning the bare patch leaves the_touch doing nothing; test-villager-magic.js must see it.",
    "file": "src/js/villager-learning.js",
-   "find": "this.magicHeal ? this.magicHeal(vid, patch, { hands: true }) : patch",
+   "find": "this.magicHeal ? this.magicHeal(vid, patch, { hands: true, room }) : patch",
    "replace": "patch",
    "checks": [
     {
@@ -22123,8 +22123,8 @@
    "area": "food",
    "why": "the bigger plate draws nothing extra: no price",
    "file": "src/js/game.js",
-   "find": "      let dayWant = need * _plate - ownEat;",
-   "replace": "      let dayWant = need - ownEat;",
+   "find": "      const bodyFood = (need - burned) * _plate;",
+   "replace": "      const bodyFood = need - burned;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-well-fed.js"
@@ -22162,7 +22162,7 @@
    "area": "food",
    "why": "the Haven meal never calls the growth",
    "file": "src/js/game.js",
-   "find": "      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, ateAll / need, (this.state.scholar || {}).day || 0);",
+   "find": "      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, (ateAll - burnPaid) / Math.max(1, need - burned), (this.state.scholar || {}).day || 0);",
    "replace": "",
    "checks": [
     {
@@ -24865,7 +24865,7 @@
    "area": "abilities",
    "why": "someone lays healing hands on another and it costs them nothing",
    "file": "src/js/villager-magic.js",
-   "find": "else { const n = this.npcNeeds(who); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }",
+   "find": "else this.burnFood(who, kcal);",
    "replace": "",
    "checks": [
     {
@@ -27255,6 +27255,916 @@
      "cmd": "scripts/godpath/test-network-end.js"
     }
    ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-never",
+   "why": "a villager's gift reaches its third level and never turns",
+   "file": "src/js/villager-magic.js",
+   "find": "if (rec.level >= 3 && this.giftTurns(who, id, rec)) return true;",
+   "replace": "if (false) return true;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-use-ignored",
+   "why": "what they used a gift for makes no difference to what it becomes",
+   "file": "src/js/villager-magic.js",
+   "find": "(W.use || 0) * use",
+   "replace": "0 * use",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-nature-ignored",
+   "why": "who they are makes no difference to what it becomes",
+   "file": "src/js/villager-magic.js",
+   "find": "(W.nature || 0) * nature",
+   "replace": "0 * nature",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-trade-ignored",
+   "why": "their trade makes no difference to what it becomes",
+   "file": "src/js/villager-magic.js",
+   "find": "(W.trade || 0) * share(trade, L.trade)",
+   "replace": "0 * share(trade, L.trade)",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-does-nothing",
+   "why": "what a villager's gift turned into changes none of their numbers",
+   "file": "src/js/villager-magic.js",
+   "find": "return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c];",
+   "replace": "return [c];",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-off-the-bus",
+   "why": "what a villager's gift turned into never acts on the board",
+   "file": "src/js/engine/triggers.js",
+   "find": "const e = mine[id].evo && game.giftEvolution",
+   "replace": "const e = false && game.giftEvolution",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-never-stands",
+   "why": "nobody steps in front of a blow",
+   "file": "src/js/game.js",
+   "find": "this.villagerTurned('intercept_ally').find(",
+   "replace": "[].find(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-unseen",
+   "why": "a changed person is never seen to have changed",
+   "file": "src/js/villager-magic.js",
+   "find": "if (e && e.felt) this.say(",
+   "replace": "if (false) this.say(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-lost-at-mantle",
+   "why": "a villager who takes up the mantle loses what their gift became",
+   "file": "src/js/villager-build.js",
+   "find": "if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo);",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-board-free",
+   "why": "a villager's gifts on the board cost no food again",
+   "file": "src/js/game.js",
+   "find": "if (done) this.feedUse(vid, root, act); return done;",
+   "replace": "return done;",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-board-starved",
+   "why": "a villager with nothing in them casts anyway",
+   "file": "src/js/game.js",
+   "find": "        if (!this.canFeedUse(vid, root, act)) return;\n",
+   "replace": "",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-brace-free",
+   "why": "a villager's brace costs nothing",
+   "file": "src/js/game.js",
+   "find": " && this.feedUse(t.villagerId, 'unbreakable', 'brace')) {",
+   "replace": ") {",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-away-free",
+   "why": "gifts used in a fight nobody watched cost nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "return !G.feedUse || G.feedUse(vid, id, act);",
+   "replace": "return true;",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-frenzy-free",
+   "why": "Blood Frenzy's double blow burns nothing",
+   "file": "src/js/buildarounds.js",
+   "find": "if (!game.feedUse || game.feedUse(L.isPlayer ? 'p' : L.id, 'blood_frenzy')) {",
+   "replace": "if (true) {",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-grace-nothing",
+   "why": "three heals and nobody moves",
+   "file": "src/js/buildarounds.js",
+   "find": "try { game.tbVillagerTurn(t); } finally",
+   "replace": "try { } finally",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/test-grace-count-20261014.js"
+    }
+   ],
+   "id": "same-price-grace-selfheal",
+   "why": "your own wounds count as an ally's",
+   "file": "src/js/buildarounds.js",
+   "find": "if (!L || !t || t === L.fighter || !f",
+   "replace": "if (!L || !t || !f",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-grace-bearer-only",
+   "why": "only the bearer's hands give a free turn",
+   "file": "src/js/buildarounds.js",
+   "find": "!has(game, L, 'battlefield_grace')) return;\n        if (![",
+   "replace": "!L.isPlayer || !has(game, L, 'battlefield_grace')) return;\n        if (![",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-medicine-free",
+   "why": "A bandage mid-fight asks the one price table, so a card that became a gift would be paid for.",
+   "file": "src/js/game.js",
+   "find": " && this.feedUse(v.villagerId, 'field_medicine')) {",
+   "replace": ") {",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-never-owed",
+   "why": "what a gift burned never reaches the stores: supper wipes it",
+   "file": "src/js/foodPower.js",
+   "find": "        B[vid] = (B[vid] || 0) + kcal;\n",
+   "replace": "        B[vid] = 0;\n",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-eaten-forever",
+   "why": "a burn is eaten back every night",
+   "file": "src/js/foodPower.js",
+   "find": "if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];",
+   "replace": ";",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-forgiven",
+   "why": "a burn thin stores cannot cover is forgotten",
+   "file": "src/js/foodPower.js",
+   "find": "if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];",
+   "replace": "delete B[vid];",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-grows-body",
+   "why": "a full plate multiplies what a gift burned",
+   "file": "src/js/game.js",
+   "find": "const bodyFood = (need - burned) * _plate;",
+   "replace": "const bodyFood = need * _plate - burned;",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-verbs-free",
+   "why": "a villager's subclass verbs are owed to no meal",
+   "file": "src/js/godpath.js",
+   "find": "    try { Game.burnFood(vid, kcal); }",
+   "replace": "    try { const n = Game.npcNeeds(vid); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-away-free",
+   "why": "a fight nobody watched is owed to no meal",
+   "file": "src/js/fieldFights.js",
+   "find": "          _G.burnFood(vid, kcal);",
+   "replace": "          ;",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-round-up",
+   "why": "a small burn takes a whole piece of food night after night",
+   "file": "src/js/foodPower.js",
+   "find": "if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];",
+   "replace": "if (book >= 1) B[vid] = book; else delete B[vid];",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-crumb-lost",
+   "why": "a burn under half a piece is forgotten",
+   "file": "src/js/game.js",
+   "find": "      const burnPaid = burned - burnWant;\n",
+   "replace": "      const burnPaid = burned - burnWant + burnWaits;\n",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-ambush-free",
+   "why": "Ambush asks the one price table away from the board, so a card that became a gift would be paid for.",
+   "file": "src/js/fieldFights.js",
+   "find": "vHasAb('ambush') && ffFeed('ambush', 'set_ambush')",
+   "replace": "vHasAb('ambush')",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-deadaim-free",
+   "why": "Dead Aim asks the one price table away from the board, so a card that became a gift would be paid for.",
+   "file": "src/js/fieldFights.js",
+   "find": "vHasAb('dead_aim') && ffFeed('dead_aim', 'dead_aim_shot')",
+   "replace": "vHasAb('dead_aim')",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-deep-path",
+   "why": "deep in a path a villager pays more than the bearer for the same card",
+   "file": "src/js/foodPower.js",
+   "find": "      if (stated) return stated;\n",
+   "replace": "",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turns-titan-body",
+   "why": "a villager who turned into a titan is no bigger",
+   "file": "src/js/villager-magic.js",
+   "find": "villagerMaxHealth(who) { return 100 + Math.max(0, Math.round(this.magicTarget(who, 'health.max_add', 0))); }",
+   "replace": "villagerMaxHealth(who) { return 100; }",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turns-titan-works",
+   "why": "a bigger body does a bigger day's work",
+   "file": "src/js/game.js",
+   "find": "        * Math.min(1, health / 100);",
+   "replace": "        * (health / 100);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turns-surgeon-pays",
+   "why": "a surgeon still pays to tend another",
+   "file": "src/js/villager-magic.js",
+   "find": "      if (target === 'healing.amount' && treatsFree(this, who)) return 0;\n",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-every-time",
+   "why": "A gift nobody presses must learn once an occasion, not each time it acted inside it.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (mine[work] === (s.day || 0)) continue;",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-no-difference",
+   "why": "A gift must not learn when the work would have come out the same without it.",
+   "file": "src/js/villager-magic.js",
+   "find": "return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);",
+   "replace": "return ids;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-bearer-unwired",
+   "why": "The bearer's gifts must learn by the same rule as a villager's.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (me) this.bearerGiftGrows(own); else",
+   "replace": "if (!me)",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-villager-work-unwired",
+   "why": "A villager's day of gathering must teach the gift that made it better.",
+   "file": "src/js/villager-magic.js",
+   "find": "this.giftWorked(who, role, (WORK[role] || [])",
+   "replace": "if (0) this.giftWorked(who, role, (WORK[role] || [])",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-sweep-unwired",
+   "why": "The bearer's sweep must teach the gift that made it better.",
+   "file": "src/js/game.js",
+   "find": "if (_plain.length) this.giftWorked(",
+   "replace": "if (0) this.giftWorked(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-hunt-any-catch",
+   "why": "A catch the hunter would have had anyway must not teach the nose.",
+   "file": "src/js/encounters.js",
+   "find": "['hunt.find_chance', plainBase, function (x) { return had(x, luck); }]",
+   "replace": "['hunt.find_chance', plainBase]",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-wound-room",
+   "why": "Hands that closed no more than plain ones would must learn nothing from it.",
+   "file": "src/js/villager-magic.js",
+   "find": "x => Math.min(room, Math.round(x))",
+   "replace": "x => Math.round(x)",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-plate-named",
+   "why": "A gift grown by a full plate must be felt, not named with its level.",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.bearerGiftGrows) this.bearerGiftGrows(what.ab, whole);",
+   "replace": "if (this.advanceAbilityPractice(what.ab, whole)) this.say(`${what.ab.name} deepened to L${what.ab.level}!`);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "green-thumb-villager-shallow",
+   "why": "A villager's Green Thumb must grow as the bearer's does.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (m.scale !== 'level' && !m.at) return m;",
+   "replace": "if (m.scale !== 'level') return m;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "green-thumb-depth-lost",
+   "why": "A deepened Green Thumb must double what a sweep brings.",
+   "file": "src/js/engine/modifiers.js",
+   "find": "if (level > 1 && m.at) {",
+   "replace": "if (0) {",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-named-pressed",
+   "why": "A pressed gift that has grown must be felt, never named with a level.",
+   "file": "src/js/villager-magic.js",
+   "find": "this.say((how === 'fed' ? '🍲 ' : '') + L[n % L.length]);",
+   "replace": "this.say(`⬆️ ${ab.name} deepened to L${ab.level}!`);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-burst-named",
+   "why": "The burst when a gift grows must carry no name and no level.",
+   "file": "src/js/game.js",
+   "find": "this.drama('levelUp', s.mx, s.my);",
+   "replace": "this.drama('levelUp', s.mx, s.my, ab.name, ab.level);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-work-felt.js"
+    }
+   ],
+   "id": "work-felt-own-unsaid",
+   "why": "When work changes the bearer, something they notice is said.",
+   "file": "src/js/tracks.js",
+   "find": "if (felt) this.say(`💭 ${felt}`);",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-work-felt.js"
+    }
+   ],
+   "id": "work-felt-track-named",
+   "why": "The System's line when work has changed someone names no track or level.",
+   "file": "src/js/tracks.js",
+   "find": "`\"We've been watching: all those",
+   "replace": "`\"${lu.track.toUpperCase()} ${lu.level}. We've been watching: all those",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-work-felt.js"
+    }
+   ],
+   "id": "work-felt-villager-named",
+   "why": "What others notice in a villager names no track or level.",
+   "file": "src/js/villager-build.js",
+   "find": "◈ The System has been watching too.",
+   "replace": "◈ (${sh.track} ${sh.level}) The System has been watching too.",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-level-back",
+   "why": "the plant line names a level again",
+   "file": "src/js/game.js",
+   "find": "${p.name}: there was more to know, and now you know it.",
+   "replace": "${p.name} (Level ${level}).",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-same-reason",
+   "why": "never having tried and not being good enough yet read the same",
+   "file": "src/js/challengeOptions.js",
+   "find": "ok ? w.can : begun ? w.some : (w.none || w.some)",
+   "replace": "ok ? w.can : w.some",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-keepsake-flat",
+   "why": "a keepsake says the same thing however long it has been worn",
+   "file": "src/js/keepsakes.js",
+   "find": "return F[Math.min(lv, F.length - 1)] || '';",
+   "replace": "return F[0] || '';",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-lean-named",
+   "why": "the badge names the way a person's gifts lean",
+   "file": "src/js/game.js",
+   "find": "desc: pt.desc\n",
+   "replace": "desc: arch.pool + ' Specialist'\n",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-hollow-announced",
+   "why": "a depth that gives nothing is announced again",
+   "file": "src/js/villager-magic.js",
+   "find": "      if (!(level > 1)) return false;",
+   "replace": "      if (level > 1) return true;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "slot-line-depth",
+   "why": "the System gives its depth in you as a number",
+   "file": "src/js/game.js",
+   "find": "Something in you makes room. ${this.giftRoomLine()}",
+   "replace": "Neural depth ${Math.floor(s.integration)}/100. ${this.giftRoomLine()}",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "feed-ahead-silent",
+   "why": "A meal spent on a step that changes nothing must be known for that before it is spent.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (next > 3 || this.giftDepthGives(id, next)) return '';",
+   "replace": "return '';",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "slot-line-total",
+   "why": "The room for gifts is what is left, not the total.",
+   "file": "src/js/game.js",
+   "find": "and have room for ${m - n}${",
+   "replace": "and have room for ${m}${",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-pairing-ignored",
+   "why": "A depth one of the bearer's pairings asks for is growth, once they hold the rest of it.",
+   "file": "src/js/villager-magic.js",
+   "find": "if ((!who || isPlayer(this, who)) && opensPairing(this, id, level)) return true;",
+   "replace": "if (false) return true;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-cornucopia-beds",
+   "why": "Cornucopia's own beds yield more with depth: not an empty step.",
+   "file": "src/js/villager-magic.js",
+   "find": "green_whisper: [2, 3], cornucopia: [2, 3],",
+   "replace": "green_whisper: [2, 3],",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "choice-hearth-goes-further",
+   "why": "The choice is for good: it may not promise food goes further when it only gives room for more.",
+   "file": "src/data/evolutions.json",
+   "find": "there is 15% more room in you for food",
+   "replace": "food goes +15% further",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "choice-warden-short",
+   "why": "Plague Warden says three days and must hold for three.",
+   "file": "src/js/game.js",
+   "find": "v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }",
+   "replace": "v.warded || {})[vid] > ((this.state.scholar || {}).day || 0) + 1) { vector = null; }",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-growth-felt.js"
+    }
+   ],
+   "id": "growth-lifeline-second-depth",
+   "why": "Lifeline carries one more hurt person at its second depth; a card that calls it finished is false.",
+   "file": "src/js/villager-magic.js",
+   "find": "lifeline: [2, 3], last_rites",
+   "replace": "lifeline: [3], last_rites",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "choice-far-seer-finds-nothing",
+   "why": "Far Seer says two searches in five turn up one more thing; a plain 1 there finds nothing.",
+   "file": "src/js/game.js",
+   "find": "const findMult = this.modTarget('ruin.find_mult', 1);",
+   "replace": "const findMult = 1;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "warden-blow-lands-nowhere",
+   "why": "The bearer who steps into a blow must take it: it was aimed at a fighter who is not there.",
+   "file": "src/js/game.js",
+   "find": "return this.tbDamage('p', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "replace": "return this.tbDamage('player', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "warden-blow-softened-twice",
+   "why": "A blow stepped into goes through what the bearer wears once, not once for each of them.",
+   "file": "src/js/game.js",
+   "find": "return this.tbDamage('p', dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "replace": "return this.tbDamage('p', this.wornDamage(t.villagerId, dmg, { scene: 'tactical', body: t }), sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "id": "skill-priced-as-gift",
+   "area": "abilities",
+   "why": "Our decision, open with Steve: a villager's human skill is not priced as a gift.",
+   "file": "src/js/foodPower.js",
+   "find": "      if (!me && this.isSkillLane(id)) return 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "skill-refused-for-hunger",
+   "area": "abilities",
+   "why": "Our decision, open with Steve: hunger does not refuse a villager's human skill.",
+   "file": "src/js/foodPower.js",
+   "find": "        if (!kcal) return true; // nothing asked of the body\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }

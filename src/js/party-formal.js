@@ -435,6 +435,7 @@
           if (wounded.kind === 'player') this.state.scholar.health = Math.max(0, wounded.hp);
           const wname = wounded.kind === 'player' ? 'you' : wounded.name;
           this.say(`🩹 ${nm} hauls ${wname} clear of it (+${heal} HP). "Breathe. I've got you."`);
+          if (globalThis.Scattering.buildarounds) globalThis.Scattering.buildarounds.onHeal(this, wounded.key, heal, 0, v.key);
         } else {
           this.say(`${nm} can't reach them in time.`);
         }

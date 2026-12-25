@@ -428,8 +428,8 @@
           if (!next) continue;
           if (!this.teachAbilitySkill(next, 1, 'track')) continue;
           const nm = ((this.abilityDef && this.abilityDef(next)) || {}).name || next;
-          const label = (T.labels || {})[track] || track;
-          this.say(`📈 ${label} ${rec.skilled}: the work taught you ${nm}.`);
+          const said = (T.felt || {}).taught || [];
+          this.say((said[rec.skilled % Math.max(1, said.length)] || 'The work taught you {skill}.').replace('{skill}', nm)); // felt, not named (tracks.json)
           const q = (this.state.scholar || {}).levelUpQueue || [];
           const lu = q.find(e => e && e.track === track && e.level === rec.skilled);
           if (lu) lu.skill = nm;

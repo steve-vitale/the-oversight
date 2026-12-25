@@ -312,7 +312,7 @@
           }
         } catch (eWL) { console.warn('[membership] food lately', eWL && eWL.message); }
         var health = (v.health && v.health[roster[i]] !== undefined) ? v.health[roster[i]] : 100;
-        var hf = health / 100;
+        var hf = Math.min(1, health / 100);
         var needed = (person.kcalPerDay || 2000) * (0.7 + 0.3 * hf);
         if (produced >= needed) give += (produced - needed) * 0.5;
         else eat += (needed - produced);
