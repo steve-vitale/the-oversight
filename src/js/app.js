@@ -2287,9 +2287,9 @@
 
   function _isSynTeaseLine(l, teases) {
     if (teases.has(l)) return true;
-    // game.js's attempt-2 nudge ("Something wants to happen when you do...
-    // whatever you just did. (2/3)") is part of the tease beat.
-    return /^Something wants to happen when you do/.test(l);
+    // game.js's attempt-2 feeling (intuitions.json pools.pair_stirring,
+    // 2026-12-25) is part of the tease beat.
+    try { return ((((Game.data || {}).intuitions || {}).pools || {}).pair_stirring || []).includes(l); } catch (e) { return false; }
   }
 
   // ONE SURFACE (Steve 2026-10-12): the separate feedback card is retired —
@@ -15301,9 +15301,8 @@
 
   // SYNERGY STIRRINGS (Steve 2026-10-07): an undiscovered synergy with 1-2
   // attempts whose requirements you hold is ALIVE — surface its tease in the
-  // pack so the thread stays warm between visits. The full hint is earned at
-  // attempt 2 (mirrors game.js: tease1 -> tease2 + hint) — showing it at
-  // attempt 1 would short-circuit the discovery loop. Knowledge gating holds.
+  // pack so the thread stays warm between visits: the feeling only (tease1,
+  // then tease2), never the pair's name, a count or the hint (2026-12-25).
   function renderSynergyStirrings() {
     try {
       const sch = Game.state.scholar;
@@ -15334,14 +15333,12 @@
         const paths = syn.requires_any || [syn.requires || []];
         const held = paths.some(p => p.every(legHeld));
         if (!held) continue;
+        // FELT, NOT NAMED (Steve 2026-12-14; lead 2026-12-25): only the
+        // feeling. No pair name, no pips counting toward it, no hint that
+        // states the method.
         const tease = n === 1 ? dm.tease1 : dm.tease2;
-        const pips = '\u25CF'.repeat(n) + '\u25CB'.repeat(3 - n);
-        let line = `<b>\u{1F300} ${esc(syn.name)}</b> <span style="opacity:.8">${pips}</span>`;
-        if (tease) line += ` \u2014 <i>${esc(tease)}</i>`;
-        // attempt 2: the game itself nudges toward the hint — the HUD may
-        // name it outright. Attempt 1 keeps only the tease.
-        if (n === 2 && dm.hint) line += ` <span style="opacity:.85">\u{1F4A1} ${esc(dm.hint)}</span>`;
-        rows.push(`<p class="small">${line}</p>`);
+        if (!tease) continue;
+        rows.push(`<p class="small" data-stirring>\u{1F300} <i>${esc(tease)}</i></p>`);
       }
       return rows.join('');
     } catch (e) { return ''; }
@@ -15539,12 +15536,17 @@
   }
 
   // SYNERGIES MENU (Steve 2026-10-07): Discoveries below Skills.
-  // Three states: Active (firing), Near (1 away), Discovered (known, inactive).
+  // Two states: Active (firing) and Discovered (found, dormant). A pair not
+  // yet found is never listed, named or counted here (Steve 2026-12-14: "We
+  // shouldn't be telling people the exact path available"; lead 2026-12-25):
+  // the old Near list ("one piece away", have/total, need <gift>) is gone.
   function renderSynergiesSection() {
     try {
       const active = Game.getActiveSynergies ? Game.getActiveSynergies() : [];
-      const near = Game.getNearSynergies ? Game.getNearSynergies() : [];
-      const discovered = Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : [];
+      // Found pairs one gift short are dormant, and still yours: they go with
+      // the dormant ones, by what they do. Unfound ones are not shown.
+      const nearFound = (Game.getNearSynergies ? Game.getNearSynergies() : []).filter(s => s.discovered).map(s => { const d = (Game.data.synergies || []).find(x => x.id === s.id) || {}; return { id: s.id, name: s.name, flavor: d.flavor || d.description || '' }; });
+      const discovered = (Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : []).concat(nearFound);
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
         <summary style="cursor:pointer;font-size:15px;font-weight:bold">✦ Synergies <span style="opacity:.8;font-weight:normal">(${active.length} active)</span></summary>
@@ -15562,17 +15564,9 @@
         }
       }
 
-      // NEAR (1 away)
-      if (near.length) {
-        html += `<p class="small" style="color:#ffd166;margin-top:8px"><b>◐ Near</b> <span style="opacity:.8">(one piece away)</span></p>`;
-        for (const s of near) {
-          html += `<p class="small" style="margin:4px 0">🔶 <b>${esc(s.name)}</b> <span style="opacity:.8">${s.have}/${s.total}</span> — need <b>${esc(s.needName)}</b></p>`;
-        }
-      }
-
       // DISCOVERED (known, inactive)
       if (discovered.length) {
-        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(dormant)</span></p>`;
+        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(quiet for now)</span></p>`;
         for (const s of discovered) {
           html += `<details style="margin:4px 0;opacity:.8">
             <summary style="cursor:pointer">${esc(s.name)}</summary>
@@ -15581,7 +15575,7 @@
         }
       }
 
-      if (!active.length && !near.length && !discovered.length) {
+      if (!active.length && !discovered.length) {
         html += `<p class="small" style="opacity:.5">No synergies yet. Combine abilities and skills — the resonances will find you.</p>`;
       }
       html += `</div></details>`;

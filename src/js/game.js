@@ -32750,17 +32750,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { this.drama('teaseFaint'); } catch (e) {}
       }
       this.say(tease);
-      if (n === 2 && dm.hint) {
+      if (n === 2) {
         // DRAMA (Steve 2026-10-07, Round C2): the pre-reveal — something is happening.
         // The hero card comes at unlock; this is the shimmer before.
         try { this.drama('synergyShimmer'); } catch (e) {}
-        this.say(`Something wants to happen when you do... whatever you just did. (${n}/3)`);
-        // HINT SPOKEN (2026-10-07): attempts 1-2 reliably hint at what's
-        // possible without saying how — the hint text belongs in the log,
-        // not just the pack panel. The seenKey above already stops re-speak
-        // spam on repeated checks.
-        this.say(dm.hint);
+        // FELT, NOT NAMED (Steve 2026-12-14: "We shouldn't be telling people
+        // the exact path available... Feelings and intuition at key upgrade
+        // times."; lead 2026-12-25): no "(2/3)" count and no hint that states
+        // the method (dm.hint stays in data, unsaid). A feeling that names no
+        // gift, pair or number, picked by pair and day: no roll.
+        const line = this.pairStirringLine(syn.id);
+        if (line) this.say(line);
       }
+    },
+    // pairStirringLine(synId) -> one line of intuitions.json pools.pair_stirring,
+    // chosen by the pair and the day (no Math.random), or '' when none.
+    pairStirringLine(synId) {
+      const pool = (((this.data || {}).intuitions || {}).pools || {}).pair_stirring || [];
+      if (!pool.length) return '';
+      const key = String(synId || '') + ':' + (((this.state || {}).scholar || {}).day | 0);
+      let h = 0;
+      for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+      return pool[h % pool.length];
     },
 
     // _synergyPassiveLegHeld(rid): is this synergy leg a pure-passive ability
