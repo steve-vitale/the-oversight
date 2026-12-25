@@ -559,6 +559,11 @@
     // end when they leave (villager-objectives tripBackWord: late tonight).
     const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
     const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    // Whoever walks out with you: will they stand, as far as you know them.
+    // A hunt: everyone who goes with you, those who run first.
+    let outWord = '', company = [];
+    try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
+      else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -586,13 +591,13 @@
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
     const castList = castOpen ? nightList(word, morning) : '';
-    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${company.length ? ` style="--who:${company.length * 21}px"` : ''}>
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}

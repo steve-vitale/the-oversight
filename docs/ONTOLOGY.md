@@ -2257,6 +2257,19 @@ STAGE BEATS (Steve 2026-11-15: "Make sure each progression is more than just a b
 
 **Consumes:** unlockedWave(), monsterWavePool(), ladderPeakStage(), scaleRank(), progState(), winDayFloorOk(), tableActive(), worldMonsters(), spawnWorldMonster(), isSafeTile(), worldMonsterCap() (wrapped), maintainWorldMonsters() (wrapped), recordWaveKill() (wrapped), deedState(), monsterDisplayName(), pantryAdd(), pantryKcal(), _removePantryKcal(), ledgerAdd(), tableRunFacts(), tableEarnedPaths(), tableDoorReads(), say, sysSay, sayHavenNews, recordMoment, journalNote, endDay() (wrapped: the daily tick), Game.data.stageBeats (src/data/stage-beats.json)
 
+### stand-or-run (`standOrRun.js`)
+Who will stand beside you and who will run, said where you choose who comes, for people you know or have seen in a fight (w15 2026-12-25).
+
+**Provides:** standWord(vid) -> one line on whether they stand or run, or '' when nothing stands out or you do not know them, standLean(vid) -> 'stands' | 'runs' | '' : what the fight itself will read for them (villager-agency.js fighterState), companyWords() -> [{vid, name, word}] for whoever travels with you now and has a word, those who run first, noteWhoStood(fight) -> remembers, for each of yours beside you in it, whether they ran, went once hurt, or were there at the end
+
+**Rules:**
+- same_source: the words are read from the tag the fight uses, asked before any foe is known: a beast they have met before steadies somebody who is only afraid, and one at Haven's own gate frightens everybody (game.js villageEvent); this is for going out (code: standLean)
+- known_or_seen: a temper is told only of somebody you know as well as an invitation asks; what you saw yourself is always told (code: standWord)
+- seen_gives_way: when what they did last time is not what they are now, what they are now is said (code: standWord)
+- no_number: a line, never a chance or a level (code: LINES)
+
+**Consumes:** fighterState (villager-agency.js), partyTrustFloor (party.js), monsterNoun (game.js), state.village.trust, state.village.stoodWith
+
 ### standing (`standing.js`)
 The village's Standing with the System — one breakdown, three sources (war, diplomacy, plenty), and the combat-readiness bars the Table's audit reads. Standing gated waves 4-5 from 2026-10-13 (Steve's flexible route) until the exam calendar (Steve 2026-12-18, "Calendar, early call": the waves come by date, src/js/waveLedger.js); the gate, its readiness deferral, plenty cap, peak ratchet, hold and release beats and villager voices were retired with it.
 

@@ -71,6 +71,17 @@
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
+  // In a fight, what each person really holds: their weapon, or a fist.
+  function heldInFight(key) {
+    const f = Game.tbfight, m = f && !f.over && (f.fighters || []).find(x => x.key === key && x.alive && !x.fled);
+    if (!m || !Game.fighterHandKnown(m)) return '';
+    const w = Game.fighterInHand(m);
+    return `<span class="foe-hand" aria-hidden="true">${w ? itemSpriteHtml(w) || '🔪' : '✊'}</span>`;
+  }
+  function heldWords(m) {
+    const w = Game.fighterInHand(m);
+    return w ? 'holding ' + (/^[aeiou]/i.test(w.name) ? 'an ' : 'a ') + String(w.name).toLowerCase() : 'bare-handed';
+  }
   function itemSpriteHtml(it) {
     try {
       const Sp = S.Sprites;
@@ -19302,7 +19313,7 @@
           // Steve 2026-10-07: player name ALWAYS shows above sprite. No flicker.
           // Fall back to 'You' if villager record not found.
           const meName = meVp ? meVp.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
+          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + heldInFight('p') + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
           cls += ' me';
           // TAP YOURSELF (2026-11-19): the pods and the jackpot wheel answer
           // from your own square; it carries the attention dot while they wait.
@@ -19430,7 +19441,7 @@
           const meVp2 = Game.data.villagers.find(v => v.id === Game.villagerId) || (Game.data.background_survivors || []).find(v => v.id === Game.villagerId);
           const _mspr2 = villagerSpriteHtml(meVp2);
           const meName2 = meVp2 ? meVp2.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
+          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + heldInFight('p') + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
             (_stoodGlyph ? `<span class="stood-glyph${isDepleted ? ' depleted' : ''}" title="Standing on ${_stoodName}" aria-hidden="true">${_stoodGlyph}</span>` : '');
           // TITAN FIGHT (Steve 2026-10-11): spotlight the player among the ants
           try {
@@ -19461,7 +19472,7 @@
             const fullName = showName ? String(ally.name || (person && person.name) || 'Companion') : 'Companion';
             const name = showName ? fullName.split(' ')[0] : '';
             const label = fullName.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>`
+            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>` + heldInFight(ally.key)
               + (name ? `<span class="vname">${esc(name)}</span>` : '') + '</span>';
             cls += ' villager coalition-ally';
             if (tbf && tbf.actingKey === ally.key) cls += ' acting';
@@ -19527,8 +19538,8 @@
               // them by, and what is really in their hand; not a knife standing alone.
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
-                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                const _pf = Game.displayName(mf.villagerId);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;

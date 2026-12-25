@@ -18883,8 +18883,8 @@
    "area": "prey",
    "why": "a deer that has not seen you is still described as raising an alarm",
    "file": "src/js/encounters.js",
-   "find": "    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');\n",
-   "replace": "",
+   "find": " || label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');",
+   "replace": " || label;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-calm-prey-words.js"
@@ -28710,6 +28710,136 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-for-strangers",
+   "area": "combat",
+   "why": "the nerve of somebody you hardly know is told",
+   "file": "src/js/standOrRun.js",
+   "find": "if (!saw && ((v.trust || {})[vid] || 0) < this.partyTrustFloor()) return '';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-everyone-stands",
+   "area": "combat",
+   "why": "everybody is said to stand, whoever runs",
+   "file": "src/js/standOrRun.js",
+   "find": "tag === 'cautious' ? 'runs' : ''",
+   "replace": "tag === 'cautious' ? 'stands' : ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-nothing-remembered",
+   "area": "combat",
+   "why": "you see somebody run and know nothing about them after",
+   "file": "src/js/game.js",
+   "find": "if (this.noteWhoStood) this.noteWhoStood(f);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-unreached-counts",
+   "area": "combat",
+   "why": "somebody the fight never reached is said to have stood",
+   "file": "src/js/standOrRun.js",
+   "find": "if (!x.fled && !(x._dealt > 0) && !(x._taken > 0)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-hurt-is-running",
+   "area": "combat",
+   "why": "going once badly hurt is told as running",
+   "file": "src/js/standOrRun.js",
+   "find": ": (x._taken || 0) > 0 &&",
+   "replace": ": false &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-word-off-the-invitation",
+   "area": "combat",
+   "why": "nothing is said where you ask somebody along",
+   "file": "src/js/havenLife.js",
+   "find": "x.id === 'invite_party' && this.standWord",
+   "replace": "false && this.standWord",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-hunt-company-silent",
+   "area": "combat",
+   "why": "a hunt says nothing of who goes with you",
+   "file": "src/js/standOrRun.js",
+   "find": "return this.travelingWith().map(vid => ({ vid, name",
+   "replace": "return [].map(vid => ({ vid, name",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "stand-note-touches-the-fight",
+   "area": "combat",
+   "why": "remembering who stood changes the fighters",
+   "file": "src/js/standOrRun.js",
+   "find": "const how = !x.fled ?",
+   "replace": "x.hp = 1; const how = !x.fled ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stand-or-run.js"
+    }
+   ]
+  },
+  {
+   "id": "tiger-sees-you-unseen",
+   "area": "prey",
+   "why": "an animal that has not noticed you is described as having seen you first",
+   "file": "src/js/encounters.js",
+   "find": "label = (cd && cd[this.encAnimalKnown(cid) ? 'descriptionCalm' : 'unknownCalm']) || label.replace(",
+   "replace": "label = label.replace(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-prey-words.js"
+    }
+   ]
+  },
+  {
+   "id": "your-own-hands-unread",
+   "area": "combat",
+   "why": "the board cannot tell what you are holding yourself",
+   "file": "src/js/game.js",
+   "find": "m.kind === 'player' ? this.state.scholar : m.villagerId ? this.vpOf",
+   "replace": "m.villagerId ? this.vpOf",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
     }
    ]
   }

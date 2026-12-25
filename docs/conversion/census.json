@@ -1107,6 +1107,14 @@
    "classicOnly": 1
   },
   {
+   "system": "stand-or-run",
+   "file": "standOrRun.js",
+   "reach": "play-loop",
+   "functions": 4,
+   "playLoop": 2,
+   "classicOnly": 0
+  },
+  {
    "system": "standing",
    "file": "standing.js",
    "reach": "engine",
@@ -1672,13 +1680,13 @@
    "area": "MONSTER KNOWLEDGE: progressive disclosure",
    "line": 25653,
    "reach": "play-loop",
-   "methods": 28,
+   "methods": 29,
    "playLoop": 3,
-   "classicOnly": 3
+   "classicOnly": 4
   },
   {
    "area": "VILLAGE NAMING",
-   "line": 26330,
+   "line": 26334,
    "reach": "play-loop",
    "methods": 15,
    "playLoop": 2,
@@ -1686,7 +1694,7 @@
   },
   {
    "area": "STANCE MACHINE: monsters are animals",
-   "line": 26842,
+   "line": 26846,
    "reach": "play-loop",
    "methods": 27,
    "playLoop": 5,
@@ -1694,7 +1702,7 @@
   },
   {
    "area": "RELIC BOND",
-   "line": 28119,
+   "line": 28123,
    "reach": "play-loop",
    "methods": 55,
    "playLoop": 3,
@@ -1702,7 +1710,7 @@
   },
   {
    "area": "1. FAN CARE PACKAGE",
-   "line": 29688,
+   "line": 29692,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1710,7 +1718,7 @@
   },
   {
    "area": "2. THE QUIET WOODS",
-   "line": 29739,
+   "line": 29743,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1718,7 +1726,7 @@
   },
   {
    "area": "3. SYSTEM COOKING LESSON",
-   "line": 29810,
+   "line": 29814,
    "reach": "unwired",
    "methods": 1,
    "playLoop": 0,
@@ -1726,7 +1734,7 @@
   },
   {
    "area": "4. RIVER TRADER",
-   "line": 29871,
+   "line": 29875,
    "reach": "play-loop",
    "methods": 4,
    "playLoop": 3,
@@ -1734,7 +1742,7 @@
   },
   {
    "area": "5. TRIAL OF THE SYSTEM",
-   "line": 30001,
+   "line": 30005,
    "reach": "engine",
    "methods": 5,
    "playLoop": 0,
@@ -1742,7 +1750,7 @@
   },
   {
    "area": "6. STORM FRONT",
-   "line": 30176,
+   "line": 30180,
    "reach": "play-loop",
    "methods": 9,
    "playLoop": 3,
@@ -1750,7 +1758,7 @@
   },
   {
    "area": "SYSTEM QUESTS",
-   "line": 31055,
+   "line": 31059,
    "reach": "play-loop",
    "methods": 18,
    "playLoop": 4,
@@ -1758,7 +1766,7 @@
   },
   {
    "area": "ABILITY LANES",
-   "line": 31970,
+   "line": 31974,
    "reach": "play-loop",
    "methods": 16,
    "playLoop": 2,
@@ -1766,7 +1774,7 @@
   },
   {
    "area": "KNOWLEDGE EFFECTS",
-   "line": 32235,
+   "line": 32239,
    "reach": "engine",
    "methods": 10,
    "playLoop": 0,
@@ -1774,7 +1782,7 @@
   },
   {
    "area": "ABILITY SYNERGIES",
-   "line": 32389,
+   "line": 32393,
    "reach": "play-loop",
    "methods": 66,
    "playLoop": 5,
@@ -1782,7 +1790,7 @@
   },
   {
    "area": "THE FEAST BUNDLE",
-   "line": 35298,
+   "line": 35302,
    "reach": "play-loop",
    "methods": 36,
    "playLoop": 4,
@@ -1790,7 +1798,7 @@
   },
   {
    "area": "TURN-BASED GRID COMBAT",
-   "line": 37942,
+   "line": 37946,
    "reach": "play-loop",
    "methods": 39,
    "playLoop": 6,
@@ -1798,7 +1806,7 @@
   },
   {
    "area": "earned knowledge",
-   "line": 39831,
+   "line": 39835,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1806,7 +1814,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 39889,
+   "line": 39893,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 1,
@@ -1814,7 +1822,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 40230,
+   "line": 40234,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1822,7 +1830,7 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 40833,
+   "line": 40837,
    "reach": "play-loop",
    "methods": 83,
    "playLoop": 5,
@@ -1830,7 +1838,7 @@
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 45487,
+   "line": 45491,
    "reach": "classic",
    "methods": 31,
    "playLoop": 0,
@@ -1838,7 +1846,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 45999,
+   "line": 46003,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1846,7 +1854,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 46917,
+   "line": 46921,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1854,7 +1862,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 47211,
+   "line": 47215,
    "reach": "classic",
    "methods": 15,
    "playLoop": 0,
@@ -1862,7 +1870,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 48506,
+   "line": 48510,
    "reach": "play-loop",
    "methods": 31,
    "playLoop": 2,
@@ -1870,7 +1878,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 52285,
+   "line": 52290,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 8,
