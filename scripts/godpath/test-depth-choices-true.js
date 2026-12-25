@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// The choice at a gift's bottom is for good, so what it says must be what it
+// does. Runs the choices whose words were wrong or had only ever been checked
+// as a set flag; the fight and dawn ones are run in test-evolution-behaviours.js.
+// Usage: node scripts/godpath/test-depth-choices-true.js [seed]
+'use strict';
+const K = require('./lib'), T = K.reporter('depth-choices-true');
+const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
+(async () => {
+  const G = await K.load({ seed }), E = id => G.data.evolutions.evolutions.find(e => e.id === id), says = id => E(id).verb;
+  let s, v;
+  const take = evo => { G.tbfight = null; G.over = false; K.newRun(G); K.openSlots(G, 6); s = G.state.scholar; v = G.state.village; s.evoFlags = {}; s.statuses = []; s.health = 100; s.kcal = 2000;
+    const ab = { id: 'war_cry', name: 'War Cry', level: 3, xp: 0 }; s.abilities = [ab]; if (evo) G.evolveAbility(ab, evo); };
+  const rolls = (x, fn) => { const r = Math.random; Math.random = () => x; try { return fn(); } finally { Math.random = r; } };
+
+  // Hearth: more room for food, not food that goes further
+  take(); const cap = G.kcalCap(); take('system_utility__hearth');
+  T.ok('hearth: 15% more room in you for food', Math.abs(G.kcalCap() / cap - 1.15) < 0.01 && /15% more room in you/.test(says('system_utility__hearth')) && !/further/.test(says('system_utility__hearth')), [cap, G.kcalCap()].join(' > '));
+
+  // Plague Warden: nobody cured falls sick by wound, water or tick for 3 days
+  const ill = (warded, days) => { take('care__warden'); const id = v.roster.find(x => x !== G.villagerId); v.roster = [G.villagerId, id]; v.sick = {}; v.health = v.health || {}; v.health[id] = 20; v.warded = warded ? { [id]: s.day + 3 } : {}; s.day += days;
+    const ex = G.exposeBody; G.exposeBody = () => true; try { const h = K.captureSays(G); try { G.villageSicknessTick(); } finally { h.restore && h.restore(); } } finally { G.exposeBody = ex; } return !!(v.sick || {})[id]; };
+  T.ok('warden: held off for three days, then not', !ill(true, 0) && !ill(true, 2) && ill(true, 3) && ill(false, 0) && /for 3 days, wounds, bad water and ticks/.test(says('care__warden')));
+
+  // Red Mist: their miss costs them half a strike; Path of the bearer's own blow +30%
+  const fight = evo => { take(evo); const npc = v.roster.find(id => id !== G.villagerId && G.npcAge(id) >= 18); s.mx = 2; s.my = 4; G.ensureVillagerPositions(); for (const k of Object.keys(v.positions)) v.positions[k] = { mx: 8, my: 8 }; v.positions[npc] = { mx: 2, my: 5 }; v.roster = [G.villagerId, npc]; s.monster = { id: 'hushwolf', mx: 3, my: 4 }; G.startCombat('hushwolf');
+    const f = G.tbfight; f.wardenInterceptUsed = false; return { f, p: G.tbFighter('p'), a: f.fighters.find(x => x.kind === 'villager'), m: f.fighters.find(x => x.kind === 'monster') }; };
+  const miss = evo => { const { p, m } = fight(evo), mt = G.modTarget, hp = p.hp, h0 = m.hp, blow = Math.round(G.modTarget('combat.strike_damage', 100)); G.modTarget = function (t) { return t === 'combat.dodge_chance' ? 0.9 : mt.apply(this, arguments); }; const h = K.captureSays(G); try { rolls(0.001, () => G.tbDamage('p', 10, 'bite', m.key)); } finally { G.modTarget = mt; h.restore(); } return { hurt: hp - p.hp, back: h0 - m.hp, blow }; };
+  const rm = miss('combat__red_mist'), no = miss();
+  T.ok('red mist: a miss is answered, and strikes are 30% harder', rm.back > 0 && rm.hurt === 0 && no.back === 0 && rm.blow === 130 && no.blow === 100 && /30% more damage/.test(says('combat__red_mist')), JSON.stringify([rm, no]));
+
+  // Smoke Prophet: a fire that dies does not spoil the smoking; it keeps no longer
+  const smoke = evo => { take(evo); const f = [G.nearFire, G.knowsTechnique, G.consumeCookFire]; G.nearFire = () => true; G.knowsTechnique = () => true; G.consumeCookFire = () => 'died'; s.inventory = [{ name: 'Rabbit (cooked)', foodKind: 'meat', foodState: 'cooked', kcalEach: 1000, units: 1, spoilDay: 9999, kg: 1, edible: true }]; const h = K.captureSays(G); try { G.preserveFood(); } finally { h.restore(); [G.nearFire, G.knowsTechnique, G.consumeCookFire] = f; } return s.inventory[0].kcalEach; };
+  const kept = [smoke('craft__smoke_prophet'), smoke()];
+  T.ok('smoke prophet: the solid job though the fire died', kept[0] === 950 && kept[1] === 800 && /even when the fuel runs out/.test(says('craft__smoke_prophet')) && !/yield/.test(says('craft__smoke_prophet')), kept.join());
+
+  // the watchers: a lie is caught more often by as much as they say
+  const watch = (evo, at) => { take(evo); const id = v.roster.find(x => x !== G.villagerId), p = G.getPerson(id); const I = G.npcIntel; G.npcIntel = () => ({ primary: 'steady' }); v.lies = v.lies || {}; v.lies[id] = { occupation: { told: 'baker', truth: 'thief' } }; p.lies = v.lies[id]; const h = K.captureSays(G); try { const r = rolls(at, () => G.observePerson(id)); return !!(r && r.found); } finally { h.restore(); G.npcIntel = I; } };
+  T.ok('confessor and mind reader: 30 and 40 more in a hundred', watch(null, 0.29) && !watch(null, 0.31) && watch('social__confessor', 0.59) && !watch('social__confessor', 0.61) && watch('investigation__mind_reader', 0.69) && !watch('investigation__mind_reader', 0.71) && /\b30 more/.test(says('social__confessor')) && /\b40 more/.test(says('investigation__mind_reader')), [watch(null, 0.29), watch(null, 0.31), watch('social__confessor', 0.59), watch('social__confessor', 0.61)].join());
+  T.ok('method in madness claims only what a foe feels', !/drama|resolution/.test(says('system_strange__method_madness')) && /also deals 6/.test(says('system_strange__method_madness')));
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -53,7 +53,7 @@
     "metric": "village disease cases per season",
     "scenario": "disease"
    },
-   "verb": "Treating a villager also hardens them: -30% disease chance for 3 days.",
+   "verb": "Whoever you cure is hardened by it: for 3 days, wounds, bad water and ticks cannot make them sick.",
    "lane": "human"
   },
   {
@@ -160,7 +160,7 @@
     "metric": "damage per round (first 3 rounds)",
     "scenario": "combat"
    },
-   "verb": "Strike first AND counterattack: +1 free strike when an enemy misses you.",
+   "verb": "Your strikes do 30% more damage, and when an enemy misses you, you hit back at once for half a strike.",
    "lane": "human"
   },
   {
@@ -211,7 +211,7 @@
     "metric": "preserved kcal per smoking session",
     "scenario": "food"
    },
-   "verb": "Smoking never fails and yields +50%: the smoke obeys.",
+   "verb": "Once you know how to smoke food it never fails, even when the fuel runs out: the smoke obeys.",
    "lane": "human"
   },
   {
@@ -311,7 +311,7 @@
     "metric": "hidden plots detected per season",
     "scenario": "social"
    },
-   "verb": "Secrets surface around you: your lie sense (+0.3) turns whispers into warnings.",
+   "verb": "Secrets surface around you: when you watch someone who is lying, you catch it 30 more times in a hundred.",
    "lane": "human"
   },
   {
@@ -369,7 +369,7 @@
     "metric": "intel gathered without travel",
     "scenario": "travel"
    },
-   "verb": "You read distant land like a map: +30% ruin finds without the wasted trips.",
+   "verb": "You read old places like a map: about two ruins in five give you one more thing worth taking.",
    "lane": "human"
   },
   {
@@ -391,7 +391,7 @@
     "metric": "betrayal plots detected early",
     "scenario": "social"
    },
-   "verb": "See MOTIVES, not just lies: know why they're lying, every time.",
+   "verb": "A lie shows on people: when you watch someone who is lying, you catch it 40 more times in a hundred.",
    "lane": "human"
   },
   {
@@ -572,7 +572,7 @@
     "metric": "kcal recovered per rest",
     "scenario": "food"
    },
-   "verb": "Your camp becomes a hearth: food goes +15% further, and every meal you eat knits 6 HP.",
+   "verb": "Your camp becomes a hearth: there is 15% more room in you for food, and every meal you eat knits 6 HP.",
    "lane": "alien"
   },
   {
@@ -633,7 +633,7 @@
     "delta": "+25% drama resolution; 6 damage whenever you apply a status to a foe (was a flat +50% drama resolution)",
     "scenario": "synergy"
    },
-   "verb": "Strange gifts resonate: +25% drama resolution, and every state you put on a foe (burning, blind, afraid, slowed, any of them) also deals 6.",
+   "verb": "Strange gifts resonate: every state you put on a foe (burning, blind, afraid, slowed, any of them) also deals 6.",
    "modifiers": [
     {
      "target": "drama.resolve_bonus",

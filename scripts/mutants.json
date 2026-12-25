@@ -25596,6 +25596,34 @@
    "find": "green_whisper: [2, 3], cornucopia: [2, 3],",
    "replace": "green_whisper: [2, 3],",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "choice-hearth-goes-further",
+   "why": "The choice is for good: it may not promise food goes further when it only gives room for more.",
+   "file": "src/data/evolutions.json",
+   "find": "there is 15% more room in you for food",
+   "replace": "food goes +15% further",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-depth-choices-true.js"
+    }
+   ],
+   "id": "choice-warden-short",
+   "why": "Plague Warden says three days and must hold for three.",
+   "file": "src/js/game.js",
+   "find": "v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }",
+   "replace": "v.warded || {})[vid] > ((this.state.scholar || {}).day || 0) + 1) { vector = null; }",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }
