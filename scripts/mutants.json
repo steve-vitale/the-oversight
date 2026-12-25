@@ -23610,6 +23610,32 @@
      "cmd": "scripts/godpath/test-one-name.js"
     }
    ]
+  },
+  {
+   "id": "visit-out-no-body",
+   "area": "brain",
+   "why": "A visit to someone out on the land is a walk out; without the body weighing it a villager at 17 health goes visiting and dies away. scripts/godpath/test-visit-body.js must see it.",
+   "file": "src/js/villager-brain.js",
+   "find": "|| (cc.cls === 'social' && visitWalksOut(self, c))",
+   "replace": "|| (false && cc.cls === 'social' && visitWalksOut(self, c))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-visit-body.js"
+    }
+   ]
+  },
+  {
+   "id": "visit-home-weighed-as-walk",
+   "area": "brain",
+   "why": "A visit to someone at Haven is an indoor call; weighing every visit as a walk out keeps a hurt villager from sitting with a friend at the fire. scripts/godpath/test-visit-body.js must see it.",
+   "file": "src/js/villager-brain.js",
+   "find": "return !!(tn && (tn.nx !== hx || tn.ny !== hy));",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-visit-body.js"
+    }
+   ]
   }
  ]
 }
