@@ -28178,6 +28178,19 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "winseek-counter-second-oath",
+   "area": "instruments",
+   "why": "The winseek bot's one-oath rule holds on a counter-offer: a counter that would put Haven under a second master is walked away from.",
+   "file": "scripts/policies/winseek.js",
+   "find": "if (subTerms && (r8HasSubLink(Game) || r8Pantry(Game) < r8SubBuffer())) {",
+   "replace": "if (subTerms && false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-winseek-counter-oath.js"
+    }
+   ]
   }
  ]
 }
