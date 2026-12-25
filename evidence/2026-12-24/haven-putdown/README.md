@@ -344,9 +344,11 @@ capable:
 playloop:
 - 21 of the 32 pairs are identical.
 - The fall rule did not prevent the playloop big-beast deaths on these
-  seeds. Of the 7 Tiger, Bear and Jaguar deaths in the new arm, 5 were at
-  Haven (atHaven true). Those 5 are the same in both arms (76410, 76411,
-  76427 ×2, 76428). No hunting-ground rule reaches a death at home.
+  seeds. 5 of the 7 Tiger, Bear and Jaguar deaths in the new arm (76410,
+  76411, 76427 ×2, 76428) are the same in both arms. The summary marks them
+  atHaven, but that flag is `playerAtHaven()`, which also counts the ground
+  one step from Haven. A replay shows none was at Haven: see "The five
+  'at Haven' big-beast deaths" below.
 - Two deaths are new, each on a seed whose run had already diverged:
   - 76414: the Jaguar, day 99, away;
   - 76431: the Bengal Tiger, day 104, away.
@@ -391,3 +393,60 @@ the old arm gives +988 the other way.
   is not carried. The rule says ammunition is stashed, never dropped.
 - The fix is a bot change. It is not made here, because it came after the
   re-baseline began.
+
+## The five "at Haven" big-beast deaths (read only, no change)
+
+This was replayed on the same tree (ecbdaabbb4, new arm) and seeds, with a
+read-only hook on startCombat and playerDeath: place, hp, body, journey,
+party and the last 45 log lines.
+
+| seed | day | where | killed by | weapon in hand | party | at Haven? |
+|---|---|---|---|---|---|---|
+| 76410 | 53 | (5,4) grove | Black Bear | Hardlight knife | 5 | no, out on a hunt |
+| 76411 | 50 | (3,4) forest floor | Black Bear | Phase blade | 5 | no, out on a hunt |
+| 76427 | 78 | (4,3) grove | Bengal Tiger | Machete | 6 | no, out on a hunt |
+| 76427 | 166 | (3,4) forest floor | Bengal Tiger | Phase blade | 8 | no, out on a hunt |
+| 76428 | 55 | (5,4) forest floor | Bengal Tiger | Hatchet | 4 | no, out on a hunt |
+
+All five are one step from the Haven tile (4,4), out on a hunt (journey
+kind hunt, first leg).
+
+How the fight started:
+- In none of them did a beast come to Haven, follow anyone home or raid.
+- In each, the bot chose to hunt the big animal itself: `fieldDo` →
+  `huntAnimal` → death.
+- In 76411, 76427 (day 166) and 76428 the log shows it stalking in first,
+  step by step: "You keep track of ... 4 squares away", then 3, 2, 1.
+
+Who joined:
+- Nobody. The party walks with the bearer, but the hunt is the bearer's
+  own strikes. The log shows only the bearer's presses and the animal's
+  answers.
+
+Body at the start:
+- No injuries or statuses at death. The fights before were won at 82-100
+  HP.
+- Each death is a run of 6 to 9 rounds: the beast hits for 6 to 17 HP and
+  the bearer misses, from full health to 0.
+
+What the player was shown beforehand:
+- "Wrong tool for this — a bow or a spear would work better. Your ... is a
+  compromise."
+- "You don't have the right tool for this one ... a real long shot."
+- Every round: "-N HP" and "It ROARS ... This is a fight now."
+
+So the bot was warned and was losing health every press, and kept pressing
+(w15's fieldHunt fault: Strike up to 14 times, never reading health).
+
+Walls and defences: not relevant here, since none was at Haven.
+
+In three of the five (76427 day 78, 76427 day 166, 76428) the log's last
+line is "Got it — Bengal Tiger!": the killing press and the bearer's death
+come in the same exchange.
+
+What could reach these deaths:
+- A rule about known death ground could not. Each was the first big-beast
+  death on that tile.
+- A hunt that stops when hurt, or one that does not take on an apex animal
+  with a tool the game calls "a real long shot", would.
+- That is w15's lane, so no change is made here.
