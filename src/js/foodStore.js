@@ -18,6 +18,7 @@
 //   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
+//   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
@@ -1097,6 +1098,27 @@
       return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
     },
 
+    // The two danger words in animals.json, read in one place. `deadly` is at
+    // least hard: it used to pass as neither hard nor medium, so anybody could
+    // bring home a lion with empty hands and nobody untrained a wolf (w15
+    // 2026-12-25). A word nobody taught the hunt is the worst there is.
+    huntHardness(a) {
+      const d = a && a.difficulty;
+      if (d === 'easy' || d === 'medium' || d === 'hard') return d;
+      if (d !== 'deadly') this.oddDangerWord(a, 'difficulty');
+      return 'hard';
+    },
+    turnsOnHunter(a) {
+      const d = a && a.fleeDifficulty;
+      if (['trivial', 'easy', 'medium', 'hard', 'very_hard'].includes(d)) return false;
+      if (d !== 'dangerous') this.oddDangerWord(a, 'fleeDifficulty');
+      return true;
+    },
+    oddDangerWord(a, field) {
+      const k = (a && a.id) + ' ' + field + ' ' + (a && a[field]), told = this._oddDanger || (this._oddDanger = new Set());
+      if (told.has(k)) return;
+      told.add(k); warn('danger word not known, counted as the worst: ' + k, '');
+    },
     // huntFit(vid) -> (animal) => can this person bring it down? One rule for
     // the hunt itself and for what they count as game on the ground they saw.
     huntFit(vid) {
@@ -1111,8 +1133,9 @@
         if (!a || !(a.calories > 0)) return false;
         // a big fish is landed like big game: a hard one (a pirarucu) needs
         // a weapon to strike it and a practised hand; a medium one gear or skill
-        if (a.difficulty === 'hard') return armed && tier >= 1.4;
-        if (a.difficulty === 'medium') return armed || tier >= 1.2;
+        const hard = this.huntHardness(a);
+        if (hard === 'hard') return armed && tier >= 1.4;
+        if (hard === 'medium') return armed || tier >= 1.2;
         return true;
       };
     },
@@ -1127,7 +1150,7 @@
         const a = (this.data.animals || []).find(z => z.id === id);
         if (!a || a.waterAffinity === 'in') continue;
         if (can(a)) out.game = true;
-        else if (a.fleeDifficulty === 'dangerous') out.beasts.push(id);
+        else if (this.turnsOnHunter(a) || a.difficulty === 'deadly') out.beasts.push(id);
       }
       return out;
     },
