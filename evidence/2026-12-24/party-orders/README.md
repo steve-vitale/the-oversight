@@ -174,12 +174,16 @@ happens by chance one time in four (two-sided), so this can't be called a clear
 rise, and it can't be called harmless either. All five were famine: the people
 scattered after the stores stood empty, between days 81 and 106. Hunger did not
 rise over the 64: 8,480 hungry person-days without, 8,006 with; a resident-day,
--0.003 [-0.016, 0.009]; days with a low pantry 57 and 31. Why those three went
-hungry was not traced. The later capable panel (714501-714564) has this branch in
+-0.003 [-0.016, 0.009]; days with a low pantry 57 and 31. The later capable panel (714501-714564) has this branch in
 neither arm and can't settle it.
 
-**More wins** prompt a question, not a cheer. Fewer bearer deaths is the likely
-reason, and that is a guess: no run was replayed to test it.
+**Nobody was asked for anything.** `capable` never presses an order: 0 asks in
+2,376 fights without the branch and 2,282 with. So the 64 decides about the flank
+and the packs only. What whole runs say about the orders themselves is the 16
+playloop pairs above, which are too few to show a small harm.
+
+**Why more wins: not tested.** Fewer bearer deaths would explain it, and that is a
+guess: no run was replayed for it.
 
 **Fight length and stalls.** Stalled rounds 404 without, 214 with [-9.0, 3.4 a
 run]; shut-in rounds 1,205 and 648 [-25, 0.1]. Rounds in all, 6,453 and 25,638:
@@ -194,3 +198,34 @@ with a limb makes most of the new arm's stalled rounds there (155 against 4).
 Splitting out other mustered titans gave no fights: this bot musters none.
 
 Per run, both arms: `pairs-64.jsonl.gz`.
+
+### The three famines, replayed (2026-12-25)
+
+Both arms of each seed again, with a line a night: the pantry, who brought what,
+everyone's health and whether they were away, the party, the bearer's fights. All
+six are the same runs as in the panel. No fault of the branch was found. What
+the branch did was make the runs different, from day 22, 40 and 22.
+
+| Seed | Without the branch | With it | What ran short |
+|---|---|---|---|
+| 714243, fell day 108 | 11 people; 6.2 trips a day in days 66-108 | 8 people; 3.0 trips a day | Hands. The best forager died in a contest (day 38), and one newcomer came and left where two stayed. Those who were left were more often hurt at night (0.9 against 0.2) and away (2.1 against 0.9) |
+| 714253, fell day 96 | about 300,000 kcal in store in days 69-96; 466,000 went in under the game's own label "Hoarder's interest" | none of that income; 3.4 trips a day in both | Stores. The bearer died in the arena (day 44) and somebody else took over; the store ran down from there. A monster killed the best forager on day 91 |
+| 714259, fell day 95 | about 7,500 kcal in store in days 59-95, and one empty night: it was never three together | about 89,000 kcal | Hands, all at once. Three died to monsters away from the bearer in days 86-91, two of them to the Rerun, one the best forager |
+
+- **Orders:** none was given in any of the six.
+- **Wounds from the bearer's fights:** up to the day it fell, helpers lost 113
+  health with the branch against 160, 169 against 165, and 30 against 128. No
+  helper of ours fell in one.
+- **Who died:** with the branch, one in a contest, four to monsters away from the
+  bearer, one of hunger, and two bearers. This branch changes only fights on the
+  bearer's own ground, so it could have had a hand in the bearers' deaths and not in
+  the others. One of the two is 714253's, in the arena against a focus group. The
+  other, in 714243, also happened without the branch, ten days later. Over the 64,
+  bearers died half as often with the branch.
+- **The bearer's time:** more fights with the branch, up to the day it fell (49
+  against 35, 43 against 38, 38 against 25). Whether that kept anybody from
+  foraging was not separated.
+- **Held:** nobody's captivity was recorded, so that is not ruled out.
+
+The count stays as it is: **1 lost Haven without the branch, 4 with it.** Three
+separate stories make a common cause less likely. They do not rule out a small one.
