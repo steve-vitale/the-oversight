@@ -131,7 +131,7 @@ const K = require('./lib'), T = K.reporter('kill-carry');
   T.section('a villager\'s own kill');
   G.state.corpses = []; v.mapmem = {};
   const t = G.tileAt(out.x, out.y); const near = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const q = G.tileAt(x, y); if (q) { near.push([q, q.wildlife]); q.wildlife = {}; } }
-  t.wildlife = { capybara: 5 }; const tier0 = G.occHuntTier; G.occHuntTier = () => 2;
+  t.wildlife = { capybara: 5 }; const tier0 = G.occHuntTier; G.occHuntTier = () => 2; (G.state.village.huntStalk = G.state.village.huntStalk || {})[a] = { capybara: { n: 0.9, day } }; // days already on the trail: more than one back's worth comes down (huntRate)
   const got = G.takeGameNear(a, out.x, out.y, 'hunt', 4, 0.9, 3);
   T.ok('a hunter brings what one back carries and the rest lies there', got.takes >= 2 && got.kcal <= G.carryRoomKcal(a) + 1 && got.left > 0 && G.corpses().length === 1, JSON.stringify([got.kcal, got.left, G.carryRoomKcal(a)]));
   T.ok('they know where it lies', G.mapmemOf(a).sites.length === 1);
