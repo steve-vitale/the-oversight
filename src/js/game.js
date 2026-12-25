@@ -35838,8 +35838,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // person keeps the old line word for word; several are named together.
     sayMealFold(fold) {
       if (!fold) return;
-      const list = (a) => a.length === 1 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+      // At most three names on a phone line; whoever is sick has their own
+      // row in Haven's list (the lead, 2026-12-25).
       const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+      const list = (a) => {
+        if (a.length === 1) return a[0];
+        if (a.length <= 3) return a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+        const rest = a.length - 3;
+        return a.slice(0, 3).join(', ') + ' and ' + (rest === 1 ? 'one other' : (NUM[rest] || String(rest)).toLowerCase() + ' others');
+      };
       const sp = fold.spoiled || [];
       if (sp.length === 1) this.say(`🤢 ${sp[0]} ate the spoiled stores. It was that or starve — now it's both.`);
       else if (sp.length > 1) this.say(`🤢 ${NUM[sp.length] || sp.length} of them ate from the spoiled stores: ${list(sp)}. It was that or starve — now it's both.`);

@@ -264,6 +264,8 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     const spoiledLines = said.filter(t => /spoiled stores/.test(t));
     T.ok('several residents sicken from the spoiled stores', sick >= 3, sick);
     T.ok('one line says who ate from them, by name', spoiledLines.length === 1 && /of them ate from the spoiled stores: .+ and /.test(spoiledLines[0]), spoiledLines);
+    const named = ((spoiledLines[0] || '').match(/stores: ([^.]*)\./) || [])[1] || '';
+    T.ok('at most three names on the line, the rest counted', named.split(/, | and /).filter(x => !/others?$/.test(x)).length <= 3 && (sick <= 3 || /and (one other|\w+ others)$/.test(named)), named);
     T.ok('the cook\'s blame is one line too', said.filter(t => /cooked that meal/.test(t)).length <= 1, said.filter(t => /cooked that meal/.test(t)));
     G.linkTick();
     // The harness silences say (sim-harness); in the game say is emit's

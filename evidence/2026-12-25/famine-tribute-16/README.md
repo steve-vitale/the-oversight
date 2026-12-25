@@ -9,11 +9,13 @@ evidence/, docs/ and scripts/ lists); they are not goal or holdout seeds.
 ## Arms
 
 - **base**: f6a0b46cdd (the lead's confirmed base for this branch).
-- **TW**: agent/w8-famine-tribute at its first game commit (named in the
-  results section when it exists): f6a0b46cdd plus tributeWeek.js (the
-  week's tribute card, the master's answer by who it is, the demand by a
-  reason), the tribute row and counter line in havenLife.js, and the
-  morning weight of a master's answer in systemFeed.js.
+- **TW**: agent/w8-famine-tribute at **0524739a98**: f6a0b46cdd plus
+  tributeWeek.js (the week's tribute card, the master's answer by who it
+  is, the demand by a reason), the tribute row and counter line in
+  havenLife.js, the morning weight of a master's answer in systemFeed.js,
+  and one line for one meal's sickness in game.js villageEats (the lead's
+  crowded-morning fix). Set before any run; the first registration named
+  "the first game commit" and the lead asked for the commit with the fix.
 - Both roots run the SAME bot file (agent/w8-famine-tribute's
   scripts/policies/playloop.js) and the SAME observer, so only the game
   differs. The bot answers the tribute card from its text alone (pay if the
@@ -32,6 +34,10 @@ evidence/, docs/ and scripts/ lists); they are not goal or holdout seeds.
   block: each payTribute call (day, kcal, link) and, once a day, each link
   with Haven as subordinate (master, tribute a week, arrears, trust) and the
   master's settled answer (tributeWeek lastSettle, TW only).
+- hprobe10 is shown to change nothing before any of the 16 is counted:
+  one seed per bot (81201 is not used for it; the check runs on 79801, a
+  spent seed) in the TW root under hprobe9 and hprobe10, compared byte for
+  byte with hprobe10's tw field removed.
 - Raw output goes to D:/owtmp/w8/tw16. Only the summary is committed. A file
   is counted only after its .part is renamed.
 
@@ -60,3 +66,12 @@ Counted in full, not gates:
 
 Zero links in a bot's runs means the 16 says nothing about tribute for that
 bot; it is reported as such, not as "no effect".
+
+## Before this branch: the bearer-meal 64's lost runs
+
+All 22 lost-run replays of the bearer-meal 64 (both arms, both bots; raw in
+D:/owtmp/w8/m8/out) were read for tribute. No lost Haven paid an envoy
+(rivals.js tribute; one run, base capable-answers 79843, was asked and
+refused). Link tribute (hierarchy.js payTribute) was not recorded by
+hprobe9, so whether a lost Haven paid a master in its last ten days is
+unknown. hprobe10 records it for the 16.
