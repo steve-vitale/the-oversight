@@ -24793,7 +24793,7 @@
    "area": "brain",
    "why": "Going out with them is not a no. test-lure-clears.js must see it counted.",
    "file": "src/js/party.js",
-   "find": "        if (!atHaven && with_) L.went = true;",
+   "find": "        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;",
    "replace": "        void 0;",
    "checks": [
     {
@@ -24850,6 +24850,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-crowd-is-alone",
+   "area": "brain",
+   "why": "Out with the whole party around you is not what they asked: still a no. test-lure-clears.js must see it counted.",
+   "file": "src/js/party.js",
+   "find": "        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;",
+   "replace": "        if (!atHaven && with_) L.went = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
     }
    ]
   }

@@ -49,12 +49,19 @@ const K = require('./lib'), T = K.reporter('lure clears');
   T.ok('after the third no they stop asking and think it over (betrayalIntent re-read)', bs.lureNos === 3 && bs.lureDone === true && forced.includes(a), JSON.stringify({ nos: bs.lureNos, done: bs.lureDone, forced }));
   const again = said.filter(l => /asks again if you'll come out alone/.test(l));
   T.ok('asked again, the line lets you notice it, and names no plot', again.length === 2 && again.every(l => /^\(\S+ asks again if you'll come out alone\. Go with \S+, or stay at Haven\.\)$/.test(l)) && !said.some(l => /plot|trap|betray/i.test(l)), again.join(' | '));
-  // Going out with them is not a no.
-  { ps.betray = {}; delete ps.lure; const b2 = G.partyBetrayalState(a); b2.intent = true; b2.lureDays = 2; b2.lureDay = s.day - 1;
+  // Going out alone with them is not a no; out with the whole party around
+  // you ("Just us" was the ask) still is. Real betrayalOpportunity: the
+  // people on your tile are its witnesses.
+  const outWith = (others) => { ps.betray = {}; delete ps.lure; const b2 = G.partyBetrayalState(a); b2.intent = true; b2.lureDays = 2; b2.lureDay = s.day - 1;
     G.lureCheck();
-    const tile0 = G.playerTile; G.playerTile = () => ({ type: 'forest' }); G.lureCheck(); G.playerTile = tile0;
-    s.day += 1; G.lureCheck();
-    T.ok('going out with them that day is not a no: no warier, no count', !ps.lure && !b2.lureNos && b2.lureWait === 3, JSON.stringify(b2)); }
+    const pos0 = v.positions; v.positions = { [a]: { mx: 1, my: 1 } }; for (const o of others) v.positions[o] = { mx: 2, my: 2 };
+    const tile0 = G.playerTile; G.playerTile = () => ({ type: 'forest' }); G.lureCheck(); G.playerTile = tile0; v.positions = pos0;
+    s.day += 1; G.lureCheck(); return b2; };
+  { const b2 = outWith([]);
+    T.ok('going out alone with them that day is not a no: no warier, no count', !ps.lure && !b2.lureNos && b2.lureWait === 3, JSON.stringify(b2)); }
+  { const crowd = v.roster.filter(id => id !== G.villagerId && id !== a).slice(0, 2);
+    const b3 = outWith(crowd);
+    T.ok('out with two others around you is still a no: warier, counted', crowd.length === 2 && !ps.lure && b3.lureNos === 1 && b3.lureWait === 6, JSON.stringify({ crowd, b3 })); }
   // Leaving the party clears it the same day.
   ps.betray = {}; delete ps.lure; const bs2 = G.partyBetrayalState(a); bs2.intent = true; bs2.lureDays = 2; bs2.lureDay = s.day - 1;
   G.lureCheck();

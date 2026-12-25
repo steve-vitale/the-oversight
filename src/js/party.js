@@ -961,8 +961,9 @@
       if (v.lure) {
         const L = v.lure;
         const with_ = this.travelingWith().includes(L.vid);
-        // You went out with them: not a no.
-        if (!atHaven && with_) L.went = true;
+        // You went out alone with them: not a no. Out with the whole party
+        // around you is not what they asked ("Just us"): still a no.
+        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;
         if (((this.state.scholar || {}).day || 0) > L.day || !with_) {
           delete v.lure;
           // TOLD NO (lead 2026-12-24: one plotter asked 38 times in a run):
