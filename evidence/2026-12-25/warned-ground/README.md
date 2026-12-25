@@ -19,7 +19,7 @@ further than one square for a way out.
   a badly hurt friend (under 40%), and somebody whose blow surely ends the foe,
   counted from the least the blow can do.
 - With no way out in time, they do as before.
-- They still act only on blows our people have learned.
+- They act only on blows our people have learned, for every foe (below).
 
 Who uses it: our villagers and allies on the grid. Rival people (`tbHostileTurn`)
 and monsters and what helps them (`tbMonsterTurn`) don't use `villagerDecide`, so
@@ -117,9 +117,42 @@ because it did mark ground twice. Landlord, Chorus Line and Callback, named as m
 never marked any ground a helper stood on here and are also unchanged. Split by what
 really happened, the foes that never did are identical in every count.
 
-**What this does not show.** Every blow was known. In play the Herald's blows are
-unknown until somebody has lived through them, so today this saving mostly doesn't
-reach its fight. If the Herald branch lets allies see the white sky from the first
-time, it will.
+**What this does not show.** Every blow was known, which on a first meeting it is not.
 
 Rows: `party-fights.jsonl.gz`; the whole reading: `party-read.txt` (`read-party.js`).
+
+## Six foes were read before anybody had met them
+
+The rule that people don't leave a blow they have never seen (2026-10-05) asked only
+of foes with a threat queue in their data (`encounter.fifo`). Six have none: the
+Herald, the Finale's crew and opening, and the Network's tower, limb and heart. Our
+people read every blow of theirs from the first. With the fix above on top, that would
+have taken most of the danger out of a first meeting.
+
+Now it holds for every beast when our own people are the ones reading. A beast minding
+another beast's blow is as before, and so are strangers, whose raised weapon is seen.
+
+**What counts as learning, today (not changed).** The codex takes a blow when it lands
+and the bearer is alive, whoever it hit, or nobody. An ally who lives through it while
+the bearer is untouched therefore teaches everybody. If the bearer is dead nothing is
+learned, even by those still standing. Living through one of a foe's blows makes all
+of its blows known.
+
+### Terms, fixed before these runs
+
+Same `party.js`, seeds 716001-716032, real health, a mustered dozen.
+
+1. **The Herald, three states of knowledge**, on this branch: nobody ever learns
+   (`none`); nothing known, learned as the game teaches (`play`); all known (`all`).
+2. **The Herald and the Finale's first two parts, nothing known at the start**
+   (`play`), on three builds: ae55464812; the ally fix without this rule
+   (1463e5b814); this branch. These two are the first and second fights of the
+   Finale's march, not its last; the last (`finale`) has a threat queue and always
+   followed the rule.
+3. Reported for each: helpers fallen, ran, health lost, bearer health lost and deaths,
+   rounds, won, and the foe's health left when the fight ended.
+
+The Network has one staged proof, in the test, for all three of its pieces.
+
+The campaign 16 keeps its terms, seeds and guards; its after arm is this commit's
+`src` in place of 1463e5b814's. No run of it had started.

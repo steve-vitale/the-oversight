@@ -26904,6 +26904,32 @@
      "cmd": "scripts/godpath/test-warned-ground.js"
     }
    ]
+  },
+  {
+   "id": "six-read-unlearned",
+   "area": "combat",
+   "why": "People read the Herald's, the Finale's and the Network's blows before anybody has lived through one; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const mustKnow = this.encUsesFifo(m) || (m.kind === 'monster' && !excludeKey);",
+   "replace": "const mustKnow = this.encUsesFifo(m);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "beasts-forget-each-others-blows",
+   "area": "combat",
+   "why": "A beast stops minding the ground another beast has marked until our people have learned it; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "(m.kind === 'monster' && !excludeKey);",
+   "replace": "(m.kind === 'monster');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
   }
  ]
 }

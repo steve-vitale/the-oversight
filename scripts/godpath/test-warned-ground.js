@@ -78,5 +78,38 @@ const K = require('./lib.js');
   for (let i = 0; i < 40; i++) { m.alive = true; m.hp = 7; m.maxHp = 90; f.over = false; if (!set.sureBlow(v, m)) short++; const b = m.hp, d = G.tbDamage(m.key, 7, 'Ann', v.key, { strike: true }); if (d < Math.min(7, b)) short++; if (G.tbfight !== f) break; }
   ok(!short, 'called sure, the least roll ends it', { short });
   m.alive = true; m.hp = 8; ok(!set.sureBlow(v, m), 'control: one more health and it is not called sure');
+  m.alive = true;
+
+  // Only a blow our people have learned, whatever the beast's data says: these
+  // six carry no threat queue, and were read from their first blow.
+  const SIX = ['herald', 'finale_crew', 'finale_opening', 'network_tower', 'network_limb', 'network_heart'];
+  const own = m.mdef; let early = [], late = [], beasts = [];
+  for (const id of SIX) {
+    m.mdef = G.data.monsters.find(x => x.id === id);
+    m.telegraph = { cells: [{ cx: 2, cy: 2 }], turnsLeft: 2, attackName: (m.mdef.attacks || [m.mdef.attack])[0].name };
+    delete G.state.codex.monsters[id];
+    if (G.tbDangerCells().size) early.push(id);
+    if (G.tbDangerCells('m_9').size !== 1) beasts.push(id);
+    G.tbLearnPattern(m); // the blow has landed and the bearer lives
+    if (!G.tbDangerCells().has('2,2')) late.push(id);
+  }
+  ok(!early.length, 'none of the six is read before its blow has been lived through', early);
+  ok(!late.length, 'once it has landed, they read the next one', late);
+  ok(!beasts.length, 'control: a beast minding another beast\'s blow is as before', beasts);
+  m.mdef = own; m.telegraph = null;
+
+  // The Herald itself, by play: a dozen mustered, nothing known.
+  K.newRun(G); if (G.tbfight && !G.tbfight.over) G.tbEnd('fled'); G.tbfight = null; G.state.journey = null; G.state.worldMonsters = []; G.map.px = 6; G.map.py = 4;
+  delete (G.state.codex.monsters || {}).herald;
+  const A = G.state.otherVillages.filter(o => o && o.id !== 'haven')[0];
+  G.state.scholar.day = 80;
+  G.state.titans = { omens: { herald: { stage: 3, day: 78, warned: {} } }, musters: { herald: { day: 79, outfitted: {}, haven: [], allies: Array.from({ length: 12 }, (_, i) => ({ villageId: A.id, vid: 'b' + i, name: 'Bo ' + i, hp: 80, provisioned: true, ate: true })) } } };
+  G.startCombat('herald');
+  const h = G.tbfight, T = { before: 0, after: 0 }, Q = C.villagerDecide;
+  C.villagerDecide = function (f0, fs, b, dg) { const y = Q.apply(this, arguments); if (dg && dg.has(f0.mx + ',' + f0.my)) T[G.encTelegraphKnown(h.fighters.find(x => x.kind === 'monster')) ? 'after' : 'before']++; return y; };
+  for (let i = 0; i < 14 && G.tbfight === h && !h.over; i++) { for (const x of h.fighters) if (x.alive && !x.fled) x.hp = x.maxHp; if (!G.tbIsPlayerTurn()) break; G.tbPlayerWait(); }
+  C.villagerDecide = Q;
+  ok(!T.before, 'the first blow takes them by surprise: nobody reads the Herald\'s ground', T);
+  ok(T.after > 0, 'and from the next one on they do', T);
   done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

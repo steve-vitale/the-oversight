@@ -44153,8 +44153,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // telegraph they don't understand. If the community hasn't learned
         // this attack (codex), the lane isn't "danger" to them — just the
         // monster itself is scary. No more preemptive beam-dodging by people
-        // who've never seen a beam.
-        if (this.encUsesFifo(m) && !this.encTelegraphKnown(m)) continue;
+        // who've never seen a beam. The rule asked only of beasts with a threat
+        // queue in their data, so people read the Herald, the Finale's crew and
+        // opening, and the Network from the first blow (w14 2026-12-25). For our
+        // people it is every beast now; a beast minding another's blow (excludeKey)
+        // is as before, and so are strangers, whose raised weapon is seen.
+        const mustKnow = this.encUsesFifo(m) || (m.kind === 'monster' && !excludeKey);
+        if (mustKnow && !this.encTelegraphKnown(m)) continue;
         // set.turns: how many of its turns until the soonest blow lands there.
         const left = Math.max(1, m.telegraph.turnsLeft || 1);
         for (const c of m.telegraph.cells) {
