@@ -7463,7 +7463,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!an) return 0;
       const closed = (hr.kcal || 0) > 0;
       let threat = 0;
-      if (an.fleeDifficulty === 'dangerous') threat = Number(cfg.dangerous) || 1;
+      if (this.turnsOnHunter(an)) threat = Number(cfg.dangerous) || 1;
       else if (closed && (an.calories || 0) >= (Number(cfg.bigKcal) || 10000)) threat = Number(cfg.big) || 0.5;
       if (threat <= 0) return 0;
       const stance = (cfg.stance || {})[temp] || 1;

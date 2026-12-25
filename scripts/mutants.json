@@ -8625,8 +8625,8 @@
    "area": "food",
    "why": "bare hands take deer",
    "file": "src/js/foodStore.js",
-   "find": "if (a.difficulty === 'hard') return armed && tier >= 1.4;",
-   "replace": "if (a.difficulty === 'hard') return true;",
+   "find": "if (hard === 'hard') return armed && tier >= 1.4;",
+   "replace": "if (hard === 'hard') return true;",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -8872,8 +8872,8 @@
    "area": "food",
    "why": "a fisher lands any fish the water holds, whatever its size (the uniform pick)",
    "file": "src/js/foodStore.js",
-   "find": "          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
-   "replace": "          if (role === 'fish') return true;\n          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "find": "          if (hard === 'hard') return armed && tier >= 1.4;",
+   "replace": "          if (role === 'fish') return true;\n          if (hard === 'hard') return armed && tier >= 1.4;",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -25979,6 +25979,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "deadly-game-for-anybody",
+   "area": "food",
+   "why": "a lion or a tiger is brought home by anybody with empty hands",
+   "file": "src/js/foodStore.js",
+   "find": "const hard = this.huntHardness(a);",
+   "replace": "const hard = a.difficulty;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-hardness.js"
+    }
+   ]
+  },
+  {
+   "id": "odd-danger-word-let-through",
+   "area": "food",
+   "why": "a danger word nobody knows counts as easy",
+   "file": "src/js/foodStore.js",
+   "find": "if (d !== 'deadly') this.oddDangerWord(a, 'difficulty');",
+   "replace": "if (d !== 'deadly') return 'easy';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-hardness.js"
+    }
+   ]
+  },
+  {
+   "id": "odd-answer-harmless",
+   "area": "food",
+   "why": "an animal whose answer to a hunter is not known never hurts one",
+   "file": "src/js/foodStore.js",
+   "find": "if (d !== 'dangerous') this.oddDangerWord(a, 'fleeDifficulty');",
+   "replace": "if (d !== 'dangerous') return false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-hardness.js"
     }
    ]
   },
