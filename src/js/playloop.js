@@ -548,8 +548,10 @@
     // The seen blocks on the way and what each takes (journeys crossings,
     // game.js blockCrossing): a known cost is on the plan, not met on arrival.
     const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
-    // The walk, in words that stay true whatever is done there (journeys backBy).
-    const backTxt = { 'after dark': 'home after dark', 'not tonight': 'not home tonight' }[plan && plan.backBy] || (plan && plan.backBy);
+    // The walk, in words that stay true whatever is done there (journeys
+    // backBy). Night and the next day in the words people use for a trip's
+    // end when they leave (villager-objectives tripBackWord: late tonight).
+    const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
     const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);

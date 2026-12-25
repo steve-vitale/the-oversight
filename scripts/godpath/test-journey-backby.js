@@ -26,7 +26,7 @@ const T = K.reporter('test-journey-backby');
   T.ok('a walk past the day\'s end says not tonight', G.journeyPlan('forage', 0).backBy === 'not tonight', G.journeyPlan('forage', 0).backBy);
   s.dayTicks = 0;
   const pl = K.readSrc('src/js/playloop.js');
-  T.ok('the plan card prints the walk, with home after dark and not home tonight spelled out',
-    /const backTxt = \{ 'after dark': 'home after dark', 'not tonight': 'not home tonight' \}\[plan && plan\.backBy\] \|\| \(plan && plan\.backBy\);/.test(pl) && !/\}back \$\{esc\(plan\.backBy\)\}/.test(pl));
+  T.ok('the plan card prints the walk, and night and the next day in the words people use when they leave (late tonight)',
+    /const backTxt = \{ 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' \}\[plan && plan\.backBy\] \|\| \(plan && plan\.backBy\);/.test(pl) && !/\}back \$\{esc\(plan\.backBy\)\}/.test(pl));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
