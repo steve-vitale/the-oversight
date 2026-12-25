@@ -26,7 +26,7 @@
 //   - playCut(items): a screen drew these lines cut short ("..."): unread again until the line is opened (playShow(items, 'opened'))
 //   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text]}: the narration lines no screen let you read, oldest first, for the night's and first light's "You may have missed"; taken once
 //   - missedTake(day, n, surface): the taker both use; only lines that matter (missWeight >= 3), best first, at most MISS_SHOW; the rest marked dropped (in Messages) -> {top, rest, dropped}
-//   - missWeight(text) -> how much a missed line matters: an ask or decision, harm or loss, your own things, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
+//   - missWeight(text, entry?) -> how much a missed line matters (an entry its sayer flagged with missFloor counts at least that): an ask or decision, harm or loss, your own things, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
 // rules:
 //   - nothing_dropped: every noted line ends shown on a surface, listed at night, or filtered with a recorded reason; the night takes every line still unseen
@@ -201,12 +201,15 @@
     // dawn of day 2: nobody reads 49 lines, and they buried the death at
     // the top). The rest stay in Messages (the log); they are marked
     // dropped, never silently lost. -> {top, rest, dropped}
-    missWeight(text) {
+    missWeight(text, e) {
       const t = String(text || '');
       // Haven's routine (who walks out, gossip at the fire, a lesson passed
       // on, a plant mulled over) stays in Messages.
       if (MISS_ROUTINE.some(re => re.test(t))) return 0;
       let w = 0;
+      // A line its sayer flagged as one that must show (seenWord.js: dangerous
+      // sign, or the first news of a kind), by what it is, never by its words.
+      if (e && typeof e === 'object' && (e.missFloor | 0) > 0) w = e.missFloor | 0;
       if (/\((Talk to|Ask them|Answer)|weigh in|wants to know|asks you|\?"/.test(t)) w += 4;
       if (/\b(died|dead|death|killed|dying|hurt|hurting|wounded|bleed|sick|fever|poison|starv|thirst|stole|stolen|raid|missing|lost|left Haven|ran off)/i.test(t)) w += 4;
       if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
@@ -226,7 +229,7 @@
       const d = day == null ? today() : day;
       const open = (G._miss || []).filter(x => !x.seen && !x.listed && x.day <= d);
       for (const x of open) x.listed = surface;
-      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text) })).filter(r => r.w >= 3)
+      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)
         .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, MISS_SHOW).map(r => r.x);
       for (const x of open) if (ranked.indexOf(x) < 0) x.dropped = true;
       return { top: ranked.slice(0, n).map(x => x.text), rest: ranked.slice(n).map(x => x.text), dropped: open.length - ranked.length };

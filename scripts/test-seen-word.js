@@ -337,6 +337,77 @@ const T = K.reporter('test-seen-word');
     for (const id of live) home(id);
   }
 
+  T.section('which told lines the night offers as missed');
+  {
+    // Narration on: the missed list is built from the real log.
+    const G = await K.load({ seed: 77206, narration: true });
+    K.newRun(G);
+    const v = G.state.village, ag = G.agencyState(), world = G.worldMonsters();
+    const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    const free = [];
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!(x === hx && y === hy) && !(G.isSafeTile && G.isSafeTile(x, y)) && Math.max(Math.abs(x - hx), Math.abs(y - hy)) <= 3) free.push({ x, y });
+    const vid = (v.roster || []).find(id => id !== G.villagerId && !((G.getPerson(id) || {}).dead));
+    world.length = 0;
+    const d0 = G.state.scholar.day;
+    const live = (v.roster || []).filter(id => id !== G.villagerId && !((G.getPerson(id) || {}).dead));
+    const vid2 = live.find(id => id !== vid);
+    const away = v.away || (v.away = {});
+    for (const id of live) { if (id === vid || id === vid2) { G.npcSetNode(id, hx, hy); delete (ag.exped || {})[id]; delete away[id]; } else away[id] = { nx: A.x, ny: A.y, purpose: 'forage', sinceDay: d0, sincePart: 0 }; }
+    const far = free.slice().sort((p, q) => Math.max(Math.abs(q.x - hx), Math.abs(q.y - hy)) - Math.max(Math.abs(p.x - hx), Math.abs(p.y - hy)))[0];
+    const fresh = () => { v.signFinds = []; delete v.seenWordDay; G._miss = []; };
+    // One day line through the real path; the night's missed list says if it shows.
+    const tellOne = (mid, extra) => {
+      fresh();
+      v.signFinds = [Object.assign({ who: vid, mid, x: far.x, y: far.y, day: G.state.scholar.day, left: G.state.scholar.day, kind: 'track', read: true, named: true, toward: null, told: false }, extra || {})];
+      G.seenWordSignTick();
+      const f = v.signFinds[0];
+      const r = G.missedTake(G.state.scholar.day, 5, 'night');
+      const all = (r.top || []).concat(r.rest || []);
+      return { told: f.told === true, shown: all.some(t => /found (sign|where)/.test(t)) };
+    };
+    const mA = mons.find(m => (m.wave | 0) === 1 && m.id !== m1.id), mB = mons.find(m => (m.wave | 0) === 5);
+    const wf = G.deedState().wavesFaced;
+    const saveFaced = Object.assign({}, wf);
+    const run = () => {
+      v.beastKindsTold = {}; v.beastKilledOurs = {};
+      G.state.scholar.day = d0;
+      const a1 = tellOne(mA.id); G.state.scholar.day = d0 + 1;
+      const b1 = tellOne(mB.id); G.state.scholar.day = d0 + 2;
+      const a2 = tellOne(mA.id); G.state.scholar.day = d0 + 3;
+      const u1 = tellOne(m1.id, { named: false }); G.state.scholar.day = d0 + 4;
+      const k1 = tellOne(m1.id, { named: false, kind: 'kill' }); G.state.scholar.day = d0;
+      return { a1, b1, a2, u1, k1 };
+    };
+    // Seat wants wave 1 and not wave 5 ...
+    for (const k of Object.keys(wf)) delete wf[k];
+    for (const m of mons.filter(m => (m.wave | 0) === 5).slice(0, 1)) wf[m.id] = 5;
+    const r1 = run();
+    T.ok('every case was told', [r1.a1, r1.b1, r1.a2, r1.u1, r1.k1].every(x => x.told), JSON.stringify(r1));
+    T.ok('the first named news of a kind shows, for a kind the seat wants', r1.a1.shown);
+    T.ok('and for a kind it does not want, alike', r1.b1.shown);
+    T.ok('a second telling of an ordinary kind stays in Messages', !r1.a2.shown);
+    T.ok('news nobody could name stays in Messages', !r1.u1.shown);
+    T.ok('a kill shows', r1.k1.shown);
+    // ... and the opposite seat: what shows must not change.
+    for (const k of Object.keys(wf)) delete wf[k];
+    for (const m of mons.filter(m => (m.wave | 0) === 1 && m.id !== mA.id).slice(0, 4)) wf[m.id] = 1;
+    const r2 = run();
+    T.ok('changing what the seat still wants changes nothing about which lines show', JSON.stringify(r1) === JSON.stringify(r2), JSON.stringify(r2));
+    for (const k of Object.keys(wf)) delete wf[k];
+    Object.assign(wf, saveFaced);
+    v.beastKindsTold = {}; v.beastKilledOurs = { [mA.id]: d0 };
+    G.state.scholar.day = d0 + 1;
+    T.ok('a kind that has killed one of ours shows every time', tellOne(mA.id, { named: false }).shown);
+    v.beastKilledOurs = {}; v.beastKindsTold = { [mA.id]: d0 };
+    const near = free.find(q => Math.max(Math.abs(q.x - hx), Math.abs(q.y - hy)) <= 2);
+    T.ok('one a reader saw coming in near Haven shows', tellOne(mA.id, { x: near.x, y: near.y, toward: 'in' }).shown);
+    T.ok('going away from Haven it does not', !tellOne(mA.id, { x: near.x, y: near.y, toward: 'out' }).shown);
+    const fsrc = fs.readFileSync(path.join(K.ROOT, 'src/js/systemFeed.js'), 'utf8');
+    T.ok('the missed list reads no Table either', !/tableSeat|deedGateReady|tableMissing|tablePreview|tableTalkMissing/.test(fsrc));
+    G.state.scholar.day = d0; fresh();
+    for (const id of live) { G.npcSetNode(id, hx, hy); delete away[id]; }
+  }
+
   T.section('the day itself leaves sign');
   {
     const G5 = await K.load({ seed: 77205 });

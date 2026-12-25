@@ -21,6 +21,7 @@
 //   - found_by_causes: being on the ground is not finding it. A person finds sign when what they were doing there (hunting or ranging 2, foraging, exploring or traps 1, else 0) and their eye for it (the bearer's Tracker or Trail Eyes; a resident's tracking from ranging, one level per 20) reach its age in days, plus one for tracks. No dice; the bearer reads by the same rule; a beast in front of the bearer is no sign (code: finds1, eyeOf, lookOf)
 //   - what_they_make_of_it: someone with no eye for sign says "something big"; a reader names the kind only if Haven has a name for it or the System has spoken, otherwise "a beast nobody here has a name for"; a reader says how old it is and whether it was coming toward Haven or going away (code: signLine)
 //   - passes_by_people: whoever knows of a find and is at Haven at any part of the day tells whoever else is there; nobody else there, nobody learns it. At the fire whoever knows it can say it and says whose word it is ("X says Y found sign ..."). The player, at Haven when it passes, hears it then as a line in the day's messages (one telling a day in all, shared with the fire). It ages from when it was found. A secretive person (personality.sharing) keeps it to themselves (the lead, 2026-12-25; agent decisions) (code: passOn, speakerFor, heardLine, secretive)
+//   - shown_when_it_matters: a told sign line is flagged on its log entry for the night's "You may have missed" only when dangerous (a kill, a kind that has killed one of ours, or one a reader saw coming in within 2 tiles of Haven) or the first named news of its kind this run; every other telling stays in Messages. Never by its words, never by what the Table wants (agent decision, the lead's, 2026-12-25) (code: mustShow, saySign)
 //   - finds_bounded: at most 24 finds are kept; when full, one told or past telling goes first, then the oldest (code: signTick0)
 //   - listener_first: tellings are ordered by what matters to whoever listens: a kill first, then how near Haven, then how fresh; word more than 3 days old is dropped, not queued (code: value, SEEN_MAX_AGE)
 //   - one_list: the telling is a place account (journeys.js placeTell 'met', by = the teller) and a dawn line (nightWord.js nightNote); there is no second list of monsters (code: seenWordTell, placeTell)
@@ -223,7 +224,8 @@
       S[s.from + ':' + s.mid] = { x: s.x, y: s.y, day: d };
       try { if (G.placeTell) G.placeTell('met', s.mid, s.x, s.y, { day: s.day, by: t.key || ('village:' + s.from), from: t.say, told: true, heard: !!t.heard }); } catch (e) { warn('account', e); }
     }
-    try { if (G.say) G.say(text); } catch (e) { warn('say', e); }
+    if (sign) saySign(s, text);
+    else { try { if (G.say) G.say(text); } catch (e) { warn('say', e); } }
     let go = null;
     try {
       const p = G.journeyPlanTo ? G.journeyPlanTo('explore', { x: s.x, y: s.y }) : null;
@@ -312,6 +314,31 @@
     if (you) return `You find ${what} here. It is ${age}.${make}`;
     return `${cap(who)} found ${what} at ${where} ${ago(f.day)}. It was ${age}.${make}`;
   }
+  // Whether a told sign line belongs in the night's "You may have missed"
+  // (systemFeed missWeight reads the entry's missFloor). Dangerous: a kill, a
+  // kind that has killed one of ours, or one a reader saw coming in within 2
+  // tiles of Haven. Or the first news of a kind Haven can name, which every
+  // kind gets once alike. Nothing here reads what the Table still wants.
+  function mustShow(f) {
+    const v = G.state.village, hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    if (f.kind === 'kill') return 'dangerous';
+    if ((v.beastKilledOurs || {})[f.mid] != null) return 'dangerous';
+    if (f.read && f.toward === 'in' && Math.max(Math.abs(f.x - hx), Math.abs(f.y - hy)) <= 2) return 'dangerous';
+    if (f.named && (v.beastKindsTold || {})[f.mid] == null) return 'first';
+    return null;
+  }
+  // Say a sign line; flag it on its log entry (never by its words) when it must show.
+  function saySign(f, text) {
+    const why = mustShow(f);
+    if (why) f.shownAs = why;
+    try { if (G.say) G.say(text); } catch (e) { warn('say', e); return; }
+    try {
+      const v = G.state.village;
+      if (f.named) { const k = v.beastKindsTold || (v.beastKindsTold = {}); if (k[f.mid] == null) k[f.mid] = day(); }
+      const e = why && G.log && G.log[G.log.length - 1];
+      if (e && typeof e === 'object') { e.missFloor = 3; e.missWhy = why; }
+    } catch (e) { warn('flag', e); }
+  }
   // News of sign travels by people (the lead, 2026-12-25): whoever passes
   // through Haven tells whoever is there; at the fire whoever knows it can
   // say it, and says whose word it is. A secretive person keeps it.
@@ -361,7 +388,7 @@
     let where = 'out there';
     try { where = G.journeyPlaceName ? G.journeyPlaceName(f.x, f.y) : where; } catch (e) { warn('place', e); }
     if (/^(The|Unknown|A|An) /.test(where)) where = where[0].toLowerCase() + where.slice(1);
-    try { if (G.say) G.say(heardLine(f, where, t)); } catch (e) { warn('say', e); }
+    saySign(f, heardLine(f, where, t));
     try { if (G.placeTell) G.placeTell('sign', f.mid, f.x, f.y, { day: f.left, by: f.who, via: t !== f.who ? t : undefined, told: true, what: f.kind, read: f.read, named: f.named }); } catch (e) { warn('account', e); }
   }
   // Each part: beasts leave sign where they are; people on ground with sign
@@ -414,7 +441,7 @@
           f.told = 'own';
           let where = 'here';
           try { where = G.journeyPlaceName ? G.journeyPlaceName(x, y) : where; } catch (e) { warn('place', e); }
-          try { if (G.say) G.say(signLine(f, where)); } catch (e) { warn('say', e); }
+          saySign(f, signLine(f, where));
           try { if (G.placeTell) G.placeTell('sign', g.mid, x, y, { day: g.day, by: G.villagerId, what: g.kind, read: f.read, named: f.named }); } catch (e) { warn('own sign', e); }
         }
         F.push(f);
@@ -440,6 +467,7 @@
     } catch (e) { warn('kill', e); }
     const r = _rd0.apply(this, arguments);
     try { if (mid && at) leave(mid, at.x, at.y, 'kill', null); } catch (e) { warn('kill sign', e); }
+    try { if (mid) { const v = G.state.village; (v.beastKilledOurs || (v.beastKilledOurs = {}))[mid] = day(); } } catch (e) { warn('killed ours', e); }
     return r;
   };
   const _ap0 = G.advancePart;

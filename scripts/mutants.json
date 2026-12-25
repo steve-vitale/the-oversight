@@ -25591,6 +25591,32 @@
      "cmd": "scripts/test-seen-word.js"
     }
    ]
+  },
+  {
+   "id": "seen-missed-reads-seat",
+   "why": "Which sign lines show in the night's missed list depends on what the seat still wants.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (f.named && (v.beastKindsTold || {})[f.mid] == null) return 'first';",
+   "replace": "if (f.named && (v.beastKindsTold || {})[f.mid] == null && ((G.tableSeat().detail || {})['w' + ((G.data.monsters.find(m => m.id === f.mid) || {}).wave | 0)] | 0) < 4) return 'first';",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-missed-every-telling-first",
+   "why": "Every named telling counts as first news, so the missed list fills with repeats.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "if (f.named && (v.beastKindsTold || {})[f.mid] == null) return 'first';",
+   "replace": "if (f.named) return 'first';",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
   }
  ]
 }
