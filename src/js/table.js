@@ -2984,10 +2984,12 @@
         this.tablePrompt(
           `<p>The table will open the pods. But the table always charges. Pick your price:</p>`,
           [
-            { id: 'demandprice:tribute', label: 'Pay in food — 12,000 kcal off the village\'s plate.' },
+            // The food price says what it takes and what it leaves Haven,
+            // before the press (pods.js podTributeOffer); none on an empty shelf.
+            (() => { let t = null; try { t = this.podTributeOffer ? this.podTributeOffer() : null; } catch (e) { console.warn('[table] tribute offer', e); } return t ? { id: 'demandprice:tribute', label: t.label, sub: t.sub } : null; })(),
             { id: 'demandprice:favor', label: 'Pay in debt — two favors owed to the System, terms unspecified.' },
             { id: 'demandprice:standing', label: 'Pay in leverage — your bargaining strength, spent openly.' },
-          ],
+          ].filter(Boolean),
           'the Table'
         );
         try { this.save(); } catch (e) {}

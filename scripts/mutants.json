@@ -24715,7 +24715,7 @@
    "area": "conversation",
    "why": "The Table's pod tribute takes real food off the shelf (12,000 kcal). test-pods-card.js must see the pantry unchanged.",
    "file": "src/js/pods.js",
-   "find": "const want = Math.min(12000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "find": "const want = Math.min(POD_TRIBUTE, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
    "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
    "checks": [
     {
@@ -24811,6 +24811,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-row-unsaid",
+   "area": "conversation",
+   "why": "Before the press, the Table's food price says what it takes and what it leaves Haven. test-pods-card.js must see the old bare row.",
+   "file": "src/js/table.js",
+   "find": "            (() => { let t = null; try { t = this.podTributeOffer ? this.podTributeOffer() : null; } catch (e) { console.warn('[table] tribute offer', e); } return t ? { id: 'demandprice:tribute', label: t.label, sub: t.sub } : null; })(),",
+   "replace": "            { id: 'demandprice:tribute', label: 'Pay in food — 12,000 kcal off the village\\'s plate.' },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-empty-free",
+   "area": "conversation",
+   "why": "An empty shelf has nothing to pay with: no food row, so the pods cannot be opened for free. test-pods-card.js must see the row offered.",
+   "file": "src/js/pods.js",
+   "find": "      if (take < 1) return null;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-empties-unsaid",
+   "area": "conversation",
+   "why": "A price that takes all the food says it leaves the shelf empty. test-pods-card.js must see the takes-less-than-a-night words.",
+   "file": "src/js/pods.js",
+   "find": "      if (take >= shelf && leaves) leaves = leaves.split(';')[0] + '; this leaves the shelf empty.';",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
     }
    ]
   }

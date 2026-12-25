@@ -84,5 +84,29 @@ const K = require('./lib'), T = K.reporter('pods card');
   k0 = G.pantryKcal();
   const paid = G.podDemandCost('tribute').join(' ');
   T.ok('a thinner shelf pays what it holds, and the line says the real amount', G.pantryKcal() <= 1 && paid.indexOf(Math.round(k0).toLocaleString() + ' kcal') >= 0, JSON.stringify({ k0, k1: G.pantryKcal(), paid: paid.slice(0, 80) }));
+  // Before the press, the Table's food price says what it takes and what
+  // it leaves Haven, in the header's own nights (havenTakeWords).
+  const priceRow = (G) => {
+    G.podChampioned = () => true;
+    Object.assign(G.tableState(), { path: 'beloved', branch: 'light', phase: 'finals' });
+    G.tableFinals(); G.tableResolveFinal('final:poddemand');
+    return ((G.state.scholar.tableChoices || {}).options || []);
+  };
+  G = await fresh();
+  G.state.village.pantry = []; G.stockPantry(30000, 'test');
+  let rows = priceRow(G), food = rows.find(o => o.id === 'demandprice:tribute');
+  const words = G.havenTakeWords(12000);
+  T.ok('the food price, before the press: 12,000 kcal, and what it leaves Haven in nights', !!food && food.label === "Pay in food: 12,000 kcal off Haven's shelf." && food.sub === words && /^Haven has food for .+; (this leaves \d+|this leaves under a night|this takes less than a night of Haven's food)\.$/.test(words), JSON.stringify({ food, words }));
+  const shown = G.havenDaysAfter(12000), k1 = G.pantryKcal();
+  G.tableResolveDemandPrice('tribute');
+  T.ok('paying takes what the row said, and Haven is left with the nights it said', Math.abs(k1 - G.pantryKcal() - 12000) <= 1 && G.pantryDaysEstimate() === shown, JSON.stringify({ k1, k2: G.pantryKcal(), shown, now: G.pantryDaysEstimate() }));
+  G = await fresh();
+  G.state.village.pantry = []; G.stockPantry(5000, 'test');
+  food = priceRow(G).find(o => o.id === 'demandprice:tribute');
+  T.ok('a thinner shelf: the row says it takes all of it, and the price', !!food && /^Pay in food: all 5,000 kcal on Haven's shelf\. The price is 12,000\.$/.test(food.label) && /^Haven has food for .+; this leaves the shelf empty\.$/.test(food.sub), JSON.stringify(food));
+  G = await fresh();
+  G.state.village.pantry = [];
+  rows = priceRow(G);
+  T.ok('an empty shelf has nothing to pay with: no food row; debt and leverage stay', !rows.some(o => o.id === 'demandprice:tribute') && rows.some(o => o.id === 'demandprice:favor') && rows.some(o => o.id === 'demandprice:standing'), rows.map(o => o.id).join(','));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

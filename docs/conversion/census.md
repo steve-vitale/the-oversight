@@ -121,7 +121,7 @@ Systems: 181. Reached from the play loop: 82. Classic screens only: 32. Engine o
 | playloop-roads | `playloop-roads.js` | play-loop | 1/5 | 0 |
 | playloop-scatter | `playloop-scatter.js` | play-loop | 0/1 | 0 |
 | playloopField | `playloop-field.js` | play-loop | 2/2 | 0 |
-| pods | `pods.js` | classic | 0/31 | 5 |
+| pods | `pods.js` | classic | 0/32 | 5 |
 | practice-deeds | `practice-deeds.js` | engine | 0/5 | 0 |
 | presentation | `presentation.js` | classic | 0/5 | 3 |
 | progression | `progression.js` | play-loop | 2/16 | 1 |
