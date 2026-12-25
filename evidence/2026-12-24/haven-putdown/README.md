@@ -275,3 +275,84 @@ Proof:
   - The trajectory shifted a little, with the same resident-days (1,433). The
     end changed from table-won to table-downgraded. One seed, so this is a
     lead, not a finding.
+
+## The single re-baseline: old bot against new bot (tip ecbdaabbb4)
+
+This is one revision, ecbdaabbb4, run both ways on the same seeds. The new
+arm has all three bot repairs. The old arm switches each of them off:
+
+| Repair | Commit | Old arm |
+|---|---|---|
+| Put-down and keep by use | f69625d041, e7d34b34bb | `COMPETENT_NOPUTDOWN=1` |
+| w14's free press | 2935ef17f4, merged fa9a55dc2e | `FB_FREEENDS=1` |
+| Fall ground | 6905801aca, ecbdaabbb4 | `PL_FALLHUNT=1` |
+
+- Policies: capable and playloop.
+- Seeds: development seeds 76401-76432, 120 days each, `SIM_LANDING=varied`.
+- No goal or confirm seeds were used.
+- Each run is `goals-probe.js` with the put-down hook (deaths, refused takes,
+  items put down).
+- The per-run rows are in `rebaseline-summary.json.gz`: wins, lost, runEnd,
+  resident-days by day, refused takes, and deaths with day, cause and
+  atHaven.
+
+### Results
+
+Resident-days are the per-pair difference, new minus old, as mean with a
+95% interval (t, 31 degrees of freedom). The pooled loss uses goals-eval's own
+`pairWindow` and `pairRd`.
+
+| | capable old | capable new | playloop old | playloop new |
+|---|---|---|---|---|
+| bearer deaths | 18 | 18 | 13 | 14 |
+| the wild | 8 | 8 | 4 | 4 |
+| arena | 3 | 5 | 1 | 1 |
+| dehydration | 3 | 2 | 0 | 0 |
+| sickness | 2 | 3 | 1 | 0 |
+| starvation | 1 | 0 | 0 | 0 |
+| night | 1 | 0 | 0 | 0 |
+| Bengal Tiger | 0 | 0 | 3 | 4 |
+| Black Bear | 0 | 0 | 2 | 2 |
+| Jaguar | 0 | 0 | 0 | 1 |
+| expedition, contest | 0 | 0 | 2 | 2 |
+| lost Havens | 3 | 3 | 3 | 3 |
+| wins | 6 | 8 | 23 | 24 |
+| resident-days | 36,251 | 36,160 | 32,831 | 32,008 |
+| per pair, new - old | | +11.4 [-16.4, 39.1] | | +0.9 [-12.7, 14.4] |
+| pairs better / worse / equal | | 12 / 14 / 6 | | 5 / 6 / 21 |
+| pooled loss, windowed / unwindowed | | -0.010 / 0.003 | | -0.001 / 0.025 |
+| refused takes per run | 1,563.9 | 81.2 | 0 | 0 |
+
+### What this shows
+
+capable:
+- Refused takes fall about nineteen-fold. Deaths by thirst, hunger and the
+  night fall from 5 to 2.
+- The total of bearer deaths is the same, 18, because arena and sickness
+  deaths rose by 3.
+- Wins rise from 6 to 8. Lost Havens are unchanged.
+- Resident-days: the interval spans zero.
+
+playloop:
+- 21 of the 32 pairs are identical.
+- The fall rule did not prevent the playloop big-beast deaths on these
+  seeds. Of the 7 Tiger, Bear and Jaguar deaths in the new arm, 5 were at
+  Haven (atHaven true). Those 5 are the same in both arms (76410, 76411,
+  76427 ×2, 76428). No hunting-ground rule reaches a death at home.
+- Two deaths are new, each on a seed whose run had already diverged:
+  - 76414: the Jaguar, day 99, away;
+  - 76431: the Bengal Tiger, day 104, away.
+- Wins: 23 to 24. Lost Havens unchanged. Resident-days: the interval spans
+  zero.
+
+Only the wins moved. They moved up, by 2 and by 1. These are single seeds,
+so they are a lead to look into, not a verdict.
+
+### Found, not fixed
+
+- One Fusion cell was dropped at home, in the capable new arm. Fusion cells
+  are ammunition for a weapon (`weapon.ammo`), but their item class is not
+  'ammo'. So keep-by-use does not count them as ammunition when that weapon
+  is not carried. The rule says ammunition is stashed, never dropped.
+- The fix is a bot change. It is not made here, because it came after the
+  re-baseline began.
