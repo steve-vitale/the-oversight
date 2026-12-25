@@ -613,7 +613,7 @@
                   var byPerson = null;
                   try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }
                   if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;
-                  if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
+                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
                   // TRIGGER BUS: a status tick dropped them — credit whoever applied it.
                   try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }
                   catch (e4) { console.warn('[status] tick onKill', e4); }

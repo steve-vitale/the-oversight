@@ -24182,6 +24182,71 @@
      "cmd": "scripts/godpath/test-attackers-walk-round.js"
     }
    ]
+  },
+  {
+   "id": "yield-one-kneels-all-stop",
+   "why": "One person giving up must not end the fight for the others: each decides alone.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "      if (said) this.say(said);\n      this.tbEndCheck();",
+   "replace": "      if (said) this.say(said);\n      this.tbEnd('betrayal_yielded');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-on-a-roll",
+   "why": "Whether somebody gives up comes from their wounds and what they saw, never from a roll.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (!h._yielded && this.tbBroken(h)) {",
+   "replace": "if (!h._yielded && this.tbBroken(h) && Math.random() < 0.55) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-shaken-by-what-was-not-seen",
+   "why": "Somebody out of sight of a fall is not shaken by it.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (this.canSee(h.mx, h.my, o.mx, o.my)) saw[o.key] = now;",
+   "replace": "if (true) saw[o.key] = now;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-striking-the-kneeling-is-free",
+   "why": "Striking somebody who has given up is a crime, not a defence of yourself.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (ok !== false && this.recordCrime) this.recordCrime('attack'",
+   "replace": "if (false) this.recordCrime('attack'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-uprising-ending-unheard",
+   "why": "An uprising that gave up reaches its own written ending.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (rose) this.uprisingAftermath();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
   }
  ]
 }
