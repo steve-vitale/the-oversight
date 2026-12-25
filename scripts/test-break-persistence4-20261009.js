@@ -305,6 +305,11 @@ async function childMain() {
   check('T1.0b opening an older-shaped save keeps every value it held', snapA.lostOnFirst.length === 0, snapA.lostOnFirst.slice(0, 8).join('; ') || 'only additions');
   const ok = Game.load(key);
   check('T1.1 Game.load returns true on rich save', ok === true);
+  // Left out of the field comparison below because opening a save makes it again.
+  const seenCaps = Game._bodyCapsSeen || {};
+  check('T1.1b body limits are read again from the loaded body',
+    seenCaps.sch === Game.state.scholar && seenCaps.mh === Game.maxHealth() && seenCaps.cap === Game.kcalCap(),
+    JSON.stringify([seenCaps.sch === Game.state.scholar, seenCaps.mh, Game.maxHealth(), seenCaps.cap, Game.kcalCap()]));
   // state must round-trip bit-identically (load must not re-deal state)
   const stateJSON_B = JSON.stringify(Game.state);
   const stateDiffs = deepDiff(JSON.parse(snapA.stateJSON), JSON.parse(stateJSON_B));
@@ -333,6 +338,13 @@ async function childMain() {
   }
   check('T1.3 Game props identical after load (excl. log)', propDiffs.length === 0,
     propDiffs.length ? propDiffs.slice(0, 10).join(' | ') : 'all survive');
+  // The authored cast, left out above, is the data file's again, and everyone
+  // in the village is still themselves (the body limits: T1.1b).
+  const authored = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/villagers.json'), 'utf8')).filter(p => !(p.id || '').startsWith('gen_'));
+  const people = JSON.parse(snapA.stateJSON).village;
+  const changed = people.roster.filter(id => deepDiff(people.rosterChars[id], JSON.parse(JSON.stringify(Game.getPerson(id) || null))).length);
+  check('T1.3c the authored cast is the data file, and everyone in the village is who they were',
+    deepDiff(authored, Game._personTemplates).length === 0 && people.roster.length === 2 && !changed.length, `authored=${authored.length} changed=${changed.join(',')}`);
   check('T1.4 log truncated to last 40 by design, order kept',
     // ONE TEXT STREAM (2026-10-11): log lines are String objects with a
     // surface tag — String() recovers the text for strict comparison.
