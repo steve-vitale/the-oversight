@@ -71,6 +71,17 @@
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
+  // In a fight, what each person really holds: their weapon, or a fist.
+  function heldInFight(key) {
+    const f = Game.tbfight, m = f && !f.over && (f.fighters || []).find(x => x.key === key && x.alive && !x.fled);
+    if (!m || !Game.fighterHandKnown(m)) return '';
+    const w = Game.fighterInHand(m);
+    return `<span class="foe-hand" aria-hidden="true">${w ? itemSpriteHtml(w) || '🔪' : '✊'}</span>`;
+  }
+  function heldWords(m) {
+    const w = Game.fighterInHand(m);
+    return w ? 'holding ' + (/^[aeiou]/i.test(w.name) ? 'an ' : 'a ') + String(w.name).toLowerCase() : 'bare-handed';
+  }
   function itemSpriteHtml(it) {
     try {
       const Sp = S.Sprites;
@@ -241,8 +252,8 @@
         btn('cold', '⚖️ Cold ink (tribute +10%)', true), refuse].join(' ');
     } else if (shape === 'conquest') {
       title = `⚔️ <b>The Iron Court:</b> ${names} kneel because they lost — Haven sets terms for the taken.`;
-      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust −12)'),
-        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust +8)', true),
+      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust falls)'),
+        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust grows)', true),
         btn('release', '🕊️ Release them (realm dissolves, no national)', true), refuse].join(' ');
     } else if (shape === 'belong') {
       let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
@@ -254,13 +265,13 @@
     } else if (shape === 'covenant') {
       let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) {}
       title = `🤝 <b>The Founding Council:</b> ${names} sit as equals — no throne, no kneeling.`;
-      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust +8)'),
-        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust +6)`, true),
+      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust grows)'),
+        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust grows a little)`, true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else if (shape === 'trade') {
       title = `📜 <b>The Charter:</b> ${names} wait for Haven's seal — pooled routes, no mutual defense.`;
-      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust +6)'),
-        btn('bargain', '📜 Bargain for 1,500 (trust −5 if accepted, −3 if refused)', true),
+      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust grows a little)'),
+        btn('bargain', '📜 Bargain for 1,500 (trust falls a little, accepted or not)', true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else {
       // Unknown shape: the engine kills such a beat on any answer but
@@ -2301,9 +2312,9 @@
 
   function _isSynTeaseLine(l, teases) {
     if (teases.has(l)) return true;
-    // game.js's attempt-2 nudge ("Something wants to happen when you do...
-    // whatever you just did. (2/3)") is part of the tease beat.
-    return /^Something wants to happen when you do/.test(l);
+    // game.js's attempt-2 feeling (intuitions.json pools.pair_stirring,
+    // 2026-12-25) is part of the tease beat.
+    try { return ((((Game.data || {}).intuitions || {}).pools || {}).pair_stirring || []).includes(l); } catch (e) { return false; }
   }
 
   // ONE SURFACE (Steve 2026-10-12): the separate feedback card is retired —
@@ -13207,7 +13218,9 @@
   let fieldSeenLog = null;
 
   function rememberFieldMessage(text) {
-    const clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    // Trust changes in words, as every screen says them (systemFeed.js screenWords).
+    let clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[messages] screen words', e); }
     if (clean) fieldMessages.push(clean);
     if (fieldMessages.length > 80) fieldMessages.shift();
   }
@@ -14195,6 +14208,7 @@
     // Strip HTML, show as plain narration (</p> boundaries become spaces
     // so adjacent feedback lines don't glue: "slams through!A woman..." fix
     let clean = String(text).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[narration] screen words', e); }
     if (!clean) return '';
     // SYNERGY TEASE (unified surface): the in-the-moment shiver keeps its
     // purple accent and mark inside the one box.
@@ -15351,9 +15365,8 @@
 
   // SYNERGY STIRRINGS (Steve 2026-10-07): an undiscovered synergy with 1-2
   // attempts whose requirements you hold is ALIVE — surface its tease in the
-  // pack so the thread stays warm between visits. The full hint is earned at
-  // attempt 2 (mirrors game.js: tease1 -> tease2 + hint) — showing it at
-  // attempt 1 would short-circuit the discovery loop. Knowledge gating holds.
+  // pack so the thread stays warm between visits: the feeling only (tease1,
+  // then tease2), never the pair's name, a count or the hint (2026-12-25).
   function renderSynergyStirrings() {
     try {
       const sch = Game.state.scholar;
@@ -15384,14 +15397,12 @@
         const paths = syn.requires_any || [syn.requires || []];
         const held = paths.some(p => p.every(legHeld));
         if (!held) continue;
+        // FELT, NOT NAMED (Steve 2026-12-14; lead 2026-12-25): only the
+        // feeling. No pair name, no pips counting toward it, no hint that
+        // states the method.
         const tease = n === 1 ? dm.tease1 : dm.tease2;
-        const pips = '\u25CF'.repeat(n) + '\u25CB'.repeat(3 - n);
-        let line = `<b>\u{1F300} ${esc(syn.name)}</b> <span style="opacity:.8">${pips}</span>`;
-        if (tease) line += ` \u2014 <i>${esc(tease)}</i>`;
-        // attempt 2: the game itself nudges toward the hint — the HUD may
-        // name it outright. Attempt 1 keeps only the tease.
-        if (n === 2 && dm.hint) line += ` <span style="opacity:.85">\u{1F4A1} ${esc(dm.hint)}</span>`;
-        rows.push(`<p class="small">${line}</p>`);
+        if (!tease) continue;
+        rows.push(`<p class="small" data-stirring>\u{1F300} <i>${esc(tease)}</i></p>`);
       }
       return rows.join('');
     } catch (e) { return ''; }
@@ -15589,12 +15600,17 @@
   }
 
   // SYNERGIES MENU (Steve 2026-10-07): Discoveries below Skills.
-  // Three states: Active (firing), Near (1 away), Discovered (known, inactive).
+  // Two states: Active (firing) and Discovered (found, dormant). A pair not
+  // yet found is never listed, named or counted here (Steve 2026-12-14: "We
+  // shouldn't be telling people the exact path available"; lead 2026-12-25):
+  // the old Near list ("one piece away", have/total, need <gift>) is gone.
   function renderSynergiesSection() {
     try {
       const active = Game.getActiveSynergies ? Game.getActiveSynergies() : [];
-      const near = Game.getNearSynergies ? Game.getNearSynergies() : [];
-      const discovered = Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : [];
+      // Found pairs one gift short are dormant, and still yours: they go with
+      // the dormant ones, by what they do. Unfound ones are not shown.
+      const nearFound = (Game.getNearSynergies ? Game.getNearSynergies() : []).filter(s => s.discovered).map(s => { const d = (Game.data.synergies || []).find(x => x.id === s.id) || {}; return { id: s.id, name: s.name, flavor: d.flavor || d.description || '' }; });
+      const discovered = (Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : []).concat(nearFound);
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
         <summary style="cursor:pointer;font-size:15px;font-weight:bold">✦ Synergies <span style="opacity:.8;font-weight:normal">(${active.length} active)</span></summary>
@@ -15612,17 +15628,9 @@
         }
       }
 
-      // NEAR (1 away)
-      if (near.length) {
-        html += `<p class="small" style="color:#ffd166;margin-top:8px"><b>◐ Near</b> <span style="opacity:.8">(one piece away)</span></p>`;
-        for (const s of near) {
-          html += `<p class="small" style="margin:4px 0">🔶 <b>${esc(s.name)}</b> <span style="opacity:.8">${s.have}/${s.total}</span> — need <b>${esc(s.needName)}</b></p>`;
-        }
-      }
-
       // DISCOVERED (known, inactive)
       if (discovered.length) {
-        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(dormant)</span></p>`;
+        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(quiet for now)</span></p>`;
         for (const s of discovered) {
           html += `<details style="margin:4px 0;opacity:.8">
             <summary style="cursor:pointer">${esc(s.name)}</summary>
@@ -15631,7 +15639,7 @@
         }
       }
 
-      if (!active.length && !near.length && !discovered.length) {
+      if (!active.length && !discovered.length) {
         html += `<p class="small" style="opacity:.5">No synergies yet. Combine abilities and skills — the resonances will find you.</p>`;
       }
       html += `</div></details>`;
@@ -18412,7 +18420,7 @@
                   const paid = (l.tributePaidWeek >= Math.floor(Game.state.scholar.day / 7));
                   const termsSeg = isPeerLink ? (l.kind === 'covenant' ? `pool ${(l.poolKcalPerWeek || 2000).toLocaleString()} kcal/wk` : `tariff ${(l.tariffRate || 1000).toLocaleString()} kcal/wk`) : `tribute ${(l.tributeKcalPerWeek || 0).toLocaleString()} kcal/wk`;
                   const relSeg = sub ? 'Bows to ' + nm : (isPeerLink ? (l.kind === 'covenant' ? 'League with ' : 'Charter with ') + nm : nm + ' bows to Haven');
-                  let h = `<p class="small">⛓️ ${relSeg} · trust ${l.trust} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
+                  let h = `<p class="small">⛓️ ${relSeg} · trust ${(typeof Game.trustWord === 'function') ? Game.trustWord(l.trust) : ''} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
                   if (sub && !paid) h += ` <button class="btn sm" data-link-pay="${l.id}">Pay tribute</button>`;
                   // SCALE-WALL FIX (2026-10-12): "send grain" — the tending
                   // verb for our subordinates, extended to peer leagues/
@@ -19353,7 +19361,7 @@
           // Steve 2026-10-07: player name ALWAYS shows above sprite. No flicker.
           // Fall back to 'You' if villager record not found.
           const meName = meVp ? meVp.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
+          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + heldInFight('p') + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
           cls += ' me';
           // TAP YOURSELF (2026-11-19): the pods and the jackpot wheel answer
           // from your own square; it carries the attention dot while they wait.
@@ -19481,7 +19489,7 @@
           const meVp2 = Game.data.villagers.find(v => v.id === Game.villagerId) || (Game.data.background_survivors || []).find(v => v.id === Game.villagerId);
           const _mspr2 = villagerSpriteHtml(meVp2);
           const meName2 = meVp2 ? meVp2.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
+          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + heldInFight('p') + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
             (_stoodGlyph ? `<span class="stood-glyph${isDepleted ? ' depleted' : ''}" title="Standing on ${_stoodName}" aria-hidden="true">${_stoodGlyph}</span>` : '');
           // TITAN FIGHT (Steve 2026-10-11): spotlight the player among the ants
           try {
@@ -19512,7 +19520,7 @@
             const fullName = showName ? String(ally.name || (person && person.name) || 'Companion') : 'Companion';
             const name = showName ? fullName.split(' ')[0] : '';
             const label = fullName.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>`
+            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>` + heldInFight(ally.key)
               + (name ? `<span class="vname">${esc(name)}</span>` : '') + '</span>';
             cls += ' villager coalition-ally';
             if (tbf && tbf.actingKey === ally.key) cls += ' acting';
@@ -19578,8 +19586,8 @@
               // them by, and what is really in their hand; not a knife standing alone.
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
-                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                const _pf = Game.displayName(mf.villagerId);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;

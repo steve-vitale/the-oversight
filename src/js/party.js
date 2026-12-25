@@ -215,7 +215,7 @@
 
       const trust = (v.trust && v.trust[vid]) || 10;
       if (trust < this.partyTrustFloor()) {
-        return { ok: false, msg: `The System squints. "You don't really KNOW ${dname} yet. Talk to them first — the party UI needs a person, not a stranger." (Trust ${trust}/${this.partyTrustFloor()})` };
+        return { ok: false, msg: `The System squints. "You don't really KNOW ${dname} yet. Talk to them first — the party UI needs a person, not a stranger." (${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };
       }
       const temp = this.npcTemper(vid);
       const goal = this.npcGoal(vid);
@@ -1098,7 +1098,8 @@
       }
       if (!v.partyUnlocked) return html;
       if (this.inParty(vid)) {
-        html += ` <span class="small" style="opacity:.8">👥 in your party</span>`;
+        const word = this.standWord ? this.standWord(vid) : '';
+        html += ` <span class="small" style="opacity:.8">👥 in your party${word ? ' · out there: ' + word : ''}</span>`;
         html += ` <button class="btn sm ghost" data-act="dismissParty">🚶 Ask to leave</button>`;
         // NOTE: no Attack button here anymore — attack lives on the person
         // card as a deliberate two-tap action. No duplication.
