@@ -25246,6 +25246,104 @@
    "find": "      if (target === 'healing.amount' && treatsFree(this, who)) return 0;\n",
    "replace": "",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-every-time",
+   "why": "A gift nobody presses must learn once an occasion, not each time it acted inside it.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (mine[work] === (s.day || 0)) continue;",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-no-difference",
+   "why": "A gift must not learn when the work would have come out the same without it.",
+   "file": "src/js/villager-magic.js",
+   "find": "return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);",
+   "replace": "return ids;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-bearer-unwired",
+   "why": "The bearer's gifts must learn by the same rule as a villager's.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (me) this.bearerGiftGrows(own); else",
+   "replace": "if (!me)",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-villager-work-unwired",
+   "why": "A villager's day of gathering must teach the gift that made it better.",
+   "file": "src/js/villager-magic.js",
+   "find": "this.giftWorked(who, role, (WORK[role] || [])",
+   "replace": "if (0) this.giftWorked(who, role, (WORK[role] || [])",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-sweep-unwired",
+   "why": "The bearer's sweep must teach the gift that made it better.",
+   "file": "src/js/game.js",
+   "find": "if (_plain.length) this.giftWorked(",
+   "replace": "if (0) this.giftWorked(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-hunt-any-catch",
+   "why": "A catch the hunter would have had anyway must not teach the nose.",
+   "file": "src/js/encounters.js",
+   "find": "['hunt.find_chance', plainBase, function (x) { return had(x, luck); }]",
+   "replace": "['hunt.find_chance', plainBase]",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "passive-gift-wound-room",
+   "why": "Hands that closed no more than plain ones would must learn nothing from it.",
+   "file": "src/js/villager-magic.js",
+   "find": "x => Math.min(room, Math.round(x))",
+   "replace": "x => Math.round(x)",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

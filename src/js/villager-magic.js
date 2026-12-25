@@ -11,6 +11,7 @@
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
+//   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -107,6 +108,9 @@
     3: [n => `${n} does not reach for it any more. It is there, like a hand is there. People leave them a little more room at the table.`,
       n => `Something in ${n} has gone quiet and very deep. "It isn't getting stronger," they say. "I'm getting out of its way."`],
   };
+  const OWN_GROWN = ['You notice you have stopped noticing it. It has been working all day, and you only thought of your hands.',
+    'The strange part of you is easier to carry than it was. It leans when you lean.',
+    'You wait for the small wrongness that always came with it. It does not come.'];
   const sees = (g, who) => !!((g.playerAtHaven && g.playerAtHaven()) || (g.tbfight && (g.tbfight.fighters || []).some(f => f.villagerId === who)));
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
@@ -190,6 +194,10 @@
         if (!isPlayer(this, who) && sees(this, who)) this.giftTurnsSeen(who); // it happened while you were elsewhere
         const s = this.state.scholar, v = this.state.village || {}, C = cards(this), me = isPlayer(this, who);
         const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []) : ((v.npcAbilities || {})[who] || []);
+        if (me && this.kcalCap) { // food the bank held that a plain belly could not have
+          const at = t => this.modTarget(t, 1), b = at('food.bank_mult'), e = at('food.eat_target_mult'), plain = this.kcalCap() / Math.max(0.01, b * e);
+          this.giftWorked('player', 'meal', [['food.bank_mult', 1, x => Math.min(ate, plain * e * x)], ['food.eat_target_mult', 1, x => Math.min(ate, plain * b * x)]]);
+        }
         const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
         const still = holds && hungry(this, ate, need);
         if (still === was) return still;
@@ -230,6 +238,53 @@
         if (rec.level >= 3) return this.giftTurns(who, id, rec); // an old save's gift, at its bottom before anyone could choose
         return this.giftGrows(who, id, rec, amount || 1);
       } catch (e) { warn('practiceGift', e); return false; }
+    },
+    // ---------- a gift nobody presses ----------
+    // Some gifts only ever change what comes of the work. Such a gift learns
+    // when it changed the result, the bearer's and a villager's alike: once an
+    // occasion, however often it acted inside it. An occasion is one kind of
+    // work in a day, one day's meals, one night's water, one day's own
+    // mending, or one wound tended.
+    // giftsThatCounted reads the same sum again without each gift. No roll.
+    giftMods(who, target) {
+      const list = isPlayer(this, who) ? this.mods()
+        : held(this, who).flatMap(c => modsOn(c, target).map(m => Object.assign({}, atLevel(this, who, c, m), { gift: c.id })));
+      return list.filter(m => m && m.target === target);
+    },
+    giftsThatCounted(who, target, base, read) {
+      const mods = this.giftMods(who, target), R = l => (read || (x => x))(S.modifiers.resolve(base, target, l, {}));
+      const ids = [...new Set(mods.map(m => m.gift).filter(id => id && cards(this)[id]))];
+      if (!ids.length) return ids;
+      const all = R(mods);
+      return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);
+    },
+    // asks: [target, base, read] for each number the work asked for.
+    giftWorked(who, work, asks, kind) {
+      try {
+        const ids = new Set(), me = isPlayer(this, who), s = this.state.scholar || {}, v = this.state.village || {};
+        for (const [t, base, read] of asks) for (const id of this.giftsThatCounted(who, t, base, read)) ids.add(id);
+        for (const id of ids) {
+          const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
+          if (me && !own) continue;
+          if (work !== 'wound') {
+            const at = me ? (s.giftDays = s.giftDays || {}) : ((v.npcGiftDays = v.npcGiftDays || {})[who] = (v.npcGiftDays || {})[who] || {});
+            const mine = at[id] = at[id] || {};
+            if (mine[work] === (s.day || 0)) continue;
+            mine[work] = s.day || 0;
+          }
+          this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
+          if (me) this.bearerGiftGrows(own); else this.practiceGift(who, id, 1, kind || 'food');
+        }
+      } catch (e) { warn('giftWorked', e); }
+    },
+    // The bearer feels it settle. Nothing is counted or named to them; what a
+    // gift becomes at its bottom is theirs to choose, as it always was.
+    bearerGiftGrows(ab) {
+      if (!this.advanceAbilityPractice(ab, 1)) return false;
+      this.tele('bearer_gift_deepened', { ability: ab.id, level: ab.level });
+      if (ab.level >= 3 && !ab.evolution && this.stageEvolution) this.stageEvolution(ab);
+      else this.say(OWN_GROWN[(s => { let n = 0; for (const c of s) n += c.charCodeAt(0); return n; })(ab.id) % OWN_GROWN.length]);
+      return true;
     },
     giftGrows(who, id, rec, amount) {
       if (!this.advanceAbilityPractice(rec, amount)) return false;
@@ -327,6 +382,10 @@
         if (!(added > 0)) return;
         const asked = (WORK[role] || []).concat(magic.gift > 0 ? ['forage.gift_chance'] : []).concat(['travel.cost_mult']);
         for (const t of asked) this.magicDid(who, t, { role, kcal: added });
+        const bare = (kcal - magic.gift) / magic.mult;
+        this.giftWorked(who, role, (WORK[role] || []).map(t => [t, 1, x => Math.round(bare * x)])
+          .concat([['travel.cost_mult', 1, x => Math.round(bare / Math.max(0.1, x))]])
+          .concat(magic.gift > 0 ? [['forage.gift_chance', 0]] : []));
         if (added < 400) return;
         const n = nameOf(this, who);
         this.skillFelt('magic_' + role, role === 'hunt' ? `${n} went straight to where the game was, as if someone had told them.`
@@ -345,11 +404,12 @@
             if (l > 0) {
               w.clean = (w.clean || 0) + l; out.rain += l;
               this.magicDid(id, 'water.rain_catch', { litres: l });
+              this.giftWorked(id, 'water', [['water.rain_catch', 0, x => Math.min(Math.round(x), l)]]);
               this.skillFelt('magic_rain', `Rain on the yard, and ${nameOf(this, id)} is out dancing in it. Every pail along the wall fills.`);
             }
           }
           const n = Math.min(Math.floor(w.dirty || 0), Math.round(this.magicTarget(id, 'water.purify', 0)));
-          if (n > 0) { w.dirty -= n; w.clean = (w.clean || 0) + n; out.cleaned += n; this.magicDid(id, 'water.purify', { litres: n }); }
+          if (n > 0) { w.dirty -= n; w.clean = (w.clean || 0) + n; out.cleaned += n; this.magicDid(id, 'water.purify', { litres: n }); this.giftWorked(id, 'water', [['water.purify', 0, x => Math.min(Math.round(x), n)]]); }
         }
       } catch (e) { warn('magicWater', e); }
       return out;
@@ -360,13 +420,15 @@
         if (isPlayer(this, who)) return need;
         const v = this.state.village || {};
         let n = need;
+        const fed = []; // what their gifts changed about today's food
         if (this.state.weather === 'cold') {
           const c = Math.round(n * this.magicTarget(who, 'body.cold_need', 1));
-          if (c < n) { this.magicDid(who, 'body.cold_need', { kcal: n - c }); n = c; }
+          if (c < n) { this.magicDid(who, 'body.cold_need', { kcal: n - c }); fed.push(['body.cold_need', 1, (b => x => Math.round(b * x))(n)]); n = c; }
         }
         // three of the day's four parts are daylight (game.js advance)
         const sun = Math.min(n, 3 * this.magicTarget(who, 'body.sun_kcal', 0));
         if (sun > 0) {
+          fed.push(['body.sun_kcal', 0, (b => x => Math.min(b, 3 * x))(n)]);
           n -= sun; this.magicDid(who, 'body.sun_kcal', { kcal: sun });
           this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
@@ -384,12 +446,14 @@
             const drew = Math.min(have, Math.round(n));
             R[who] = have - drew; n -= drew;
             this.magicDid(who, 'food.bank_mult', { kcal: drew }); this.magicDid(who, 'food.eat_target_mult', { kcal: drew });
+            if (drew > 0) fed.push(['food.bank_mult', 1], ['food.eat_target_mult', 1]);
             if (drew > 400) this.skillFelt('magic_bank', `${nameOf(this, who)} pushes the bowl back across the table. "Give it to someone who needs it. I'm still full from last week."`);
           } else if (!away && short <= 0 && have < cap) {
             const add = Math.min(cap - have, need);
             R[who] = have + add; n += add;
           }
         }
+        if (fed.length) this.giftWorked(who, 'meal', fed);
         return Math.max(1, Math.round(n));
       } catch (e) { warn('magicBody', e); return need; }
     },
@@ -406,6 +470,8 @@
         else this.burnFood(who, kcal);
       }
       this.magicDid(who, 'healing.amount', { hp: r - hp, kcal });
+      const room = opts && opts.room != null ? opts.room : Infinity;
+      this.giftWorked(who, opts && opts.hands ? 'wound' : 'rest', [['healing.amount', hp, x => Math.min(room, Math.round(x))]], 'guard');
       return r;
     },
     giftUsePrice(who, target) {

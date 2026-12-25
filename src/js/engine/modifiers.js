@@ -103,7 +103,7 @@
       if (a && a.modifiers) {
         const lvl = levelOf(entry);
         for (const m of a.modifiers) {
-          out.push(Object.assign({}, m, { value: scaledValue(m, lvl) }));
+          out.push(Object.assign({}, m, { value: scaledValue(m, lvl), gift: a.id }));
         }
       }
       // EVOLUTION (2026-10-11): evolved forms carry their own modifiers on
@@ -111,7 +111,7 @@
       // still apply via byId above — evolution ADDS, never replaces.
       if (entry && entry.evolution && entry.evolution.modifiers) {
         for (const m of entry.evolution.modifiers) {
-          out.push(Object.assign({ source: 'evolution:' + entry.evolution.id }, m));
+          out.push(Object.assign({ source: 'evolution:' + entry.evolution.id }, m, a ? { gift: a.id } : {}));
         }
       }
     });

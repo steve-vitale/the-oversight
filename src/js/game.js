@@ -8897,7 +8897,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // STEADY HANDS (villager-learning.js healerPatch): a healer whose
         // hands do not shake closes more of the hurt (+25, times the hands).
         let patch = 25;
-        try { if (this.healerPatch) patch = this.healerPatch(medic); } catch (e) { console.warn('[heal] hands', e); }
+        try { if (this.healerPatch) patch = this.healerPatch(medic, this.villagerMaxHealth(vid) - cur); } catch (e) { console.warn('[heal] hands', e); }
         v.health[vid] = Math.min(this.villagerMaxHealth(vid), cur + patch);
 
         this.noteCareRescue && this.noteCareRescue(medic, vid, cur, v.health[vid], 100, 'heal_check', place === 'haven' ? 'haven' : 'camp');
@@ -8961,7 +8961,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true }) : 15;
+      const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true, room: this.villagerMaxHealth(worst) - worstHp }) : 15;
       v.health[worst] = Math.min(this.villagerMaxHealth(worst), worstHp + closed);
       try {
         const caregiver = caregiverId;
@@ -15887,6 +15887,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (name.includes('first aid')) {
         // triage: healing hands. First aid does more.
         const amt = this.critHeal(Math.round(this.modTarget('healing.amount', 30)));
+        this.giftWorked('player', 'wound', [['healing.amount', 30, x => Math.min(this.maxHealth() - (this.state.scholar.health || 0), Math.round(x))]], 'guard');
         this.addHealth(amt);
         this.say(`You use the first aid kit. +${amt} health.`);
       } else {
@@ -15895,6 +15896,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const def = (this.data.items || []).find(i => i.id === (item.itemId || item.id));
         if (def && def.healAmount) {
           let amt = this.critHeal(Math.round(this.modTarget('healing.amount', def.healAmount)));
+          this.giftWorked('player', 'wound', [['healing.amount', def.healAmount, x => Math.min(this.maxHealth() - (this.state.scholar.health || 0), Math.round(x))]], 'guard');
           if (this.hasItem('stethoscope')) {
             amt = Math.round(amt * 1.25);
             this.say('(The stethoscope finds the real problem first.)');
@@ -23714,7 +23716,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const energyMult = dDb ? dDb.energyMult : 1;
         let healAmt = Math.floor((crisis ? Math.floor(prev.heal / 2) : prev.heal) * healMult);
         // Hands that close wounds close their own overnight (the_touch, healing.amount).
-        if (this.magicHeal) healAmt = this.magicHeal(this.villagerId, healAmt);
+        if (this.magicHeal) healAmt = this.magicHeal(this.villagerId, healAmt, { room: this.maxHealth() - Math.round(s.health || 0) });
         crisisHeal = healAmt;
         s.health = Math.min(this.maxHealth(), Math.round(s.health || 0) + healAmt);
         s.energy = crisis ? Math.round(60 * energyMult) : Math.round(100 * energyMult);
@@ -28733,7 +28735,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if(ab.xp < (ab.level===1?6:12))return false;
       ab.level++;ab.xp=0;return true;
     },
-    gainAbilityXP(abilityId, amount) {
+    // noteGiftUse(id): a use put on record (resonance, codex, the surge lane), apart from the practice it earns.
+    noteGiftUse(abilityId) {
       const s = this.state.scholar;
       // SYNERGY: every ability use is a potential resonance attempt.
       this.noteAbilityUse(abilityId);
@@ -28748,6 +28751,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const pg = (typeof this.progState === 'function') ? this.progState() : (s.prog = s.prog || {});
         pg.surgeResonance = (pg.surgeResonance || 0) + 1;
       } catch (e) {}
+    },
+    gainAbilityXP(abilityId, amount) {
+      const s = this.state.scholar;
+      this.noteGiftUse(abilityId);
       // Check both background and System abilities.
       const ab = (s.backgroundAbilities || []).find(a => a.id === abilityId) ||
                  (s.abilities || []).find(a => a.id === abilityId);
@@ -30380,7 +30387,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // MODIFIER PIPELINE (audit 2026-10-14): relics, synergies, evolutions
         // and abilities that target forage.yield / luck.global used to apply
         // only in engine/forage.js, which the live sweep never calls.
-        const modYieldMult = this.modTarget('forage.yield', 1) * this.modTarget('luck.global', 1);
+        const _yieldM = this.modTarget('forage.yield', 1), _luckM = this.modTarget('luck.global', 1), _plain = [];
+        const modYieldMult = _yieldM * _luckM;
         const FORAGEABLE = { plant: 1, bush: 1, tree: 1, bigtree: 1 };
         const harvested = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -30499,6 +30507,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           let units = 3 + Math.floor(Math.random() * 3); // 3-5 per cell: a sweep, not a strip
           // MULTITOOL (Steve 2026-10-05): "+1 to foraging yields" — honest now.
           const toolMult = this.hasItem('multitool') ? 1.25 : 1.0;
+          _plain.push(units * levelMult * thumbMult * toolMult * cornucopia);
           units = Math.ceil(units * levelMult * thumbMult * toolMult * modYieldMult * cornucopia);
           // deeper knowledge accrues only for identified plants — handling
           // unknowns teaches care, not parts. Depth is per handling SESSION
@@ -30599,10 +30608,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // KNOWLEDGE-GATED like every other find: unknown nuts lump together
         // unnamed (sort at camp); known nuts arrive named.
         const giftChance = this.modTarget('forage.gift_chance', 0);
+        let _nuts = false;
         // The green's own gift (green_whisper): no squirrel in it, and no roll:
         // the chances add up, sweep by sweep (tallyCause).
         const fromGreen = giftChance > 0 && !this.hasAbility('squirrel_friend') && this.hasAbility('green_whisper');
         if (giftChance > 0 && this.tallyCause('forageGift', 'player', giftChance)) {
+          _nuts = true;
           const nut = this.data.plants.find(pp => pp.id === 'hickory_nut');
           if (nut && !this.plantKnown(nut.id)) {
             this.addUnknownToLump(nut, 2, scholar.day);
@@ -30696,7 +30707,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // new ground as well as filling the pantry — the deed for the forage,
         // the bonus for the discovery.
         if (harvested.length && _forageNewPlant) { try { if (this.creditSynergy) this.creditSynergy('player', 'forage_new_plant'); } catch (eT) { console.warn('[tracks] forage synergy', eT); } }
-        this.gainAbilityXP('green_thumb', 1);
+        this.noteGiftUse('green_thumb');
+        // The gifts that found more of it learn from the day's gathering.
+        const _took = m => _plain.reduce((n, u) => n + Math.ceil(u * m), 0);
+        if (_plain.length) this.giftWorked('player', 'gather', [['forage.yield', 1, x => _took(x * _luckM)], ['luck.global', 1, x => _took(x * _yieldM)],
+          ['travel.cost_mult', 1, x => Math.max(1, Math.round(2 * x))]].concat(_nuts ? [['forage.gift_chance', 0]] : []));
         // BETTER HUMAN: foraging is perception practice — reading the ground.
         this.practice('per', 1);
         // SYNERGY passives: photosynthesis works in daylight; third_eye/pattern see patterns.
@@ -30745,6 +30760,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const crisis = (scholar.kcal || 0) <= 0 || (scholar.hydration || 0) <= 0;
         if (!crisis && !coldShiver) {
           // triage: practiced hands heal more, even resting.
+          this.giftWorked('player', 'rest', [['healing.amount', 5, x => Math.min(this.maxHealth() - (scholar.health || 0), Math.round(x))]], 'guard');
           scholar.health = Math.min(this.maxHealth(), scholar.health + Math.round(this.modTarget('healing.amount', 5)));
         }
         // COST HONESTY (survivalist loop 2026-10-10): the message billed the full
@@ -31595,6 +31611,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // HONESTY: the bank cap applies — sunlight doesn't overfill the bar.
       const _sunK = this.dayPart < 3 ? Math.round(this.modTarget('body.sun_kcal', 0)) : 0;
       if (_sunK > 0) {
+        const _k0 = this.state.scholar.kcal;
+        this.giftWorked('player', 'meal', [['body.sun_kcal', 0, x => this.bellyAfter(_k0 + Math.round(x))]]);
         this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + _sunK);
         this.say(`Sunlight on your skin. You drink it. +${_sunK} kcal. (photosynthesis)`);
       }
@@ -37133,12 +37151,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const catchL = Math.round(this.modTarget('water.rain_catch', 0));
         if (catchL > 0) {
           const got = this.addWater(catchL, 'clean', 'rain');
+          if (got > 0) this.giftWorked('player', 'water', [['water.rain_catch', 0, x => Math.min(got, Math.round(x))]]);
           this.say(got > 0 ? `Rain. You dance. It works. +${got}L clean water. (rain_dancer)` : 'Rain. You dance — but your pack is already full of water. (rain_dancer)');
         } else this.say('Rain. Steady, cold, honest rain.');
       } else if (this.state.weather === 'cold') {
         this.say('A cold snap. Breath smokes. The woods go quiet.');
         const _coldBack = Math.round(2200 * (1 - this.modTarget('body.cold_need', 1)));
         if (_coldBack > 0) {
+          const _k0 = scholar.kcal;
+          this.giftWorked('player', 'meal', [['body.cold_need', 1, x => this.bellyAfter(_k0 + Math.round(2200 * (1 - x)))]]);
           // HONESTY: the bank cap applies to refunds too.
           scholar.kcal = this.bellyAfter(scholar.kcal + _coldBack); // 20% of the 2200 daily need, returned
           this.say('Cold-blooded: your body budgets like an accountant. (-20% food need today)');
@@ -37181,14 +37202,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(got > 0 ? 'Ants march past your boot, laden. You follow them to a seep. +1L water (risky). (ant_trail)' : "Ants march past your boot, laden. You follow them to a seep — but your pack can't hold another liter. (ant_trail)");
       }
       // symbiote: it eats 200 kcal/day (in its metabolic cost) but purifies 1L of risky water daily.
+      let _cleaned = 0;
       for (let _sl = Math.round(this.modTarget('water.purify', 0)); _sl > 0; _sl--) {
         const bottles = scholar.water || [];
         const risky = bottles.find(b => b.quality === 'risky' && !b.chemical);
         if (risky) {
           risky.quality = 'clean'; risky.source = (risky.source || '') + ' (symbiote-purified)';
           this.say('Your gut-tenant worked overnight: 1L of water is clean now. It hums, satisfied. (symbiote)');
+          _cleaned++;
         }
       }
+      if (_cleaned) this.giftWorked('player', 'water', [['water.purify', 0, x => Math.min(_cleaned, Math.round(x))]]);
       // A FULL PLATE: the bearer grows by the same rule as every resident, by
       // what the belly holds against tonight's burn, at Haven, from the day's practice.
       try {
