@@ -94,3 +94,22 @@ fights of three rounds or more, it was one a round or more.
 The per-fight rows of both arms are in `pairs-82501-82516-fights.jsonl.gz`.
 
 Not looked at: whether a person finds the asks worth reading.
+
+## The 64: terms fixed before any run (the lead's, 2026-12-24)
+
+- `capable` only, seeds 714201-714264, 120 days, 128 runs. Without = the lead's
+  named base; with = that base plus flank, packs and orders. The same bot files in
+  both, both arms frozen. The two hashes are added here when they are named.
+- Deciding number: resident-days over the shared window of each pair, cut by
+  goals-eval's own `pairWindow` / `pairRd` (called, not copied): a win ends the
+  window, a fallen run counts zero people after its fall. Mean paired difference a
+  run, 95% interval by resampling seeds.
+- It merges unless that interval is wholly below zero. A clear rise in lost Havens
+  also stops it.
+- Printed beside it: whole-run resident-days, lost Havens, bearer and helper
+  deaths, Table wins and their days, deaths to the Spoiler by arm (two more in one
+  run of the 16, and flank and packs could touch that).
+- The window was chosen AFTER seeing the 16, where it makes the branch look better
+  (-21 a run against -72). The reasons given: it was the standing rule for pairs
+  before this branch was measured, the seeds are fresh, and winning sooner is not
+  harm.
