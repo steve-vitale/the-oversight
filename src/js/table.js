@@ -1719,13 +1719,16 @@
     // cut, only delayed. Run once after the data loads.
     tableGateData() {
       const G = this;
+      // A read never writes: with no progression record yet the Table is not
+      // known, and tableKnown (whose progState creates one) is not asked.
+      const known = () => { const sc = G.state && G.state.scholar; return !!(sc && sc.prog) && !!(G.tableKnown && G.tableKnown()); };
       const gate = (o, depth) => {
         if (!o || typeof o !== 'object' || depth > 6) return;
         for (const k of Object.keys(o)) {
           const m = /^(.+)BeforeTable$/.exec(k);
           if (m && typeof o[k] === 'string' && typeof o[m[1]] === 'string') {
             const authored = o[m[1]], before = o[k];
-            Object.defineProperty(o, m[1], { get() { return (G.tableKnown && G.tableKnown()) ? authored : before; }, enumerable: true, configurable: true });
+            Object.defineProperty(o, m[1], { get() { return known() ? authored : before; }, enumerable: true, configurable: true });
           } else if (o[k] && typeof o[k] === 'object') gate(o[k], depth + 1);
         }
       };

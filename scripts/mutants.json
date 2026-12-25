@@ -21976,6 +21976,19 @@
    ]
   },
   {
+   "id": "table-data-read-writes",
+   "area": "table",
+   "why": "A delayed data line's read must not create the progression record (it moved a save boundary). test-table-unnamed.js must see prog made.",
+   "file": "src/js/table.js",
+   "find": "const known = () => { const sc = G.state && G.state.scholar; return !!(sc && sc.prog) && !!(G.tableKnown && G.tableKnown()); };",
+   "replace": "const known = () => !!(G.tableKnown && G.tableKnown());",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
    "id": "ladder-lesser-seat-line-cut",
    "area": "table",
    "why": "Nothing is cut, only delayed: the Village Standing beat says 'the lesser seat is priced' once the Table is set. test-table-unnamed.js must see it lost.",

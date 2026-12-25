@@ -11,6 +11,13 @@ const GIVE = /\b(the table|tables? (is|are) set|galactic|ring of (pale )?light|(
   const G = await K.load({ seed: 20261224 });
   K.newRun(G);
   T.ok('a new run: the Table is not known', G.tableKnown() === false);
+  // Reading a delayed data line never writes the save: with no progression
+  // record it reads the twin and creates none (a read that made one moved
+  // the save boundary test-village-action-handoff watches).
+  { const sc = G.state.scholar, pg0 = sc.prog; delete sc.prog;
+    const hv = (G.data.abilities || []).find(x => x.id === 'harvest_table'); const fl = hv && hv.flavor;
+    const made = 'prog' in sc; if (pg0) sc.prog = pg0;
+    T.ok('a delayed data line read on a fresh run creates no progression record', !!fl && /THE POT IS FULL/.test(fl) && !made, String(made)); }
   const real = G.tableKnown;
   const both = (fn) => { G.tableKnown = () => false; const a = fn(); G.tableKnown = () => true; const b = fn(); G.tableKnown = real; return [String(a), String(b)]; };
 
