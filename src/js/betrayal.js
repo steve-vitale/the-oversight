@@ -13,10 +13,11 @@
 //   - mootHolds(vid) -> bool: home while a moot sits, so not at work
 //   - mootHome(id) -> bool: alive and at Haven, on their feet or not
 //   - mootRoom(c) -> {present, playerVoter}: who votes at this moot
-//   - mootForecast(c) -> {living, present, quorum}: the count it would have if you called it now
+//   - mootQuorum(c) -> {living, here, accusedOut, present, need, quorum}: the one count: who is there, which accused are not but count, and whether it binds
+//   - mootForecast(c) -> mootQuorum's count if you called it now
 //   - mootDue() -> [{id, at}]: still out, and told someone here they would be back today, and when
 //   - mootRollCall(c) -> what the count says: who was there, who came in while it sat, and, too few to bind, who was missing
-//   - mootCallNote(caseId, forced) -> the line under the choice to call it: how many are here now, how many said they would be back today and when, how many it takes to bind, what it costs
+//   - mootCallNote(caseId, forced) -> the line under the choice to call it: how many are here now, how many said they would be back today and when, which accused are out and would be judged without being there, how many it takes to bind, what it costs
 //   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
 //   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - grievanceBetween(a, b)
@@ -2413,21 +2414,27 @@
   // Below quorum the moot may still meet and talk, but it cannot render
   // binding verdicts (exile/conviction) — any verdict is advisory only,
   // clearly marked as such in the fiction. "Present" = the NPCs at the fire
-  // voting, plus the accused (they stand trial) and the player when they're
+  // voting, plus the accused (they stand trial, there or not) and the player when they're
   // there (voting, or standing accused themselves). Exiles aren't at the fire.
+  // THE ONE COUNT (w16 2026-12-25, the lead's call): the choice to call a moot,
+  // the count at the fire and whether it binds all read this. here: who is
+  // really there. accusedOut: accused who are not; they are judged all the same
+  // and count towards the half. present: both. need: what it takes to bind.
   mootQuorum(c) {
-    const v = this.state.village;
-    const living = (v.roster || []).length;
+    const v = this.state.village, roster = v.roster || [];
+    const living = roster.length;
     const t = c.trial || {};
-    const accusedPresent = (c.accused || []).filter(id => !this.isPlayer(id) && this.mootPresent(c, id)).length;
+    const accused = (c.accused || []).filter(id => !this.isPlayer(id) && roster.includes(id));
+    const accusedOut = accused.filter(id => !this.mootPresent(c, id));
     let playerPresent = 0;
     try {
       if (!this.state.scholar.exiled) {
         playerPresent = (t.playerVoter || (c.accused || []).includes(this.villagerId)) ? 1 : 0;
       }
     } catch (e) { playerPresent = 0; }
-    const present = (t.present || []).length + accusedPresent + playerPresent;
-    return { living, present, quorum: living > 0 && present > living / 2 };
+    const here = (t.present || []).length + accused.length - accusedOut.length + playerPresent;
+    const present = here + accusedOut.length;
+    return { living, present, quorum: living > 0 && present > living / 2, here, accusedOut, need: Math.floor(living / 2) + 1 };
   },
   // mootAttends(id): is this person at the fire for the moot? Home and on
   // their feet. For the player: inside Haven or standing on its tile.
@@ -2476,7 +2483,7 @@
     const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : this.mootAttends(this.villagerId));
     return { present, playerVoter };
   },
-  // mootForecast(c) -> {living, present, quorum}: the count this moot would
+  // mootForecast(c) -> mootQuorum's count: what this moot would
   // have if you called it now, through the same mootRoom and mootQuorum.
   mootForecast(c) {
     const f = Object.assign({}, c, { playerConvened: true, mootHere: null });
@@ -2493,27 +2500,33 @@
   },
   // mootCallNote(caseId, forced) -> what the choice to call it says under itself:
   // how many are here now, how many said they would be back today and when, how
-  // many it takes to bind anyone, and what it costs. What Haven knows, never a promise
+  // many it takes to bind anyone, and what it costs. An accused who is out is
+  // named: calling now or waiting for them is the decision. Too few to bind,
+  // the case is not dead: mootAdvisoryTick opens it again three days on. What Haven knows, never a promise
   // (the lead, 2026-12-24). From off Haven's ground you can't see who is home,
   // and it says so.
   mootCallNote(caseId, forced) {
     const c = this.getCase(caseId);
     if (!c || c.trial) return '';
-    const cost = ` It takes ${this.timeWords(forced ? MOOT_FORCED_TICKS : MOOT_TICKS)}, and whoever sits gives up that work.`;
+    const cost = ` The moot takes ${this.timeWords(forced ? MOOT_FORCED_TICKS : MOOT_TICKS)}, and whoever sits gives up that work.`;
     if (!this.mootAttends(this.villagerId)) return "You can't tell from here who is home to hear it." + cost;
     const q = this.mootForecast(c), at = {};
-    for (const d of this.mootDue()) at[d.at] = (at[d.at] || 0) + 1;
+    const due_ = this.mootDue();
+    for (const d of due_) if (!q.accusedOut.includes(d.id)) at[d.at] = (at[d.at] || 0) + 1;
+    // each accused who is not there, by the name you have for them, and when they said they'd be back
+    const out = q.accusedOut.map(id => { const d = due_.find(x => x.id === id); return `${this.capFirst(this.disp(id))} is ${this.mootHome(id) ? 'too hurt to come' : 'out'}${d ? ', due back ' + this.tripBackWord(d.at) : ''}.`; });
     const num = n => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
     const due = Object.keys(at).sort((a, b) => a - b).map((k, i) => (i ? num(at[k]) : `${this.capFirst(num(at[k]))} more ${at[k] === 1 ? 'is' : 'are'} due back`) + ' ' + this.tripBackWord(+k));
-    return `${q.present} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
-      + ` Fewer than ${Math.floor(q.living / 2) + 1} can bind no one.` + cost;
+    return `${q.here} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
+      + (out.length ? ` ${out.join(' ')} Call it now and they're judged without being there. They still count, which makes ${q.present}.` : '')
+      + ` It takes ${q.need} to bind anyone.` + (q.quorum ? '' : ' With fewer it settles nothing, and comes up again in a few days.') + cost;
   },
   // mootRollCall(c) -> what the count says: who was at the fire, who came in
   // while it sat, and, when it is too few to bind anyone, who was missing and
   // what kept them. Those whose names you know are named, the rest are a
   // number. '' when you are not there to see it.
   mootRollCall(c) {
-    const v = this.state.village || {}, me = this.villagerId, t = c.trial || {}, q = this.mootQuorum(c);
+    const v = this.state.village || {}, me = this.villagerId, t = c.trial || {}, q = this.mootQuorum(c), hurt = id => ((v.health || {})[id] ?? 100) < 25;
     if (this.state.scholar.exiled || !(t.playerVoter || (c.accused || []).includes(me))) return '';
     const names = (ids, lead) => {
       const a = [...(lead || []), ...ids.filter(id => this.state.systemArrived || this.nameKnown(id)).map(id => this.disp(id))], n = ids.length + (lead || []).length - a.length;
@@ -2524,8 +2537,9 @@
     const late = here.filter(id => (c.mootLate || []).includes(id));
     let line = `At the fire: ${names(here, ['you'])}.`;
     if (late.length) line += ` ${this.capFirst(names(late))} came in while it sat.`;
+    for (const id of q.accusedOut) line += ` ${this.capFirst(this.disp(id))} is ${hurt(id) && !(v.away || {})[id] ? 'too hurt to come' : 'out'}: judged without being there, and still counted.`;
     if (q.quorum) return line;
-    const gone = (v.roster || []).filter(id => id !== me && !here.includes(id)), hurt = id => ((v.health || {})[id] ?? 100) < 25;
+    const gone = (v.roster || []).filter(id => id !== me && !here.includes(id) && !q.accusedOut.includes(id));
     const kept = [[gone.filter(id => this.mootPresent(c, id)), 'on the relay'], [gone.filter(id => !this.mootPresent(c, id) && hurt(id) && !(v.away || {})[id]), 'too hurt to sit'], [gone.filter(id => !this.mootPresent(c, id) && (!hurt(id) || (v.away || {})[id])), 'out']];
     const missing = kept.filter(k => k[0].length).map(k => names(k[0]) + ', ' + k[1]);
     return missing.length ? line + ` Missing: ${missing.join('; ')}.` : line;
@@ -2629,7 +2643,7 @@
     {
       const q = this.mootQuorum(c);
       if (!q.quorum) {
-        this.say(`Half the village is out — hunting, walking, gone. ${q.present} of ${q.living} here. Those at the fire can talk, but they can't bind anyone tonight: whatever the fire says is advisory only — no exile, no conviction, until the village is here.`);
+        this.say(`Half the village is out — hunting, walking, gone. ${q.here} of ${q.living} here. Those at the fire can talk, but they can't bind anyone tonight: whatever the fire says is advisory only — no exile, no conviction, until the village is here.`);
       }
     }
     { const roll = this.mootRollCall(c); if (roll) this.say(roll); }
@@ -2791,9 +2805,9 @@
         for (const cr of (j.crimes || [])) if (cr.caseId === c.id) cr.caseId = null;
       } catch (e) {}
       if (convicted) {
-        this.say(`The count says guilty — ${guilty} for, ${total - guilty} against — but only ${q.present} of ${q.living} are here. The moot can't bind what it can't hold: this is the fire's ADVISORY sense, not a verdict. No exile. No sentence. The charge stands open until a quorate moot sits.`);
+        this.say(`The count says guilty — ${guilty} for, ${total - guilty} against — but only ${q.here} of ${q.living} are here. The moot can't bind what it can't hold: this is the fire's ADVISORY sense, not a verdict. No exile. No sentence. The charge stands open until a quorate moot sits.`);
       } else {
-        this.say(`The count falls short — ${guilty} for, ${total - guilty} against — but only ${q.present} of ${q.living} are here, so this isn't a clearing either. The moot's ADVISORY sense: not proven tonight. The charge stands open.`);
+        this.say(`The count falls short — ${guilty} for, ${total - guilty} against — but only ${q.here} of ${q.living} are here, so this isn't a clearing either. The moot's ADVISORY sense: not proven tonight. The charge stands open.`);
       }
       this.say(`"Again," someone says, feeding the fire. "The whole village this time — no more half-fires."`);
       try { this.justiceState().mootDemanded = false; } catch (e) {}
