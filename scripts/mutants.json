@@ -30194,6 +30194,136 @@
      "cmd": "scripts/test-status-source.js"
     }
    ]
+  },
+  {
+   "id": "pairfault-gut-flat",
+   "why": "A resident's gut must read held magic (Clean Plate, the iron stomach card) as the bearer's does, not a flat half.",
+   "file": "src/js/game.js",
+   "area": "food",
+   "find": "gutResist = this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1);",
+   "replace": "gutResist = (_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-trap-unread",
+   "why": "A resident's snare must read held magic (The Long Con) on the trap catch.",
+   "file": "src/js/villager-learning.js",
+   "area": "prey",
+   "find": "return Math.min(0.95, this.magicTarget ? this.magicTarget(vid, 'hunt.trap_catch', lane) : lane);",
+   "replace": "return Math.min(0.95, lane);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-warcry-nerve-flat",
+   "why": "A resident's war cry must read their magic on the foe's nerve (Fear Itself), as the bearer's cry does.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const _fail = Math.min(0.95, 0.6 / _morale);",
+   "replace": "const _fail = 0.6;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-stare-flat",
+   "why": "A resident's stare must carry their magic on intimidation (Fear Itself).",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget(vid, 'social.intimidate', 0)))",
+   "replace": "Math.random() < 0.5",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-walkin-flat",
+   "why": "A resident's Walk In must carry their resolve (Rooms Go Quiet), the bearer's rule.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "Math.random() * 100 < Math.min(90, 35 + _bonus * 2)",
+   "replace": "Math.random() * 100 < 35",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-truecure-bearer-only",
+   "why": "A resident healer holding Fever's End must end what their hands touch.",
+   "file": "src/js/game.js",
+   "area": "abilities",
+   "find": "const trueCure = this.magicTarget(holder, 'healing.true_cure', 0) > 0;",
+   "replace": "const trueCure = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-stand-found",
+   "why": "Stand Together must count when it is awake, not when it was once found.",
+   "file": "src/js/party-bond.js",
+   "area": "abilities",
+   "find": "if (g.hasSynergy && g.hasSynergy('stand_together')) return true;",
+   "replace": "if (((g.state.scholar || {}).synergies || []).indexOf('stand_together') >= 0) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-paid-fear-only",
+   "why": "Paid to Leave must answer the stagger its own gifts cause, not only fear they never cause.",
+   "file": "src/data/synergies.json",
+   "area": "abilities",
+   "find": "\"status\": [\n            \"fear\",\n            \"hesitate\",\n            \"stun\"\n          ],",
+   "replace": "\"status\": \"fear\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pairfault-payoff-uncounted",
+   "why": "A second second wind in a day happens only through Refuses Death and must be counted.",
+   "file": "src/js/game.js",
+   "area": "godpath",
+   "find": "if (swUses >= 1) this.tele('pair_payoff', { id: 'refuses_death', who: 'player', what: 'second_wind' });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "pair-wait-uncaused",
+   "why": "A foe-status trigger waiting for a status no person causes must fail quick.",
+   "file": "src/data/synergies.json",
+   "area": "abilities",
+   "find": "\"status\": \"blind\",",
+   "replace": "\"status\": \"blinded\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-source.js"
+    }
+   ]
   }
  ]
 }

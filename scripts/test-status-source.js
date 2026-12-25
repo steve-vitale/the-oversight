@@ -39,6 +39,40 @@ const K = require('./godpath/lib.js');
     T.ok('control: the pairs with triggers were read', pairs.length >= 15, pairs.length);
   }
 
+  T.section('a trigger waiting for a status on a foe waits for one a person can cause');
+  {
+    // Person-caused: a written status op (it carries the holder as by), or a
+    // call in the code that names who caused it, not a monster (m.key / o.key
+    // put a status on people). A trigger whose every status is caused by
+    // nothing a person does can never fire (Paid to Leave waited on fear its
+    // own gifts never cause; w13 2026-12-25).
+    const root = path.join(K.ROOT, 'src');
+    const caused = new Set();
+    const walkOps = o => { if (!o || typeof o !== 'object') return; if (o.op === 'status' && typeof o.id === 'string') caused.add(o.id); for (const k in o) walkOps(o[k]); };
+    for (const f of fs.readdirSync(path.join(root, 'data'))) if (f.endsWith('.json') && f !== 'monsters.json') walkOps(JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8')));
+    const js = fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => path.join(root, 'js', f))
+      .concat(fs.readdirSync(path.join(root, 'js', 'engine')).map(f => path.join(root, 'js', 'engine', f)));
+    for (const f of js) for (const m of fs.readFileSync(f, 'utf8').matchAll(/\b(applyStatus|applyControl)\(\s*[^,;]+,\s*'([a-z_]+)'([^;]*)/g)) {
+      const by = (m[3].match(/\bby:\s*([^,}]+)/) || [])[1];
+      if (by && !/^(m|o)\.key\b/.test(by.trim())) caused.add(m[2]);
+    }
+    const waits = [];
+    const walk = (o, where) => {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o.triggers)) for (const t of o.triggers) {
+        const c = (t && t.if) || {};
+        if (t && t.on === 'onStatusApplied' && c.targetKind === 'foe' && c.status != null) waits.push({ who: where + ' ' + (o.id || '?'), status: [].concat(c.status) });
+      }
+      for (const k in o) if (k !== 'triggers') walk(o[k], where);
+    };
+    for (const f of ['synergies', 'abilities', 'items', 'evolutions']) walk(G.data[f], f);
+    const dead = w => !w.status.some(id => caused.has(id));
+    const bad = waits.filter(dead).map(w => w.who + ': ' + w.status.join('/'));
+    T.ok('every such trigger waits for at least one status a person causes', bad.length === 0, bad);
+    T.ok('control: the census sees the statuses people cause, and a wait on one nobody causes fails',
+      waits.length >= 4 && caused.has('blind') && caused.has('hesitate') && dead({ status: ['stun_full'] }) && !dead({ status: ['stun_full', 'stun'] }), { waits: waits.length, caused: [...caused].sort() });
+  }
+
   T.section('a blind the bearer throws is theirs, and Sand and Knuckles answers it');
   const fired = [];
   const tele = G.tele;

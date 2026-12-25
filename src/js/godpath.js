@@ -2353,11 +2353,14 @@
     if (c.emberAvailable && has('ember_heart') && vCanPay(vid, burn * 0.6)) {
       vPay(vid, burn); hp = Math.max(1, Math.ceil(c.maxHp * (ember >= 2 ? 0.3 : 0.2))); ability = 'ember_heart';
     } else if (has('molt') && (uses.moltWeek === week ? uses.moltUses || 1 : 0) < max) {
+      if ((uses.moltWeek === week ? uses.moltUses || 1 : 0) >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: vid, what: 'molt' });
       uses.moltUses = (uses.moltWeek === week ? uses.moltUses || 1 : 0) + 1; uses.moltWeek = week;
       shedNpcGear(person); hp = c.maxHp; ability = 'molt'; shedGear = true; saveSurvivalUses(vid, uses);
     } else if (has('second_wind') && (uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) < max) {
+      if ((uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: vid, what: 'second_wind' });
       uses.secondWindUses = (uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) + 1; uses.secondWindDay = day;
       hp = syn('undying_fury') && c.raging ? c.maxHp : 1; ability = 'second_wind';
+      if (hp > 1) game.tele('pair_payoff', { id: 'undying_fury', who: vid, what: 'full' });
       if (!c.nonviolent && !['starvation', 'hunger', 'disease', 'sickness'].includes(c.cause)) {
         const needs = game.npcNeeds(vid); needs.hunger = Math.min(needs.hunger || 0, 80);
       }

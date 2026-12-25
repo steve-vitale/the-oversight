@@ -15439,7 +15439,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // L3 herbalist reads sickness like a book (no diagnosis needed); L3
       // field medicine knows infection (bacterial yields unnamed); L3 triage
       // turns even severe cases; Fever's End (the synergy) ends all of it.
-      const trueCure = this.hasSynergy && this.hasSynergy('fevers_end');
+      const trueCure = this.magicTarget('player', 'healing.true_cure', 0) > 0;
       const herbL3 = abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 3;
       const triageL3 = abilityId === 'triage' && this.abilityLevel('triage') >= 3;
       const easeParts = (abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 2) ? 5 : 3;
@@ -15843,7 +15843,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const def = this.seDef(did);
         let eff = this.cureEffectFor(did, abilityId);
         const diagnosed = !!rec.diagnosed || this.villageKnowsDisease(did);
-        const trueCure = this.hasSynergy && this.hasSynergy('fevers_end');
+        const trueCure = this.magicTarget('player', 'healing.true_cure', 0) > 0;
         const herbL3 = abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 3;
         if (trueCure && eff !== 'no' && eff !== 'cure') eff = 'cure';
         if (def.cure.needsDiagnosis && !diagnosed && !(herbL3 || trueCure) && (eff === 'cure' || eff === 'support')) eff = 'ease';
@@ -36483,9 +36483,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // flavor — a villager holding one knows what's safe and has the gut
       // for the rest. Sicken chances halve, the same way the player's gut
       // does. (Spoiled-desperation still collects: rot is rot.)
+      // HELD MAGIC (w13 2026-12-25): the rest is the cards' own
+      // food.poison_chance, read the bearer's way (iron_stomach's card, a
+      // pair such as Clean Plate); purify, which has no number on its card,
+      // keeps its half.
       let gutResist = 1;
       try {
-        if (this.npcHasAbility && (this.npcHasAbility(vid, 'purify') || this.npcHasAbility(vid, 'iron_stomach'))) gutResist = 0.5;
+        const _purify = !!(this.npcHasAbility && this.npcHasAbility(vid, 'purify'));
+        gutResist = this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1);
         // The gut was tested by this meal: the ability held is the one used.
         if (gutResist < 1 && ((exposure.raw || []).length || exposure.unsafe))
           this.villagerAbilityEffect(vid, this.npcHasAbility(vid, 'iron_stomach') ? 'iron_stomach' : 'purify', { meal: true });
@@ -37023,11 +37028,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Channel 1: healing ability. Try each held ability in turn — an
       // 'ease' from one (herbal on lockjaw) must not block a 'cure'
       // from another (triage on the same lockjaw).
+      // A healer whose gifts end sickness (healing.true_cure: Fever's End)
+      // ends it in a villager's hands as in the bearer's (treatVillager):
+      // what their tools can touch at all is cured, diagnosed or not.
+      const trueCure = this.magicTarget(holder, 'healing.true_cure', 0) > 0;
       for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
         if (!this.npcHasAbility || !this.npcHasAbility(holder, ab)) continue;
         let eff = 'no';
         try { eff = this.cureEffectFor(did, ab); } catch (e) {}
-        if (eff === 'cure' && (!def.cure.needsDiagnosis || diagnosed)) {
+        const ended = trueCure && eff !== 'no' && eff !== 'cure';
+        if (ended) eff = 'cure';
+        if (eff === 'cure' && (!def.cure.needsDiagnosis || diagnosed || trueCure)) {
+          if (ended) try { this.tele('pair_payoff', { id: 'fevers_end', who: holder, what: 'cure', patient: pid }); } catch (e) { console.warn('[medic] pair tele', e); }
           const abName = ab === 'herbal_remedy' ? 'Herbal remedy' : ab === 'field_medicine' ? 'Field medicine' : 'Triage';
           let flavor = '';
           try { flavor = this.treatFlavor(ab, def, true); } catch (e) {}
@@ -37139,10 +37151,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (duty && duty !== pid) {
           const diagnosed = !!rec.diagnosed || (this.villageKnowsDisease && this.villageKnowsDisease(did));
           let abilityCure = false;
+          const dutyTrue = this.magicTarget(duty, 'healing.true_cure', 0) > 0;
           for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
             if (!this.npcHasAbility || !this.npcHasAbility(duty, ab)) continue;
             let eff = 'no';
             try { eff = this.cureEffectFor(did, ab); } catch (e) {}
+            if (dutyTrue && eff !== 'no') { abilityCure = true; break; }
             if (eff === 'cure' && (!def.cure.needsDiagnosis || diagnosed)) { abilityCure = true; break; }
           }
           if (abilityCure) continue;
@@ -44975,8 +44989,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.npcHasAbility(vid, 'war_cry')) offer('war_cry', { combo: _statusPlus('stun', liveMonsters) }, () => {
           v._warCried = true;
           let affected = 0, fled = 0;
+          // Their magic on the foe's nerve (combat.enemy_morale), read the
+          // bearer's way (tbPlayerWarCry): Fear Itself makes it break.
+          const _morale = Math.max(0.05, this.magicTarget(vid, 'combat.enemy_morale', 1));
+          const _fail = Math.min(0.95, 0.6 / _morale);
           for (const m of liveMonsters) {
-            if (Math.random() < 0.6) {
+            if (Math.random() < _fail) {
               const fearless = m.fearless || (m.mdef && m.mdef.fearless);
               const skittish = m.mdef && (m.mdef.aggression === 'skittish' || m.mdef.aggression === 'curious');
               if (!fearless && skittish && Math.random() < 0.25) { m.fled = true; fled++; }
@@ -45014,7 +45032,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const fearless = m.fearless || (m.mdef && m.mdef.fearless);
             if (fearless) {
               this.say(`${v.name} locks eyes. It doesn't blink. This one doesn't know fear — or doesn't care. It's still coming. (Stare Down — truly fearless.)`);
-            } else if (Math.random() < 0.5) {
+            } else if (Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget(vid, 'social.intimidate', 0)))) {
               m.fled = true;
               try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }
               this.say(`${v.name} locks eyes and doesn't look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down.)`);
@@ -45033,7 +45051,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (movable.length === liveMonsters.length && this.npcHasAbility(vid, 'peacemaker')) offer('peacemaker', {}, () => {
           v._vWalkedIn = true;
           const talkable = liveMonsters.filter(m => !m.elderCalm);
-          if (talkable.length && Math.random() * 100 < 35) {
+          // drama.resolve_bonus, the bearer's Walk In rule (peacemaker.walk_in).
+          const _bonus = Math.round(this.magicTarget(vid, 'drama.resolve_bonus', 0));
+          if (talkable.length && Math.random() * 100 < Math.min(90, 35 + _bonus * 2)) {
             for (const m of talkable) { m.fled = true; if (m.telegraph) m.telegraph = null; }
             try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }
             this.say(`${v.name} walks in open-handed, talking — low, steady, unafraid. And impossibly, they listen. They stand down. (Walk In: the fight ends.)`);
@@ -52288,6 +52308,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const moltUses = (s.moltWeek === week) ? (s.moltUses || 1) : 0;
       const moltMax = this.hasSynergy('refuses_death') ? 2 : 1;
       if (this.hasAbility('molt') && moltUses < moltMax && s.health <= 0) {
+        if (moltUses >= 1) this.tele('pair_payoff', { id: 'refuses_death', who: 'player', what: 'molt' });
         s.moltWeek = week; s.moltUses = moltUses + 1;
         const eq = s.equipped || {};
         s.equipped = {};
@@ -52310,6 +52331,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.hasAbility('second_wind') && swUses < swMax && s.health <= 0) {
         s.secondWindDay = s.day; s.secondWindUses = swUses + 1;
         const furious = this.hasSynergy('undying_fury') && !!(s.rageActive && s.rageActive.rounds > 0);
+        if (swUses >= 1) this.tele('pair_payoff', { id: 'refuses_death', who: 'player', what: 'second_wind' });
+        if (furious) this.tele('pair_payoff', { id: 'undying_fury', who: 'player', what: 'full' });
         // undying_fury: rage was active (not merely held). Log both as simultaneous.
         // SPITE-RATION HONESTY (break-it abilities 2026-10-10): the +500 kcal
         // is "sheer spite" -- refusing death IN A FIGHT and surging back.

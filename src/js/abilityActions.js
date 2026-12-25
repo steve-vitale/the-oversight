@@ -2100,6 +2100,7 @@
         game.say('The new skin isn\'t ready yet — you already molted this week. (Molt: once per week' + (max > 1 ? ', twice with Refuses Death' : '') + '.)');
         return false;
       }
+      if (uses >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: 'player', what: 'molt' });
       s.moltWeek = week; s.moltUses = uses + 1;
       var had = s.equipped && Object.keys(s.equipped).length;
       s.equipped = {};
