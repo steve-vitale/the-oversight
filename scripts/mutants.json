@@ -28582,6 +28582,19 @@
      "cmd": "scripts/test-combat2-breakit-20261008.js"
     }
    ]
+  },
+  {
+   "id": "plant-line-never-moves",
+   "area": "knowledge",
+   "why": "the journal says you know a plant by sight however well you know it",
+   "file": "src/js/journal.js",
+   "find": "[Math.min(lvl, 4) - 1]);",
+   "replace": "[0]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-journal-knowledge-20261007.js"
+    }
+   ]
   }
  ]
 }
