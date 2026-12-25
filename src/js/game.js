@@ -17997,6 +17997,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       ];
       this.say(lines[Math.floor(Math.random() * lines.length)]);
       const tr = v.trust || {};
+      // v.trust[id] is how much that person trusts you (the person card's
+      // trustTone reads it so): the one who calls you out trusts you less.
       tr[confronter] = Math.max(0, (tr[confronter] || 10) - 8);
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
@@ -18955,6 +18957,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const hurtReturn = this.shouldHurtReturn ? !!this.shouldHurtReturn(rid) : false;
           const shouldReturn = partsAway >= (away.duration || 4) || hurtReturn;
           if (shouldReturn) {
+            // Sent away while they were out: they get no further than the gate.
+            if (this.mootGate && this.mootGate(rid)) continue;
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
@@ -25695,10 +25699,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const short = x => { if (!x.villagerId) return String(x.name || 'someone'); const n = this.displayName(x.villagerId); return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };
       return list.map(short).join(' · ');
     },
-    // What a neighbour has in hand, to anybody's eye: the item, or null for
-    // bare hands. The same gear their blows are reckoned from (tbHumanFighter).
+    // Whose gear can be read: the bearer's, or anyone's with a record of their own.
+    fighterHandKnown(m) {
+      return !m ? null : m.kind === 'player' ? this.state.scholar : m.villagerId ? this.vpOf(m.villagerId) || null : null;
+    },
+    // What a person in a fight has in hand, to anybody's eye: the item, or null
+    // for bare hands. The same gear their blows are reckoned from (tbHumanFighter).
     fighterInHand(m) {
-      const E = S.equipment, p = m && m.villagerId ? this.vpOf(m.villagerId) : null;
+      const E = S.equipment, p = this.fighterHandKnown(m);
       const w = p && E ? E.meleeWeaponOf(p) || E.rangedWeaponOf(p) : null;
       return w ? (this.data.items || []).find(i => i.id === w.itemId) || null : null;
     },
@@ -28392,7 +28400,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const isLevelUp = String(choice.src || '').indexOf('level_up:') === 0;
       if (s.abilities.length >= maxSlots) {
         if (!isLevelUp) {
-          this.say(`${this.giftRoomLine()} More room comes as the System learns you: discover, practice, survive.`);
+          this.say(`${this.giftWaitLine()} More room comes as the System learns you: discover, practice, survive.`);
           return null;
         }
         const ri = replaceId ? s.abilities.findIndex(e => ((e && e.id) || e) === replaceId) : -1;
@@ -28845,6 +28853,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const n = ((this.state.scholar || {}).abilities || []).length, m = this.abilitySlots();
       return n >= m ? `You hold ${n} gift${n === 1 ? '' : 's'}, all you have room for.` : `You hold ${n ? `${n} gift${n === 1 ? '' : 's'}` : 'no gifts yet'} and have room for ${m - n}${n ? ' more' : ''}.`;
     },
+    // giftWaitLine(): no room for a gift on offer. It is kept, so say so; the
+    // first knack and the System's own offer say it in the same words.
+    giftWaitLine() { return `${this.giftRoomLine()} It waits. It will come back when there is room.`; },
     abilitySlots() {
       const integ = this.state.scholar.integration || 5;
       // SLOT LADDER (pacing build 2026-10-10, Steve: "Continue all proposed"):
@@ -31731,6 +31742,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LIVING WORLD: NPCs move between nodes with their own agendas.
       // Once per part — the world lives at a slower rhythm than your steps.
       try { this.npcNodeTravel(); } catch (e) {}
+      // Whoever was judged while they were out hears it, once they are home.
+      try { if (this.mootWordTick) this.mootWordTick(); } catch (e) { console.warn('[moot] word', e); }
       // small energy tick per part
       this.state.scholar.energy = Math.max(0, this.state.scholar.energy - 5);
       // COLD DAYS BITE (survivalist loop 2026-10-08): the cold snap used to be
@@ -32146,6 +32159,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // trustBand: what does this trust level MEAN?
     // 0-10: hostile, 11-24: distrustful, 25-49: wary, 50-74: friendly,
     // 75-89: loyal, 90-100: devoted
+    // trustLean(t): where in its band a trust level stands, in the band
+    // words (trustBand): "near Wary" in a band's top fifth, "barely
+    // Friendly" in its bottom fifth, else "firmly Distrustful". For Reading
+    // People, in place of the number.
+    trustLean(t) {
+      const B = [[0, 'Hostile'], [11, 'Distrustful'], [25, 'Wary'], [50, 'Friendly'], [75, 'Loyal'], [90, 'Devoted'], [101, null]];
+      t = Math.max(0, Math.min(100, Math.round(+t || 0)));
+      let i = 0; while (i < B.length - 2 && t >= B[i + 1][0]) i++;
+      const lo = B[i][0], hi = B[i + 1][0], w = hi - lo, name = B[i][1], next = B[i + 1][1];
+      if (next && t >= hi - w / 5) return `near ${next}`;
+      if (i > 0 && t < lo + w / 5) return `barely ${name}`;
+      return `firmly ${name}`;
+    },
+    // trustGapWords(t, need, forWhat, scale): where they stand and what is
+    // missing, in words, where a number once told the player what was
+    // needed ("Trust 20+ needed", "Trust N/20"). scale 'ov' is another
+    // village's words (betrayal.js overview); else a person's band words.
+    // The gap: "a little more" within 5, "more" within 15, else "much more".
+    trustGapWords(t, need, forWhat, scale) {
+      t = Math.round(+t || 0);
+      const stand = scale === 'ov'
+        ? (t >= 60 ? 'They trust you deeply' : t >= 30 ? 'They trust you' : t >= 10 ? 'They know your face' : 'They are wary of you')
+        : (t >= 90 ? 'They are devoted to you' : t >= 75 ? 'They are loyal to you' : t >= 50 ? 'They like you' : t >= 25 ? 'They are wary of you' : t >= 11 ? 'They still distrust you' : 'They are hostile to you');
+      if (t >= need) return `${stand}: that is enough ${forWhat}.`;
+      const gap = need - t;
+      return `${stand}: they'd need to trust you ${gap <= 5 ? 'a little more' : gap <= 15 ? 'more' : 'much more'} ${forWhat}.`;
+    },
     trustBand(vid) {
       const v = this.state.village;
       // BREAK-IT (social r1 2026-10-10): unset used to default to 15 here
@@ -32175,8 +32215,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // feeling right now.
       try {
         if (this.modTarget('social.trust_read', 0) > 0) {
+          // In words, never the number (coordinator 2026-12-25: "Growth is
+          // felt" / "If you don't know, it doesn't show"): where in the band
+          // they stand, named by the bands themselves.
           const tv = ((this.state.village || {}).trust || {})[vid];
-          let extra = `${Math.round(tv === undefined ? 10 : tv)}/100`;
+          let extra = this.trustLean ? this.trustLean(tv === undefined ? 10 : tv) : '';
           if (this.techniqueActive('deep_read')) { const md = this.npcMood ? this.npcMood(vid) : null; if (md) extra += `, ${md}`; }
           return `${tone} (${extra})`;
         }
@@ -32770,17 +32813,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { this.drama('teaseFaint'); } catch (e) {}
       }
       this.say(tease);
-      if (n === 2 && dm.hint) {
+      if (n === 2) {
         // DRAMA (Steve 2026-10-07, Round C2): the pre-reveal — something is happening.
         // The hero card comes at unlock; this is the shimmer before.
         try { this.drama('synergyShimmer'); } catch (e) {}
-        this.say(`Something wants to happen when you do... whatever you just did. (${n}/3)`);
-        // HINT SPOKEN (2026-10-07): attempts 1-2 reliably hint at what's
-        // possible without saying how — the hint text belongs in the log,
-        // not just the pack panel. The seenKey above already stops re-speak
-        // spam on repeated checks.
-        this.say(dm.hint);
+        // FELT, NOT NAMED (Steve 2026-12-14: "We shouldn't be telling people
+        // the exact path available... Feelings and intuition at key upgrade
+        // times."; lead 2026-12-25): no "(2/3)" count and no hint that states
+        // the method (dm.hint stays in data, unsaid). A feeling that names no
+        // gift, pair or number, picked by pair and day: no roll.
+        const line = this.pairStirringLine(syn.id);
+        if (line) this.say(line);
       }
+    },
+    // pairStirringLine(synId) -> one line of intuitions.json pools.pair_stirring,
+    // chosen by the pair and the day (no Math.random), or '' when none.
+    pairStirringLine(synId) {
+      const pool = (((this.data || {}).intuitions || {}).pools || {}).pair_stirring || [];
+      if (!pool.length) return '';
+      const key = String(synId || '') + ':' + (((this.state || {}).scholar || {}).day | 0);
+      let h = 0;
+      for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+      return pool[h % pool.length];
     },
 
     // _synergyPassiveLegHeld(rid): is this synergy leg a pure-passive ability
@@ -51601,6 +51655,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.tele('combat_end', { result: result, php: _ceP ? Math.round(_ceP.hp || 0) : null });
       } catch (e) {}
       f.over = true; f.result = result;
+      try { if (this.noteWhoStood) this.noteWhoStood(f); } catch (e) { console.warn('[stand] note', e); }
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }
       try { S.Godpath?.finishTacticalEscape(this, f); } catch (e) { console.warn('[godpath] escape outcome', e); }

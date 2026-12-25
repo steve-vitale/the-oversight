@@ -33,6 +33,10 @@ const seed = Number(process.argv[2]) || 7;
   [w, b] = hand({ melee: { itemId: 'hatchet' } });
   T.ok('the hatchet they hold, and their blows are reckoned from', w && w.id === 'hatchet' && b === w.weapon.bonus, [w && w.id, b]);
   T.ok('a beast holds nothing', G.fighterInHand(beast('hushwolf')) === null);
+  const me = G.state.scholar, mine = me.equipped, you = { kind: 'player', key: 'p' };
+  me.equipped = { melee: { itemId: 'hunting_spear' } }; const armed = G.fighterInHand(you); me.equipped = {}; const bare = G.fighterInHand(you); me.equipped = mine;
+  T.ok('what you hold is read from you: a spear, then nothing', !!armed && armed.id === 'hunting_spear' && bare === null, [armed && armed.id, bare]);
+  T.ok('nobody guesses at a hand there is no record of', !G.fighterHandKnown({ kind: 'ally', key: 'a' }) && !G.fighterHandKnown(null) && !!G.fighterHandKnown(you));
   p.equipped = was;
 
   T.section('beasts, as before');

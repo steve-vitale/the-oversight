@@ -1,0 +1,39 @@
+{
+ "scene": "carry",
+ "viewport": "390x736",
+ "root": "D:\\owtmp\\w12\\roots\\ship",
+ "served": {
+  "/src/js/conversation.js": "20fba64b71321bc1",
+  "/src/js/party.js": "cc635776cafd2dff",
+  "/src/js/villager-objectives.js": "a1637891e84280d4",
+  "/src/js/havenLife.js": "6ff13900c263fb79",
+  "/src/js/playloop-haven.js": "fdad2bfd1f02b9cf"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-carry-390x736.png"
+  },
+  {
+   "step": "prepared: evening at Haven, two residents here",
+   "ok": true,
+   "a": "gen_1t9a2ip",
+   "b": "gen_4k2d8gu",
+   "shot": "02-prepared-carry-390x736.png"
+  },
+  {
+   "step": "A's card: Ask about..., a topic; their answer on A's card",
+   "ok": false,
+   "error": "no answer shown on A's card: They are by the fire, watching it.",
+   "shot": "03-FAIL-A-s-card-Ask-about-a-topic-their-answer--carry-390x736.png"
+  },
+  {
+   "step": "Everyone here, then B's card: A's answer is not on it",
+   "ok": false,
+   "error": "Cannot read properties of undefined (reading 'slice')",
+   "shot": "06-FAIL-Everyone-here-then-B-s-card-A-s-answer-i-carry-390x736.png"
+  }
+ ],
+ "pageErrors": []
+}

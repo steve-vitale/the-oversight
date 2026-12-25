@@ -21,7 +21,7 @@
 //   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, say, who, darkUnknown}: say is the reason in a few words, as the one who heard it knows it ("the Jaguar that killed Gina"), for the dawn row and the place title; learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
 //   - placeLessonsSettle(): credit what was learned since the last look to where it was learned
-//   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
+//   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body'|'sign', id, day, who}]: what survivors know of a place
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - bodiesHere() -> [{id, who, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
@@ -1420,7 +1420,14 @@
       return a.bearer ? `where ${first(a.who) || 'one of yours'} fell` : `${first(a.who) || 'someone'} found dead here`;
     }
     if (a.kind === 'fought') return `${mon(a.id)} fought ${teller} here`;
+    // Word from another village (seenWord.js): theirs, not one of yours.
+    if (a.kind === 'met' && a.from) return `${a.from} spoke of ${mon(a.id)} here`;
     if (a.kind === 'met') return `${teller} saw ${mon(a.id)} here`;
+    // Sign (seenWord.js): tracks, not the beast, as far as the finder could read them.
+    if (a.kind === 'sign') {
+      const it = !a.read ? 'something big' : !a.named ? 'a beast nobody here has a name for' : mon(a.id);
+      return a.what === 'kill' ? `${teller} found where ${it} killed here` : `${teller} found sign of ${it} here`;
+    }
     if (a.kind === 'hurt') {
       const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
       return `${def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal'} hurt ${teller} here`;
@@ -1432,7 +1439,25 @@
     const mon = (id) => String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, '');
     if (a.kind === 'body') return a.bearer ? `${String(a.who || 'One of yours').split(' ')[0]} fell here.` : `${a.who || 'Someone'} was found dead here.`;
     if (a.kind === 'fought') return `${cap(mon(a.id))} fought you here. You lived.`;
+    // Told by somebody who saw it (seenWord.js): theirs, not yours.
+    if (a.kind === 'met' && a.told && a.from) {
+      const m = mon(a.id), it = /^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m;
+      return `${a.from} spoke of ${it} here.` + (a.gone != null ? ' Gone when you came.' : '');
+    }
+    if (a.kind === 'met' && a.told && a.by && a.by !== G.villagerId) {
+      let who = 'Someone';
+      try { who = G.placeLoreWho ? G.placeLoreWho(a.by) : who; } catch (e) { console.warn('[journeys] teller', e); }
+      const m = mon(a.id), it = /^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m;
+      return `${cap(who)} saw ${it} here.` + (a.gone != null ? ' Gone when you came.' : '');
+    }
     if (a.kind === 'met') return `${cap(mon(a.id))} was here. You got away.`;
+    // Sign found here (seenWord.js): what the finder could read of it.
+    if (a.kind === 'sign') {
+      let who = 'Someone';
+      try { who = a.by === G.villagerId ? 'You' : (G.placeLoreWho ? G.placeLoreWho(a.by) : who); } catch (e) { console.warn('[journeys] finder', e); }
+      const m = mon(a.id), it = !a.read ? 'something big' : !a.named ? 'a beast nobody here has a name for' : (/^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m);
+      return `${cap(who)} found ${a.what === 'kill' ? 'where ' + it + ' killed' : 'sign of ' + it} here.`;
+    }
     if (a.kind === 'hurt') {
       const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
       return `${cap(def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal')} hurt you here.`;
