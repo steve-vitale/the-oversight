@@ -32,6 +32,8 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
     pick([bite, duck], 'naive', null, 1).pick !== pick([bite, duck], 'naive', null, 2).pick && pick([bite, duck], 'naive', null, 1).split);
   ok('what the days have been decides for that player', [1, 2].every(sd => pick([bite, duck], 'naive', { days: 10, fight: 6, safe: 1, food: 0 }, sd).pick === bite)
     && [1, 2].every(sd => pick([bite, duck], 'naive', { days: 10, fight: 1, safe: 5, food: 0 }, sd).pick === duck));
+  const talk = { id: 'c', name: 'Both', verb: 'Your strikes hit harder and you dodge.', choiceText: 'It wants you to travel.' };
+  ok('a card that speaks to more things does not win by that alone', pick([talk, bite], 'competent', null, 1).pick === bite && pick([talk, duck], 'capable', null, 1).pick === duck);
   const dressed = Object.assign({}, bite, { id: 'zz', modifiers: [{ target: 'dodge', value: 9 }], flags: ['safe'] });
   ok('hidden numbers, flags and ids are never read', JSON.stringify(D.readCard(dressed)) === JSON.stringify(D.readCard(bite)));
 
@@ -39,8 +41,9 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   // bot's own turn answers it.
   const seed = Number(process.argv[2] || 76003);
   const Game = await K.load({ seed });
-  const gift = Game.data.abilities.filter(a => Game.evolutionFamilyFor(a.id) === 'system_combat' && !(Game.isSkillLane && Game.isSkillLane(a.id)))[0].id;
-  const ripen = () => {
+  const giftOf = family => Game.data.abilities.filter(a => Game.evolutionFamilyFor(a.id) === family && !(Game.isSkillLane && Game.isSkillLane(a.id)))[0].id;
+  const gift = giftOf('system_combat'), green = giftOf('system_utility');
+  const ripen = gift => {
     K.newRun(Game);
     const s = Game.state.scholar;
     s.abilities = []; s.kcal = 3000; s.health = 100;
@@ -48,8 +51,8 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
     for (let i = 0; i < 400 && !s.pendingEvolution; i++) Game.gainAbilityXP(gift, 50);
     return s;
   };
-  const turn = (bot, hook, env, arm) => {
-    const s = ripen(), ctx = { seed, arm };
+  const turn = (bot, hook, env, arm, gift = giftOf('system_combat')) => {
+    const s = ripen(gift), ctx = { seed, arm };
     if (bot.setup) bot.setup(Game, ctx);
     ctx.arm = arm;
     const ripe = s.pendingEvolution === gift && s.abilities[0].level === 3;
@@ -59,19 +62,21 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   };
   const cards = Game.evolutionChoicesFor(gift);
   const safer = cards.find(c => D.readCard(c).includes('safe')).id, fiercer = cards.find(c => c.id !== safer).id;
+  const foodOnly = Game.evolutionChoicesFor(green).find(c => D.readCard(c).join() === 'food').id;
   const old = turn(PL.playloop, 'upkeep', '1');
   ok('setup: practice alone brings the gift to its choice', old.ripe);
   ok('control BOT_NODEPTH=1 (the old bot): the choice waits, and is logged as offered', !old.took && old.waits === gift && old.log.length === 1 && old.log[0].took === null, JSON.stringify(old));
   const seats = [
     ['the careful bot (capable)', capable, 'upkeep', undefined, safer],
-    ['the play-loop bot', PL.playloop, 'upkeep', undefined, fiercer],
+    // its card is the food one; the fighting pair comes out even for it
+    ['the play-loop bot', PL.playloop, 'upkeep', undefined, foodOnly, green],
     ['the play-loop bot that never strikes first', PL.playloop, 'upkeep', 'fightaverse', safer],
     ['the fighting bot (competent)', competent, 'daily', undefined, fiercer],
   ];
-  for (const [who, bot, hook, arm, want] of seats) {
-    const r = turn(bot, hook, null, arm);
+  for (const [who, bot, hook, arm, want, of = gift] of seats) {
+    const r = turn(bot, hook, null, arm, of);
     ok(`${who} chooses on its own turn, the card its kind would`, r.ripe && r.took === want && !r.waits, JSON.stringify({ r, want }));
-    ok(`${who}: offered and taken are both in the log`, r.log.length === 1 && r.log[0].gift === gift && r.log[0].took === r.took && r.log[0].cards.length === 2, JSON.stringify(r.log));
+    ok(`${who}: offered and taken are both in the log`, r.log.length === 1 && r.log[0].gift === of && r.log[0].took === r.took && r.log[0].cards.length === 2, JSON.stringify(r.log));
   }
   const nv = turn(NV.naive || NV, 'upkeep', null);
   ok('the first-run bot chooses too, through its own surface', nv.ripe && !!nv.took && !nv.waits, JSON.stringify(nv));

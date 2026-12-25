@@ -8,7 +8,8 @@
 //   2. each need counts for as much as this kind of player cares about it,
 //      plus the share of this run's days that were spent on it: days with a
 //      fight in them, days the health bar was under half, days the hunger bar
-//      was under half (watch below);
+//      was under half (watch below). A card scores the average over the needs
+//      it speaks to, so one that says more doesn't win by saying more;
 //   3. a level reading is split by the seed, so both sides of a pair get seen.
 // It never reads modifiers, flags or ids, and it never rolls.
 'use strict';
@@ -68,7 +69,7 @@ function pickDepth(choices, style, seen, seed) {
     const needs = readCard(c);
     let score = 0;
     for (const n of needs) score += (lean[n] || 0) + (days ? (seen[n] || 0) / days : 0);
-    return { c, needs, score: Math.round(score * 1000) / 1000 };
+    return { c, needs, score: Math.round(score / (needs.length || 1) * 1000) / 1000 };
   });
   const best = Math.max(...read.map(r => r.score));
   const level = read.filter(r => r.score === best);

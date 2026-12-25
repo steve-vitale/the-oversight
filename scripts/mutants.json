@@ -26297,6 +26297,20 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-sums",
+   "area": "instruments",
+   "why": "A card that speaks to more things wins by saying more: every kind of player takes the same one.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "score / (needs.length || 1)",
+   "replace": "score",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }
