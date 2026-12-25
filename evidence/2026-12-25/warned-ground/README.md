@@ -226,6 +226,41 @@ and health:
 crew 716201 (37, 99), 716205 (40, 97), 716209 (32, 100), 716210 (43, 100);
 opening 716209 (29, 100), 716205 (32, 100), 716203 (26, 100), 716210 (39, 100).
 
+### The Finale with real late parties: result
+
+256 fights, 64 an arm for each fight. **Sixteen seeds on each of four parties is four
+parties, not 64 independent fights**; the intervals resample parties, then seeds.
+
+| crew, 32 to 43 people | before | fix + rule | a fight |
+|---|---|---|---|
+| Won | 20 | 26 | +0.09 [-0.08, 0.27] |
+| One of the crew got away | 40 | 37 | |
+| Fled / lost | 3 / 1 | 1 / 0 | |
+| Helpers fallen | 361 | 347 | -0.2 [-1.7, 0.9] |
+| Helpers who ran | 1,551 | 1,432 | -1.9 [-4.3, 0.6] |
+| Helper health lost | 111,688 | 107,204 | -70 [-221, 58] |
+| Bearer health lost | 867 | 586 | -4 [-13, 2] |
+
+| opening, 26 to 39 people | before | fix + rule | a fight |
+|---|---|---|---|
+| Won | 59 | 63 | +0.06 [0.00, 0.22] |
+| Helpers fallen | 99 | 20 | -1.2 [-3.7, 0.0] |
+| Helpers who ran | 116 | 58 | -0.9 [-2.7, 0.0] |
+| Rounds | 1,386 | 747 | -10 [-32, 0.1] |
+
+- **The crew can be beaten** by the parties who really come. The 0 of 96 above was the
+  dozen people, far too few.
+- Nothing is clearly better or worse in the crew fight. In the opening everything leans
+  the right way, but nearly all of it is one party, 716209 (92 fallen before, 17 after);
+  the other three win every time either way.
+- **77 of the 128 crew fights end with one of the three getting away**, mostly the
+  Network Note, which runs when badly hurt. The node then holds and must be faced again,
+  with its wounds kept. The words say "The coalition falls back in good order", though
+  it was the enemy that ran. Not changed here.
+- Bearer health lost can be below zero: some gifts heal in the fight.
+- These parties stand for a player who sets out after titans. No ordinary run has met
+  the Finale.
+
 This tip's quick: 668 passed, 4 failed, the four stale proofs known before it.
 
 ## The campaign 16: result
