@@ -315,6 +315,36 @@ tested next.
    helper who fell: who was beside them (friends, the bearer, foes), how near the
    nearest friend was, and how many of ours were in reach of an enemy.
 
+### Result: 32 saved fights from 15 runs, 512 plays
+
+Eleven plays in each arm opened no fight at all (the same eleven, four of the saved
+meetings), so 245 are compared with 245.
+
+| | before | after | a fight, 95% |
+|---|---|---|---|
+| helpers fallen | 21 | 12 | -0.04 [-0.09, 0.00] |
+| helper health lost | 2,147 | 739 | -5.7 [-12.8, -0.2] |
+| bearer health lost | 210 | 166 | -0.2 [-1.5, 0.7] |
+| bearer deaths, fights lost | 0 | 0 | |
+| won | 244 | 243 | |
+| rounds | 776 | 746 | -0.12 [-0.29, -0.01] |
+| helper turns begun on marked ground | 170 | 148 | |
+| of those, still on it at the end | 93 | 40 | -0.22 [-0.39, -0.06] |
+| helper turns with a strike | 1,065 | 1,086 | |
+| helper turns with neither a strike nor another act | 931 | 808 | |
+
+Helpers fallen come out lower, and the interval ends at 0.00: it meets the terms at the
+first reading, so seeds 716417-716432 are not used. Only seven of the 32 fights ever
+lost anybody. Five came out level and two better (3 to 0 and 5 to 0), so the size
+of the gain rests on two fights; that it does no harm rests on all of them.
+
+**The cause.** Leaving the ground did not cost strikes, and fights did not get longer.
+Everyone who fell, in both arms, had a friend beside them, and it was mostly the bearer
+(16 of 21, and 11 of 12); few had a foe beside them. Nobody fell for being left alone.
+So nothing here explains the ordinary runs' rise in helpers fallen (+0.13 to +0.81 a
+run). These are fights with strangers met on the way; fights between Havens were not
+played.
+
 ### The -114 whole-run resident-days, split
 
 In all, -1,827 days over sixteen pairs. 1,673 of them (92%) are days only one of the two
