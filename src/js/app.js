@@ -284,8 +284,7 @@
     if (!tf) return '';
     const mons = tf.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
     const names = mons.map(m => {
-      const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const label = Game.monsterDisplayName ? Game.monsterDisplayName(mid) : m.name;
+      const label = Game.fighterShownNames([m]);
       // PHASE BADGE (Steve): unearned specialness is stripped. The badge only
       // shows once the codex knows the pattern — discovered, not announced.
       const known = Game.encTelegraphKnown ? Game.encTelegraphKnown(m) : false;
@@ -18691,17 +18690,15 @@
     // actions live where actions always live.
     // Enemy status: compact single line above the buttons (not a card).
     const monGroups = {};
-    for (const m of mons) { const mid = m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
+    for (const m of mons) { const mid = Game.fighterIsPerson(m) ? 'people' : m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
     const enemyLine = Object.values(monGroups).map(g => {
       const m = g[0];
-      const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const name = Game.monsterDisplayName ? Game.monsterDisplayName(mid) : m.name;
+      const name = Game.fighterShownNames(g);
       const hp = g.reduce((s, x) => s + (x.hp || 0), 0);
       const maxHp = g.reduce((s, x) => s + (x.maxHp || 1), 0);
       const frac = Math.max(0, Math.min(1, hp / maxHp));
-      const count = g.length > 1 ? ` ×${g.length}` : '';
       const _mspr2 = monsterSpriteHtml(m.id || m.monsterId, true);
-      return `${_mspr2 || m.emoji} <span class="combat-enemy-label" title="${esc(name)}">${esc(name)}${count}</span> <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>`;
+      return `${_mspr2 || (m.villagerId ? '⚔' : m.emoji)} <span class="combat-enemy-label" title="${esc(name)}">${esc(name)}</span> <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>`;
     }).join(' · ');
     // PARTY PANEL (Steve 2026-10-09): allied fighters read in the same visual
     // language as the enemy line — name + HP bar, live fighter HP. Downed
@@ -18754,7 +18751,7 @@
     // four hum-mice read as one chorus (count + combined bar), not four
     // identical rows. Targeting stays on the grid tiles.
     const monGroups = {};
-    for (const m of mons) { const mid = m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
+    for (const m of mons) { const mid = Game.fighterIsPerson(m) ? 'people' : m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
     // MULTI-MOVE HUD STAGING (2026-10-12, Steve: horror story → video game).
     // stage 0 = horror: descriptor + vague fraction bar. No numbers, no odds.
     // stage 1 = named: the System's true name + ⚠ for learned patterns.
@@ -18765,14 +18762,12 @@
     try { hudStage = Game.integrationStage ? Game.integrationStage() : 0; } catch (e) {}
     const monRows = Object.values(monGroups).map(g => {
       const m = g[0];
-      const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const name = Game.monsterDisplayName ? Game.monsterDisplayName(mid) : m.name;
+      const name = Game.fighterShownNames(g);
       const hp = g.reduce((s, x) => s + (x.hp || 0), 0);
       const maxHp = g.reduce((s, x) => s + (x.maxHp || 1), 0);
       const frac = Math.max(0, Math.min(1, hp / maxHp));
       const known = Game.encTelegraphKnown ? Game.encTelegraphKnown(m) : false;
       const badge = (known && Game.encPhaseBadge) ? Game.encPhaseBadge(m) : '';
-      const count = g.length > 1 ? ` ×${g.length}` : '';
       // INFO LEAK FIX (Steve): the ⚠ warning marker is gated behind codex
       // knowledge. First encounter: no warning symbols.
       const _mspr3 = monsterSpriteHtml(m.id || m.monsterId, true);
@@ -18793,7 +18788,7 @@
           if (odds) telExtra += ` <span class="cs-odds" title="System intent estimate">🎯 ${esc(odds)}</span>`;
         }
       }
-      return `<span class="cs-mon">${_mspr3 || m.emoji} <b>${esc(name)}</b>${count}` +
+      return `<span class="cs-mon">${_mspr3 || (m.villagerId ? '⚔' : m.emoji)} <b>${esc(name)}</b>` +
         `<span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>${hpNum}` +
         `${(g.some(x => x.telegraph) && known) ? ' ⚠' : ''}${badge}${telExtra}</span>`;
     }).join(' · ');
@@ -19540,6 +19535,16 @@
               // 200%/300% span sizes against the CELL. (The wrapper is a
               // will-change:transform containing block; at 0 width the
               // multi-tile sprite collapsed to 0x0 and the body vanished.)
+              // A neighbour who comes at you has the face and the name you know
+              // them by, and what is really in their hand; not a knife standing alone.
+              if (mf.villagerId) {
+                const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
+                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                cls += ' villager creature';
+                if (tbf.actingKey === mf.key) cls += ' acting';
+                drawn = true; break;
+              }
               g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}</span>`;
               cls += ' creature';
               if (tbf.actingKey === mf.key) cls += ' acting';
