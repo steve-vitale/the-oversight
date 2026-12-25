@@ -26696,6 +26696,84 @@
      "cmd": "scripts/godpath/test-journey-backby.js"
     }
    ]
+  },
+  {
+   "id": "validate-data-nested-shape",
+   "why": "A nested shape inside a schema shape is checked, not sent to spec.endsWith (the gate crashed before any verdict).",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "  if (spec && typeof spec === 'object' && !Array.isArray(spec)) {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-runs.js"
+    }
+   ]
+  },
+  {
+   "id": "validate-data-nonarray-xref",
+   "why": "A data file whose top level is not an array is skipped by the cross-references instead of crashing the gate.",
+   "file": "scripts/validate-data.js",
+   "area": "words",
+   "find": "return Array.isArray(j) ? j : [];",
+   "replace": "return j;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-runs.js"
+    }
+   ]
+  },
+  {
+   "id": "lifeseed-fate-voice-quoted",
+   "why": "A kin fate in the survivor's voice is quoted in a third-person bio, not narrated as me/I.",
+   "file": "src/js/lifeseed.js",
+   "area": "words",
+   "find": "if (tail && /\\b(I|me|my|mine|we|us|our|ours)\\b/.test(tail)) return `${head}. \"${tail}.\"`;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lifeseed-grammar.js"
+    }
+   ]
+  },
+  {
+   "id": "lifeseed-plural-kin-named",
+   "why": "A plural relation names the one drawn and the others, so its plural fate agrees.",
+   "file": "src/js/lifeseed.js",
+   "area": "words",
+   "find": "return /children$/.test(String((person && person.relation) || '')) ? `${pn} and the others` : pn;",
+   "replace": "return pn;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lifeseed-grammar.js"
+    }
+   ]
+  },
+  {
+   "id": "heritage-line-agrees",
+   "why": "The heritage line conjugates with its pronoun: he understands, they understand.",
+   "file": "src/js/game.js",
+   "area": "words",
+   "find": ", and {they} understand more of it than {they} can say'",
+   "replace": ", and still understand more than {they} can say'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lifeseed-grammar.js"
+    }
+   ]
+  },
+  {
+   "id": "journal-taught-wrong-hides-truth",
+   "why": "A plant taught under a false name does not name the true plant in its Journal line.",
+   "file": "src/js/game.js",
+   "area": "gardens",
+   "find": "        if (e.wrongAs && knowledge) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-journal-plant-taught-wrong.js"
+    }
+   ]
   }
  ]
 }

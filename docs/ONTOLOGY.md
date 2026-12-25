@@ -1476,7 +1476,7 @@ The Leadership Vector. No single ending — ending is sum of leadership choices.
 ### lifeseed (`lifeseed.js`)
 Procedural foundation. Procedural depth before more systems.
 
-**Provides:** genCharacter(opts), genLifeseed(), genPersonalPool(vid), lifeseedKin(vid), lifeseedText(vid), resolveKeepsakeText(item), recordLifeseedEvent(vid, kind)
+**Provides:** genCharacter(opts), genLifeseed(), genPersonalPool(vid), lifeseedKin(vid), lifeseedText(vid), lifeseedFateSentence(fate), lifeseedKinCall(person), resolveKeepsakeText(item), recordLifeseedEvent(vid, kind)
 
 **Rules:**
 - (none documented)
