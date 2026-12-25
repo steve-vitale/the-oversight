@@ -27242,6 +27242,32 @@
      "cmd": "scripts/godpath/test-tribute-week.js"
     }
    ]
+  },
+  {
+   "id": "capable-answers-week-always-pays",
+   "area": "instruments",
+   "why": "The bot pays the week whatever it leaves Haven; test-capable-answers-week.js must see it.",
+   "file": "scripts/policies/capable-answers.js",
+   "find": "    if (by('pay') && shelf - owed >= AFFORD_DAYS * burn) pick = 'pay';",
+   "replace": "    if (by('pay')) pick = 'pay';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-answers-week.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-answers-week-never-asks",
+   "area": "instruments",
+   "why": "Under 3 nights the bot pays part instead of asking for time; test-capable-answers-week.js must see it.",
+   "file": "scripts/policies/capable-answers.js",
+   "find": "    else if (nights < ASK_UNDER) pick = by('time') ? 'time' : by('hands') ? 'hands' : null;",
+   "replace": "    else if (false) pick = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-answers-week.js"
+    }
+   ]
   }
  ]
 }
