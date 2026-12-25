@@ -28295,6 +28295,45 @@
    "file": "src/js/game.js",
    "find": "      if (!lf1) {",
    "replace": "      if (true) {"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-zero-back-to-15",
+   "why": "a real 0 comes back as 15 when a seen take past the allowance is judged (0 || 15 - 2 = 13): a distrusted bearer could never stay distrusted",
+   "file": "src/js/foodStore.js",
+   "find": "      const cur = v.trust[vid] === undefined ? 15 : v.trust[vid];",
+   "replace": "      const cur = v.trust[vid] || 15;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-below-zero",
+   "why": "the judged -2 takes trust below 0",
+   "file": "src/js/foodStore.js",
+   "find": "      v.trust[vid] = Math.max(0, cur - cost);",
+   "replace": "      v.trust[vid] = cur - cost;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-takefrompantry-zero-trust-20261013.js"
+    }
+   ],
+   "id": "take-judge-no-witness-stings",
+   "why": "a take past the allowance with nobody near still costs trust (the old silent notice back)",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (!wit.length) { log.alone++; v.trust = v.trust || {}; const vv = this.state.scholar.villagerId; v.trust[vv] = Math.max(0, (v.trust[vv] === undefined ? 15 : v.trust[vv]) - 2); return { past: true, by: null, line: null }; }"
   }
  ]
 }
