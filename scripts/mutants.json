@@ -26202,6 +26202,45 @@
      "cmd": "scripts/test-counter-effect-20261011.js"
     }
    ]
+  },
+  {
+   "id": "check-runs-twice",
+   "area": "instruments",
+   "why": "a test listed twice runs twice",
+   "file": "scripts/check.js",
+   "find": "jobs = [...byFile.values()];",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
+  },
+  {
+   "id": "check-loses-a-test",
+   "area": "instruments",
+   "why": "joining the lists loses the tests they both name",
+   "file": "scripts/check.js",
+   "find": "  else had.tags = [...new Set(had.tags.concat(j.tags))];",
+   "replace": "  else byFile.delete(j.file);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
+  },
+  {
+   "id": "check-silent-until-end",
+   "area": "instruments",
+   "why": "a failure is not named until the whole run is over",
+   "file": "scripts/check.js",
+   "find": "`F\\n  failed: ${j.file} (${how(r)}, ${(r.ms / 1000).toFixed(1)}s), ${results.length} of ${jobs.length} done\\n`",
+   "replace": "'F'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
   }
  ]
 }
