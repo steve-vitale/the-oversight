@@ -150,6 +150,8 @@
   }
   function actorOf(ctx) { return ctx.actorId ? { id: ctx.actorId, isPlayer: !!ctx.actorIsPlayer, fighter: ctx.actorFighter } : null; }
 
+  // What a fight taught someone to reach for: keeping people whole, or hitting.
+  const GUARDS = ['nowhere_man', 'lifeline', 'last_rites', 'battlefield_grace', 'adrenaline_surge', 'prophecy'];
   var BA = {
     // ===== public hooks: thin emitters. Game code may call these or raise
     // the bus event itself; either way the handlers below do the work. =====
@@ -360,9 +362,13 @@
         if (!L.isPlayer) game.villagerAbilityEffect(L.id, 'battlefield_grace', { freed: t.key });
         try { game.audioEvent('buildaround', { path: 'caregiver', id: 'battlefield_grace' }); } catch (e) { console.warn('[buildarounds] grace audio:', e && e.message); }
         if (lvl >= 3) t.rallyBuff = Math.max(t.rallyBuff || 0, 1);
-        if (you) { game.tbCommandPlayer(L.fighter, 'Battlefield Grace'); return; }
+        // It learns when the turn it gave was used: a body that still could not
+        // move, and did nothing with it, teaches nothing.
+        if (you) { if (game.tbCommandPlayer(L.fighter, 'Battlefield Grace')) BA.learnedInFight(game, L, 'battlefield_grace'); return; }
+        const board = () => f.fighters.map(x => [x.key, x.mx, x.my, x.hp, x.alive, x.fled].join()).join('|'), was = board();
         t._gpCommanded = true;
         try { game.tbVillagerTurn(t); } finally { delete t._gpCommanded; }
+        if (board() !== was) BA.learnedInFight(game, L, 'battlefield_grace');
         if (game.tbfight === f && !f.over) game.tbEndCheck();
       } catch (e) { console.warn('[buildarounds] grace:', e && e.message); }
     },
@@ -392,7 +398,7 @@
         const st = away || fightStateOf(game, L, true);
         if (!L || !st || !game.giftLesson || (st.taught && st.taught[id])) return;
         (st.taught = st.taught || {})[id] = true;
-        game.giftLesson(L.isPlayer ? 'player' : L.id, id, 'fight', id === 'nowhere_man' ? 'guard' : 'strike');
+        game.giftLesson(L.isPlayer ? 'player' : L.id, id, 'fight', GUARDS.includes(id) ? 'guard' : 'strike');
       } catch (e) { console.warn('[buildarounds] learned:', e && e.message); }
     },
     // trophyLanded(game, L, mult, dealt, away): the mark taught its holder

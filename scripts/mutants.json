@@ -28823,6 +28823,174 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-bearer",
+   "area": "abilities",
+   "why": "a turn the bearer gave never teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (!L.isPlayer) game.villagerAbilityEffect(L.id, 'battlefield_grace', { freed: t.key });",
+   "replace": "if (!L.isPlayer) game.villagerAbilityEffect(L.id, 'battlefield_grace', { freed: t.key }); else (st.taught = st.taught || {}).battlefield_grace = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-unused",
+   "area": "abilities",
+   "why": "a given turn nobody used still teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (board() !== was) BA.learnedInFight(game, L, 'battlefield_grace');",
+   "replace": "BA.learnedInFight(game, L, 'battlefield_grace');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-villager",
+   "area": "abilities",
+   "why": "a given turn that was used never teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (board() !== was) BA.learnedInFight(game, L, 'battlefield_grace');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-grace-you",
+   "area": "abilities",
+   "why": "a turn a villager gave the bearer never teaches Battlefield Grace",
+   "file": "src/js/buildarounds.js",
+   "find": "if (game.tbCommandPlayer(L.fighter, 'Battlefield Grace')) BA.learnedInFight(game, L, 'battlefield_grace');",
+   "replace": "game.tbCommandPlayer(L.fighter, 'Battlefield Grace');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-lifeline-board",
+   "area": "abilities",
+   "why": "an ally held up on the board never teaches Lifeline",
+   "file": "src/js/godpath.js",
+   "find": "if (S.buildarounds) S.buildarounds.learnedInFight(game, { id: h.isP ? game.villagerId : h.f.villagerId, isPlayer: !!h.isP }, 'lifeline');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-lifeline-away",
+   "area": "abilities",
+   "why": "an ally held up away from Haven never teaches Lifeline",
+   "file": "src/js/godpath.js",
+   "find": "if (S.buildarounds) S.buildarounds.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'lifeline', G);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-ember-bearer",
+   "area": "abilities",
+   "why": "a death the furnace ate never teaches the bearer Ember Heart",
+   "file": "src/js/godpath.js",
+   "find": "if (this.giftLesson) this.giftLesson('player', 'ember_heart', 'death', 'guard');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-ember-villager",
+   "area": "abilities",
+   "why": "a death the furnace ate never teaches a villager Ember Heart",
+   "file": "src/js/godpath.js",
+   "find": "if (ability === 'ember_heart' && game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-ember-any-refusal",
+   "area": "abilities",
+   "why": "any gift that refuses a death teaches Ember Heart",
+   "file": "src/js/godpath.js",
+   "find": "if (ability === 'ember_heart' && game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');",
+   "replace": "if (game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-rites-never",
+   "area": "abilities",
+   "why": "a blow the echo took never teaches Last Rites",
+   "file": "src/js/godpath.js",
+   "find": "if (took > 0 && rites > 0 && hits <= rites && S.buildarounds) S.buildarounds.learnedInFight(game, L, 'last_rites', away);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-rites-coins",
+   "area": "abilities",
+   "why": "a blow coins would have taken teaches Last Rites",
+   "file": "src/js/godpath.js",
+   "find": "if (took > 0 && rites > 0 && hits <= rites && S.buildarounds)",
+   "replace": "if (took > 0 && rites > 0 && S.buildarounds)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-rites-on-death",
+   "area": "abilities",
+   "why": "a death itself teaches Last Rites",
+   "file": "src/js/godpath.js",
+   "find": "const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;",
+   "replace": "const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2; ritesHeld(game, { id: v.villagerId, isPlayer: false }, 1, 1, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-rescue.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }

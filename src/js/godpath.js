@@ -2049,6 +2049,11 @@
       return m;
     } catch (e) { warn('villagerStrikeMult', e); return 1; }
   }
+  // Last Rites learns from a blow the fallen one's echo took, never from the
+  // death. Coins already up take the first blows, so those are not the echo's.
+  function ritesHeld(game, L, hits, rites, took, away) {
+    if (took > 0 && rites > 0 && hits <= rites && S.buildarounds) S.buildarounds.learnedInFight(game, L, 'last_rites', away);
+  }
   // absorbVillagerHit(game, t, final): Coin Guard / Last Rites absorbs on a
   // villager fighter, and Prophecy's dodge while their Foresight runs.
   function absorbVillagerHit(game, t, final, sourceKey) {
@@ -2077,6 +2082,7 @@
       const ab = t._absorb;
       if (!ab || !(ab.hits > 0)) return final;
       const took = Math.min(final, ab.cap || final);
+      ritesHeld(game, { id: t.villagerId, isPlayer: false }, ab.hits, ab.rites, took);
       ab.hits -= 1;
       if (ab.hits <= 0) delete t._absorb;
       game.say(`${ab.label} turns the blow on ${t.name} aside (${took} absorbed${ab.hits > 0 ? `, ${ab.hits} left` : ''}).`);
@@ -2234,7 +2240,7 @@
         L.push('R' + c.round + ': ' + c.vName + '\'s eyes go distant — they call the ' + c.mName + '\'s moves a breath early. (Foresight' + (h.prophecy ? ' + Prophecy' : '') + ')');
       }
       if (h.coin_guard && !u('coin_guard') && hp < 0.8 && fieldPay(G, 'coin_guard', 'coins')) {
-        G.absorb = L2('coin_guard') ? 4 : 3; G.absorbCap = L3('coin_guard') ? 25 : 15;
+        G.rites = 0; G.absorb = L2('coin_guard') ? 4 : 3; G.absorbCap = L3('coin_guard') ? 25 : 15;
         L.push('R' + c.round + ': ' + (G.absorb > 3 ? 'four' : 'three') + ' coins of hard light orbit ' + c.vName + '. (Coin Guard)');
       }
       if (h.stoke && u('stoke') < 2 && !G.nextN && fieldPay(G, 'stoke', 'stoke')) {
@@ -2457,7 +2463,7 @@
       if (G.birdsUntil >= c.round && rr() < 0.25) { c.log.push('  the birds are in its eyes — it swings wide. (Bird Strike)'); return 0; }
       if (G.dodge > 0 && rr() < G.dodge) { c.log.push('  ' + c.vName + ' is already moving — it misses. (Adrenaline Surge)'); return 0; }
       if (G.missUntil >= c.round && rr() < G.missP) { c.log.push('  ' + c.vName + ' saw it coming and isn\'t there. (' + (G.held.prophecy ? 'Prophecy' : 'Foresight') + ')'); return 0; }
-      if (G.absorb > 0) { const took = Math.min(total, G.absorbCap); G.absorb--; c.log.push('  a coin turns the blow (' + took + ' absorbed).'); return total - took; }
+      if (G.absorb > 0) { const took = Math.min(total, G.absorbCap); ritesHeld(Game, { id: G.vid, isPlayer: false }, G.absorb, G.rites, took, G); G.absorb--; c.log.push('  a coin turns the blow (' + took + ' absorbed).'); return total - took; }
       return total;
     } catch (e) { warn('fieldIncoming', e); return total; }
   }
@@ -2541,6 +2547,7 @@
     if (ability === 'ember_heart') game.tele('godpath_ember', { kcal: burn, who: vid });
     else game.tele('godpath_verb', { ability, verb: ability === 'molt' ? 'shed' : 'refuse_death', who: vid, field: c.scene === 'field' });
     recordDeathRefusal(vid, ability, c.scene);
+    if (ability === 'ember_heart' && game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');
     return { hp, ability, shedGear };
   }
   // fieldCheatDeath(G, c): Ember Heart — the furnace eats the killing blow
@@ -2567,9 +2574,10 @@
         G.used.lifeline_hold = 1;
         c.log.push('The thread between ' + c.vName + ' and their ally pulls taut, and holds. (Lifeline)');
         try { Game.tele && Game.tele('godpath_lifeline', { who: G.vid, field: true }); } catch (e) { warn('tele lifeline v', e); }
+        if (S.buildarounds) S.buildarounds.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'lifeline', G);
         return 1;
       }
-      if (G.held.last_rites) { G.absorb += 2; G.absorbCap = Math.max(G.absorbCap || 0, 999); c.log.push('Their ally\'s echo stands between ' + c.vName + ' and the next two blows. (Last Rites)'); }
+      if (G.held.last_rites) { G.absorb += 2; G.rites = (G.rites || 0) + 2; G.absorbCap = Math.max(G.absorbCap || 0, 999); c.log.push('Their ally\'s echo stands between ' + c.vName + ' and the next two blows. (Last Rites)'); }
       return null;
     } catch (e) { warn('fieldAllyDown', e); return null; }
   }
@@ -2622,6 +2630,7 @@
         if (t.kind === 'player') game.state.scholar.health = t.hp;
         t.alive = true;
         noteCareRescue(game, h.isP ? game.villagerId : h.f.villagerId, wardPerson(game, t), 0, t.hp, t.maxHp, 'lifeline', 'battle');
+        if (S.buildarounds) S.buildarounds.learnedInFight(game, { id: h.isP ? game.villagerId : h.f.villagerId, isPlayer: !!h.isP }, 'lifeline');
         game.say(`${t.name} should be down. The thread between ${h.isP ? 'you' : h.f.name} and ${t.name} pulls taut, and holds: ${t.name} stays standing at ${t.hp} HP. (Lifeline)`);
         try { game.tele && game.tele('godpath_lifeline', { who: h.isP ? 'player' : h.f.villagerId, saved: t.villagerId || t.key }); } catch (e) { warn('tele lifeline', e); }
         return true;
@@ -2636,7 +2645,7 @@
         if (h.isP) {
           const s = game.state.scholar;
           const hits = game.abilityLevel('last_rites') >= 2 ? 3 : 2;
-          s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
+          s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites', rites: ((s._absorb && s._absorb.rites) || 0) + hits };
           let grown = 0;
           try { for (const it of (game.wornKeepsakes ? game.wornKeepsakes() : [])) { if (game.keepsakeGrow(it, 2, 'last rites')) grown++; } } catch (e) { warn('last rites grow', e); }
           if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
@@ -2644,7 +2653,7 @@
         } else {
           const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;
           if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
-          v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
+          v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites', rites: ((v._absorb && v._absorb.rites) || 0) + hits };
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next ${hits} blows. (Last Rites)`);
         }
       }
@@ -2657,6 +2666,7 @@
       const ab = s._absorb;
       if (!ab || !(ab.hits > 0) || !(final > 0)) return final;
       const took = Math.min(final, ab.cap || final);
+      ritesHeld(game, { id: game.villagerId, isPlayer: true }, ab.hits, ab.rites, took);
       ab.hits -= 1;
       if (ab.hits <= 0) delete s._absorb;
       game.say(`${ab.label} turns the blow aside (${took} absorbed${ab.hits > 0 ? `, ${ab.hits} left` : ''}).`);
@@ -2842,6 +2852,7 @@
             this.say(`EMBER HEART: the blow lands, and the furnace eats it. ${cost} kcal burn in one breath and you stand back up at ${s.health} HP.`);
             try { this.tele && this.tele('godpath_ember', { kcal: cost }); } catch (e) { warn('tele ember', e); }
             cheated = true; refusal = 'ember_heart';
+            if (this.giftLesson) this.giftLesson('player', 'ember_heart', 'death', 'guard');
           }
         }
       } catch (e) { warn('ember heart', e); }
