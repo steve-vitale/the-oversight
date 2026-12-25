@@ -63,7 +63,16 @@ const NAMED = /\blevel|\bL\d\b|\bXP\b|\btier\b|\bbond\b|deepen|\d\+|[●○]|\d\
   const fall = [...said].filter(l => NAMED.test(l) || /EMPTY|undefined|not ready for it/.test(l));
   T.ok('every reason any choice gives is in plain words', reqs.length > 60 && !fall.length, fall.join(' / '));
   T.ok('no written reason counts', !NAMED.test(JSON.stringify(Object.assign({}, W, { _doc: '' }))));
-  T.ok('control: the old words are caught', ['Diplomat 2+', 'Keepsake level 2/3 (bond 40, next at 60)', '★ Cattail (Level 2).', '[L2]', '●●○'].every(l => NAMED.test(l)));
+  // ---- the way a person's gifts lean, and the System's reach ----
+  const leans = {}, arch = G.buildArchetype;
+  try { for (const pool of ['combat', 'care', 'fieldcraft', 'craft', 'social', 'exploration', 'investigation', 'system']) { G.buildArchetype = () => ({ type: 'specialist', pool, avgLevel: 3 }); leans[pool] = G.buildBonus(); }
+    G.buildArchetype = () => ({ type: 'generalist', pools: ['a', 'b', 'c', 'd'] }); leans.all = G.buildBonus(); } finally { G.buildArchetype = arch; }
+  const NAMES = /specialist|generalist|%|\d/i;
+  T.ok('each leaning says what it does, differently, with no name or percent', Object.values(leans).every(b => b.desc && !NAMES.test(b.desc) && !NAMED.test(b.desc)) && new Set(Object.values(leans).map(b => b.desc)).size === 8, Object.values(leans).map(b => b.desc).join(' / '));
+  T.ok('and is worth what it was', ['combat', 'care', 'fieldcraft', 'craft', 'social', 'investigation'].every(p => leans[p].mult === 1.25) && leans.exploration.mult === 0.8 && leans.all.mult === 1.1);
+  const integ = (K.readSrc('src/js/game.js').match(/SYSTEM INTEGRATION[^`]*/g) || []);
+  T.ok('the System says how far it sees, by no level', integ.length === 4 && !integ.some(l => /INTEGRATION L|level/i.test(l)), integ.join(' / '));
+  T.ok('control: the old words are caught', NAMES.test('combat Specialist') && NAMES.test('+25% strike damage') && ['Diplomat 2+', 'Keepsake level 2/3 (bond 40, next at 60)', '★ Cattail (Level 2).', '[L2]', '●●○'].every(l => NAMED.test(l)));
   T.ok('control: ordinary words are not', !NAMED.test("you'd need more practice at talking people round"));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

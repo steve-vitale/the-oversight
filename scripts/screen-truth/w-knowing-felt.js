@@ -6,7 +6,8 @@ const { SCENES } = require('../screen-truth-check');
 SCENES['w-knowing-felt'] = async (P, ok) => {
   const set = await P.prep((G) => { // PREPARED: the System has come; two plants, an animal and a skill known, a keepsake grown and worn, one still only carried.
     G.state.systemArrived = true; const s = G.state.scholar, src = { type: 'taught', by: 'x' };
-    s.codexUnlocked = true;
+    s.codexUnlocked = true; s.linkedCodices = ['x'];
+    s.abilities = G.data.abilities.filter(a => a.pool === 'combat' && !G.isSkillLane(a.id)).slice(0, 3).map(a => ({ id: a.id, name: a.name, level: 3, xp: 0 }));
     const p = G.data.plants.filter(x => (x.knowledgeLevels || {})['3']).slice(0, 2), a = G.data.animals.find(x => (x.knowledgeLevels || {})['2']), k = G.data.knowledge.find(x => x.levels && x.levels['2']);
     G.grantKnowledge('plant', p[0].id, 1, src); G.grantKnowledge('plant', p[1].id, 3, src); G.grantKnowledge('animal', a.id, 2, src); G.grantKnowledge('skill', k.id, 2, src);
     const it = G.data.items.filter(i => i.class === 'sentimental').slice(0, 2);
@@ -22,9 +23,8 @@ SCENES['w-knowing-felt'] = async (P, ok) => {
   ok('no level, dots or count on it', !named(c.text) && !named(c.titles) && !c.wide, (c.text.match(/.{30}(?:\blevel|\bL\d\b|[●○]{2}).{20}/i) || [])[0]);
   const u = await look('[data-pl-menu="you"]', 'w-knowing-felt-you', 'Back');
   ok('the worn keepsake says what it has become', !!set.worn && u.text.includes(set.worn), u.text.slice(0, 600));
-  // The "Integration" line counts village codices linked to the System, not the
-  // person, and is left as it was (docs/OPEN-QUESTIONS.md).
-  u.text = u.text.replace(/⬢ Integration [●○]+.*?(→ L\d|fully integrated)/, '');
+  ok('the way their gifts lean is said by what it does', /Your blows land harder\. It is where your gifts keep taking you/.test(u.text) && !/Specialist|\+25%/.test(u.text + u.titles), (u.text.match(/.{40}blows land.{60}/) || [u.text.slice(0, 900)])[0]);
+  ok('the System\u2019s reach is a thing to do', /Integration village power on the map · one more village's way of doing things to learn/.test(u.text), (u.text.match(/Integration.{90}/) || [])[0]);
   ok('no level, dots or bond on it', !named(u.text) && !named(u.titles) && !u.wide, (u.text + u.titles).match(/.{30}(?:\blevel|\bL\d\b|\bbond\s*\d|[●○]{2}).{20}/i));
   const k = await look('[data-pl-menu="pack"]', 'w-knowing-felt-pack', 'Back');
   if (!(await P.has('[data-pk-line="gear"].on'))) await P.tap('[data-pk-line]', 'Gear');

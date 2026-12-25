@@ -15291,14 +15291,12 @@
       const arch = Game.buildArchetype();
       if (!arch) return '';
       const bonus = Game.buildBonus();
-      const title = bonus ? esc(bonus.desc) : '';
-      if (arch.type === 'specialist') {
-        const icons = { combat: '\u2694\uFE0F', care: '\u{1F49A}', fieldcraft: '\u{1F33F}', craft: '\u{1F528}', social: '\u{1F4AC}', exploration: '\u{1F9ED}', investigation: '\u{1F50E}' };
-        const verbs = { combat: 'strikes hit harder', care: 'healing flows stronger', fieldcraft: 'the land yields more', craft: 'your craft holds true', social: 'your words carry weight', exploration: 'you cover ground faster', investigation: "the truth can't hide" };
-        const poolName = arch.pool.charAt(0).toUpperCase() + arch.pool.slice(1);
-        return `<p class="small buildbadge" title="${title}">${icons[arch.pool] || '\u{1F3AF}'} <b>${esc(poolName)} Specialist</b> <span style="color:#ffd166">+25%</span> <span style="opacity:.75">\u2014 ${esc(verbs[arch.pool] || 'your mastery deepens')}. Mastery has its rewards.</span></p>`;
-      }
-      return `<p class="small buildbadge" title="${title}">\u{1F310} <b>Versatile Generalist</b> <span style="color:#ffd166">+10%</span> <span style="opacity:.75">to everything \u2014 no lock you can't work around.</span></p>`;
+      // What it does, in felt words: no name for the way of being, no percent.
+      const does = (bonus && bonus.desc) || '';
+      if (!does) return '';
+      const icons = { combat: '\u2694\uFE0F', care: '\u{1F49A}', fieldcraft: '\u{1F33F}', craft: '\u{1F528}', social: '\u{1F4AC}', exploration: '\u{1F9ED}', investigation: '\u{1F50E}' };
+      const one = arch.type === 'specialist';
+      return `<p class="small buildbadge">${(one && icons[arch.pool]) || '\u{1F310}'} <b>${esc(does[0].toUpperCase() + does.slice(1))}.</b> <span style="opacity:.75">${one ? 'It is where your gifts keep taking you.' : 'Your gifts pull every way at once.'}</span></p>`;
     } catch (e) { return ''; }
   }
 
@@ -15351,7 +15349,7 @@
   }
 
   // SYSTEM INTEGRATION LEVEL (Steve 2026-10-07): game.js tracks linkedCodices
-  // -> systemIntegrationLevel 0-3. One compact line: pips, what the System
+  // -> systemIntegrationLevel 0-3. One compact line: what the System
   // sees at this level, and the next step. The level-up itself announces in
   // the moment (feedback card) — this is the standing readout.
   function renderIntegrationLevel() {
@@ -15361,12 +15359,11 @@
       const linked = (sch.linkedCodices || []).length;
       const lvl = Game.systemIntegrationLevel();
       if (!Game.state.systemArrived && lvl === 0) return '';
-      const pips = '\u25CF'.repeat(lvl) + '\u25CB'.repeat(Math.max(0, 3 - lvl));
       const sees = ['the System barely knows you', 'village power on the map', 'wildlife + travelers tracked', 'full rosters, codex summaries, strategy intel'];
       const prog = lvl >= 3
         ? 'fully integrated'
-        : `study 1 more village codex \u2192 L${lvl + 1}`;
-      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="color:#b48cff">${pips}</span> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
+        : "one more village's way of doing things to learn, from its codex";
+      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
     } catch (e) { return ''; }
   }
 

@@ -11295,11 +11295,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(keeperLines[Math.floor(Math.random() * keeperLines.length)]);
           // 2. THE SYSTEM: names what the new tier actually sees.
           const tierLines = {
-            1: `⬢ SYSTEM INTEGRATION L1: "${v.name}'s codex is linked. I can see their lights on the map now — village power at a glance. The HUD sharpens."`,
-            2: `⬢ SYSTEM INTEGRATION L2: "Two codices. I see wildlife movement, travelers between villages. The world is filling in around you."`,
-            3: `⬢ SYSTEM INTEGRATION L3: "Three codices. Full rosters, strategy intel, codex summaries. You are my favorite cartographer."`,
+            1: `⬢ SYSTEM INTEGRATION: "${v.name}'s codex is linked. I can see their lights on the map now — village power at a glance. The HUD sharpens."`,
+            2: `⬢ SYSTEM INTEGRATION: "Two codices. I see wildlife movement, travelers between villages. The world is filling in around you."`,
+            3: `⬢ SYSTEM INTEGRATION: "Three codices. Full rosters, strategy intel, codex summaries. You are my favorite cartographer."`,
           };
-          this.say(tierLines[newLevel] || `⬢ SYSTEM INTEGRATION L${newLevel}: The System sees more now. Your HUD sharpens.`);
+          this.say(tierLines[newLevel] || `⬢ SYSTEM INTEGRATION: The System sees more now. Your HUD sharpens.`);
           // DRAMA (Steve 2026-10-07, Round D2): the book opens. A village's knowledge is yours.
           try { this.drama('codexLinked', v.name); } catch (e) {}
           // 3. THE SLOT REMINDER — honestly tied to the NEURAL scale.
@@ -29165,20 +29165,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // every pool maps to a live engine target. Exploration REDUCES cost
         // (mult 0.8), so it carries its own mult and desc.
         const poolTargets = {
-          combat: { target: 'combat.strike_damage', mult: 1.25, desc: '+25% strike damage' },
-          care: { target: 'healing.amount', mult: 1.25, desc: '+25% healing' },
-          fieldcraft: { target: 'forage.yield', mult: 1.25, desc: '+25% forage yield' },
-          craft: { target: 'craft.success', mult: 1.25, desc: '+25% craft success' },
-          social: { target: 'trust.gain_mult', mult: 1.25, desc: '+25% trust gains' },
-          exploration: { target: 'travel.cost_mult', mult: 0.8, desc: '-20% travel cost' },
-          investigation: { target: 'social.lie_detect', mult: 1.25, desc: '+25% lie detection' },
+          combat: { target: 'combat.strike_damage', mult: 1.25, desc: 'your blows land harder' },
+          care: { target: 'healing.amount', mult: 1.25, desc: 'what you tend mends faster' },
+          fieldcraft: { target: 'forage.yield', mult: 1.25, desc: 'the land gives you more' },
+          craft: { target: 'craft.success', mult: 1.25, desc: 'your hands get it right more often' },
+          social: { target: 'trust.gain_mult', mult: 1.25, desc: 'people warm to you sooner' },
+          exploration: { target: 'travel.cost_mult', mult: 0.8, desc: 'the miles cost you less' },
+          investigation: { target: 'social.lie_detect', mult: 1.25, desc: 'a lie shows itself to you sooner' },
         };
-        const pt = poolTargets[arch.pool] || { target: 'all', mult: 1.1, desc: '+10% to everything' };
+        const pt = poolTargets[arch.pool] || { target: 'all', mult: 1.1, desc: 'everything comes a little easier' };
         return {
-          name: `${arch.pool} Specialist`,
+          name: arch.pool, // for the code; the player reads desc, which names no way of being
           target: pt.target,
           mult: pt.mult,
-          desc: `Specialist (${arch.pool} L${arch.avgLevel}): ${pt.desc}. Mastery has its rewards.`
+          desc: pt.desc
         };
       }
       // generalist
@@ -29186,7 +29186,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         name: 'Versatile Generalist',
         target: 'all',
         mult: 1.1,
-        desc: 'Generalist (4+ pools): +10% to everything. Breadth has its rewards.'
+        desc: 'everything comes a little easier'
       };
     },
     // abilityLevelBonus: what does leveling up give? (Per ability.)

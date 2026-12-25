@@ -25498,6 +25498,20 @@
    "find": "return F[Math.min(lv, F.length - 1)] || '';",
    "replace": "return F[0] || '';",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-lean-named",
+   "why": "the badge names the way a person's gifts lean",
+   "file": "src/js/game.js",
+   "find": "desc: pt.desc\n",
+   "replace": "desc: arch.pool + ' Specialist'\n",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }
