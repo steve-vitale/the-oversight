@@ -26,7 +26,7 @@
 //   - playCut(items): a screen drew these lines cut short ("..."): unread again until the line is opened (playShow(items, 'opened'))
 //   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text]}: the narration lines no screen let you read, oldest first, for the night's and first light's "You may have missed"; taken once
 //   - missedTake(day, n, surface): the taker both use; only lines that matter (missWeight >= 3), best first, at most MISS_SHOW; the rest marked dropped (in Messages) -> {top, rest, dropped}
-//   - missWeight(text) -> how much a missed line matters: an ask or decision, harm or loss, your own things, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
+//   - missWeight(text) -> how much a missed line matters: an ask or decision, harm or loss, your own things, asked work that stopped, food ground given out, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
 // rules:
 //   - nothing_dropped: every noted line ends shown on a surface, listed at night, or filtered with a recorded reason; the night takes every line still unseen
@@ -211,6 +211,10 @@
       if (/\b(died|dead|death|killed|dying|hurt|hurting|wounded|bleed|sick|fever|poison|starv|thirst|stole|stolen|raid|missing|lost|left Haven|ran off)/i.test(t)) w += 4;
       if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
       if (/[\u26A0\u2620\u{1F480}\u{1FA78}]|\b(beast|monster|danger|warning)\b/iu.test(t)) w += 1;
+      // Work you asked for that has stopped, and food ground that has given
+      // out: both wait on what you do next (w5 2026-12-24).
+      if (/"I'm not doing that for you any more\."|\bstop .{3,40} until you ask again\./.test(t)) w += 4;
+      if (/The village needs new ground\.|the water's fished out\./.test(t)) w += 3;
       try {
         const v = (G.state && G.state.village) || {};
         for (const id of v.roster || []) {

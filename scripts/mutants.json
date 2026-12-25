@@ -2357,8 +2357,8 @@
    "area": "abilities",
    "why": "the fish duty never lets a Water Breathing holder dive (no villager path, as before 2026-12-16)",
    "file": "src/js/game.js",
-   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
-   "replace": "if (false) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
+   "find": "if (GPd && GPd.villagerDive && wt && GPd.villagerDive(this, vid, wt.type)) share =",
+   "replace": "if (false) share =",
    "checks": [
     {
      "cmd": "scripts/test-villager-leech-dive.js"
@@ -8599,8 +8599,8 @@
    "area": "food",
    "why": "a stripped tile gives as much as a full one",
    "file": "src/js/foodStore.js",
-   "find": "if ((t.stock || 0) <= 0) place *= 0.3;",
-   "replace": "",
+   "find": "{ place *= 0.3; bare = true; }",
+   "replace": "{ bare = true; }",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -8702,9 +8702,9 @@
    "id": "work-food-return-flat",
    "area": "food",
    "why": "the forage return pays the old haul, not the trip's catch",
-   "file": "src/js/game.js",
-   "find": "const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;",
-   "replace": "const _fCatch = null;",
+   "file": "src/js/foodStore.js",
+   "find": "const got = this.workFoodOn() ? this.foodTripCatch(vid, away, parts, roll) : null;",
+   "replace": "const got = null;",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -12362,7 +12362,7 @@
    "area": "instruments",
    "why": "lead 2026-12-18 (w13): the fish crew shrinks back when the pantry recovers",
    "file": "scripts/policies/competent.js",
-   "find": "      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);",
+   "find": "      if (!byRead && fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);",
    "replace": "",
    "checks": [
     {
@@ -26239,6 +26239,513 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-asked-work-stopped",
+   "area": "conversation",
+   "why": "Someone who stops the work you asked for is among the lines offered at night.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (/\"I'm not doing that for you any more\\.\"|\\bstop .{3,40} until you ask again\\./.test(t)) w += 4;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-bare-ground",
+   "area": "conversation",
+   "why": "Food ground that has given out is among the lines offered at night.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (/The village needs new ground\\.|the water's fished out\\./.test(t)) w += 3;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "bare-ground-said-every-part",
+   "area": "conversation",
+   "why": "Bare ground is said in full once a day, not by every forager each part.",
+   "file": "src/js/foodStore.js",
+   "find": "if (said[key] === day) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-pays-a-draw",
+   "area": "food",
+   "why": "Asked foraging is paid by the ground, the person and the season, as their own trip is, never by a draw (lead 2026-12-24).",
+   "file": "src/js/game.js",
+   "find": "const trip = this.dutyFood(vid, 'gather');",
+   "replace": "const trip = { kcal: R(300, 600) * eff };",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-works-the-night",
+   "area": "food",
+   "why": "An asked forager is home by night, as on their own trips: three daylight parts pay, a fourth does not.",
+   "file": "src/js/foodStore.js",
+   "find": "if (d.left <= 0) return null;",
+   "replace": "if (d.left <= 0) d.left = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-sets-out-every-part",
+   "area": "food",
+   "why": "The day asked is one trip to one patch: it is worked out once, not each part.",
+   "file": "src/js/foodStore.js",
+   "find": "if (!d || d.day !== day || d.role !== role) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-ignores-the-split",
+   "area": "food",
+   "why": "A split commons deal keeps an asked crew off the neighbour's ground.",
+   "file": "src/js/foodStore.js",
+   "find": "if (spot && !theirs(spot.tx, spot.ty)) return",
+   "replace": "if (spot) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-day-paid-twice",
+   "area": "food",
+   "why": "A morning worked for an ask and the trip walked after it are one day of three parts, not four.",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_dt) { _day = Math.max(1, Math.min(_day, _dt.left)); _dt.left = 0; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-short-reach",
+   "area": "food",
+   "why": "An asked forager walks as far for food as on their own trip, not back to the bare ground within two tiles.",
+   "file": "src/js/villager-brain.js",
+   "find": "if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach",
+   "replace": "if (false) reach",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-wears-two-patches",
+   "area": "food",
+   "why": "The trip after a morning worked for an ask brings the rest of that day home; it is not worked and paid again, on a second patch.",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_rest) v.away[vid].rest = _rest;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-catch-every-part",
+   "area": "food",
+   "why": "A day asked to fish is one day's catch over its three parts, not a day's catch each part.",
+   "file": "src/js/game.js",
+   "find": "const trip = this.dutyFood(vid, 'fish');",
+   "replace": "const trip = this.dutyFood(vid, 'fish'); if (trip) trip.kcal *= 3;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-fisher-gathers",
+   "area": "food",
+   "why": "Asked to fish, the trip after the morning is to the water, not a day of gathering.",
+   "file": "src/js/villager-brain.js",
+   "find": "if (water) { o.foodRole = 'fish';",
+   "replace": "if (water) { o.foodRole = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-fished-out-unsaid",
+   "area": "food",
+   "why": "Yesterday's day at the water does not hide that it is fished out today.",
+   "file": "src/js/game.js",
+   "find": "if ((((this.state.village.dutyTrip || {})[vid] || {}).day) !== this.state.scholar.day && !this.fishWaterNear()) {",
+   "replace": "if (!(this.state.village.dutyTrip || {})[vid] && !this.fishWaterNear()) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-yard-goes-foraging",
+   "area": "food",
+   "why": "Asked for wood, stone or deadfall, that is the day: no foraging trip after one part of it.",
+   "file": "src/js/villager-brain.js",
+   "find": "faceHaven(dutyTask);",
+   "replace": "faceOutdoor('forage', 3);",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-yard-works-the-night",
+   "area": "food",
+   "why": "Wood, stone and deadfall are worked the three daylight parts and not the night.",
+   "file": "src/js/game.js",
+   "find": "if (STANDING_DAYLIGHT.includes(a.task) && (this.dayPart || 0) > 2) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-called-off-for-company",
+   "area": "food",
+   "why": "Someone doing asked work is not called off it to walk with a forager and gather a second day's food.",
+   "file": "src/js/villager-objectives.js",
+   "find": "if ((v.assignments || {})[id] || Object.values(v.taskLeads || {}).includes(id)) continue;",
+   "replace": "if (Object.values(v.taskLeads || {}).includes(id)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-old-errand-kept",
+   "area": "food",
+   "why": "Asked before they set out, they drop the errand they had picked for themselves.",
+   "file": "src/js/game.js",
+   "find": "{ _err.state = 'done'; _err.kind = 'idle'; }",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "early-knowledge-duty-no-look",
+   "area": "brain",
+   "why": "A curious person asked to forage looks at the plants they do not know as they work.",
+   "file": "src/js/game.js",
+   "find": "try { this.villagerCuriousExamine(vid); } catch (e) {}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-knowledge-early-flow.js"
+    }
+   ]
+  },
+  {
+   "id": "early-knowledge-third-look-lost",
+   "area": "brain",
+   "why": "The third look at a plant names it, for them and for Haven.",
+   "file": "src/js/game.js",
+   "find": "if (looks >= 3) {",
+   "replace": "if (looks >= 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-knowledge-early-flow.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-record-unhooked",
+   "area": "food",
+   "why": "What a day of asked food work brought is remembered each evening, so the card can say it before you ask.",
+   "file": "src/js/game.js",
+   "find": "if (_workFood && this.noteFoodDay) this.noteFoodDay(vid, v.contribLog[vid].produced);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-part-day-counted",
+   "area": "food",
+   "why": "A day the ask began part way through is not remembered as a whole asked day.",
+   "file": "src/js/foodStore.js",
+   "find": "return a.assignedDay === d && (a.assignedPart || 0) > 0 ? null : a.task;",
+   "replace": "return a.task;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-ended-day-counted",
+   "area": "food",
+   "why": "A day the ask ended part way through is not remembered as a day left to themselves.",
+   "file": "src/js/game.js",
+   "find": "if (v.assignments[vid] && (this.dayPart || 0) > 0) (v.askEnded = v.askEnded || {})[vid] = this.state.scholar.day;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-guess-shown",
+   "area": "food",
+   "why": "Food work nobody here has done says so, and shows no figure.",
+   "file": "src/js/foodStore.js",
+   "find": "if (kcal == null) return { kcal: null, from: null, words: 'Nobody here has spent a day on it yet' };",
+   "replace": "if (kcal == null) return { kcal: 4500, from: 'others', words: 'About 4,500 kcal a day' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-not-on-card",
+   "area": "food",
+   "why": "The ask card shows what the work brings.",
+   "file": "src/js/havenLife.js",
+   "find": "const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null; return r ? r.words : '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-bot-fishers-by-belief",
+   "area": "instruments",
+   "why": "The capable bot asks for food work by the figures on the card, and sends fishers home when their own day brings more.",
+   "file": "scripts/policies/competent.js",
+   "find": "if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' });",
+   "replace": "if (false) { Game.assignTask(id, 'rest', { via: 'in-person' });",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-bot-fishers-not-moved",
+   "area": "instruments",
+   "why": "The capable bot moves a fisher to foraging when the card says it pays them better.",
+   "file": "scripts/policies/competent.js",
+   "find": "if (g != null && best.g > g && best.g > 0) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-evening-ignores-the-card",
+   "area": "instruments",
+   "why": "The play-loop bot reads the ask card before its evening food ask.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (best && best.g > 0) return best.o;",
+   "replace": "if (best) return best.o;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-sends-short-crew-home",
+   "area": "instruments",
+   "why": "The evening's extra hands stay while the stores are short.",
+   "file": "scripts/policies/playloop.js",
+   "find": "keepExtra: reads && !full()",
+   "replace": "keepExtra: false",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-evening-has-no-game",
+   "area": "instruments",
+   "why": "The evening round is given the card to read.",
+   "file": "scripts/policies/playloop.js",
+   "find": "people(P, ctx, days, Game);",
+   "replace": "people(P, ctx, days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-bot-ignores-the-card",
+   "area": "instruments",
+   "why": "The capable bot reads the ask card by default.",
+   "file": "scripts/policies/competent.js",
+   "find": "process.env.COMPETENT_ASK_READ !== '0' &&",
+   "replace": "process.env.COMPETENT_ASK_READ === '1' &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-days-unseen",
+   "area": "food",
+   "why": "The ask card speaks only from evenings the bearer was at Haven for.",
+   "file": "src/js/foodStore.js",
+   "find": "if (!this.playerAtHaven()) return;\n        if (!vid || vid === this.villagerId ||",
+   "replace": "if (!vid || vid === this.villagerId ||",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-own-trip-uncounted",
+   "area": "food",
+   "why": "A day someone chose to forage is a day of foraging on the ask card (seed 89356: the card said nobody had).",
+   "file": "src/js/game.js",
+   "find": "this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-gathering-called-fishing",
+   "area": "food",
+   "why": "A fisher who lands nothing and gathers has foraged; the food is not counted as fishing (seed 89334).",
+   "file": "src/js/game.js",
+   "find": "this.noteFoodWork(vid, 'fish', fish ? fkcal : 0);",
+   "replace": "this.noteFoodWork(vid, 'fish', fkcal);",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-fishing-in-empty-water",
+   "area": "food",
+   "why": "With no fish in the water the card gives no figure for fishing.",
+   "file": "src/js/foodStore.js",
+   "find": "if (task === 'fish' && !this.fishWaterNear()) return { kcal: null,",
+   "replace": "if (false) return { kcal: null,",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-yield-words",
+   "area": "food",
+   "why": "Yielding a kind of work does not promise work at every part of the day.",
+   "file": "src/js/game.js",
+   "find": "They'll work it every day without being asked,",
+   "replace": "They'll work it every part,",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-every-part",
+   "area": "food",
+   "why": "Whoever runs a kind of work does one day of it a day: one hunt, daylight work by day.",
+   "file": "src/js/game.js",
+   "find": "if (!this.standingAskDue(w)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-paid-while-away",
+   "area": "food",
+   "why": "Whoever runs a kind of work is not paid for it at Haven while out on a trip.",
+   "file": "src/js/game.js",
+   "find": "if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-second-hunt",
+   "area": "food",
+   "why": "A hunt a lead walked themselves is the day's hunt.",
+   "file": "src/js/game.js",
+   "find": "if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "lead-day-not-their-day",
+   "area": "food",
+   "why": "Running a kind of work is that person's day, so no foraging trip is walked on top of it.",
+   "file": "src/js/villager-brain.js",
+   "find": "for (var t in leads) if (leads[t] === vid) return { task: t, via: 'runs it' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
     }
    ]
   },

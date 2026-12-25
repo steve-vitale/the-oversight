@@ -2111,6 +2111,10 @@
         // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder is never
         // picked as a companion/guard — the camp healer stays at Haven.
         try { if (this.medicDutyHolder && this.medicDutyHolder() === id) continue; } catch (e) {}
+        // ASKED WORK IS THE DAY (w5 2026-12-24): someone doing what you asked
+        // is not called off it to walk with a forager, which was a second
+        // day's gathering on top of the asked one.
+        if ((v.assignments || {})[id] || Object.values(v.taskLeads || {}).includes(id)) continue;
         // DORMANT MOTIVATIONS (rogue P1): 'alone' villagers are never asked
         // to walk guard — leave them be. Reads the GENERATED npcGoal.
         try { if (this.npcGoal && this.npcGoal(id) === 'alone') continue; } catch (e) {}
@@ -2330,6 +2334,17 @@
       var s = this.state.scholar;
       var node = null;
       try { node = this.npcNode(vid); } catch (e) { return; }
+      // THE REST OF AN ASKED DAY (w5 2026-12-24): someone asked to forage or
+      // fish worked the morning before they set out. The trip is the rest of
+      // that day, on the same ground, and brings the rest of the same haul
+      // home (foodStore.js dutyFood, foodTripHaul); never a second day.
+      var _dt = obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn() ? (v.dutyTrip || {})[vid] : null;
+      if (_dt && _dt.day !== s.day) _dt = null;
+      var _rest = null;
+      if (_dt && _dt.left > 0 && _dt.got && _dt.role === (obj.foodRole || 'gather')) {
+        _rest = { kcal: _dt.kcal * _dt.left / _dt.parts, parts: _dt.left, got: _dt.got };
+        obj.tx = _dt.ground.x; obj.ty = _dt.ground.y;
+      }
       this.npcSetNode(vid, obj.tx, obj.ty);
       try { this.npcSetInside(vid, false); } catch (e) {}
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
@@ -2339,6 +2354,7 @@
         if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) {
           var _dp = this.dayPart || 0;
           var _day = _dp < 3 ? 3 - _dp : 1;
+          if (_dt) { _day = Math.max(1, Math.min(_day, _dt.left)); _dt.left = 0; }
           obj.partsLeft = obj.tightened ? Math.min(_day, obj.partsLeft || 2) : _day;
         }
       } catch (eDay) { console.warn('[objectives] forager day', eDay); }
@@ -2352,6 +2368,7 @@
       };
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
       if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
+      if (_rest) v.away[vid].rest = _rest;
       // STANDING ASKS (w13 2026-12-18, agreed with w9): the day's work is
       // stamped when the person commits to it, so a trip of several days
       // still counts and resolveAssignments does not pay a standing ask for
@@ -2905,7 +2922,9 @@
           if (!o.indoor || o.state !== 'indoor') continue;
         }
         // indoor: hold the door, live the chore
-        try { if (!this.npcInside(rid)) this.npcSetInside(rid, true); } catch (e) {}
+        // (asked for wood, stone or deadfall, they are out in the yard and the near trees while it is light)
+        var _yard = (this.dayPart || 0) < 3 && o.kind === 'HAVEN_CHORE' && (o.chore === 'wood' || o.chore === 'stone' || o.chore === 'deadfall');
+        try { if (this.npcInside(rid) === _yard) this.npcSetInside(rid, !_yard); } catch (e) { console.warn('[objectives] yard work', e); }
         try {
           var nn = this.npcNeeds(rid);
           nn.hunger = Math.min(100, (nn.hunger || 0) + 1);

@@ -182,7 +182,12 @@
   const havenGardenIndex = (x, y) => x < 3 || x > 5 || y < 0 || y > 2 ? -1 : y === 0 ? 6 + x - 3 : (y - 1) * 3 + x - 3;
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
   // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
+  // A task as a word in a sentence ("stops foraging", "the hang of the hunt").
+  const TASK_WORDS = { hunt: 'the hunt', forage: 'foraging', garden: 'the garden', fish: 'fishing', wood: 'woodcutting', stone: 'stonework', deadfall: 'deadfall', water: 'the water run', scout: 'scouting', patrol: 'patrol', cook: 'cooking', tend: 'tending the haven', teach: 'teaching', mend: 'mending' };
   const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
+  // Asked for these, the day's work is the asked work, at Haven's own edge: all
+  // three daylight parts, with no trip after them (the lead 2026-12-24).
+  const STANDING_DAYLIGHT = ['wood', 'stone', 'deadfall'];
   // OBEY_REFUSE: obedienceReluctance at which a resident turns down a favour
   // (dice census #8, 2026-12-17). 15 = a neutral temperament at trust 25, a
   // prickly one at trust 33, a warm one at trust 17 (below the trust-20 gate).
@@ -5914,7 +5919,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // yieldChallenge: resolve an active leadership challenge by yielding.
-    // The contender runs the domain as task lead — working it every part,
+    // The contender runs the domain as task lead — a day of it every day, unasked,
     // building their own base on your behalf. Trust gains; heat resets.
     // (Moved out of the app.js inline handler so the engine path is
     // testable — UI renders the same lines. Behavior identical to the
@@ -5971,7 +5976,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       ];
       this.say(this.leadPick('yieldChallenge', cid, yieldLines)); // 0 draws: old yield consumed none
       this.save();
-      return { ok: true, result: `You let them lead ${taskName}. They'll work it every part — and build their own base doing it.` };
+      return { ok: true, result: `You let them lead ${taskName}. They'll work it every day without being asked, and build their own base doing it.` };
     },
 
     // standGround: resolve an active leadership challenge by refusing to
@@ -6827,8 +6832,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const after = this.villagerPracticeSteps(vp, task);
       if (after > before) {
         const first = this.displayName(vid);
-        const names = { hunt: 'the hunt', forage: 'foraging', garden: 'the garden', fish: 'fishing', wood: 'woodcutting', stone: 'stonework', deadfall: 'deadfall', water: 'the water run', scout: 'scouting', patrol: 'patrol', cook: 'cooking', tend: 'tending the haven', teach: 'teaching', mend: 'mending' };
-        const what = names[task] || task;
+        const what = TASK_WORDS[task] || task;
         this.say(`🌱 ${first} is getting the hang of ${what} — all that doing it, day after day, is making them surer.`);
       }
       return after;
@@ -6951,6 +6955,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // it needs to know which task is being assigned.
       this._assignTaskId = task;
       if (task === 'rest') {
+        if (v.assignments[vid] && (this.dayPart || 0) > 0) (v.askEnded = v.askEnded || {})[vid] = this.state.scholar.day; // a part day (foodStore.js foodDayKind)
         delete v.assignments[vid];
         this.say(`${first} rests at Haven.`);
         return null;
@@ -7011,6 +7016,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { ok: true, keeper: true };
       }
       v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null, standing: true };
+      // Asked before they set out, they drop the errand they had picked for
+      // themselves: the asked work is the day (w5 2026-12-24).
+      const _err = this.objOf ? this.objOf(vid) : null;
+      if (_err && _err.state === 'ready' && !_err.indoor && !(v.away || {})[vid] && !['LEAVE', 'HAUL', 'MEDSUPPLY'].includes(_err.kind)) { _err.state = 'done'; _err.kind = 'idle'; }
       // THE GAME NOTICES: leadership is a playstyle axis.
       this.notePlaystyle('leader');
       this.notePlaystyle('social');
@@ -7073,7 +7082,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // executes. Results reported. Danger is real.
     // standingAskDue(a): is this standing ask worked this part turn? Each
     // part, once (a part key); hunt, cook and garden once a day, at the turn
-    // into night.
+    // into night; wood, stone and deadfall the three daylight parts.
     // watchPosted(): who will stand watch this part (w5 2026-12-18): a
     // posted patrol or the patrol lead, at home (not out on a trip of their
     // own), not sheltered, fit for the treeline (40 HP, the fitness gate) and
@@ -7094,6 +7103,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!a) return false;
       const today = (this.state.scholar || {}).day || 0;
       if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;
+      if (STANDING_DAYLIGHT.includes(a.task) && (this.dayPart || 0) > 2) return false;
       return a.lastPart !== today * 4 + (this.dayPart || 0);
     },
     resolveAssignments() {
@@ -7138,8 +7148,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hurt, refusing or sheltered did not stand it.
       this._nightPatrol = (this.dayPart || 0) === 3 ? [] : null;
       // TASK LEADS: domains you yielded run themselves. The lead works their
-      // domain every part — building their own power base, on your behalf.
+      // domain every day, unasked — building their own power base, on your behalf.
       // That's the trade you made.
+      // ONE DAY'S WORK A DAY (w5 2026-12-24), as for anyone asked: not while
+      // they are out on a trip, daylight work by day, a hunt or the racks once
+      // a day. A lead was paid every part wherever they were: up to four
+      // hunts a day, and wood cut at Haven while out foraging.
+      const leadWork = v.leadWork = v.leadWork || {};
+      const dayNow = this.state.scholar.day || 0, partNow = dayNow * 4 + (this.dayPart || 0);
       for (const [task, leadVid] of Object.entries(v.taskLeads || {})) {
         if (leadVid === this.villagerId) continue;
         if(task==='garden'&&leadVid===v.gardenKeeper&&v.gardenKeeperDay===(this.state.scholar.day||0))continue;
@@ -7147,7 +7163,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((v.assignments || {})[leadVid]) continue;
         // SHELTER (2026-10-16): a mustered lead is inside, not working their domain.
         if (shelteredIdle(leadVid)) continue;
-        try { this.resolveOneAssignment(leadVid, { task }); } catch (e) {}
+        const w = leadWork[task] = (leadWork[task] || {}).vid === leadVid ? leadWork[task] : { vid: leadVid, task };
+        if (!this.standingAskDue(w)) continue;
+        const did = (v.workedToday || {})[leadVid];
+        if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }
+        if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work
+        w.lastDay = dayNow; w.lastPart = partNow;
+        try { this.resolveOneAssignment(leadVid, { task }); } catch (e) { console.warn('[assign] lead', e); }
       }
       const asg = v.assignments || {};
       const ids = Object.keys(asg);
@@ -7193,7 +7215,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_outdoor2.indexOf(a.task) >= 0) {
             var _hp2 = ((v.health || {})[vid] !== undefined) ? v.health[vid] : 100;
             if (_hp2 < 40) {
-              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()} until you ask again.`);
+              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop ${TASK_WORDS[a.task] || a.task} until you ask again.`);
               delete asg[vid]; continue;
             }
           }
@@ -7202,7 +7224,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // gate: food work 10, the rest 20).
         const trustNow = ((v.trust || {})[vid]) || 10;
         if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {
-          this.say(`${this.displayName(vid)} stops the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()}: "I'm not doing that for you any more." (Trust too low.)`);
+          this.say(`${this.displayName(vid)} stops ${TASK_WORDS[a.task] || a.task}: "I'm not doing that for you any more." (Trust too low.)`);
           delete asg[vid]; continue;
         }
         const wt = (v.workedToday || {})[vid];
@@ -7552,27 +7574,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
 
       if (a.task === 'forage') {
-        // LIVING WORLD: villagers deplete REAL tiles in their personality zone.
-        // 5 foragers working the same area STRIP it. The village must branch out.
-        const depleteCount = Math.max(1, Math.round(R(2, 4) * eff));
-        const dep = this.villagerDepleteTiles(vid, depleteCount);
-        // DEPLETION 2026-10-10: tired ground feeds fewer mouths per press —
-        // the vigor multiplier is the slow pressure behind the fast stock
-        // cycle. The 0.3 fallback (stripped turf, scraps) stays: pressure,
-        // not a kill switch.
-        const vigorMult = this.vigorYieldMult(dep.avgVigor);
+        // PAID BY CAUSE (w5 2026-12-24): an asked forager, or the lead who runs
+        // the foraging, goes out as they do on a trip of their own: the ground
+        // they know, one patch worked, and what it holds for this person in
+        // this season (foodStore.js dutyFood, the own trip's own rules). The
+        // old pay was a 300-600 kcal draw a part whatever the ground, and it
+        // stripped two to four patches each part. No draw here.
+        const trip = this.dutyFood(vid, 'gather');
+        if (!trip) return; // the daylight is worked: home by night, as on their own trips
         const BAForage = S.buildarounds;
         if (BAForage) BAForage.onForage(this, true, vid);
-        const cornucopia = BAForage ? BAForage.forageMult(this, vid) : 1;
-        const kcal = Math.round(R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3) * cornucopia);
-        // less to find when the land is stripped — scarcity is real
+        const kcal = Math.round(trip.kcal * (BAForage ? BAForage.forageMult(this, vid) : 1));
         this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
         try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
+        if (this.noteFoodWork) this.noteFoodWork(vid, 'gather', kcal);
         let landNote = '';
-        if (dep.depleted === 0) {
-          landNote = ` The ${dep.zone} are picked clean — ${first} found scraps. The village needs new ground.`;
-        } else if (dep.barren > 0) {
-          landNote = ` ${dep.barren} area${dep.barren > 1 ? 's' : ''} stripped bare ${dep.zone}.`;
+        if (trip.bare) {
+          // said in full once a day, however many come back with little
+          landNote = this.firstToday('bareGround') ? ' The ground is picked clean; they found scraps. The village needs new ground.' : ' Scraps, off ground picked clean.';
+        } else if (trip.stripped) {
+          landNote = ' That patch is stripped bare now.';
         }
         // KNOWLEDGE: foragers learn. What they learn, the village learns.
         let learned = '';
@@ -7648,6 +7669,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (hr.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hr.at, kcal, hr.aid); } catch (eL) { console.warn('[placeLore] hunt', eL); }
         if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
         try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
+        if (this.noteFoodWork) this.noteFoodWork(vid, 'hunt', kcal);
         // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
         // hunt resolves a REAL species from REAL wildlife, but the identity
         // was discarded — the pantry got anonymous 'Game meat' and nobody
@@ -7858,6 +7880,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let glazed = false;
         if (!n && !sown && !tended && !cleared && this.gardenGlazeDue(vid)) glazed = this.gardenGlaze(vid);
         if (kcal > 0) { try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought garden', eB); } }
+        if (this.noteFoodWork) this.noteFoodWork(vid, 'garden', kcal);
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
         if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
         if (n || sown || tended || cleared || glazed) {
@@ -7865,42 +7888,37 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.bumpTrust(vid, 1, 'worked the garden');
         }
       } else if (a.task === 'fish') {
-        // FISH DUTY (bal-survival 2026-10-10): the second food leg. A villager
-        // works the nearest water with real fish stock — species-honest kcal
-        // (creek_chub 200, bluegill 150), the ecology pays per fish (wildlife
-        // decrement, like the player's line and the gill nets). A fished-out
-        // creek says so honestly; the stock regrows at the ecology's pace.
-        const FISH_IDS = this.regionFish();
-        let best = null;
-        for (let fy = 0; fy < 9; fy++) for (let fx = 0; fx < 9; fx++) {
-          const ft = this.tileAt(fx, fy);
-          if (!ft || (ft.type !== 'creek' && ft.type !== 'pond' && ft.type !== 'wetland')) continue;
-          const wl = ft.wildlife || this.backfillWildlife(ft, fx, fy, ft.type === 'pond' ? 'creek' : ft.type);
-          if (!Object.keys(wl).some(id => (wl[id] || 0) > 0 && (FISH_IDS.includes(id) || ((this.data.animals || []).find(q => q.id === id) || {}).waterAffinity === 'in'))) continue;
-          const fd = Math.abs(fx - 4) + Math.abs(fy - 4);
-          if (!best || fd < best.d) best = { t: ft, wl, d: fd, x: fx, y: fy };
-        }
-        if (!best) {
-          this.say(`🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.`);
+        // FISH DUTY (bal-survival 2026-10-10): the second food leg, from the
+        // region's own fish and off the water's stock. ONE DAY'S FISHING FOR
+        // ONE DAY ASKED (the lead 2026-12-24): a whole day's catch was taken
+        // every part, and a full gathering trip walked after it. It is now
+        // their own fishing trip's pay, a part at a time (foodStore.js dutyFood).
+        if ((((this.state.village.dutyTrip || {})[vid] || {}).day) !== this.state.scholar.day && !this.fishWaterNear()) {
+          this.say(this.firstToday('fishedOut') ? `🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.` : `🎣 ${first} found the water empty too.`);
+          this.noteFoodWork(vid, 'fish', 0);
         } else {
-          // FISH BY CAUSE (w14 broken-build finding 1, 2026-12-17): the day's
-          // catch is what this water holds, what this person can land and
-          // carry, and it comes off the stock (foodStore.js takeGameNear, the
-          // same rules as a fishing trip). The old pick was uniform across the
-          // region's fish: a 30,000 kcal pirarucu as likely as a piranha. The
-          // one draw moves the count of fish by less than one.
-          const FC = (this.workFoodCfg ? this.workFoodCfg().fish : null) || {};
-          let fParts = Number(FC.dutyParts) || 3;
+          const trip = this.dutyFood(vid, 'fish');
+          if (!trip) return; // the daylight is worked: home by night
           // WATER BREATHING (2026-12-16): a holder dives once a day here; the
           // dive costs the time of one fish (godpath.js villagerDive).
-          try { const GPd = (globalThis.Scattering || {}).Godpath; if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5)); }
-          catch (eD) { console.warn('[godpath] villager dive', eD); }
-          const fx0 = best.x, fy0 = best.y;
-          const got = this.takeGameNear(vid, fx0, fy0, 'fish', fParts, Math.random(), eff);
-          const fkcal = got.kcal, fn = got.takes;
-          if (fkcal > 0) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
+          let share = 1;
+          try {
+            const GPd = (globalThis.Scattering || {}).Godpath, wt = trip.at ? this.tileAt(trip.at.x, trip.at.y) : null;
+            if (GPd && GPd.villagerDive && wt && GPd.villagerDive(this, vid, wt.type)) share = Math.max(0, 1 - 1 / (Number(((this.workFoodCfg() || {}).fish || {}).takesPerPart) || 1.5));
+          } catch (eD) { console.warn('[godpath] villager dive', eD); }
+          const fkcal = Math.round(trip.kcal * share), fish = trip.kind === 'fish';
+          if (fkcal > 0) {
+            if (fish) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
+            else this.stockPantry(fkcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' });
+          }
           try { if (fkcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, fkcal); } catch (eB) { console.warn('[workFood] brought fish', eB); }
-          this.say(fn > 0 ? `🎣 ${first} worked the water — ${got.what}, +${fkcal} kcal to the pantry.` : `🎣 ${first} worked the water all day and landed nothing they could bring home.`);
+          // no fish landed: the fishing brought nothing, and the food was gathered
+          this.noteFoodWork(vid, 'fish', fish ? fkcal : 0);
+          if (!fish) this.noteFoodWork(vid, 'gather', fkcal);
+          const names = trip.what ? trip.what.replace(/\b\d+ /g, '') : 'fish';
+          this.say(!fkcal ? `🎣 ${first} worked the water and landed nothing they could bring home.`
+            : fish ? `🎣 ${first} works the water — ${names}, +${fkcal} kcal to the pantry.`
+              : `🎣 ${first} landed nothing and gathered along the bank: +${fkcal} kcal to the pantry.`);
           // (the fishing deed is credited by takeGameNear when a fish is landed)
           this.bumpTrust(vid, 1, 'worked the creek for fish');
         }
@@ -9594,27 +9612,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       candidates.sort((a, b) => (effRatio(b) - effRatio(a)) || (a.dist - b.dist));
       return candidates.slice(0, count);
-    },
-
-    // deplete specific tiles when a villager forages. The world remembers.
-    // Returns {depleted: n, barren: n, eroded: n, avgVigor} for messaging.
-    // DEPLETION 2026-10-10: runs through stripGround (the one path) — the
-    // village's hands wound vigor exactly like yours. Their report reads the
-    // ground for you: what the crew learns, the village learns. avgVigor
-    // scales the haul — tired ground feeds fewer mouths per press.
-    villagerDepleteTiles(vid, amount) {
-      const zone = this.forageZone(vid);
-      const tiles = this.forageTilesInZone(zone, amount, vid);
-      let barren = 0, eroded = 0, vigorSum = 0;
-      for (const { t, x, y } of tiles) {
-        const r = this.stripGround(t, 1);
-        eroded += r.eroded;
-        vigorSum += (t.vigor == null ? 100 : t.vigor);
-        try { this.readGround(x, y); } catch (e) {}
-        if ((t.stock || 0) === 0) barren++;
-      }
-      const avgVigor = tiles.length ? vigorSum / tiles.length : 100;
-      return { depleted: tiles.length, barren, eroded, avgVigor, zone: zone.label };
     },
 
     // vigorYieldMult(avgVigor): tired ground feeds fewer mouths per press.
@@ -18981,14 +18978,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // game or fish actually there, their own body. The one draw is
               // a small spread inside those causes. WORKFOOD=0: the old haul.
               const _wfOn = !!(this.workFoodOn && this.workFoodOn());
-              const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;
-              const _fBase = _fCatch ? _fCatch.kcal : ((typeof this.vbrainForageYield === 'function')
-                ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400)));
+              const _fHaul = this.foodTripHaul(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll);
+              const _fCatch = _fHaul.got, _fBase = _fHaul.kcal;
               const kcal = Math.round(_fBase * (_fCatch && _fCatch.role !== 'gather' ? 1 : cornucopia));
               const _fKind = _fCatch ? _fCatch.kind : 'greens';
               const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
               const _fWhat = _fCatch && _fCatch.what ? ' (' + _fCatch.what + ')' : '';
               try { if (_wfOn && this.noteFoodBrought) this.noteFoodBrought(rid, kcal); } catch (eB) { console.warn('[workFood] brought', eB); }
+              if (_wfOn && _fCatch && this.noteFoodWork) {
+                if (away.role === 'fish' && _fCatch.role !== 'fish') this.noteFoodWork(rid, 'fish', 0); // landed nothing, gathered instead
+                this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
+              }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
               // PLACE LORE (placeLore.js): a forager who came home tells what
               // the ground gave; heard at the fire.
@@ -34832,6 +34832,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // brought joins this person's running average, which is what Haven's
       // people (and a stranger weighing whether to join) judge it by.
       try { if (_workFood && this.noteFoodLately) this.noteFoodLately(vid, v.contribLog[vid].produced); } catch (eL) { console.warn('[workFood] lately', eL); }
+      if (_workFood && this.noteFoodDay) this.noteFoodDay(vid, v.contribLog[vid].produced);
       // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): a day working the land
       // teaches. Food-skilled people learn faster; everyone learns something
       // eventually. What one villager learns, the fireside spreads.

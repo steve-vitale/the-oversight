@@ -527,7 +527,14 @@
       else asg = ((self.state || {}).village || {}).assignments
         ? ((self.state.village.assignments || {})[vid] || null) : null;
     } catch (e) { asg = null; }
-    if (!asg || !asg.task || asg.task === 'rest') return null;
+    if (!asg || !asg.task) {
+      // Whoever runs a kind of work has it as their day, as if asked
+      // (game.js resolveAssignments; w5 2026-12-24).
+      var leads = ((self.state || {}).village || {}).taskLeads || {};
+      for (var t in leads) if (leads[t] === vid) return { task: t, via: 'runs it' };
+      return null;
+    }
+    if (asg.task === 'rest') return null;
     return asg;
   }
   // Player/conversation assignTask as a dawn feeder — binding commitment the
@@ -2010,6 +2017,8 @@
       if (tx != null && ty != null && (tx !== hx || ty !== hy)) facing = [Math.sign(tx - hx), Math.sign(ty - hy)];
       if ((kind === 'DUTY' || kind === 'ASSIGN') && task === 'patrol') return { verb: 'watch', facing: facing, label: 'walking the watch' };
       if (kind === 'GUARD') return { verb: 'watch', facing: facing, label: 'on guard' };
+      // Asked for wood, stone or deadfall: they come and go from Haven all day.
+      if (kind === 'ASSIGN' && (task === 'wood' || task === 'stone' || task === 'deadfall')) return { verb: 'depart', facing: facing, label: 'between loads of ' + task };
       return { verb: 'depart', facing: facing, label: 'heading out' };
     },
     // OVE-36 / Candidate A: after objPick materializes the core lottery kind
@@ -2091,6 +2100,9 @@
           var reach = 2;
           try { reach = Math.max(1, Math.min(2, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { reach = 2; }
           if (purpose === 'explore') { try { reach = Math.max(reach, Math.min(3, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { brainWarn('duty reach', e); } }
+          // Food: as far as they walk for it on a trip of their own (foodStore.js
+          // foodReach), asked or not.
+          if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach = Math.max(1, this.foodReach(vid, hx, hy));
           var spot = this.vbrainSpatialTarget(vid, purpose, hx, hy, reach);
           if (spot) {
             o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
@@ -2118,6 +2130,7 @@
         };
         if (dutyTask === 'forage') {
           faceOutdoor('forage', 3);
+          if (c.kind === 'ASSIGN') o.foodRole = 'gather'; // not the hunt or the water they had picked for themselves
         } else if (dutyTask === 'water') {
           faceOutdoor('water', 2);
         } else if (dutyTask === 'cook') {
@@ -2138,9 +2151,19 @@
           faceHaven('watch');
         } else if (dutyTask === 'scout' || dutyTask === 'patrol') {
           faceOutdoor('explore', 3, 'EXPLORE');
-        } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' ||
-                   dutyTask === 'deadfall' || dutyTask === 'fish')) {
+        } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' || dutyTask === 'deadfall')) {
+          // What is asked is what they do (the lead 2026-12-24): the wood, the
+          // stone or the deadfall takes the day, worked from Haven each part
+          // (resolveOneAssignment), as a standing patrol is. They used to do
+          // one part of it and then walk a full foraging trip.
+          faceHaven(dutyTask);
+        } else if (c.kind === 'ASSIGN' && dutyTask === 'fish') {
           faceOutdoor('forage', 3);
+          // Asked to fish they go to the water; with the water fished out the
+          // day is free and they gather instead.
+          var water = this.workFoodOn && this.workFoodOn() && this.fishWaterNear() ? this.foodGround(vid, 'fish', hx, hy) : null;
+          if (water) { o.foodRole = 'fish'; o.tx = water.x; o.ty = water.y; o.tightness = Math.max(Math.abs(water.x - hx), Math.abs(water.y - hy)); o.where = 'the water with fish in it'; }
+          else o.foodRole = null;
         } else {
           // Unknown dutyTask: keep materialize; commitment still records kind.
           return o;
