@@ -22,6 +22,7 @@
 //   - answerTributeWeek(linkId, how) -> {ok, how, ...}: pay | part | hands | time | refuse
 //   - tributeWeekSettle(link, settledWeek, short): the master's answer at the week's end (hierarchy.js linkTick)
 //   - tributeDemandWhy(link) -> 'tribute' | 'aid' | 'counsel' | null: why the master calls on the obligation this week, if it does
+//   - tributeToMaster(link, kcal) -> kcal: food Haven sends or the master's wagons take lands in the master's own stores; its famine lifts at a night a head (the feeding rule)
 // rules:
 //   - one_card_four_answers: the week is one card with at most four answers (pay, part, one other, refuse), each priced in Haven's nights or people
 //   - the_answer_is_not_shown: the master's answer comes when its wagons come; the card shows only Haven's side
@@ -29,6 +30,7 @@
 //   - hands_are_people: hands sent are a real person away for real days (membership m.loaned, loanedReturnTick), who may refuse by temperament and trust in the master
 //   - grain_back_is_rare_by_its_causes: a master sends grain to a hungry Haven only from its own pantry, by its own plenty, a kind leader and a long-kept bond
 //   - no_roll: every answer here is the master's temperament, its stores, its regard for Haven and what it sees
+//   - tribute_is_conserved: every kcal that leaves Haven as tribute (paid, taken, or a call answered) reaches the master's pantry; none vanishes, none appears
 // consumes:
 //   - hierarchyState, _ovName, _otherVillage, _linkNote, _trustGain, _removePantryKcal, payTribute, primaryDemand, mshipState, _availableRepresentative, _repName, linkStanding (hierarchy.js, membership.js)
 //   - villageLeaderTemper (raidSources.js), raidState, Game.data.migration.rivals (dominateBold, hungryDays, refuseIntent)
@@ -250,6 +252,22 @@
     },
 
     // Haven's measured draw a night (the header's), for a floor of nights.
+    // TRIBUTE REACHES THE MASTER (w8 2026-12-25, the lead): food paid or
+    // taken as tribute goes into the master's own stores. It used to leave
+    // Haven's shelf and arrive nowhere, so a starving master stayed starving
+    // and came for every week (81202: 45,000 kcal taken, its pantry stuck at
+    // 1,673). Its famine lifts by the rule feeding a band uses (raidSources
+    // 'feed'): once it holds a night for each of its people.
+    tributeToMaster(link, kcal) {
+      kcal = Math.max(0, Math.round(kcal || 0));
+      if (!link || !kcal) return 0;
+      const ov = this._otherVillage ? this._otherVillage(link.primary) : null;
+      if (!ov) return 0;
+      ov.pantryKcal = Math.max(0, ov.pantryKcal || 0) + kcal;
+      if (ov.famine && ov.pantryKcal >= (ov.population | 0) * 2000) ov.famine = false;
+      return kcal;
+    },
+
     _tributeDraw() {
       const v = this.state.village || {};
       let b = null;
@@ -274,6 +292,7 @@
         } else if (r.mHungry) {
           // A starving master needs the food, whatever its temper.
           const took = this._removePantryKcal(short);
+          this.tributeToMaster(link, took);
           out.took = took; out.arrears = short - took;
           link.arrears = (link.arrears || 0) + out.arrears;
           link.trust = Math.max(0, (link.trust || 0) - 6); out.trust = -6;
@@ -296,6 +315,7 @@
           const floorK = nights * this._tributeDraw();
           const room = Math.max(0, this._tributeShelf() - floorK);
           const took = this._removePantryKcal(Math.min(short, room));
+          this.tributeToMaster(link, took);
           out.took = took; out.arrears = short - took;
           link.arrears = (link.arrears || 0) + out.arrears;
           link.trust = Math.max(0, (link.trust || 0) - 6); out.trust = -6;

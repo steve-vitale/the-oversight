@@ -168,7 +168,7 @@ Systems: 182. Reached from the play loop: 84. Classic screens only: 31. Engine o
 | tools-stashes | `storage.js` | play-loop | 14/42 | 6 |
 | tracks | `tracks.js` | play-loop | 3/39 | 6 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
-| tributeWeek | `tributeWeek.js` | play-loop | 3/7 | 0 |
+| tributeWeek | `tributeWeek.js` | play-loop | 3/8 | 0 |
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
 | truth | `truth.js` | engine | 0/13 | 0 |
 | ui | `app.js` | classic | 1/7 | 0 |

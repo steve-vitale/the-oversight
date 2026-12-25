@@ -30,6 +30,11 @@
 //  14. old debt stays until paid: a payment covers the week first and the
 //      rest goes to the debt; a full week no longer wipes it; the card says
 //      what is owed both ways round, in food; an old save's debt stays
+//  15. tribute is conserved: what leaves Haven (paid, taken by a starving or
+//      a hard master, a call answered) reaches the master's pantry, and what
+//      a vassal sends Haven leaves its pantry; the two pantries' total is
+//      unchanged across each; a starving master's famine lifts once it
+//      holds a night a head
 //
 // Run: node scripts/godpath/test-tribute-week.js
 'use strict';
@@ -387,6 +392,77 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     const c6 = G.tributeWeekCard(r6.l);
     T.ok('the card also says what a village under Haven owes Haven, in food', /Birkenhain owes Haven 2,500 kcal\./.test(c6.text) && !/Haven still owes/.test(c6.text), c6.text);
     G.mshipState().links = G.mshipState().links.filter(x => x.id !== 'lk_vs');
+  }
+
+  T.section('15. tribute is conserved: it reaches the master');
+  {
+    const total = ov => shelf() + Math.round(ov.pantryKcal || 0);
+    // Paid: the week from a fed Haven.
+    let { ov, l } = setup({ hk: 40000, mk: 60000 });
+    let t0 = total(ov);
+    G.answerTributeWeek(l.id, 'pay');
+    T.ok('paid: 5,000 leaves the shelf and lands in the master\'s pantry', shelf() === 35000 && ov.pantryKcal === 65000, { shelf: shelf(), mk: ov.pantryKcal });
+    T.ok('paid: the two pantries\' total is unchanged', total(ov) === t0, { before: t0, after: total(ov) });
+    // Taken by a starving master at the week's end.
+    ({ ov, l } = setup({ temper: 'gentle', mk: 2000, hk: 16000 }));
+    ov.famine = true;
+    t0 = total(ov);
+    G.answerTributeWeek(l.id, 'refuse'); weekEnd();
+    T.ok('taken by a starving master: the total across the settle is unchanged', total(ov) === t0 && ov.pantryKcal === 7000, { before: t0, after: total(ov), mk: ov.pantryKcal });
+    T.ok('it is still short of a night a head (7,000 for 10), so its famine stands', ov.famine === true);
+    // Taken by a hard master.
+    ({ ov, l } = setup({ temper: 'bold', hk: 30000, mk: 60000 }));
+    t0 = total(ov);
+    G.answerTributeWeek(l.id, 'refuse'); weekEnd();
+    T.ok('taken by a hard master: the total across the settle is unchanged', total(ov) === t0 && ov.pantryKcal > 60000, { before: t0, after: total(ov), mk: ov.pantryKcal });
+    // A starving master fed past a night a head: its famine lifts.
+    ({ ov, l } = setup({ temper: 'gentle', mk: 16000, hk: 40000 }));
+    ov.famine = true;
+    G.answerTributeWeek(l.id, 'pay');
+    T.ok('paid to a starving master that now holds a night a head (21,000 for 10): its famine lifts', ov.famine === false && ov.pantryKcal === 21000, { famine: ov.famine, mk: ov.pantryKcal });
+    // A call on the obligation, answered.
+    ({ ov, l } = setup({ hk: 40000, mk: 60000 }));
+    l.pendingDemand = { kind: 'tribute', costKcal: 2500, day: s.day };
+    t0 = total(ov);
+    G.answerDemand(l.id, true);
+    T.ok('a call answered: 2,500 reaches the master; the total is unchanged', total(ov) === t0 && ov.pantryKcal === 62500, { before: t0, after: total(ov), mk: ov.pantryKcal });
+    // A vassal's tribute to Haven leaves its own pantry.
+    ({ ov, l } = setup({ hk: 30000, mk: 60000 }));
+    G.mshipState().links = [];
+    G.state.nationalLive = false;
+    const vs = { id: 'vs', name: 'Birkenhain', population: 6, day: 1, pantryKcal: 20000, opinion: 0, generated: true, roster: [] };
+    G.state.otherVillages.push(vs);
+    G.mshipState().links.push({ id: 'lk_vs', primary: 'haven', subordinate: 'vs', status: 'active', kind: 'tribute', tributeKcalPerWeek: 2000, arrears: 0, trust: 40, history: [], day: 1 });
+    // Their own week (their meals and fields, _linkedVillageWeek) runs
+    // first; the tribute is measured from where it leaves them.
+    const lw = G._linkedVillageWeek; let own = null;
+    G._linkedVillageWeek = function () { const r = lw.apply(this, arguments); own = { vs: vs.pantryKcal, shelf: shelf() }; return r; };
+    weekEnd();
+    G._linkedVillageWeek = lw;
+    T.ok('a vassal\'s week: 2,000 leaves its pantry and reaches Haven\'s shelf; the total is unchanged', !!own && Math.round(own.vs - vs.pantryKcal) === 2000 && shelf() - own.shelf === 2000, { own, vs: vs.pantryKcal, shelf: shelf() });
+    // THE ONE ALLOWED GAIN: on the national stage the System's roads add a
+    // quarter on the way (an authored reward, kept). It is the only food
+    // these dealings create, and the note says so.
+    vs.pantryKcal = 20000; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0; G.mshipState().links[0].history = [];
+    G.state.nationalLive = true; own = null;
+    G._linkedVillageWeek = function () { const r = lw.apply(this, arguments); own = { vs: vs.pantryKcal, shelf: shelf() }; return r; };
+    s.day = 35; G.linkTick(); G._linkedVillageWeek = lw;
+    const sent = own ? Math.round(own.vs - vs.pantryKcal) : null, came = own ? shelf() - own.shelf : null;
+    T.ok('national: 2,000 leaves them, 2,500 reaches Haven: the only gain is the named quarter', sent === 2000 && came === 2500, { sent, came });
+    const hist = JSON.stringify(G.mshipState().links[0].history || []);
+    T.ok('and the record says why more came than was sent', /They sent 2,000 kcal; the System's roads brought 2,500/.test(hist), hist.slice(-300));
+    G.state.nationalLive = false;
+    s.day = 35;
+    // The grain cannot be laid in (the deposit fails): it goes back to
+    // them, never lost on the road.
+    vs.pantryKcal = 20000; G.mshipState().links[0].tributePaidWeek = -1; G.mshipState().links[0].arrears = 0;
+    const dp = G.depositPantryPieces; own = null;
+    G._linkedVillageWeek = function () { const r = lw.apply(this, arguments); own = { vs: vs.pantryKcal, shelf: shelf() }; return r; };
+    G.depositPantryPieces = function (vv, it) { if (it && /^Tribute grain/.test(it.name || '')) throw new Error('test: no room'); return dp.apply(this, arguments); };
+    s.day = 42; G.linkTick();
+    G.depositPantryPieces = dp; G._linkedVillageWeek = lw;
+    T.ok('a deposit that fails puts the grain back in their stores; nothing vanishes', !!own && Math.round(vs.pantryKcal) === Math.round(own.vs) && shelf() === own.shelf, { own, vs: vs.pantryKcal, shelf: shelf() });
+    G.mshipState().links = [];
   }
 
   T.done();

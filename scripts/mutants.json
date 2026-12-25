@@ -27060,6 +27060,97 @@
      "cmd": "scripts/test-playloop-new-cards.js"
     }
    ]
+  },
+  {
+   "id": "tribute-paid-vanishes",
+   "area": "food",
+   "why": "Tribute paid leaves Haven and reaches no master (the old fault); test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "      try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] to master', eTM); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-taken-vanishes",
+   "area": "food",
+   "why": "A starving master's wagons take the week and it never reaches its stores; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(short);\n          this.tributeToMaster(link, took);",
+   "replace": "          const took = this._removePantryKcal(short);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-take-vanishes",
+   "area": "food",
+   "why": "A hard master's take never reaches its stores; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, room));\n          this.tributeToMaster(link, took);",
+   "replace": "          const took = this._removePantryKcal(Math.min(short, room));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-call-vanishes",
+   "area": "food",
+   "why": "Food sent to answer a master's call reaches no one; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "          try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] call to master', eTM); }",
+   "replace": "          ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-master-famine-sticks",
+   "area": "food",
+   "why": "A fed master's famine never lifts; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "      if (ov.famine && ov.pantryKcal >= (ov.population | 0) * 2000) ov.famine = false;\n      return kcal;",
+   "replace": "      return kcal;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-vassal-deposit-lost",
+   "area": "food",
+   "why": "A vassal's grain that cannot be laid in is lost on the road; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "                      if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _give;\n                      _give = 0; _amt = 0;",
+   "replace": "                      _amt = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-national-gain-unnamed",
+   "area": "food",
+   "why": "More grain arrives than a vassal sent and nothing says why; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "                    var _gain = (_amt > _give) ?",
+   "replace": "                    var _gain = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
   }
  ]
 }

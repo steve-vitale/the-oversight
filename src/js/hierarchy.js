@@ -1289,6 +1289,8 @@
       }
       var want = Math.min(kcal == null ? weekRoom : Math.max(0, kcal), weekRoom + debt);
       var paid = this._removePantryKcal(want);
+      // It reaches the master's own stores (tributeWeek.js tributeToMaster).
+      try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] to master', eTM); }
       var toWeek = Math.min(paid, weekRoom), toDebt = Math.max(0, paid - toWeek);
       // PARTIALS DON'T DOUBLE-COUNT (break-it regional 2026-10-09): the
       // week's payments accumulate in tributePaidKcal; linkTick charges the
@@ -1642,13 +1644,23 @@
                     // the 2026-10-16 haul/donation leak closure.
                     try {
                       self.depositPantryPieces(_v, { name: 'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
-                    } catch (_e2) { /* tribute lost on the road — the outer catch narrates the week, no slab */ }
+                    } catch (_e2) {
+                      // Not lost on the road: what could not be laid in goes
+                      // back to their stores (tribute is conserved, w8 2026-12-25).
+                      console.warn('[tribute] vassal deposit', _e2);
+                      if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _give;
+                      _give = 0; _amt = 0;
+                    }
                   }
                   if (_give >= _want) {
                     self._trustGain(link, 1);
-                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.');
+                    // THE ONE ALLOWED GAIN, NAMED (w8 2026-12-25, the lead):
+                    // on the national stage the System's roads add a quarter
+                    // on the way; the note says what was sent and what came.
+                    var _gain = (_amt > _give) ? ` They sent ${_give.toLocaleString()} kcal; the System's roads brought ${_amt.toLocaleString()} (a quarter more on the way).` : '';
+                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.' + _gain);
                     var _said = (typeof _amt === 'number' && isFinite(_amt)) ? _amt : _want;
-                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.`);
+                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.${_gain}`);
                   } else if (_give > 0) {
                     var _short = _want - _give;
                     link.arrears = (link.arrears || 0) + _short;
@@ -1686,7 +1698,11 @@
                     if (_aamt > 0) {
                       try {
                         self.depositPantryPieces(_v, { name: 'Back-paid tribute from ' + self._ovName(link.subordinate), kcalEach: _aamt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
-                      } catch (_e3) { /* back-payment lost on the road — the ledger below still counts what they sent */ }
+                      } catch (_e3) {
+                        console.warn('[tribute] vassal back-pay deposit', _e3);
+                        if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _agive;
+                        _agive = 0;
+                      }
                     }
                     if (_agive > 0) {
                       link.arrears -= _agive;
@@ -1813,6 +1829,7 @@
           // empty-handed gesture. Now the trust follows the food.
           var want = d.costKcal || 0;
           var paid = this._removePantryKcal(want);
+          try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] call to master', eTM); }
           var frac = want > 0 ? Math.min(1, paid / want) : 1;
           tGain = Math.round(8 * frac);
           if (frac >= 1) {
