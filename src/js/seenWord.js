@@ -3,19 +3,25 @@
 // description: Word of a dangerous thing somebody saw, from the person who saw it (w13 2026-12-25, the lead's A, from the ledger-supply count: on most days a run waited on a kind the world held, nobody who could know of it had said where). A resident who saw a beast out in the world, gave it room or got away from it, and came home, tells it at Haven's fire. It is ordinary news: who saw what, and where, and how long ago. Nothing here says why you might want it.
 // provides:
 //   - seenWordNote(vid, mid, x, y, how) -> the sighting kept for its teller to tell, or null (villagersHeard, fieldFight and the gave-room gate feed it)
-//   - seenWordTell() -> [{who, mid, x, y, day, text}] told tonight at Haven's fire (called from the fire and from sleep at Haven)
+//   - seenWordArrive(villageId, teller) -> n: somebody really arrives at Haven from that village and brings what stood at its door, or on the ground they crossed, while they were there (help, runners, envoys, word from someone asking to join, newcomers); teller {key, say, vid?, heard?}
+//   - seenWordTell() -> [{who, mid, x, y, day, text, from}] told tonight at Haven's fire (called from the fire and from sleep at Haven): at most one
+//   - seenWordSupply() -> {kept, told} counts for sims
 //   - seenWordPending() -> the sightings not yet told (tests)
 // rules:
 //   - really_seen: only a contact that happened: sharing a beast's ground and going unheard (party.js villagersHeard), seen as you would see it there, so not one lying in ambush; a field fight the person lived through without fighting it out (evade: saw it and gave it room), the fight's survivor when a companion died, and the win plan's gave-room gate. A field fight that was fought (vKill, mFlee, vFlee) is already a kind Haven has faced. A contest beast or anything with no ground under it is not a sighting (code: fieldFight wrapper, winPlanNoteSighting wrapper)
 //   - not_the_ledger: any kind Haven has not yet faced is told, not only the ones a seat still wants; nobody at Haven knows that list. What Haven has faced it knows (code: faced)
-//   - theirs_to_tell: the teller is alive, a resident, and home at Haven at the fire. No dice: being there is the whole test. One telling each a night, what struck them most (a companion killed, then the latest); the rest wait for another night (code: seenWordTell)
-//   - old_news: a sighting nobody has told in 14 days is not told; a told account fades with the others (journeys.js placeRisk ages every account) (code: SEEN_MAX_AGE)
+//   - theirs_to_tell: a resident teller is alive, a resident, and home at Haven at the fire. No dice: being there is the whole test (code: seenWordTell)
+//   - arrivals_tell: only people who really arrive (comms.js aidHelpArrived, a runner back in commsTick, an envoy with rivalsDaily's demand, considerApplications' word, takeMigrant's newcomer); each brings only what stood at the door they came from (within reach of its fire) or on the straight road they crossed, at the time they were there; word from someone who has not come is marked heard ("had it from X's fire") (code: arrive and its wrappers)
+//   - one_a_night: one telling a night in all, the most striking first (one of ours killed, then one of ours who saw it, then a beast on the road toward Haven, then one at a neighbour's door; the latest first); never the same beast twice from the same village unless it moved (lead, 2026-12-25) (code: seenWordTell, seenSaid)
+//   - their_words: a resident says it as Haven calls it; an outsider by the System's name once it has spoken, otherwise by what it looked like (code: beast, outsiderBeast)
+//   - old_news: a sighting nobody has told in 14 days is not told (agent decision, w13); a told account fades with the others (journeys.js placeRisk ages every account) (code: SEEN_MAX_AGE)
 //   - neighbours_speak: sitting at a neighbour's fire (villageTalk), they speak of one live beast within reach of their fire that Haven has not faced, as their own trouble; one a sitting (code: villageTalk wrapper)
 //   - one_list: the telling is a place account (journeys.js placeTell 'met', by = the teller) and a dawn line (nightWord.js nightNote); there is no second list of monsters
 //   - gone_is_gone: arriving where somebody saw one and nothing is there reads as gone, never as a lie (code: journeyLeg wrapper)
 //   - no_table: no line names the Table or a seat (w13-table-name)
 // consumes:
-//   - villagersHeard, villageTalk, fieldFight, winPlanNoteSighting, placeLoreHearFire, sleep, journeyLeg (wrapped)
+//   - villagersHeard, villageTalk, aidHelpArrived, commsTick, rivalsDaily, considerApplications, takeMigrant, fieldFight, winPlanNoteSighting, placeLoreHearFire, sleep, journeyLeg (wrapped)
+//   - worldMonsters, stanceFor, otherVillages, _otherVillage, mshipState, state.aidRunners, state.rivals.demands
 //   - placeTell, placeAccounts, journeyPlanTo, journeyPlaceName, journeyAtHome, nightNote, placeLoreWho, monsterNoun, standoffRead, npcNode, getPerson, isSafeTile, agencyState, state.village, state.scholar.prog (read only)
 (function () {
   'use strict';
@@ -82,50 +88,123 @@
     return s;
   }
 
-  // Tonight at Haven's fire: each teller home tells one thing.
+  // What an outsider calls it: the System's name once it has spoken,
+  // otherwise what it looks like (they do not share Haven's names for things).
+  function outsiderBeast(mid) {
+    const d = (G.data.monsters || []).find(x => x.id === mid) || {};
+    let n = G.state.systemArrived ? (d.name || '') : String(d.unknown || '');
+    n = n.split(',')[0].trim();
+    if (!n || /[.!?]/.test(n)) return 'something';
+    if (/^[A-Z]/.test(n) || /^(a|an|the)\s/i.test(n)) return n;
+    return (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n;
+  }
+  function vname(id) {
+    try { const v = G._otherVillage ? G._otherVillage(id) : (G.state.otherVillages || []).find(x => x.id === id); return (v && v.name) || ''; } catch (e) { warn('village', e); return ''; }
+  }
+  function stanceOf(m) {
+    let st = m.stance || '';
+    try { if (!st && G.stanceFor) st = G.stanceFor((G.data.monsters || []).find(d => d.id === m.id) || {}); } catch (e) { warn('stance', e); }
+    return st;
+  }
+  // Somebody really arrives at Haven from a village: what stood at that
+  // village's door as they left (within reach of its fire: comms.js
+  // foreignCrisisVitals) and what stood on the ground they crossed (the
+  // straight road, as a runner with no safe way takes it), now, while they
+  // were there. teller: {key, say, vid?, heard?}.
+  function arrive(villageId, teller) {
+    const ov = (G.state.otherVillages || []).find(x => x.id === villageId);
+    if (!ov || ov.x == null || ov.y == null || !teller || G.over) return 0;
+    const v = G.state.village || {};
+    const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    const reach = ((((G.data || {}).migration || {}).crisis || {}).reach);
+    const R = reach != null ? reach : 1;
+    const road = new Set();
+    let x = ov.x, y = ov.y;
+    while (x !== hx || y !== hy) { x += Math.sign(hx - x); y += Math.sign(hy - y); road.add(x + ',' + y); }
+    const l = arrivals();
+    let n = 0;
+    for (const m of (G.worldMonsters ? G.worldMonsters() : [])) {
+      if (!m || !m.id || (m.hp | 0) <= 0 || m.tx == null || m.titan || m.networkNode || faced(m.id) || stanceOf(m) === 'ambush') continue;
+      let where = null;
+      if (Math.max(Math.abs(m.tx - ov.x), Math.abs(m.ty - ov.y)) <= R) where = 'door';
+      else if (road.has(m.tx + ',' + m.ty)) where = 'road';
+      if (!where) continue;
+      try { if (G.isSafeTile && G.isSafeTile(m.tx, m.ty)) continue; } catch (e) { warn('safe', e); continue; }
+      l.push({ from: villageId, mid: m.id, x: m.tx, y: m.ty, day: day(), where, teller, told: false });
+      n++;
+    }
+    if (l.length > 24) l.splice(0, l.length - 24);
+    return n;
+  }
+  function arrivals() { const v = G.state.village; return v.seenArrivals || (v.seenArrivals = []); }
+  function said() { const v = G.state.village; return v.seenSaid || (v.seenSaid = {}); }
+
+  // Tonight at Haven's fire: one telling in all, the most striking first.
   function tell() {
     const out = [];
     if (G.over || !(G.journeyAtHome && G.journeyAtHome())) return out;
-    const l = list();
-    if (!l || !l.length) return out;
-    const d = day();
     const v = G.state.village;
+    if (!v) return out;
+    const d = day();
     if (v.seenWordDay === d) return out;
-    v.seenWordDay = d;
-    const by = new Map();
-    for (const s of l) {
+    const cands = [];
+    for (const s of (list() || [])) {
       if (s.told) continue;
       if (d - s.day > SEEN_MAX_AGE) { s.told = 'old'; continue; }
       if (faced(s.mid)) { s.told = 'faced'; continue; }
       if (!alive(s.who) || !resident(s.who) || !homeAtHaven(s.who)) continue;
-      const cur = by.get(s.who);
-      const rank = x => (x.how === 'killed' ? 1000 : 0) + x.day;
-      if (!cur || rank(s) > rank(cur)) by.set(s.who, s);
+      cands.push({ s, rank: (s.how === 'killed' ? 3000 : 2000) + s.day, own: true });
     }
-    for (const s of by.values()) {
-      s.told = true; s.toldDay = d;
-      try { if (G.placeTell) G.placeTell('met', s.mid, s.x, s.y, { day: s.day, part: s.part, by: s.who, told: true }); } catch (e) { warn('account', e); }
+    const S = said();
+    for (const a of arrivals()) {
+      if (a.told) continue;
+      if (d - a.day > SEEN_MAX_AGE) { a.told = 'old'; continue; }
+      if (faced(a.mid)) { a.told = 'faced'; continue; }
+      // Never the same beast twice from the same village unless it moved.
+      const k = a.from + ':' + a.mid, was = S[k];
+      if (was && was.x === a.x && was.y === a.y) { a.told = 'same'; continue; }
+      cands.push({ s: a, rank: (a.where === 'road' ? 1500 : 1000) + a.day, own: false });
+    }
+    if (!cands.length) return out;
+    v.seenWordDay = d;
+    cands.sort((p, q) => q.rank - p.rank);
+    const { s, own } = cands[0];
+    s.told = true; s.toldDay = d;
+    let where = 'out there';
+    try { where = G.journeyPlaceName ? G.journeyPlaceName(s.x, s.y) : where; } catch (e) { warn('place', e); }
+    let text;
+    if (own) {
       let who = 'Someone';
       try { who = G.placeLoreWho ? G.placeLoreWho(s.who) : who; } catch (e) { warn('who', e); }
-      let where = 'out there';
-      try { where = G.journeyPlaceName ? G.journeyPlaceName(s.x, s.y) : where; } catch (e) { warn('place', e); }
       const what = s.how === 'killed' ? `was there when ${beast(s.mid)} killed one of us` : `saw ${beast(s.mid)}`;
-      const text = `${cap(who)} ${what} at ${where}, ${ago(s.day)}.`;
-      let go = null;
-      try {
-        const p = G.journeyPlanTo ? G.journeyPlanTo('explore', { x: s.x, y: s.y }) : null;
-        if (p) go = { kind: 'seen', vid: `seen:${s.x},${s.y}`, target: { x: s.x, y: s.y }, label: `Go to ${where}` };
-      } catch (e) { warn('plan', e); }
-      try { if (G.nightNote) G.nightNote('seen', text, go ? { go } : null); } catch (e) { warn('dawn', e); }
-      out.push({ who: s.who, mid: s.mid, x: s.x, y: s.y, day: s.day, text });
+      text = `${cap(who)} ${what} at ${where}, ${ago(s.day)}.`;
+      try { if (G.placeTell) G.placeTell('met', s.mid, s.x, s.y, { day: s.day, part: s.part, by: s.who, told: true }); } catch (e) { warn('account', e); }
+    } else {
+      const vn = vname(s.from) || 'their fire';
+      const t = s.teller || {};
+      const it = outsiderBeast(s.mid);
+      const at = s.where === 'door' ? `at ${vn}'s door` : `at ${where} on the way from ${vn}`;
+      text = t.heard ? `${cap(t.say)} had it from ${vn}'s fire: ${it} ${at}, ${ago(s.day)}.` : `${cap(t.say)} saw ${it} ${at}, ${ago(s.day)}.`;
+      S[s.from + ':' + s.mid] = { x: s.x, y: s.y, day: d };
+      try { if (G.placeTell) G.placeTell('met', s.mid, s.x, s.y, { day: s.day, by: t.key || ('village:' + s.from), from: t.say, told: true, heard: !!t.heard }); } catch (e) { warn('account', e); }
     }
+    try { if (G.say) G.say(text); } catch (e) { warn('say', e); }
+    let go = null;
+    try {
+      const p = G.journeyPlanTo ? G.journeyPlanTo('explore', { x: s.x, y: s.y }) : null;
+      if (p) go = { kind: 'seen', vid: `seen:${s.x},${s.y}`, target: { x: s.x, y: s.y }, label: `Go to ${where}` };
+    } catch (e) { warn('plan', e); }
+    try { if (G.nightNote) G.nightNote('seen', text, go ? { go } : null); } catch (e) { warn('dawn', e); }
+    out.push({ who: own ? s.who : (s.teller || {}).key, mid: s.mid, x: s.x, y: s.y, day: s.day, text, from: own ? null : s.from });
     return out;
   }
 
   Object.assign(G, {
     seenWordNote: note,
     seenWordTell: tell,
-    seenWordPending() { return (list() || []).filter(s => !s.told).map(s => Object.assign({}, s)); }, // wired-exempt: tests read what waits to be told
+    seenWordArrive: arrive,
+    seenWordSupply() { const a = arrivals(), l = list() || []; return { kept: l.length + a.length, told: l.concat(a).filter(x => x.told === true).length }; }, // wired-exempt: sims read the supply
+    seenWordPending() { return (list() || []).concat(arrivals()).filter(s => !s.told).map(s => Object.assign({}, s)); }, // wired-exempt: tests read what waits to be told
   });
 
   // A field fight somebody lived through without fighting it out.
@@ -165,6 +244,58 @@
   if (typeof _ns === 'function') G.winPlanNoteSighting = function (mid, vid, kind) {
     const r = _ns.apply(this, arguments);
     try { if (kind === 'gave-room') { const at = nodeOf(vid); if (at) note(vid, mid, at.x, at.y, 'saw'); } } catch (e) { warn('gave room', e); }
+    return r;
+  };
+  // Who really arrives at Haven from somewhere (no new visitors):
+  // help walking in (comms.js aidHelpArrived), a runner back (commsTick),
+  // an envoy (rivals.js rivalsDaily's demand), word from someone asking to
+  // join (membership.js considerApplications: heard, they have not come),
+  // and a newcomer who lived there (takeMigrant).
+  const _ha = G.aidHelpArrived;
+  if (typeof _ha === 'function') G.aidHelpArrived = function (help) {
+    const r = _ha.apply(this, arguments);
+    try { if (help && help.villageId) arrive(help.villageId, { key: 'help:' + help.villageId, say: `${help.leader || 'Their leader'} of ${vname(help.villageId) || 'their fire'}` }); } catch (e) { warn('help', e); }
+    return r;
+  };
+  const _ct = G.commsTick;
+  if (typeof _ct === 'function') G.commsTick = function () {
+    const before = (G.state.aidRunners || []).filter(rn => rn && rn.phase === 'back' && (rn.partsLeft | 0) <= 1).slice();
+    const r = _ct.apply(this, arguments);
+    try {
+      const now = G.state.aidRunners || [];
+      for (const rn of before) if (now.indexOf(rn) < 0 && rn.vid && alive(rn.vid)) {
+        let who = 'Your runner';
+        try { who = G.placeLoreWho ? G.placeLoreWho(rn.vid) : who; } catch (e) { warn('who', e); }
+        arrive(rn.targetId, { key: rn.vid, say: who, vid: rn.vid });
+      }
+    } catch (e) { warn('runner', e); }
+    return r;
+  };
+  const _rd = G.rivalsDaily;
+  if (typeof _rd === 'function') G.rivalsDaily = function () {
+    const R0 = ((G.state.rivals || {}).demands) || {};
+    const was = {}; for (const k of Object.keys(R0)) was[k] = R0[k] && R0[k].day;
+    const r = _rd.apply(this, arguments);
+    try {
+      const R1 = ((G.state.rivals || {}).demands) || {};
+      for (const k of Object.keys(R1)) if (R1[k] && R1[k].day === day() && was[k] !== day()) arrive(k, { key: 'envoy:' + k, say: `${vname(k) || 'A rival'}'s envoy` });
+    } catch (e) { warn('envoy', e); }
+    return r;
+  };
+  const _ca = G.considerApplications;
+  if (typeof _ca === 'function') G.considerApplications = function () {
+    const m0 = G.mshipState ? G.mshipState() : null, n0 = m0 && m0.applications ? m0.applications.length : 0;
+    const r = _ca.apply(this, arguments);
+    try {
+      const apps = (m0 && m0.applications) || [];
+      for (const app of apps.slice(n0)) if (app && app.fromVillage) arrive(app.fromVillage, { key: 'app:' + (app.id || app.name), say: `Word from ${app.name || 'someone'}`, heard: true });
+    } catch (e) { warn('application', e); }
+    return r;
+  };
+  const _tm = G.takeMigrant;
+  if (typeof _tm === 'function') G.takeMigrant = function (villageId, name, opts) {
+    const r = _tm.apply(this, arguments);
+    try { if (r && r.ok && !r.road && villageId) arrive(villageId, { key: r.id || ('new:' + name), say: r.name || name || 'The newcomer', vid: r.id || null }); } catch (e) { warn('newcomer', e); }
     return r;
   };
   // Told at the fire, or at the latest on sleeping at Haven.
