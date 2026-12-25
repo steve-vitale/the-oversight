@@ -25188,6 +25188,32 @@
      "cmd": "scripts/test-signjudge.js"
     }
    ]
+  },
+  {
+   "id": "home-replan-ignores-block",
+   "area": "paths",
+   "why": "Turning for home on a way that runs into a block already met plans around it (journeys.js journeyWalk); walking the same path back into a fast creek leaves the play loop's block card up for ever. test-home-around-block must see Haven reached.",
+   "file": "src/js/journeys.js",
+   "find": "        if (met && j0.path.slice(j0.at).some(q => met[q.x + ',' + q.y])) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-home-around-block.js"
+    }
+   ]
+  },
+  {
+   "id": "home-plan-ignores-met",
+   "area": "paths",
+   "why": "The way home is planned around the blocks the bearer has met (journeys.js metBlocks in journeyHomePlan), also when a fresh way home is asked for. test-home-around-block must see the fresh plan go around the met creek.",
+   "file": "src/js/journeys.js",
+   "find": "      const avoid = metBlocks();",
+   "replace": "      const avoid = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-home-around-block.js"
+    }
+   ]
   }
  ]
 }

@@ -48,6 +48,7 @@ function ok(name, cond, extra) {
   Game.say = function (m) { lines.push(String(m)); return say0.apply(this, arguments); };
   function board(opts) {
     opts = opts || {};
+    Game.state.metBlocks = null; // a fresh board: no block met on it yet (w10 home-around)
     for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
       const t = Game.tileAt(x, y); if (!t) continue;
       delete t.blockFrom; delete t.needsBridge; delete t.bridged; delete t.bridgeFrom;

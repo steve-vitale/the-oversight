@@ -123,7 +123,7 @@
     }
     return c.can ? { wall: false, legs: Math.max(1, Math.ceil((c.ticks || 0) / LEG_STEPS)), block: c } : { wall: true, block: c };
   }
-  function route(from, to, allowFogEnd, blind, endOpen) {
+  function route(from, to, allowFogEnd, blind, endOpen, avoid) {
     const key = (x, y) => x + ',' + y;
     // Cheapest route (Dijkstra, 4-way, on the 9x9 board): a leg costs 1, a
     // crossing adds its legs. Ties keep the BFS order (east, west, south,
@@ -146,7 +146,8 @@
         const isEnd = nx === to.x && ny === to.y;
         if (!known(nx, ny) && !(isEnd && allowFogEnd) && !blind) continue;
         let step = 1;
-        if (known(nx, ny)) {
+        // a block the bearer has met (metBlocks) is known to them, fog or not
+        if (known(nx, ny) || (avoid && avoid[k])) {
           const cc = crossCost(nx, ny, c.x, c.y);
           if (cc && !(isEnd && endOpen)) {
             if (cc.wall) continue;
@@ -169,6 +170,7 @@
   // edge of the ground they can reach, in the reader's words. -> [why]
   function homeWalls(from, blind) {
     const key = (x, y) => x + ',' + y;
+    const met = metBlocks();
     const seen = new Set([key(from.x, from.y)]), q = [from], why = [];
     while (q.length) {
       const c = q.shift();
@@ -176,12 +178,29 @@
         const nx = c.x + dx, ny = c.y + dy, k = key(nx, ny);
         if (seen.has(k) || !onBoard(nx, ny)) continue;
         if (!known(nx, ny) && !blind) continue;
-        const cc = known(nx, ny) ? crossCost(nx, ny, c.x, c.y) : null;
+        const cc = (known(nx, ny) || (met && met[k])) ? crossCost(nx, ny, c.x, c.y) : null;
         if (cc && cc.wall) { const w = (cc.block && cc.block.why) || 'Something blocks the path.'; if (why.indexOf(w) < 0) why.push(w); continue; }
         seen.add(k); q.push({ x: nx, y: ny });
       }
     }
     return why;
+  }
+
+  // MET BLOCKS (2026-12-24): a step the bearer has walked into and been
+  // stopped by (journeyWalk records it), kept while it still blocks: a
+  // tree cleared, a creek bridged or swum is a way again. The way home is
+  // planned around them; nothing the fog still hides is avoided.
+  // -> {'x,y': day} (live; null when none)
+  function metBlocks() {
+    const m = G.state.metBlocks;
+    if (!m) return null;
+    let swim = false;
+    try { swim = !!(G.hasAbility && G.hasAbility('swimmer')); } catch (e) { console.warn('[journeys] swimmer', e && e.message); }
+    for (const k of Object.keys(m)) {
+      const [bx, by] = k.split(',').map(Number), t = G.tileAt(bx, by);
+      if (!(t && (t.blockFrom || (t.type === 'creek' && t.needsBridge && !t.bridged && !swim)))) delete m[k];
+    }
+    return Object.keys(m).length ? m : null;
   }
 
   function backBy(ticksNeeded) {
@@ -705,11 +724,14 @@
       return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
     },
 
+    // Around the blocks the bearer has met (metBlocks); with no way around
+    // them, the way it had before (a met block is met again, as before).
     journeyHomePlan() {
       const h = home();
       if (G.map.px === h.x && G.map.py === h.y) return plan('home', h, []);
       const from = { x: G.map.px, y: G.map.py };
-      return plan('home', h, route(from, h, false) || route(from, h, true, true));
+      const avoid = metBlocks();
+      return plan('home', h, route(from, h, false, false, false, avoid) || route(from, h, true, true, false, avoid));
     },
 
     // journeyNoWayHome() -> null when a way home is planned; else the line
@@ -1145,13 +1167,30 @@
 
     // Walk on: one leg, or (heading home) legs until home or trouble.
     // -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', blocked, interrupted}
+    // Turning for home on a way home that runs into a block already met (a
+    // fast creek with no bridge, no wood, no swimmer) plans the way home
+    // again around it (2026-12-24: "Turn for home" walked back into the same
+    // creek, and the play loop's block card came back unchanged).
     journeyWalk(home) {
-      if (home && (!G.state.journey || G.state.journey.kind !== 'home')) G.journeyHeadHome();
+      const j0 = G.state.journey;
+      if (home && (!j0 || j0.kind !== 'home')) G.journeyHeadHome();
+      else if (home && j0) {
+        const met = metBlocks();
+        if (met && j0.path.slice(j0.at).some(q => met[q.x + ',' + q.y])) {
+          const p = G.journeyHomePlan();
+          if (p && p.path.length) { j0.path = p.path.map(q => ({ x: q.x, y: q.y })); j0.at = 0; }
+          // no way around what was met: no way home (journeyNoWayHome)
+          else { G.journeyEnd(); G.journeyHeadHome(); }
+        }
+      }
       if (home && !G.state.journey && !G.journeyAtHome()) return { stop: 'nohome', why: G.journeyNoWayHome() || 'No way home from here that you know of.' };
       let guard = 0;
       do {
         const r = G.journeyLeg();
-        if (r.blocked) return { stop: 'blocked', blocked: r.blocked };
+        if (r.blocked) {
+          if (r.at) { G.state.metBlocks = G.state.metBlocks || {}; G.state.metBlocks[r.at.x + ',' + r.at.y] = (G.state.scholar || {}).day || 0; }
+          return { stop: 'blocked', blocked: r.blocked };
+        }
         if (!r.ok) return { stop: 'interrupted', interrupted: r.interrupted || null };
         if (r.done && G.state.journey && G.state.journey.kind === 'home') { G.journeyEnd(); return { stop: 'home' }; }
         if (!home || r.done) return { stop: 'arrived', done: !!r.done };

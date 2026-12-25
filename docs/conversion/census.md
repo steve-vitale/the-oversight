@@ -90,7 +90,7 @@ Systems: 181. Reached from the play loop: 82. Classic screens only: 32. Engine o
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | classic | 0/33 | 2 |
 | minds | `minds.js` | engine | 0/18 | 0 |
-| modifier-pipeline | `engine/modifiers.js` | play-loop | 1/11 | 3 |
+| modifier-pipeline | `engine/modifiers.js` | play-loop | 2/11 | 2 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 1/10 | 8 |
 | naming-rite | `naming-rite.js` | play-loop | 2/6 | 0 |
@@ -232,7 +232,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 4. RIVER TRADER | 29720 | play-loop | 3 | 0 | 4 |
 | 5. TRIAL OF THE SYSTEM | 29850 | engine | 0 | 0 | 5 |
 | 6. STORM FRONT | 30025 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30899 | play-loop | 3 | 2 | 18 |
+| SYSTEM QUESTS | 30899 | play-loop | 4 | 1 | 18 |
 | ABILITY LANES | 31810 | play-loop | 2 | 2 | 16 |
 | KNOWLEDGE EFFECTS | 32075 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32229 | play-loop | 3 | 4 | 60 |
