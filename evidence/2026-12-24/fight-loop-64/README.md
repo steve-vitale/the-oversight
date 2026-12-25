@@ -8,7 +8,8 @@
   and each giving up alone are NOT in it: they wait for Steve.
 - The same bot files in both arms, with the bot that leaves a hunt that is
   killing it (agent/w15-bot-care). The shared driver fix (agent/w14-bot-people)
-  goes into both or neither, as the lead says. Both arms are frozen and their hashes written
+  goes into both or neither, as the lead says: w14's checks came back clean, so it is in
+  BOTH. Both arms are frozen and their hashes written
   here before the first run.
 - `capable` and `playloop`, seeds 84402-84465, 120 days, varied landing, 256
   runs. 84401 ran early on another part alone, was not looked at, and is left out.
@@ -38,4 +39,8 @@
   answers a choice this arm's card never offers.
 - The bot, driver, probe and harness files are the same in both arms, byte for byte.
 - `hook.js` also counts fights where two or more people or strangers come for you.
-- Hashes, written before the first run: see below.
+- Added to both after that: a merge of the driver fix, c31ea77299. It touches three
+  test files and no game code. On each arm after it: test-bot-people 16 of 16,
+  fightopen-census 19 of 19, party-disengage 17 of 17. Neither arm had a new full quick.
+- Hashes, written before the first run: before eebf26eb0dba0572a6300a79790cca659361409e,
+  after a6f57ebe5df7e2d88d535eab191720af2a8e542c.
