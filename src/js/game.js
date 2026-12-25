@@ -5,6 +5,7 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - tickAction(n)
+//   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
@@ -44,6 +45,8 @@
 //   - fireShow(event) -> show (delegates to contests.js)
 //   - triggerEvent(ev) (event engine: generic dispatcher reading events.json; checks once/cooldown, calls named handler)
 //   - evFirstHunt(ev), evStranger(ev), evHushwolfPack(ev), evSystemTask(ev) (event handlers; pure extraction from old if/else chain)
+//   - declineTrialOffer() -> the System's trial turned down: no cost, no reward
+//   - trialBeatPending() -> the trial's beat is open or queued; the dawn expiry waits for it
 //   - scheduleSystemEvents() (schedules from events.json scheduledDay; data-driven)
 //   - glasswingTrapCells() -> {tile, turns, splash} | null (dive-shadow grid contract)
 //   - tbTerraform(x, y, type) (monster-reshaped ground; fight-scoped)
@@ -8832,11 +8835,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // is at hand: the camp healer patches them up (+25, narrated). No healer —
     // they rest instead of departing (the +2/day passive still applies) and
     // try again tomorrow. Returns true when the villager sits this one out.
+    // The health below which nobody sets out to range: they rest or are
+    // healed first (villagerHealCheck), and out there they turn for home
+    // (expeditionLeg, HOMEWARD). One line for everyone.
+    fitToRangeHp() { return 70; },
     villagerHealCheck(vid, first, opts) {
       const v = this.state.village || {};
       v.health = v.health || {};
       const cur = (v.health[vid] !== undefined) ? v.health[vid] : 100;
-      if (cur >= 70) return false;
+      if (cur >= this.fitToRangeHp()) return false;
       const nm = first || 'Someone';
       const noSitOut = !!(opts && opts.noSitOut);
       // PHARMACY (Steve 2026-10-09): before bothering the healer, a hurt
@@ -8958,7 +8965,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      v.health[worst] = Math.min(100, worstHp + (this.magicHeal ? this.magicHeal(caregiverId, 15) : 15));
+      const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true }) : 15;
+      v.health[worst] = Math.min(100, worstHp + closed);
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -8966,7 +8974,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let nm = 'Someone';
       try { nm = this.displayName ? this.displayName(worst).split(' ')[0] : nm; } catch (e) {}
       if (place !== 'haven' || this.playerAtHaven())
-        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
+        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') && closed > 15 ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
           : `🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
       try {
         // HEALER ROAD (2026-11-05): the player-as-caregiver was nulled out
@@ -9906,6 +9914,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       // PIN: you are at the village now (safe even when called without walking).
       try { this.map.px = this.state.village.px ?? 4; this.map.py = this.state.village.py ?? 4; } catch (e) {}
+      // HEARD (w13): the bearer home tells what they saw out there.
+      try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }
       // HOMECOMING (drifter loop, Steve 2026-10-06): walking back into Haven
       // after days away lands as a beat. No leaks: this names nothing you
       // didn't live. Sets homecomingSaid so the haul block below doesn't
@@ -13402,6 +13412,40 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return null;
     },
+    // blockCrossing(x, y, fx, fy) -> null when the way into (x, y) is open;
+    // otherwise what stands there and what getting past it really takes:
+    // { blockType, x, y, can, how: 'cut'|'clear'|'scramble'|'bridge'|null,
+    //   label, ticks, kcal, wood, why }. THE ONE READER (w13 2026-12-24,
+    // agent decision after AB3 playloop 75903, a bearer who starved for 17
+    // days on a creek tile she could have scrambled off): the journey
+    // planner (journeys.js route), clearBlockage and the play screen's block
+    // card all read this, so what the planner calls a wall is what the
+    // screen offers no way past, and the reverse. Hand work (a fallen tree,
+    // rubble, a washed-out bank) is always possible; a bridge needs 4 wood
+    // in the pack; a fast creek with no wood and no swimmer is a wall.
+    // opts.anySide: read the tile's own blockage whichever side you stand
+    // on (clearBlockage works the tile, not the approach).
+    blockCrossing(x, y, fx, fy, opts) {
+      let b = null;
+      try { b = this.travelBlockage(x, y, fx, fy); } catch (e) { console.warn('blockCrossing', e); b = null; }
+      if (!b && opts && opts.anySide) {
+        const t = this.tileAt(x, y);
+        if (t && t.blockFrom) b = { kind: 'blockage', blockType: t.blockFrom.type, x, y };
+      }
+      if (!b) return null;
+      const wood = this.woodCount ? this.woodCount() : 0;
+      const out = { blockType: b.blockType, x, y, can: false, how: null, label: '', ticks: 0, kcal: 0, wood: 0, why: '' };
+      if (b.blockType === 'fallen_tree') Object.assign(out, { can: true, how: 'cut', label: 'Clear it', ticks: 32, kcal: 60, wood: -2 });
+      else if (b.blockType === 'rubble') Object.assign(out, { can: true, how: 'clear', label: 'Clear it', ticks: 32, kcal: 40 });
+      else if (b.blockType === 'washed_out') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 80 });
+      } else if (b.blockType === 'creek') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else out.why = `The creek runs fast here: a bridge takes 4 wood (you have ${wood}), or a swimmer.`;
+      } else out.why = 'Something blocks the path that hands cannot clear.';
+      return out;
+    },
     // sweepHavenApproachBlockages(): drop blockFrom entries whose guarded
     // approach origin is haven or ruin. A blockage guards the approach FROM
     // (x+bf.dx, y+bf.dy) — see travelBlockage above. World-gen can no longer
@@ -13435,6 +13479,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.inCombat()) { this.sayOncePerFight('Not mid-fight — the barrier is the way out.'); return false; }
       const dest = this.tileAt(x, y);
       const bf = dest.blockFrom;
+      // THE ONE READER (blockCrossing): what it says can be done is what is
+      // done here. A fast creek with 4 wood in the pack is bridged, as the
+      // play screen's "Bridge it" says (before, that button called this and
+      // was told the creek can't be cleared by hand).
+      const cross = this.blockCrossing(x, y, undefined, undefined, { anySide: true });
+      if (cross && cross.how === 'bridge' && (!bf || bf.type === 'washed_out')) return this.buildBridge(x, y);
       if (!bf) {
         // NO SILENT ACTIONS (explorer loop 2026-10-05): a creek blockage is
         // not clearable by hand — bridge it or swim it. Say so; don't die quiet.
@@ -14539,14 +14589,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (t.secrets) delete t.secrets[key];
             return true;
           }
-          this.say('A good tent. Dry inside. (Resting here takes most of the day part — use Rest when you mean it.)');
+          this.say('A good tent. Dry inside. (Resting here takes most of this part of the day — use Rest when you mean it.)');
           return true;
         }
         if (secret && secret.known) {
           if (secret.condition === 'shredded') { this.say('Shredded. You checked.'); return true; }
           this.say(secret.condition === 'packable'
             ? 'The packable tent, still here. (Pack up to take it.)'
-            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of the day part.)');
+            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of this part of the day.)');
           return true;
         }
         this.say('A tent. You give it a look — nothing more to learn from out here.');
@@ -15670,8 +15720,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { duty = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) {}
       if (duty && people.includes(duty)) return duty;
       return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
-        // With nobody trained, the one whose hands close wounds (the_touch).
-        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100) || null;
+        // With nobody trained, the one whose hands close wounds (the_touch),
+        // while they have the food for it (villager-magic.js giftCanUse).
+        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100 && this.giftCanUse(id, 'healing.amount')) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);
@@ -17863,6 +17914,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
       try { this.remember(confronter, 'confronted_theft', 'called you out for taking too much'); } catch (e) {}
+      return true; // it spoke (pantryTakeJudge does not speak twice)
     },
 
     // theftNerve(id, blatant): how ready a witness is to call your take out
@@ -17951,14 +18003,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     pantryDaysEstimate() {
       const v = this.state.village || {};
       const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      return this.pantryNightsFor(pk);
+    },
+    // pantryNightsFor(pk): whole nights pk kcal of stores lasts at Haven's
+    // measured draw on its stores (pantryNetBurn: eating minus what its
+    // people bring in), the header's one rule; 999 when its people cover it.
+    // pantryDaysEstimate and the take and gift words (foodStore.js
+    // havenTakeWords) read this, so the player never sees two answers.
+    // addDraw (optional, kcal a day): a draw added to the measured one, for
+    // a question like one more mouth (w10's join card); 0 is the header.
+    pantryNightsFor(pk, addDraw) {
+      const v = this.state.village || {};
       const hist = v.burnHistory || [];
+      const add = Math.max(0, +addDraw || 0);
       if (!hist.length) {
         const pop = ((v.roster || []).length) || 12;
-        return Math.floor(pk / Math.max(1, pop * 2000));
+        return Math.floor(pk / Math.max(1, pop * 2000 + add));
       }
-      const burn = this.pantryNetBurn();
-      if (burn == null) return 999;
-      return Math.floor(pk / burn);
+      if (!add) {
+        const burn = this.pantryNetBurn();
+        if (burn == null) return 999;
+        return Math.floor(pk / burn);
+      }
+      const raw = hist.reduce((a, b) => a + b, 0) / hist.length + add;
+      return raw > 0 ? Math.floor(pk / raw) : 999;
     },
 
     // PRODTHROTTLE (2026-10-13, Steve make-the-call, documented for overrule):
@@ -18073,6 +18141,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('The pantry is in the hall. Your hands are not.');
         return null;
       }
+      // THE DAY'S ALLOWANCE (foodStore.js pantryTakeOpen) is read before this take moves the stores.
+      try { if (this.pantryTakeOpen) this.pantryTakeOpen(); } catch (e) { console.warn('[pantry] take open', e); }
       const pantry = this.state.village.pantry || [];
       const v = this.state.village;
       let totalKcal = 0, totalKg = 0, totalUnits = 0;
@@ -18155,9 +18225,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
         // path below): (v.trust[vid] || 15) resurrected a 0-trust villager
         // to 13 on every take — a hated leader could never stay hated.
-        const curTake = v.trust[vid] === undefined ? 15 : v.trust[vid];
-        v.trust[vid] = Math.max(0, curTake - 2);
-        if (Math.random() < 0.3) this.say('Someone watches you load up. They say nothing.');
+        // THE NOTICE MOVED (w9 2026-12-24, agent decision, OPEN-QUESTIONS.md):
+        // the silent trust -2 and its 30% line ("Someone watches you load
+        // up") are now pantryTakeJudge's: someone at Haven who saw a take
+        // past the stores' plenty says so, by who they are, every time.
+        // The 7-day pattern still reaches the hoard ledger here.
         this.observe('hoard');
         // THE LEDGER (audit 2026-10-14): the food truth's hoarder half —
         // hoardFood (ledger.js) had no caller, so foodStance/the Table never
@@ -18172,7 +18244,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Nothing stops your hand — but someone may stop your nerve.
       // totalKcal is THIS pack (one take); the rate check inside reads
       // takeHist (recorded above, before the trust bar).
-      try { this.theftConfrontation(totalKcal); } catch (e) {}
+      let spokeB = false;
+      try { spokeB = !!this.theftConfrontation(totalKcal); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+      try { if (this.pantryTakeJudge) this.pantryTakeJudge(totalKcal, spokeB); } catch (e) { console.warn('[pantry] take judge', e); }
       // TAKE-BACK (miser break-it 2026-10-08): the single-take path penalizes
       // taking back what you gave; the bulk path never did — donate 5000 /
       // bulk-take 5000 cycled +trust for free at zero food cost (measured
@@ -18236,6 +18310,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (item.units <= 0) return null;
+      // THE DAY'S ALLOWANCE (foodStore.js pantryTakeOpen) is read before this take moves the stores.
+      try { if (this.pantryTakeOpen) this.pantryTakeOpen(); } catch (e) { console.warn('[pantry] take open', e); }
       // weight check (includes water: 1L = 1kg)
       const carry = (this.state.scholar.inventory || []).reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + this.waterWeight();
       const max = this.carryCapacity();
@@ -18288,20 +18364,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             try { this.observe('caught_you_stealing'); } catch (e) {}
             this.say('Caught red-handed! They saw you steal. Trust -20.');
           }
-        } else {
-          // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
-          // path below): (v.trust[vid] || 15) resurrected a 0-trust villager
-          // to 13 on every take — a hated leader could never stay hated.
-          const curTake = v.trust[vid] === undefined ? 15 : v.trust[vid];
-          v.trust[vid] = Math.max(0, curTake - 2);
-          if (Math.random() < 0.3) this.say('Someone watches you take food. They say nothing, but you feel it.');
         }
+        // THE NOTICE MOVED (w9 2026-12-24): the silent trust -2 and its 30%
+        // line are now pantryTakeJudge's, below (foodStore.js): someone who
+        // saw a take past the stores' plenty says so, every time.
       }
       // BLATANT-THEFT CHECK on THIS take (r8): the old code passed the
       // cumulative lifetime total, so ~2 days of ordinary communal eating
       // tripped the "2x in one take" bar. Sustained small-take hoarding is
       // caught by the trailing-7d rate check inside theftConfrontation.
-      try { this.theftConfrontation(item.kcalEach || 0); } catch (e) {}
+      let spoke1 = false;
+      try { spoke1 = !!this.theftConfrontation(item.kcalEach || 0); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+      try { if (this.pantryTakeJudge) this.pantryTakeJudge(item.kcalEach || 0, spoke1); } catch (e) { console.warn('[pantry] take judge', e); }
       // EXPLOIT: donate-then-take-back. If net goes negative after donating, big penalty.
       // (They remember you gave. They remember you took it back. That's worse.)
       const gave = v.gives[vid] || 0;
@@ -18797,6 +18871,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HEARD (w13): home, they tell what they saw out there.
+            try { if (this.winPlanTellerHome) this.winPlanTellerHome(rid); } catch (eH) { console.warn('[winplan] teller home', eH); }
             // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
             // home with them (storage.js); the stash's real inflow.
             try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
@@ -28404,15 +28480,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const out = [];
       const has = (id) => this.hasAbility(id);
-      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. 2/day part.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
-      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next day part instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
+      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. Twice each part of the day.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
+      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next part of the day instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
       if (has('dowsing')) out.push({ id: 'dowsing', target: 'none', name: 'Dowse', desc: 'A forked stick twitches toward water. 70% accurate.', available: true });
       if (has('echo_location')) out.push({ id: 'echo_location', target: 'none', name: 'Echo-locate', desc: 'Clap once: sense the 3x3 around you. 1/day.', available: s.echoDay !== s.day, why: 'Used today.', combat: true });
       // HEALING (Steve 2026-10-05): problems need answers. Field medicine heals,
       // herbal remedy cures disease, purify neutralizes poison.
       if (has('field_medicine')) {
         const used = s.fieldMedDayPart === `${s.day}-${this.dayPart}`;
-        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once per day part.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this day part.' : 'Already at full health.', combat: true });
+        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once each part of the day.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this part of the day.' : 'Already at full health.', combat: true });
       }
       if (has('herbal_remedy')) {
         const sick = (s.diseases || []).length > 0;
@@ -28476,7 +28552,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // body needing time to knit back together.
         const bpKey = `${s.day}-${this.dayPart}`;
         const bpUses = (s.bloodPriceDayPart === bpKey) ? (s.bloodPriceUses || 0) : 0;
-        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this day part. (2/day part.)'); return false; }
+        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this part of the day. (Twice each part of the day.)'); return false; }
         // BLOOD-PRICE WOUND v2 (Steve 2026-10-08, break-it forager): the cap
         // alone STILL printed ~+1,500 kcal/day at zero net HP — the Price
         // self-throttles (too weak to pay) and sleep heals 35, so the loop ran
@@ -28558,7 +28634,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('You clap once. The echo comes back with the shape of the land — 3x3 revealed. (echo_location)');
       } else if (id === 'field_medicine') {
         const key = `${s.day}-${this.dayPart}`;
-        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this day part.'); return false; }
+        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this part of the day.'); return false; }
         const heal = 20;
         // COST: healing burns calories. No free lunch.
         // (Blood Magic: -10 HP → +500 kcal. The heal cost alone only BOUNDS the
@@ -28584,6 +28660,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wound-aware cap is preserved via `actual` (maxHealth is wound-aware);
         // addHealth lands it on the fighter mid-fight.
         this.addHealth(actual);
+        // Binding their own wound is the healing deed a villager earns for it
+        // (tbVillagerTurn): the same credit, only when a wound was closed.
+        if (actual > 0) this.creditDeed(this.villagerId, 'healing');
         this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
@@ -29799,6 +29878,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('Each trial takes ' + this.timeWords(128) + ', all of it, and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
       try { this.drama('contest', { type: 'announce', name: 'SYSTEM TRIAL' }); } catch (e) {}
       try { this.audioEvent('trialFanfare'); } catch (e) {}
+      // THE CHOICE (lead 2026-12-24): "Pick one" had no control, and the
+      // dawn expiry picked for everyone. A played beat now asks (the play
+      // loop's decision card; bots answer it as any beat): the three trials,
+      // the most flattering first, or turn it down. Costs and rewards are
+      // chooseTrialOption's own. Deferred: it opens after the night settles.
+      try {
+        this.challengeBeat({
+          kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\'S TRIAL', max: 0,
+          text: 'The System has designed a trial just for you. Pick one, or turn it down.',
+          foodNote: true,
+          choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))
+            .concat([{ label: 'Turn it down', sub: 'The System will take it personally.', do: { trialDecline: true } }]),
+        }, { defer: true });
+      } catch (e) { console.warn('[trial] beat', e); }
+    },
+    // declineTrialOffer(): turn the System's trial down. No cost, no reward.
+    declineTrialOffer() {
+      const s = this.state.scholar;
+      if (!s.trialOffer) return null;
+      s.trialOffer = null;
+      this.say('📺 SYSTEM: "Declined. On camera. We will be reviewing the footage. Repeatedly." The morning is still yours.');
+      return true;
+    },
+    // trialBeatPending(): the trial's beat is open or waiting in the queue.
+    trialBeatPending() {
+      const ac = this.state.activeContest;
+      if (ac && ac.kind === 'beat' && ac.beatId === 'trial_offer') return true;
+      return (this.state.challengeQueue || []).some(q => q && q.id === 'trial_offer');
     },
     // chooseTrialOption(id): run the chosen trial to completion.
     chooseTrialOption(id) {
@@ -29907,6 +30014,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const tc = s.trialOffer;
       if (!tc || !tc.options || !tc.options.length) return null;
       if ((s.day || 1) <= (tc.day || 1)) return null; // still the offer day
+      // The choice is still in front of the player (its beat is open or
+      // queued): it waits for them. Only an offer with no beat (a save from
+      // before the beat) is picked for them.
+      if (this.trialBeatPending && this.trialBeatPending()) return null;
       this.say('📺 SYSTEM: "You took too long choosing. We chose. You\'re welcome. It was the most flattering one."');
       return this.chooseTrialOption(tc.options[0].id);
     },
@@ -38758,30 +38869,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           : (i === 0 ? { x: srcMx, y: srcMy } : freeSpotNear(srcMx, srcMy, takenSpots));
         // MULTI-TILE (Steve 2026-10-06): reserve all occupied tiles.
         const msize = Math.max(1, Math.min(3, mdef.size || 1));
-        // Validate the spawn block fits — find a valid 2x2 if needed.
+        // The whole body on free ground if there is any, as far from you as a
+        // one-square animal would open here, and never on anybody. Where the
+        // trees or the water leave no room for it, it lies partly among them.
         let sx = spot.x, sy = spot.y;
         if (msize > 1) {
-          const tryBlock = (bx, by) => {
+          const held = new Set(takenSpots);
+          if (i === 0 && (srcMx !== px || srcMy !== py)) held.delete(srcMx + ',' + srcMy);
+          const want = Math.max(1, Math.abs(spot.x - px), Math.abs(spot.y - py));
+          let best = null;
+          for (let by = 0; by + msize <= 9; by++) for (let bx = 0; bx + msize <= 9; bx++) {
+            let shut = 0, on = false;
             for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++) {
-              const x = bx + dx, y = by + dy;
-              if (x < 0 || x > 8 || y < 0 || y > 8) return false;
-              if (terrainBlocked(x, y)) return false;
-              if (takenSpots.has(x + ',' + y)) return false;
+              if (held.has((bx + dx) + ',' + (by + dy))) on = true;
+              if (terrainBlocked(bx + dx, by + dy)) shut++;
             }
-            return true;
-          };
-          if (!tryBlock(sx, sy)) {
-            // Search for a valid block near the spawn point
-            let found = false;
-            for (let r = 1; r <= 4 && !found; r++) {
-              for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
-                const bx = sx + dx, by = sy + dy;
-                if (tryBlock(bx, by)) { sx = bx; sy = by; found = true; }
-              }
-            }
-            // If no 2x2 fits (extremely rare), fall back to size 1
-            if (!found) { /* keep sx,sy; size handled at fighter level */ }
+            if (on) continue;
+            const gap = Math.max(bx - px, px - bx - msize + 1, by - py, py - by - msize + 1);
+            const rank = [shut, Math.abs(gap - want), -gap, Math.max(Math.abs(bx - spot.x), Math.abs(by - spot.y))];
+            const k = best ? rank.findIndex((v, j) => v !== best.rank[j]) : 0;
+            if (!best || (k >= 0 && rank[k] < best.rank[k])) best = { x: bx, y: by, rank };
           }
+          if (best) { sx = best.x; sy = best.y; }
           for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++)
             takenSpots.add((sx + dx) + ',' + (sy + dy));
         } else {
@@ -43255,6 +43364,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
+            this.practiceGift(t.villagerId, 'unbreakable', 2);
           }
         } catch (e) {}
       }
@@ -43910,6 +44020,71 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     fighterSize(f) {
       if (Number.isInteger(f.battleSize) && f.battleSize>0 && f.battleSize<=12) return f.battleSize;
       return Math.max(1, Math.min(3, ((f.mdef && f.mdef.size) || f.size || 1)));
+    },
+    // The nearest foe to any part of this body, however big it is.
+    tbNearestToBody(m) {
+      let best = null;
+      for (const o of ((this.tbfight || {}).fighters || [])) {
+        if (!o.alive || o.fled || o === m || !S.combat.isFoe(m, o)) continue;
+        const d = Math.min(...this.fighterTiles(o).map(([x, y]) => this.fighterDistTo(m, x, y)));
+        if (!best || d < best.d) best = { f: o, d };
+      }
+      return best;
+    },
+    tbAmbushCells(m, pattern, foe) {
+      const cells = new Map();
+      for (const [x, y] of this.fighterTiles(m))
+        for (const c of S.combat.patternCells(pattern, x, y, foe.mx, foe.my, this.tbGridMax())) cells.set(c.cx + ',' + c.cy, c);
+      return [...cells.values()];
+    },
+    // The first step of the shortest way to a place where some part of this body
+    // touches them, or failing that, to the nearest place it fits. Walking its
+    // top-left corner onto their square asks them to stand in the way of
+    // themselves: from two sides of four there is no such way.
+    tbBodyStep(m, foe, blocked, danger) {
+      const at = (x, y) => Math.min(...this.fighterTiles(foe).map(([a, b]) => this.fighterDistTo({ ...m, mx: x, my: y }, a, b)));
+      const seek = shut => {
+        const seen = new Set([m.mx + ',' + m.my]), queue = [{ x: m.mx, y: m.my, first: null }];
+        let best = { d: at(m.mx, m.my), first: null };
+        for (const q of queue) {
+          const d = at(q.x, q.y);
+          if (d < best.d) best = { d, first: q.first };
+          if (d <= 1) break;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+            if (seen.has(k) || shut(x, y)) continue;
+            seen.add(k); queue.push({ x, y, first: q.first || { x, y } });
+          }
+        }
+        return best;
+      };
+      let way = seek(blocked);
+      if (danger && danger.size) {
+        const clear = seek((x, y) => danger.has(x + ',' + y) || blocked(x, y));
+        if (clear.first && clear.d <= way.d) way = clear;
+      }
+      return way.first;
+    },
+    tbAmbushApproach(m, blocked, danger) {
+      const from = m.mx + ',' + m.my;
+      let near = this.tbNearestToBody(m);
+      for (let i = 0; near && near.d > 1 && i < (m.speed || 1); i++) {
+        const to = this.tbBodyStep(m, near.f, blocked, danger);
+        const s = to && this.tbStepToward(m, to.x, to.y, blocked, danger);
+        if (!s) break;
+        m.mx = s.x; m.my = s.y;
+        near = this.tbNearestToBody(m);
+      }
+      if (!near || from === m.mx + ',' + m.my) {
+        const f = this.tbfight;
+        if (near && f && !this.tbBodyStep(m, near.f, blocked, danger) && !(f._noWay || (f._noWay = {}))[m.key]) {
+          f._noWay[m.key] = true;
+          this.say(`${this.encSubject(m)} can't get any closer to ${near.f.kind === 'player' ? 'you' : near.f.name} from there. It waits.`);
+        }
+        return;
+      }
+      const who = near.f.kind === 'player' ? 'you' : near.f.name;
+      this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
     },
     tbPatternCells(f, pattern, tx, ty) {
       if (f.battleSize) {
@@ -44610,6 +44785,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _pick = this.combatAbilityPick(v, _opts);
       if (!_pick) return false;
       const _done = _pick.cast() === true;
+      if (_done && this.practiceGift) this.practiceGift(vid, _pick.id === 'settle_debt' ? 'trade_of_blows' : _pick.id, 2);
       if (_done) { try { this.tele && this.tele('combat_brain_cast', { who: vid, ability: _pick.id, score: _pick.sc, offered: _opts.length }); } catch (e) { console.warn('[tele] combat_brain_cast', e); } }
       return _done;
     },
@@ -45419,8 +45595,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const t = this.tbFighter(q[0]);
         const who = t ? (t.kind === 'player' ? 'you' : t.name) : 'someone';
         if (!cfg.quiet) this.say(this.encThreatLines(m).snap.replace('{who}', who));
-        this.audioEvent(cfg.aggroAudio || 'deerAggro');
+        if (!this.tbStrikesUnheard(m)) this.audioEvent(cfg.aggroAudio || 'deerAggro');
       }
+    },
+    // What strikes with no warning keeps its voice until it has struck: turning
+    // to whoever stood next to it gave the tiger's breath away before the pounce.
+    tbStrikesUnheard(m) {
+      if (this.turtleIs(m)) return false;
+      const kinds = this.tbMoveKit(m).map(a => (a.pattern || {}).type);
+      return (kinds.includes('ambush') && !m.ambushVoiced) || (kinds.includes('rush') && !m.moveTurnsUsed);
     },
     // Queue narration helpers — thin delegates over encThreatLines (the
     // unified framework). Batch 4 called these directly; they resolve the
@@ -49927,13 +50110,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (pat.type === 'ambush') {
         // speedbump: doesn't move. If ANYONE's adjacent, SNAP — no warning.
         // (The FIFO head might be farther off; the snap doesn't care about the queue.)
-        let snapFoe = foe;
-        if (snapFoe.d > 1) {
-          const near = S.combat.nearestEnemy(f.fighters, m);
-          if (near && near.d <= 1) snapFoe = near;
-        }
+        // A big ambusher is its whole body: measured from its top-left corner, an
+        // anaconda touching you with its side counted as three squares off.
+        const reach = this.tbNearestToBody(m);
+        const snapFoe = reach && reach.d <= 1 ? reach : foe;
+        // Only what the data says cannot follow stays put (the turtle). The rest
+        // stood where the fight opened and did nothing until someone walked up to
+        // them. Coming closer is their whole turn and their whole warning: the
+        // blow waits for the next one, so you can still be gone.
+        if (snapFoe !== reach && (m.mdef || {}).follows) { this.tbAmbushApproach(m, blocked, danger); this.tbEndCheck(); return; }
         if (snapFoe.d <= 1) {
-          const cells = this.tbPatternCells(m, pat, snapFoe.f.mx, snapFoe.f.my);
+          const cells = this.tbAmbushCells(m, pat, snapFoe.f);
           if (this.turtleIs(m)) {
             if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
             const named = m.name !== ((m.mdef || {}).unknown || 'something moving');
@@ -50278,6 +50465,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return 2;
     },
 
+    // tbWalkedClear(m, ourSide): have the people it was fighting left it
+    // behind? To walk clear of something you have to have been near it. A fight
+    // can begin from across the ground (standoff.js one_space): it was read as
+    // over before anybody had a turn, with your party still to join, and each
+    // time it counted as an encounter survived. Until it has had somebody
+    // within reach, it holds while they are still closing on it, and comes
+    // apart after a whole round in which nobody came any nearer.
+    tbWalkedClear(m, ourSide) {
+      const f = this.tbfight, reach = Math.max(2, this.tbMonsterReach(m));
+      const gap = Math.min(...ourSide.map(a => this.fighterDistTo(m, a.mx, a.my)));
+      const a = m.approach = m.approach || { gap: null, round: 0, met: false };
+      if (a.gap == null) { a.gap = gap; a.round = f.round - 1; }
+      else if (gap < a.gap) { a.gap = gap; a.round = f.round; }
+      if (gap <= reach) a.met = true;
+      return gap > reach && (a.met || f.round - a.round >= 2);
+    },
+
     tbEndCheck() {
       const f = this.tbfight;
       if (!f || f.over) return f ? f.over : false;
@@ -50364,7 +50568,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hold the fight open.
       if (p && p.alive && !p.fled) {
         const ourSide = f.fighters.filter(x => x.alive && !x.fled && (x.kind === 'player' || x.kind === 'ally' || x.kind === 'villager'));
-        const allGone = monstersFighting.every(m => {
+        // Each is read, whatever the one before it said: how near anybody has come.
+        const allGone = monstersFighting.map(m => {
           // A TITAN IS NOT WALKED AWAY FROM BY ACCIDENT (endgame-reach
           // 2026-11-14): the Nielsen does not chase (follows:false), so a
           // coalition fight that opened out of its reach ended on the spot as
@@ -50376,11 +50581,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
           if ((m.mdef || {}).follows !== false) return false;
+          const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;
           // The bearer can stand behind a fighting coalition. Their retreat
           // alone does not make enemies disengage from everyone else's blows.
-          return ourSide.every(a => this.fighterDistTo(m, a.mx, a.my) > Math.max(2, this.tbMonsterReach(m)));
-        });
+          return clear;
+        }).every(Boolean);
         if (allGone) {
           // HONEST (brawler loop 2026-10-09 r7): the old code marked the
           // PLAYER fled — but the player didn't run; the monsters disengaged
@@ -51469,6 +51675,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const _seenT = new Set();
             for (const _m of f.fighters) {
               if (_m.kind !== 'monster' || !_m.alive || !_m.mdef) continue;
+              // One nobody ever got near to shows nobody its moves.
+              if (_m.approach && !_m.approach.met) continue;
               const _tmid = _m.mdef.id;
               if (_seenT.has(_tmid)) continue;
               _seenT.add(_tmid);
@@ -51861,6 +52069,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
+        const g = ((this.state.village || {}).npcGifts || {})[vid];
+        if (g) delete g[id]; // what they had made of it goes with it, as the bearer's does
       } catch (e) {}
     },
     // checkVillagerGodhoodAscension(vid): GODHOOD REWORK (Steve 2026-10-13).

@@ -91,7 +91,7 @@ const fs = require('fs'), path = require('path');
       if (/\.json$/.test(f)) {
         const root = JSON.parse(fs.readFileSync(p, 'utf8'));
         const each = (o, kp) => {
-          if (typeof o === 'string') { if (/day-part/i.test(o) && !dataNote(rel, kp, root)) hits.push(rel + ' ' + kp.join('.') + ' ' + o.slice(0, 90)); }
+          if (typeof o === 'string') { if (/day[- ]part/i.test(o) && !dataNote(rel, kp, root)) hits.push(rel + ' ' + kp.join('.') + ' ' + o.slice(0, 90)); }
           else if (o && typeof o === 'object') for (const k of Object.keys(o)) each(o[k], kp.concat([Array.isArray(o) ? Number(k) : k]));
         };
         each(root, []);
@@ -99,9 +99,9 @@ const fs = require('fs'), path = require('path');
       }
       const L = fs.readFileSync(p, 'utf8').split(/\r?\n/);
       L.forEach((line, i) => {
-        if (!/day-part/i.test(line)) return;
+        if (!/day[- ]part/i.test(line)) return;
         const code = line.replace(/\/\/.*$/, '');
-        if (/^\s*(\/\/|\*)/.test(line) || !/day-part/i.test(code)) return; // a comment
+        if (/^\s*(\/\/|\*)/.test(line) || !/day[- ]part/i.test(code)) return; // a comment
         // which reviewed function, if any, holds it
         let fn = '';
         for (let j = i; j >= 0; j--) { const m = L[j].match(/^\s{2,8}(?:async\s+)?([A-Za-z_]\w*)\s*\([^)]*\)\s*\{\s*$/); if (m && !/^(if|for|while|switch|catch)$/.test(m[1])) { fn = m[1]; break; } }
@@ -112,7 +112,16 @@ const fs = require('fs'), path = require('path');
   };
   walk(path.join(K.ROOT, 'src', 'js'));
   walk(path.join(K.ROOT, 'src', 'data'));
-  T.ok('no player-facing "day-part" outside the reviewed classic sites', !hits.length, hits.join('\n'));
+  T.ok('no player-facing "day-part" or "day part" outside the reviewed classic sites', !hits.length, hits.join('\n'));
+  // "day part" as a period reads "part of the day" (lead 2026-12-24): the
+  // Blood Price cap, Field Medicine, Time Skip, the tent and the hand drill.
+  const aa = K.readSrc('src/js/abilityActions.js'), gs = K.readSrc('src/js/game.js');
+  T.ok('Blood Price says "Twice each part of the day"', /Your body eats itself\. Twice each part of the day\./.test(gs) && /'Used twice this part of the day\.'/.test(aa));
+  const drill = (K.readJSON ? K.readJSON('src/data/items.json') : JSON.parse(K.readSrc('src/data/items.json'))).find(i => i.id === 'hand_drill');
+  T.ok('the hand drill says its real time (32 to 48 ticks, a couple of hours)', drill && /a couple of hours/.test(drill.baseEffect || '') && G.timeWords(32) === 'a couple of hours' && G.timeWords(48) === 'a couple of hours', drill && drill.baseEffect);
+  // The hierarchy counter-offer no longer borrows the Table's announcement.
+  const hi = K.readSrc('src/js/hierarchy.js');
+  T.ok('a counter-offer says "The terms are laid out", not "The table is set"', !/The table is set/.test(hi) && (hi.match(/The terms are laid out — accept their terms, sweeten the offer, or walk away\./g) || []).length === 2);
   // The play-loop trader card and the quiet woods hint (playloop.js, read from source).
   const pl = K.readSrc('src/js/playloop.js');
   T.ok('the play-loop trader card says "Trade for" its time', /<span>Trade for \$\{g\.timeWords\(128\)\}<\/span>/.test(pl));

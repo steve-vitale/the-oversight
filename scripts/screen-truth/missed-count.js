@@ -46,6 +46,8 @@ SCENES['missed-count'] = async (P, ok) => {
       break;
     }
     if (await P.has('[data-sheetbtn]')) { stall = 0; await P.sheets(); continue; }
+    // The bearer can die on the walk: the death card stands alone until Carry on (night-fall.js proves the card).
+    if (await P.has('button', 'Carry on')) { await go('carry on', 'button', 'Carry on'); continue; }
     if (await P.has('.pl-decision .pl-choice')) { await go('decision', '.pl-decision .pl-choice'); continue; }
     if (await P.has('[data-pl="sleep"]')) { await go('sleep', '[data-pl="sleep"]'); continue; }
     if (await P.has('[data-pl="fire"]')) { await go('fire', '[data-pl="fire"]'); continue; }

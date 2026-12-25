@@ -478,7 +478,7 @@
   };
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.modifiers = { resolve, collectModifiers, checkCondition, collectKnowledgeModifiers, hasKnowledgeUnlock, describe: describeModifier, MOD_NOUNS: MOD_NOUNS };
+  global.Scattering.modifiers = { resolve, scaledValue, collectModifiers, checkCondition, collectKnowledgeModifiers, hasKnowledgeUnlock, describe: describeModifier, MOD_NOUNS: MOD_NOUNS };
   global.Scattering.hasAbility = hasAbility;
   global.Scattering.abilityLevel = abilityLevel;
   global.Scattering.ownedAbilityEntries = ownedEntries;
