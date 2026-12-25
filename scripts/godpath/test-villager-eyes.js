@@ -36,7 +36,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     if (o.mine) s.abilities = [{ id: EYES, level: 1, xp: 0 }];
     if (o.rest) v.npcRest = { [id]: 1 };
     v.followers = o.with === false ? [] : [id]; v.party = [];
-    G.map.px = 6; G.map.py = 6; const node = G.npcNode; G.npcNode = w => (w === id && o.near !== false) ? { nx: 6, ny: 6 } : { nx: 0, ny: 0 };
+    G.map.px = 6; G.map.py = 6; const node = G.npcNode; G.npcNode = () => ({ nx: 4, ny: 4 }); // the map keeps a companion at Haven while they walk with you
+    v.away = o.gone ? { [id]: { purpose: 'forage', sinceDay: 60, sincePart: 0, duration: 4 } } : {};
     const safe = G.isSafeTile, mon = G.monsterAt, coming = G.monsterComing; G.isSafeTile = () => false; G.monsterAt = () => (o.claimed ? { id: 'deer' } : null); G.monsterComing = () => null;
     if (o.skin) { const h = G.hasStatus; G.hasStatus = (w, n) => n === 'eurika' ? true : h.call(G, w, n); G._h = h; }
     s.day = 60; G.wanderer = { x: 6, y: 6, dir: 1, monsterId: 'bulldozer', bornDay: 60 }; G.encounterDone = false;
@@ -49,7 +50,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   T.ok('it taught them', a.xp === '1.1', a.xp);
   T.ok('control: the same walk with somebody who has no such eyes', !met({ held: [] }).warned);
   T.ok('control: somebody who has them but is not walking with you', !met({ held: [EYES], with: false }).warned);
-  T.ok('control: somebody who follows you but stands on other ground', !met({ held: [EYES], near: false }).warned);
+  T.ok('control: somebody of yours who is off on a trip of their own', !met({ held: [EYES], gone: true }).warned);
   T.ok('control: on a hungry day it lies still and warns nobody', !met({ held: [EYES], rest: true }).warned);
   const b = met({ held: [EYES], claimed: true });
   T.ok('a beast that would have gone round you anyway teaches nothing', b.warned && b.xp === '-', JSON.stringify(b));
@@ -111,6 +112,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     G.pendingEncounter = null; G.pendingInTent = false; s.insideTent = null; G.wanderer = null;
     G.map.px = 6; G.map.py = 6; G.sleepQuality = () => o.bed; G.state.weather = o.cold ? 'cold' : 'clear';
     G.dayPart = 3; s.dayTicks = G.TIME.TICKS_PER_BATCH * 2; s.kcal = 6000; s.hydration = 100; s.health = 30; s.energy = 40; s.trauma = 0; s.statuses = [];
+    v.followers = o.walks === 'follower' ? [id] : []; v.party = o.walks === 'party' ? [id] : [];
+    v.away = o.gone ? { [id]: { purpose: 'forage', sinceDay: s.day, sincePart: 0, duration: 4 } } : {};
     if (o.dead) G.getPerson(o.dead === 'other' ? other : id).dead = true;
     G.tickAction = () => { s.day = d0 + 1; };  // the night passes; only the body's account is under test
     let pre;
@@ -126,13 +129,16 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   T.ok('control: nobody without them hears of it', shut.every(x => !x.warned && !x.told));
   const co = night({ bed: 'tent', mine: true, who: ['id'] });
   T.ok('with one person on the same ground it is an ordinary night', co.hp === shut[1].hp && co.energy === shut[1].energy && !co.warned, JSON.stringify(co));
+  const camp = ['party', 'follower'].map(w => night({ bed: 'ground', mine: true, walks: w }));
+  T.ok('and so it is out in the field, with one of yours asleep beside you', camp.every(x => x.hp === shut[5].hp && x.energy === shut[5].energy && !x.warned), JSON.stringify(camp));
+  T.ok('control: one of yours off on a trip of their own is no company', night({ bed: 'ground', mine: true, walks: 'party', gone: true }).warned);
   T.ok('control: the dead are no company', night({ bed: 'tent', mine: true, who: ['id'], dead: 'id' }).warned);
   T.ok('control: a gift that lies still sleeps too', !night({ bed: 'tent', mine: true, lies: true }).warned);
   const cold = night({ bed: 'ground', mine: true, cold: true }), cold0 = night({ bed: 'ground', cold: true });
   T.ok('a night in a cold snap still costs more alone', cold.energy === cold0.energy - G.EYES_REST, cold.energy + ' ' + cold0.energy);
   // A villager's, by the same question.
   function theirs(o) {
-    fresh(o.held || [], []);
+    fresh(o.held || [], []); v.away = {}; v.followers = o.walks ? [id] : []; v.party = [];
     if (o.rest) v.npcRest = { [id]: 1 };
     const node = G.npcNode, n = G.npcNeeds(id); n.energy = 70; n.social = 40;
     G.map.px = o.me ? 2 : 6; G.map.py = 6;

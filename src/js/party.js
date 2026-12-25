@@ -27,6 +27,7 @@
 //   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - groundOf(id) -> the ground somebody stands on; whoever travels with you is where you are
 //   - nobodyNear(who), eyesAwake(who), eyesNight() -> a night alone with Eyes in the Back, the bearer's and a villager's
 //   - eyesBehind() -> 'player' | villager id | null: who here can't be walked up on; eyesSaw(who) -> their warning on record, and what it taught them
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
@@ -149,8 +150,7 @@
     // surprise. -> 'player', a villager's id, or null.
     eyesBehind() {
       if (this.giftOn('eyes_in_back')) return 'player';
-      const here = this.npcsOnNode ? this.npcsOnNode() : [];
-      return this.travelingWith().find(id => here.includes(id) && this.giftOn('eyes_in_back', id)) || null;
+      return this.travelingWith().find(id => { const n = this.groundOf(id); return n.nx === this.map.px && n.ny === this.map.py && this.giftOn('eyes_in_back', id); }) || null;
     },
     // They saw it for the group: on record, and a lesson when nothing else
     // would have warned you.
@@ -158,11 +158,18 @@
       if (who !== 'player') this.villagerAbilityEffect(who, 'eyes_in_back', { warned: true });
       if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught) this.giftTaught(who, 'eyes_in_back', 'road', 'guard');
     },
+    // groundOf(id): the ground somebody stands on. Whoever travels with you is
+    // where you are; the map keeps them at Haven (npcNode), because nothing
+    // moves a companion's place on it when you walk.
+    groundOf(id) {
+      const away = ((this.state.village || {}).away || {})[id];
+      return id === this.villagerId || (!away && this.travelingWith().includes(id)) ? { nx: this.map.px, ny: this.map.py } : this.npcNode(id);
+    },
     // nobodyNear(who): are they alone on their ground? The same question for the
     // bearer and a villager: no other living person on the same map tile.
     nobodyNear(who) {
       const v = this.state.village || {}, me = this.villagerId, id = who === 'player' ? me : who;
-      const at = x => x === me ? { nx: this.map.px, ny: this.map.py } : this.npcNode(x), a = at(id);
+      const at = x => this.groundOf(x), a = at(id);
       return !(v.roster || []).some(x => { if (x === id || (this.vpOf(x) || {}).dead) return false; const b = at(x); return b.nx === a.nx && b.ny === a.ny; });
     },
     // eyesAwake(who): a night alone with Eyes in the Back: they never close.

@@ -54,7 +54,9 @@ const LEVEL = /\bL\s?[123]\b|\blevel|deepen|\bXP\b|\bmaster(y|ed)\b|\brank\b|[â¬
     const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
     for (const m of src.matchAll(/\b(L2|L3|level|lvl|lvlC|vLvl|abilityLevel|npcAbilityLevel|depthOf)\([^()]*'([a-z_]+)'\)/g)) if (ids.has(m[2])) reads.push(m[2]);
   }
-  const unknown = [...new Set(reads)].filter(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3));
+  // (a depth can be a villager's alone: villager-magic.js GROWS_THEIRS)
+  const vid = G.state.village.roster.find(x => x !== G.villagerId);
+  const unknown = [...new Set(reads)].filter(id => ![2, 3].some(l => G.giftDepthGives(id, l) || G.giftDepthGives(id, l, vid)));
   T.ok('every gift whose depth the code reads counts as doing more', reads.length > 20 && !unknown.length, unknown.join(' '));
   // ...and at the right depth: the number each read is held against, on its line or by the name it was given, just below.
   const wrongDepth = []; let held = 0;
