@@ -219,6 +219,13 @@ used above were far too few.
    parties it will be wide, and it says little about parties unlike these.
 6. If the crew is still never beaten, that is reported as its own finding.
 
+**The parties chosen** (2026-12-25, before any staged fight ran). All twelve road-bot runs
+finished; 11 met the crew and 10 the opening. Middle case: crew 37 people beside a bearer
+at 100 health with 6 abilities; opening 29.5, 100 and 6. Nearest four, with their people
+and health:
+crew 716201 (37, 99), 716205 (40, 97), 716209 (32, 100), 716210 (43, 100);
+opening 716209 (29, 100), 716205 (32, 100), 716203 (26, 100), 716210 (39, 100).
+
 This tip's quick: 668 passed, 4 failed, the four stale proofs known before it.
 
 ## The campaign 16: result
