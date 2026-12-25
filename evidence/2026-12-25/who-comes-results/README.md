@@ -25,9 +25,9 @@ and both bots (32 files an arm, no failures). Bot blobs as the terms say
 Neighbour famine is the same in both arms (1659 and 1627), as it should be
 with group 1 out. The difference is in who asks and how they are answered.
 
-Capable answers no join card (every application stays open in both arms);
-its games are identical in both arms on every measure. It cannot judge
-group 2.
+**Capable never answers a join card** (every application stays open in
+both arms); its games are identical in both arms on every measure. It
+cannot judge group 2. **This result rests on the play-loop bot alone.**
 
 Naming: the play-loop bot asks a use-name from a fixed list of 8 and takes
 the next when one is refused; with a big Haven the list runs out, so most
@@ -59,8 +59,26 @@ Wins (reported only): play-loop 10 and 11, capable 5 and 5.
   1). On their own trips: 2 and 6. Newcomers: 3 and 3.
 - Begs 67 and 80. Asks shown a day: mean 0.081 and 0.133, never more than one
   in a day.
-- The 76 asks after a no are new applications on a later day, not a held
-  card; they are the figure to read if Steve wants the ask rule.
+- The asks after a no are new applications on a later day, not a held
+  card. How soon and how often (play-loop):
+
+  | figure | A | B |
+  |---|---|---|
+  | asks by someone already refused | 15 | 76 |
+  | days since their last ask: median (quickest) | 14 (2) | 11 (1) |
+  | the same reason as their last ask | 9 | 39 |
+  | a different reason | 6 | 37 |
+  | the most asks by one person in a run | 4 | 6 |
+
+  39 times in B the same person asked again for the same reason. The
+  record does not show whether anything else changed for them, so some of
+  these may be honest; but a card from the same person for the same reason
+  within days is a chore. The rule the lead named, not built: a person
+  refused asks again only when their own reason has changed.
+- Cards the player answers per run (join and petition cards together):
+  mean 9.4 in A, 16.1 in B; the most in one run 27 and 46. The busiest
+  single day holds 2 cards in both arms (mean of each run's busiest day 1.0
+  and 1.4).
 
 ## Reading
 
@@ -68,8 +86,9 @@ With neighbour famine unchanged, the package's changes to who asks and how
 the card answers bring more people in (more reasons to ask, and a card that
 weighs the stores says yes more often) and Haven ends larger. The package
 64's fall in resident-days is therefore not from group 2; our best
-explanation stays the famine part (group 1), which is held until the food
-changes land and is then measured on its own.
+explanation stays the famine part (group 1). That is a best explanation,
+not a finding: group 1 has not been measured alone. It is held until the
+food changes land and is then measured on its own.
 
 Raw outputs: D:/owtmp/w10/unv/o10nnwc-wA and o10nnwc-wB. Aggregator:
 D:/owtmp/w10/unv/aggwc.py.
