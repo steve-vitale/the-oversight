@@ -5,6 +5,7 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - tickAction(n)
+//   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
@@ -30,6 +31,7 @@
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
 //   - tbAdvance()
+//   - tbTakeTurn(c) (whose turn it is, in every loop); tbTurnFailed(where, key, err) -> turnErrors, counted for the session
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
 //   - tbAfterPlayerAction()
@@ -43,6 +45,8 @@
 //   - fireShow(event) -> show (delegates to contests.js)
 //   - triggerEvent(ev) (event engine: generic dispatcher reading events.json; checks once/cooldown, calls named handler)
 //   - evFirstHunt(ev), evStranger(ev), evHushwolfPack(ev), evSystemTask(ev) (event handlers; pure extraction from old if/else chain)
+//   - declineTrialOffer() -> the System's trial turned down: no cost, no reward
+//   - trialBeatPending() -> the trial's beat is open or queued; the dawn expiry waits for it
 //   - scheduleSystemEvents() (schedules from events.json scheduledDay; data-driven)
 //   - glasswingTrapCells() -> {tile, turns, splash} | null (dive-shadow grid contract)
 //   - tbTerraform(x, y, type) (monster-reshaped ground; fight-scoped)
@@ -8831,11 +8835,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // is at hand: the camp healer patches them up (+25, narrated). No healer —
     // they rest instead of departing (the +2/day passive still applies) and
     // try again tomorrow. Returns true when the villager sits this one out.
+    // The health below which nobody sets out to range: they rest or are
+    // healed first (villagerHealCheck), and out there they turn for home
+    // (expeditionLeg, HOMEWARD). One line for everyone.
+    fitToRangeHp() { return 70; },
     villagerHealCheck(vid, first, opts) {
       const v = this.state.village || {};
       v.health = v.health || {};
       const cur = (v.health[vid] !== undefined) ? v.health[vid] : 100;
-      if (cur >= 70) return false;
+      if (cur >= this.fitToRangeHp()) return false;
       const nm = first || 'Someone';
       const noSitOut = !!(opts && opts.noSitOut);
       // PHARMACY (Steve 2026-10-09): before bothering the healer, a hurt
@@ -8957,7 +8965,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      v.health[worst] = Math.min(100, worstHp + (this.magicHeal ? this.magicHeal(caregiverId, 15) : 15));
+      const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true }) : 15;
+      v.health[worst] = Math.min(100, worstHp + closed);
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -8965,7 +8974,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let nm = 'Someone';
       try { nm = this.displayName ? this.displayName(worst).split(' ')[0] : nm; } catch (e) {}
       if (place !== 'haven' || this.playerAtHaven())
-        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
+        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') && closed > 15 ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
           : `🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
       try {
         // HEALER ROAD (2026-11-05): the player-as-caregiver was nulled out
@@ -9219,6 +9228,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     sealDamageResult(result, entries) {
       return S.equipment.sealDamageSettlement(this.state, result, entries.map(([id, amount, health]) => [id === 'player' ? this.villagerId : id, amount, health]));
     },
+    // isBlow: did a monster, an animal or a person strike this, off the board? A settled
+    // fight record always did; otherwise the hand is named, or the cause is
+    // one. Hunger, sickness, falls and prices paid are nobody's blow.
+    isBlow(cause, settlement, damageContext) {
+      if (damageContext?.nonviolent) return false;
+      return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster' || cause === 'hunting');
+    },
+    // standsAgain(vid, {was, cause, blow, nonviolent, log}): asked of one of
+    // Haven's people who would die out in the world, before anyone calls them
+    // dead: their own refusals, then a phoenix. A blow is a fight of its own,
+    // so Ember Heart can answer it, and the food is what limits it. True when
+    // they stand, with their health set; false changes nothing.
+    standsAgain(vid, c) {
+      const h = this.state.village.health || (this.state.village.health = {}), before = h[vid];
+      try {
+        h[vid] = 0;
+        const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: 0, maxHp: Math.max(100, c.was ?? 100),
+          cause: c.cause, nonviolent: !!c.nonviolent, emberAvailable: !!c.blow, scene: 'world', log: c.log });
+        if (saved) { h[vid] = saved.hp; return true; }
+        if (S.GodVerbs?.phoenixVillagerWorld(this, vid, c.cause)) { h[vid] = Math.max(1, h[vid] || 0); return true; }
+      } catch (e) { console.warn('[godpath] world refusal', e); }
+      if (before === undefined) delete h[vid]; else h[vid] = before;
+      return false;
+    },
     hurtVillager(vid, dmg, cause, settlement, damageContext) {
       if (vid === 'player') vid = this.villagerId;
       const v = this.state.village;
@@ -9255,7 +9288,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // its honest semantics.
           try {
             const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
-            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined)) this.playerDeath(cause || 'injuries');
+            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries');
           } catch (e) { console.warn('[godpath] player world refusal', e); }
         }
         return;
@@ -9275,12 +9308,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // A sealed field result already spent/refused every lethal exchange.
         // Ordinary world damage gets its own chance before death is recorded.
         if (!fieldHealth) {
-          try {
-            const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: v.health[vid], maxHp: Math.max(100, cur),
-              cause, nonviolent: !!damageContext?.nonviolent, emberAvailable: false, scene: 'world' });
-            if (saved) { v.health[vid] = saved.hp; return; }
-            if (S.GodVerbs?.phoenixVillagerWorld(this, vid, cause)) { v.health[vid] = Math.max(1, v.health[vid]); return; }
-          } catch (e) { console.warn('[godpath] NPC world refusal', e); }
+          if (this.standsAgain(vid, { was: cur, cause, nonviolent: !!damageContext?.nonviolent, blow: this.isBlow(cause, settlement, damageContext) })) return;
         }
         // LETHAL HURT IS DEATH (2026-10-08): no silent roster vanishes.
         // The individual gets a real death: corpse, gossip, dead mark.
@@ -9886,6 +9914,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       // PIN: you are at the village now (safe even when called without walking).
       try { this.map.px = this.state.village.px ?? 4; this.map.py = this.state.village.py ?? 4; } catch (e) {}
+      // HEARD (w13): the bearer home tells what they saw out there.
+      try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }
       // HOMECOMING (drifter loop, Steve 2026-10-06): walking back into Haven
       // after days away lands as a beat. No leaks: this names nothing you
       // didn't live. Sets homecomingSaid so the haul block below doesn't
@@ -13382,6 +13412,40 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return null;
     },
+    // blockCrossing(x, y, fx, fy) -> null when the way into (x, y) is open;
+    // otherwise what stands there and what getting past it really takes:
+    // { blockType, x, y, can, how: 'cut'|'clear'|'scramble'|'bridge'|null,
+    //   label, ticks, kcal, wood, why }. THE ONE READER (w13 2026-12-24,
+    // agent decision after AB3 playloop 75903, a bearer who starved for 17
+    // days on a creek tile she could have scrambled off): the journey
+    // planner (journeys.js route), clearBlockage and the play screen's block
+    // card all read this, so what the planner calls a wall is what the
+    // screen offers no way past, and the reverse. Hand work (a fallen tree,
+    // rubble, a washed-out bank) is always possible; a bridge needs 4 wood
+    // in the pack; a fast creek with no wood and no swimmer is a wall.
+    // opts.anySide: read the tile's own blockage whichever side you stand
+    // on (clearBlockage works the tile, not the approach).
+    blockCrossing(x, y, fx, fy, opts) {
+      let b = null;
+      try { b = this.travelBlockage(x, y, fx, fy); } catch (e) { console.warn('blockCrossing', e); b = null; }
+      if (!b && opts && opts.anySide) {
+        const t = this.tileAt(x, y);
+        if (t && t.blockFrom) b = { kind: 'blockage', blockType: t.blockFrom.type, x, y };
+      }
+      if (!b) return null;
+      const wood = this.woodCount ? this.woodCount() : 0;
+      const out = { blockType: b.blockType, x, y, can: false, how: null, label: '', ticks: 0, kcal: 0, wood: 0, why: '' };
+      if (b.blockType === 'fallen_tree') Object.assign(out, { can: true, how: 'cut', label: 'Clear it', ticks: 32, kcal: 60, wood: -2 });
+      else if (b.blockType === 'rubble') Object.assign(out, { can: true, how: 'clear', label: 'Clear it', ticks: 32, kcal: 40 });
+      else if (b.blockType === 'washed_out') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 80 });
+      } else if (b.blockType === 'creek') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else out.why = `The creek runs fast here: a bridge takes 4 wood (you have ${wood}), or a swimmer.`;
+      } else out.why = 'Something blocks the path that hands cannot clear.';
+      return out;
+    },
     // sweepHavenApproachBlockages(): drop blockFrom entries whose guarded
     // approach origin is haven or ruin. A blockage guards the approach FROM
     // (x+bf.dx, y+bf.dy) — see travelBlockage above. World-gen can no longer
@@ -13415,6 +13479,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.inCombat()) { this.sayOncePerFight('Not mid-fight — the barrier is the way out.'); return false; }
       const dest = this.tileAt(x, y);
       const bf = dest.blockFrom;
+      // THE ONE READER (blockCrossing): what it says can be done is what is
+      // done here. A fast creek with 4 wood in the pack is bridged, as the
+      // play screen's "Bridge it" says (before, that button called this and
+      // was told the creek can't be cleared by hand).
+      const cross = this.blockCrossing(x, y, undefined, undefined, { anySide: true });
+      if (cross && cross.how === 'bridge' && (!bf || bf.type === 'washed_out')) return this.buildBridge(x, y);
       if (!bf) {
         // NO SILENT ACTIONS (explorer loop 2026-10-05): a creek blockage is
         // not clearable by hand — bridge it or swim it. Say so; don't die quiet.
@@ -14519,14 +14589,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (t.secrets) delete t.secrets[key];
             return true;
           }
-          this.say('A good tent. Dry inside. (Resting here takes most of the day part — use Rest when you mean it.)');
+          this.say('A good tent. Dry inside. (Resting here takes most of this part of the day — use Rest when you mean it.)');
           return true;
         }
         if (secret && secret.known) {
           if (secret.condition === 'shredded') { this.say('Shredded. You checked.'); return true; }
           this.say(secret.condition === 'packable'
             ? 'The packable tent, still here. (Pack up to take it.)'
-            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of the day part.)');
+            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of this part of the day.)');
           return true;
         }
         this.say('A tent. You give it a look — nothing more to learn from out here.');
@@ -15650,8 +15720,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { duty = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) {}
       if (duty && people.includes(duty)) return duty;
       return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
-        // With nobody trained, the one whose hands close wounds (the_touch).
-        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100) || null;
+        // With nobody trained, the one whose hands close wounds (the_touch),
+        // while they have the food for it (villager-magic.js giftCanUse).
+        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100 && this.giftCanUse(id, 'healing.amount')) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);
@@ -18800,6 +18871,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HEARD (w13): home, they tell what they saw out there.
+            try { if (this.winPlanTellerHome) this.winPlanTellerHome(rid); } catch (eH) { console.warn('[winplan] teller home', eH); }
             // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
             // home with them (storage.js); the stash's real inflow.
             try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
@@ -28407,15 +28480,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const out = [];
       const has = (id) => this.hasAbility(id);
-      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. 2/day part.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
-      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next day part instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
+      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. Twice each part of the day.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
+      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next part of the day instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
       if (has('dowsing')) out.push({ id: 'dowsing', target: 'none', name: 'Dowse', desc: 'A forked stick twitches toward water. 70% accurate.', available: true });
       if (has('echo_location')) out.push({ id: 'echo_location', target: 'none', name: 'Echo-locate', desc: 'Clap once: sense the 3x3 around you. 1/day.', available: s.echoDay !== s.day, why: 'Used today.', combat: true });
       // HEALING (Steve 2026-10-05): problems need answers. Field medicine heals,
       // herbal remedy cures disease, purify neutralizes poison.
       if (has('field_medicine')) {
         const used = s.fieldMedDayPart === `${s.day}-${this.dayPart}`;
-        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once per day part.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this day part.' : 'Already at full health.', combat: true });
+        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once each part of the day.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this part of the day.' : 'Already at full health.', combat: true });
       }
       if (has('herbal_remedy')) {
         const sick = (s.diseases || []).length > 0;
@@ -28479,7 +28552,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // body needing time to knit back together.
         const bpKey = `${s.day}-${this.dayPart}`;
         const bpUses = (s.bloodPriceDayPart === bpKey) ? (s.bloodPriceUses || 0) : 0;
-        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this day part. (2/day part.)'); return false; }
+        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this part of the day. (Twice each part of the day.)'); return false; }
         // BLOOD-PRICE WOUND v2 (Steve 2026-10-08, break-it forager): the cap
         // alone STILL printed ~+1,500 kcal/day at zero net HP — the Price
         // self-throttles (too weak to pay) and sleep heals 35, so the loop ran
@@ -28561,7 +28634,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('You clap once. The echo comes back with the shape of the land — 3x3 revealed. (echo_location)');
       } else if (id === 'field_medicine') {
         const key = `${s.day}-${this.dayPart}`;
-        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this day part.'); return false; }
+        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this part of the day.'); return false; }
         const heal = 20;
         // COST: healing burns calories. No free lunch.
         // (Blood Magic: -10 HP → +500 kcal. The heal cost alone only BOUNDS the
@@ -28587,6 +28660,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wound-aware cap is preserved via `actual` (maxHealth is wound-aware);
         // addHealth lands it on the fighter mid-fight.
         this.addHealth(actual);
+        // Binding their own wound is the healing deed a villager earns for it
+        // (tbVillagerTurn): the same credit, only when a wound was closed.
+        if (actual > 0) this.creditDeed(this.villagerId, 'healing');
         this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
@@ -29802,6 +29878,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('Each trial takes ' + this.timeWords(128) + ', all of it, and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
       try { this.drama('contest', { type: 'announce', name: 'SYSTEM TRIAL' }); } catch (e) {}
       try { this.audioEvent('trialFanfare'); } catch (e) {}
+      // THE CHOICE (lead 2026-12-24): "Pick one" had no control, and the
+      // dawn expiry picked for everyone. A played beat now asks (the play
+      // loop's decision card; bots answer it as any beat): the three trials,
+      // the most flattering first, or turn it down. Costs and rewards are
+      // chooseTrialOption's own. Deferred: it opens after the night settles.
+      try {
+        this.challengeBeat({
+          kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\'S TRIAL', max: 0,
+          text: 'The System has designed a trial just for you. Pick one, or turn it down.',
+          foodNote: true,
+          choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))
+            .concat([{ label: 'Turn it down', sub: 'The System will take it personally.', do: { trialDecline: true } }]),
+        }, { defer: true });
+      } catch (e) { console.warn('[trial] beat', e); }
+    },
+    // declineTrialOffer(): turn the System's trial down. No cost, no reward.
+    declineTrialOffer() {
+      const s = this.state.scholar;
+      if (!s.trialOffer) return null;
+      s.trialOffer = null;
+      this.say('📺 SYSTEM: "Declined. On camera. We will be reviewing the footage. Repeatedly." The morning is still yours.');
+      return true;
+    },
+    // trialBeatPending(): the trial's beat is open or waiting in the queue.
+    trialBeatPending() {
+      const ac = this.state.activeContest;
+      if (ac && ac.kind === 'beat' && ac.beatId === 'trial_offer') return true;
+      return (this.state.challengeQueue || []).some(q => q && q.id === 'trial_offer');
     },
     // chooseTrialOption(id): run the chosen trial to completion.
     chooseTrialOption(id) {
@@ -29910,6 +30014,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const tc = s.trialOffer;
       if (!tc || !tc.options || !tc.options.length) return null;
       if ((s.day || 1) <= (tc.day || 1)) return null; // still the offer day
+      // The choice is still in front of the player (its beat is open or
+      // queued): it waits for them. Only an offer with no beat (a save from
+      // before the beat) is picked for them.
+      if (this.trialBeatPending && this.trialBeatPending()) return null;
       this.say('📺 SYSTEM: "You took too long choosing. We chose. You\'re welcome. It was the most flattering one."');
       return this.chooseTrialOption(tc.options[0].id);
     },
@@ -38761,30 +38869,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           : (i === 0 ? { x: srcMx, y: srcMy } : freeSpotNear(srcMx, srcMy, takenSpots));
         // MULTI-TILE (Steve 2026-10-06): reserve all occupied tiles.
         const msize = Math.max(1, Math.min(3, mdef.size || 1));
-        // Validate the spawn block fits — find a valid 2x2 if needed.
+        // The whole body on free ground if there is any, as far from you as a
+        // one-square animal would open here, and never on anybody. Where the
+        // trees or the water leave no room for it, it lies partly among them.
         let sx = spot.x, sy = spot.y;
         if (msize > 1) {
-          const tryBlock = (bx, by) => {
+          const held = new Set(takenSpots);
+          if (i === 0 && (srcMx !== px || srcMy !== py)) held.delete(srcMx + ',' + srcMy);
+          const want = Math.max(1, Math.abs(spot.x - px), Math.abs(spot.y - py));
+          let best = null;
+          for (let by = 0; by + msize <= 9; by++) for (let bx = 0; bx + msize <= 9; bx++) {
+            let shut = 0, on = false;
             for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++) {
-              const x = bx + dx, y = by + dy;
-              if (x < 0 || x > 8 || y < 0 || y > 8) return false;
-              if (terrainBlocked(x, y)) return false;
-              if (takenSpots.has(x + ',' + y)) return false;
+              if (held.has((bx + dx) + ',' + (by + dy))) on = true;
+              if (terrainBlocked(bx + dx, by + dy)) shut++;
             }
-            return true;
-          };
-          if (!tryBlock(sx, sy)) {
-            // Search for a valid block near the spawn point
-            let found = false;
-            for (let r = 1; r <= 4 && !found; r++) {
-              for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
-                const bx = sx + dx, by = sy + dy;
-                if (tryBlock(bx, by)) { sx = bx; sy = by; found = true; }
-              }
-            }
-            // If no 2x2 fits (extremely rare), fall back to size 1
-            if (!found) { /* keep sx,sy; size handled at fighter level */ }
+            if (on) continue;
+            const gap = Math.max(bx - px, px - bx - msize + 1, by - py, py - by - msize + 1);
+            const rank = [shut, Math.abs(gap - want), -gap, Math.max(Math.abs(bx - spot.x), Math.abs(by - spot.y))];
+            const k = best ? rank.findIndex((v, j) => v !== best.rank[j]) : 0;
+            if (!best || (k >= 0 && rank[k] < best.rank[k])) best = { x: bx, y: by, rank };
           }
+          if (best) { sx = best.x; sy = best.y; }
           for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++)
             takenSpots.add((sx + dx) + ',' + (sy + dy));
         } else {
@@ -39818,7 +39924,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let guard = 0;
       for (let t = 1; guard++ < 24; t++) {
         const cx = Math.round(mx + ux * t), cy = Math.round(my + uy * t);
-        if (cx < 0 || cx > 8 || cy < 0 || cy > 8) break;
+        if (cx < 0 || cx > this.tbGridMax() || cy < 0 || cy > this.tbGridMax()) break;
         const last = cells[cells.length - 1];
         if (last && last.cx === cx && last.cy === cy) continue;
         cells.push({ cx, cy });
@@ -40321,14 +40427,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // HERON DRIFT: after the strike it is somewhere else. You didn't see it move.
     tbHeronDrift(m) {
-      const detail = this.genDetail(this.map.px, this.map.py);
       const opts = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = m.mx + dx, ny = m.my + dy;
-        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
-        const cell = detail[ny] && detail[ny][nx];
-        if (!this.cellProps(cell).blocks) opts.push([nx, ny]);
+        if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);
       }
       if (opts.length) {
         const pick = opts[Math.floor(Math.random() * opts.length)];
@@ -40391,7 +40494,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const nx = x + dx, ny = y + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || seen.has(key(nx, ny))) continue;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || seen.has(key(nx, ny))) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
           if (occupied.has(key(nx, ny))) continue;
@@ -42212,8 +42315,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (existing) {
           // Spawn just 1 per round (trickle, not swarm)
           for (let i = 0; i < 1; i++) {
-            const nx = Math.max(0, Math.min(8, existing.mx + (i % 2 === 0 ? 1 : -1)));
-            const ny = Math.max(0, Math.min(8, existing.my + 1));
+            const nx = Math.max(0, Math.min(this.tbGridMax(), existing.mx + (i % 2 === 0 ? 1 : -1)));
+            const ny = Math.max(0, Math.min(this.tbGridMax(), existing.my + 1));
             // Roll HP properly (mdef.hp is [min,max], not a number)
             const hpDef = pp.mdef.hp;
             const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
@@ -42235,7 +42338,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               stunned: 0,
               threatQueue: [],
             };
-            f.fighters.push(newFighter);
+            f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
             f.order.push(newFighter.key);
           }
         } else {
@@ -42243,8 +42346,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // (the chorus answers even when the pack is wiped)
           const p = this.tbFighter('p');
           const px = p ? p.mx : 4, py = p ? p.my : 4;
-          const nx = Math.max(0, Math.min(8, px + 2));
-          const ny = Math.max(0, Math.min(8, py));
+          const nx = Math.max(0, Math.min(this.tbGridMax(), px + 2));
+          const ny = Math.max(0, Math.min(this.tbGridMax(), py));
           const hpDef = pp.mdef.hp;
           const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
           const hpInt = Math.round(hpRoll);
@@ -42265,7 +42368,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             stunned: 0,
             threatQueue: [],
           };
-          f.fighters.push(newFighter);
+          f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
           f.order.push(newFighter.key);
         }
         }
@@ -42377,7 +42480,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const mName = c.name || 'the monster';
           const mEmoji = (c.mdef && c.mdef.emoji) || '👹';
           this.sysSay(`${mEmoji} ${mName}'s turn`);
-          this.tbMonsterTurn(c);
+          this.tbTakeTurn(c);
         }
         if (this.tbEndCheck()) return;
         if (this.tbBeginCommandedPlayerTurn()) return;
@@ -42414,7 +42517,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
             detail: { phase: 'ended', result: f.result || null }
           }));
-        } catch (err) { console.warn('[combat] terminal presentation failed', err); }
+        } catch (err) { this.tbTurnFailed('terminal presentation', null, err); }
       };
       this.tbResumeCommandedTurn();
       if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
@@ -42453,11 +42556,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
           f.actingKey = null;
           f.asyncRunning = false;
-          try { this.tbRefreshTelegraphUI(); } catch (e) {}
+          try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
           try {
             if (typeof window !== 'undefined')
               window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
-          } catch (e) {}
+          } catch (e) { this.tbTurnFailed('your turn shown', 'p', e); }
           return;
         }
         // Monster's turn: highlight, act, pause for drama
@@ -42484,7 +42587,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 turnTotal: f.order.length,
               }
             }));
-        } catch (e) {}
+        } catch (e) { this.tbTurnFailed('turn shown', key, e); }
         // Let the browser PAINT the announced actor before changing the board.
         // Previously announce and resolve shared one task; the only pause was
         // after the hit. Movement/damage appeared before the turn had a beat.
@@ -42494,10 +42597,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try {
             if (c.alive && !c.fled) {
               if (_isPeople) { this.sysSay(`${c.name}'s turn`); this.tbVillagerTurn(c); }
-              else this.tbMonsterTurn(c);
+              else this.tbTakeTurn(c);
             }
           } catch (err) {
-            console.warn('[combat] enemy turn failed', key, err);
+            this.tbTurnFailed('turn', key, err);
             // Release the controller rather than leave an invisible running
             // chain with no scheduled continuation. The next actor still gets
             // a turn; no automatic attack retry can double-charge a hit.
@@ -42509,7 +42612,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
               detail: { phase: 'resolved', key, name: c.name || 'Monster' }
             }));
-          } catch (err) { console.warn('[combat] resolved turn presentation failed', err); }
+          } catch (err) { this.tbTurnFailed('resolved turn presentation', key, err); }
           setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 350);
         }, 200);
         return;
@@ -42542,14 +42645,35 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     for (let i = 0; i < segs.length - 1; i++) bodySet.add(segs[i].mx + ',' + segs[i].my);
     const detail = this.genDetail(this.map.px, this.map.py);
     const tileBlocked = (x, y) => {
-      if (x < 0 || x > 8 || y < 0 || y > 8) return true;
-      const cell = detail[y] && detail[x];
+      if (x < 0 || x > this.tbGridMax() || y < 0 || y > this.tbGridMax()) return true;
+      const cell = detail[y] && detail[y][x];
       return !!(cell && this.cellProps(cell).blocks);
     };
+    // The way round: the fewest steps from the head to its prey, past walls
+    // and its own line. null when there is none.
+    const wayRound = () => {
+      const from = { [m.mx + ',' + m.my]: null }, q = [[m.mx, m.my]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (x === p.mx && y === p.my) {
+          const way = [];
+          for (let k = x + ',' + y; k; k = from[k]) { const c = k.split(','); way.unshift({ x: +c[0], y: +c[1] }); }
+          return way;
+        }
+        for (const [cx, cy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const nx = x + cx, ny = y + cy, k = nx + ',' + ny;
+          if (k in from || tileBlocked(nx, ny)) continue;
+          if (bodySet.has(k) && !(nx === p.mx && ny === p.my)) continue;
+          from[k] = x + ',' + y; q.push([nx, ny]);
+        }
+      }
+      return null;
+    };
+    let walled = false; // something solid turned it aside on the straight way
     // Head moves toward player, up to speed tiles. Record the full trail —
     // the body slithers along it (true snake), so the train stays contiguous.
     const speed = m.speed || 7;
-    const trail = [{ x: m.mx, y: m.my }];
+    let trail = [{ x: m.mx, y: m.my }];
     let hx = m.mx, hy = m.my;
     for (let i = 0; i < speed; i++) {
       const dx = Math.sign(p.mx - hx), dy = Math.sign(p.my - hy);
@@ -42570,7 +42694,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (tried.has(k2)) continue;
         tried.add(k2);
         const nx = hx + cx, ny = hy + cy;
-        if (tileBlocked(nx, ny)) continue;
+        if (tileBlocked(nx, ny)) { if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax()) walled = true; continue; }
         if (nx !== p.mx || ny !== p.my) {
           if (bodySet.has(nx + ',' + ny)) continue;
           if (trail.some(t => t.x === nx && t.y === ny)) continue;
@@ -42583,6 +42707,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       trail.push({ x: hx, y: hy });
       if (hx === p.mx && hy === p.my) break;
     }
+    // Straight at it walked into a wall: take the way round, if there is one.
+    const way = walled ? wayRound() : null;
+    if (way) { trail = way.slice(0, speed + 1); hx = trail[trail.length - 1].x; hy = trail[trail.length - 1].y; }
     const steps = trail.length - 1;
     m.mx = hx; m.my = hy;
     // TRUE SNAKE FOLLOW: segment i takes the tile the head was at i steps ago;
@@ -42626,13 +42753,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fx = foe ? foe.mx : head.mx, fy = foe ? foe.my : head.my;
       let dx = Math.sign(head.mx - fx), dy = Math.sign(head.my - fy);
       // prefer the axis with more room behind the head
-      const roomX = dx >= 0 ? 8 - head.mx : head.mx;
-      const roomY = dy >= 0 ? 8 - head.my : head.my;
+      const roomX = dx >= 0 ? this.tbGridMax() - head.mx : head.mx;
+      const roomY = dy >= 0 ? this.tbGridMax() - head.my : head.my;
       if (roomY > roomX && dy !== 0) { dx = 0; } else if (dx !== 0) { dy = 0; }
       if (!dx && !dy) dx = 1;
       for (let i = 1; i < segs.length; i++) {
         const nx = head.mx + dx * i, ny = head.my + dy * i;
-        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) break;
+        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) break;
         if (this.tbBlocked(nx, ny)) break;
         segs[i].mx = nx; segs[i].my = ny;
       }
@@ -43237,6 +43364,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
+            this.practiceGift(t.villagerId, 'unbreakable', 2);
           }
         } catch (e) {}
       }
@@ -43893,6 +44021,71 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (Number.isInteger(f.battleSize) && f.battleSize>0 && f.battleSize<=12) return f.battleSize;
       return Math.max(1, Math.min(3, ((f.mdef && f.mdef.size) || f.size || 1)));
     },
+    // The nearest foe to any part of this body, however big it is.
+    tbNearestToBody(m) {
+      let best = null;
+      for (const o of ((this.tbfight || {}).fighters || [])) {
+        if (!o.alive || o.fled || o === m || !S.combat.isFoe(m, o)) continue;
+        const d = Math.min(...this.fighterTiles(o).map(([x, y]) => this.fighterDistTo(m, x, y)));
+        if (!best || d < best.d) best = { f: o, d };
+      }
+      return best;
+    },
+    tbAmbushCells(m, pattern, foe) {
+      const cells = new Map();
+      for (const [x, y] of this.fighterTiles(m))
+        for (const c of S.combat.patternCells(pattern, x, y, foe.mx, foe.my, this.tbGridMax())) cells.set(c.cx + ',' + c.cy, c);
+      return [...cells.values()];
+    },
+    // The first step of the shortest way to a place where some part of this body
+    // touches them, or failing that, to the nearest place it fits. Walking its
+    // top-left corner onto their square asks them to stand in the way of
+    // themselves: from two sides of four there is no such way.
+    tbBodyStep(m, foe, blocked, danger) {
+      const at = (x, y) => Math.min(...this.fighterTiles(foe).map(([a, b]) => this.fighterDistTo({ ...m, mx: x, my: y }, a, b)));
+      const seek = shut => {
+        const seen = new Set([m.mx + ',' + m.my]), queue = [{ x: m.mx, y: m.my, first: null }];
+        let best = { d: at(m.mx, m.my), first: null };
+        for (const q of queue) {
+          const d = at(q.x, q.y);
+          if (d < best.d) best = { d, first: q.first };
+          if (d <= 1) break;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+            if (seen.has(k) || shut(x, y)) continue;
+            seen.add(k); queue.push({ x, y, first: q.first || { x, y } });
+          }
+        }
+        return best;
+      };
+      let way = seek(blocked);
+      if (danger && danger.size) {
+        const clear = seek((x, y) => danger.has(x + ',' + y) || blocked(x, y));
+        if (clear.first && clear.d <= way.d) way = clear;
+      }
+      return way.first;
+    },
+    tbAmbushApproach(m, blocked, danger) {
+      const from = m.mx + ',' + m.my;
+      let near = this.tbNearestToBody(m);
+      for (let i = 0; near && near.d > 1 && i < (m.speed || 1); i++) {
+        const to = this.tbBodyStep(m, near.f, blocked, danger);
+        const s = to && this.tbStepToward(m, to.x, to.y, blocked, danger);
+        if (!s) break;
+        m.mx = s.x; m.my = s.y;
+        near = this.tbNearestToBody(m);
+      }
+      if (!near || from === m.mx + ',' + m.my) {
+        const f = this.tbfight;
+        if (near && f && !this.tbBodyStep(m, near.f, blocked, danger) && !(f._noWay || (f._noWay = {}))[m.key]) {
+          f._noWay[m.key] = true;
+          this.say(`${this.encSubject(m)} can't get any closer to ${near.f.kind === 'player' ? 'you' : near.f.name} from there. It waits.`);
+        }
+        return;
+      }
+      const who = near.f.kind === 'player' ? 'you' : near.f.name;
+      this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
+    },
     tbPatternCells(f, pattern, tx, ty) {
       if (f.battleSize) {
         const size = this.fighterSize(f);
@@ -43964,6 +44157,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       return true;
+    },
+    // PUT DOWN (one body a square, 2026-12-24): stand f on (x, y), or on the
+    // nearest free square when somebody is there. For whoever is set down
+    // rather than walking: landings, returns, rewinds, arrivals. Walking
+    // checks tbCanOccupy step by step. With no free square on the board the
+    // fighter stays put. True when they ended on the square named.
+    tbStand(f, x, y) {
+      let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;
+      for (let r = 1; !to && r <= this.tbGridMax(); r++) for (let dy = -r; dy <= r && !to; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && this.tbCanOccupy(f, x + dx, y + dy)) { to = [x + dx, y + dy]; break; }
+      }
+      if (!to) return false;
+      f.mx = to[0]; f.my = to[1];
+      if (f.kind === 'player') { this.state.scholar.mx = f.mx; this.state.scholar.my = f.my; }
+      else if (f.kind === 'villager') this.tbVillagerSyncPos(f);
+      return to[0] === x && to[1] === y;
     },
     // tbBlocked excluding fighter f itself (for occupancy validation).
     tbBlockedFor(f, x, y) {
@@ -44576,6 +44785,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _pick = this.combatAbilityPick(v, _opts);
       if (!_pick) return false;
       const _done = _pick.cast() === true;
+      if (_done && this.practiceGift) this.practiceGift(vid, _pick.id === 'settle_debt' ? 'trade_of_blows' : _pick.id, 2);
       if (_done) { try { this.tele && this.tele('combat_brain_cast', { who: vid, ability: _pick.id, score: _pick.sc, offered: _opts.length }); } catch (e) { console.warn('[tele] combat_brain_cast', e); } }
       return _done;
     },
@@ -45378,8 +45588,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const t = this.tbFighter(q[0]);
         const who = t ? (t.kind === 'player' ? 'you' : t.name) : 'someone';
         if (!cfg.quiet) this.say(this.encThreatLines(m).snap.replace('{who}', who));
-        this.audioEvent(cfg.aggroAudio || 'deerAggro');
+        if (!this.tbStrikesUnheard(m)) this.audioEvent(cfg.aggroAudio || 'deerAggro');
       }
+    },
+    // What strikes with no warning keeps its voice until it has struck: turning
+    // to whoever stood next to it gave the tiger's breath away before the pounce.
+    tbStrikesUnheard(m) {
+      if (this.turtleIs(m)) return false;
+      const kinds = this.tbMoveKit(m).map(a => (a.pattern || {}).type);
+      return (kinds.includes('ambush') && !m.ambushVoiced) || (kinds.includes('rush') && !m.moveTurnsUsed);
     },
     // Queue narration helpers — thin delegates over encThreatLines (the
     // unified framework). Batch 4 called these directly; they resolve the
@@ -45550,7 +45767,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             bx += Math.sign(mm.mx - o.mx); by += Math.sign(mm.my - o.my);
           }
           const nx = mm.mx + Math.sign(bx), ny = mm.my + Math.sign(by);
-          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
             mm.mx = nx; mm.my = ny;
           }
         }
@@ -45745,7 +45962,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (phase === 'bolt') {
         // for the nearest edge, fast. it wants your stuff, not a fight.
         let ex = 0, ey = 0, bd = 99;
-        for (const [cx, cy] of [[0, m.my], [8, m.my], [m.mx, 0], [m.mx, 8]]) {
+        for (const [cx, cy] of [[0, m.my], [this.tbGridMax(), m.my], [m.mx, 0], [m.mx, this.tbGridMax()]]) {
           const dd = Math.max(Math.abs(cx - m.mx), Math.abs(cy - m.my));
           if (dd < bd) { bd = dd; ex = cx; ey = cy; }
         }
@@ -45755,7 +45972,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!stepTo(ex, ey)) break;
         }
         const boltMoved = (m.mx !== bx0 || m.my !== by0);
-        if (m.mx === 0 || m.mx === 8 || m.my === 0 || m.my === 8) {
+        if (m.mx === 0 || m.mx === this.tbGridMax() || m.my === 0 || m.my === this.tbGridMax()) {
           m.fled = true;
           const lost = m.stolen ? m.stolen.name : 'nothing';
           if (m.stolen) (f.lostItems || (f.lostItems = [])).push(lost);
@@ -45894,7 +46111,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             let cnx = m.mx, cny = m.my;
             if (Math.abs(foe.mx - m.mx) >= Math.abs(foe.my - m.my)) cnx = m.mx + cdx;
             else cny = m.my + cdy;
-            if (cnx >= 0 && cnx <= 8 && cny >= 0 && cny <= 8 && !this.tbBlocked(cnx, cny)) {
+            if (cnx >= 0 && cnx <= this.tbGridMax() && cny >= 0 && cny <= this.tbGridMax() && !this.tbBlocked(cnx, cny)) {
               m.mx = cnx; m.my = cny;
             }
           }
@@ -45910,7 +46127,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
         const dd = dirs[Math.floor(Math.random() * dirs.length)];
         const nx = m.mx + dd[0], ny = m.my + dd[1];
-        if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
+        if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
         if (m.catfishDark <= 0) {
           setP('lure'); m.lureSaid = false;
           this.say('A tile or two over, the green glow rekindles. Pretty. That\'s still the problem.');
@@ -46167,9 +46384,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
-          let occ = false;
-          for (const o of f.fighters) { if (o !== m && o.alive && !o.fled && o.mx === nx && o.my === ny) { occ = true; break; } }
-          if (occ) continue;
+          if (!this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny; break;
         }
         this.say(`${this.encSubject(m)} flinches — its note dies mid-croak. It hops back, throat fluttering.`);
@@ -46473,7 +46688,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dx = Math.sign(m.mx - px), dy = Math.sign(m.my - py);
         if (dx || dy) {
           const nx = px + dx, ny = py + dy;
-          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny) &&
+          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny) &&
               !((tgt.kind === 'player' || tgt.kind === 'villager') && this.keepsakeHoldsGround && this.keepsakeHoldsGround(tgt))) {
             tgt.mx = nx; tgt.my = ny;
             if (tgt.kind === 'player') { this.state.scholar.mx = nx; this.state.scholar.my = ny; }
@@ -46796,7 +47011,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
         for (let n = 0; n < 2; n++) {
           const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
-          const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+          const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
           if (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny;
         }
@@ -46813,7 +47028,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (fx) {
           for (let i = 0; i < (m.speed || 3); i++) {
             const dx = Math.sign(m.mx - fx.mx), dy = Math.sign(m.my - fx.my);
-            const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+            const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
             if ((nx === m.mx && ny === m.my) || (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny))) break;
             m.mx = nx; m.my = ny;
           }
@@ -46860,7 +47075,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               name: 'Picket', emoji: md.emoji || '🐺', mx: m.mx, my: m.my,
               hp: 30, maxHp: 30, alive: true, fled: false, speed: 3,
               moveLeft: 3, acted: false, stunned: 0, telegraph: null };
-            f.fighters.push(nf); f.order.push(k);
+            f.fighters.push(nf); f.order.push(k); this.tbStand(nf, m.mx, m.my);
             this.say(cue + ' A picket lopes in, answering the call.');
           } else this.say(cue);
         } catch (e) { this.say(cue); }
@@ -46908,6 +47123,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // example). Players, animals, and alien players keep their own
     // flight; mdef-less hostile fighters never fled through this path
     // (their fleeAt reads 0) and still don't. Called from tbMonsterTurn.
+    // Whose turn it is decides how it is taken, on the phone as in the sims.
+    // The phone's paced turns gave a person who attacked you a beast's turn:
+    // it threw on every one, and they stood there for the whole fight.
+    tbTakeTurn(c) {
+      if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
+      if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
+      return this.tbMonsterTurn(c);
+    },
+    // A turn that breaks must not end somebody's fight, and must not go unseen
+    // either: it is kept here for the session (never saved), and every phone
+    // scene and the loop test fail on it.
+    tbTurnFailed(where, key, err) {
+      const e = this.turnErrors = this.turnErrors || [];
+      if (e.length < 50) e.push({ where, key, message: String((err && err.message) || err) });
+      console.warn('[combat] ' + where + ' failed', key, err);
+    },
     // UNMOVED (w14 2026-12-24): a mast, a limb or the heart of the Network, and
     // the Finale's crew and credits, are built things. Nothing in them can be
     // frightened, talked down, calmed or bought. A titan you have marched on
@@ -47632,7 +47863,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // vulnerable for a turn. Kill it when it lands.
           if (this.glasswingIs(m) && tg.kind === 'squares') {
             const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-            m.mx = dc.cx; m.my = dc.cy;
+            this.tbStand(m, dc.cx, dc.cy);
             if (anyoneHit) {
               if (useFifo) this.encSetPhase(m, 'circle');
               m.altitude = 'high'; // climbed back into the sky
@@ -47657,7 +47888,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const dd = Math.max(Math.abs(nx - vx), Math.abs(ny - vy));
                 if (dd > best || (dd === best && Math.random() < 0.5)) { best = dd; bx = nx; by = ny; }
               }
-              m.mx = bx; m.my = by;
+              this.tbStand(m, bx, by);
             } else {
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.gwGrounded = 2; m.groundedNoted = false;
@@ -47695,7 +47926,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // no audio. The silence is the telegraph.
             } else {
               const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-              m.mx = dc.cx; m.my = dc.cy; m.altitude = 'low';
+              this.tbStand(m, dc.cx, dc.cy); m.altitude = 'low';
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.ncGrounded = 2; m.groundedNoted = false; m.ncWasRedive = false;
               this.say(anyoneHit
@@ -47709,7 +47940,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.statickiteIs(m) && tg.kind === 'squares') {
             if (useFifo) this.encSetPhase(m, 'transmit');
             m.altitude = 'low'; m.skDip = 1; m.groundedNoted = false;
-            if (tg.aim) { m.mx = tg.aim.x; m.my = tg.aim.y; }
+            if (tg.aim) this.tbStand(m, tg.aim.x, tg.aim.y);
             this.say(anyoneHit
               ? 'The square SCREAMS — static made solid. And the kite DIPS, low, its screen strobing with footage of you. IT\'S YOURS. NOW.'
               : 'The square screams at empty ground — you\'re not in the frame. The kite dips anyway, transmitting to no one. IT\'S YOURS. NOW.');
@@ -48554,7 +48785,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const gd = Math.max(Math.abs(nx - t.mx), Math.abs(ny - t.my));
               if (gd > gbest) { gbest = gd; gbx = nx; gby = ny; }
             }
-            m.mx = gbx; m.my = gby;
+            this.tbStand(m, gbx, gby);
             this.say('The darter\'s wings find the air — it climbs, screaming, back into the sun. It\'s circling for another dive.');
             this.audioEvent('glasswingClimb');
             this.audioEvent('glasswingCircle');
@@ -48858,7 +49089,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cells = [];
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             const cx = t.mx + dx, cy = t.my + dy;
-            if (cx >= 0 && cx <= 8 && cy >= 0 && cy <= 8) cells.push({ cx, cy });
+            if (cx >= 0 && cx <= this.tbGridMax() && cy >= 0 && cy <= this.tbGridMax()) cells.push({ cx, cy });
           }
           const cueText = known
             ? 'Scan-grid on the ground — a 3x3 square of your life. TWO beats. MOVE.'
@@ -49385,7 +49616,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           for (let dy = -1; dy <= 1 && spread < 3; dy++) for (let dx = -1; dx <= 1 && spread < 3; dx++) {
             if (!dx && !dy) continue;
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbTerrainAt(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbTerrainAt(nx, ny)) {
               this.tbTerraform(nx, ny, 'claimed'); spread++;
             }
           }
@@ -49732,7 +49963,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`"PICKET LINE!" A ${this.monsterNoun(pick.id)} lumbers in, holding a tiny sign. (The rep called backup — from the OLD wave.)`);
           try { this.audioEvent('unionPicket', {}); } catch (e) {}
           // Spawn adjacent to rep
-          const spot = { x: Math.min(8, m.mx + 1), y: m.my };
+          const spot = { x: Math.min(this.tbGridMax(), m.mx + 1), y: m.my };
           let hp = pick.hp[0] + Math.floor(Math.random() * (pick.hp[1] - pick.hp[0]));
           f.fighters.push({
             key: 'm_ur_' + Date.now() % 100000, kind: 'monster', monsterId: pick.id,
@@ -49741,6 +49972,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             alive: true, fled: false, telegraph: null, mdef: pick,
             hesitate: 0, blind: 0, stunned: 0, threatQueue: [],
           });
+          this.tbStand(f.fighters[f.fighters.length - 1], spot.x, spot.y);
           f.order = S.combat.turnOrder(f.fighters);
           this.tbRefreshTelegraphUI(); this.tbEndCheck(); return;
         }
@@ -49871,13 +50103,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (pat.type === 'ambush') {
         // speedbump: doesn't move. If ANYONE's adjacent, SNAP — no warning.
         // (The FIFO head might be farther off; the snap doesn't care about the queue.)
-        let snapFoe = foe;
-        if (snapFoe.d > 1) {
-          const near = S.combat.nearestEnemy(f.fighters, m);
-          if (near && near.d <= 1) snapFoe = near;
-        }
+        // A big ambusher is its whole body: measured from its top-left corner, an
+        // anaconda touching you with its side counted as three squares off.
+        const reach = this.tbNearestToBody(m);
+        const snapFoe = reach && reach.d <= 1 ? reach : foe;
+        // Only what the data says cannot follow stays put (the turtle). The rest
+        // stood where the fight opened and did nothing until someone walked up to
+        // them. Coming closer is their whole turn and their whole warning: the
+        // blow waits for the next one, so you can still be gone.
+        if (snapFoe !== reach && (m.mdef || {}).follows) { this.tbAmbushApproach(m, blocked, danger); this.tbEndCheck(); return; }
         if (snapFoe.d <= 1) {
-          const cells = this.tbPatternCells(m, pat, snapFoe.f.mx, snapFoe.f.my);
+          const cells = this.tbAmbushCells(m, pat, snapFoe.f);
           if (this.turtleIs(m)) {
             if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
             const named = m.name !== ((m.mdef || {}).unknown || 'something moving');
@@ -50155,7 +50391,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // Too far from pack — step toward centroid
             const dx = Math.sign(cx - m.mx), dy = Math.sign(cy - m.my);
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
               m.mx = nx; m.my = ny;
             }
           } else if (p && Math.max(Math.abs(m.mx - p.mx), Math.abs(m.my - p.my)) <= 3) {
@@ -50218,6 +50454,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (t === 'direct' || t === 'single' || t === 'lockon' || t === 'lunge') return pat.range || 3;
       if (t === 'burst' || t === 'ambush') return pat.radius || 1;
       return 2;
+    },
+
+    // tbWalkedClear(m, ourSide): have the people it was fighting left it
+    // behind? To walk clear of something you have to have been near it. A fight
+    // can begin from across the ground (standoff.js one_space): it was read as
+    // over before anybody had a turn, with your party still to join, and each
+    // time it counted as an encounter survived. Until it has had somebody
+    // within reach, it holds while they are still closing on it, and comes
+    // apart after a whole round in which nobody came any nearer.
+    tbWalkedClear(m, ourSide) {
+      const f = this.tbfight, reach = Math.max(2, this.tbMonsterReach(m));
+      const gap = Math.min(...ourSide.map(a => this.fighterDistTo(m, a.mx, a.my)));
+      const a = m.approach = m.approach || { gap: null, round: 0, met: false };
+      if (a.gap == null) { a.gap = gap; a.round = f.round - 1; }
+      else if (gap < a.gap) { a.gap = gap; a.round = f.round; }
+      if (gap <= reach) a.met = true;
+      return gap > reach && (a.met || f.round - a.round >= 2);
     },
 
     tbEndCheck() {
@@ -50306,7 +50559,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hold the fight open.
       if (p && p.alive && !p.fled) {
         const ourSide = f.fighters.filter(x => x.alive && !x.fled && (x.kind === 'player' || x.kind === 'ally' || x.kind === 'villager'));
-        const allGone = monstersFighting.every(m => {
+        // Each is read, whatever the one before it said: how near anybody has come.
+        const allGone = monstersFighting.map(m => {
           // A TITAN IS NOT WALKED AWAY FROM BY ACCIDENT (endgame-reach
           // 2026-11-14): the Nielsen does not chase (follows:false), so a
           // coalition fight that opened out of its reach ended on the spot as
@@ -50318,11 +50572,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
           if ((m.mdef || {}).follows !== false) return false;
+          const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;
           // The bearer can stand behind a fighting coalition. Their retreat
           // alone does not make enemies disengage from everyone else's blows.
-          return ourSide.every(a => this.fighterDistTo(m, a.mx, a.my) > Math.max(2, this.tbMonsterReach(m)));
-        });
+          return clear;
+        }).every(Boolean);
         if (allGone) {
           // HONEST (brawler loop 2026-10-09 r7): the old code marked the
           // PLAYER fled — but the player didn't run; the monsters disengaged
@@ -51411,6 +51666,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const _seenT = new Set();
             for (const _m of f.fighters) {
               if (_m.kind !== 'monster' || !_m.alive || !_m.mdef) continue;
+              // One nobody ever got near to shows nobody its moves.
+              if (_m.approach && !_m.approach.met) continue;
               const _tmid = _m.mdef.id;
               if (_seenT.has(_tmid)) continue;
               _seenT.add(_tmid);
@@ -51803,6 +52060,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
+        const g = ((this.state.village || {}).npcGifts || {})[vid];
+        if (g) delete g[id]; // what they had made of it goes with it, as the bearer's does
       } catch (e) {}
     },
     // checkVillagerGodhoodAscension(vid): GODHOOD REWORK (Steve 2026-10-13).

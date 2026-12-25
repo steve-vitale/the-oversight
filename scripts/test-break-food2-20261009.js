@@ -193,7 +193,7 @@ function meatEntry(day) {
     ok('two uses fire', (s.bloodPriceUses || 0) === 2 && s.bloodPriceWound === 20);
     says.length = 0;
     fire();
-    ok('third use refused', says.join(' ').includes('2/day part') && (s.bloodPriceUses || 0) === 2);
+    ok('third use refused', says.join(' ').includes('Twice each part of the day') && (s.bloodPriceUses || 0) === 2);
     ok('kcal clamped to the bank cap', (s.kcal || 0) <= Game.kcalCap());
     // wound is missing mass: maxHealth drops
     ok('wound reduces maxHealth', Game.maxHealth() === 100 - 20 + Math.round(Game.modTarget('health.max_add', 0)) || Game.maxHealth() < 100);
@@ -202,7 +202,7 @@ function meatEntry(day) {
     Game.state = snap;
     says.length = 0;
     Game._activateAbilityInner('blood_magic');
-    ok('gate survives save/load (still refused)', says.join(' ').includes('2/day part'));
+    ok('gate survives save/load (still refused)', says.join(' ').includes('Twice each part of the day'));
     // daypart transition resets honestly
     Game.dayPart = (part + 1) % 4;
     says.length = 0;

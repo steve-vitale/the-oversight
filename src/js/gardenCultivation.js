@@ -852,9 +852,9 @@
       return true;
     },
     gardenMagicPlan(vid = this.villagerId) {
-      // A villager's abilities are held as plain ids (level 1, as the mantle
-      // reads them); the player's are records with a level.
-      const abilities = (vid === this.villagerId ? this.state.scholar.abilities || [] : this.state.village.npcAbilities?.[vid] || []).map(a => typeof a === 'string' ? { id: a, level: 1 } : a).filter(Boolean);
+      // A villager's abilities are held as plain ids, as deep as their
+      // practice has made them (npcAbilityLevel); the player's are records.
+      const abilities = (vid === this.villagerId ? this.state.scholar.abilities || [] : this.state.village.npcAbilities?.[vid] || []).map(a => typeof a === 'string' ? { id: a, level: this.npcAbilityLevel?.(vid,a) || 1 } : a).filter(Boolean);
       const level = id => Math.max(0,...abilities.filter(a=>a.id===id||a.evolvedFrom===id).map(a=>Math.min(3,a.level||1)));
       const thumb=level('green_thumb'),whisper=level('green_whisper'),corn=level('cornucopia'),magic=rules().magic;
       if (!thumb && !whisper) return null;
@@ -901,13 +901,11 @@
         plot.magicGrowth=(plot.magicGrowth||0)+plan.growth;plot.magicYield=Math.max(plot.magicYield||1,plan.yield);
         plot.magicDay=day();plot.magicOwner=vid;plot.lastTend=day();plot.weeds=0;n++;
       }
+      // A bed coaxed on is a day's gardening on the field track, whoever did it.
+      this.creditDeed?.(vid,'gardening');
       if(npc){
-        // Practice: a held record deepens; a plain-id ability (how villagers
-        // hold them) has no level, so the cast is a day's gardening deed on
-        // their own field track instead.
-        const held=(this.state.village.npcAbilities[vid]||[]).find(a=>a&&typeof a==='object'&&(a.id===plan.source||a.evolvedFrom===plan.source));
-        if(held){if(this.advanceAbilityPractice(held,2))this.say(`${this.displayName(vid)}'s ${plan.source.replace(/_/g,' ')} deepens to level ${held.level}.`);}
-        else this.creditDeed?.(vid,'gardening');
+        // Practice: the gift deepens with the cast, as the bearer's does in useAbility.
+        this.practiceGift?.(vid,plan.source,2);
         if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven){
           this.noteVillagerAbilityUse(vid,plan.source);
           // The player stood by: they know this person works garden magic (gardenMagicKnown).

@@ -36,7 +36,7 @@
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
 //   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
-//   - no_pin: a monster whose fight cannot begin, a titan, a Network piece or a finale node refusing a lone bearer (titanFightRefusal, networkFightRefusal, finaleFightRefusal), cannot cut you off. It does not hunt one person; at the edge you slip out, and the fight is not offered (code: fightRefusedHere, leaveOf, standoffRead fight, standoffStrike, standoffTryLeave)
+//   - no_pin: a monster whose fight cannot begin, a titan, a Network piece or a finale node refusing a lone bearer (titanFightRefusal, networkFightRefusal, finaleFightRefusal), cannot cut you off. It does not hunt one person: from any square you slip past it, and the fight is not offered. The same read decides whether it can be fought and whether it holds you (code: fightRefusedHere, leaveOf, standoffRead fight, standoffStrike, standoffTryLeave)
 //   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight; while their beam is raised at you, leaving is turning down their line and a walk stops at the raise (code: live, begin, leaveOf, walk)
 // consumes:
 //   - Game.strangerHere, strangerFight, strangerTalk, strangerName, strangerRaise (alienPlayers.js)
@@ -153,14 +153,17 @@
     if (m.stranger && m.raised) return { ok: false, kind: 'caught', why: 'Their weapon is raised at you. Break their line first' };
     // An armed hunter who sees you: turning to go is when they raise it.
     if (m.stranger && m.armed) return { ok: false, kind: 'raise', why: 'Armed, and you in their sight: they raise it as you turn' };
+    // NO PIN: one whose fight cannot start does not hold you, wherever you
+    // stand. One read decides both (fightRefusedHere): it does not hunt one
+    // person (titans.js: it notices you "the way weather notices a field").
+    // Until 2026-12-24 it let you go only at the edge, so one standing in the
+    // mouth of a hollow refused the fight and shut the only way out (seed
+    // 84711: thirst, day 122).
+    if (fightRefusedHere(m)) return { ok: true, kind: 'edge', refused: true, why: 'It does not stop one person. Slip past it' };
     const p = you(), gm = G.tbGridMax ? G.tbGridMax() : 8;
     const edge = p.x === 0 || p.y === 0 || p.x === gm || p.y === gm;
     if (!edge) return { ok: false, kind: 'blocked', why: 'It is watching you. Reach the edge first' };
     const d = Math.max(Math.abs(p.x - m.mx), Math.abs(p.y - m.my));
-    // NO PIN: one whose fight cannot start cannot cut you off. It does not
-    // hunt one person (titans.js: it notices you "the way weather notices
-    // a field"); at the edge you get out of its way.
-    if (d <= reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', why: 'It does not stop one person. Slip out at the edge' };
     if (d <= reachOf(mdef)) return { ok: false, kind: 'caught', why: 'Close enough to cut you off' };
     return { ok: true, kind: 'edge', why: 'Slip out at the edge' };
   }
@@ -375,7 +378,8 @@
         }
         return { ok: false, caught: true };
       }
-      if (v.kind === 'edge') this.say('You back out at the edge of the clearing and keep going. It lets you.');
+      if (v.refused) this.say('You go past it and keep going. It does not turn.');
+      else if (v.kind === 'edge') this.say('You back out at the edge of the clearing and keep going. It lets you.');
       else if (v.why) {
         const a = awareOf(L.m, L.mdef);
         this.say(a === 'lost' ? 'You keep low behind cover and slip away.' : a === 'wary' ? 'You back away. It watches you go, and stays where it is.' : 'You ease away. It never looks up.');

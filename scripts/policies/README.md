@@ -13,6 +13,14 @@ controller revision, not a Game balance lever. Use this same controller on both
 Game roots; do not compare against the old controller as a Game-only change.
 See test-finale-counter-access and the release-contact2 retained screen.
 
+No way home (w13 2026-12-24, agent/w13-stranded): the play-loop bot reads
+game.js blockCrossing for what the block card offers. On journeyWalk's
+'nohome' it stops pressing and stays put, and away with no journey is no
+longer taken for home. strandWatch adds the counters plStrandedDays,
+plStrandings and plStrandLog (read-only). This is a policy revision. Do not
+compare playloop panels across it as if only the Game changed. PL_NOWAYHOME=0
+is the old reading, for a same-Game A/B. See test-playloop-stranded.
+
 ## Interface
 
 Each module exports a policy object:

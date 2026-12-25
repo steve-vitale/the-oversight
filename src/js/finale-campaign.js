@@ -229,6 +229,7 @@
       hesitate: 0, blind: 0, stunned: 0, threatQueue: [],
     };
     f.fighters.push(fighter);
+    Game.tbStand(fighter, spot.x, spot.y); // the search above reads no walls and no big bodies
     try { f.order.push(key); } catch (e) {}
     return fighter;
   }
