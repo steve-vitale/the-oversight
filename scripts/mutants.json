@@ -27402,13 +27402,52 @@
   {
    "id": "link-regard-how-silent",
    "area": "words",
-   "why": "When meeting a village as equals is shut on regard, the villager says how regard is earned (their fire, food shared), not only that it is missing.",
+   "why": "When meeting a village as equals is shut on regard, the villager says how regard is earned (food shared at their fire, then their ways, then coming back), not only that it is missing.",
    "file": "src/js/bond-initiation.js",
-   "find": " We\\'d sit at their fire, share food.';",
+   "find": " Share food at their fire, learn their ways, keep coming back.';",
    "replace": "';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-shares-when-short",
+   "area": "instruments",
+   "why": "The courting habit shares a day's food only while the pantry holds AFFORD_DAYS.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!has(c, 'study') && share && (days == null ? 0 : days) >= AFFORD_DAYS) {",
+   "replace": "if (!has(c, 'study') && share) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-sits-every-visit",
+   "area": "instruments",
+   "why": "The courting habit comes back to a neighbour's codex no sooner than a week after it last sat there.",
+   "file": "scripts/policies/playloop.js",
+   "find": "(sat[tv] == null || day - sat[tv] >= COURT_RETURN_DAYS)",
+   "replace": "(true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-never-shares",
+   "area": "instruments",
+   "why": "The courting habit shares a day's food with a wary neighbour when the pantry allows.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    P.villageCardAction(tv, 'sharefood', { giftKcal: share.giftKcal });\n",
+   "replace": "    void 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
     }
    ]
   }
