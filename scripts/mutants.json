@@ -30571,6 +30571,45 @@
      "cmd": "scripts/godpath/test-fire-said.js"
     }
    ]
+  },
+  {
+   "id": "no-store-at-all-warns",
+   "area": "saves",
+   "why": "a run with no storage at all has nothing to drop and reports no error",
+   "file": "src/js/engine/state.js",
+   "find": "function noStorage() { return typeof localStorage === 'undefined'; }",
+   "replace": "function noStorage() { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-refusal-quiet",
+   "area": "saves",
+   "why": "a store that is there and refuses is still reported",
+   "file": "src/js/engine/state.js",
+   "find": "function noStorage() { return typeof localStorage === 'undefined'; }",
+   "replace": "function noStorage() { try { return !localStorage; } catch (e) { return true; } }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-untold",
+   "area": "saves",
+   "why": "with no storage the player is still told the run is not saved",
+   "file": "src/js/engine/state.js",
+   "find": "      if (noStorage()) return n;",
+   "replace": "      if (noStorage()) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
   }
  ]
 }

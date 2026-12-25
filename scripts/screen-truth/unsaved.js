@@ -5,7 +5,7 @@
 // earlier copy has already given up its room, and the run has grown past its
 // last save by 4,000 characters (`padding`).
 // The night, the meal, the journey and Continue are the real ones, by touch.
-const { SCENES } = require('../screen-truth-check');
+const { SCENES, newRun } = require('../screen-truth-check');
 const fill = P => P.page.evaluate(() => {
   for (const k of Object.keys(localStorage)) if (k.indexOf('scattering-earlier-save-') === 0) localStorage.removeItem(k);
   for (let n = 1 << 20; n >= 1;) { try { localStorage.setItem('filler' + localStorage.length, 'x'.repeat(n)); } catch (e) { n = n >> 1; } }
@@ -80,6 +80,16 @@ SCENES['unsaved-new-run'] = async (P, t) => {
   t('a run never saved says that nothing is saved yet', s.on && s.text === 'Can’t save: storage may be full. Nothing is saved yet.', s);
   const ti = await title(P);
   t('and the title says that expedition was never saved', ti.text.includes('was never saved. Storage may be full.') , ti);
+};
+// PREPARED: a phone that refuses storage to this page, as a browser set to block
+// it does. The new game is the real one, by touch.
+SCENES['unsaved-refused'] = async (P, t) => {
+  await P.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('prepared', 'SecurityError'); } }));
+  await P.page.reload();
+  await newRun(P);
+  const s = await look(P);
+  t('a phone with storage switched off plays, and says nothing is saved', s.on && s.seen && !s.over.length && s.text === 'Can\u2019t save: storage may be full. Nothing is saved yet.', s);
+  await P.shot('unsaved-refused');
 };
 // The save after a press keeps to whole turns (docs/TIME-SETTLEMENT.md). The
 // fight is PREPARED (startCombat); its enemy turns run at their real speed.

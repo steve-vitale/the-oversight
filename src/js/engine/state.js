@@ -195,8 +195,12 @@
     if (raw !== null && !isDamaged(glance(key, raw))) return null;
     return earlierCopy(key);
   }
+  // No storage at all (a sim, a script) holds nothing and has nothing to report.
+  // A phone that refuses throws here instead, and that is still reported.
+  function noStorage() { return typeof localStorage === 'undefined'; }
   function copyKeys() {
     const found = [];
+    if (noStorage()) return found;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.indexOf(COPY_PREFIX) === 0) found.push(k);
@@ -265,6 +269,7 @@
     } catch (e) { if (result === true) return null; }
     const n = { key: state.runKey, why: result === false ? 'room' : result, saved: null, reached: state.scholar.day };
     try {
+      if (noStorage()) return n; // still told; there is no title to write it down for
       const kept = glance(state.runKey, localStorage.getItem(state.runKey));
       if (isWhole(kept)) n.saved = kept.scholar.day;
       localStorage.setItem(UNSAVED, JSON.stringify(n));
