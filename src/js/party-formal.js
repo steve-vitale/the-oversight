@@ -369,13 +369,15 @@
 
       if (order === 'distract') {
         // close distance, make noise. the queue notices noise.
-        let moves = 0;
+        // Loud from clear ground: off what they know will be hit, and not onto it.
+        const danger = this.tbDangerCells();
+        let moves = this.orderStepOffMarked(v);
         while (moves < (v.speed || 3)) {
           const d = Math.max(Math.abs(nearest.mx - v.mx), Math.abs(nearest.my - v.my));
           if (d <= 2) break;
           const nx = v.mx + Math.sign(nearest.mx - v.mx);
           const ny = v.my + Math.sign(nearest.my - v.my);
-          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny) || danger.has(nx + ',' + ny)) break;
           v.mx = nx; v.my = ny; moves++;
         }
         this.tbVillagerSyncPos(v);
@@ -447,6 +449,8 @@
         return true;
       }
       if (order === 'hold') {
+        // A blow at them is what they brace for, not ground they know will be hit.
+        this.orderStepOffMarked(v);
         v.holding = true;
         this.say(`🛡️ ${nm} sets like a wall. "Through me, then."`);
         return true;
@@ -454,11 +458,26 @@
       return false;
     },
 
+    // Off ground they know will be hit, by the shortest way, before anything they
+    // do standing still: the steps it took. Who stays put: someone rallied or
+    // braced by nature (villagerDecide), or with no way off before it lands.
+    orderStepOffMarked(v) {
+      const C = globalThis.Scattering.combat, danger = this.tbDangerCells(), here = v.mx + ',' + v.my, speed = v.speed || 3;
+      if (!danger.has(here) || v.noDodge || (v.rallied || 0) > 0) return 0;
+      const way = C.pathTo(v.mx, v.my, (x, y) => !danger.has(x + ',' + y), (x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());
+      if (!way || way.length > speed * Math.max(1, danger.turns.get(here) || 1)) return 0;
+      const walk = way.slice(0, speed);
+      [v.mx, v.my] = walk[walk.length - 1];
+      this.tbVillagerSyncPos(v);
+      return walk.length;
+    },
+
     // One of the party's turn: a word given now, then a walk round already
     // begun, then the role's own. True when that was the turn. Whoever would
     // run runs, whatever they were asked.
     tbPartyOrderTurn(v) {
       const f = this.tbfight;
+      v.holding = false; // braced until they act again, whether or not a blow came
       if (!f || f.over || v.kind !== 'villager' || !v.villagerId || !this.inParty || !this.inParty(v.villagerId)) return false;
       if (v.order && this.tbVillagerWouldRun(v)) { v.order = null; return false; }
       if (!v.order) {
@@ -542,29 +561,37 @@
     },
     // How they would carry someone: the walk to their side, then two squares
     // away from the nearest enemy, the hurt one pulled along onto the square
-    // just left. Of the sides they can reach, the one that ends furthest off.
+    // just left. Of the ways there are, the one that ends furthest off; before
+    // that, one that leaves neither on ground they know will be hit, the hurt one first.
     // {at, to, gain}: where each ends and how much further off; null: no way.
     orderHaul(v, to, f) {
       const C = globalThis.Scattering.combat, max = this.tbGridMax(), foe = this.orderNearestFoe(to, f);
       const reach = (v.speed || 3) + (this.roleOf(v.villagerId) === 'carrier' ? 1 : 0);
       const off = (x, y) => (foe ? C.distanceToBody(x, y, foe) : 0);
       const free = (x, y) => this.tbCanOccupy(v, x, y) || (x === to.mx && y === to.my);
+      const danger = this.tbDangerCells(), marked = p => (danger.has(p[0] + ',' + p[1]) ? 1 : 0);
       let best = null;
+      const consider = plan => {
+        plan.bad = 2 * marked(plan.to) + marked(plan.at);
+        if (!best || plan.bad < best.bad || (plan.bad === best.bad && (plan.gain > best.gain || (plan.gain === best.gain && plan.steps < best.steps)))) best = plan;
+      };
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const ax = to.mx + dx, ay = to.my + dy;
         if ((!dx && !dy) || !this.tbCanOccupy(v, ax, ay)) continue;
         const way = C.pathTo(v.mx, v.my, (x, y) => x === ax && y === ay, (x, y) => !this.tbCanOccupy(v, x, y), null, max);
         if (!way || way.length > reach) continue;
-        let at = [ax, ay], left = [to.mx, to.my];
-        for (let s = 0; foe && s < 2; s++) {
-          const n = C.stepAway(at[0], at[1], Math.max(foe.mx, Math.min(at[0], foe.mx + this.fighterSize(foe) - 1)), Math.max(foe.my, Math.min(at[1], foe.my + this.fighterSize(foe) - 1)),
-            (x, y) => !free(x, y) || (x === left[0] && y === left[1]), null, max);
-          if (!n || off(n.x, n.y) <= off(at[0], at[1])) break;
-          left = at; at = [n.x, n.y];
+        consider({ at: [ax, ay], to: [to.mx, to.my], gain: 0, steps: way.length });
+        for (const avoid of danger.size ? [null, danger] : [null]) {
+          let at = [ax, ay], left = [to.mx, to.my];
+          for (let s = 0; foe && s < 2; s++) {
+            const n = C.stepAway(at[0], at[1], Math.max(foe.mx, Math.min(at[0], foe.mx + this.fighterSize(foe) - 1)), Math.max(foe.my, Math.min(at[1], foe.my + this.fighterSize(foe) - 1)),
+              (x, y) => !free(x, y) || (x === left[0] && y === left[1]), avoid, max);
+            if (!n || off(n.x, n.y) <= off(at[0], at[1])) break;
+            left = at; at = [n.x, n.y];
+            const gain = off(left[0], left[1]) - off(to.mx, to.my);
+            if (gain > 0) consider({ at, to: left, gain, steps: way.length });
+          }
         }
-        const gain = off(left[0], left[1]) - off(to.mx, to.my);
-        const plan = gain > 0 ? { at, to: left, gain, steps: way.length } : { at: [ax, ay], to: [to.mx, to.my], gain: 0, steps: way.length };
-        if (!best || plan.gain > best.gain || (plan.gain === best.gain && plan.steps < best.steps)) best = plan;
       }
       return best;
     },

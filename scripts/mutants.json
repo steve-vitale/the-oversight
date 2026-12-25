@@ -30701,6 +30701,71 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-brace-never-ends",
+   "why": "told once to stand fast and never hit, they never leave marked ground again",
+   "file": "src/js/party-formal.js",
+   "find": "      v.holding = false; // braced until they act again, whether or not a blow came",
+   "replace": "      // (still braced)"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-braces-on-marked-ground",
+   "why": "told to stand fast, they brace on ground they know will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "        this.orderStepOffMarked(v);\n        v.holding = true;",
+   "replace": "        v.holding = true;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-hauls-onto-marked-ground",
+   "why": "somebody badly hurt is hauled onto ground everyone knows will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "        plan.bad = 2 * marked(plan.to) + marked(plan.at);",
+   "replace": "        plan.bad = 0;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-shouts-from-marked-ground",
+   "why": "asked to draw it off, they stand shouting on ground they know will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "        let moves = this.orderStepOffMarked(v);",
+   "replace": "        let moves = 0;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-way-behind-through-marked-ground",
+   "why": "the walk round behind it goes over ground they know will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "(x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());",
+   "replace": "(x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());"
   }
  ]
 }

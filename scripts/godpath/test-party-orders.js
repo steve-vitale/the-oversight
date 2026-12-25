@@ -112,6 +112,27 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
   S = setup([[8, 8, 1], [0, 0, 0.3]], { mx: 7, my: 7 }, [1, 7]); roles[S.v[0].villagerId] = 'carrier'; hp = S.m.hp;
   turn(S.v[0]); T.ok('a carrier who cannot reach the hurt one fights', S.m.hp < hp, said.join(' | '));
 
+  // The ground of a blow they know, and what they are asked, together.
+  T.section('asked while ground they know is about to be hit');
+  const mark = (cells, by = S.m) => { by.telegraph = { kind: 'cells', cells: cells.map(([cx, cy]) => ({ cx, cy })), dmg: [10, 10], turnsLeft: 1, pattern: { type: 'line' }, attackName: 'Rush' }; };
+  const marked = o => G.tbDangerCells().has(at(o)), knows = G.encTelegraphKnown;
+  S = setup([[4, 2]], { mx: 4, my: 4 }, [1, 4]); const way0 = G.flankPath(S.v[0], S.m);
+  mark(way0.slice(0, 1)); const way1 = G.flankPath(S.v[0], S.m);
+  T.ok('the way behind goes round marked ground', !!way1 && !way1.some(([x, y]) => G.tbDangerCells().has(x + ',' + y)), JSON.stringify([way0, way1]));
+  G.encTelegraphKnown = () => false; T.ok('but not round a blow nobody knows', JSON.stringify(G.flankPath(S.v[0], S.m)) === JSON.stringify(way0)); G.encTelegraphKnown = knows;
+  const hold = known => { S = setup([[3, 4]], { mx: 4, my: 4 }, [1, 6]); mark([[3, 4], [2, 4], [1, 4]]); if (!known) G.encTelegraphKnown = () => false; G.orderMember(S.v[0].villagerId, 'hold'); turn(S.v[0]); G.encTelegraphKnown = knows; };
+  hold(true); T.ok('told to stand fast, they step off it and brace there', !marked(S.v[0]) && S.v[0].holding, at(S.v[0]));
+  hold(false); T.ok('where they stand, if they do not know the blow', at(S.v[0]) === '3,4' && S.v[0].holding, at(S.v[0]));
+  hold(true); [S.v[0].mx, S.v[0].my] = [3, 4]; turn(S.v[0]);
+  T.ok('once braced and never hit, they still leave marked ground on their next turn', !marked(S.v[0]) && !S.v[0].holding, at(S.v[0]));
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); let plain = G.orderHaul(S.v[0], S.v[1], S.f);
+  mark([plain.to, plain.at]); hp = S.v[1].hp; G.orderMember(S.v[0].villagerId, 'carry'); turn(S.v[0]);
+  T.ok('nobody hurt is pulled onto it, nor does the helper end there', S.v[1].hp === hp + 6 && !marked(S.v[1]) && !marked(S.v[0]), at(S.v[1]) + ' ' + at(S.v[0]) + ' marked ' + plain.to + ' ' + plain.at);
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); mark([[2, 3], [2, 5]]); G.orderMember(S.v[0].villagerId, 'carry'); turn(S.v[0]);
+  T.ok('and one lying on it is got off it', !marked(S.v[1]) && !marked(S.v[0]), at(S.v[1]) + ' ' + at(S.v[0]));
+  S = setup([[2, 6], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 7]); target = S.v[1]; mark([[2, 6], [3, 5]]); S.m.threatQueue = [S.v[1].key]; G.orderMember(S.v[0].villagerId, 'distract'); turn(S.v[0]);
+  T.ok('they draw it off from clear ground', !marked(S.v[0]) && S.m.threatQueue[0] === S.v[0].key, at(S.v[0]));
+
   T.section('who would run runs');
   S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); G.orderMember(S.v[0].villagerId, 'carry'); const wr = G.tbVillagerWouldRun; G.tbVillagerWouldRun = v => v === S.v[0];
   T.ok('and is not asked', !offers().some(x => x.id.endsWith(S.v[0].villagerId)));
