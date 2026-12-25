@@ -7,7 +7,8 @@
   falter, and people who bleed (agent/w15-loop-people). Walking round each other
   and each giving up alone are NOT in it: they wait for Steve.
 - The same bot files in both arms, with the bot that leaves a hunt that is
-  killing it (agent/w15-bot-care). Both arms are frozen and their hashes written
+  killing it (agent/w15-bot-care). The shared driver fix (agent/w14-bot-people)
+  goes into both or neither, as the lead says. Both arms are frozen and their hashes written
   here before the first run.
 - `capable` and `playloop`, seeds 84402-84465, 120 days, varied landing, 256
   runs. 84401 ran early on another part alone, was not looked at, and is left out.
