@@ -597,6 +597,9 @@
   // carries no tile), so no node is ever set from this — the
   // expedition ranges in the usual shape. Never scans
   // worldMonsters (perception law). Deterministic, no RNG.
+  // TABLE UNNAMED (w13 2026-12-24): before the Table is set the villagers say
+  // "the ledger"; once it is set, the authored seat lines come back.
+  function tableSet(self) { try { return !!(self.tableKnown && self.tableKnown()); } catch (e) { warnWP('table known', e); return false; } }
   function w5seekHeardTarget(self, vid) {
     try {
       var faced = {};
@@ -634,8 +637,8 @@
         name + ': "The table\'s ledger wants two different Producers faced before it calls our seat the full one. We\'ve faced none. I\'m going out to meet one \u2014 meeting counts, even if we run."',
         name + ' looks at the offer and shakes their head. "A lesser seat, unless we face two different Producers. None so far. Somebody has to go and be seen by one \u2014 might as well be us."',
       ] : [
-        name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers for the full seat. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."',
-        '"We\'ve faced one of the Producers," ' + name + ' says. "The full seat wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."',
+        (tableSet(self) ? name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers for the full seat. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."' : name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."'),
+        (tableSet(self) ? '"We\'ve faced one of the Producers," ' + name + ' says. "The full seat wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."' : '"We\'ve faced one of the Producers," ' + name + ' says. "The ledger wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."'),
       ];
       self.say(lines[h % lines.length]);
       bump(self, 'w5seekVoices');
@@ -1748,7 +1751,7 @@
         : 'two different Producers still to face';
       var lines = [
         name + ': "' + why + ', and the ledger still wants ' + deed + '. I\'ll carry that errand now — meeting one counts, even if we run."',
-        '"' + why + '," ' + name + ' says at the fire. "The full seat still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
+        (tableSet(self) ? '"' + why + '," ' + name + ' says at the fire. "The full seat still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."' : '"' + why + '," ' + name + ' says at the fire. "The ledger still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."'),
         name + ' takes up the errand ' + predName + ' was carrying. "' + why + ' — but the deed doesn\'t die with that. We still need ' + deed + ', and I\'m fit to walk."',
       ];
       var h = 0; var key = String(succVid) + ':' + predName + ':' + reason;
@@ -2096,22 +2099,22 @@
         if (faced === 0) lines = [
           hn + ' asks ' + cn + ' straight out: "The ledger wants two different Producers faced and we\'ve faced none yet. I won\'t meet the first one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
           '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced none yet — meeting the first Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
-          hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the full seat wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+          (tableSet(self) ? hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the full seat wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."' : hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the ledger wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."'),
         ];
         else if (faced === 1) lines = [
           hn + ' asks ' + cn + ' straight out: "One Producer faced, one to go — the ledger wants a second Producer faced, and I won\'t meet it alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
           '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced one kind so far; meeting a second Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
-          hn + ' finds ' + cn + ' at Haven. "The full seat wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+          (tableSet(self) ? hn + ' finds ' + cn + ' at Haven. "The full seat wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."' : hn + ' finds ' + cn + ' at Haven. "The ledger wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."'),
         ];
         else lines = [
-          hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the seat. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          (tableSet(self) ? hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the seat. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."' : hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the ledger. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."'),
           '"The deed is met — two different Producers faced," ' + hn + ' says to ' + cn + '. "I\'m walking out anyway, and I\'d rather have somebody beside me when one looks at us." ' + cn + ' nods. "I\'ll be beside you."',
           hn + ' finds ' + cn + ' at Haven. "Two Producers already faced; the ledger asks nothing more of us there. Come out with me anyway — we don\'t have to kill anything." ' + cn + ' agrees: "Together, then."',
         ];
       } else lines = [
         hn + ' asks ' + cn + ' straight out: "The ledger wants a second Producer faced, and I won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
         '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "Meeting one counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
-        hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+        (tableSet(self) ? hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."' : hn + ' finds ' + cn + ' at Haven. "The ledger wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."'),
       ];
       self.say(lines[h % lines.length]);
       bump(self, 'deedpartyVoices');

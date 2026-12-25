@@ -1713,10 +1713,36 @@
     // spoil the game for them."; the day floor lifted 2026-11-16): it exists
     // once it is set (announced), sat, or in session. Lines that would name it
     // earlier read this and say something else until then.
+    // TABLE UNNAMED (w13 2026-12-24): a data line with a <field>BeforeTable
+    // twin (abilities.json flavor, stage-beats.json prompt) reads the twin
+    // until the Table is set and the authored line once it is: nothing is
+    // cut, only delayed. Run once after the data loads.
+    tableGateData() {
+      const G = this;
+      const known = () => !!(G.tableKnown && G.tableKnown());
+      const gate = (o, depth) => {
+        if (!o || typeof o !== 'object' || depth > 6) return;
+        for (const k of Object.keys(o)) {
+          const m = /^(.+)BeforeTable$/.exec(k);
+          if (m && typeof o[k] === 'string' && typeof o[m[1]] === 'string') {
+            const authored = o[m[1]], before = o[k];
+            Object.defineProperty(o, m[1], { get() { return known() ? authored : before; }, enumerable: true, configurable: true });
+          } else if (o[k] && typeof o[k] === 'object') gate(o[k], depth + 1);
+        }
+      };
+      gate(this.data && this.data.abilities, 0);
+      gate(this.data && this.data.stageBeats, 0);
+    },
     tableKnown() {
       try {
-        const pg = this.progState ? this.progState() : null;
-        return !!(pg && (pg.tableAnnounced || pg.tableDone)) || !!(this.tableActive && this.tableActive());
+        // A question writes nothing (lead 2026-12-24): no progression record
+        // means the Table is not known, and none is created to say so; the
+        // Table's own record is not created either (tableState would).
+        const pg = (this.state && this.state.scholar && this.state.scholar.prog) || null;
+        if (!pg) return false;
+        if (pg.tableAnnounced || pg.tableDone) return true;
+        if (!pg.table) return !!(pg.ladderCapstone && pg.tableWaiting);
+        return !!(this.tableActive && this.tableActive());
       } catch (e) { console.warn('[table] known', e); return false; }
     },
     tableActive() {
