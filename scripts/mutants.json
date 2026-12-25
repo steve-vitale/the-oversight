@@ -23668,7 +23668,7 @@
    "area": "combat",
    "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-people-falter.js must see it.",
    "file": "src/js/game.js",
-   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
+   "find": "if ((c.kind === 'hostile' && !c.alienPid) || c.kind === 'kneeling') return this.tbHostileTurn(c);",
    "replace": "",
    "checks": [
     {
@@ -25636,7 +25636,7 @@
    "area": "combat",
    "why": "A person bleeds to death from your knife and nobody is dead on the record; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/statusEffects.js",
-   "find": "if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls",
+   "find": "if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls",
    "replace": "if (false) self.tbHostileFalls",
    "checks": [
     {
@@ -25649,7 +25649,7 @@
    "area": "combat",
    "why": "An attacker spends the turn saving the one they came for; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/minds.js",
-   "find": "const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid :",
+   "find": "const side = o => v.kind === 'hostile' ? (o.kind === 'hostile' || o.kind === 'kneeling') && !o.alienPid :",
    "replace": "const side = o => v.kind === 'hostile' ? true :",
    "checks": [
     {
@@ -25662,7 +25662,7 @@
    "area": "combat",
    "why": "A person bleeds to death in front of you and the fight card says nothing; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))",
+   "find": "concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid), R.knelt)",
    "replace": "concat(allies)",
    "checks": [
     {
@@ -25727,8 +25727,8 @@
    "area": "combat",
    "why": "A slowed person comes on as fast as ever; scripts/godpath/test-people-falter.js must see it.",
    "file": "src/js/party.js",
-   "find": "h._rooted ? 0 : this.seSteps(h)",
-   "replace": "h._rooted ? 0 : h.speed || 3",
+   "find": "while (moves < (h._rooted ? 0 : this.seSteps(h))) {",
+   "replace": "while (moves < (h._rooted ? 0 : h.speed || 3)) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-people-falter.js"
