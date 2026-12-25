@@ -50456,6 +50456,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return 2;
     },
 
+    // tbWalkedClear(m, ourSide): have the people it was fighting left it
+    // behind? To walk clear of something you have to have been near it. A fight
+    // can begin from across the ground (standoff.js one_space): it was read as
+    // over before anybody had a turn, with your party still to join, and each
+    // time it counted as an encounter survived. Until it has had somebody
+    // within reach, it holds while they are still closing on it, and comes
+    // apart after a whole round in which nobody came any nearer.
+    tbWalkedClear(m, ourSide) {
+      const f = this.tbfight, reach = Math.max(2, this.tbMonsterReach(m));
+      const gap = Math.min(...ourSide.map(a => this.fighterDistTo(m, a.mx, a.my)));
+      const a = m.approach = m.approach || { gap: null, round: 0, met: false };
+      if (a.gap == null) { a.gap = gap; a.round = f.round - 1; }
+      else if (gap < a.gap) { a.gap = gap; a.round = f.round; }
+      if (gap <= reach) a.met = true;
+      return gap > reach && (a.met || f.round - a.round >= 2);
+    },
+
     tbEndCheck() {
       const f = this.tbfight;
       if (!f || f.over) return f ? f.over : false;
@@ -50542,7 +50559,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // hold the fight open.
       if (p && p.alive && !p.fled) {
         const ourSide = f.fighters.filter(x => x.alive && !x.fled && (x.kind === 'player' || x.kind === 'ally' || x.kind === 'villager'));
-        const allGone = monstersFighting.every(m => {
+        // Each is read, whatever the one before it said: how near anybody has come.
+        const allGone = monstersFighting.map(m => {
           // A TITAN IS NOT WALKED AWAY FROM BY ACCIDENT (endgame-reach
           // 2026-11-14): the Nielsen does not chase (follows:false), so a
           // coalition fight that opened out of its reach ended on the spot as
@@ -50554,11 +50572,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
           if ((m.mdef || {}).follows !== false) return false;
+          const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;
           // The bearer can stand behind a fighting coalition. Their retreat
           // alone does not make enemies disengage from everyone else's blows.
-          return ourSide.every(a => this.fighterDistTo(m, a.mx, a.my) > Math.max(2, this.tbMonsterReach(m)));
-        });
+          return clear;
+        }).every(Boolean);
         if (allGone) {
           // HONEST (brawler loop 2026-10-09 r7): the old code marked the
           // PLAYER fled — but the player didn't run; the monsters disengaged
@@ -51647,6 +51666,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const _seenT = new Set();
             for (const _m of f.fighters) {
               if (_m.kind !== 'monster' || !_m.alive || !_m.mdef) continue;
+              // One nobody ever got near to shows nobody its moves.
+              if (_m.approach && !_m.approach.met) continue;
               const _tmid = _m.mdef.id;
               if (_seenT.has(_tmid)) continue;
               _seenT.add(_tmid);

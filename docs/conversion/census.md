@@ -246,8 +246,8 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER BATCH 2: bespoke encounter behavior | 45644 | classic | 0 | 6 | 21 |
 | BATCH 3 | 46562 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 46856 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48151 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51909 | play-loop | 8 | 11 | 74 |
+| BATCH 3 (2) | 48151 | play-loop | 2 | 4 | 31 |
+| PHOENIX REWORK | 51930 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
