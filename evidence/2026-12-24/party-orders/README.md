@@ -258,3 +258,27 @@ separate stories make a common cause less likely. They do not rule out a small o
   every number named above.
 - For later, nothing built: somebody who accepts and then bolts does it without a
   word. If the recorder shows that often, the screen should say so at the time.
+
+### Added before the first run (2026-12-25)
+
+- **Bot files, the same in both arms.** Two bot repairs went in after the terms
+  above and before any run: fa550b0591 (a bearer who runs tries every side and the
+  hall's door; it used to push at one shut side for good) and w9's fa9085a1cd (the
+  bot no longer walks back to a held spot over and over). Both change how bots play,
+  so nothing here is compared with an older panel.
+- **Recorders.** They only read, and are checked byte for byte on seed 714721 in
+  each arm before the launch.
+- **Helpers still walk back onto warned ground here, in both arms.** Helpers who
+  know a blow step out of it and close again in the same turn. The repair is on its
+  own branch (agent/w14-warned-ground) and is in neither arm. It could change what
+  an order is worth, so these numbers are for the game without it.
+- **Leaving early.** Counted on six seeds outside the panel (714721-714726, the arm
+  with orders): of 116 party fights the bearer began to run by round 2, at 60% health
+  or better, in 5 (4%). All five were among the 36 fights the grid's bot plays, near
+  Haven, where it gives no orders at all; none among the 80 played from the card.
+  Orders were given in 55 of those 80, 113 in all.
+- **So the panel says what orders are worth away from Haven**, not in raids: the bot
+  gives none on Haven's own grid.
+- **Raids lean easy, in both arms.** A bearer who runs into Haven ends the fight,
+  and an ordinary monster chasing it is gone for good. A bot that leaves that way
+  makes raids look easier than they should be. The repair is w8's.
