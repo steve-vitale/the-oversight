@@ -333,11 +333,12 @@ function buildLoadable(vid, extra) {
     `callers: ${callers.join(', ')}`);
 }
 
-// S3 (source-level): the 30s autosave names the tombstone reason honestly
+// S3 (source-level): the line for a save that fails names the tombstone reason
+// honestly (the standing line replaced the autosave's toast, w16 2026-12-25)
 {
   const app = fs.readFileSync(path.join(ROOT, 'src/js/app.js'), 'utf8');
   check('S3. autosave handles the tombstoned signal with an honest message (source-level)',
-    /r === 'tombstoned'/.test(app) && /ended somewhere else/.test(app));
+    /n\.why === 'tombstoned'/.test(app) && /this run ended in another tab/.test(app));
 }
 
 console.log(fails === 0 ? '\nALL CHECKS PASSED' : `\n${fails} CHECK(S) FAILED`);
