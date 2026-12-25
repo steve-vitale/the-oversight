@@ -3,6 +3,75 @@
   "tracks": ["combat", "field", "social", "craft", "strange"],
   "labels": { "combat": "Combat", "field": "Field", "social": "Social", "craft": "Craft", "strange": "Strange" },
   "icons": { "combat": "⚔️", "field": "🌲", "social": "🗣️", "craft": "🛠️", "strange": "👁️" },
+  "felt": {
+    "_doc": "GROWTH IS FELT, NOT NAMED (Steve 2026-12-14: \"Yes probably stop showing that\"): what is said when somebody's work has changed them. asks = the heading over a choice; own = what the bearer notices; seen = what others notice in a villager ({name}); taught = the bearer finds a skill in their hands ({skill}). No level, count or track name anywhere (test-growth-felt.js). The line is picked by how far along they are, so it varies and never rolls.",
+    "asks": {
+      "combat": "What the fights left in you",
+      "field": "What the land left in you",
+      "social": "What the talk left in you",
+      "craft": "What the work left in your hands",
+      "strange": "What looked back at you"
+    },
+    "own": {
+      "combat": [
+        "You were moving before you knew why, and it was the right way.",
+        "It swung, and you had time. You do not remember ever having time before.",
+        "You notice where everybody's feet are now. You cannot stop noticing."
+      ],
+      "field": [
+        "You set the snare without looking, and it set itself right.",
+        "You walked past three good places to stop because you could tell there was a better one.",
+        "The ground tells you what went over it. You had not asked."
+      ],
+      "social": [
+        "Somebody started to say one thing and told you the other. You had only waited.",
+        "You heard the end of the quarrel in its first word, and went and stood in the way of it.",
+        "They go quiet when you sit down now. It is the good kind of quiet."
+      ],
+      "craft": [
+        "Your hands found the grain before you looked for it.",
+        "You heard the knot slip a moment before it slipped, and it did not.",
+        "You put it down finished, and could not say which part had been hard."
+      ],
+      "strange": [
+        "Something out there has started leaving you room.",
+        "You knew the wires were humming before you were near enough to hear.",
+        "You looked at the wrong part of the sky, and it looked away first."
+      ]
+    },
+    "seen": {
+      "combat": [
+        "{name} steps out of the way of things before they arrive. People have begun standing behind them.",
+        "Nobody spars with {name} for fun any more. They say it is like arguing with a door.",
+        "{name} looked at the treeline and picked up a stick, and four people got up without asking."
+      ],
+      "field": [
+        "{name}'s snares are full on days when nobody else's are. They only shrug.",
+        "Somebody asked {name} how they knew there would be water there. {name} seemed not to understand the question.",
+        "{name} comes home with mud to the knee and both hands full, again."
+      ],
+      "social": [
+        "Two people who were not speaking are speaking. {name} was seen sitting between them, saying nothing much.",
+        "People have started saving things to tell {name}.",
+        "{name} said about six words at the fire and the whole matter was over."
+      ],
+      "craft": [
+        "{name} mended it in the dark and it will outlast the thing it holds up.",
+        "People have begun leaving broken things where {name} will find them.",
+        "You watch {name}'s hands go straight to the fault, without stopping to look for it."
+      ],
+      "strange": [
+        "{name} stops in the middle of things and listens. Whatever it is, it has begun to answer.",
+        "The wires go quiet when {name} walks under them.",
+        "{name} set out the bowls before the rain. The sky was clear."
+      ]
+    },
+    "taught": [
+      "Your hands have been doing it for days before you notice: {skill}.",
+      "Nobody showed you. The work did: {skill}.",
+      "You catch yourself doing it right without thinking: {skill}."
+    ]
+  },
   "nouns": {
     "combat": "fights",
     "field": "days worked on the land",

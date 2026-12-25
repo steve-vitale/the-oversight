@@ -556,7 +556,7 @@
       var stage = 0;
       try { stage = this.integrationStage(); } catch (e) {}
       if (stage < 2) {
-        this.say('The System can\'t carry voices yet — the relay needs the neural creep (integration stage 2+). Runners and smoke still work.');
+        this.say('The System can\'t carry voices yet — it has to know you better first. Runners and smoke still work.');
         return 'gated';
       }
       var links = _links(this);

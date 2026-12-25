@@ -347,7 +347,13 @@
     // dropped while it is calm, the same awareness its "Hasn't seen you"
     // reads from (fieldChoices animalRead; w11 2026-12-23).
     var BUSY = ['bolt', 'regroup', 'taunt', 'winded', 'hiding', 'cornered', 'playing_dead'];
-    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\balarm\b[^,]*$/, '');
+    // One whose line says it has seen you ("a tiger, and it has seen you first")
+    // has a second line in animals.json for before it has.
+    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) {
+      var cd = null, cid = a.id;
+      try { cd = (this.data.animals || []).find(function (x) { return x.id === cid; }) || null; } catch (e) { console.warn('[label] animal', e); }
+      label = (cd && cd[this.encAnimalKnown(cid) ? 'descriptionCalm' : 'unknownCalm']) || label.replace(/,[^,]*\balarm\b[^,]*$/, '');
+    }
     if (a && a.pstate === 'playing_dead') label += ' — limp and still';
     if (a && a.pstate === 'taunt') label += ' — watching you, just out of reach';
     if (a && a.pstate === 'cornered') label += ' — cornered, eyes wild';
@@ -2366,6 +2372,7 @@
     // A swing is a swing — practice accrues even when it bolts or flops.
     if (this.encStrikeReact(a)) { this.encHuntPracticed('strike'); return true; } // it bolted (or flopped)
     var base = animal.difficulty === 'easy' ? 0.7 : animal.difficulty === 'medium' ? 0.4 : 0.15;
+    var plainBase = base;
     try { base = this.modTarget('hunt.find_chance', base); } catch (e) {}
     var self = this;
     var villager = null;
@@ -2415,7 +2422,9 @@
     // clean at the kill below.
     var cleanShotLined = false;
     try { if (s.cleanShotReady) { cleanShotLined = true; s.cleanShotReady = false; } } catch (e) {}
-    var chance = Math.min(0.95, (base + practiceBonus + wbonus + trackBonus + relicHunt + nightHuntBonus + (cleanShotLined ? 0.25 : 0)) * luck * awarePen);
+    var huntRest = practiceBonus + wbonus + trackBonus + relicHunt + nightHuntBonus + (cleanShotLined ? 0.25 : 0);
+    var aimed = function (b, l) { return Math.min(0.95, (b + huntRest) * l * awarePen); };
+    var chance = aimed(base, luck), chance0 = chance, faced = null; // faced: it saw you coming, the one cut that is not a share
     try { if (this.noteToolUse) this.noteToolUse(); } catch (e) {}
     s.kcal = Math.max(0, s.kcal - 100);
     // HANDS VS BIG GAME (Steve 2026-10-05): one-shot at range with appropriate
@@ -2503,7 +2512,7 @@
     }
     if (a.quilledYou) chance *= 0.5; // quills in your swinging hand
     if (hBeh === 'armored' && a.pstate === 'hunkered') chance *= 0.6; // the armor turns the blow — aim under
-    if (hBeh === 'territorial' && a.pstate === 'advancing') chance = Math.max(0.05, chance - 0.25); // it sees you coming
+    if (hBeh === 'territorial' && a.pstate === 'advancing') { faced = [chance]; chance = Math.max(0.05, chance - 0.25); faced.push(chance); } // it sees you coming
     if (hBeh === 'stalker') chance *= 0.6; // it dodges — ambush hunters hate fair fights
     if (hBeh === 'charger' && a.pstate === 'pawing') {
       // BOAR: striking a pawing boar triggers the charge, not a normal
@@ -2596,6 +2605,12 @@
     // near-miss band below reuses this same roll — one roll, one record.
     try { this.luckRoll('hunt', chance, roll < chance); } catch (e) {}
     if (roll < chance) {
+      // The same throw, the same animal, without what was given them: was it still theirs?
+      var had = function (b, l) {
+        var c = aimed(b, l);
+        return roll < (faced ? Math.max(0.05, c * faced[0] / chance0 - 0.25) * chance / faced[1] : c * chance / chance0);
+      };
+      if (this.giftWorked) this.giftWorked('player', 'hunt', [['hunt.find_chance', plainBase, function (x) { return had(x, luck); }], ['luck.global', 1, function (x) { return had(base, x); }]]);
       s.animal = null;
       this.encHuntPracticed('kill'); // a clean kill teaches double
       // PRACTICE DEEDS (longsim abilities r5 2026-10-12): stalk — the animal
