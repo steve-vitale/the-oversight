@@ -26969,6 +26969,32 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "fight-promise-past-three-lines",
+   "area": "words",
+   "why": "A fight button's promise runs past three lines on the phone and loses its end; scripts/godpath/test-fight-promise-lines.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "'They would sooner fight on. Two fifths off the blow, for their turn.'",
+   "replace": "`${spent} The blow coming lands two fifths lighter. They would sooner fight on.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-hint-past-three-lines",
+   "area": "words",
+   "why": "A signature button's hint runs past three lines on the phone and loses its end; scripts/godpath/test-fight-promise-lines.js must see it.",
+   "file": "src/js/sigW4.js",
+   "find": "'No leash, no washing. It cannot compel the uninvited.'",
+   "replace": "'Refuse the invitation — no leash, no washing. Its liturgy cannot compel the uninvited.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
   }
  ]
 }

@@ -705,7 +705,7 @@
     if (sp.redpen > 0 && (f.fiSkyArmed || []).length) out.push(btn('tbFiRedPen', '🖊️ Red Pen', 'Cross out the sky\'s plans — cancel all marked zones (one use)'));
     if (sp.script > 0) {
       var m0 = fiHeartMonster(Game);
-      if (m0 && (m0.fiCountdown || 0) > 0) out.push(btn('tbFiLeakedScript', '📜 Leaked Script', 'Read the leaked script — the title card waits one more round (one use)'));
+      if (m0 && (m0.fiCountdown || 0) > 0) out.push(btn('tbFiLeakedScript', '📜 Leaked Script', 'The title card waits one more round. One use.'));
     }
     if (sp.badnote > 0) out.push(btn('tbFiBadNote', '💡 Bad Note', 'Give it a note — its strikes land softer for 2 rounds (one use)'));
     return out.join('');

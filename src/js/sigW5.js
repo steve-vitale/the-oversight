@@ -1359,30 +1359,30 @@
       const btn = (fn, label, title, arg) =>
         '<button class="self-btn" data-sigw5="' + fn + '"' + (arg ? ' data-arg="' + arg + '"' : '') + ' ' + dis + ' title="' + title + '">' + label + '</button>';
       if (w5monster(this, 'cancellation') && ((w5monster(this, 'cancellation').cxDescend || 0) > 0)) {
-        out.push(btn('tbCxOffScript', '🎭 Off-script', 'Do something unscripted — the stamp can\'t cancel what\'s not in the script'));
+        out.push(btn('tbCxOffScript', '🎭 Off-script', 'The stamp can\'t cancel what\'s not in the script.'));
         out.push(btn('tbCxSpendFavor', '📢 Spend favor', 'The audience overrules the cancellation (−15 favor, needs 10)'));
       }
       const ed = w5monster(this, 'editor');
       if (ed) {
-        if ((f.edFloorItems || []).length) out.push(btn('tbEdRetrieve', '🎬 Retrieve', 'Take back everything on the cutting-room floor (stand by the marked tile)'));
+        if ((f.edFloorItems || []).length) out.push(btn('tbEdRetrieve', '🎬 Retrieve', 'All of the cutting-room floor. Stand by the marked tile.'));
         out.push(btn('tbEdContradict', '🌀 Contradict', 'Do two contradictory things at once — jam the next cut'));
       }
       const rr = w5monster(this, 'rerun');
       if (rr) {
         const has = k => (f.rrMessages || []).some(g => g.kind === k);
-        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Rigging', 'Write in the margins: HIT THE RIGGING WHEN THE SET SHOWS (post-reset x2)', 'rigging'));
-        if (!has('left')) out.push(btn('tbRrLeaveMessage', '⬅️ Left', 'Write in the margins: IT LEADS WITH ITS LEFT (your strikes +15%)', 'left'));
-        if (!has('big')) out.push(btn('tbRrLeaveMessage', '💥 Big hit', 'Write in the margins: SAVE THE BIG HIT FOR AFTER THE CLAP (first strike x2)', 'big'));
+        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Rigging', 'Margin note: hit the rigging when the set shows (x2 after a reset).', 'rigging'));
+        if (!has('left')) out.push(btn('tbRrLeaveMessage', '⬅️ Left', 'Margin note: it leads with its left (your strikes +15%).', 'left'));
+        if (!has('big')) out.push(btn('tbRrLeaveMessage', '💥 Big hit', 'Margin note: save the big hit for after the clap (first strike x2).', 'big'));
         if ((f.rrMessages || []).length) out.push(btn('tbRrReadMessages', '📖 Notes', 'Read your margin messages (free)'));
       }
       const sp = w5monster(this, 'spoiler');
       if (sp) {
         out.push(btn('tbSpAsk', '❓ Binding Q', 'Ask the question it must answer true — it binds IT too'));
         if (sp.spProp && !sp.spProp.fulfilled && sp.spProp.kind !== 'blink') {
-          out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'Fulfill the prophecy on your terms — a sated voiceover announces less'));
+          out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'On your terms: a sated voiceover announces less.'));
         }
       }
-      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Declare this venue yours — its hazards skip you until reschedule'));
+      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Yours: its hazards skip you until the reschedule.'));
       // Hidden counters as pinned signs once its attack has been survived
       // ("If you don't know, it doesn't show"; after you know, it shows).
       const knownTo = (m) => { try { return !!(this.encTelegraphKnown && this.encTelegraphKnown(m)); } catch (e) { console.warn('[sigW5] known', e); return false; } };
@@ -1395,7 +1395,7 @@
       }
       const cx = w5monster(this, 'cancellation');
       if (cx && (cx.cxDescend || 0) > 0 && knownTo(cx)) out.push(strip('❌ STAMP: ' + cx.cxDescend + '/3' + (cx.cxDescend >= 3 ? ' — it falls next' : '')));
-      if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', 'Mug for the camera — +15 viewers, but the next gaze is just watching'));
+      if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', '+15 viewers, but the next gaze is just watching.'));
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {
         // It said the number out loud; the number stays up until it lands or it is fed.

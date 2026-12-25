@@ -53,10 +53,11 @@ SCENES['ask-party'] = async (P, ok) => {
   const r = await read(P), hold = r.asks.find(x => /:hold:/.test(x.id));
   await P.shot('ask-party-2-open');
   ok('the other is first under More choices, whole, in view, big enough to touch', !!hold && hold.whole && hold.seen && hold.tall >= 44, r);
-  ok('told once before, they would sooner fight on: it says so and what it costs', !!hold && /They would sooner fight on\. Costs their turn/.test(hold.text), hold);
+  ok('told once before, they would sooner fight on: it says so and what it costs', !!hold && /They would sooner fight on\. Two fifths off the blow, for their turn\./.test(hold.text), hold);
   await P.tap(`[data-pl-fc="${hold.id}"]`); await P.page.waitForTimeout(600);
   const after = await read(P), order = await P.page.evaluate(id => (Scattering.Game.tbfight.fighters.find(x => x.villagerId === id) || {}).order, who[0]);
   await P.shot('ask-party-3-asked');
   ok('a touch asks it', order === 'hold' && !after.asks.some(x => /:hold:/.test(x.id)), { order, asks: after.asks });
   ok('and costs you nothing', after.moves === r.moves && after.acted === r.acted && after.round === r.round, { was: r, now: after });
 };
+module.exports = { setUp, blow };

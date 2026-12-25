@@ -270,7 +270,6 @@
     const distTo = (m, c) => G.fighterDistTo(m, c.x, c.y);
     const minDist = (c) => Math.min(...foes.map(m => distTo(m, c)));
     const inReach = (c) => foes.some(m => distTo(m, c) <= range);
-    const reachNote = (c) => inReach(c) ? ' · still within reach' : '';
     // CLEAR: only for an attack you have survived, landing before your turn.
     const landing = foes.filter(m => landsNext(m));
     const dodgeable = landing.filter(m => known(m));
@@ -284,7 +283,7 @@
         const c = fewest(safe, c2 => (inReach(c2) ? 0 : 0.5));
         const names = dodgeable.map(m => G.encAttackName ? G.encAttackName(m, m.telegraph.attackName) : 'its attack');
         const what = names[0] === 'the attack' ? 'its attack' : names[0];
-        out.push({ id: 'move:clear', group: 'move', label: `Out of ${what}`, promise: `${wantLabel(c.steps)}. If it lands before your turn, it misses you${reachNote(c)}.`,
+        out.push({ id: 'move:clear', group: 'move', label: `Out of ${what}`, promise: `${wantLabel(c.steps)}. ${inReach(c) ? 'A blow before your turn misses you. Still within reach.' : 'If it lands before your turn, it misses you.'}`,
           steps: c.steps, dest: [c.x, c.y], check: { kind: 'clear', keys: dodgeable.map(m => m.key) } });
       }
     }
@@ -338,7 +337,7 @@
     const here = minDist({ x: p.mx, y: p.my });
     const far = fewest(sq, c => -minDist(c) * 10);
     if (far && minDist(far) > here) {
-      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}${foes.every(m => distTo(m, far) > blowReach(m)) && foes.some(m => G.fighterDistTo(m, p.mx, p.my) <= blowReach(m)) ? ' · out of its reach: no free blow if you run' : ''}.`,
+      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: foes.every(m => distTo(m, far) > blowReach(m)) && foes.some(m => G.fighterDistTo(m, p.mx, p.my) <= blowReach(m)) ? `${wantLabel(far.steps)}. ${minDist(far)} squares off, out of ${foes.length > 1 ? 'their' : 'its'} reach: no free blow if you run.` : `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}.`,
         steps: far.steps, dest: [far.x, far.y], check: { kind: 'mindist', d: minDist(far), outOfReach: foes.every(m => distTo(m, far) > blowReach(m)) } });
     }
     // SIDE: off the line between you and it, keeping about the same distance.
@@ -370,7 +369,7 @@
         const ok = sq.filter(c => cheb(c.x, c.y, a.mx, a.my) <= 1);
         if (ok.length) {
           const c = fewest(ok);
-          out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends next to ${a.name}.`,
+          out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends right next to them.`,
             steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key } });
         }
       }
@@ -789,7 +788,9 @@
     const mark = (c, ctr) => {
       if (!c || c.counter) return;
       c.counter = ctr.trick || 'its weakness';
-      c.promise = `What you know works on it: ${String(ctr.trick || 'this').replace(/\.$/, '')}. ` + (c.promise || '');
+      // Said apart from the promise (c.known): joined to it, the pair ran past
+      // the button and the promise lost its end.
+      c.known = `You know this works: ${String(ctr.trick || 'this').replace(/\.$/, '')}.`;
     };
     for (const m of foes) {
       const ctr = counterOf(m);

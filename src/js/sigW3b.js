@@ -733,10 +733,10 @@
       const out = [];
       const spool = liveMonsters(this, 'spool')[0];
       if (spool && spool.spPhase === 'replay') {
-        out.push('<button class="self-btn" data-sigw3b="tbSpoolExamineReel" ' + dis + ' title="Read the loaded reel frame by frame — exact numbers, and what\u2019s next">🎞 Reel</button>');
+        out.push('<button class="self-btn" data-sigw3b="tbSpoolExamineReel" ' + dis + ' title="Frame by frame: exact numbers, and what\u2019s next.">🎞 Reel</button>');
       }
       if (liveMonsters(this, 'chorus_line').length) {
-        out.push('<button class="self-btn" data-sigw3b="tbChorusDance" ' + dis + ' title="Dance on the beat — untouchable while you keep the rhythm, but dancing is your whole turn">💃 Dance</button>');
+        out.push('<button class="self-btn" data-sigw3b="tbChorusDance" ' + dis + ' title="Untouchable while you keep the rhythm. Takes your whole turn.">💃 Dance</button>');
         let hasG = false;
         try { hasG = this.hasItem('gravel'); } catch (e) {}
         if (hasG) out.push('<button class="self-btn" data-sigw3b="tbChorusThrowGravel" ' + dis + ' title="Throw gravel — arrhythmic, breaks the line\u2019s count for a round">🪨 Gravel</button>');
