@@ -28118,13 +28118,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const choices = [];
       if (!utility.length) {
         // did nothing all week: the System improvises — 3 honest options, no random vile pick.
-        choices.push(
-          { id: 'survivor', name: 'Survivor', description: 'You endured. +10 max health.', flavor: 'You lived! Marginally interesting! We are SO proud!', tier: 'utility' },
-          // ABILITY LANES: Wanderlust is a human skill now (-> pathfinder);
-          // the improvised magic pick is Cold-Blooded (same utility tier).
-          { id: 'cold_blooded', name: 'Cold-Blooded', description: 'You need 20% less food in cold weather. Your body budgets like an accountant.', flavor: 'You lived through the cold! We tuned you a little. You are welcome!', tier: 'utility' },
-          { id: 'lucky_rock', name: 'Lucky Rock', description: 'You have a lucky rock. (+1% to everything.)', flavor: 'The rock! It is lucky! It carried you, honestly.', tier: 'underpowered' },
-        );
+        // Each says what its card says, so the price and the effect read the same.
+        // ABILITY LANES: Wanderlust is a human skill now (-> pathfinder);
+        // the improvised magic pick is Cold-Blooded (same utility tier).
+        for (const [id, flavor] of [
+          ['survivor', 'You lived! Marginally interesting! We are SO proud!'],
+          ['cold_blooded', 'You lived through the cold! We tuned you a little. You are welcome!'],
+          ['lucky_rock', 'The rock! It is lucky! It carried you, honestly.'],
+        ]) {
+          const card = (this.data.abilities || []).find(a => a.id === id);
+          if (card) choices.push({ id, name: card.name, description: card.description, flavor, tier: card.tier });
+        }
       } else {
         for (const a of utility.slice(0, 2)) choices.push(a);
         // wild slot for the FIRST ability: wacky/underpowered only.

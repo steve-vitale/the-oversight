@@ -29427,6 +29427,20 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "card-words-offer",
+   "area": "abilities",
+   "why": "A quiet week's offers must say what the cards say.",
+   "file": "src/js/game.js",
+   "find": "name: card.name, description: card.description, flavor, tier: card.tier",
+   "replace": "name: card.name, description: 'You have a lucky rock. (+1% to everything.)', flavor, tier: card.tier",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-card-words.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "compost-good-meal",
    "area": "abilities",
    "why": "Compost King must never bury a good meal.",
