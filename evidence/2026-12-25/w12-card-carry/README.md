@@ -38,3 +38,8 @@ Results:
 
 **Not covered.** The play-loop UI is not loaded in node, so no mutant can
 guard this. The base/fix scene pair is the guard.
+
+**Standing check.** The scene is also in the standing screen-truth list as
+`scripts/screen-truth/c-card-carry.js` (`node scripts/screen-truth-check.js --only c-card-carry`).
+It passes at 844 and 736 on this branch. Run against ae55464812's playloop.js
+it fails: `c-card-carry-control-on-base.txt`, where B's card shows A's answer word for word.
