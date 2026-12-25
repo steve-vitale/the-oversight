@@ -387,7 +387,8 @@
     on('[data-pkb-item]', el => { ui.item = +el.dataset.pkbItem; ui.said = null; rr(); });
     on('[data-pkb-v]', el => {
       const v = el.dataset.pkbV, idx = ui.item;
-      bodyRun(v, idx);
+      // Through run, so the press settles; the item closes when it is gone or left.
+      run(() => { const r = G().bodyDo(ui.body, v, idx); if (r && r.ok === false && r.why) G().say(r.why); return r; }, null);
       if (!safe(() => G().bodyItems(ui.body).some(r => r.idx === idx), false) || v === 'leave') ui.item = null;
       rr();
     });
