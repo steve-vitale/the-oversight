@@ -28372,7 +28372,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const isLevelUp = String(choice.src || '').indexOf('level_up:') === 0;
       if (s.abilities.length >= maxSlots) {
         if (!isLevelUp) {
-          this.say(`${this.giftRoomLine()} More room comes as the System learns you: discover, practice, survive.`);
+          this.say(`${this.giftWaitLine()} More room comes as the System learns you: discover, practice, survive.`);
           return null;
         }
         const ri = replaceId ? s.abilities.findIndex(e => ((e && e.id) || e) === replaceId) : -1;
@@ -28825,6 +28825,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const n = ((this.state.scholar || {}).abilities || []).length, m = this.abilitySlots();
       return n >= m ? `You hold ${n} gift${n === 1 ? '' : 's'}, all you have room for.` : `You hold ${n ? `${n} gift${n === 1 ? '' : 's'}` : 'no gifts yet'} and have room for ${m - n}${n ? ' more' : ''}.`;
     },
+    // giftWaitLine(): no room for a gift on offer. It is kept, so say so; the
+    // first knack and the System's own offer say it in the same words.
+    giftWaitLine() { return `${this.giftRoomLine()} It waits. It will come back when there is room.`; },
     abilitySlots() {
       const integ = this.state.scholar.integration || 5;
       // SLOT LADDER (pacing build 2026-10-10, Steve: "Continue all proposed"):

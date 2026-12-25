@@ -28595,6 +28595,19 @@
      "cmd": "scripts/test-journal-knowledge-20261007.js"
     }
    ]
+  },
+  {
+   "id": "gift-offer-wait-unsaid",
+   "area": "abilities",
+   "why": "an offer refused for want of room does not say that it waits",
+   "file": "src/js/game.js",
+   "find": "${this.giftWaitLine()} More room comes",
+   "replace": "${this.giftRoomLine()} More room comes",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
   }
  ]
 }
