@@ -26780,7 +26780,7 @@
    "area": "instruments",
    "why": "The bot does not walk back to a found spot whose last visit showed nothing to do (the 77108 lair loop). Never skipping must be caught.",
    "file": "scripts/policies/playloop.js",
-   "find": "  return !!was && was === spotSight(P, t);",
+   "find": "  return was === spotSight(P, t);",
    "replace": "  return false;",
    "checks": [
     {
@@ -26793,7 +26793,7 @@
    "area": "instruments",
    "why": "News of the place (what the dawn row says of its risk) sends the bot back; ignoring it must be caught.",
    "file": "scripts/policies/playloop.js",
-   "find": "risk = (r.level || '') + '|' + (r.say || '');",
+   "find": "risk = r.say || '';",
    "replace": "risk = '';",
    "checks": [
     {
@@ -26860,6 +26860,32 @@
    "file": "scripts/policies/playloop.js",
    "find": "bump(ctx, 'plLeftUnworked'); spotSeen(P, ctx, today, false); }",
    "replace": "bump(ctx, 'plLeftUnworked'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-own-visit-news",
+   "area": "instruments",
+   "why": "What the bot can see is read at the first dawn after the visit, so its own visit's telling (the keeper met) is not news; reading it at the place sent it back every time (old-tree trace: 13 lair trips left).",
+   "file": "scripts/policies/playloop.js",
+   "find": "  m[k] = SPOT_PENDING;",
+   "replace": "  m[k] = spotSight(P, t);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "spot-level-counts",
+   "area": "instruments",
+   "why": "The risk level fades as accounts age; that is no news. Counting the level sends the bot back when only time has passed.",
+   "file": "scripts/policies/playloop.js",
+   "find": "risk = r.say || '';",
+   "replace": "risk = (r.level || '') + '|' + (r.say || '');",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"

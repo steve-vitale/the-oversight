@@ -603,7 +603,8 @@ function monsterP(sd, o) {
     // something already in it. The trace (77108) walked to one 42 times.
     {
       const lair = { x: 5, y: 5, landmark: 'lair' };
-      const seenNothing = (o) => { const c = { plDawnKind: 'forage' }; PLS.spotSeen(mkP(o), c, { target: lair }, false); return c; };
+      // The visit, then the first dawn after it (where what it can see is read).
+      const seenNothing = (o) => { const c = { plDawnKind: 'forage' }; PLS.spotSeen(mkP(o), c, { target: lair }, false); kindOf(o, c); c.plDawnKind = 'forage'; return c; };
       const c1 = seenNothing({ days: 4, spot: true });
       ok('spot: its last visit showed nothing to do: not gone back to, food instead', kindOf({ days: 4, spot: true }, c1).id === 'forage', JSON.stringify(c1));
       ok('spot: control, never visited: gone to', kindOf({ days: 4, spot: true }, { plDawnKind: 'forage' }).id === 'explore');
@@ -616,6 +617,15 @@ function monsterP(sd, o) {
       const c4 = seenNothing({ days: 4, spot: true });
       const meal = kindOf({ days: 4, spot: true, inv: [{ name: 'Berries', units: 3, kcalEach: 60 }] }, c4);
       ok('spot: food in the pack is not what it lacked: still not gone back to', meal.id === 'forage', JSON.stringify(meal));
+      const own = { plDawnKind: 'forage' };
+      PLS.spotSeen(mkP({ days: 4, spot: true }), own, { target: lair }, false);
+      const o1 = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, own); own.plDawnKind = 'forage';
+      const o2 = kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, own);
+      ok('spot: its own visit\'s telling (the keeper met) is not news', o1.id === 'forage' && o2.id === 'forage', JSON.stringify([o1.id, o2.id]));
+      const fade = { plDawnKind: 'forage' };
+      PLS.spotSeen(mkP({ days: 4, spot: true }), fade, { target: lair }, false);
+      kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'high', say: 'you saw a Jaguar here' } } }, fade); fade.plDawnKind = 'forage';
+      ok('spot: the risk only fading with time is not news', kindOf({ days: 4, spot: true, risk: { '5,5': { level: 'low', say: 'you saw a Jaguar here' } } }, fade).id === 'forage');
       const c5 = seenNothing({ days: 4, spot: true });
       PLS.spotSeen(mkP({ days: 4, spot: true }), c5, { target: lair }, true);
       ok('spot: a later visit where a choice was pressed forgets it', kindOf({ days: 4, spot: true }, c5).id === 'explore', JSON.stringify(c5));

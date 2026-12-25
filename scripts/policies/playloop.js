@@ -241,17 +241,25 @@ const FOOD_KINDS = { forage: 1, hunt: 1 };
 // place's risk, whether the spot is only heard of, and the gear it carries
 // (the pack sheet, not food). The trace that found it: 77108 cand walked to
 // one occupied lair 42 times, alternate days, once Haven was fed.
+const SPOT_PENDING = '?';
 function spotSight(P, t) {
   let risk = '';
-  try { const r = P.placeRisk(t.x, t.y, 'light') || {}; risk = (r.level || '') + '|' + (r.say || ''); } catch (e) { risk = 'err'; }
+  // The words, not the level: the level fades as accounts age (7 and 21
+  // days), which is no news; the words change when someone tells of
+  // something new there.
+  try { const r = P.placeRisk(t.x, t.y, 'light') || {}; risk = r.say || ''; } catch (e) { risk = 'err'; }
   const kit = [...new Set(((P.status() || {}).inventory || []).filter(i => i && !(i.kcalEach > 0)).map(i => i.name))].sort().join(',');
   return [risk, t.spotHeard ? 'heard' : 'seen', kit].join('#');
 }
 function spotNothing(P, ctx, plan) {
   const t = plan && plan.target;
   if (!t || !t.landmark) return false;
-  const was = (ctx.plSpotNothing || {})[t.x + ',' + t.y];
-  return !!was && was === spotSight(P, t);
+  const m = ctx.plSpotNothing || {}, k = t.x + ',' + t.y, was = m[k];
+  if (!was) return false;
+  // Read at the first dawn after the visit, once its own telling (the
+  // keeper met, the fight) is in: the bot's own visit is not news.
+  if (was === SPOT_PENDING) { m[k] = spotSight(P, t); return true; }
+  return was === spotSight(P, t);
 }
 // At the day's spot: what it showed. Nothing pressable (or the bot backed
 // off from what was there) is remembered with what it could see; a choice
@@ -261,7 +269,7 @@ function spotSeen(P, ctx, today, pressed) {
   if (!t || !t.landmark) return;
   const m = ctx.plSpotNothing || (ctx.plSpotNothing = {}), k = t.x + ',' + t.y;
   if (pressed) { delete m[k]; return; }
-  m[k] = spotSight(P, t);
+  m[k] = SPOT_PENDING;
   bump(ctx, 'plSpotEmpty');
 }
 function chooseKind(P, ctx, st) {
