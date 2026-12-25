@@ -42,6 +42,53 @@ clock to call that save recovered. Existing optional hooks that swallow their
 own errors remain a separate audit; the transaction does not claim to identify
 every possible semantic failure inside those hooks.
 
+## The save before this one
+
+`state.save` keeps one earlier copy per run: the bytes of the last committed
+save, moved to `scattering-earlier-save-<run>` when the next one replaces it. Only
+whole saves are ever written, so a copy is never the middle of a night.
+
+- It is read only when the current save cannot be: spoiled, cut short, empty or
+  with a part missing. A save from a newer version is not damaged and is left
+  alone. The title offers it with its own day, and the damaged bytes are set
+  aside, not deleted. It is not an undo.
+- `wipe()` (death, win, delete) and `wipeAll()` remove it, and a tombstone
+  refuses it even if the bytes are still there. A new run removes other runs'
+  spares.
+- A copy standing in for a save that cannot be read is not a spare: it is all
+  that is left of that run. Neither a new run nor a full store removes it.
+- The current save and the index come first. With storage full the spares are
+  given up, other runs' first; if the save still does not fit they are put back
+  and `save` returns `false` as before.
+
+Do not read the copy anywhere else, and do not write to it except from `save`.
+Proof: `test-earlier-save.js`, a fresh process for each reload; the
+`save-damaged` and `save-lost` scenes of `screen-truth-check.js` press Continue.
+
+## A save that fails
+
+`Game.save` tells the screen the result of every attempt (`Game.onSave`), and
+`state.noteSave` writes a failed one down under `scattering-unsaved`: which run,
+the day really saved and the day reached.
+
+- Each good save keeps 240 characters under that key, so a store with no room
+  left can still hold the note.
+- The line above the game (`#unsaved` in app.js) appears at the first failure
+  and goes only when a save succeeds. It makes its own room (`--unsaved-h`,
+  `--full` in main.css): use `var(--full)`, never `100dvh`, for a screen that
+  fills the phone, and check it with `screen-truth-check.js --unsaved`.
+- The title says it again on that run, until the run saves well or is deleted.
+- `deferred` is not a failure: the save at the end of the night follows it.
+- The play loop makes no save of its own, so app.js saves shortly after a press
+  that moved the clock, food, health or pack, besides every 30 seconds. It waits
+  twenty times what the last save cost, so a late run never stutters for it. It is a timer,
+  so it cannot run inside a night, which settles in one go, and it does not save
+  on the enemy's turn of a fight.
+
+Proof: `test-unsaved-note.js`, a fresh process for the reload; the `unsaved-*`
+scenes of `screen-truth-check.js` with a full store, and
+`saved-between-turns` for the fight.
+
 The shared-kit tests run automatically in quick/full:
 
 - `test-time-save-settlement.js`: real pre/post-core writes, direct/part/clock/
