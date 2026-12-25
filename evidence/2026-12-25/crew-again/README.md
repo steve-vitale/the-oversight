@@ -73,8 +73,8 @@ health, against the rounds in which it was not pressed.
 ended the fight 60 times (88%). The other 8 times the bearer walked out in the same
 round, so what a failed one costs is **not measured**: there was never a round after one.
 
-- The odds are 35 + 2 for each point of resolve, 90 at most. These bearers are at or near
-  the most. The button says only "Ability.": neither the odds nor what follows is shown.
+- The odds are 35 + 2 for each point of resolve, 90 at most. These four bearers have
+  26, 34, 49 and 35 points: 87, 90, 90 and 90 in a hundred. The button says only "Ability.": neither the odds nor what follows is shown.
 - It is refused while the Break stands and offered once it is dead. The Break now stays
   dead, so it is there from the first turn of every later attempt: 34 of the 90 lasted
   one round, mostly walk in, press, walk home.
@@ -84,4 +84,5 @@ round, so what a failed one costs is **not measured**: there was never a round a
   In set two, without it, three more of 32 finished; that is inside the noise.
 
 `talk.js` asks which bodies of waves 4 and 5 it is offered on: every ordinary one, and
-none of the titans or their pieces while the piece itself stands.
+none of the titans or their pieces while the piece itself stands. Stare Down, which
+sends one body away, is offered on the lesser bodies beside the Break and the heart.
