@@ -28608,6 +28608,19 @@
      "cmd": "scripts/test-hierarchy-break-20261010.js"
     }
    ]
+  },
+  {
+   "id": "field-medicine-two-bills",
+   "area": "abilities",
+   "why": "the healing bill is told once, and it is the food really paid",
+   "file": "src/js/game.js",
+   "find": "        if (!this._foodBill) this.say(`Field Medicine: restored",
+   "replace": "        this.say(`Field Medicine: restored",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat-r3-async.js"
+    }
+   ]
   }
  ]
 }

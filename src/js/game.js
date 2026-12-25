@@ -28765,7 +28765,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Binding their own wound is the healing deed a villager earns for it
         // (tbVillagerTurn): the same credit, only when a wound was closed.
         if (actual > 0) this.creditDeed(this.villagerId, 'healing');
-        this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
+        // Its whole bill and the whole healing are said once, by foodPower.js.
+        if (!this._foodBill) this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
         if (!(s.diseases || []).length) { this.say('Not sick.'); return false; }
