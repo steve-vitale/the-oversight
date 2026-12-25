@@ -1,0 +1,237 @@
+{
+ "height": 844,
+ "mode": "bank",
+ "seed": 4242,
+ "prepared": {
+  "key": "scattering-save-v1-gen_3uowwtn-1798146920037",
+  "bearer": "gen_3uowwtn",
+  "wood": 0,
+  "mode": "bank"
+ },
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1798146920037\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"home\"]",
+  ".pl-trouble [data-pl=\"clear\"]",
+  "[data-pl=\"home\"]"
+ ],
+ "trace": [
+  {
+   "label": "on the creek tile",
+   "screen": "place",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "pos": [
+    8,
+    5
+   ],
+   "home": false,
+   "journey": "explore",
+   "kcal": 2200,
+   "bank": "washed_out",
+   "card": null,
+   "cardRect": null,
+   "line": "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)",
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": ""
+    },
+    {
+     "data": "plFc=patch:7,6",
+     "text": "Gather wild onion Wild onion, 1 unfamiliar"
+    },
+    {
+     "data": "plAct=Drink,cx=3,cy=5",
+     "text": "Drink A few minutes"
+    },
+    {
+     "data": "plHeld=scout,heldId=scout",
+     "text": "Scout creek bend Look it over first · a while"
+    },
+    {
+     "data": "pl=next",
+     "text": "Go on to creek bend"
+    },
+    {
+     "data": "pl=more",
+     "text": "More here (10)"
+    },
+    {
+     "data": "pl=home",
+     "text": "Head home"
+    }
+   ],
+   "touches": 2
+  },
+  {
+   "label": "the bank on the way home",
+   "screen": "place",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "pos": [
+    8,
+    5
+   ],
+   "home": false,
+   "journey": "home",
+   "kcal": 2200,
+   "bank": "washed_out",
+   "card": "The way is blocked The path is washed out. Scramble across Takes effort Turn for home",
+   "cardRect": {
+    "y": 394.25,
+    "bottom": 601.75
+   },
+   "line": "The path is washed out.",
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": ""
+    },
+    {
+     "data": "pl=clear",
+     "text": "Scramble across Takes effort"
+    },
+    {
+     "data": "pl=home",
+     "text": "Turn for home"
+    },
+    {
+     "data": "pl=home",
+     "text": "Head home"
+    }
+   ],
+   "touches": 3
+  },
+  {
+   "label": "scrambled across",
+   "screen": "place",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "pos": [
+    8,
+    5
+   ],
+   "home": false,
+   "journey": "home",
+   "kcal": 2120,
+   "bank": null,
+   "card": null,
+   "cardRect": null,
+   "line": "You scramble through the washed-out gap, mud to your knees. The path is passable, barely.",
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": ""
+    },
+    {
+     "data": "plFc=patch:7,6",
+     "text": "Gather wild onion Wild onion, 1 unfamiliar"
+    },
+    {
+     "data": "plAct=Drink,cx=3,cy=5",
+     "text": "Drink A few minutes"
+    },
+    {
+     "data": "plHeld=scout,heldId=scout",
+     "text": "Scout creek bend Look it over first · a while"
+    },
+    {
+     "data": "pl=next",
+     "text": "Go on to creek bend"
+    },
+    {
+     "data": "pl=more",
+     "text": "More here (10)"
+    },
+    {
+     "data": "pl=home",
+     "text": "Head home"
+    }
+   ],
+   "touches": 4
+  },
+  {
+   "label": "home",
+   "screen": "evening",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "pos": [
+    4,
+    4
+   ],
+   "home": true,
+   "journey": null,
+   "kcal": 2040,
+   "bank": null,
+   "card": null,
+   "cardRect": null,
+   "line": "You keep a day's food (1400 kcal) — nothing extra for the pantry this time. You walk back into Haven. 3 Codex entries. The village is glad to see you.",
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": ""
+    },
+    {
+     "data": "plLine=stores",
+     "text": "Stores Food 1 night Food: 1 night"
+    },
+    {
+     "data": "plLine=people",
+     "text": "Haven's people 11 at the fire Sit and talk"
+    },
+    {
+     "data": "plLine=v:village_2",
+     "text": "Thornfield No ties News"
+    },
+    {
+     "data": "plLine=quiet",
+     "text": "Quiet tonight Emberhold, Stonebridge"
+    },
+    {
+     "data": "plLine=around",
+     "text": "Around Haven forage, clear brush, garden"
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again"
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire The whole day goes with it"
+    }
+   ],
+   "touches": 5
+  }
+ ],
+ "errors": [],
+ "failure": null
+}

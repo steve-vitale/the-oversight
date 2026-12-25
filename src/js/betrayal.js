@@ -33,6 +33,7 @@
 //   - strangerTheft(vis, wakers) -> {seenBy, took}: a stranger at the stores in the night; the first one awake sees, else they take what one person can carry
 //   - dayOneNudge()
 //   - whoTag(vid)
+//   - killingKnown() -> bool: the village knows of a killing of yours (seen; unseen ones move nobody)
 //   - isPlayer(vid)
 //   - pairAffinity(a, b)
 //   - bondKey(a, b), bondGet(a, b), bondAdd(a, b, dv, reason)
@@ -275,12 +276,18 @@
       // fear: B is dangerous (player with murders, or B hurt A before)
       try {
         if (b === this.villagerId) {
-          const murders = (this.justiceState().crimes || []).filter(c => c.type === 'murder').length;
-          if (murders) { score += 12; reasons.push('fear'); }
+          if (this.killingKnown()) { score += 12; reasons.push('fear'); }
         }
       } catch (e) {}
       return { score: clamp(score, 0, 100), reasons };
     },
+    // Whether the village knows of a killing of yours. Seen, it is everyone's by
+    // nightfall (villageEvent 'murder'); unseen, it stays on the books for the
+    // detective path and nobody can act on it (the rule justiceHeat keeps). A
+    // neighbour gone missing is not a killing anyone can name.
+    killingKnown() { return this.knownCrimes().some(c => c.type === 'murder'); },
+    // What anybody but you can hold against you. Every judgment reads this one.
+    knownCrimes() { return (this.justiceState().crimes || []).filter(c => c.witnessed !== false); },
     isPlayer(id) { return id === this.villagerId; },
     disp(id) { return this.isPlayer(id) ? 'you' : this.displayName(id); },
     // whoTag: distinguishing token for dialogue. Names once known/post-System;
@@ -1008,7 +1015,7 @@
     const m = p.motive || [], has = (k) => m.includes(k);
     if (has('grievance')) return "It's the bad blood between you. It never healed.";
     const why = has('ambition') ? 'They want the running of this place, and you stand in the way.'
-      : has('fear') && (this.justiceState().crimes || []).some(c => c.type === 'murder' && c.witnessed !== false) ? "They're afraid of what you've done to others."
+      : has('fear') && this.killingKnown() ? "They're afraid of what you've done to others."
       : has('prove') ? 'They want to be seen to do something big.' : '';
     const pay = has('harvest') ? `${why ? 'And the' : 'The'} System pays for a death, and yours would pay well.` : '';
     return [why, pay].filter(Boolean).join(' ') || "They wouldn't say why.";
@@ -2346,8 +2353,7 @@
     // recent deaths, crimes, hunger → punitive; feasts, births → lenient
     let m = 0;
     try {
-      const j = this.justiceState();
-      m += (j.crimes || []).filter(cr => this.state.scholar.day - cr.day < 3).length * 8;
+      m += this.knownCrimes().filter(cr => this.state.scholar.day - cr.day < 3).length * 8;
       const v = this.state.village;
       if ((v.pantryKcal || 0) < 5000) m += 10;
       // SWITCHBOARD COST (comms 2026-10-10): timed mood modifiers — e.g. the
@@ -2971,7 +2977,7 @@
     let judgment = 50;
     const s = this.state.scholar;
     if (s.exiled) {
-      const crimes = (() => { try { return this.justiceState().crimes || []; } catch (e) { return []; } })();
+      const crimes = this.knownCrimes();
       if (crimes.some(c => c.type === 'murder')) judgment -= 35;
       else if (crimes.some(c => c.type === 'attack')) judgment -= 20;
       else judgment -= 12; // exiled is exiled — they've heard
@@ -3040,7 +3046,7 @@
     // 14-day probation — a voted-in full member who re-petitioned lost their
     // standing and the village gained a ghost. Join is idempotent now.
     if (s.joinedVillage === villageId) {
-      this.say(`You're already one of ${ov.name}'s — no new probation, no new vote. The seat's yours.`);
+      this.say(`You're already one of ${ov.name}'s — no new probation, no new vote. ${(this.tableKnown && this.tableKnown()) ? "The seat's yours." : 'You belong there already.'}`);
       return true;
     }
     // DRIFTER BREAK-IT r3 2026-10-08: switching villages released nothing —
@@ -3202,7 +3208,7 @@
   carryPersonKnowledge(old, v, id) {
     if (!old || !v || !id) return 0;
     const copyOf = (x) => { try { return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; } catch (e) { console.warn('[adopt] carry copy', e); return x; } };
-    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGodhood', 'npcGodpath', 'npcKnow',
+    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcGodhood', 'npcGodpath', 'npcKnow',
       'npcKnacks', 'npcKnackSlotted', 'npcSynergies', 'npcSynergyDays', 'npcBuild', 'npcSecondWind',
       'familiar', 'taught', 'taughtByPlayer', 'plantKnowledge', 'mapmem'];
     let n = 0;
@@ -5895,8 +5901,8 @@
     } catch (e) {}
     const bs = this.betrayalState();
     if ((bs.cases || []).some(c => (c.status === 'open' || c.status === 'dormant' || c.status === 'advisory') && c.accused.includes(this.villagerId))) return;
-    let crimes = [];
-    try { crimes = (this.justiceState().crimes || []).filter(c => !c.caseId); } catch (e) {}
+    // Only what somebody saw: this used to charge a killing nobody had.
+    const crimes = this.knownCrimes().filter(c => !c.caseId);
     const heat = (() => { try { return this.justiceHeat(); } catch (e) { return 0; } })();
     const rank = { cannibalism: 5, murder: 4, attack: 3, theft: 2, intimidation: 1 };
     const serious = crimes.filter(c => rank[c.type]).sort((a, b) => (rank[b.type] || 0) - (rank[a.type] || 0))[0];

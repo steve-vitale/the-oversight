@@ -22,21 +22,17 @@ const SEED = parseInt(process.env.SEED || '20261007', 10);
 const realRandom = Math.random;
 Math.random = mulberry32(SEED);
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 global.window = global;
 
-const SCRIPTS = [
-  'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
-  'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js', 'src/js/convo-beats.js',
-  'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
-  'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js', 'src/js/storage.js',
-  'src/js/perceive.js', 'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js',
-  'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
-  'src/js/ledger.js', 'src/js/villager-agency.js', 'src/js/codex-people.js',
-  'src/js/membership.js', 'src/js/hierarchy.js', 'src/js/debug-scenarios.js', 'src/js/build.js',
-];
+// The live game's own script list, never a hand copy: a missing module makes the
+// game throw into its own catch blocks and the proof fail for a wrong reason.
+const SCRIPTS = [...new Set(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g))]
+  .filter(f => !/\/(app|sprites|tile-scenes|move-anim|drama)\.js$/.test(f));
 for (const f of SCRIPTS) {
   try { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); }
   catch (e) { console.error(`FAILED loading ${f}: ${e.message}`); process.exit(2); }
@@ -65,6 +61,11 @@ const rig = (v, fn) => { Math.random = () => v; try { return fn(); } finally { M
   const fired = rig(0, () => Game.maybeVillageRumor(v));
   ok(fired === true, 'maybeVillageRumor returns true on success');
   ok(v.rumored === true, 'village marked rumored');
+  // The roll only queues word; the day is stamped when it is spoken
+  // (knower ledger, 2026-10-29), and until then Haven does not know them.
+  ok(v.rumorDay == null && !Game.knowsVillage(v), 'queued word is not knowledge yet');
+  Game.deliverVillageRumors();
+  ok(Game.knowsVillage(v), 'spoken word is knowledge');
   ok(v.rumorDay === Game.state.scholar.day, `rumorDay = scholar day (${v.rumorDay})`);
   const rs = Game.state.scholar.rumors || [];
   ok(rs.length === n0 + 1, 'exactly one rumor queued');

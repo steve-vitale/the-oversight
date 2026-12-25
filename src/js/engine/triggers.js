@@ -344,9 +344,9 @@
     if (!c) return true;
     const me = L.fighter, tgt = ctx.targetFighter;
     // minLevel: the holder's level in the ability that carries the trigger
-    // (a deepening). Villagers hold abilities at level 1, as in godpath.
+    // (a deepening), whoever holds it.
     if (c.minLevel != null) {
-      const lv = (L.isPlayer && entry && entry.kind === 'ability' && game.abilityLevel) ? (game.abilityLevel(entry.id) || 1) : 1;
+      const lv = !(entry && entry.kind === 'ability') ? 1 : (L.isPlayer ? (game.abilityLevel ? game.abilityLevel(entry.id) : 1) : (game.npcAbilityLevel && me ? game.npcAbilityLevel(me.villagerId, entry.id) : 1)) || 1;
       if (lv < c.minLevel) return false;
     }
     if (c.status != null && ctx.statusId !== c.status && !(Array.isArray(c.status) && c.status.includes(ctx.statusId))) return false;

@@ -597,6 +597,9 @@
   // carries no tile), so no node is ever set from this — the
   // expedition ranges in the usual shape. Never scans
   // worldMonsters (perception law). Deterministic, no RNG.
+  // TABLE UNNAMED (w13 2026-12-24): before the Table is set the villagers say
+  // "the ledger"; once it is set, the authored seat lines come back.
+  function tableSet(self) { try { return !!(self.tableKnown && self.tableKnown()); } catch (e) { warnWP('table known', e); return false; } }
   function w5seekHeardTarget(self, vid) {
     try {
       var faced = {};
@@ -634,8 +637,8 @@
         name + ': "The table\'s ledger wants two different Producers faced before it calls our seat the full one. We\'ve faced none. I\'m going out to meet one \u2014 meeting counts, even if we run."',
         name + ' looks at the offer and shakes their head. "A lesser seat, unless we face two different Producers. None so far. Somebody has to go and be seen by one \u2014 might as well be us."',
       ] : [
-        name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers for the full seat. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."',
-        '"We\'ve faced one of the Producers," ' + name + ' says. "The full seat wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."',
+        (tableSet(self) ? name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers for the full seat. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."' : name + ': "One Producer faced, one to go \u2014 the ledger wants two different Producers. I\'m going out after a second face. We don\'t have to kill it. We have to meet it."'),
+        (tableSet(self) ? '"We\'ve faced one of the Producers," ' + name + ' says. "The full seat wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."' : '"We\'ve faced one of the Producers," ' + name + ' says. "The ledger wants two different Producers. I\'m going out to find the other kind \u2014 and if it runs us off, that still counts as facing it."'),
       ];
       self.say(lines[h % lines.length]);
       bump(self, 'w5seekVoices');
@@ -1748,7 +1751,7 @@
         : 'two different Producers still to face';
       var lines = [
         name + ': "' + why + ', and the ledger still wants ' + deed + '. I\'ll carry that errand now — meeting one counts, even if we run."',
-        '"' + why + '," ' + name + ' says at the fire. "The full seat still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."',
+        (tableSet(self) ? '"' + why + '," ' + name + ' says at the fire. "The full seat still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."' : '"' + why + '," ' + name + ' says at the fire. "The ledger still wants ' + deed + '. Somebody has to go and be seen by one. I\'ll go."'),
         name + ' takes up the errand ' + predName + ' was carrying. "' + why + ' — but the deed doesn\'t die with that. We still need ' + deed + ', and I\'m fit to walk."',
       ];
       var h = 0; var key = String(succVid) + ':' + predName + ':' + reason;
@@ -2096,22 +2099,22 @@
         if (faced === 0) lines = [
           hn + ' asks ' + cn + ' straight out: "The ledger wants two different Producers faced and we\'ve faced none yet. I won\'t meet the first one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
           '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced none yet — meeting the first Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
-          hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the full seat wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+          (tableSet(self) ? hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the full seat wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."' : hn + ' finds ' + cn + ' at Haven. "Not one Producer faced yet, and the ledger wants two different kinds. Come and be seen by the first one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."'),
         ];
         else if (faced === 1) lines = [
           hn + ' asks ' + cn + ' straight out: "One Producer faced, one to go — the ledger wants a second Producer faced, and I won\'t meet it alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
           '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "We\'ve faced one kind so far; meeting a second Producer counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
-          hn + ' finds ' + cn + ' at Haven. "The full seat wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+          (tableSet(self) ? hn + ' finds ' + cn + ' at Haven. "The full seat wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."' : hn + ' finds ' + cn + ' at Haven. "The ledger wants two different Producers faced and we have one Producer faced. Come and be seen by a second one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."'),
         ];
         else lines = [
-          hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the seat. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
+          (tableSet(self) ? hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the seat. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."' : hn + ' asks ' + cn + ' straight out: "The ledger already counts two Producers faced, so this walk isn\'t for the ledger. I still won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."'),
           '"The deed is met — two different Producers faced," ' + hn + ' says to ' + cn + '. "I\'m walking out anyway, and I\'d rather have somebody beside me when one looks at us." ' + cn + ' nods. "I\'ll be beside you."',
           hn + ' finds ' + cn + ' at Haven. "Two Producers already faced; the ledger asks nothing more of us there. Come out with me anyway — we don\'t have to kill anything." ' + cn + ' agrees: "Together, then."',
         ];
       } else lines = [
         hn + ' asks ' + cn + ' straight out: "The ledger wants a second Producer faced, and I won\'t meet one alone. Walk with me?" ' + cn + ' picks up their weapon. "Then we walk."',
         '"I need somebody beside me when a Producer looks at us," ' + hn + ' says to ' + cn + '. "Meeting one counts, even if we run." ' + cn + ' nods. "I\'ll be beside you."',
-        hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."',
+        (tableSet(self) ? hn + ' finds ' + cn + ' at Haven. "The full seat wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."' : hn + ' finds ' + cn + ' at Haven. "The ledger wants two Producers faced. Come and be seen by one with me — we don\'t have to kill it." ' + cn + ' agrees: "Together, then."'),
       ];
       self.say(lines[h % lines.length]);
       bump(self, 'deedpartyVoices');
@@ -2287,7 +2290,7 @@
   // Note one perceived Producer sign. kind: 'met' (fight),
   // 'evaded', 'gave-room'. Teller must be alive, or an ally
   // who was there alive to tell it; a solo death tells nobody.
-  function meetSignNote(self, mid, vid, kind, allies, place) {
+  function meetSignNote(self, mid, vid, kind, allies, place, seen) {
     try {
       if (!meetsupplyOn() || !mid || !vid) return null;
       if (monsterWaveOf(self, mid) !== 5) return null;
@@ -2320,10 +2323,18 @@
       var day = (place && place.day != null) ? place.day : meetDay(self);
       for (var j = 0; j < v.meetSigns.length; j++) {
         var e = v.meetSigns[j];
-        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
+        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) {
+          if (seen) e.seen = signSeenWorse(e.seen, seen);
+          return e;
+        }
       }
       var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      // SIGNSEEN (w13, lead 2026-12-24): what the witnesses saw.
+      if (seen) sign.seen = seen;
       if (isScholar) sign.scholar = true;
+      // HEARD (w13, lead 2026-12-24): told only once its teller is back at
+      // Haven (winPlanTellerHome); a fight on Haven ground is told at once.
+      sign.told = signTellerAtHaven(self, teller);
       v.meetSigns.push(sign);
       while (v.meetSigns.length > 16) v.meetSigns.shift();
       bump(self, 'meetSignsNoted');
@@ -2338,21 +2349,102 @@
   // Freshest usable sign for ranging from Haven (hx,hy), or
   // {stale} when signs exist but every one is too old / at
   // Haven. Pure read, deterministic, no RNG.
-  function meetAimSign(self, hx, hy) {
+  // SIGNSEEN: of two accounts of one meeting, keep the one that cost
+  // more (deaths first, then a hopeless flight).
+  function signSeenWorse(a, b) {
+    if (!a) return b; if (!b) return a;
+    if ((b.died | 0) !== (a.died | 0)) return (b.died | 0) > (a.died | 0) ? b : a;
+    if (!!b.fled !== !!a.fled) return b.fled ? b : a;
+    return b;
+  }
+  // SIGNJUDGE (w13, lead 2026-12-24): a party judges a sign by what the
+  // walk is for. Every walk aimed at a sign is a w5seek deed walk: the
+  // full seat wants Producers faced, and facing counts even if they run
+  // (winPlanFightGate). So the question is not whether they can win but
+  // whether they can get away again, by what the witnesses of that kind
+  // saw: most of the people who met it came home, and nobody in this
+  // party is within the hardest blow seen (one blow like it would drop
+  // them before they could leave). Every account of this kind no older than
+  // a sign itself (MEET_SIGN_MAX_AGE) counts together, the sign's own among
+  // them, so one bad meeting is weighed against the others and closes the
+  // kind for at most that long: a fresher account, the bad one ageing out,
+  // the party healing past the blow, another sign, or ordinary ranging (the
+  // launch still goes out, it only stops aiming at this sign) reopen it.
+  // With no fight seen of this kind, nothing argues against going (agent
+  // decision): first contact is how it is learned. No roll.
+  // HEARD (w13, lead 2026-12-24): what a party can know is what was told at
+  // Haven or what one of them lived. A sign is told when its teller comes
+  // home (the same return that brings explorers' news); a teller who dies
+  // on the way tells nobody. Signs from before this have no told field and
+  // stand as told.
+  function signTellerAtHaven(self, t) {
+    try {
+      if (!t || !alive(self, t)) return false;
+      if (self.villagerId && t === self.villagerId) return !!(self.playerAtHaven && self.playerAtHaven());
+      var v = (self.state && self.state.village) || {};
+      if ((v.away || {})[t]) return false;
+      var a = self.agencyState ? self.agencyState() : null;
+      return !(a && a.exped && a.exped[t]);
+    } catch (e) { warnWP('teller at haven', e); return false; }
+  }
+  function signHeardBy(sg, members) {
+    if (!sg || sg.told !== false) return true;
+    return !!(members && members.indexOf(sg.source) !== -1);
+  }
+  // signs arrive already filtered to what the party heard (meetAimSign).
+  function meetSignAccount(signs, mid, day, members) {
+    var acc = null;
+    for (var i = 0; i < signs.length; i++) {
+      var s = signs[i];
+      if (!s || s.mid !== mid || !s.seen || !(s.seen.rounds > 0)) continue;
+      if (day - s.day > MEET_SIGN_MAX_AGE) continue;
+      acc = acc || { n: 0, died: 0, hardest: 0 };
+      acc.n += Math.max(0, s.seen.n | 0); acc.died += Math.max(0, s.seen.died | 0);
+      acc.hardest = Math.max(acc.hardest, s.seen.hardest | 0);
+    }
+    return acc;
+  }
+  function meetSignEscapable(self, signs, sg, members) {
+    var seen = meetSignAccount(signs, sg.mid, meetDay(self), members);
+    if (!seen) return true;
+    var hv = ((self.state && self.state.village) || {}).health || {};
+    var n = 0, minHp = Infinity;
+    for (var i = 0; i < (members || []).length; i++) {
+      var id = members[i];
+      if (!id || !alive(self, id)) continue;
+      var h = hv[id]; h = (h === undefined || h === null) ? 100 : Number(h);
+      if (!Number.isFinite(h) || h <= 0) continue;
+      n++; if (h < minHp) minHp = h;
+    }
+    if (!n) return false;
+    var died = seen.died, home = Math.max(0, seen.n - died);
+    if (home <= died) return false;
+    if (seen.hardest > 0 && minHp <= seen.hardest) return false;
+    return true;
+  }
+  function meetAimSign(self, hx, hy, members) {
     try {
       var v = self.state && self.state.village;
-      var signs = (v && v.meetSigns) || [];
+      // HEARD (w13, lead 2026-12-24): a party aims only at a sign it could
+      // know of: told at Haven, or seen by one of its own.
+      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });
       if (!signs.length) return null;
       var day = meetDay(self);
       var sorted = signs.slice().sort(function (a, b) {
         return (b.day - a.day) || String(a.mid).localeCompare(String(b.mid)) || String(a.source).localeCompare(String(b.source));
       });
+      var judged = 0;
       for (var i = 0; i < sorted.length; i++) {
         var sg = sorted[i];
         if (!sg || sg.x == null || sg.y == null) continue;
         if (sg.x === hx && sg.y === hy) continue;
-        if (day - sg.day <= MEET_SIGN_MAX_AGE) return { sign: sg };
+        if (day - sg.day <= MEET_SIGN_MAX_AGE) {
+          if (members && !meetSignEscapable(self, signs, sg, members)) { judged++; continue; }
+          if (judged) bump(self, 'meetSignJudgedPast');
+          return { sign: sg };
+        }
       }
+      if (judged) { bump(self, 'meetSignJudgedOff'); return null; }
       if (signscholarOn()) {
         // A Haven-tile sign has no direction in it; it is
         // not cold sign and must not voice as gone cold.
@@ -3515,12 +3607,23 @@
     // unset this is a no-op, so the whole arm is inert when the lever
     // is off. Total by construction (the catch returns null), so call
     // sites need no try/catch — only a typeof guard.
-    winPlanNoteSighting(mid, vid, kind, allies) {
+    // HEARD: a teller back at Haven tells what they saw.
+    winPlanTellerHome(vid) {
+      try {
+        var v = this.state && this.state.village;
+        var signs = (v && v.meetSigns) || [];
+        if (!vid || !alive(this, vid)) return 0;
+        var n = 0;
+        for (var i = 0; i < signs.length; i++) if (signs[i] && signs[i].source === vid && signs[i].told === false) { signs[i].told = true; n++; }
+        return n;
+      } catch (e) { warnWP('teller home', e); return 0; }
+    },
+    winPlanNoteSighting(mid, vid, kind, allies, seen) {
       try {
         // MEETSUPPLY: a perceived Producer contact also leaves
         // sign (place/source/day) for deed hunts. Independent
         // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
-        try { meetSignNote(this, mid, vid, kind, allies); } catch (e) {}
+        try { meetSignNote(this, mid, vid, kind, allies, null, seen || null); } catch (e) {}
         // SEEKCONTACT: a perceived wave-4 contact also leaves
         // sign for the dawn-ask trio hunt. No-op unless
         // SEEKCONTACT+VETASK.
@@ -3555,7 +3658,7 @@
           if (plan && plan.w5seek && (plan.needWave | 0) === 5) { deedParty = true; break; }
         }
         if (!deedParty) return null;
-        return meetAimSign(this, hx, hy);
+        return meetAimSign(this, hx, hy, list);
       } catch (e) { return null; }
     },
     winPlanMeetLaunched(vid, members, aim, hx, hy) {

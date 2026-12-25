@@ -833,7 +833,11 @@
             : '"WE PRICED THE RUN. NO HUNGER ON THE RECORD — THE PELLET HUMS WHERE THE FIRE SHOULD BE. NO FEAST, NO SURGE, NOTHING HERE WE CAN PRICE. A COLD SPOT AT EVERY TABLE: THE WORDS WERE ON THE WRAPPER."';
           // Before the Table is set it does not exist for the player (tableKnown): the
           // same line without its name.
-          if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light flickers at the edge of the sky... and does not come. The System does not apologize this time. ' + pelletQuote + missTxt + ' The mantle may pass to hungrier hands; it will still be there.');
+          // TABLE UNNAMED (w13 2026-12-24): no ring of light, no pricing, no
+          // table at all before it is set: the System's own words, a ledger.
+          if (this.tableKnown && !this.tableKnown()) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. The System does not apologize this time. ' + (detail.foodDeeds
+            ? '"THE FIRE BURNED BEFORE THE PELLET, AND WHAT IT BANKED STANDS — BUT THE PELLET HUMS WHERE THE FIRE SHOULD BE, AND NO NEW FEAST CAN CARRY THE SURGE."'
+            : '"NO HUNGER ON THE RECORD — THE PELLET HUMS WHERE THE FIRE SHOULD BE. NO FEAST, NO SURGE, NOTHING HERE WORTH THE AUDIENCE. A COLD SPOT AT EVERY FIRE: THE WORDS WERE ON THE WRAPPER."') + missTxt + ' The mantle may pass to hungrier hands; the ledger stays open.');
           else this.say('◈ THE TABLE — the ring of pale light flickers at the edge of the sky... and does not come. The System does not apologize this time. ' + pelletQuote + missTxt + ' The mantle may pass to hungrier hands; the table will still be here.');
           try { this.save(); } catch (e) {}
         }
@@ -865,7 +869,10 @@
           // LADDER leg 2: name the ladder bar too (see the reactor beat above).
           if ((detail.ladderPeakStage | 0) < 1) miss.push(`ladder standing (Village Standing needs ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[0]} counted points; the village holds ${detail.ladderCounted | 0})`);
           const missTxt = miss.length ? ' The ledger still wants: ' + miss.join('; ') + '.' : '';
-          this.say('◈ THE TABLE — the ring of pale light flickers at the edge of the sky... and does not come. Not yet. The table is being set for those whose deeds are done, and yours are not done.' + missTxt + ' The climb is not over.');
+          // TABLE UNNAMED (w13 2026-12-24): the seat is 'none' here, so the
+          // Table is never set yet: the line names no table, ring or seat.
+          if (this.tableKnown && !this.tableKnown()) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. Not yet. Something is kept for those whose deeds are done, and yours are not done.' + missTxt + ' The climb is not over.');
+          else this.say('◈ THE TABLE — the ring of pale light flickers at the edge of the sky... and does not come. Not yet. The table is being set for those whose deeds are done, and yours are not done.' + missTxt + ' The climb is not over.');
           try { this.save(); } catch (e) {}
         }
       }

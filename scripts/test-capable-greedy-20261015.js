@@ -39,7 +39,7 @@ function fakeGame(o) {
 
   T.section('2. the stake on the label is read');
   const opt = { id: 'build', label: 'Feed the Multitude. Answer as The Living Garden. (needs terror 4+)' };
-  delete process.env.CAPABLE_READ_STAKES;
+  process.env.CAPABLE_READ_STAKES = '0'; // reading stakes is the default now; 0 is the old blind bot
   const off = cap.scoreTableOption({}, opt, { meters: { terror: 3 } });
   process.env.CAPABLE_READ_STAKES = '1';
   const shortSc = cap.scoreTableOption({}, opt, { meters: { terror: 3 } });

@@ -15,7 +15,7 @@
 // value, and the keepsake-lesson flag — exactly the inputs
 // deedGateReady() reads. No gate function is stubbed or replaced.
 // LEG 2 (2026-11-08): applyProfile ALSO rigs National ladder standing
-// (40 counted points) and a delivered trade-charter capstone, so the
+// (96 counted points) and a delivered trade-charter capstone, so the
 // ladder bars never pollute a case that isolates a named bar; the surge
 // flag is still carried in the profile but is NO LONGER a seat bar —
 // foodDeeds is sentimentTaught alone (brief §b.4).
@@ -73,9 +73,11 @@ function applyProfile(Game, p) {
   s.prog.feastSurgeUsed = !!p.surge;
   // LEG 2 (2026-11-08): National ladder standing + a delivered capstone,
   // so the ladder bars never pollute a case isolating a named bar.
-  // Fight 24 (wave-3 ledger 48) + Forage 16 (scholar field XP 192) = 40.
-  Game.state.waveLedger = { 3: { points: 48, perType: {}, perTypeX: {} } };
-  Game.playerTracks().field.xp = 192;
+  // National asks 96 counted points since the rungs were set by simulation on
+  // 2026-12-17 (ladder.js thresholds; it was 40): Fight 57 of wave-3 ledger
+  // 114, Forage 50 of scholar field XP 600.
+  Game.state.waveLedger = { 3: { points: 114, perType: {}, perTypeX: {} } };
+  Game.playerTracks().field.xp = 600;
   pg.ladderCapstone = 'trade_charter';
   pg.tableWaiting = true;
   pg.tableDone = false;
@@ -102,7 +104,13 @@ async function main() {
     // name, profile overrides, expected missing (exact), expected seat
     ['nov2-regression: w4 0/3, w5 0/2, everything else met',
       { w: [14, 9, 6, 0, 0] },
-      ['only 0 of 3 different wave-4 monsters faced', 'only 0 of 2 different wave-5 monsters faced'], 'lesser'],
+      ['only 0 of 3 different wave-4 monsters faced', 'only 0 of 2 different wave-5 monsters faced'], 'none'],
+    // EARLY SITTING HARDER (Steve 2026-11-16, table.js tableSeat): the lesser
+    // seat itself now asks for 2 kinds of wave 4, 1 of wave 5 and 3 contests,
+    // so the Nov 2 state and 2 contests earn no seat. The pieces are named
+    // all the same, and a lesser seat short in both late waves names both.
+    ['late waves short on a lesser seat: w4 2/3, w5 1/2', { w: [14, 9, 6, 2, 1] },
+      ['only 2 of 3 different wave-4 monsters faced', 'only 1 of 2 different wave-5 monsters faced'], 'lesser'],
     ['wave-1 short: 4 of 5', { w: [4, 5, 4, 3, 2] },
       ['only 4 of 5 different wave-1 monsters faced'], 'lesser'],
     ['wave-2 short: 4 of 5', { w: [5, 4, 4, 3, 2] },
@@ -114,7 +122,7 @@ async function main() {
     ['wave-5 short: 1 of 2', { w: [5, 5, 4, 3, 1] },
       ['only 1 of 2 different wave-5 monsters faced'], 'lesser'],
     ['contests short: 2 of 3', { contests: 2 },
-      ['only 2 of 3 contests survived'], 'lesser'],
+      ['only 2 of 3 contests survived'], 'none'],
     ['crises short: 2 of 3', { crises: 2 },
       ['only 2 of 3 crises weathered'], 'lesser'],
     ['standing short: regional, full seat wants national+',
@@ -173,9 +181,10 @@ async function main() {
     }
   }
 
-  // AUDIT: Nov 2 lesser state — tableScene says the shortfall aloud.
+  // AUDIT: a lesser seat short in both late waves (the least the
+  // seat asks since 2026-11-16) — tableScene says the shortfall aloud.
   {
-    applyProfile(Game, Object.assign(fullProfile(), { w: [14, 9, 6, 0, 0] }));
+    applyProfile(Game, Object.assign(fullProfile(), { w: [14, 9, 6, 2, 1] }));
     const before = sayCap.length;
     let err = null;
     try { Game.tableScene(); } catch (e) { err = e; }
@@ -186,7 +195,7 @@ async function main() {
     if (short) {
       ok(/wave-4 monsters faced/.test(short) && /wave-5 monsters faced/.test(short),
         'AUDIT nov2: shortfall line misses a wave: ' + short);
-      ok(/only 0 of 3/.test(short) && /only 0 of 2/.test(short),
+      ok(/only 2 of 3/.test(short) && /only 1 of 2/.test(short),
         'AUDIT nov2: shortfall line misses a count: ' + short);
     }
     ok(!!fresh.find(l => /THE AUDIT/.test(l)), 'AUDIT nov2: no audit line spoken');

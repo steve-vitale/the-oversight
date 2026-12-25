@@ -48,8 +48,8 @@ const SURFACE = [
   'journeyKinds', 'journeyStart', 'journeyWalk', 'journeyAtHome', 'journeyPlanned', 'journeyStay', 'journeyEnd',
   'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
-  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'contestChoose', 'startCombat',
-  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains', 'nearFire',
+  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'blockCrossing', 'journeyNoWayHome', 'contestChoose', 'startCombat',
+  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeAccounts', 'placeGains', 'nearFire',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
@@ -794,19 +794,94 @@ function heldFoodPlan(P, ctx, pl, short) {
   const known = (ctx.plHeldFood || {})[t.held];
   return short ? known === true : known !== false;
 }
+// Where one of ours fell (w9 2026-12-24, from w8's 79906 and 79915: six
+// bearers in a row, fed and whole, hunted the same ground one step from
+// Haven and died to the same big cat, out with 4, 6 and 7 companions, so a
+// bigger party was no answer). A hunt does not cross or end on ground whose
+// newest known story is a death. It opens again when a kill of what killed
+// them is known since, or someone has since walked it and come home with
+// nothing to tell. Time alone does not open it. Like the route's own risk
+// reading (the dawn row's worst over the path), every tile of the way counts,
+// and no other tile. A fall to the body's own wants (hunger, thirst,
+// sickness, the night) says nothing about the ground.
+// Only what the player is shown (the lead, 2026-12-24):
+//   - the fall: the fallen card (place, day, and what killed them: the
+//     lineage cause, game.state.lastFall);
+//   - a bearer brought home: "That night, they bring X home" (recoverBearer;
+//     its 'body' account, bearer true). A body found on a walk is not drawn
+//     by the play loop, so it is not read;
+//   - met, fought or hurt there since: the encounter's own card, as it
+//     happened (placeAccounts);
+//   - walked it since and came home: the bearer's own day out (the place's
+//     record lastDay, read, never opened);
+//   - the killer taken there since: the hunt's own haul, or a hunter's
+//     telling at the fire (placeGains, heard). The village's kill log
+//     (waveKillLog) is telemetry the play loop never shows, so it is not
+//     read.
+// PL_FALLHUNT=1 is the old bot, for the A/B.
+const BODY_CAUSE = /starv|dehydrat|thirst|sick|night|wound|bleed|cold|heat|freez|poison|old age|exhaust/i;
+const DANGER = { met: 1, fought: 1, hurt: 1 };
+function noteFall(P, ctx) {
+  const lf = P.st().lastFall;
+  if (!lf) return;
+  const falls = ctx.plFalls || (ctx.plFalls = []);
+  if (falls.some(f => f.n === lf.n)) return;
+  let cause = '';
+  try { const lin = P.game.lineage ? P.game.lineage() : []; cause = String((lin[lin.length - 1] || {}).cause || ''); } catch (e) { console.warn('[playloop] fall cause', e && e.message); }
+  falls.push({ n: lf.n, x: lf.x, y: lf.y, day: lf.day, cause });
+}
+const beastName = s => String(s || '').toLowerCase().replace(/^(the|an?)\s+/, '').replace(/\.+$/, '').trim();
+// Is this tile closed? The newest thing Haven knows of it decides.
+function groundClosed(P, ctx, x, y) {
+  const st = P.st();
+  const deaths = (ctx.plFalls || []).filter(f => f.x === x && f.y === y && f.cause && !BODY_CAUSE.test(f.cause)).map(f => ({ day: f.day, killer: beastName(f.cause) }));
+  let acc = [];
+  try { acc = P.placeAccounts(x, y) || []; } catch (e) { console.warn('[playloop] fall accounts', e && e.message); }
+  for (const a of acc) if (a.kind === 'body' && a.bearer) deaths.push({ day: a.day || 0, killer: '' });
+  if (!deaths.length) return false;
+  const last = deaths.reduce((m, d) => d.day > m.day || (d.day === m.day && d.killer && !m.killer) ? d : m);
+  const killer = last.killer || (deaths.filter(d => d.killer).sort((p, q) => q.day - p.day)[0] || {}).killer || '';
+  // A kill of what killed them, known since: a hunt on that ground that
+  // brought one home, the bearer's own or told and heard at the fire.
+  if (killer) {
+    let gains = [];
+    try { gains = P.placeGains(x, y) || []; } catch (e) { console.warn('[playloop] fall gains', e && e.message); }
+    if (gains.some(g => g.act === 'hunt' && (g.day || 0) >= last.day && g.heard !== false && Object.keys(g.items || {}).some(n => beastName(n).includes(killer)))) return false;
+  }
+  // Someone walked it since and came home with nothing to tell.
+  const r = (st.places || {})[x + ',' + y];
+  const back = r && r.lastDay != null ? r.lastDay : null;
+  if (back == null || back <= last.day) return true;
+  return acc.some(a => DANGER[a.kind] && (a.day || 0) > last.day && (a.day || 0) >= back);
+}
+function fellThere(P, ctx, plan) {
+  if (process.env.PL_FALLHUNT === '1') return false;
+  if (!plan) return false;
+  noteFall(P, ctx);
+  const tiles = (plan.path || []).slice();
+  const t = plan.target;
+  if (t && t.x != null && !tiles.some(p => p.x === t.x && p.y === t.y)) tiles.push(t);
+  return tiles.some(p => groundClosed(P, ctx, p.x, p.y));
+}
 function safeKind(P, ctx, k) {
   if (!k) return k;
   const st = P.status();
   const short = st.pantryDays == null || st.pantryDays < 3;
   const ready = heldReady(P);
-  const keep = pl => heldFoodPlan(P, ctx, pl, short) && (ready || !readsHeldRisky(P, pl));
+  const fallOk = (kid, pl) => {
+    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;
+    bump(ctx, 'plFallHuntPassed');
+    return false;
+  };
+  const keepFor = kid => pl => heldFoodPlan(P, ctx, pl, short) && (ready || !readsHeldRisky(P, pl)) && fallOk(kid, pl);
+  const keep = keepFor(k.id);
   const plans = k.plans.filter(keep);
   if (plans.length === k.plans.length) return k;
   bump(ctx, 'plHeldPlansPassed', k.plans.length - plans.length);
   if (plans.length) return Object.assign({}, k, { plans });
   for (const id of ['forage', 'hunt', 'explore']) {
     const o = (P.journeyKinds() || []).find(x => x.id === id && x.id !== k.id && x.plans.length);
-    const op = o ? o.plans.filter(keep) : [];
+    const op = o ? o.plans.filter(keepFor(o.id)) : [];
     if (op.length) return Object.assign({}, o, { plans: op });
   }
   return null;
@@ -898,6 +973,20 @@ function continueDay(P, ctx) {
   while (guard++ < 40 && !P.over()) {
     if (P.inCombat()) { ctx.plLastStop = 'combat'; return; } // the harness plays the fight, then calls us again
     const j = P.st().journey;
+    // NO WAY HOME (w13 2026-12-24, AB3 playloop 75903): with no way home
+    // the game ends the outward journey and says so. Away with no journey
+    // is not home: press "Turn for home" once (the screen's own button,
+    // which plans over what hands can cross); if the game still says there
+    // is no way, stop pressing and wait where you are. PL_NOWAYHOME=0 is
+    // the old reading (no journey = home).
+    if (!j && process.env.PL_NOWAYHOME !== '0' && !P.journeyAtHome()) {
+      const r0 = P.journeyWalk(true) || {};
+      if (r0.stop === 'nohome' || !P.st().journey) {
+        if (r0.stop === 'home' || P.journeyAtHome()) { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
+        bump(ctx, 'plNoWayHome'); ctx.plLastStop = 'nohome'; return;
+      }
+      continue;
+    }
     if (!j) { ctx.plLastStop = 'home'; finishAtHome(P, ctx); return; }
     const h = handleHeld(P, ctx);
     if (h === 'fight' || P.inCombat()) { ctx.plLastStop = 'held-' + h; return; }
@@ -916,6 +1005,7 @@ function continueDay(P, ctx) {
     const home = j.kind === 'home' || atTarget || P.part() >= (today.dusk ? 3 : TURN_BACK + 1);
     const r = P.journeyWalk(home);
     if (r.stop === 'home') { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
+    if (r.stop === 'nohome') { bump(ctx, 'plNoWayHome'); ctx.plLastStop = 'nohome'; return; }
     if (r.stop === 'blocked') {
       const b = r.blocked || {};
       bump(ctx, 'plBlocked'); bump(ctx, 'plBlocked_' + String(b.blockType || 'unknown'));
@@ -1033,10 +1123,16 @@ function wearGear(P, ctx) {
 // What the block card offers besides Turn for home (src/js/playloop.js
 // blockCard): clearing a fallen tree or rubble, scrambling across a washed-
 // out bank, or bridging a creek with four wood in the pack.
+// The card reads game.js blockCrossing (w13 2026-12-24), so the bot reads
+// the same: what it says can be crossed is what the card offers.
 const CLEARABLE = { fallen_tree: 1, rubble: 1, washed_out: 1 };
 const BRIDGE_WOOD = 4;
 function blockOffered(P, b) {
   if (!b) return false;
+  if (P.blockCrossing && P.game && typeof P.game.blockCrossing === 'function') {
+    const c = P.blockCrossing(b.x ?? b.tx, b.y ?? b.ty, undefined, undefined, { anySide: true });
+    return !!(c && c.can);
+  }
   if (CLEARABLE[b.blockType]) return true;
   return b.blockType === 'creek' && (P.woodCount ? P.woodCount() : 0) >= BRIDGE_WOOD;
 }
@@ -1513,6 +1609,7 @@ function choiceFight(P, ctx) {
   bump(ctx, 'plChoicePresses');
   const w = P.fightChoices();
   if (!w || !w.mine || look(w) !== before) return true;
+  if (FB.pressedFree(ctx.plFight.st)) return true;
   const end = (w.choices || []).find(c => c.id === 'end:done' || c.id === 'end:hold');
   if (!end) return false;
   P.fightChoose(end.id);
@@ -1597,6 +1694,33 @@ function eatIfHungry(P, ctx) {
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
 }
 
+// STRANDINGS (w13 2026-12-24, the lead's call after AB3 playloop 75903): a
+// day that ends with the bearer away from Haven, on the same tile as the
+// day before and the day before that, and hungry (Food under 60% of the
+// meter, the bot's own eating mark) is a stranding day. Counted in every
+// panel (plStrandedDays, plStrandings: runs of three or more), with where
+// and when (plStrandLog, at most 20). Read-only: it presses nothing.
+function strandWatch(P, ctx) {
+  try {
+    const s = P.st().scholar || {}, m = P.game.map || {}, st = P.status() || {};
+    const away = !P.journeyAtHome();
+    const hungry = st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6;
+    const w = ctx.plStrand || (ctx.plStrand = { x: null, y: null, day: null, n: 0 });
+    if (w.day === s.day) return;
+    const same = away && hungry && w.x === m.px && w.y === m.py && w.day != null && s.day === w.day + 1;
+    w.n = same ? w.n + 1 : (away && hungry ? 1 : 0);
+    w.x = m.px; w.y = m.py; w.day = s.day;
+    if (w.n >= 3) {
+      bump(ctx, 'plStrandedDays');
+      if (w.n === 3) {
+        bump(ctx, 'plStrandings');
+        const log = ctx.plStrandLog || (ctx.plStrandLog = []);
+        if (log.length < 20) log.push({ day: s.day, x: m.px, y: m.py, who: P.game.villagerId || null });
+      }
+    }
+  } catch (e) { note(ctx, 'strandWatch: ' + e.message); }
+}
+
 // Stranded outside the gate (review 2026-12-17, item 10, trace of seed
 // 61003): a bearer left one step from Haven with no journey (a fight's
 // flight, a walk cut short) is "at Haven" to the village but not in the
@@ -1609,6 +1733,7 @@ function strandedHome(P, ctx) {
   if (process.env.PL_NOSTRANDED || P.over() || P.inCombat() || P.journeyAtHome() || P.st().journey) return false;
   bump(ctx, 'plStrandedHome');
   const r = P.journeyWalk(true) || {};
+  if (r.stop === 'nohome') { bump(ctx, 'plNoWayHome'); return true; }
   if (P.st().journey && !P.inCombat()) ctx.plToday = { kind: 'home', worked: true, target: null, stranded: true };
   else if (r.stop === 'home' || P.journeyAtHome()) finishAtHome(P, ctx);
   return true;
@@ -1661,6 +1786,16 @@ function bedtime(P, ctx) {
     P.drinkWater();
     if ((s.water || []).length === n0) break;
     bump(ctx, 'plBedDrinks');
+  }
+  // CREEK WATER IN THE CISTERN (w8 2026-12-24, the lead's call): with no
+  // clean water at Haven and the bottles gone, a sensible player drinks the
+  // cistern's unboiled creek water when thirst is the greater danger, by the
+  // same mark as the creek's risky bottles above (Water under 30), from the
+  // stores' own row. PL_NOCREEK=1 is the arm without it.
+  if (!process.env.PL_NOCREEK && (s.hydration ?? 100) < 30 && !(s.water || []).length) {
+    let row = null;
+    try { row = (P.havenGatherings() || []).find(x => x.id === 'creekdrink' && x.ok !== false); } catch (e) { console.warn('[playloop bot] creek row', e && e.message); }
+    if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plCreekDrinks' : 'plCreekRefused'); }
   }
   const bst = P.status() || {}, cap = bst.kcalCap || 2400;
   if ((s.kcal || 0) < cap * BED_FOOD) {
@@ -2466,6 +2601,7 @@ const playloop = {
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
       }
+      strandWatch(P, ctx);
       // The night screen takes the day's System lines no screen showed.
       const cast = P.feedTonight();
       if (cast) { bump(ctx, 'plCastTop', cast.top.length); bump(ctx, 'plCastListed', cast.rest.length); }
@@ -2500,4 +2636,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

@@ -46,3 +46,15 @@ was counted as shut in. The trading-places panel counts both.
 **Not measured.** The play-loop bot, and how a crowded fight feels on a phone.
 
 `runs.json.gz` has one row a run for all three arms.
+
+## Correction, 2026-12-24: the road bot shut its friends in
+
+Every run here with the road bot set `noFlee` on its own titan fights. The bot
+meant its bearer only; the engine reads it as a sealed fight for everyone. A
+friend whose fight had turned hopeless, or who had just taken a blow they could
+not take twice, could not leave. Frightened people and cautious ones who were
+hurt still could, and some did. Fixed on agent/w14-bot-people.
+
+It was so in every arm, so no arm was favoured by it directly. In doubt, as
+levels and as differences between arms: blades lost and turns spent waiting, friends' deaths, and the length of titan
+fights. What a game with the way out open would show is not measured.

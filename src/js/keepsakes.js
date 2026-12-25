@@ -212,7 +212,7 @@
         for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) {
           if (!dx && !dy) continue;
           const x = a.mx + dx, y = a.my + dy;
-          if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+          if (x < 0 || x > g.tbGridMax() || y < 0 || y > g.tbGridMax()) continue;
           let free = false;
           try { free = !!g.tbCanOccupy(a, x, y); } catch (e) { warn('gap occupy: ' + e.message); }
           if (!free) continue;

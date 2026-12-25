@@ -145,6 +145,104 @@ function gameHavenTakeKcal(Game, kcal) {
 // Eat like someone who knows the disease roster (DISEASES.md): cooked/safe
 // food first, never human meat (trembles — cooking doesn't kill prions),
 // never raw meat (trichinosis/gutrot). Re-scans each take since indices shift.
+// HAVEN PUT-DOWN (w9 2026-12-24): at home, a pack full of the haul refused
+// every pantry take ("Too heavy"), and the bearer starved on the night meal
+// beside full stores (capable-answers, seed 79402: 32 of 32 kg of hides, horns,
+// knives, helms, teeth). A player puts the haul down at home first: weapons
+// and armor in the armory, tools and materials in the stash, and only what no
+// Haven store takes is left behind, heaviest first, until the food fits.
+// Never put down: food, medicine, bonded gear or keepsakes, unopened
+// packages, trophies or keys. Worn and equipped things are not in the pack.
+// Inside the hall only. COMPETENT_NOPUTDOWN=1 is the old bot.
+const _putDownLog = new WeakMap();
+// putDownTotals: the same counts for the whole process (one run per process
+// in the sims), read by measurement hooks.
+const putDownTotals = { refused: 0, stashed: {}, dropped: {}, kept: 0 };
+function putDownLog(Game) { let l = _putDownLog.get(Game); if (!l) { l = { refused: 0, stashed: {}, dropped: {}, kept: 0 }; _putDownLog.set(Game, l); } return new Proxy(l, { get: (t, k) => t[k], set: (t, k, val) => { if (typeof val === 'number' && typeof putDownTotals[k] === 'number') putDownTotals[k] += val - (t[k] || 0); t[k] = val; return true; } }); }
+function packKg(Game) {
+  const inv = (Game.state.scholar || {}).inventory || [];
+  return inv.reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + (Game.waterWeight ? Game.waterWeight() : 0);
+}
+// By use (the lead, 2026-12-24): ammunition stays while the bearer carries
+// the weapon that fires it (the pack or worn); food still to be prepared
+// (a trapped animal, a carcass) goes to the kitchen counter, the way the game
+// already stages it, and neither is ever dropped.
+function itemDef(Game, it) { const id = it && (it.itemId || it.id); return id ? ((Game.data || {}).items || []).find(d => d.id === id) : null; }
+function ammoKey(it) { return it && (it.material || it.itemId || it.id); }
+function carriedAmmoKeys(Game) {
+  const s = Game.state.scholar || {}, keys = new Set();
+  const carried = (s.inventory || []).concat(Object.values(s.equipped || {}).filter(Boolean));
+  for (const w of carried) { const d = itemDef(Game, w); if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo); }
+  return keys;
+}
+// Ammunition by what it feeds (the lead, 2026-12-24: "Keep by what the item
+// feeds, not by its class name"): anything some weapon fires (its def's
+// weapon.ammo, the key the game's ammoCount reads). A Fusion cell is a
+// 'material' that the fusion weapons fire; Heartseeker Arrows are class
+// 'ammo' that no weapon fires.
+function feedsAWeapon(Game, it) {
+  const keys = new Set();
+  for (const d of ((Game.data || {}).items || [])) if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo);
+  return keys.has(ammoKey(it));
+}
+function isAmmo(Game, it) { return feedsAWeapon(Game, it); }
+function toPrep(Game, it) { try { return !!(Game.isUnprocessed && Game.isUnprocessed(it)); } catch (e) { console.warn('[competent] unprocessed', e && e.message); return false; } }
+function neverDrop(Game, it) { return isAmmo(Game, it) || toPrep(Game, it); }
+function keepInPack(Game, it) {
+  if (!it) return true;
+  if (carriedAmmoKeys(Game).has(ammoKey(it))) return true;
+  if ((it.kcalEach || 0) > 0 || it.edible) return true;
+  if (it.bonded || (Game.isKeepsake && Game.isKeepsake(it))) return true;
+  if (it.unopened) return true;
+  if (Game.isMedicine && Game.isMedicine(it)) return true;
+  const nm = ((it.id || '') + ' ' + (it.itemId || '') + ' ' + (it.name || '')).toLowerCase();
+  if (/trophy|necklace|skull|mask|\bkey\b|_key\b/.test(nm) || it.trophy || it.key) return true;
+  return false;
+}
+function havenPutDown(Game, needKg) {
+  const log = putDownLog(Game);
+  if (process.env.COMPETENT_NOPUTDOWN === '1') return 0;
+  // Where the stores can be reached is where the haul can go: inside the
+  // hall, or from anywhere at Full Integration ('remote', System
+  // requisition: the same access the take itself uses; most capable takes
+  // are remote). Dropping is for home only: on the Haven tile, never in the
+  // field, where the haul would be lost.
+  let access = 'none', atHome = false;
+  try {
+    access = Game.havenStoresAccess ? Game.havenStoresAccess() : 'none';
+    const t = Game.playerTile ? Game.playerTile() : null;
+    atHome = access === 'inside' || !!(t && t.type === 'haven');
+  } catch (e) { console.warn('[competent] put down access', e && e.message); return 0; }
+  if (access !== 'inside' && access !== 'remote') return 0;
+  const cap = Game.carryCapacity ? Game.carryCapacity() : 20;
+  let moved = 0;
+  const away = new Set(); // away from home: what could not be stashed stays
+  for (let pass = 0; pass < 40 && packKg(Game) + needKg > cap; pass++) {
+    const inv = Game.state.scholar.inventory || [];
+    const rows = inv.map((it, i) => ({ it, i, w: (it.kg || 0) * (it.units || 1) })).filter(x => x.w > 0 && !keepInPack(Game, x.it) && !away.has(x.it)).sort((a, b) => b.w - a.w || b.i - a.i);
+    if (!rows.length) { log.kept++; break; }
+    const { it, i } = rows[0], name = it.name || it.id || '?', k0 = packKg(Game);
+    const tries = [];
+    if (Game.isStashableWeapon && Game.isStashableWeapon(it)) tries.push(() => Game.donateWeapon(i));
+    if (Game.isStashableArmor && Game.isStashableArmor(it)) tries.push(() => Game.donateArmor(i));
+    const def = ((Game.data || {}).items || []).find(d => d.id === (it.itemId || it.id));
+    if (def && (def.class === 'tool' || (def.tool && (def.tool.woodcut || def.tool.pry)))) tries.push(() => Game.donateTool(i));
+    const mat = it.material || it.itemId || it.id;
+    if (mat && Game.materialCount && Game.materialCount(mat) > 0) tries.push(() => Game.donateMaterial(mat, Game.materialCount(mat)));
+    if (atHome && toPrep(Game, it) && Game.stageForPrep) tries.push(() => Game.stageForPrep());
+    let stored = false;
+    for (const t of tries) { try { t(); } catch (e) { console.warn('[competent] put down', e && e.message); } if (packKg(Game) < k0) { stored = true; break; } }
+    if (stored) { log.stashed[name] = (log.stashed[name] || 0) + 1; putDownTotals.stashed[name] = (putDownTotals.stashed[name] || 0) + 1; }
+    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }
+    else {
+      try { Game.dropItem(i); } catch (e) { console.warn('[competent] drop', e && e.message); }
+      if (packKg(Game) < k0) { log.dropped[name] = (log.dropped[name] || 0) + 1; putDownTotals.dropped[name] = (putDownTotals.dropped[name] || 0) + 1; }
+      else { log.kept++; break; }
+    }
+    moved++;
+  }
+  return moved;
+}
 function competentEat(Game) {
   const s = Game.state.scholar, vv = Game.state.village;
   const active=gardenActorGuard(Game,true);
@@ -200,6 +298,10 @@ function competentEat(Game) {
         if (score > bestScore) { bestScore = score; best = i; }
       }
       if (best < 0 || bestScore < 0) break;
+      {
+        const unitKg = pantry[best].kg || 0.1, cap = Game.carryCapacity ? Game.carryCapacity() : 20;
+        if (packKg(Game) + unitKg > cap) { putDownLog(Game).refused++; havenPutDown(Game, unitKg); }
+      }
       try { Game.takeFromPantry(best); } catch (e) { break; }
       if(!active())break;
       // NOTHINGEDIBLE (2026-10-17): same gate — a take that added nothing to
@@ -7260,7 +7362,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, havenTakeKcal, gameHavenTakeKcal, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, feastGateMode, feastGateGate, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, thirdPaceOn, thirdPaceVerb, THIRDPACE_SPACING, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
+module.exports = { competent, competentEat, havenPutDown, putDownLog, putDownTotals, keepInPack, havenTakeKcal, gameHavenTakeKcal, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, feastGateMode, feastGateGate, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, thirdPaceOn, thirdPaceVerb, THIRDPACE_SPACING, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.

@@ -94,6 +94,15 @@ function handSwap(v, st) {
   return swaps.find(s => s.id === 'free:swap:' + pick.key) || null;
 }
 
+// A FREE PRESS (a weapon swap) changes neither place nor turn, and is not a
+// refusal: whoever drives the bot must let the turn go on. Read as a refusal,
+// it ended the turn, so the bot drew a blade and lost the blow it was drawn
+// for (2026-12-24). FB_FREEENDS=1 is the A/B arm: the old reading.
+function pressedFree(st) {
+  if (process.env.FB_FREEENDS === '1') return false;
+  return /^free:/.test(((st && st.log) || []).slice(-1)[0] || '');
+}
+
 // The card's ability choices scored by the grid player's plan. The plan's
 // view is built from the card alone: foes as the scene draws them (how far,
 // which way, how they look, whether a blow is winding up), allies, your
@@ -331,10 +340,11 @@ function drive(Game, st) {
       const before = pos();
       let ok = false;
       try { ok = turn(P, st); } catch (e) { console.warn('[choice-bot] turn', e.message); ok = false; }
+      if (ok && pressedFree(st)) continue;
       if ((!ok || before === pos()) && Game.tbfight === f0 && !f0.over && Game.tbIsPlayerTurn()) Game.tbPlayerWait();
     } else Game.tbAdvance();
   }
   return st;
 }
 
-module.exports = { state, turn, drive, seen, LOOK, handSwap };
+module.exports = { state, turn, drive, seen, LOOK, handSwap, pressedFree };

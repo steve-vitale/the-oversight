@@ -158,6 +158,10 @@ if (cj) {
     (cj.inconsistencies || []).some(i => i.found) || !!cj.flipped,
     `found=${(cj.inconsistencies || []).filter(i => i.found).length} flipped=${!!cj.flipped}`);
   note('\n-- the fire is built high. My vote, out loud, in front of everyone.');
+  // A verdict binds only with more than half the village at the fire, so the count
+  // is taken when everybody is in.
+  Game.state.village.away = {};
+  for (const id of Game.npcIds()) { const at = Game.npcNode(id); at.nx = 4; at.ny = 4; }
   const memBefore = JSON.stringify(Game.state.village.memory || {}).length;
   const callR = Game.callMoot(cj.id, Game.villagerId);
   drain().forEach(t => note('   > ' + (String(t).length > 240 ? String(t).slice(0, 240) + '…' : String(t))));

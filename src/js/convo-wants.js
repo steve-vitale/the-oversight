@@ -3043,6 +3043,13 @@
       const dawnBoosts = (dawn && dawn.boosts) || null;
       const c0 = this.convoGet(vid);
       const firstMeeting = (c0.count || 0) <= 1;
+      // AN ACUTE NEED LEADS (2026-12-24): urgency 4 (hungry, hurt, sick) outweighs
+      // every other want's own weight, but the dawn bias (up to +4) used to lift
+      // small talk over it: a starving villager opened by asking about you. While
+      // someone has an acute ask they can voice, the day's drive lifts nothing else.
+      let acuteAsk = false;
+      try { acuteAsk = WANTS.ask_favor.pick.call(this, vid) >= 4 && (!WANTS.ask_favor.canOpen || !!WANTS.ask_favor.canOpen.call(this, vid)); }
+      catch (e) { console.warn('[convo] acute ask', e); }
       let best = null, bestW = -1;
       for (const id of Object.keys(WANTS)) {
         const def = WANTS[id];
@@ -3071,7 +3078,7 @@
         // curious to 3 even when it couldn't open). canOpen is pure by
         // contract — it reads, never consumes.
         try { if (def.canOpen && !def.canOpen.call(this, vid)) w = 0; } catch (e) {}
-        if (w > 0 && dawnBoosts && dawnBoosts[id]) w += dawnBoosts[id];
+        if (w > 0 && dawnBoosts && dawnBoosts[id] && !(acuteAsk && id !== 'ask_favor')) w += dawnBoosts[id];
         w += Math.random() * 0.5;
         if (w > bestW) { bestW = w; best = id; }
       }
