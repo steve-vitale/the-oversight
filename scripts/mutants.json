@@ -25456,6 +25456,48 @@
    "find": "◈ The System has been watching too.",
    "replace": "◈ (${sh.track} ${sh.level}) The System has been watching too.",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-level-back",
+   "why": "the plant line names a level again",
+   "file": "src/js/game.js",
+   "find": "${p.name}: there was more to know, and now you know it.",
+   "replace": "${p.name} (Level ${level}).",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-same-reason",
+   "why": "never having tried and not being good enough yet read the same",
+   "file": "src/js/challengeOptions.js",
+   "find": "ok ? w.can : begun ? w.some : (w.none || w.some)",
+   "replace": "ok ? w.can : w.some",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knowing-felt.js"
+    }
+   ],
+   "id": "knowing-felt-keepsake-flat",
+   "why": "a keepsake says the same thing however long it has been worn",
+   "file": "src/js/keepsakes.js",
+   "find": "return F[Math.min(lv, F.length - 1)] || '';",
+   "replace": "return F[0] || '';",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

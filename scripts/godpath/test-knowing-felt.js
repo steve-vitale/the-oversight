@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+// What a person knows, what a keepsake has become, and why a choice is shut
+// are said in plain words (2026-12-24): no level, count, dot, bond or next
+// step. The rules underneath are unchanged. The pages: screen-truth/w-knowing-felt.js.
+// Usage: node scripts/godpath/test-knowing-felt.js [seed]
+'use strict';
+const K = require('./lib'), T = K.reporter('knowing-felt');
+const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
+const NAMED = /\blevel|\bL\d\b|\bXP\b|\btier\b|\bbond\b|deepen|\d\+|[●○]|\d\/\d/i;
+
+(async () => {
+  const G = await K.load({ seed });
+  K.newRun(G); G.state.systemArrived = true;
+  const s = G.state.scholar, D = G.data.challengeOptions, W = D.why;
+  const hear = fn => { const h = K.captureSays(G), sys = G.sysSay; const o = []; G.sysSay = t => o.push(t); try { fn(); } finally { h.restore(); G.sysSay = sys; } return h.concat(o); };
+
+  // ---- what you know ----
+  const plant = G.data.plants.find(p => (p.knowledgeLevels || {})['3']), beast = G.data.animals.find(a => (a.knowledgeLevels || {})['2']), rec = G.data.recipes.find(r => (r.knowledgeLevels || {})['2']);
+  const src = { type: 'taught', by: 'x' };
+  G.grantKnowledge('plant', plant.id, 1, src);
+  const p3 = hear(() => G.grantKnowledge('plant', plant.id, 3, src)), b2 = hear(() => G.grantKnowledge('animal', beast.id, 2, src)), r2 = hear(() => G.grantKnowledge('recipe', rec.id, 2, src));
+  T.ok('a plant: what is newly known is said', p3.some(l => l.includes(plant.knowledgeLevels['3'])), p3.join(' / '));
+  T.ok('an animal: the same', b2.some(l => l.includes(beast.knowledgeLevels['2'])), b2.join(' / '));
+  T.ok('a recipe: the same', r2.some(l => l.includes(rec.knowledgeLevels['2'])), r2.join(' / '));
+  T.ok('and none of it by level', !p3.concat(b2, r2).some(l => NAMED.test(l)), p3.concat(b2, r2).join(' / '));
+  T.ok('what is still to learn names no mastery', !G.knowledgeGaps(plant.id).some(l => /master|level/i.test(l)));
+
+  // ---- the audience's quest: the words changed, the test of it did not ----
+  const text = (K.readSrc('src/js/progression.js').match(/id: 'identify', text: '((?:[^'\\]|\\.)*)'/) || [])[1] || '';
+  const page = (K.readSrc('src/js/app.js').match(/3: '(you know its uses)'/) || [])[1];
+  T.ok('it asks for what the page will say', !!page && text.includes(page) && !NAMED.test(text), text);
+  const pg = G.progState(), done = G.completeTrial; let won = 0; G.completeTrial = () => { won++; };
+  try {
+    const ids = G.data.plants.map(p => p.id).filter(id => id !== plant.id).slice(0, 3), cx = G.state.codex.plants;
+    const known = Object.values(cx).filter(e => (e.level || 0) >= 3).length;
+    pg.trial = { id: 'identify', kind: 'identify', need: 3, startN: known, expires: s.day + 3 };
+    ids.forEach((id, i) => { cx[id] = Object.assign(cx[id] || {}, { level: i < 2 ? 3 : 2 }); }); G.checkTrial('identify');
+    T.ok('two known and one half known: not done', won === 0);
+    cx[ids[2]].level = 3; G.checkTrial('identify');
+    T.ok('three more: done', won === 1);
+  } finally { G.completeTrial = done; pg.trial = null; }
+
+  // ---- keepsakes ----
+  const def = G.data.items.find(i => i.class === 'sentimental'), L = G.data.keepsakes.levels, felt = new Set(), texts = [];
+  for (const bond of L) { const it = { id: def.id, itemId: def.id, name: def.name, bonded: true, bond }; felt.add(G.keepsakeFelt(it)); texts.push(G.keepsakeFelt(it), G.keepsakeLevelText(it)); }
+  T.ok('a keepsake says something else at each step', felt.size === L.length && ![...felt].includes(''), [...felt].join(' / '));
+  const beats = hear(() => { G.keepsakeLevelBeat({ id: def.id, itemId: def.id, name: def.name, bond: 25, flashbackPlayed: true }, 0, 2); });
+  T.ok('it says what it does when it wakes', beats.length >= 2 && beats.some(l => /While you wear it, /.test(l)) && beats.some(l => /In a fight, /.test(l)), beats.join(' / '));
+  T.ok('no level, bond or next step', !texts.concat(beats).some(l => NAMED.test(l)), texts.concat(beats).filter(l => NAMED.test(l)).join(' / '));
+
+  // ---- why a choice is open or shut ----
+  const tr = id => G.challengeMeets({ track: { id, level: 3 } }, {}), P = G.playerTracks(), th = D && G.data.tracks.thresholds;
+  for (const id of G.data.tracks.tracks) {
+    P[id].xp = 0; const none = tr(id); P[id].xp = th[0]; const some = tr(id); P[id].xp = th[2]; const can = tr(id);
+    T.ok(id + ': never tried, not enough and enough read differently', !none.ok && !some.ok && can.ok && new Set([none.label, some.label, can.label]).size === 3, [none.label, some.label, can.label].join(' / '));
+  }
+  // every requirement any rule states, with nothing behind it and with a lot
+  const said = new Set(), reqs = []; const walk = q => { if (!q || typeof q !== 'object') return; for (const k of Object.keys(q)) k === 'any' ? q.any.forEach(walk) : reqs.push({ [k]: q[k] }); };
+  D.rules.forEach(r => walk(r.req));
+  const all = () => reqs.filter(q => !q.them).forEach(q => { const l = G.challengeMeets(q, { id: 'duel' }).label; said.add(l || 'EMPTY ' + JSON.stringify(q)); });
+  for (const id of G.data.tracks.tracks) P[id].xp = 0; all();
+  for (const id of G.data.tracks.tracks) P[id].xp = 999; for (const k of G.data.knowledge) G.state.codex.skills = Object.assign(G.state.codex.skills || {}, { [k.id]: { level: 1 } }); all();
+  const fall = [...said].filter(l => NAMED.test(l) || /EMPTY|undefined|not ready for it/.test(l));
+  T.ok('every reason any choice gives is in plain words', reqs.length > 60 && !fall.length, fall.join(' / '));
+  T.ok('no written reason counts', !NAMED.test(JSON.stringify(Object.assign({}, W, { _doc: '' }))));
+  T.ok('control: the old words are caught', ['Diplomat 2+', 'Keepsake level 2/3 (bond 40, next at 60)', '★ Cattail (Level 2).', '[L2]', '●●○'].every(l => NAMED.test(l)));
+  T.ok('control: ordinary words are not', !NAMED.test("you'd need more practice at talking people round"));
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

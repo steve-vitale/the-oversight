@@ -488,9 +488,9 @@
           for (const a of unmaxed) if (needFor(a) < needFor(target)) target = a;
           const xpAmt = Math.round(6 * mult);
           try { this.gainAbilityXP(target.id, xpAmt); } catch (e) { target.xp = (target.xp || 0) + 6; }
-          msg = `You hold ${name} and practice — one gift, deeply. They would want you to get better at this. (+${xpAmt} experience to ${target.name || target.id})`;
+          msg = `You hold ${name} and practice — one gift, deeply. They would want you to get better at this. ${target.name || target.id} comes a little easier for it.`;
         } else {
-          msg = `You hold ${name}. It hums — but the surge wants three mastered gifts, and you hold ${maxed}. Not yet.`;
+          msg = `You hold ${name}. It hums — but the surge wants more from you: three gifts grown as far as they go. Not yet.`;
         }
       }
       this.say(`💛 ${msg}`);
@@ -957,7 +957,7 @@
       const tasks = [
         { id: 'haul_small', text: 'Haul 1,000 kcal to the pantry within 3 days.', need: 1000, have: 0, kind: 'pantry' },
         { id: 'haul', text: 'Haul 3,000 kcal to the pantry within 3 days.', need: 3000, have: 0, kind: 'pantry' },
-        { id: 'identify', text: 'Fully identify 3 plants (knowledge level 3) within 3 days.', need: 3, have: 0, kind: 'identify' },
+        { id: 'identify', text: 'Learn what 3 more plants are good for, until your pages on them say "you know its uses", within 3 days.', need: 3, have: 0, kind: 'identify' },
       ];
       // IDENTIFY AVAILABILITY (gap-integration 2026-10-10): late-game there
       // may be fewer than 3 plants left below L3 — offering the task then is

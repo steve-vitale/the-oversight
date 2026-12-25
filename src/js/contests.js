@@ -4745,7 +4745,7 @@
     // BUILD-GATED (challengeOptions): an option you know of but cannot yet
     // take is refused aloud. No phase advance, no cost. Same honesty as reqKcal.
     if (choice.locked) {
-      this.sysSay(`📺 Not yet. That one needs ${choice.need}.`);
+      this.sysSay(`📺 Not yet: ${choice.need}.`);
       return { blocked: true, log: ['locked: ' + choice.need] };
     }
     // GEAR-GATED: the piece that opened this option names itself.
@@ -5542,7 +5542,7 @@
     } catch (e) {}
     }
     const nm = r.name || defOf(r).name || (r.itemId || r.id);
-    this.sysSay(`📺 SYSTEM: "UNIT ${String(nm).toUpperCase()} — the cameras kept finding it. It mattered to you on the floor, and that is... interesting. Meaning is fuel. We are curious what it becomes. (+${gain} bond on your ${nm})"`);
+    this.sysSay(`📺 SYSTEM: "UNIT ${String(nm).toUpperCase()} — the cameras kept finding it. It mattered to you on the floor, and that is... interesting. Meaning is fuel. We are curious what it becomes."`);
     try { this.tele('prize_evolution_assist', { item: (r.itemId || r.id), gain: gain, bond: r.bond }); } catch (e2) {}
     return true;
   };

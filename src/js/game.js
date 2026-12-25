@@ -2324,7 +2324,7 @@
         const need = 6 + cur * 2;
         if ((s.stats[stat] || 5) >= need) {
           s.passives[id] = cur + 1;
-          this.say(`✨ ${def.name} — ${def.tiers[cur]} (tier ${cur + 1})`);
+          this.say(`✨ ${def.name} — ${def.tiers[cur]}`);
           this.audioEvent('passiveUnlock', { quiet: true });
         }
       }
@@ -11239,7 +11239,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       for (const [pid, entry] of Object.entries(v.codex.plants || {})) {
         if (this.grantKnowledge('plant', pid, entry.level || 1, { type: 'taught', by: v.name })) {
           const pdef = (this.data.plants || []).find(p => p.id === pid);
-          learned.push(`🌿 ${(pdef || {}).name || pid} (L${entry.level})`);
+          learned.push(`🌿 ${(pdef || {}).name || pid}`);
           learnedCounts.plants++;
         }
       }
@@ -21576,7 +21576,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.state.codex.plants[pid].viaTrade = vid;
       // a bought truth clears a false label (break-it 2026-10-09)
       try { this.resolveWrongName(pid, 'traded'); } catch (err) {}
-      this.say(`📚 TRADED KNOWLEDGE: ${p.name} — Level ${newLevel}. ${first} knew it deep. ${p.knowledgeLevels[String(newLevel)] || ''}`);
+      this.say(`📚 TRADED KNOWLEDGE: ${p.name}. ${first} knew it deep. ${p.knowledgeLevels[String(newLevel)] || ''}`);
       this.bumpTrust(vid, 3);
       // combination: their depth + your experience might unlock more
       this.combineKnowledge(pid);
@@ -21647,7 +21647,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         mine.combinedFrom = sources;
         // combined truth clears a false label (break-it 2026-10-09)
         try { this.resolveWrongName(pid, 'combined'); } catch (err) {}
-        this.say(`💡 KNOWLEDGE COMBINES: ${p.name} — Level ${newLevel}. You knew it was safe. ${sources.join(' and ')} knew the rest. Together, it's deeper. ${p.knowledgeLevels[String(newLevel)] || ''}`);
+        this.say(`💡 KNOWLEDGE COMBINES: ${p.name}. You knew it was safe. ${sources.join(' and ')} knew the rest. Together, it's deeper. ${p.knowledgeLevels[String(newLevel)] || ''}`);
         // JACKPOT: combining knowledge can trigger sudden insight.
         // "Everything you've learned suddenly connects."
         if (Math.random() < 0.15) {
@@ -21791,7 +21791,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // grant is announced, so the say never names a true plant the player
       // still believes wrongly (break-it knowledge 2026-10-09 r2).
       try { this.resolveWrongName(pid, src.type); } catch (err) {}
-      this.say(`\u2605 ${p.name} — deeper understanding (Level ${level}).`);
+      this.say(`\u2605 ${p.name}: there was more to know, and now you know it. ${(p.knowledgeLevels || {})[String(level)] || ''}`.trim());
       this.audioEvent('knowledgeReveal', { kind: 'plant', id: pid, level: level });
       return true;
     },
@@ -21811,7 +21811,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         via: src.type,
       };
       const kl = (recipe.knowledgeLevels || {})[String(level)] || '';
-      this.say(`Recipe: ${recipe.name} (Level ${level}). ${kl}`);
+      this.say(`Recipe: ${recipe.name}. ${kl}`);
       this.audioEvent('knowledgeReveal', { kind: 'recipe', id: recipeId, level: level });
       return true;
     },
@@ -21857,7 +21857,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!this._noteAnimalDepth(aid, level, src)) return false;
       this.state.codex.animalEncounters = this.state.codex.animalEncounters || {};
       this.state.codex.animalEncounters[aid] = Math.max(this.state.codex.animalEncounters[aid] || 0, 99);
-      this.say(`\uD83D\uDC3E Learned: ${animal.name} (Level ${level}).`);
+      this.say(`\uD83D\uDC3E Learned: ${animal.name}. ${(animal.knowledgeLevels || {})[String(level)] || ''}`.trim());
       this.audioEvent('knowledgeReveal', { kind: 'animal', id: aid, level: level });
       return true;
     },
@@ -30537,7 +30537,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
             if (entry.level === 3 && entry.harvests >= 15) {
               entry.level = 4;
-              this.say(`\u2605\u2605 MASTERY: ${h.plant.name}. ${h.plant.knowledgeLevels['4']} (Yield 2x)`);
+              this.say(`\u2605\u2605 ${h.plant.name} has nothing left to hide from you. ${h.plant.knowledgeLevels['4']} (Yield 2x)`);
               if (this.state.systemArrived) this.say('SYSTEM: You know this plant the way it knows itself. Concerning. Impressive.');
             }
           }
@@ -31462,7 +31462,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (aKnownDeep && mentry.tastings >= 10 && !mentry.masterKnown) {
             mentry.masterKnown = true;
             const kl4 = (adef.knowledgeLevels || {})['4'];
-            if (kl4 && curAnimalLvl < 4) this.say(`📚 MASTERY: ${adef.name}. ${kl4}`);
+            if (kl4 && curAnimalLvl < 4) this.say(`📚 ${adef.name}: there is nothing left of it you don't know. ${kl4}`);
             this._noteAnimalDepth(meatAid, 4, { type: 'tasted' });
             scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
@@ -51495,7 +51495,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const names = kept.map(r => r.name).join(', ');
             if (this.sentimentTaught && this.sentimentTaught()) {
               const total = kept.reduce((s, r) => s + (r.bond || 0), 0);
-              this.say(`You clutch your ${names}. You're still here. The resonance deepens. (bond ${total})`);
+              this.say(`You clutch your ${names}. You're still here. They answer, and you feel it.`);
               // CHANNEL NUDGE (gap fix 2026-10-10): the deed-reactive trigger.
               // You survived something awful, your hands are shaking, you're
               // already holding the keepsake — and channeling is the fastest

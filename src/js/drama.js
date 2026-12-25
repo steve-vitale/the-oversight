@@ -162,7 +162,7 @@
     },
     keepsakeLevel(d) {
       this.spawn('', 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%, rgba(242,196,107,0.22) 0%, transparent 60%);', 'dfx-fadeinout', 1600, 'screen');
-      this.fxScreenCard(warmCard(esc(d.name || 'your keepsake') + (d.level ? ' — ' + esc(d.level) : ''), 'it is starting to do something'), 'dfx-soft', 2200, '30%');
+      this.fxScreenCard(warmCard(esc(d.name || 'your keepsake'), 'it is starting to do something'), 'dfx-soft', 2200, '30%');
     },
     feast(d) {
       this.spawn('', 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%, rgba(255,140,50,0.38) 0%, rgba(160,60,20,0.16) 40%, transparent 70%);', 'dfx-fire', 2800, 'screen');
