@@ -2904,6 +2904,23 @@ seed 75901, a bearer dehydrated at Haven beside creek water the residents drank.
 
 Proved by scripts/godpath/test-cistern-creek.js and the cistern-* mutants.
 
+## The bearer eats by need and is known after 14 days (2026-12-24, w8, agent/w8-bearer-meal)
+
+An agent decision applying docs/DECISIONS.md 2026-10-23 (see
+docs/OPEN-QUESTIONS.md). Why: evidence/2026-12-24/hunger-holdout.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The bearer's hall meal | game.js villageMeal -> tableNeed (villagerMealDay reads the same function) | a fixed share by trust: 1,000 new and under 30, 2,000 under 60, 2,200 at 60 and over, to the bank cap | the need the night will burn (calories.dailyNeed plus metabolicDaily) less what the belly holds, half for a new body under trust 30, never past the bank cap or into a bank |
+| The abilities' price at the hall (the lead's option ii) | game.js villageMeal (pricePart, scholar.tablePrice) -> endDay (settleGifts, metDrain) | the price was part of the need but the meal stopped at the fed line (kcalCap), so a bearer whose need passed 2,400 left Haven's table short every night | the hall serves the price as its own part past the fed line and the next endDay spends it first, once; it never enters the bank and is not carried a day. Half ration, rationing and the plate cut it like the rest (a bigger plate does not grow it). Away from Haven nothing changes. The beat says "Your abilities took N kcal of it" when it is above zero |
+| The bearer's half ration (trust under 30, body new) | game.js villageMeal -> bearerNewToHaven, party-bond isNewcomer; newGame sets arrivedDay | the original body was new for the whole run: 1,000 kcal a night at trust under 30, at any day | new for 14 days from the day it joined Haven, as any arrival; then 2,000 under trust 60 and 2,200 above. Old saves: known after day 14 |
+
+Proved by scripts/godpath/test-bearer-meal.js (quick) and the bearer-meal-*,
+bearer-table-* and bearer-price-* mutants. The 14-day fix alone was screened
+on 79701-79716; the full fix (by need and the price part) is registered for
+a 16-pair screen on 79901-79916 against 5eb53e04bb, and 79801-79864 is kept
+for the final version's 64: see evidence/2026-12-24/bearer-meal.
+
 ## A fight begun from across the ground (2026-12-24, w15)
 
 | Lever | Read in | Before | Now |

@@ -41,6 +41,8 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-trend { margin: 2px 0 6px; font-size: 13px; line-height: 1.35; color: var(--pl-dim, #A8A398); }
 .pl-route b { font-size: 15px; line-height: 21px; font-weight: 600; }
 .pl-route span { font-size: 13px; color: var(--pl-dim); white-space: nowrap; padding-top: 2px; }
+/* A known risk's reason, one line (w9 2026-12-24). */
+.pl-why { font-size: 13px; line-height: 18px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* journey kinds */
 .pl-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 0; }
@@ -95,6 +97,7 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-line.cut:not(.open)::after { content: 'more \25BE'; position: absolute; right: 0; bottom: 0; padding-left: 28px; background: linear-gradient(90deg, transparent, var(--pl-bg) 22px); color: var(--pl-amber); font-weight: 600; font-size: 14px; }
 /* What a place has taught (C3): quiet, one line, like the classic perception line. */
 .pl-taught { font-size: 12px; line-height: 17px; font-style: italic; color: var(--pl-body); opacity: 0.62; margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-taught.pl-dead { font-style: normal; opacity: 0.85; }
 /* What a first gift tells you here (giftSense): one of the game's big moments, read as large as any line. */
 .pl-sense { font-size: 16px; line-height: 23px; color: var(--pl-text); margin: 6px 0 2px; padding-left: 12px; border-left: 2px solid var(--pl-amber); }
 .pl-dark { font-size: 12px; line-height: 17px; font-style: italic; color: var(--pl-body); opacity: 0.7; margin: 4px 0 0; }

@@ -171,6 +171,7 @@
       try {
         const s = this.state.scholar, v = this.state.village || {}, C = cards(this), me = isPlayer(this, who);
         const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []) : ((v.npcAbilities || {})[who] || []);
+        if (me) this.nextEvolution(); // a gift that came or went: whichever choice is oldest is open
         const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
         const still = holds && hungry(this, ate, need);
         if (still === was) return still;

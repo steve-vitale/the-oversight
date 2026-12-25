@@ -2270,7 +2270,7 @@
     // ---------- prey behavior ----------
 
     preyWariness(adef) {
-      const d = (adef && adef.difficulty) || 'medium';
+      const d = adef && adef.difficulty ? this.huntHardness(adef) : 'medium'; // deadly is as wary as hard
       return d === 'easy' ? 0.45 : d === 'hard' ? 0.75 : 0.6;
     },
 
