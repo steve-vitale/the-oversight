@@ -281,10 +281,10 @@ Each lost run was replayed day by day beside its own before run (the replays mat
 | 89634, day 9 | Day 2: one fisher asked, not two. From day 3 an asked fisher is paid one day's work. In the old game two fishers were paid for fishing on top of a full trip of their own. | By day 8 the old run had 27,200 kcal of that extra pay, and the after run was 24,800 behind. | One day's work for one day asked |
 | 89660, day 25 | Day 2: other people asked | From day 14 two or three of nine people were kept on asked hunts that brought next to nothing. The old run's one fisher was again paid on top, 117,600 kcal by day 26. | The ask card's hunting figure, then one day's work |
 | 89618, day 19 | Day 2: one fisher asked, not two | Food in was ahead of the old run to day 9. Up to three people stood on asked hunts: 18 days of it, nothing brought. | The ask card's hunting figure |
-| 89611, day 11 | Day 2: a forager asked, not a second fisher | Food in was level to day 9. On day 10 four people walked out for strange meat the bearer had killed, and brought none. | Nothing in the set found. That errand is in both arms. |
-| 89616, day 80 | Day 3: a different crew asked | Two people died on day 17, both set out on hauling errands. Seven people were left by day 20 and food in never recovered. | Nothing in the set found |
+| 89611, day 11 | Day 2: a forager asked, not a second fisher | Food in was level to day 9. On day 10 four people walked out for two dead mice the bearer had killed. | Nothing in the set. That errand is in both arms (below). |
+| 89616, day 80 | Day 3: a different crew asked | On day 17 the bearer called a moot, voted guilty, and two people were exiled. A stranger's beam killed a third on day 20. Seven people were left and food in never recovered. | Nothing in the set. As many people left alive in both arms: about 27 before, 28 after, over 64 runs. |
 | 89668, both arms | Day 2 | A run of relatives arrived, one a night, and emptied the stores in both arms. | Not the set |
-| 89665, not lost | Day 2 | Two people were lost when something got inside on day 11. Also 12 asked hunt days that brought almost nothing. | Partly the hunting figure |
+| 89665, not lost | Day 2 | A moot exiled two people on day 11. Also 12 asked hunt days that brought almost nothing. | Partly the hunting figure |
 | 89609, not lost | Day 2 | The old run's fisher was paid about 10,800 kcal a day on top. In the after run 13 asked hunt days brought 81 kcal each, and two people died on day 37. | One day's work, and the hunting figure |
 
 **They do not share one cause.** Two start at the hunting figure, one at the end of double pay, and two at nothing found in this set. Across all 64 seeds, how much paid-on-top food the old run had does not predict how far the after run fell (correlation +0.10).
@@ -315,3 +315,9 @@ This is a fault in the game: a player who believed the card would do the same. *
 - **89616:** few ways out late. Seven people brought in about half of what ten had. The stores still held 57,800 kcal on day 52.
 - **Play loop, 89618 and 89647:** not traced.
 
+### Correction, and two leads to follow later
+
+An earlier version of this file said that two people in 89616 died on hauling errands. That was wrong: I had inferred it from two people being picked to haul on the day the count fell. A second replay that logged each loss by name shows the exile above. One of the two had been picked to haul; the other was fetching water. **No hauling errand cost a life there**, so there is no question of what they knew of the danger. The same replay shows that 89665 also lost its two people to an exile.
+
+- **Four people for two mice (89611, day 10, both arms' code).** The bearer had killed a pack of Hummice. Four people set out for two of the bodies at dawn, three of them for the same one. Each body held 150 kcal of flesh nobody knew to be food, so it came home as "Unknown flesh", worth 0 kcal until someone tests it, and the bearer was away. The third to arrive found it cut already. Their own guess of what it would bring was 73 to 87 kcal. A full forage trip was bringing roughly 1,500 to 4,500 that week. The errand is weighed for its strangeness and not for what it brings, so a hungry Haven spends a third of its hands on mice. Not fixed here.
+- **Moots that exile two at once** cost capable two of its eight worst runs. Capable votes guilty and Haven loses a sixth of its hands. It happens equally in both arms. Not looked into further.
