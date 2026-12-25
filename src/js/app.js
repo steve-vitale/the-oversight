@@ -284,8 +284,7 @@
     if (!tf) return '';
     const mons = tf.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
     const names = mons.map(m => {
-      const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const label = Game.monsterDisplayName ? Game.monsterDisplayName(mid) : m.name;
+      const label = Game.fighterShownNames([m]);
       // PHASE BADGE (Steve): unearned specialness is stripped. The badge only
       // shows once the codex knows the pattern — discovered, not announced.
       const known = Game.encTelegraphKnown ? Game.encTelegraphKnown(m) : false;
@@ -16480,6 +16479,34 @@
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
   }
 
+  // evolveSheet(): the evolution choice as a sheet over the play loop (w11
+  // 2026-12-24; Steve: "I kinda hate changing views … One mobile screen.").
+  // The level-up sheet's form (cards that scroll in the body, the buttons
+  // held on screen: w10's sheet fix), the classic offer's words and its
+  // "Not yet". Choosing runs Game.chooseEvolution, as the You page does.
+  function evolveSheet() {
+    const offer = evolutionOffer();
+    if (!offer || sheetQueued('offer-evolution')) return;
+    const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
+    const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+      `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
+    openSheet({
+      id: 'offer-evolution',
+      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      cls: 'sheet-levelup sheet-evolve',
+      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.</p><div class="lu-cards">${cards}</div></div>`,
+      buttons: offer.choices.map(c => ({
+        label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
+        onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
+      })).concat([{ label: 'Not yet', onClick: () => { if (still()) Game.chooseEvolution('defer'); refresh(); } }]),
+      priority: 70, modal: true, dismissible: false,
+    });
+  }
+
   function wireEvolutionOffer(slot, view) {
     const offer=evolutionOffer();if(!offer)return;
     const state=Game.state,actor=state.scholar,bearer=Game.villagerId;
@@ -17666,6 +17693,13 @@
     if (s.relicChoices && !sheetQueued('offer-relic')) {
       relicSheet();
     }
+    // An evolution opens as its own sheet over the play loop (w11 2026-12-24);
+    // "Not yet" holds it until You is opened again. Classic view keeps the
+    // You page's inline offer.
+    try {
+      const PL = globalThis.Scattering.PlayLoop;
+      if (!s.evolutionDeferred && evolutionOffer() && PL && PL.enabled() && !(PL.ui && PL.ui.classic)) evolveSheet();
+    } catch (e) { console.warn('[playloop] evolution sheet', e); }
     // The play loop draws the Table as its own screen (playloop-haven.js, C13).
     const plTable = (() => { try { const H = globalThis.Scattering.PlayLoopHaven; return !!(H && H.drawsTable()); } catch (e) { console.warn('[playloop] table sheet', e); return false; } })();
     if (s.tableChoices && !sheetQueued('the-table') && !plTable) {
@@ -18441,7 +18475,7 @@
                 if (pr0) {
                   const pv0 = (Game.state.otherVillages || []).find(x => x.id === pr0.target);
                   const pnm0 = (pv0 && pv0.name) || 'them';
-                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the table.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="plunder">🔥 Plunder and leave</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
+                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the ${(Game.tableKnown && Game.tableKnown()) ? 'table' : 'line'}.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="plunder">🔥 Plunder and leave</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
                 }
                 try {
                   const covLinks0 = Game._peerLinks ? Game._peerLinks('covenant') : [];
@@ -18656,17 +18690,15 @@
     // actions live where actions always live.
     // Enemy status: compact single line above the buttons (not a card).
     const monGroups = {};
-    for (const m of mons) { const mid = m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
+    for (const m of mons) { const mid = Game.fighterIsPerson(m) ? 'people' : m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
     const enemyLine = Object.values(monGroups).map(g => {
       const m = g[0];
-      const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const name = Game.monsterDisplayName ? Game.monsterDisplayName(mid) : m.name;
+      const name = Game.fighterShownNames(g);
       const hp = g.reduce((s, x) => s + (x.hp || 0), 0);
       const maxHp = g.reduce((s, x) => s + (x.maxHp || 1), 0);
       const frac = Math.max(0, Math.min(1, hp / maxHp));
-      const count = g.length > 1 ? ` ×${g.length}` : '';
       const _mspr2 = monsterSpriteHtml(m.id || m.monsterId, true);
-      return `${_mspr2 || m.emoji} <span class="combat-enemy-label" title="${esc(name)}">${esc(name)}${count}</span> <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>`;
+      return `${_mspr2 || (m.villagerId ? '⚔' : m.emoji)} <span class="combat-enemy-label" title="${esc(name)}">${esc(name)}</span> <span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>`;
     }).join(' · ');
     // PARTY PANEL (Steve 2026-10-09): allied fighters read in the same visual
     // language as the enemy line — name + HP bar, live fighter HP. Downed
@@ -18719,7 +18751,7 @@
     // four hum-mice read as one chorus (count + combined bar), not four
     // identical rows. Targeting stays on the grid tiles.
     const monGroups = {};
-    for (const m of mons) { const mid = m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
+    for (const m of mons) { const mid = Game.fighterIsPerson(m) ? 'people' : m.mdef ? m.mdef.id : m.monsterId; (monGroups[mid] = monGroups[mid] || []).push(m); }
     // MULTI-MOVE HUD STAGING (2026-10-12, Steve: horror story → video game).
     // stage 0 = horror: descriptor + vague fraction bar. No numbers, no odds.
     // stage 1 = named: the System's true name + ⚠ for learned patterns.
@@ -18730,14 +18762,12 @@
     try { hudStage = Game.integrationStage ? Game.integrationStage() : 0; } catch (e) {}
     const monRows = Object.values(monGroups).map(g => {
       const m = g[0];
-      const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const name = Game.monsterDisplayName ? Game.monsterDisplayName(mid) : m.name;
+      const name = Game.fighterShownNames(g);
       const hp = g.reduce((s, x) => s + (x.hp || 0), 0);
       const maxHp = g.reduce((s, x) => s + (x.maxHp || 1), 0);
       const frac = Math.max(0, Math.min(1, hp / maxHp));
       const known = Game.encTelegraphKnown ? Game.encTelegraphKnown(m) : false;
       const badge = (known && Game.encPhaseBadge) ? Game.encPhaseBadge(m) : '';
-      const count = g.length > 1 ? ` ×${g.length}` : '';
       // INFO LEAK FIX (Steve): the ⚠ warning marker is gated behind codex
       // knowledge. First encounter: no warning symbols.
       const _mspr3 = monsterSpriteHtml(m.id || m.monsterId, true);
@@ -18758,7 +18788,7 @@
           if (odds) telExtra += ` <span class="cs-odds" title="System intent estimate">🎯 ${esc(odds)}</span>`;
         }
       }
-      return `<span class="cs-mon">${_mspr3 || m.emoji} <b>${esc(name)}</b>${count}` +
+      return `<span class="cs-mon">${_mspr3 || (m.villagerId ? '⚔' : m.emoji)} <b>${esc(name)}</b>` +
         `<span class="cc-hpbar"><span style="width:${Math.round(frac * 100)}%"></span></span>${hpNum}` +
         `${(g.some(x => x.telegraph) && known) ? ' ⚠' : ''}${badge}${telExtra}</span>`;
     }).join(' · ');
@@ -19505,6 +19535,16 @@
               // 200%/300% span sizes against the CELL. (The wrapper is a
               // will-change:transform containing block; at 0 width the
               // multi-tile sprite collapsed to 0x0 and the body vanished.)
+              // A neighbour who comes at you has the face and the name you know
+              // them by, and what is really in their hand; not a knife standing alone.
+              if (mf.villagerId) {
+                const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
+                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                cls += ' villager creature';
+                if (tbf.actingKey === mf.key) cls += ' acting';
+                drawn = true; break;
+              }
               g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}</span>`;
               cls += ' creature';
               if (tbf.actingKey === mf.key) cls += ' acting';
@@ -21027,6 +21067,6 @@
     // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
     packActionFeedback, ksPips,
     leaveClassicPanels() { if (chatView) closeChat(true); inlineView = null; fieldPanel = null; },
-    selfBarHTML, wireSelfBar, evolutionOffer,
+    selfBarHTML, wireSelfBar, evolutionOffer, evolveSheet,
   });
 })();

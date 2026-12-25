@@ -6790,8 +6790,8 @@
    "area": "food",
    "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness on the first drink and sickness on the 2nd with Math.random at 0",
    "file": "src/js/game.js",
-   "find": "if (this.exposeBody('scholar', 'water', 0.3)) {",
-   "replace": "if (Math.random() < 0.3) {",
+   "find": "if (!this.exposeBody('scholar', 'water', 0.3)) return false;",
+   "replace": "if (!(Math.random() < 0.3)) return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-food-sickness-causes.js"
@@ -11881,7 +11881,7 @@
    "area": "brain",
    "why": "a plotter lures after their patience in days at Haven, not on a 20% coin",
    "file": "src/js/party.js",
-   "find": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "find": "if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;",
    "replace": "if (Math.random() > 0.2) continue;",
    "checks": [
     {
@@ -21898,6 +21898,110 @@
    ]
   },
   {
+   "id": "seat-waiting-names-table-early",
+   "area": "table",
+   "why": "The seat-waiting beat names no Table, ring or seat before the Table is set (no spoilers). test-table-unnamed.js must see the ring of pale light.",
+   "file": "src/js/progression.js",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. Not yet. Something is kept",
+   "replace": "if (false) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. Not yet. Something is kept",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-top-rung-galactic-early",
+   "area": "table",
+   "why": "The ladder's top rung is the Galactic Seat only once the Table is set. test-table-unnamed.js must see the name early.",
+   "file": "src/js/ladder.js",
+   "find": "(this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'The Last Rung'",
+   "replace": "'Galactic Seat'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-beat-galactic-seat",
+   "area": "table",
+   "why": "The National Standing beat says the top of the ladder, not the Galactic Seat, before the Table exists. test-table-unnamed.js must see it.",
+   "file": "src/js/ladder.js",
+   "find": "((this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'top of the ladder') + ': tribute",
+   "replace": "'Galactic Seat' + ': tribute",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "system-national-beat-table",
+   "area": "table",
+   "why": "The System's national beat speaks of something big, not a table. test-table-unnamed.js must see 'There's a table'.",
+   "file": "src/js/scaleDiscovery.js",
+   "find": "...There's something out there, little fires. Something big. Far away.",
+   "replace": "...There's a table, little fires. A big one. Far away.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "stage-prompt-galactic-seat",
+   "area": "table",
+   "why": "The Galaxy Reckons prompt comes before the Table is set and names no Galactic Seat. test-table-unnamed.js must see it in the data.",
+   "file": "src/data/stage-beats.json",
+   "find": "between Haven and the top of the ladder. How does",
+   "replace": "between Haven and the Galactic Seat. How does",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "table-data-twin-ungated",
+   "area": "table",
+   "why": "A data line with a BeforeTable twin reads the twin until the Table is set (abilities flavor, stage prompt). test-table-unnamed.js must see THE TABLE IS SET early.",
+   "file": "src/js/table.js",
+   "find": "if (m && typeof o[k] === 'string' && typeof o[m[1]] === 'string') {",
+   "replace": "if (false && m && typeof o[k] === 'string' && typeof o[m[1]] === 'string') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "table-known-read-writes",
+   "area": "table",
+   "why": "Asking whether the Table is known writes nothing: no record means not known. test-table-unnamed.js must see the record made.",
+   "file": "src/js/table.js",
+   "find": "        const pg = (this.state && this.state.scholar && this.state.scholar.prog) || null;\n        if (!pg) return false;",
+   "replace": "        const pg = this.progState ? this.progState() : null;\n        if (!pg) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-lesser-seat-line-cut",
+   "area": "table",
+   "why": "Nothing is cut, only delayed: the Village Standing beat says 'the lesser seat is priced' once the Table is set. test-table-unnamed.js must see it lost.",
+   "file": "src/js/ladder.js",
+   "find": "? 'The lesser seat is priced on what you did, not on one dinner.' :",
+   "replace": "? 'What it did is what it will be measured by, not one dinner.' :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
    "id": "dawn-fallen-card-dropped",
    "area": "conversation",
    "why": "When the bearer dies in the night, first light shows who fell, of what and who carries on, until Carry on (w5, 2026-12-24). The night-fall scene must see the plain plan instead.",
@@ -22927,10 +23031,10 @@
   {
    "id": "pellet-seat-names-table-early",
    "area": "table",
-   "why": "The pellet's cold-seat line does not name the Table before it is set (lead 2026-12-24). test-table-unnamed.js must see THE TABLE early.",
+   "why": "The pellet's cold-seat line names no Table, ring of light or seat before it is set (lead 2026-12-24; repointed w13 to the ledger line). test-table-unnamed.js must see it early.",
    "file": "src/js/progression.js",
-   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light",
-   "replace": "if (false) this.say('◈ A ring of pale light",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. The System does not apologize",
+   "replace": "if (false) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. The System does not apologize",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-unnamed.js"
@@ -25320,6 +25424,747 @@
    ]
   },
   {
+   "id": "pods-card-not-opened",
+   "area": "conversation",
+   "why": "A pods intrusion opens a card in the play loop. test-pods-card.js must see no card queued.",
+   "file": "src/js/pods.js",
+   "find": "try { this.podCard(type); } catch (e) { console.warn('[pods] card', e && e.message); }",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-famine-phantom",
+   "area": "conversation",
+   "why": "Defending the pods takes real food off the shelf (2,000 kcal). test-pods-card.js must see the pantry unchanged.",
+   "file": "src/js/pods.js",
+   "find": "const want = Math.min(2000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-lapse-ignores-card",
+   "area": "conversation",
+   "why": "The 3-day lapse waits while the intrusion's card is open or queued. test-pods-card.js must see the card's question lapse unasked.",
+   "file": "src/js/pods.js",
+   "find": "if (d - p.pending.day >= 3 && !(this.podCardPending && this.podCardPending())) {",
+   "replace": "if (d - p.pending.day >= 3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-jackpot-walk-noop",
+   "area": "conversation",
+   "why": "Walking away closes the wheel. test-pods-card.js must see it still open.",
+   "file": "src/js/pods.js",
+   "find": "pods.jackpot.resolved = true; pods.jackpot.how = 'walked';",
+   "replace": "pods.jackpot.how = 'walked';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-answer-not-applied",
+   "area": "conversation",
+   "why": "A pods card's choice runs podAnswer. test-pods-card.js must see the intrusion unanswered.",
+   "file": "src/js/challengeOptions.js",
+   "find": "if (d.pod && this.podAnswer) { this.podAnswer(",
+   "replace": "if (false && this.podAnswer) { this.podAnswer(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-phantom",
+   "area": "conversation",
+   "why": "The Table's pod tribute takes real food off the shelf (12,000 kcal). test-pods-card.js must see the pantry unchanged.",
+   "file": "src/js/pods.js",
+   "find": "const want = Math.min(POD_TRIBUTE, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-never-cleared",
+   "area": "brain",
+   "why": "The plotter's lure clears at the next dawn or when they leave you. test-lure-clears.js must see one lure a run again.",
+   "file": "src/js/party.js",
+   "find": "        if (((this.state.scholar || {}).day || 0) > L.day || !with_) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-wait-shortens",
+   "area": "brain",
+   "why": "The same plotter waits at least as long as the first time before asking again. test-lure-clears.js must see a hungrier day shorten it.",
+   "file": "src/js/party.js",
+   "find": "if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;",
+   "replace": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-names-north",
+   "area": "brain",
+   "why": "The invitation names no place the player cannot go. test-lure-clears.js must see North again.",
+   "file": "src/js/party.js",
+   "find": "`\"Hey — I found something in the woods. Come see? Just us.\"`,",
+   "replace": "`\"Hey — I found something in the woods. North. Come see? Just us.\"`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-no-warier",
+   "area": "brain",
+   "why": "Told no, a plotter waits twice as long before asking again. test-lure-clears.js must see the same wait again.",
+   "file": "src/js/party.js",
+   "find": "            bs.lureWait = (bs.lureWait || this.lurePatience(L.vid)) * 2;",
+   "replace": "            void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-asks-forever",
+   "area": "brain",
+   "why": "After the third no a plotter stops asking and thinks it over. test-lure-clears.js must see them ask for ever.",
+   "file": "src/js/party.js",
+   "find": "            if (bs.lureNos >= LURE_NOS) { bs.lureDone = true; this.betrayalIntent(L.vid, true); }",
+   "replace": "            void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-went-counts-no",
+   "area": "brain",
+   "why": "Going out with them is not a no. test-lure-clears.js must see it counted.",
+   "file": "src/js/party.js",
+   "find": "        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;",
+   "replace": "        void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-again-unsaid",
+   "area": "brain",
+   "why": "Asked again, the line lets the player notice it. test-lure-clears.js must see the first line every time.",
+   "file": "src/js/party.js",
+   "find": "        this.say(bs.lureNos ? `(${fn} asks again if you'll come out alone. Go with ${fn}, or stay at Haven.)` : `(Go out with ${fn}, or stay at Haven.)`);",
+   "replace": "        this.say(`(Go out with ${fn}, or stay at Haven.)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-row-unsaid",
+   "area": "conversation",
+   "why": "Before the press, the Table's food price says what it takes and what it leaves Haven. test-pods-card.js must see the old bare row.",
+   "file": "src/js/table.js",
+   "find": "            (() => { let t = null; try { t = this.podTributeOffer ? this.podTributeOffer() : null; } catch (e) { console.warn('[table] tribute offer', e); } return t ? { id: 'demandprice:tribute', label: t.label, sub: t.sub } : null; })(),",
+   "replace": "            { id: 'demandprice:tribute', label: 'Pay in food — 12,000 kcal off the village\\'s plate.' },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-empty-free",
+   "area": "conversation",
+   "why": "An empty shelf has nothing to pay with: no food row, so the pods cannot be opened for free. test-pods-card.js must see the row offered.",
+   "file": "src/js/pods.js",
+   "find": "      if (take < 1) return null;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-tribute-empties-unsaid",
+   "area": "conversation",
+   "why": "A price that takes all the food says it leaves the shelf empty. test-pods-card.js must see the takes-less-than-a-night words.",
+   "file": "src/js/pods.js",
+   "find": "      if (take >= shelf && leaves) leaves = leaves.split(';')[0] + '; this leaves the shelf empty.';",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-no-row",
+   "area": "conversation",
+   "why": "The ask about the pods is on the card of someone you told you would ask. test-pods-ask.js must see the row gone.",
+   "file": "src/js/havenLife.js",
+   "find": "        if (told && G.podAskReady && G.podAskReady()) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-oldest-only",
+   "area": "conversation",
+   "why": "Asking for someone keeps their promise, not the oldest. test-pods-ask.js must see the oldest kept instead.",
+   "file": "src/js/pods.js",
+   "find": "          const vid = prefer && open.indexOf(prefer) >= 0 ? prefer : open[0];",
+   "replace": "          const vid = open[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-no-week",
+   "area": "conversation",
+   "why": "The classic rule: a week between asks. test-pods-ask.js must see the row back the next day.",
+   "file": "src/js/pods.js",
+   "find": "      return d - ((p && p.lastAsk) || 0) >= 7;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-shrug-hints-table",
+   "area": "conversation",
+   "why": "Nothing on the pods' road hints at the Table before it is set. test-pods-ask.js must catch the old famine line.",
+   "file": "src/js/pods.js",
+   "find": "The math hangs over the fire like a knife nobody picks up.",
+   "replace": "The math stays on the table like a knife nobody picks up.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-ask-row-unwired",
+   "area": "conversation",
+   "why": "The card's ask runs podAsk. test-pods-ask.js must see a press that keeps no promise.",
+   "file": "src/js/havenLife.js",
+   "find": "      if (actId === 'podask') return { ok: !!G.podAsk(vid) };",
+   "replace": "      if (actId === 'podask') return { ok: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-ask.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-crowd-is-alone",
+   "area": "brain",
+   "why": "Out with the whole party around you is not what they asked: still a no. test-lure-clears.js must see it counted.",
+   "file": "src/js/party.js",
+   "find": "        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;",
+   "replace": "        if (!atHaven && with_) L.went = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-eat-no-putdown",
+   "area": "instruments",
+   "why": "At Haven a pack full of the haul refused every pantry take and the bearer starved beside full stores (capable-answers 79402). Skipping the put-down brings the starvation back.",
+   "file": "scripts/policies/competent.js",
+   "find": "        if (packKg(Game) + unitKg > cap) { putDownLog(Game).refused++; havenPutDown(Game, unitKg); }",
+   "replace": "        if (packKg(Game) + unitKg > cap) { putDownLog(Game).refused++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-ignores-keep",
+   "area": "instruments",
+   "why": "The put-down never leaves food, medicine, bonded gear, unopened packages, trophies or keys; ignoring that would drop the heaviest of them first.",
+   "file": "scripts/policies/competent.js",
+   "find": "filter(x => x.w > 0 && !keepInPack(Game, x.it) && !away.has(x.it))",
+   "replace": "filter(x => x.w > 0 && !away.has(x.it))",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-hall-only",
+   "area": "instruments",
+   "why": "Most capable pantry takes happen at Full Integration (remote access); a put-down that only looked inside the hall put nothing down in the 76401/76402 pilot.",
+   "file": "scripts/policies/competent.js",
+   "find": "  if (access !== 'inside' && access !== 'remote') return 0;",
+   "replace": "  if (access !== 'inside') return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-drops-in-field",
+   "area": "instruments",
+   "why": "Away from Haven the put-down only stashes through the System; dropping in the field would lose the haul where nobody keeps it.",
+   "file": "scripts/policies/competent.js",
+   "find": "    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }",
+   "replace": "    else if (neverDrop(Game, it)) { away.add(it); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-ammo-with-weapon",
+   "area": "instruments",
+   "why": "Ammunition stays while the bearer carries the weapon that fires it; without the keep, the sling's stones go to the stash first.",
+   "file": "scripts/policies/competent.js",
+   "find": "  if (carriedAmmoKeys(Game).has(ammoKey(it))) return true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-drops-ammo-or-prep",
+   "area": "instruments",
+   "why": "Ammunition and food still to be prepared are never dropped; without the guard the crossbow bolts are dropped at home.",
+   "file": "scripts/policies/competent.js",
+   "find": "    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }",
+   "replace": "    else if (!atHome) { away.add(it); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-no-counter",
+   "area": "instruments",
+   "why": "A trapped animal goes to the kitchen counter (stageForPrep), the game's own route for food still to be prepared; without it the animal stays and the pack does not fit the meal.",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (atHome && toPrep(Game, it) && Game.stageForPrep) tries.push(() => Game.stageForPrep());\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "a-free-press-ends-the-turn",
+   "area": "instruments",
+   "why": "A drawn blade reads as a refused press and the bot loses the blow it was drawn for; scripts/test-playloop-hand-swap.js must see it.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  return /^free:/.test(((st && st.log)",
+   "replace": "  return false && /^free:/.test(((st && st.log)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-hunt-ignored",
+   "area": "instruments",
+   "why": "Six bearers in a row hunted the ground where a big cat had killed the last (w8, 79906 and 79915). Ignoring the fall sends the successor back to the cat.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;",
+   "replace": "    return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-body-cause-counts",
+   "area": "instruments",
+   "why": "A fall to hunger, thirst, sickness or the night says nothing about the ground; counting it closes good hunting ground.",
+   "file": "scripts/policies/playloop.js",
+   "find": "f.cause && !BODY_CAUSE.test(f.cause)).map(",
+   "replace": "f.cause).map(",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-body-unread",
+   "area": "instruments",
+   "why": "A body brought home from a ground is what Haven knows of it even with no fallen card; not reading it sends the hunt back there.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  for (const a of acc) if (a.kind === 'body' && a.bearer) deaths.push",
+   "replace": "  for (const a of acc) if (false && a.kind === 'body' && a.bearer) deaths.push",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-party-reopens",
+   "area": "instruments",
+   "why": "In w8's runs bearers out with 4, 6 and 7 companions died to the same cat on the same ground; a party exception sends the next one back.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (kid !== 'hunt' || !fellThere(P, ctx, pl)) return true;",
+   "replace": "    if (kid !== 'hunt' || ((P.st().village || {}).party || []).length >= 1 || !fellThere(P, ctx, pl)) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-walk-never-reopens",
+   "area": "instruments",
+   "why": "Haven knows the ground again once someone has walked it since and come home; never reopening it shuts good hunting ground for the rest of the run.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (back == null || back <= last.day) return true;",
+   "replace": "  return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-walk-met-ignored",
+   "area": "instruments",
+   "why": "A walk back that met something there is no safe return; reopening on it sends the next hunter to what is still there.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return acc.some(a => DANGER[a.kind] && (a.day || 0) > last.day && (a.day || 0) >= back);",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-kill-unread",
+   "area": "instruments",
+   "why": "A hunt on that ground since that brought the killer home means it is known dead; not reading it keeps the ground shut for nothing.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (gains.some(g => g.act === 'hunt'",
+   "replace": "    if (false && gains.some(g => g.act === 'hunt'",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-target-only",
+   "area": "instruments",
+   "why": "The route's own risk reading counts every tile of the way; reading only the end sends the hunt across the ground where one of ours died.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const tiles = (plan.path || []).slice();",
+   "replace": "  const tiles = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-fall-unseen-body-read",
+   "area": "instruments",
+   "why": "A body found on a walk is not drawn by the play loop; a bot that reads it knows what the player was never shown.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  for (const a of acc) if (a.kind === 'body' && a.bearer) deaths.push",
+   "replace": "  for (const a of acc) if (a.kind === 'body') deaths.push",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fall-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-ammo-by-class",
+   "area": "instruments",
+   "why": "Ammunition is what some weapon fires; keeping it by its class name drops a Fusion cell (class material) that the fusion weapons fire (re-baseline, capable new arm).",
+   "file": "scripts/policies/competent.js",
+   "find": "function isAmmo(Game, it) { return feedsAWeapon(Game, it); }",
+   "replace": "function isAmmo(Game, it) { const d = itemDef(Game, it); return !!(d && d.class === 'ammo'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "cli-help-runs-anyway",
+   "area": "instruments",
+   "why": "mutation.js --help read --help as nothing and started the whole catalog; --help must print usage and stop.",
+   "file": "scripts/lib/cli-flags.js",
+   "find": "    if (a === '--help' || a === '-h') { process.stdout.write(usage.trim() + '\\n'); return 0; }",
+   "replace": "    if (a === '--help' || a === '-h') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-cli-flags.js"
+    }
+   ]
+  },
+  {
+   "id": "cli-unknown-flag-runs-anyway",
+   "area": "instruments",
+   "why": "An unknown flag must stop a long tool before it runs, not be ignored.",
+   "file": "scripts/lib/cli-flags.js",
+   "find": "    process.stderr.write(`unknown option ${a}\\n${usage.trim()}\\n`);\n    return 2;",
+   "replace": "    continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-cli-flags.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-pours-creek",
+   "area": "food",
+   "why": "The hall cup pours the cistern's creek water silently instead of offering it. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if (litres <= 0 && (vw.dirty || 0) >= 1) return { litres: 0, creek: true,",
+   "replace": "if (litres <= 0 && (vw.dirty || 0) >= 1 && (vw.dirty -= want, s.hydration = 100, false)) return { litres: 0, creek: true,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-creek-no-dose",
+   "area": "food",
+   "why": "Creek water drunk at the cistern carries no body load, unlike a resident's day on the same water. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-fill-unasked",
+   "area": "food",
+   "why": "A bottle is filled with unboiled creek water without the bearer choosing it. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if ((vw.dirty || 0) >= 1 && opts.unboiled) {",
+   "replace": "if ((vw.dirty || 0) >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-fill-marked-clean",
+   "area": "food",
+   "why": "A bottle of the cistern's creek water loses its unboiled mark. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "const quality = atHaven && !unboiled ? 'clean' : 'risky';",
+   "replace": "const quality = atHaven ? 'clean' : 'risky';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-dry-lie",
+   "area": "food",
+   "why": "A cistern full of creek water is called dry. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "} else if ((vw.dirty || 0) >= 1) {",
+   "replace": "} else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-why-silent",
+   "area": "food",
+   "why": "The words hide that the woodlot is in the beast's reach. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "return shut ? 'no wood to boil it, and the woodlot is in the beast\\'s reach' : 'no wood to boil it';",
+   "replace": "return 'no wood to boil it';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-rows-hidden",
+   "area": "food",
+   "why": "The stores offer no row to drink or bottle the creek water. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/havenLife.js",
+   "find": "if (c && c.open) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cold-alternates",
+   "area": "food",
+   "why": "A hauler turned from a full cistern of creek water, beside a hearth with no wood, still alternates to the stone pile. Must be seen by test-cistern-cold-hauler.js.",
+   "file": "src/js/game.js",
+   "find": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;",
+   "replace": "const _cold = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cold-alone",
+   "area": "food",
+   "why": "The cold-hearth redirect sends a hauler to the woodlot alone while the muster holds wood for a crew. Must be seen by test-cistern-cold-hauler.js.",
+   "file": "src/js/game.js",
+   "find": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;",
+   "replace": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-bottle-dose",
+   "area": "food",
+   "why": "The bearer drinking at the cistern takes a risky bottle's 0.3 a litre instead of a resident's load for the same litres. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "this.cisternCupDose('scholar')",
+   "replace": "this.exposeBody('scholar', 'water', 0.3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-resident-dose",
+   "area": "food",
+   "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "drinksDirty && this.cisternCupDose(vid))",
+   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-per-litre",
+   "area": "food",
+   "why": "Every litre at the cistern is a full day's cup. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
+   "replace": "if (this.cisternCupDose('scholar')) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "neighbours-against-you-unnamed",
+   "why": "The fight board named people through the beasts' table, so your own neighbours stood there as 'something'.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "fighterIsPerson(m) { return !!(m && (m.villagerId || m.alienPid)); },",
+   "replace": "fighterIsPerson(m) { return false; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
+  },
+  {
+   "id": "unmet-neighbour-named-in-a-fight",
+   "why": "If you don't know, it doesn't show: someone never met is as they look, not named by coming at you.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };",
+   "replace": "return String(this.npcName(x.villagerId)).split(' ')[0]; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
+  },
+  {
+   "id": "bare-hands-shown-armed",
+   "why": "The board shows what a neighbour who comes at you really holds: bare hands are bare.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return w ? (this.data.items || []).find(i => i.id === w.itemId) || null : null;",
+   "replace": "return (this.data.items || []).find(i => i.id === (w ? w.itemId : 'kitchen_knife')) || null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-foes-by-name.js"
+    }
+   ]
+  },
+  {
    "id": "acute-ask-buried",
    "area": "conversation",
    "why": "w16 2026-12-24: a bleeding or starving person's ask lost the opening to a morning's small talk (dawn leans add up to +4)",
@@ -25355,6 +26200,45 @@
    "checks": [
     {
      "cmd": "scripts/test-counter-effect-20261011.js"
+    }
+   ]
+  },
+  {
+   "id": "check-runs-twice",
+   "area": "instruments",
+   "why": "a test listed twice runs twice",
+   "file": "scripts/check.js",
+   "find": "jobs = [...byFile.values()];",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
+  },
+  {
+   "id": "check-loses-a-test",
+   "area": "instruments",
+   "why": "joining the lists loses the tests they both name",
+   "file": "scripts/check.js",
+   "find": "  else had.tags = [...new Set(had.tags.concat(j.tags))];",
+   "replace": "  else byFile.delete(j.file);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-check-list.js"
+    }
+   ]
+  },
+  {
+   "id": "check-silent-until-end",
+   "area": "instruments",
+   "why": "a failure is not named until the whole run is over",
+   "file": "scripts/check.js",
+   "find": "`F\\n  failed: ${j.file} (${how(r)}, ${(r.ms / 1000).toFixed(1)}s), ${results.length} of ${jobs.length} done\\n`",
+   "replace": "'F'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-check-list.js"
     }
    ]
   },

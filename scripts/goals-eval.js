@@ -559,8 +559,18 @@ function runProbe(job, tmp) {
 }
 const seenMarker = new Set();
 
+const USAGE = `Usage:
+  node scripts/goals-eval.js [--goal <id>[,<id>]] [--n <seeds>] [--seeds a,b]
+       [--policies capable,playloop] [--par N] [--days N] [--out <dir>] [--strict]
+       [--baseline <file>] [--write-baseline] [--from <runs.jsonl>]
+       [--confirm-baseline <file.json|runs.jsonl>] [--confirm-runs <runs.jsonl>[,..]]
+       [--no-confirm]
+       [--write-confirm-baseline --reference <what the game is>]
+       [--landing fixed|varied]`;
 async function main(argv) {
   if (argv) args = argv;
+  const flagStop = require('./lib/cli-flags').checkFlags(args, { values: ['--goal', '--n', '--seeds', '--policies', '--par', '--days', '--out', '--baseline', '--from', '--confirm-baseline', '--confirm-runs', '--reference', '--landing'], switches: ['--strict', '--write-baseline', '--no-confirm', '--write-confirm-baseline'] }, USAGE);
+  if (flagStop != null) return flagStop;
   const pick = opt('--goal', null);
   const goals = pick ? SPEC.goals.filter(g => pick.split(',').includes(g.id)) : SPEC.goals;
   if (!goals.length) { console.error('no goal ' + pick); return 2; }

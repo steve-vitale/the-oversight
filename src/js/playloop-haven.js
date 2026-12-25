@@ -283,7 +283,7 @@
     return `<div class="pl pl-table"><div class="pl-pad">
       <div class="pl-title"><span class="pl-sub">${esc(head)}</span><h1>The Table</h1></div>
       <div class="pl-table-prompt">${prompt}</div>
-      <div class="pl-choices scroll">${tc.options.map(o => btn(`data-plh-table="${esc(o.id)}"`, o.label, '')).join('')}</div>
+      <div class="pl-choices scroll">${tc.options.map(o => btn(`data-plh-table="${esc(o.id)}"`, o.label, o.sub || '')).join('')}</div>
       <p class="pl-table-chair">the galaxy waits. pull out a chair.</p></div></div>`;
   }
 
