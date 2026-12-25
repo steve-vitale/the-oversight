@@ -337,7 +337,8 @@
         var daysLeft = Math.max(0, s.spoilBy - day);
         var urgency = 1 + 2 * (1 - Math.min(1, daysLeft / 3)); // spoiling tomorrow ≈ 3x
         var score = (s.estKcal * urgency) / (1 + dist);
-        ranked.push({ site: s, dist: dist, daysLeft: daysLeft, score: score });
+        ranked.push({ site: s, dist: dist, daysLeft: daysLeft, score: score, claimed: claimed[s.ref] || 0,
+          known: this.mapmemFoodKnown(corpse) });
       }
       ranked.sort(function (a, b) { return b.score - a.score; });
       return ranked;
@@ -363,7 +364,13 @@
     // flesh is new knowledge worth a trip even with a full pantry; the
     // estKcal/distance score in bestHaul still decides whether the trip is
     // worth it). Known-safe meat with a full pantry stays un-offered.
-    mapmemHaulCandidate(vid, hx, hy) {
+    // FOOD WORK (w16 2026-12-24): while Haven is short of food for its people
+    // (havenFoodNeed, by the pantry as this person last saw it: believed),
+    // meat known to be safe is worth fetching, long before the bins are bare;
+    // the offer is weighed as a food trip (foodStore.js haulWorkWeight). One
+    // person is enough: whoever gets there first takes all of the meat, so
+    // nobody follows a hauler already on the way to it.
+    mapmemHaulCandidate(vid, hx, hy, believed) {
       var ranked = [];
       try { ranked = this.mapmemHaulSites ? this.mapmemHaulSites(vid, hx, hy) : []; } catch (e) {}
       if (!ranked.length) return null;
@@ -372,6 +379,11 @@
       var pantry = 0, hunger = 0;
       try { pantry = this.pantryKcalLive ? this.pantryKcalLive(this.state.village) : 0; } catch (e) {}
       try { hunger = (this.npcNeeds ? (this.npcNeeds(vid) || {}) : {}).hunger || 0; } catch (e) {}
+      var foodWork = false, short = false;
+      try {
+        foodWork = !!(this.workFoodOn && this.workFoodOn());
+        short = foodWork && this.havenFoodNeed(believed) > 0;
+      } catch (e) { console.warn('[mapmem] haul need', e); }
       var corpses = [];
       try { corpses = this.corpses ? this.corpses() : []; } catch (e) {}
       // best-first; the first site that is both feasible and wanted wins.
@@ -383,7 +395,9 @@
         // the villager gets there. A doomed haul wastes the trip and the meat.
         var sleft = Math.max(0, site.spoilBy - day);
         if (sleft < (2 * dist + 3) / 3) continue;
+        if (foodWork && ranked[ri].known && ranked[ri].claimed > 0) continue;
         if (pantry < 5000 || hunger > 50) return site;
+        if (short && ranked[ri].known) return site;
         // knowledge channel: is this site's meat still unrevealed?
         for (var i = 0; i < corpses.length; i++) {
           if (corpses[i] && corpses[i].id === site.ref) {

@@ -1,0 +1,109 @@
+'use strict';
+// Fetching meat Haven knows is safe is food work (w16 2026-12-24, the lead's
+// call): somebody who saw the body, or was told of it at Haven, weighs going
+// for it as they weigh any food trip, on what it brings home a part of the
+// day, beside the walk, how long it keeps and what others are bringing
+// (foodStore.js haulWorkWeight, villager-mapmem.js mapmemHaulCandidate).
+// Usage: node scripts/godpath/test-known-meat.js [seed]
+const K = require('./lib'), T = K.reporter('known-meat');
+
+(async () => {
+  const G = await K.load({ seed: Number(process.argv[2] || process.env.SEED || 7) });
+  K.newRun(G);
+  const v = G.state.village, day = (G.state.scholar || {}).day || 1;
+  const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+  const ids = (v.roster || []).filter(id => id !== G.villagerId && !(G.vpOf(id) || {}).dead);
+  // someone who walks at least two tiles for food, and anyone else
+  const vid = ids.find(id => G.npcMaxDist(id) >= 2 && (G.foodWorkPick(id, 0) || []).some(c => c.kind === 'FORAGE'));
+  const other = ids.find(id => id !== vid && G.npcMaxDist(id) >= 2);
+  T.ok('fixture: two people who walk out for food', !!(vid && other), JSON.stringify({ vid, other }));
+  if (!vid || !other) return T.done();
+  // the body's meat halves in the butchering; safe kinds are in the codex
+  G.state.codex = G.state.codex || {}; G.state.codex.monsters = G.state.codex.monsters || {};
+  G.state.codex.monsters.dustboar = { foodSafe: true, foodSafeHow: 'tested' };
+  const sx = hx > 4 ? -1 : 1;
+  const body = (id, mid, kcal, dist, spoil) => {
+    const c = { id, kind: 'monster', monsterId: mid, name: 'a body', descriptor: 'a body', node: { x: hx + sx * dist, y: hy }, mx: 4, my: 4,
+      dayDied: day, cause: 'combat', looted: false, buried: false,
+      items: [{ plantId: 'meat_' + mid, foodKind: 'meat', foodState: 'carcass', edible: false, units: 1, kcalEach: 0, hiddenKcal: kcal, spoilDay: day + (spoil == null ? 3 : spoil), kg: 10, name: 'Carcass' }] };
+    G.corpses().push(c); return c;
+  };
+  const clear = () => { G.state.corpses = []; v.mapmem = {}; v.away = {}; for (const id of ids) { const o = G.objOf(id); o.kind = 'idle'; o.state = 'idle'; o.targetRef = null; } };
+  const setPantry = (kcal) => { v.pantry = kcal > 0 ? [{ name: 'Dried food', foodKind: 'plant', foodState: 'preserved', edible: true, kcalEach: 500, units: Math.round(kcal / 500), spoilDay: day + 400 }] : []; };
+  // what this person's choice was made from, and what they chose, over n mornings
+  const choose = (who, n) => {
+    const kinds = {}; let cands = null;
+    const orig = G.vbrainScorePick;
+    G.vbrainScorePick = function (id, cs) { if (!cands) cands = cs.map(c => ({ kind: c.kind, w: c.w, foodWork: c.foodWork, site: c.site })); return orig.apply(this, arguments); };
+    try {
+      for (let i = 0; i < n; i++) {
+        const o = G.objOf(who); o.kind = 'idle'; o.state = 'idle';
+        const nd = G.npcNeeds(who); nd.hunger = 20; nd.fatigue = 0; if (nd.rest != null) nd.rest = 0;
+        G.objPick(who, hx, hy);
+        const k = G.objOf(who).kind; kinds[k] = (kinds[k] || 0) + 1;
+      }
+    } finally { G.vbrainScorePick = orig; }
+    const of = k => (cands || []).find(c => c.kind === k) || null;
+    return { kinds, haul: of('HAUL'), forage: of('FORAGE') };
+  };
+  const living = ids.length + 1, twoDays = living * 2000 * 2;
+
+  T.section('a short Haven sends someone for meat it knows is safe');
+  clear(); setPantry(twoDays);
+  T.ok('fixture: two days of food is short of what Haven wants, and well past the old famine line', G.havenFoodNeed() > 0 && twoDays > 5000);
+  let c = body('km-big', 'dustboar', 40000, 2);
+  G.mapmemRemember(vid, c);
+  let r = choose(vid, 40);
+  T.ok('they weigh it as food work, in the same scale as their food trip', !!(r.haul && r.haul.foodWork && r.forage && r.haul.w > r.forage.w * 0.5), JSON.stringify([r.haul && r.haul.w, r.forage && r.forage.w]));
+  T.ok('and they go for it', (r.kinds.HAUL || 0) > 0, JSON.stringify(r.kinds));
+  const bigNear = r.haul ? r.haul.w : 0;
+  { const real = G.haulWorkWeight; G.haulWorkWeight = () => null; // control: hauling as side work, as it was
+    const q = choose(vid, 40); G.haulWorkWeight = real;
+    T.ok('control: weighed as side work it gives way and nobody goes', !(q.kinds.HAUL > 0) && q.haul && !q.haul.foodWork, JSON.stringify(q.kinds)); }
+
+  T.section('only somebody who knows');
+  // (whoever sets out tells the hall, so start with nobody told)
+  v.mapmem[other] = { sites: [] };
+  r = choose(other, 40);
+  T.ok('someone who never saw it or heard of it does not weigh it', !r.haul && !r.kinds.HAUL, JSON.stringify(r.kinds));
+  G.mapmemTell(vid, other);
+  r = choose(other, 1);
+  T.ok('told at Haven, they do, by what they were told is there', !!(r.haul && r.haul.foodWork && r.haul.site.secondhand && r.haul.site.toldBy === vid));
+
+  T.section('weighed on what it brings home');
+  clear(); c = body('km-small', 'dustboar', 1400, 2); G.mapmemRemember(vid, c);
+  r = choose(vid, 40);
+  T.ok('a small body two tiles off is worth much less than an ordinary food trip', !!(r.haul && r.forage) && r.haul.w < r.forage.w * 0.5 && r.haul.w < bigNear / 5, JSON.stringify([r.haul && r.haul.w, r.forage && r.forage.w, bigNear]));
+  clear(); c = body('km-near', 'dustboar', 40000, 1); G.mapmemRemember(vid, c);
+  r = choose(vid, 1);
+  T.ok('the same body one tile off is worth more: less walking', r.haul && r.haul.w > bigNear, JSON.stringify([r.haul && r.haul.w, bigNear]));
+  clear(); c = body('km-huge', 'dustboar', 4000000, 2); G.mapmemRemember(vid, c);
+  const site = G.mapmemOf(vid).sites[0];
+  const useful = G.huntMeatUseful(site.estKcal, []);
+  T.ok('meat Haven could not eat or rack in time counts for nothing', useful < site.estKcal && G.haulWorkWeight(vid, site, 2) === G.haulWorkWeight(vid, Object.assign({}, site, { estKcal: site.estKcal * 2 }), 2), String(useful));
+  clear(); c = body('km-late', 'dustboar', 40000, 2, 1); G.mapmemRemember(vid, c);
+  r = choose(vid, 1);
+  T.ok('a body that turns before they could be back with it is not weighed', !r.haul);
+
+  T.section('one person is enough, and a fed Haven sends nobody');
+  clear(); c = body('km-one', 'dustboar', 40000, 2); G.mapmemRemember(vid, c); G.mapmemRemember(other, c);
+  { const o = G.objOf(other); o.kind = 'HAUL'; o.state = 'out'; o.targetRef = c.id; }
+  r = choose(vid, 1);
+  T.ok('nobody follows a hauler already on the way to it', !r.haul);
+  G.objOf(other).kind = 'idle'; G.objOf(other).targetRef = null;
+  T.ok('fixture: without the first hauler it is weighed', !!choose(vid, 1).haul);
+  setPantry(living * 2000 * 40);
+  r = choose(vid, 1);
+  T.ok('a Haven with food for its people leaves it lie', G.havenFoodNeed() === 0 && !r.haul, String(G.havenFoodNeed()));
+
+  T.section('strange flesh is not food yet');
+  clear(); setPantry(twoDays);
+  G.state.codex.monsters.dustboar = {};
+  c = body('km-strange', 'dustboar', 40000, 2); G.mapmemRemember(vid, c);
+  { const q = G.mapmemHaulCandidate(vid, hx, hy);
+    T.ok('still offered, for what might be learned', !!q);
+    const real = G.objFreshKillUnrevealed; G.objFreshKillUnrevealed = () => false;
+    r = choose(vid, 1); G.objFreshKillUnrevealed = real;
+    T.ok('but not weighed as food', !!(r.haul && !r.haul.foodWork)); }
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

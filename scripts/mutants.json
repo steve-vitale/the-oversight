@@ -24774,6 +24774,58 @@
      "cmd": "scripts/godpath/test-haven-goodfood.js"
     }
    ]
+  },
+  {
+   "id": "known-meat-side-work",
+   "area": "food",
+   "why": "fetching meat Haven knows is safe gives way with the sweeping while Haven is hungry, so nobody ever goes",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (haulFood != null) hw = haulFood;",
+   "replace": "if (haulFood != null) haulFood = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-only-in-famine",
+   "area": "food",
+   "why": "safe meat is left to rot until the bins are bare",
+   "file": "src/js/villager-mapmem.js",
+   "find": "if (short && ranked[ri].known) return site;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-dogpile",
+   "area": "food",
+   "why": "a second person walks out for a body somebody is already fetching, and comes back empty",
+   "file": "src/js/villager-mapmem.js",
+   "find": "if (foodWork && ranked[ri].known && ranked[ri].claimed > 0) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "known-meat-any-size",
+   "area": "food",
+   "why": "a rabbit's worth of meat is worth the same walk as a boar",
+   "file": "src/js/foodStore.js",
+   "find": "return Math.round(pick.w * per / usual * 1000) / 1000;",
+   "replace": "return pick.w;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
   }
  ]
 }

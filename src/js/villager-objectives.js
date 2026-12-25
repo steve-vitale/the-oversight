@@ -1238,7 +1238,7 @@
       // flesh is worth a trip even with a full pantry — the cautious-test
       // loop only ever sees field meat if someone brings it home).
       var haulSite = null;
-      try { haulSite = this.mapmemHaulCandidate ? this.mapmemHaulCandidate(vid, hx, hy) : null; } catch (e) {}
+      try { haulSite = this.mapmemHaulCandidate ? this.mapmemHaulCandidate(vid, hx, hy, pantry) : null; } catch (e) {}
       if (haulSite) {
         // KNOWLEDGE VALUE (r12): unrevealed flesh is worth more than its
         // kcal — the trip buys the village a new food. Weight the unknown
@@ -1254,8 +1254,16 @@
           }
         } catch (e) {}
         var hw = 1 + Math.min(3, haulSite.estKcal / 2000) + (haulKnow ? 1.5 : 0);
-        hw *= gwHaulMul; // DORMANT MOTIVATIONS (rogue P1): survive/peace avoid the haul
-        cands.push({ kind: 'HAUL', w: hw, site: haulSite });
+        // FOOD WORK (w16 2026-12-24): meat known to be safe is a food trip like
+        // any other, weighed on what it brings home (foodStore.js
+        // haulWorkWeight), so it does not give way with the side work below.
+        var haulFood = null;
+        try {
+          if (!haulKnow && this.haulWorkWeight) haulFood = this.haulWorkWeight(vid, haulSite, this.objDist(hx, hy, haulSite.nx, haulSite.ny), pantry);
+        } catch (eHF) { console.warn('[objectives] haul as food work', eHF); }
+        if (haulFood != null) hw = haulFood;
+        else hw *= gwHaulMul; // DORMANT MOTIVATIONS (rogue P1): survive/peace avoid the haul
+        if (hw > 0) cands.push({ kind: 'HAUL', w: hw, site: haulSite, foodWork: haulFood != null });
       }
       // HUNT (return-to-fight, gap-routing 2026-10-27): a villager with a
       // fresh fight memory may be offered the trip back to that fight's
@@ -1334,7 +1342,7 @@
             for (var _hi = 0; _hi < cands.length; _hi++) {
               var _hc = cands[_hi];
               var _side = (_hc.kind === 'HAVEN_CHORE' && !_hc.sickCare && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
-                _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || _hc.kind === 'HAUL';
+                _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || (_hc.kind === 'HAUL' && !_hc.foodWork);
               if (_side) _hc.w = _hc.w * _keep;
             }
           }

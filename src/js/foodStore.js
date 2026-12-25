@@ -21,6 +21,8 @@
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
+//   - huntMeatDay() -> spoil day of meat brought home today; huntMeatUseful(kcal, already) -> kcal Haven will eat or rack before it turns; havenBringingToday(exceptVid) -> [{kcal, spoilDay}]
+//   - haulWorkWeight(vid, site, dist, pantryKcal) -> weight | null: fetching known-safe meat weighed as a food trip
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
 //   - havenTakeWords(kcal) -> "Haven has food for N nights; this leaves M." in the header's own whole nights (game.js pantryNightsFor); havenDaysAfter(kcal) -> M, 999 when its people cover it
 //   - pantryTakeNote(kcal) -> {before, after, words, past, mark, allow, taken}: what a take of kcal leaves Haven and whether it goes past the day's allowance (read only); pantryTakeOpen(), pantryTakeJudge(kcal, spoke) -> {past, by, line} | null
@@ -1031,6 +1033,72 @@
         }
         return out;
       } catch (e) { warn('foodWorkPick', e); return null; }
+    },
+
+    // huntMeatDay(): the day a hunt's meat brought home today turns (the
+    // deposit's own 3 days, stockPantry, and the granary's bonus).
+    huntMeatDay() {
+      return dayOf(this) + 3 + (this.granarySpoilBonus ? (Number(this.granarySpoilBonus()) || 0) : 0);
+    },
+    // huntMeatUseful(kcal, already) -> kcal: how much of this meat Haven will
+    // eat or rack before it turns, beside what is already coming home
+    // (already: [{kcal, spoilDay}]), by Haven's own food reckoning
+    // (pantryGoodKcal). The take (takeGameNear) and the judgement that sends
+    // a hunter out (huntJudge) both weigh meat by it (w12 2026-12-24, rot step (b)).
+    huntMeatUseful(kcal, already) {
+      try {
+        if (!(kcal > 0)) return 0;
+        if (!this.pantryGoodKcal) return kcal;
+        const base = already || [];
+        const g0 = this.pantryGoodKcal(null, base).good;
+        const g1 = this.pantryGoodKcal(null, base.concat([{ kcal, spoilDay: this.huntMeatDay() }])).good;
+        return Math.max(0, Math.min(kcal, g1 - g0));
+      } catch (e) { warn('huntMeatUseful', e); return kcal; }
+    },
+    // havenBringingToday(exceptVid) -> [{kcal, spoilDay}]: what the others
+    // out on food trips that left today are expected to bring home: a
+    // hunter's own judgement (huntExpect, the party's take a part), else what
+    // that person's trips of this kind have brought a part (foodReturns,
+    // theirs, else Haven's), for the parts they are out.
+    havenBringingToday(exceptVid) {
+      const out = [];
+      try {
+        const v = this.state.village || {};
+        const day = dayOf(this), sd = this.huntMeatDay();
+        const fr = v.foodReturns || {};
+        for (const id of Object.keys(v.away || {})) {
+          if (id === exceptVid) continue;
+          const aw = v.away[id];
+          if (!aw || aw.purpose !== 'forage' || aw.sinceDay !== day) continue;
+          const role = aw.role || 'gather';
+          const parts = Math.max(1, Number(aw.duration) || 1);
+          const per = role === 'hunt' && Number(aw.huntExpect) > 0 ? Number(aw.huntExpect)
+            : Number(((fr[id] || {})[role]) != null ? fr[id][role] : ((fr._haven || {})[role] || 0)) || 0;
+          if (per > 0) out.push({ kcal: per * parts, spoilDay: sd });
+        }
+      } catch (e) { warn('havenBringingToday', e); }
+      return out;
+    },
+    // haulWorkWeight(vid, site, dist, pantryKcal) -> weight | null: fetching a
+    // body whose meat Haven knows is safe is food work, weighed as any food
+    // trip is (w16 2026-12-24): this person's weight for a food trip today
+    // (foodWorkPick: how food work suits them, how short Haven is), times what
+    // the haul brings a part of the trip against what their usual food trip
+    // brings a part (foodReturnExpect). What it brings is what they saw or were
+    // told is on the body, counted as far as Haven will eat or rack it before
+    // it turns, beside what the others out today are bringing (huntMeatUseful).
+    // The walk is the haul's own parts (objHaulFromSite). null: no food trip
+    // is wanted of them, or work food is off.
+    haulWorkWeight(vid, site, dist, pantryKcal) {
+      try {
+        if (!site || !this.workFoodOn || !this.workFoodOn()) return null;
+        const pick = (this.foodWorkPick(vid, pantryKcal) || []).find(c => c.kind === 'FORAGE');
+        if (!pick) return null;
+        const useful = this.huntMeatUseful(Number(site.estKcal) || 0, this.havenBringingToday(vid));
+        const per = useful / (2 * Math.max(0, Number(dist) || 0) + 3);
+        const usual = Math.max(1, Number(this.foodReturnExpect(vid)[pick.foodRole || 'gather']) || 0);
+        return Math.round(pick.w * per / usual * 1000) / 1000;
+      } catch (e) { warn('haulWorkWeight', e); return null; }
     },
 
     // noteFoodReturn(vid, role, kcal, parts): what one food trip brought per

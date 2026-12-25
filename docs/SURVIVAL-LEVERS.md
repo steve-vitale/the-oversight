@@ -1,5 +1,16 @@
 # Survival levers and investigation register
 
+## Meat Haven knows is safe is fetched as food work (2026-12-24, agent/w16-known-meat)
+
+The lead's call: scored on the food it brings home, with the walk, the danger
+and how long it stays good weighed as for any food trip. Proved by
+`scripts/godpath/test-known-meat.js` (quick) and the `known-meat-*` mutants.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When it is weighed | villager-mapmem.js mapmemHaulCandidate | Haven under 5,000 kcal, or the person past 50 hunger | also whenever Haven is short of its days of food (havenFoodNeed); never when somebody is already on the way to that body |
+| What it weighs | villager-objectives.js HAUL candidate -> foodStore.js haulWorkWeight | 1 + up to 3 by size, cut to as little as 0.15 of that while Haven is hungry | the person's own food-trip weight x (meat Haven can use / parts of the trip) / (what their food trips bring a part) |
+
 ## Villagers' magic works and is paid for in food (2026-12-23, agent/w6-abilities)
 
 37 of the 94 magic abilities did nothing when a villager held them, and
