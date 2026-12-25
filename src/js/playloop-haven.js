@@ -155,7 +155,7 @@
     const said = (t.said || t.last).map(l => `<p class="${l.who === 'you' ? 'pl-you' : ''}">${esc(l.who === 'you' ? 'You: ' + l.text : l.text)}</p>`).join('');
     return `<div class="pl-card pl-decision pl-talk"><div class="pl-talk-head"><button type="button" class="pl-eyebrow pl-talk-who" data-plh="talk-person">Talking with ${esc(t.name)} ›</button><button type="button" class="pl-text" data-plh="talk-hist">${ui.hist ? 'Now' : 'What was said'}</button></div>
       <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc(them || t.line || '…')}</p>${seen && seen.who === 'narr' ? `<p>${esc(seen.text)}</p>` : ''}`}</div>
-      <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, '')).join('')}</div>
+      <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, c.sub)).join('')}</div>
       ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
   }
   function eveningCard(st) {

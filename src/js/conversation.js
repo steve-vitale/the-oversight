@@ -9692,7 +9692,9 @@
       const them = c.transcript.filter(t => t.who === 'them');
       return {
         active: true, transcript: c.transcript.slice(),
-        choices: this.convoChoices(vid), over: false,
+        // under the choice to call a moot: who would be there, counted on every
+        // draw (the menu itself is kept while you talk)
+        choices: this.convoChoices(vid).map(ch => String(ch.id).startsWith('betrayal:moot:') ? { ...ch, sub: this.mootCallNote(ch.id.slice(14)) } : ch), over: false,
         line: them.length ? them[them.length - 1].text : null,
       };
     },

@@ -11306,8 +11306,8 @@
    "area": "brain",
    "why": "someone badly hurt is not at the moot",
    "file": "src/js/betrayal.js",
-   "find": "return hp >= 25;",
-   "replace": "return true;",
+   "find": "return hp >= 25 && this.mootHome(id);",
+   "replace": "return this.mootHome(id);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-social-causes.js"
@@ -11319,8 +11319,8 @@
    "area": "brain",
    "why": "attendance is who is home and well, not an 88% coin",
    "file": "src/js/betrayal.js",
-   "find": "voters.filter(id => this.mootAttends(id))",
-   "replace": "voters.filter(() => R() < 0.88)",
+   "find": "voters.filter(id => this.mootPresent(c, id))",
+   "replace": "voters.filter(() => Math.random() < 0.88)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-social-causes.js"
@@ -28202,6 +28202,253 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-rerun-words.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-lets-them-leave",
+   "area": "brain",
+   "why": "people called to a moot set off for work while it gathers",
+   "file": "src/js/betrayal.js",
+   "find": "return !!m && m.day === this.state.scholar.day && !this.isPlayer(vid) && this.mootHome(vid);",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-late-not-counted",
+   "area": "brain",
+   "why": "whoever gets home while a moot sits is not counted at it",
+   "file": "src/js/betrayal.js",
+   "find": "    c.mootHere = here();",
+   "replace": "    c.mootHere = called;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-counts-the-away",
+   "area": "brain",
+   "why": "people out on a trip are counted at the moot",
+   "file": "src/js/betrayal.js",
+   "find": "const here = () => ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));",
+   "replace": "const here = () => ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-and-work-too",
+   "area": "brain",
+   "why": "people at a moot work their asks as well",
+   "file": "src/js/game.js",
+   "find": "if (this.mootHolds && this.mootHolds(vid)) continue; // at the fire: this part's work is given up, the ask stands",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-note-counts-everyone",
+   "area": "brain",
+   "why": "the choice to call a moot says everyone alive would be there",
+   "file": "src/js/betrayal.js",
+   "find": "return this.mootQuorum(f);",
+   "replace": "return Object.assign(this.mootQuorum(f), { present: (this.state.village.roster || []).length });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-note-no-binding-number",
+   "area": "brain",
+   "why": "the choice to call a moot does not say how many it takes to bind anyone",
+   "file": "src/js/betrayal.js",
+   "find": "It takes ${q.need} to bind anyone.",
+   "replace": "It takes 1 to bind anyone.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-button-wrong-victim",
+   "area": "brain",
+   "why": "the moot button reads as if the one stolen from was stolen",
+   "file": "src/js/betrayal.js",
+   "find": "theft: ['the theft', ' from ']",
+   "replace": "theft: ['the theft', ' of ']",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-button-hides-cost",
+   "area": "brain",
+   "why": "the moot button does not say what calling costs",
+   "file": "src/js/betrayal.js",
+   "find": "comes up again in a few days.') + cost;",
+   "replace": "comes up again in a few days.');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-due-from-hidden-trip",
+   "area": "brain",
+   "why": "who is due back is read off the trip as it really stands, not off what they said",
+   "file": "src/js/betrayal.js",
+   "find": "at: ((v.away || {})[id] || {}).saidBack }))",
+   "replace": "at: (a => a ? a.sinceDay * 4 + a.sincePart + a.duration : NaN)((v.away || {})[id]) }))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-due-nobody-heard",
+   "area": "brain",
+   "why": "someone nobody saw leave is counted as due back",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_told && (playerAtHaven || ",
+   "replace": "if (_told && (true || ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "trip-says-before-dark",
+   "area": "brain",
+   "why": "a forager says they are back a part of the day before they walk in",
+   "file": "src/js/villager-objectives.js",
+   "find": "this.dayPart + obj.partsLeft, w =",
+   "replace": "this.dayPart + obj.partsLeft - 1, w =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-missing-unsaid",
+   "area": "brain",
+   "why": "a moot too small to bind does not say who was missing",
+   "file": "src/js/betrayal.js",
+   "find": "return missing.length ? line",
+   "replace": "return false ? line",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-late-unsaid",
+   "area": "brain",
+   "why": "the count does not say who came in while it sat",
+   "file": "src/js/betrayal.js",
+   "find": "    if (late.length) line +=",
+   "replace": "    if (false) line +=",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-button-drops-accused",
+   "area": "brain",
+   "why": "the choice to call a moot leaves an accused who is out off its count, and the moot does not",
+   "file": "src/js/betrayal.js",
+   "find": "They still count, which makes ${q.present}.",
+   "replace": "They still count, which makes ${q.here}.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-count-drops-accused",
+   "area": "brain",
+   "why": "an accused who is out does not count towards the half",
+   "file": "src/js/betrayal.js",
+   "find": "const present = here + accusedOut.length;",
+   "replace": "const present = here;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-accused-out-unsaid",
+   "area": "brain",
+   "why": "the choice does not say the accused is out",
+   "file": "src/js/betrayal.js",
+   "find": "(out.length ? ` ${out.join(' ')}",
+   "replace": "(false ? ` ${out.join(' ')}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-comes-back-unsaid",
+   "area": "brain",
+   "why": "too few to bind, the choice does not say the case comes up again",
+   "file": "src/js/betrayal.js",
+   "find": "(q.quorum ? '' : ' With fewer",
+   "replace": "(true ? '' : ' With fewer",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-wait-never-waits",
+   "area": "instruments",
+   "why": "the test player calls a moot whatever the choice says",
+   "file": "scripts/policies/moot-wait.js",
+   "find": "if (!why) return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "ambush-talk-never-spent",
+   "area": "conversation",
+   "why": "TALK stays on the ambush menu when nobody will listen any more",
+   "file": "src/js/betrayal.js",
+   "find": "if (plot && (plot.talksLeft || 0) > 0) out.push({ id: 'betrayal:talk'",
+   "replace": "if (plot) out.push({ id: 'betrayal:talk'",
+   "checks": [
+    {
+     "cmd": "scripts/test-social-play-20261008.js"
     }
    ]
   }
