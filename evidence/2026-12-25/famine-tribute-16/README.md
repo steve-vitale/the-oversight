@@ -15,8 +15,8 @@ ae55464812"). The first registration named base f6a0b46cdd and TW
 
 - **base**: ae55464812 (lead/next, the confirmed base, with bearer-meal and
   cistern-water in it).
-- **TW**: agent/w8-famine-tribute at the commit that adds this amendment,
-  whose src/ equals the merge ac099d853e (ae55464812 merged into the branch
+- **TW**: agent/w8-famine-tribute at 03fb1907f6 (the amendment 93ed019b73
+  plus a ledger-only docs commit), whose src/ equals the merge ac099d853e (ae55464812 merged into the branch
   tip 046b743c01). Over the base it adds tributeWeek.js (the week's tribute
   card, the master's answer by who it is, the demand by a reason), the
   tribute row and counter line in havenLife.js, the morning weight of a
@@ -49,6 +49,26 @@ ae55464812"). The first registration named base f6a0b46cdd and TW
   one seed per bot (81201 is not used for it; the check runs on 79801, a
   spent seed) in the TW root under hprobe9 and hprobe10, compared byte for
   byte with hprobe10's tw field removed.
+- **Roots (the lead's ask: prove them before any run).** D: was too slow
+  for two fresh archives, so one tree (D:/owtmp/w8/tw16/roots/old-f6a0, a
+  full git archive of f6a0b46cdd) is patched from commit to commit by
+  tools/patch.sh: every added or changed file under src/, scripts/,
+  index.html and sw.js is written from the target commit, and every deleted
+  one is removed (no renames; a rename is a delete and an add). Before each
+  arm's runs, tools/verify.py compares every file under src/ and scripts/,
+  plus index.html and sw.js, with `git ls-tree -r` of the arm's commit by
+  git blob hash (raw, or after the checkout's core.autocrlf=true CRLF to LF
+  conversion), and lists files that are missing, extra or different. The
+  only allowed exceptions are the declared overlays: scripts/hprobe9.js
+  and scripts/hprobe10.js (extra; the observer) and
+  scripts/policies/playloop.js (this branch's bot, the same file in both
+  arms). The arms run one after the other, never at once: TW first (the
+  neutrality check, then its 32 runs), then base. Each verify result is
+  kept in the results.
+  - TW at 03fb1907f6 (src equal to 93ed019b73 and ac099d853e): 14,220 tree
+    files, zero undeclared differences (13,783 matched after the line-end
+    conversion). The two extra files are the probes; playloop.js equals
+    the commit's.
 - Raw output goes to D:/owtmp/w8/tw16. Only the summary is committed. A file
   is counted only after its .part is renamed.
 
