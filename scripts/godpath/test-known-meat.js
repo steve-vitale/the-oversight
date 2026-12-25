@@ -113,6 +113,12 @@ const K = require('./lib'), T = K.reporter('known-meat');
     const real = G.objFreshKillUnrevealed; G.objFreshKillUnrevealed = () => false;
     r = choose(vid, 1); G.objFreshKillUnrevealed = real;
     T.ok('but not weighed as food', !!(r.haul && !r.haul.foodWork)); }
+  { // no two for one load, strange meat too (w5 2026-12-25; seed 89611: three
+    // people set out for one body of 150 kcal)
+    const seek = (kcal, first) => { clear(); const b = body('km-odd' + kcal, 'dustboar', kcal, 2); G.mapmemRemember(vid, b); if (first) { const o = G.objOf(other); o.kind = 'HAUL'; o.state = 'out'; o.targetRef = b.id; } return !!G.mapmemHaulCandidate(vid, hx, hy); };
+    T.ok('a strange body small enough for one back sends one person', seek(1400, false) && !seek(1400, true));
+    T.ok('a big one still draws a second', seek(400000, true));
+    clear(); }
   T.section('fetch before killing again');
   G.state.codex.monsters.dustboar = { foodSafe: true, foodSafeHow: 'tested' };
   { // a hunter by the picks: every food trip of theirs is a hunt

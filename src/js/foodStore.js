@@ -19,13 +19,13 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
-//   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's or fisher's day; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
+//   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - huntMeatDay() -> spoil day of meat brought home today; huntMeatUseful(kcal, already) -> kcal Haven will eat or rack before it turns; havenBringingToday(exceptVid) -> [{kcal, spoilDay}]
 //   - haulWorkWeight(vid, site, dist, pantryKcal) -> weight | null: fetching known-safe meat weighed as a food trip
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
-//   - noteFoodWork(vid, role, kcal): food work done today, by the work that brought it; noteFoodDay(vid, kcal); askFoodRead(vid, task) -> {kcal, from, words, none} | null: what a day of that food work, chosen or asked, has been bringing home; ownDayRead(vid) -> {kcal, from} | null: a day left to themselves
+//   - noteFoodWork(vid, role, kcal): food work done today, by the work that brought it; noteFoodDay(vid, kcal); askFoodRead(vid, task) -> {kcal, from, words, none, days} | null: what a day of that food work, chosen or asked, has been bringing home; ownDayRead(vid) -> {kcal, from, most} | null: a day left to themselves; foodDaysRead(vid, what); foodDaySeen(vid); askReadCfg()
 //   - havenTakeWords(kcal) -> "Haven has food for N nights; this leaves M." in the header's own whole nights (game.js pantryNightsFor); havenDaysAfter(kcal) -> M, 999 when its people cover it
 //   - pantryTakeNote(kcal) -> {before, after, words, past, mark, allow, taken}: what a take of kcal leaves Haven and whether it goes past the day's allowance (read only); pantryTakeOpen(), pantryTakeJudge(kcal, spoke) -> {past, by, line} | null
 //   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
@@ -47,8 +47,8 @@
 //   - food_roles: who gathers, hunts, fishes or cooks leans by job, path, temperament and range; Haven's need sets how hard they go (code: foodRoleLean, havenFoodNeed, foodWorkPick; villager-objectives.js objPick)
 //   - what_pays: a person weighs each food role by what it has brought home per part (their own trips, else Haven's); cooks put food by only while a hard season is still ahead, and each cook already at the racks halves the pull on the next (code: noteFoodReturn, foodReturnExpect, foodWorkPick; game.js npcNodeTravel)
 //   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
-//   - asked_as_own: someone asked to forage or fish, and whoever runs that work, is paid as for a trip of their own on the same ground: no draw, one day's work a day, home by night (code: dutyFood, foodTripHaul; game.js resolveOneAssignment)
-//   - ask_says_what_it_brings: before you ask for food work the card says what a day of that work, chosen or asked, has been bringing home, theirs or else what others here bring, beside what a day left to themselves brings; food is counted under the work that brought it (a fisher who lands nothing and gathers has foraged), untried work says so, and fishing has no figure while the water holds no fish; never a guess (code: noteFoodWork, noteFoodDay, askFoodRead, ownDayRead; havenLife.js havenPersonActs)
+//   - asked_as_own: someone asked to forage, hunt or fish, and whoever runs that work, is paid as for a trip of their own on the same ground: no draw, one day's work a day, home by night (code: dutyFood, foodTripHaul; game.js resolveOneAssignment)
+//   - ask_says_what_it_brings: before you ask for food work the card says what a day of that work, chosen or asked, has been bringing home, theirs or else what others here bring, beside what a day left to themselves brings; food is counted under the work that brought it (a fisher who lands nothing and gathers has foraged), untried work says so, and so does work with too few days; days asked that brought nothing count, and fishing has no figure while the water holds no fish; never a guess (code: noteFoodWork, noteFoodDay, askFoodRead, ownDayRead; havenLife.js havenPersonActs)
 //   - food_reach: how far a person walks for food is their own range, one tile more when the near ground is picked bare, and a homebody goes out once Haven is half short; no drawn distance (code: foodReach; villager-objectives.js objPick)
 //   - lean_known_through_people: Haven's people put food by for a hard season still ahead only when the bearer told them (the evening's Put food by) or Haven has lived a lean season on this land; once it is here everyone sees it (code: havenKnowsLean, winterPutByOpen, putByAskDue, answerPutBy; havenLife.js ASKS putby)
 //   - take_leaves_haven: a take from Haven's stores is priced by what it leaves Haven, in the same whole nights as the evening's stores line, never a second count (code: havenTakeWords, havenDaysAfter; game.js pantryNightsFor, pantryDaysEstimate)
@@ -1233,11 +1233,11 @@
 
     // foodGround(vid, role, hx, hy) -> {x, y} | null: where someone asked for
     // food goes. The ground they would choose on a trip of their own
-    // (vbrainSpatialTarget within foodReach). Asked to gather, never a
-    // neighbour's side of a split commons deal; asked to fish, water that has
+    // (vbrainSpatialTarget within foodReach). Asked to gather or hunt, never
+    // a neighbour's side of a split commons deal; asked to fish, water that has
     // fish in it, the nearest when their own choice has none.
     foodGround(vid, role, hx, hy) {
-      const spot = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(vid, role === 'fish' ? 'water' : 'forage', hx, hy, Math.max(1, this.foodReach(vid, hx, hy))) : null;
+      const spot = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(vid, role === 'fish' ? 'water' : role === 'hunt' ? 'hunt' : 'forage', hx, hy, Math.max(1, this.foodReach(vid, hx, hy))) : null;
       if (role === 'fish') {
         const waters = this.fishWaters();
         if (spot && waters.some(w => Math.max(Math.abs(w.x - spot.tx), Math.abs(w.y - spot.ty)) <= 1)) return { x: spot.tx, y: spot.ty };
@@ -1275,16 +1275,18 @@
       let d = trips[vid];
       if (!d || d.day !== day || d.role !== role) {
         const own = (v.workedToday || {})[vid];
-        const out = (d && d.day === day) || (own && own.day === day && (own.task === 'forage' || own.task === 'fish'));
+        const out = (d && d.day === day) || (own && own.day === day && FOOD_TASKS.includes(own.task));
         const parts = part < 3 ? 3 - part : out ? 0 : 1;
         if (!parts) return null; // home from the day's food work already
         const at = this.foodGround(vid, role, v.px != null ? v.px : 4, v.py != null ? v.py : 4);
         d = trips[vid] = { day, role, parts, left: parts, kcal: 0, ground: at && { x: at.x, y: at.y }, got: null, bare: true, stripped: false };
+        const hunt = role === 'hunt';
         if (at) {
           const h = this.foodTripHaul(vid, { nx: at.x, ny: at.y, purpose: 'forage', role }, parts, 0.5);
           const g = h.got || {};
           d.kcal = h.kcal;
           d.got = { role: g.role || role, kind: g.kind || 'greens', what: g.what || null, at: g.at || d.ground };
+          if (hunt) Object.assign(d.got, { kcal: h.kcal, ids: g.ids || [], faced: g.faced || [], gear: g.gear || 0 });
           d.bare = !!g.bare;
           if (d.got.role === 'gather') {
             const t = this.tileAt(d.got.at.x, d.got.at.y);
@@ -1296,7 +1298,15 @@
       }
       if (d.left <= 0) return null;
       d.left--;
-      return { kcal: d.kcal / d.parts, kind: d.got ? d.got.kind : null, what: d.got ? d.got.what : null, bare: d.bare, stripped: d.stripped, at: d.got ? d.got.at : null };
+      return { first: d.left === d.parts - 1, got: d.got, kcal: d.kcal / d.parts, kind: d.got ? d.got.kind : null, what: d.got ? d.got.what : null, bare: d.bare, stripped: d.stripped, at: d.got ? d.got.at : null };
+    },
+
+    // dutyFoodEnd(vid) -> how many parts of today's asked work were left: the
+    // day ends here (a hurt hunter comes home with all they had taken).
+    dutyFoodEnd(vid) {
+      const d = ((this.state.village || {}).dutyTrip || {})[vid], n = d ? d.left : 0;
+      if (d) d.left = 0;
+      return n;
     },
 
     // foodTripCatch(vid, away, parts, roll): what a food trip brought home.
@@ -1372,13 +1382,25 @@
       return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y), bare };
     },
 
+    // gameInHand(a, armed, tier) -> can these hands take this animal at all:
+    // what a hunt or the water brings (takeGameNear), and what an asked hunt
+    // could close with (game.js huntRiskRead).
+    gameInHand(a, armed, tier) {
+      if (!a || !(a.calories > 0)) return false;
+      // a big fish is landed like big game: a hard one (a pirarucu) needs
+      // a weapon to strike it and a practised hand; a medium one gear or skill
+      if (a.difficulty === 'hard') return armed && tier >= 1.4;
+      if (a.difficulty === 'medium') return armed || tier >= 1.2;
+      return true;
+    },
+
     // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the
     // game on the ground they walk (the node and its neighbours), a fisher
     // the fish in the water there. How many: parts x takesPerPart x their
     // skill (hunter's hands, weapon, what they know of tracking); which: the
     // commonest they can take. Each take leaves the tile's wildlife.
     takeGameNear(vid, x, y, role, parts, roll, mult) {
-      const out = { kcal: 0, what: null, at: null, takes: 0 };
+      const out = { kcal: 0, what: null, at: null, takes: 0, ids: [], faced: [], gear: 0 };
       try {
         if (x == null || y == null) return out;
         const cfg = this.workFoodCfg();
@@ -1393,15 +1415,15 @@
         } catch (e) { warn('take weapon', e); }
         let find = 1;
         try { if (role === 'hunt' && this.knowTarget) find = this.knowTarget('hunt.find_chance', 1, vid) || 1; } catch (e) { warn('take know', e); }
+        // Their gifts in the field, as the player's own hunt reads them: a
+        // tracker finds more game (never twice with tracking learned), Game
+        // Sense more again, and Field Dressing keeps more of the carcass.
+        const gift = id => role === 'hunt' && !!(this.npcHasAbility && this.npcHasAbility(vid, id));
+        if (gift('tracker')) find = Math.max(find, 1.3);
+        if (gift('game_sense')) { find *= 1.4; try { this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { warn('take game sense', e); } }
+        out.gear = wb;
         const armed = wb > 0;
-        const canTake = (a) => {
-          if (!a || !(a.calories > 0)) return false;
-          // a big fish is landed like big game: a hard one (a pirarucu) needs
-          // a weapon to strike it and a practised hand; a medium one gear or skill
-          if (a.difficulty === 'hard') return armed && tier >= 1.4;
-          if (a.difficulty === 'medium') return armed || tier >= 1.2;
-          return true;
-        };
+        const canTake = a => this.gameInHand(a, armed, tier);
         const tiles = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const tx = x + dx, ty = y + dy;
@@ -1455,6 +1477,7 @@
         }
 
         let share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        if (gift('field_dressing')) share = Math.min(1, share * 1.3); // 0.78 of it, the duty's own figure
         // A lighter back brings more of the carcass home (villager-magic.js).
         if (role === 'hunt' && this.magicLoad) share = Math.min(1, this.magicLoad(vid, share));
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
@@ -1470,7 +1493,7 @@
         try { const mate = this.objOf && (this.objOf(vid) || {}).companion; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
         let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry) : carry;
         const names = {};
-        for (let i = 0; i < want; i++) {
+        const commonest = () => {
           let best = null;
           for (const tt of tiles) {
             for (const id of Object.keys(tt.wl)) {
@@ -1483,6 +1506,12 @@
               if (!best || score > best.score || (score === best.score && id < best.id)) best = { tt, id, a, score };
             }
           }
+          return best;
+        };
+        // a hunt too short for a kill still walked up on something
+        if (role === 'hunt' && want < 1) { const near = commonest(); if (near) out.faced.push(near.id); }
+        for (let i = 0; i < want; i++) {
+          const best = commonest();
           if (!best || room < 200) break;
           best.tt.wl[best.id]--;
           if (best.tt.wl[best.id] <= 0) delete best.tt.wl[best.id];
@@ -1491,6 +1520,7 @@
           room -= got;
           if (got < whole) { out.left = (out.left || 0) + Math.round(whole - got); this.leaveKill(vid, best.a, best.a.calories * (1 - got / whole), best.tt.x, best.tt.y, 'hunted'); }
           out.takes++;
+          if (!out.ids.includes(best.id)) { out.ids.push(best.id); out.faced.push(best.id); }
           names[best.a.name || best.id] = (names[best.a.name || best.id] || 0) + 1;
           if (!out.at) out.at = { x: best.tt.x, y: best.tt.y };
         }
@@ -1531,14 +1561,17 @@
         v.foodLately[vid] = { day: d, kcal: r ? Math.round(0.8 * r.kcal + 0.2 * k) : Math.round(k), days: (r ? r.days : 0) + 1 };
       } catch (e) { warn('noteFoodLately', e); }
     },
-    // WHAT A DAY BRINGS (w5 2026-12-24): each evening the food a person
+    // WHAT A DAY BRINGS (w5 2026-12-24, 25): each evening the food a person
     // brought home is remembered under the work that brought it, chosen or
     // asked alike (noteFoodWork): gathering is foraging, whatever was asked.
-    // A day left to themselves is remembered as well, whole, with the days
-    // that brought nothing. Remembered per person (half old, half new) and for
-    // Haven (four fifths old), as trips are. A day an ask began or ended part
-    // way through is left out. Only evenings the bearer is at Haven to see
-    // what came in are remembered.
+    // A whole day asked for food work counts for that work whatever became of
+    // it: an empty day, or one they never got out, is a day that brought
+    // nothing. A day left to themselves is remembered too. Kept per person and
+    // for Haven as {k, n, z}: a plain average until it holds enough days, then
+    // the newest day at askRead's share, so one good day never stands for the
+    // work; how many days; the share of them that brought nothing. A day an
+    // ask began or ended part way through is left out, and so is an evening
+    // nobody was home to see what came in: the bearer, or anyone else there.
     noteFoodWork(vid, role, kcal) {
       const v = this.state.village || {}, d = dayOf(this), all = v.foodWork = v.foodWork || {};
       if (!all[vid] || all[vid].day !== d) all[vid] = { day: d };
@@ -1554,44 +1587,59 @@
       const runs = Object.keys(v.taskLeads || {}).find(t => v.taskLeads[t] === vid);
       return runs || (v.gardenKeeper === vid ? 'garden' : 'own');
     },
+    // askReadCfg() -> workFood.askRead: how the ask card remembers food work.
+    askReadCfg() { return Object.assign({ havenDays: 5, ownDays: 3, havenNew: 0.1, ownNew: 0.15, mostly: 0.5 }, (this.workFoodCfg() || {}).askRead || {}); },
+    // foodDaySeen(vid) -> true when somebody at Haven saw what came in.
+    foodDaySeen(vid) {
+      const v = this.state.village || {};
+      return this.playerAtHaven() || (v.roster || []).some(id => id !== vid && id !== this.villagerId && !(v.away || {})[id] && !((this.getPerson(id) || {}).dead));
+    },
     noteFoodDay(vid, kcal) {
       try {
-        const v = this.state.village || {}, d = dayOf(this), kind = this.foodDayKind(vid);
-        if (!this.playerAtHaven()) return;
-        if (!vid || vid === this.villagerId || !kind) return;
+        const v = this.state.village || {}, d = dayOf(this), kind = this.foodDayKind(vid), cfg = this.askReadCfg();
+        if (!vid || vid === this.villagerId || !kind || !this.foodDaySeen(vid)) return;
         const all = v.foodDays = v.foodDays || {};
         const mine = all[vid] = all[vid] || {}, haven = all._haven = all._haven || {};
         if (mine.day === d) return;
         mine.day = d;
-        const note = (what, k) => {
-          mine[what] = Math.round(mine[what] == null ? k : 0.5 * mine[what] + 0.5 * k);
-          haven[what] = Math.round(haven[what] == null ? k : 0.8 * haven[what] + 0.2 * k);
+        const add = (box, what, k, least) => {
+          const r = box[what] = box[what] || { k: 0, n: 0, z: 0 };
+          r.n++;
+          const w = Math.max(1 / r.n, least);
+          r.k += w * (k - r.k); r.z += w * ((k > 0 ? 0 : 1) - r.z);
         };
-        const w = (v.foodWork || {})[vid];
-        if (w && w.day === d) for (const t of FOOD_TASKS) if (w[t] != null) note(t, w[t]);
+        const note = (what, k) => { add(mine, what, k, cfg.ownNew); add(haven, what, k, cfg.havenNew); };
+        const w = (v.foodWork || {})[vid], did = w && w.day === d ? w : {};
+        for (const t of FOOD_TASKS) if (did[t] != null || t === kind) note(t, did[t] || 0);
         if (kind === 'own') note('own', Math.max(0, Number(kcal) || 0));
       } catch (e) { warn('noteFoodDay', e); }
     },
-    // ownDayRead(vid) -> {kcal, from}: what a day left to themselves has been
-    // bringing home, days that brought nothing counted: theirs, else Haven's
-    // people's. null when nobody knows yet.
-    ownDayRead(vid) {
-      const all = (this.state.village || {}).foodDays || {}, mine = (all[vid] || {}).own, haven = (all._haven || {}).own;
-      return mine != null ? { kcal: mine, from: 'theirs' } : haven != null ? { kcal: haven, from: 'others' } : null;
+    // foodDaysRead(vid, what) -> {kcal, from, most} | null: the average day of
+    // it, theirs once they have done askRead.ownDays of it, else Haven's
+    // people's once those have done askRead.havenDays; null before that. most:
+    // half the days or more brought nothing.
+    foodDaysRead(vid, what) {
+      const cfg = this.askReadCfg(), all = (this.state.village || {}).foodDays || {}, mine = (all[vid] || {})[what], haven = (all._haven || {})[what];
+      const r = mine && mine.n >= cfg.ownDays ? mine : haven && haven.n >= cfg.havenDays ? haven : null;
+      return r && { kcal: Math.round(r.k), from: r === mine ? 'theirs' : 'others', most: r.z >= cfg.mostly };
     },
-    // askFoodRead(vid, task) -> {kcal, from, words, none} | null: what a day of
-    // this food work has been bringing home, for the card where you ask:
-    // theirs, else others' here. kcal is null while nobody has done a day of
-    // it (never a guess), and for fishing while the water holds no fish (none:
-    // someone has been to look). null for work that is not food.
+    // ownDayRead(vid) -> {kcal, from, most}: what a day left to themselves has
+    // been bringing home, days that brought nothing counted: theirs, else
+    // Haven's people's. null when too few days are known.
+    ownDayRead(vid) { return this.foodDaysRead(vid, 'own'); },
+    // askFoodRead(vid, task) -> {kcal, from, words, none, days} | null: what a
+    // day of this food work has been bringing home, for the card where you
+    // ask: theirs, else others' here. kcal is null, and the words say so,
+    // while nobody or too few have done a day of it (never a guess), and for
+    // fishing while the water holds no fish (none: someone has been to look).
+    // null for work that is not food.
     askFoodRead(vid, task) {
       if (!FOOD_TASKS.includes(task)) return null;
-      const all = (this.state.village || {}).foodDays || {}, mine = (all[vid] || {})[task], haven = (all._haven || {})[task];
-      const kcal = mine != null ? mine : haven != null ? haven : null;
-      if (kcal == null) return { kcal: null, from: null, words: 'Nobody here has spent a day on it yet' };
-      if (task === 'fish' && !this.fishWaterNear()) return { kcal: null, from: null, none: true, words: 'No fish in the water here now' };
-      const from = mine != null ? 'theirs' : 'others';
-      return { kcal, from, words: `${kcal < 50 ? 'Next to nothing' : 'About ' + this.foodAbout(kcal) + ' kcal a day'}${from === 'others' ? ', from others here' : ''}` };
+      const days = ((((this.state.village || {}).foodDays || {})._haven || {})[task] || {}).n || 0;
+      if (task === 'fish' && days && !this.fishWaterNear()) return { kcal: null, from: null, none: true, days, words: 'No fish in the water here now' };
+      const r = this.foodDaysRead(vid, task);
+      if (!r) return { kcal: null, from: null, days, words: days ? 'Too few days of it here to say what it brings' : 'Nobody here has spent a day on it yet' };
+      return { kcal: r.kcal, from: r.from, days, words: `${r.kcal < 50 ? 'Next to nothing' : 'About ' + this.foodAbout(r.kcal) + ' kcal a day' + (r.most ? ', most days nothing' : '')}${r.from === 'others' ? ', from others here' : ''}` };
     },
     foodAbout(kcal) { return (Math.round(kcal / 100) * 100 || 50).toLocaleString('en-US'); },
     // foodLately(vid) -> kcal a day this person's work has been bringing home

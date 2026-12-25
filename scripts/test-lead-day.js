@@ -1,7 +1,7 @@
 'use strict';
 // Whoever runs a kind of work (a task lead) does one day of it a day, as
 // anyone asked does (w5 2026-12-24): nothing at Haven while they are out on a
-// trip, daylight work by day, one hunt a day, and their day is that work, so
+// trip, daylight work by day, one day's hunt a day, and their day is that work, so
 // no foraging trip is walked on top of it. Before, a lead was paid every part
 // wherever they were: up to four hunts a day.
 // Prepared scene (labelled): a new run, day 10, one healthy resident who runs
@@ -24,17 +24,22 @@ const K = require('./godpath/lib'), T = K.reporter('lead day');
     return got;
   };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const hunt = worked('hunt');
-  T.ok('one hunt a day', same(hunt, [2]), JSON.stringify(hunt));
+  // An asked hunt is a day's hunt of their own, a part at a time (w5
+  // 2026-12-25); the racks keep the once-a-day shape.
+  const paid = () => { const n = G.noteFoodWork, k = []; G.noteFoodWork = function (id, role) { if (id === R && role === 'hunt') k.push(this.dayPart); return n.apply(this, arguments); }; reset('hunt'); try { for (const p of [0, 1, 2, 3]) { G.dayPart = p; G.resolveAssignments(); } } finally { G.noteFoodWork = n; } return k; };
+  const hunt = paid(), racks = worked('cook');
+  T.ok('one day\'s hunt a day, by daylight', same(hunt, [0, 1, 2]), JSON.stringify(hunt));
+  T.ok('the racks once a day', same(racks, [2]), JSON.stringify(racks));
   T.ok('wood by daylight, each part', same(worked('wood'), [0, 1, 2]), JSON.stringify(worked('wood')));
   T.ok('a patrol still walks the night', worked('patrol').includes(3), JSON.stringify(worked('patrol')));
   T.ok('nothing at Haven while they are out', same(worked('wood', [1, 2]), [0]) && !worked('patrol', [1]).includes(1), JSON.stringify(worked('wood', [1, 2])));
-  reset('hunt'); G.state.village.workedToday[R] = { day: 10, task: 'hunt' };
-  { let n = 0; const one = G.resolveOneAssignment; G.resolveOneAssignment = () => { n++; }; G.dayPart = 2; G.resolveAssignments(); G.resolveOneAssignment = one; T.ok('a hunt they walked themselves is the day\'s hunt', n === 0, String(n)); }
-  const due = G.standingAskDue; G.standingAskDue = () => true; const old = worked('hunt'); G.standingAskDue = due;
-  T.ok('failing control: with every part due, four hunts a day', old.length === 4, JSON.stringify(old));
+  reset('cook'); G.state.village.workedToday[R] = { day: 10, task: 'cook' };
+  { let n = 0; const one = G.resolveOneAssignment; G.resolveOneAssignment = () => { n++; }; G.dayPart = 2; G.resolveAssignments(); G.resolveOneAssignment = one; T.ok('racks they worked themselves are the day\'s racks', n === 0, String(n)); }
+  const due = G.standingAskDue; G.standingAskDue = () => true; const old = worked('cook'); G.standingAskDue = due;
+  T.ok('failing control: with every part due, the racks four times a day', old.length === 4, JSON.stringify(old));
   reset('wood'); const day = G.assignFeedCand(R);
   T.ok('running the work is their day, as if asked', !!day && day.kind === 'ASSIGN' && day.assignTask === 'wood', JSON.stringify(day));
+  reset('hunt'); G.state.village.workedToday[R] = { day: 10, task: 'hunt' }; G.dayPart = 3; { const b = G.foodBroughtToday(R); G.resolveAssignments(); T.ok('home at night from a hunt of their own: nothing more is paid', G.foodBroughtToday(R) === b); }
   reset('fish'); T.ok('and the day is remembered as that work, not as one of their own', G.foodDayKind(R) === 'fish', String(G.foodDayKind(R)));
   reset('hunt'); { const vg = G.state.village; vg.taskLeads = {}; vg.challenge = { cid: R, task: 'hunt' }; const r = G.yieldChallenge(R);
     T.ok('yielding makes them the lead, and does not promise work every part', G.state.village.taskLeads.hunt === R && /every day/.test(r.result) && !/every part/.test(r.result), JSON.stringify(r)); }

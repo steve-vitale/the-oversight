@@ -443,6 +443,9 @@
         // keeps two days, and nobody could ever be sent for it.
         if (foodWork && ranked[ri].known) { if (!this.mapmemKnownReach(vid, ranked[ri])) continue; }
         else if (sleft < (2 * dist + 3) / 3) continue;
+        // NO TWO FOR ONE LOAD, strange meat too (the lead 2026-12-25): what one
+        // back already on the way will empty needs no second pair of hands.
+        if (foodWork && !ranked[ri].known && ranked[ri].claimed > 0 && !(this.mapmemHaulLoad(vid, site) > 0)) continue;
         if (pantry < 5000 || hunger > 50) return site;
         if (short && ranked[ri].known) return site;
         // knowledge channel: is this site's meat still unrevealed?

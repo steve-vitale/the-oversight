@@ -8872,8 +8872,8 @@
    "area": "food",
    "why": "a fisher lands any fish the water holds, whatever its size (the uniform pick)",
    "file": "src/js/foodStore.js",
-   "find": "          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
-   "replace": "          if (role === 'fish') return true;\n          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "find": "const canTake = a => this.gameInHand(a, armed, tier);",
+   "replace": "const canTake = a => role === 'fish' || this.gameInHand(a, armed, tier);",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -9997,7 +9997,7 @@
   {
    "id": "assign-standing-once-a-day",
    "area": "brain",
-   "why": "a hunt's standing ask keeps its once-a-day shape (w9: worked every part the stalk would accrue three times a day)",
+   "why": "the racks' standing ask keeps its once-a-day shape",
    "file": "src/js/game.js",
    "find": "      if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;",
    "replace": "      ;",
@@ -10011,7 +10011,7 @@
   {
    "id": "assign-standing-skip-own-work",
    "area": "brain",
-   "why": "on a day the person did a once-a-day task (a hunt) as their own objective, the ask must not be paid a second time (w9 asked for this mutant: the doubled output must kill it)",
+   "why": "on a day the person worked the racks as their own errand, the ask must not be paid a second time",
    "file": "src/js/game.js",
    "find": "        if (STANDING_ONCE_A_DAY.includes(a.task) && wt && wt.day === today && wt.task === a.task) {",
    "replace": "        if (false) {",
@@ -10420,10 +10420,10 @@
   {
    "id": "hunt-duty-kill-rolled",
    "area": "food",
-   "why": "the hunt duty kills on a roll again",
-   "file": "src/js/game.js",
-   "find": "const whole = stalk >= 1 - 1e-9;",
-   "replace": "const whole = Math.random() < chance;",
+   "why": "a hunt's take is drawn again, asked or not",
+   "file": "src/js/foodStore.js",
+   "find": "          const h = this.foodTripHaul(vid, { nx: at.x, ny: at.y, purpose: 'forage', role }, parts, 0.5);",
+   "replace": "          const h = this.foodTripHaul(vid, { nx: at.x, ny: at.y, purpose: 'forage', role }, parts, Math.random());",
    "checks": [
     {
      "cmd": "scripts/test-hunt-duty-causes.js"
@@ -10433,10 +10433,10 @@
   {
    "id": "hunt-duty-animal-rolled",
    "area": "food",
-   "why": "the hunt duty picks its animal on a roll again",
-   "file": "src/js/game.js",
-   "find": "if (!animal || (best.wl[id] || 0) > (best.wl[aid] || 0)) { animal = a; aid = id; }",
-   "replace": "if (!animal || Math.random() < 0.5) { animal = a; aid = id; }",
+   "why": "the hunter works something other than the commonest game",
+   "file": "src/js/foodStore.js",
+   "find": "const score = tt.wl[id] * 10 - tt.d;",
+   "replace": "const score = -tt.wl[id] * 10 - tt.d;",
    "checks": [
     {
      "cmd": "scripts/test-hunt-duty-causes.js"
@@ -10444,25 +10444,25 @@
    ]
   },
   {
-   "id": "hunt-duty-stalk-forgets",
+   "id": "asked-hunt-foodless-errand",
    "area": "food",
-   "why": "a hunter's stalk does not carry from day to day",
-   "file": "src/js/game.js",
-   "find": "vStalk.huntStalk[vid] = whole ? Math.max(0, stalk - 1) : stalk;",
-   "replace": "vStalk.huntStalk[vid] = 0;",
+   "why": "An asked hunter who walks out goes hunting for food, not on the trip back to a beast's ground, which brings none (seed 89618: 18 of 24 asked days).",
+   "file": "src/js/villager-brain.js",
+   "find": "faceOutdoor('forage', 3, 'FORAGE', 'hunt'); o.foodRole = 'hunt';",
+   "replace": "faceOutdoor('hunt', 3, 'HUNT');",
    "checks": [
     {
-     "cmd": "scripts/test-hunt-duty-causes.js"
+     "cmd": "scripts/test-asked-hunt.js"
     }
    ]
   },
   {
    "id": "hunt-duty-ignores-trade",
    "area": "food",
-   "why": "a hunter by trade stalks no better than anyone",
-   "file": "src/js/game.js",
-   "find": "const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus * eff + trackBonus) * findMult);",
-   "replace": "const chance = Math.min(0.95, (base + wbonus * eff + trackBonus) * findMult);",
+   "why": "a hunter by trade takes no more than anyone",
+   "file": "src/js/foodStore.js",
+   "find": "fishHand * fishKnow : tier * (1 + wb))",
+   "replace": "fishHand * fishKnow : (1 + wb))",
    "checks": [
     {
      "cmd": "scripts/test-hunt-duty-causes.js"
@@ -26533,8 +26533,8 @@
    "area": "food",
    "why": "Food work nobody here has done says so, and shows no figure.",
    "file": "src/js/foodStore.js",
-   "find": "if (kcal == null) return { kcal: null, from: null, words: 'Nobody here has spent a day on it yet' };",
-   "replace": "if (kcal == null) return { kcal: 4500, from: 'others', words: 'About 4,500 kcal a day' };",
+   "find": "if (!r) return { kcal: null, from: null, days, words: days ?",
+   "replace": "if (!r) return { kcal: 4500, from: 'others', days, words: true ? 'About 4,500 kcal a day' : days ?",
    "checks": [
     {
      "cmd": "scripts/test-ask-says-food.js"
@@ -26546,8 +26546,8 @@
    "area": "food",
    "why": "The ask card shows what the work brings.",
    "file": "src/js/havenLife.js",
-   "find": "const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null; return r ? r.words : '';",
-   "replace": "return '';",
+   "find": "return [r && r.words, risk && risk.words]",
+   "replace": "return [risk && risk.words]",
    "checks": [
     {
      "cmd": "scripts/test-ask-says-food.js"
@@ -26637,8 +26637,8 @@
    "area": "food",
    "why": "The ask card speaks only from evenings the bearer was at Haven for.",
    "file": "src/js/foodStore.js",
-   "find": "if (!this.playerAtHaven()) return;\n        if (!vid || vid === this.villagerId ||",
-   "replace": "if (!vid || vid === this.villagerId ||",
+   "find": "|| !kind || !this.foodDaySeen(vid)) return;",
+   "replace": "|| !kind) return;",
    "checks": [
     {
      "cmd": "scripts/test-ask-says-food.js"
@@ -26676,8 +26676,8 @@
    "area": "food",
    "why": "With no fish in the water the card gives no figure for fishing.",
    "file": "src/js/foodStore.js",
-   "find": "if (task === 'fish' && !this.fishWaterNear()) return { kcal: null,",
-   "replace": "if (false) return { kcal: null,",
+   "find": "if (task === 'fish' && days && !this.fishWaterNear())",
+   "replace": "if (false)",
    "checks": [
     {
      "cmd": "scripts/test-ask-says-food.js"
@@ -26726,7 +26726,7 @@
   {
    "id": "lead-day-second-hunt",
    "area": "food",
-   "why": "A hunt a lead walked themselves is the day's hunt.",
+   "why": "Racks a lead worked themselves are the day's racks.",
    "file": "src/js/game.js",
    "find": "if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }",
    "replace": "",
@@ -27172,6 +27172,149 @@
    "file": "src/js/killCarry.js",
    "find": "      if (!(leftKcal > 0)) mem.sites = mem.sites.filter(q => q.ref !== ref);\n      else for",
    "replace": "      for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-known-meat.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-second-day-at-night",
+   "area": "food",
+   "why": "Home at night from their own hunt, nothing more is paid.",
+   "file": "src/js/foodStore.js",
+   "find": "(own && own.day === day && FOOD_TASKS.includes(own.task))",
+   "replace": "(own && own.day === day && own.task === 'forage')",
+   "checks": [
+    {
+     "cmd": "scripts/test-lead-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-wound-unsaid",
+   "area": "food",
+   "why": "The hunt option says before you ask that it can hurt them (lead 2026-12-25).",
+   "file": "src/js/havenLife.js",
+   "find": "risk = tid === 'hunt' && G.huntRiskRead ? G.huntRiskRead(vid) : null;",
+   "replace": "risk = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-wound-crying-wolf",
+   "area": "food",
+   "why": "Nothing is said of being hurt where nothing they could take would hurt them.",
+   "file": "src/js/game.js",
+   "find": "return hp > 0 ? { hp, words:",
+   "replace": "return hp >= 0 ? { hp, words:",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-hurt-loses-kill",
+   "area": "food",
+   "why": "A hurt hunter comes home with all they had taken.",
+   "file": "src/js/game.js",
+   "find": "(dmg > 0 ? 1 + this.dutyFoodEnd(vid) : 1)",
+   "replace": "1",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-trip-never-hurts",
+   "area": "food",
+   "why": "An asked hunt out on the trip can hurt them as one worked from Haven can.",
+   "file": "src/js/villager-objectives.js",
+   "find": "v.away[vid].askedHunt = true;",
+   "replace": "v.away[vid].askedHunt = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-gifts-idle",
+   "area": "food",
+   "why": "Game Sense finds more game on any hunt.",
+   "file": "src/js/foodStore.js",
+   "find": "if (gift('game_sense')) { find *= 1.4;",
+   "replace": "if (gift('game_sense')) { find *= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-hunt.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-figure-one-good-day",
+   "area": "food",
+   "why": "One good day never stands for the work: too few days and the card says so.",
+   "file": "src/js/foodStore.js",
+   "find": "const r = mine && mine.n >= cfg.ownDays ? mine : haven && haven.n >= cfg.havenDays ? haven : null;",
+   "replace": "const r = mine || haven || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-figure-drops-empty-days",
+   "area": "food",
+   "why": "A day asked and never got to counts as a day that brought nothing.",
+   "file": "src/js/foodStore.js",
+   "find": "if (did[t] != null || t === kind) note(t, did[t] || 0);",
+   "replace": "if (did[t] != null) note(t, did[t]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-figure-needs-the-bearer",
+   "area": "food",
+   "why": "What came in while you were out is known if somebody at Haven saw it.",
+   "file": "src/js/foodStore.js",
+   "find": "return this.playerAtHaven() || (v.roster || []).some(",
+   "replace": "return this.playerAtHaven() || [].some(",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-figure-first-day-forever",
+   "area": "food",
+   "why": "The figure is a plain average at first, not the first day slowly worn down.",
+   "file": "src/js/foodStore.js",
+   "find": "const w = Math.max(1 / r.n, least);",
+   "replace": "const w = r.n > 1 ? least : 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "strange-meat-dogpile",
+   "area": "food",
+   "why": "Nobody follows a hauler to a strange body one back will empty.",
+   "file": "src/js/villager-mapmem.js",
+   "find": "if (foodWork && !ranked[ri].known && ranked[ri].claimed > 0 && !(this.mapmemHaulLoad(vid, site) > 0)) continue;",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-known-meat.js"

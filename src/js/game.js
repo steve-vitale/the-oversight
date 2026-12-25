@@ -184,7 +184,7 @@
   // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
   // A task as a word in a sentence ("stops foraging", "the hang of the hunt").
   const TASK_WORDS = { hunt: 'the hunt', forage: 'foraging', garden: 'the garden', fish: 'fishing', wood: 'woodcutting', stone: 'stonework', deadfall: 'deadfall', water: 'the water run', scout: 'scouting', patrol: 'patrol', cook: 'cooking', tend: 'tending the haven', teach: 'teaching', mend: 'mending' };
-  const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
+  const STANDING_ONCE_A_DAY = ['cook', 'garden'];
   // Asked for these, the day's work is the asked work, at Haven's own edge: all
   // three daylight parts, with no trip after them (the lead 2026-12-24).
   const STANDING_DAYLIGHT = ['wood', 'stone', 'deadfall'];
@@ -6670,7 +6670,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // to match ghost occupation WORDS ('hunter','tracker','ranger','soldier',
     // 'marine','poacher' / includes('hunter')) that exist in NEITHER person
     // table — a literal hunting_guide scored exactly what an ER nurse scored,
-    // and villagerHuntResolve's +20% hunter bonus fired on zero persons.
+    // and the old hunt duty's +20% hunter bonus fired on zero persons.
     // The tier now lives in data: characterGen.json occupations carry
     // huntTier 1.4 | 1.2. Resolved via occupationId, with a lowercased-name
     // fallback for unhydrated seeds / old saves (mirrors hydrateSeed's own
@@ -7301,169 +7301,50 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return xp;
     },
 
-    // villagerHuntResolve(vid, eff): the hunt duty through the SAME chance
-    // machinery the player hunts with (huntAnimal) — parity 2026-10-10,
-    // Worker A. Picks a REAL animal from a REAL nearby tile's wildlife (the
-    // same ecology object the player's traps and line draw from — a hunted-
-    // out tile honestly yields nothing), then resolves the stalk with the
-    // villager's own inputs: occupation (hunter background +20%, like the
-    // player's), weapon bonus from their equipped gear (villagerGearUp arms
-    // them before they walk out), and held abilities (tracker +0.3 like the
-    // player's L1, game_sense x1.4 find chance — the same modifiers
-    // huntAnimal applies). A kill is butchered at the animal's real kcal —
-    // the duty's own flat cleaning (0.60 base, 0.78 with field_dressing:
-    // +30% waste reduction, mirroring the player's skill direction). This is
-    // the VILLAGER's labor, not the scholar's — it deliberately does not read
-    // the player's butcherYieldFrac (scholar modifiers don't clean NPC kills;
-    // the numbers are pinned by scripts/attack-hunter-20261011.js H3, which
-    // caught the old comment claiming they were "the same butcherYieldFrac").
-    // The wildlife count decrements. Returns
-    // {kcal, msg, note, faced, gear}: faced is the animal they stalked,
-    // gear their weapon bonus; the caller's huntDutyWound reads both.
-    villagerHuntResolve(vid, eff) {
-      const v = this.state.village || {};
-      const hx = v.px ?? 4, hy = v.py ?? 4;
-      let first = 'Someone';
-      try { const p = this.getPerson(vid); if (p && p.name) first = String(p.name).split(' ')[0]; } catch (e) {}
-      // arm up from their own gear — a hunter walks out armed, like you do
-      try { if (this.villagerGearUp) this.villagerGearUp(vid, false); } catch (e) {}
-      // nearest tile with real prey wildlife (not fish-only water)
-      let best = null;
-      try {
-        for (let y = 0; y < 9 && !best; y++) for (let x = 0; x < 9; x++) {
-          const t = this.tileAt(x, y);
-          if (!t || t.type === 'haven') continue;
-          const wl = t.wildlife || this.backfillWildlife(t, x, y);
-          if (!wl) continue;
-          const preyIds = Object.keys(wl).filter(id => (wl[id] || 0) > 0 && !/chub|bluegill|minnow|crayfish|frog|turtle/i.test(id));
-          if (!preyIds.length) continue;
-          const d = Math.abs(x - hx) + Math.abs(y - hy);
-          if (!best || d < best.d) best = { t, wl, preyIds, d, x, y };
-        }
-      } catch (e) {}
-      try { this.creditDeed && this.creditDeed(vid, 'hunting'); } catch (e) { console.warn('[tracks] deed', e); }
-      if (!best) {
-        return { kcal: 0, msg: `🏹 ${first} works the grounds all day — the wild is hunted out. Nothing to bring home. The village needs new ground.` };
+    // askedHuntHome(vid, got) -> health lost: what an asked hunt leaves behind
+    // besides the meat, at Haven or on the trip, once a day. got is
+    // foodStore.js takeGameNear's result (ids taken, faced, gear, at, kcal).
+    // The kill is known at Haven, cleaning it teaches butchering, the hide
+    // comes home, and what they closed with can hurt them (huntDutyWound).
+    askedHuntHome(vid, got) {
+      const v = this.state.village || {}, ids = (got && got.ids) || [];
+      try { if (got.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, got.at, got.kcal || 0, ids[0]); } catch (eL) { console.warn('[placeLore] hunt', eL); }
+      for (const aid of ids) {
+        // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
+        // carcass comes home, handled and talked about at the fire.
+        v.animals = v.animals || {};
+        if (!v.animals[aid]) v.animals[aid] = { level: 1, learnedDay: this.state.scholar.day || 0, learnedBy: vid };
+        const cx = this.state.codex = this.state.codex || {};
+        (cx.animalEncounters = cx.animalEncounters || {})[aid] = (cx.animalEncounters[aid] || 0) + 1;
+        // PRACTICE (establishment r112, r128): one butcher rep a kill
+        // (grantFoodXpCredit); a hunt that took nothing cleans nothing.
+        try { const p = this.getPerson(vid); if (p) this.grantFoodXpCredit(p, 'butcher', 1); } catch (eP) { console.warn('[hunt] practice', eP); }
       }
-      // THE ANIMAL, BY WHAT IS THERE (w9 2026-12-18; Steve 2026-12-17: "ver
-      // few things in this should be 'dice3 driven"): the hunter works the
-      // commonest game on that ground, as a hunter on a trip does
-      // (foodStore.js takeGameNear); a tie goes to the id's order. No draw.
-      let animal = null, aid = null;
+      if (ids.length) { try { const m = this.stashState().materials; m.hide = (m.hide || 0) + 1; } catch (eH) { console.warn('[hunt] hide', eH); } }
+      const temp = ((this.vpOf && this.vpOf(vid)) || {}).personality;
+      const dmg = Math.max(0, ...((got && got.faced) || []).map(aid => this.huntDutyWound({ faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear }, this.villagerCompetence(vid, 'hunt'), (temp && temp.temperament) || 'steady')));
+      if (dmg > 0) this.hurtVillager(vid, dmg, 'hunting');
+      return dmg;
+    },
+    // huntRiskRead(vid) -> {hp, words} | null: what an asked hunt could cost
+    // this person, for the card where you ask, before you do. The causes of
+    // huntDutyWound read on the game of this region they could take: the
+    // worst of it, or null when none of it would hurt them. Their own weapon
+    // is read; what they may pick up on the way out only lowers it.
+    huntRiskRead(vid) {
       try {
-        for (const id of best.preyIds.slice().sort()) {
-          const a = (this.data.animals || []).find(q => q.id === id);
-          if (!a) continue;
-          if (!animal || (best.wl[id] || 0) > (best.wl[aid] || 0)) { animal = a; aid = id; }
+        const p = this.getPerson(vid) || {}, S = globalThis.Scattering || {};
+        const gear = S.equipment && S.equipment.weaponBonusOf ? (S.equipment.weaponBonusOf(p, this.data.items) || 0) / 100 : 0;
+        const pool = this.regionAnimalPool ? this.regionAnimalPool() : null, comp = this.villagerCompetence(vid, 'hunt');
+        const temp = (((this.vpOf && this.vpOf(vid)) || p).personality || {}).temperament || 'steady';
+        let hp = 0;
+        const tier = this.occHuntTier ? (this.occHuntTier(p) || 1) : 1;
+        for (const a of this.data.animals || []) {
+          if ((pool && !pool.has(a.id)) || a.waterAffinity === 'in' || !this.gameInHand(a, gear > 0, tier)) continue;
+          hp = Math.max(hp, this.huntDutyWound({ faced: a.id, kcal: 1, gear }, comp, temp));
         }
-      } catch (e) { console.warn('[hunt] animal', e); }
-      if (!animal) {
-        return { kcal: 0, at: { x: best.x, y: best.y }, msg: `🏹 ${first} finds sign but no game worth the stalk. Nothing to bring home.` };
-      }
-      // the chance: the player's huntAnimal machinery, villager inputs
-      let base = animal.difficulty === 'easy' ? 0.7 : animal.difficulty === 'medium' ? 0.4 : 0.15;
-      let isHunter = false;
-      try {
-        // HUNT TIER (wiring fix 2026-10-19, sim-huntfix-b): the old
-        // formerOccupation.includes('hunter') fired on ZERO persons in
-        // either table ('Hunting guide' does not contain 'hunter') — dead
-        // code. The +20% now fires on the 1.4 hunt tier (the hunter
-        // occupations); the 1.2 tier (butcher/farmer-adjacent) keeps its
-        // competence bonus but not the +20%. +0.2 additive, capped at 0.95
-        // below; the injury roll is untouched.
-        const vp = this.getPerson(vid) || {};
-        isHunter = (this.occHuntTier ? this.occHuntTier(vp) : 0) === 1.4;
-      } catch (e) {}
-      let wbonus = 0;
-      try {
-        const S = (typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {};
-        const person = this.getPerson(vid);
-        if (S.equipment && person) wbonus = (S.equipment.weaponBonusOf(person, this.data.items) || 0) / 100;
-      } catch (e) {}
-      let trackBonus = 0, findMult = 1;
-      try {
-        if (this.npcHasAbility) {
-          if (this.npcHasAbility(vid, 'tracker')) trackBonus = 0.3;
-          if (this.npcHasAbility(vid, 'game_sense')) findMult = 1.4;
-        }
-      } catch (e) {}
-      // KNOWLEDGE (2026-11-14): a villager hunter's own tracking knowledge
-      // (hunt.find_chance from track_read) counts, as the player's does.
-      try { findMult *= this.knowTarget('hunt.find_chance', 1, vid); } catch (e) { console.warn('[knowledge] npc hunt', e); }
-      const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus * eff + trackBonus) * findMult);
-      // Game Sense was in this hunt's roll: recorded as the villager's use.
-      try { if (findMult > 1 && this.npcHasAbility && this.npcHasAbility(vid, 'game_sense')) this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { console.warn('[ability] game_sense record', e); }
-      // THE STALK, NOT A ROLL (w9 2026-12-18): what was a chance is how much
-      // of a kill a day's stalking brings this hunter, by the same causes
-      // (the animal's difficulty, their trade, weapon, tracking and what they
-      // know). It carries from day to day (v.huntStalk: the trails, beds and
-      // habits they have learned), and the day it reaches a whole animal they
-      // take it. A hunter at 0.4 brings one home two days in five.
-      const vStalk = (this.state.village || {});
-      vStalk.huntStalk = vStalk.huntStalk || {};
-      const stalk = (vStalk.huntStalk[vid] || 0) + chance;
-      const whole = stalk >= 1 - 1e-9; // a whole animal (float sums of the day's parts)
-      vStalk.huntStalk[vid] = whole ? Math.max(0, stalk - 1) : stalk;
-      if (!whole) {
-        // STALK-FAIL POOL (sim-stalkfail-beats-b 2026-10-21): the verbatim
-        // x50 blank — one failure line fired ~50x across 60 days of hunt
-        // beats while the kill case varied. Four variants, same quiet
-        // register, four real moments: a wind shift, a snapped twig, a
-        // lookout crow, a still empty morning. Selection is STREAM-NEUTRAL
-        // via leadPick (zero Math.random draws): the named r37 hunger-pool
-        // treatment used raw R()=Math.random for its pool — deliberately
-        // NOT followed here, because a draw inside the outcome branch would
-        // shift the game's random stream. Per the repo's leadLine/leadPick
-        // discipline (game.js), the OLD text consumed no draw, so the
-        // stream-neutral leadPick is the honest pattern. Det-gate:
-        // scripts/test-stalkfail-beats-b.js asserts byte-identical per-seed
-        // outcome digests (kills/kcal/aid) red vs green.
-        const an = animal.name || 'animal';
-        return {
-          kcal: 0,
-          at: { x: best.x, y: best.y },
-          faced: aid, gear: wbonus,
-          msg: '🏹 ' + this.leadPick('stalkfail', vid, [
-            `${first} stalks ${this.indefArt(an)} ${an} all morning — the wind turns mid-stalk and it winds them. Gone. Nothing to bring home.`,
-            `${first} stalks ${this.indefArt(an)} ${an} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
-            `${first} stalks ${this.indefArt(an)} ${an} all morning — a lookout crow kicks up the alarm call and the whole stand melts away. Nothing to bring home.`,
-            `${first} stalks ${this.indefArt(an)} ${an} all morning — never gets closer than old sign; the morning goes still and stays still. Nothing to bring home.`,
-          ]),
-        };
-      }
-      // the kill: real kcal, real butchering, real ecology decrement.
-      // flat duty cleaning (see header): the villager's own labor.
-      let frac = 0.6;
-      try {
-        if (this.npcHasAbility && this.npcHasAbility(vid, 'field_dressing')) frac = 0.78; // +30% waste reduction, mirroring the player's skill direction
-      } catch (e) {}
-      const allKcal = Math.max(50, Math.round((animal.calories || 400) * frac * eff));
-      // WHAT ONE BACK CARRIES (killCarry.js): the rest lies where it fell, and
-      // this hunter knows where.
-      const kcal = Math.min(allKcal, Math.round(this.carryRoomKcal(vid)));
-      if (kcal < allKcal) this.leaveKill(vid, animal, (animal.calories || 400) * (1 - kcal / allKcal), best.x, best.y, 'hunted');
-      try { best.wl[aid] = Math.max(0, (best.wl[aid] || 1) - 1); } catch (e) {}
-      try { this.creditDeed && this.creditDeed(vid, 'hunting'); } catch (e) { console.warn('[tracks] deed', e); }
-      // PRACTICE (establishment r112 2026-11-07; r128 2026-11-10 dial (a)):
-      // cleaning the kill teaches butchering — one foodXp['butcher'] rep
-      // per kill while under the first rung (5 XP), 1 XP per 2 kills
-      // above it (grantFoodXpCredit, odd kill carried). The same XP
-      // askSpecialist grants; the skill it buys is specialistSkill's
-      // self-taught ladder (10 XP -> 1). A failed stalk cleans nothing.
-      try { const _hp = this.getPerson ? this.getPerson(vid) : null; if (_hp) this.grantFoodXpCredit(_hp, 'butcher', 1); } catch (e) {}
-      try {
-        this.state.codex.animalEncounters = this.state.codex.animalEncounters || {};
-        this.state.codex.animalEncounters[aid] = (this.state.codex.animalEncounters[aid] || 0) + 1;
-      } catch (e) {}
-      const aname = animal.name || 'game';
-      return {
-        kcal,
-        aid,
-        faced: aid, gear: wbonus,
-        at: { x: best.x, y: best.y }, // where the hunt was (placeLore: a told account, C5)
-        msg: `🏹 ${first} brings down ${this.indefArt(aname)} ${aname} — clean kill, +${kcal} kcal to the pantry.`,
-        note: isHunter ? 'Old hands. They\'ve done this before.' : null,
-      };
+        return hp > 0 ? { hp, words: `Could come home hurt, up to ${hp} health` } : null;
+      } catch (e) { console.warn('[hunt] risk', e); return null; }
     },
 
     // huntDutyWound(hr, comp, temp): the wound a hunt duty leaves, from what
@@ -7657,42 +7538,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // PARITY (2026-10-14): the player's forage deed, same n and cap.
         try { this.creditDeed && this.creditDeed(vid, 'foraging'); } catch (eT) { console.warn('[tracks] forage duty deed', eT); }
       } else if (a.task === 'hunt') {
-        // PARITY (2026-10-10, Worker A): the hunt duty used to be a flat
-        // R(400,900) kcal roll — the same hunter got the same meat from
-        // hunted-out ground or virgin ground, bare-handed or armed. Now it
-        // resolves through villagerHuntResolve: a REAL animal from a REAL
-        // tile's wildlife, the villager's own gear/occupation/abilities on
-        // the same chance machinery the player hunts with (huntAnimal).
-        const hr = this.villagerHuntResolve(vid, eff);
-        const kcal = hr.kcal;
-        // A hunter who came home tells where (ledger C5): heard at the fire.
-        try { if (hr.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hr.at, kcal, hr.aid); } catch (eL) { console.warn('[placeLore] hunt', eL); }
+        // AN ASKED HUNT IS A HUNT OF THEIR OWN (w5 2026-12-25; Steve
+        // 2026-12-17: "ver few things in this should be 'dice3 driven"): the
+        // ground they would choose, the game that is on it, their hands, one
+        // day's work, a part at a time (foodStore.js dutyFood). It used to be
+        // its own rule: a stalk kept from day to day at the nearest tile, once
+        // at dusk, and nothing at all on a day they walked out.
+        const begun = ((v.dutyTrip || {})[vid] || {}).day === this.state.scholar.day;
+        if (!begun) { try { if (this.villagerGearUp) this.villagerGearUp(vid, false); } catch (eG) { console.warn('[hunt] gear', eG); } }
+        const trip = this.dutyFood(vid, 'hunt');
+        if (!trip) return; // the daylight is worked: home by night
+        const got = trip.got || {}, set = trip.first;
+        const dmg = set ? this.askedHuntHome(vid, got) : 0;
+        // Hurt, they come home, with everything they had taken.
+        const kcal = Math.round(trip.kcal * (dmg > 0 ? 1 + this.dutyFoodEnd(vid) : 1));
         if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
         try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
-        if (this.noteFoodWork) this.noteFoodWork(vid, 'hunt', kcal);
-        // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
-        // hunt resolves a REAL species from REAL wildlife, but the identity
-        // was discarded — the pantry got anonymous 'Game meat' and nobody
-        // learned. The carcass comes home; the village sees it. The hunter
-        // knows what they killed; the village records L1 (the species was
-        // brought home, handled, talked about at the fire).
-        try {
-          if (hr.aid && kcal > 0) {
-            const v = this.state.village || {};
-            v.animals = v.animals || {};
-            if (!v.animals[hr.aid]) {
-              v.animals[hr.aid] = { level: 1, learnedDay: this.state.scholar.day || 0, learnedBy: vid };
-            }
-          }
-        } catch (e) {}
-        const dmg = this.huntDutyWound(hr, comp, temp);
-        if (dmg > 0) {
-          this.hurtVillager(vid, dmg, 'hunting');
-          this.say(`🏹 ${first} brings back meat (+${kcal} kcal) but got hurt out there (-${dmg} health). The wild charges interest.${hr.note ? ' ' + hr.note : ''}`);
-        } else {
-          this.say(hr.msg || `🏹 ${first} returns with meat: +${kcal} kcal to the pantry. Clean hunt.`);
-        }
-        this.bumpTrust(vid, 2, 'brought back meat from the hunt');
+        this.noteFoodWork(vid, 'hunt', kcal);
+        const met = !kcal && (got.faced || [])[0], an = (this.data.animals || []).find(q => q.id === met), name = (an && an.name) || 'animal';
+        if (dmg > 0) this.say(`🏹 ${first} ${kcal > 0 ? `brings back ${got.what} (+${kcal} kcal)` : `went after ${this.indefArt(name)} ${name}`} but got hurt out there (-${dmg} health). The wild charges interest.`);
+        else if (kcal > 0) this.say(set ? `🏹 ${first} brings down ${got.what}: +${kcal} kcal to the pantry.` : `🏹 ${first} hauls in more of the kill: +${kcal} kcal to the pantry.`);
+        else if (set) this.say('🏹 ' + (met ? this.leadPick('stalkfail', vid, [
+          `${first} stalks ${this.indefArt(name)} ${name} all morning — the wind turns mid-stalk and it winds them. Gone. Nothing to bring home.`,
+          `${first} stalks ${this.indefArt(name)} ${name} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
+          `${first} stalks ${this.indefArt(name)} ${name} all morning — a lookout crow kicks up the alarm call and the whole stand melts away. Nothing to bring home.`,
+          `${first} stalks ${this.indefArt(name)} ${name} all morning — never gets closer than old sign; the morning goes still and stays still. Nothing to bring home.`,
+        ]) : `${first} works the ground all day and finds no game they can take. Nothing to bring home.`));
+        if (set) this.bumpTrust(vid, 2, 'hunted for Haven');
       } else if (a.task === 'wood') {
         // WOOD YIELD (survival-food 2026-10-10): R(3,6) was unrealistically
         // low — 3-6 small logs (6-12kg) for a 4-hour part of axe work. A fit
@@ -18990,6 +18862,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 this.noteFoodWork(rid, _fCatch.role || 'gather', kcal);
               }
               try { if (_wfOn && _fCatch && this.noteFoodReturn) this.noteFoodReturn(rid, _fCatch.role || 'gather', _fBase, Math.min(partsAway, away.duration || partsAway)); } catch (eR) { console.warn('[workFood] return', eR); }
+              if (away.askedHunt && _fCatch && _fCatch.role === 'hunt') {
+                const hurtBy = this.askedHuntHome(rid, _fCatch);
+                if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
+              }
               // PLACE LORE (placeLore.js): a forager who came home tells what
               // the ground gave; heard at the fire.
               try { if (this.placeLoreVillagerHaul) this.placeLoreVillagerHaul(rid, away, kcal); } catch (eL) { console.warn('[placeLore] haul', eL); }

@@ -2082,7 +2082,7 @@
         var dutyTask = (c.kind === 'ASSIGN' ? (c.assignTask || c.dutyTask) : c.dutyTask) || null;
         var faceKey = (c.kind === 'ASSIGN' ? 'assign' : 'duty') + '-face-' + dutyTask;
         var distKey = (c.kind === 'ASSIGN' ? 'assign' : 'duty') + '-dist-' + dutyTask;
-        var faceOutdoor = function (purpose, partsDefault, kindOverride) {
+        var faceOutdoor = function (purpose, partsDefault, kindOverride, lookFor) {
           o.kind = kindOverride || (purpose === 'water' ? 'WATER' : (purpose === 'hunt' ? 'HUNT' : (purpose === 'explore' ? 'EXPLORE' : 'FORAGE')));
           o.purpose = purpose;
           o.indoor = false;
@@ -2103,7 +2103,7 @@
           // Food: as far as they walk for it on a trip of their own (foodStore.js
           // foodReach), asked or not.
           if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach = Math.max(1, this.foodReach(vid, hx, hy));
-          var spot = this.vbrainSpatialTarget(vid, purpose, hx, hy, reach);
+          var spot = this.vbrainSpatialTarget(vid, lookFor || purpose, hx, hy, reach);
           if (spot) {
             o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
           } else if (atHome) {
@@ -2141,7 +2141,12 @@
           // gardenKeeper honor stays via gardenKeeperTurn / dutyFeed skip.
           faceHaven(dutyTask === 'tend' ? 'fire' : dutyTask);
         } else if (dutyTask === 'hunt') {
-          faceOutdoor('hunt', 3, 'HUNT');
+          // SOMEONE ASKED TO HUNT goes out as on a hunt of their own, on ground
+          // where they saw game (w5 2026-12-25). They used to be sent on the
+          // trip back to a beast's ground, which brings no food at all, and the
+          // day's asked hunt was then counted as done.
+          if (c.kind === 'ASSIGN' && this.workFoodOn && this.workFoodOn()) { faceOutdoor('forage', 3, 'FORAGE', 'hunt'); o.foodRole = 'hunt'; }
+          else faceOutdoor('hunt', 3, 'HUNT');
         } else if (c.kind === 'ASSIGN' && dutyTask === 'patrol') {
           // A STANDING PATROL IS THE WATCH (w13 2026-12-18, w5's finding: a
           // patroller sent on an explore trip of their own missed the night

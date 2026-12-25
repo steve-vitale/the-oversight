@@ -2369,6 +2369,9 @@
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
       if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
       if (_rest) v.away[vid].rest = _rest;
+      // An asked hunt closes the same way out on the trip as at Haven
+      // (game.js askedHuntHome); the rest of a day already begun closed then.
+      if (!_rest && obj.purpose === 'forage' && obj.foodRole === 'hunt' && this.foodDayKind && this.foodDayKind(vid) === 'hunt') v.away[vid].askedHunt = true;
       // STANDING ASKS (w13 2026-12-18, agreed with w9): the day's work is
       // stamped when the person commits to it, so a trip of several days
       // still counts and resolveAssignments does not pay a standing ask for

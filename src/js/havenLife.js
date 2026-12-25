@@ -562,7 +562,8 @@
         // 2026-12-24, foodStore.js askFoodRead), beside a day of their own.
         const own = G.ownDayRead ? G.ownDayRead(vid) : null;
         const note = own ? (own.kcal < 50 ? `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home next to nothing.` : `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home about ${G.foodAbout(own.kcal)} kcal a day, counting days they bring nothing.`) : '';
-        const brings = tid => { const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null; return r ? r.words : ''; };
+        // A hunt that can hurt them says so here, before you ask (the lead 2026-12-25).
+        const brings = tid => { const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null, risk = tid === 'hunt' && G.huntRiskRead ? G.huntRiskRead(vid) : null; return [r && r.words, risk && risk.words].filter(Boolean).join('. '); };
         out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '', note,
           // THE TASK THEY ALREADY DO (w13 r4, lead 2026-12-18 after the
           // busy-work audit: 35% of forage asks re-asked a standing task and
