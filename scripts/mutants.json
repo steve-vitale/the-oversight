@@ -6790,8 +6790,8 @@
    "area": "food",
    "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness on the first drink and sickness on the 2nd with Math.random at 0",
    "file": "src/js/game.js",
-   "find": "if (this.exposeBody('scholar', 'water', 0.3)) {",
-   "replace": "if (Math.random() < 0.3) {",
+   "find": "if (!this.exposeBody('scholar', 'water', 0.3)) return false;",
+   "replace": "if (!(Math.random() < 0.3)) return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-food-sickness-causes.js"
@@ -25966,6 +25966,162 @@
    "checks": [
     {
      "cmd": "scripts/test-cli-flags.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-pours-creek",
+   "area": "food",
+   "why": "The hall cup pours the cistern's creek water silently instead of offering it. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if (litres <= 0 && (vw.dirty || 0) >= 1) return { litres: 0, creek: true,",
+   "replace": "if (litres <= 0 && (vw.dirty || 0) >= 1 && (vw.dirty -= want, s.hydration = 100, false)) return { litres: 0, creek: true,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-creek-no-dose",
+   "area": "food",
+   "why": "Creek water drunk at the cistern carries no body load, unlike a resident's day on the same water. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-fill-unasked",
+   "area": "food",
+   "why": "A bottle is filled with unboiled creek water without the bearer choosing it. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if ((vw.dirty || 0) >= 1 && opts.unboiled) {",
+   "replace": "if ((vw.dirty || 0) >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-fill-marked-clean",
+   "area": "food",
+   "why": "A bottle of the cistern's creek water loses its unboiled mark. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "const quality = atHaven && !unboiled ? 'clean' : 'risky';",
+   "replace": "const quality = atHaven ? 'clean' : 'risky';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-dry-lie",
+   "area": "food",
+   "why": "A cistern full of creek water is called dry. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "} else if ((vw.dirty || 0) >= 1) {",
+   "replace": "} else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-why-silent",
+   "area": "food",
+   "why": "The words hide that the woodlot is in the beast's reach. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "return shut ? 'no wood to boil it, and the woodlot is in the beast\\'s reach' : 'no wood to boil it';",
+   "replace": "return 'no wood to boil it';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-rows-hidden",
+   "area": "food",
+   "why": "The stores offer no row to drink or bottle the creek water. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/havenLife.js",
+   "find": "if (c && c.open) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cold-alternates",
+   "area": "food",
+   "why": "A hauler turned from a full cistern of creek water, beside a hearth with no wood, still alternates to the stone pile. Must be seen by test-cistern-cold-hauler.js.",
+   "file": "src/js/game.js",
+   "find": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;",
+   "replace": "const _cold = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cold-alone",
+   "area": "food",
+   "why": "The cold-hearth redirect sends a hauler to the woodlot alone while the muster holds wood for a crew. Must be seen by test-cistern-cold-hauler.js.",
+   "file": "src/js/game.js",
+   "find": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;",
+   "replace": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-bottle-dose",
+   "area": "food",
+   "why": "The bearer drinking at the cistern takes a risky bottle's 0.3 a litre instead of a resident's load for the same litres. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "this.cisternCupDose('scholar')",
+   "replace": "this.exposeBody('scholar', 'water', 0.3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-resident-dose",
+   "area": "food",
+   "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "drinksDirty && this.cisternCupDose(vid))",
+   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "cistern-cup-per-litre",
+   "area": "food",
+   "why": "Every litre at the cistern is a full day's cup. Must be seen by test-cistern-creek.js.",
+   "file": "src/js/game.js",
+   "find": "if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) {",
+   "replace": "if (this.cisternCupDose('scholar')) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-creek.js"
     }
    ]
   }

@@ -4,6 +4,8 @@
 // provides:
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
+//   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
+//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a resident's body load for the same litres (cisternCupDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's 0.3 a drink; cisternCupDose(who) -> a day's cup from the creek side, CISTERN_CUP_DOSE (residents and bearer, one reader); waterSickens(source)
 //   - tickAction(n)
 //   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
@@ -7754,14 +7756,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // pattern); the ledger counts every redirect. The alt branch draws
           // exactly one RNG pull, same as the water branch below, so paired
           // trajectories stay byte-identical except the avoided trip.
-          const _alt = ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          // A COLD HEARTH (w8 2026-12-24, the lead's call): someone at a
+          // cistern full of creek water beside a hearth with no wood can see
+          // that wood is what it needs, so the turned-away hauler goes to the
+          // wood run; it is then held to the woodlot's rule like any wood run
+          // (below). Otherwise the old alternation stays.
+          let _fuel = 1;
+          try { _fuel = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (eF) { console.warn('[haul] fuel', eF); }
+          // The woodlot's rule (the lead: "they respect the same rule as
+          // every other wood run ... and don't go alone"): a water hauler is
+          // worked only while the yard is open, and the woodlot opens with
+          // it, in pairs (shelter.js musterPlan); where the wood ask would be
+          // held for a crew, the cold-hearth redirect does not send them.
+          let _lotHeld = null;
+          try { _lotHeld = this.havenYardHold ? this.havenYardHold(vid, 'wood') : null; } catch (eY) { console.warn('[haul] woodlot', eY); }
+          const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;
+          const _alt = _cold ? 'wood' : ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          if (_cold) v.cisternColdRedirects = (v.cisternColdRedirects || 0) + 1;
           const _ccGateOff = (typeof process !== 'undefined' && process.env && process.env.CISTERNCHECK_GATE === '0');
           let _ccToday = 0;
           try { _ccToday = (this.state.scholar || {}).day || 0; } catch (e) {}
           if (_ccGateOff || this._ccRedDay !== _ccToday) {
             if (!_ccGateOff) this._ccRedDay = _ccToday;
             const _altName = _alt === 'wood' ? 'wood run' : 'stone pile';
-            this.say(`💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
+            this.say(_cold ? `💧 ${first} eyes the cistern — full of creek water, and nothing to boil it with. They turn to the wood run instead.` : `💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
           }
           v.cisternRedirects = (v.cisternRedirects || 0) + 1;
           a.task = _alt;
@@ -16220,7 +16238,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // haulers refill it; the meal, cooking, and your bottles draw it down).
     // Creek and wild sources are free but risky (unknown) — boil at a fire,
     // or drink raw and roll the dice.
-    fillWater() {
+    fillWater(opts) {
+      opts = opts || {};
       const s = this.state.scholar;
       s.water = s.water || [];
       // WATER HAS MASS. 1L = 1kg against your carry limit — the pack from the
@@ -16244,15 +16263,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('No water here — find a creek, pond, or wetland. Dry ground doesn\'t fill a bottle.');
         return null;
       }
+      let unboiled = false;
       if (atHaven) {
         // THE CISTERN IS REAL. Haven water comes from the shared supply —
         // that's why the well is where Haven is. It can run dry.
         const vw = this.state.village.water = this.state.village.water || { clean: 0, dirty: 0 };
+        // CREEK WATER IN THE CISTERN (w8 2026-12-24, the lead's call): with
+        // no clean water the bearer may take what residents drink, unboiled
+        // creek water, but only by choosing it (opts.unboiled). The bottle
+        // keeps the unboiled mark (risky), so a fire can boil it later.
+        // "Dry" only when it is.
         if ((vw.clean || 0) < 1) {
-          this.say('The cistern is dry. Haul from a creek (risky water), or put someone on water duty.');
-          return null;
-        }
-        vw.clean -= 1;
+          if ((vw.dirty || 0) >= 1 && opts.unboiled) {
+            vw.dirty -= 1; unboiled = true;
+          } else if ((vw.dirty || 0) >= 1) {
+            this.say(`The cistern holds only unboiled creek water: ${this.cisternWhy()}. You can fill a bottle with it unboiled; it can make you sick, and a fire can boil it later.`);
+            return null;
+          } else {
+            this.say('The cistern is dry. Haul from a creek (risky water), or put someone on water duty.');
+            return null;
+          }
+        } else vw.clean -= 1;
       }
       // HAULING WATER IS WORK. 10 kcal per liter. (nothing is free)
       // COST HONESTY (survivalist loop 2026-10-10): the charge was silent —
@@ -16262,14 +16293,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const haulBefore = s.kcal || 0;
       s.kcal = Math.max(0, haulBefore - 10);
       const haulSpent = Math.round(haulBefore - s.kcal);
-      const quality = atHaven ? 'clean' : 'risky';
+      const quality = atHaven && !unboiled ? 'clean' : 'risky';
       // NAME THE WATER (survivalist loop 2026-10-08): the old fallback called
       // every non-creek source "Wild source (unknown)" — wetlands and ponds
       // are real water and deserve their names.
       const wname = !t ? 'Wild' : t.type === 'creek' ? 'Creek' : t.type === 'wetland' ? 'Wetland' : t.type === 'pond' ? 'Pond' : 'Wild';
-      const source = atHaven ? 'Haven well' : `${wname} source (unknown)`;
+      const source = unboiled ? 'Haven cistern, unboiled creek water' : atHaven ? 'Haven well' : `${wname} source (unknown)`;
       s.water.push({ liters: 1, quality, source });
-      const left = atHaven ? ` Cistern: ${Math.floor((this.state.village.water || {}).clean || 0)}L left.` : '';
+      const left = unboiled ? ` Cistern: ${Math.floor((this.state.village.water || {}).dirty || 0)}L of creek water left.` : atHaven ? ` Cistern: ${Math.floor((this.state.village.water || {}).clean || 0)}L left.` : '';
       this.say(`Filled 1L (${quality} — ${source}). ${s.water.length}L carried (${s.water.length}kg). (-${haulSpent} kcal hauling, 1 tick.)${left}`);
       // ACTION CLOCK: filling a bottle = 1 tick.
       this.tickAction(1);
@@ -17381,15 +17412,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
         // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
         // each risky drink doses 0.3; the 4th close together sickens.
-        if (this.exposeBody('scholar', 'water', 0.3)) {
-          this.addHealth(-5);
-          this.contractDisease('gutrot', { source: 'the creek water' });
-          this.state.codex = this.state.codex || {};
-          this.state.codex.waterWise = true; // learned the hard way
-          // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
-          // the learn aid quest can suggest Boiling Water. Records the event;
-          // grants nothing.
-          this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
+        if (this.riskyWaterDose()) {
           this.say(`Drank risky water (${b.source}). Stomach cramps within the hour — something's wrong in the gut. (-5 health. Boil it next time.)`);
         } else {
           this.say(`Drank risky water (${b.source}). Got lucky this time.`);
@@ -17401,6 +17424,38 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.audioEvent('itemDrink', {}); } catch (e) { }
       s.hydration = Math.min(100, (s.hydration || 0) + 50);
       return null;
+    },
+    // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
+    // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
+    // drinkWater's. True when it sickened.
+    riskyWaterDose(source) {
+      if (!this.exposeBody('scholar', 'water', 0.3)) return false;
+      this.waterSickens(source);
+      return true;
+    },
+    // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
+    // same to anyone"): a day's drinking from the cistern's creek side, up to
+    // the CISTERN_CUP_L a resident drinks (villageDrinks), doses
+    // CISTERN_CUP_DOSE: villageSicknessTick's number for a resident's day on
+    // dirty water (BODY LOAD, w5 2026-12-17), unchanged. One reader for
+    // residents and the bearer. A bottle filled there and drunk later is a
+    // risky bottle (riskyWaterDose, 0.3 a drink), as any bottle is; the gap
+    // between cup and bottle is an open question (docs/OPEN-QUESTIONS.md).
+    CISTERN_CUP_DOSE: 0.10,
+    CISTERN_CUP_L: 2,
+    cisternCupDose(who) {
+      return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
+    },
+    // waterSickens: the bearer's gut rot from unboiled water (-5 health).
+    waterSickens(source) {
+      this.addHealth(-5);
+      this.contractDisease('gutrot', { source: source || 'the creek water' });
+      this.state.codex = this.state.codex || {};
+      this.state.codex.waterWise = true; // learned the hard way
+      // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
+      // the learn aid quest can suggest Boiling Water. Records the event;
+      // grants nothing.
+      this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
     },
     // waterWeight: 1L = 1kg. Counts toward carry limit.
     waterWeight() {
@@ -33242,6 +33297,60 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // THE HALL'S CUP (2026-12-17): drinking at home is part of the meal, not
     // a separate press. Each litre is a bottle's worth (+50, drinkWater) and
     // comes out of the cistern's clean side; no tick, no roll.
+    // cisternWhy: why the cistern's creek water is not boiled, in words: no
+    // wood (the woodlot shut or nothing left to burn), or not yet (the hearth
+    // boils at the day's end, hearthBoil).
+    cisternWhy() {
+      const v = this.state.village || {};
+      let wood = 0;
+      try { wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (e) { console.warn('[cistern] wood', e); }
+      if (wood > 0) return 'the hearth has not boiled it yet';
+      let shut = false;
+      try { shut = !!(this.havenWoodlotOpen && !this.havenWoodlotOpen()); } catch (e) { console.warn('[cistern] woodlot', e); }
+      return shut ? 'no wood to boil it, and the woodlot is in the beast\'s reach' : 'no wood to boil it';
+    },
+    // cisternOffer: what the bearer at Haven could drink from the cistern now.
+    // open when clean is out and creek water is in it: the stores' rows.
+    cisternOffer() {
+      const s = this.state.scholar || {}, v = this.state.village || {};
+      const vw = v.water || {};
+      let home = false;
+      try { home = !!(this.pantryInReach && this.pantryInReach()) && !s.joinedVillage; } catch (e) { console.warn('[cistern] reach', e); }
+      const clean = Math.floor(vw.clean || 0), creek = Math.floor(vw.dirty || 0);
+      const h = s.hydration || 0;
+      const litres = h >= 95 ? 0 : Math.min(Math.ceil((100 - h) / 50), creek);
+      let canFill = false;
+      try { canFill = !!(this.canCarry && this.canCarry(1)); } catch (e) { console.warn('[cistern] carry', e); }
+      const open = home && clean < 1 && creek >= 1;
+      return { home, clean, creek, litres, thirsty: h < 95, open, canDrink: open && litres > 0, canFill: open && canFill, why: open ? this.cisternWhy() : '' };
+    },
+    // drinkCisternCreek: the bearer's choice to drink unboiled creek water
+    // from Haven's cistern, as residents do when clean runs out (villageDrinks:
+    // clean first, then creek). A litre for each 50 short, at a resident's
+    // body load for the same litres (cisternCupDose). One tick.
+    drinkCisternCreek() {
+      const s = this.state.scholar;
+      const o = this.cisternOffer();
+      if (!o.home) { this.say('You are not at Haven\'s cistern.'); return null; }
+      if (!o.thirsty) { this.say("You're not thirsty — save it."); return null; }
+      if (o.clean >= 1) { const cup = this.hallCup(); this.say(`You drink ${cup.litres}L of clean water from the cistern.`); this.tickAction(1); return { litres: cup.litres, creek: false }; }
+      if (o.creek < 1) { this.say('The cistern is dry.'); return null; }
+      const vw = this.state.village.water;
+      let n = 0, sick = false;
+      // A resident's day: each CISTERN_CUP_L begun today is one cup's dose.
+      const day = s.day || 0;
+      const cup = (s.creekCup && s.creekCup.day === day) ? s.creekCup : (s.creekCup = { day, litres: 0 });
+      for (let i = 0; i < o.litres; i++) {
+        vw.dirty = Math.max(0, (vw.dirty || 0) - 1);
+        s.hydration = Math.min(100, (s.hydration || 0) + 50);
+        n++;
+        if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) { this.waterSickens('the cistern\'s creek water'); sick = true; }
+        cup.litres++;
+      }
+      this.say(`You drink ${n}L of unboiled creek water from the cistern.${sick ? ' Stomach cramps within the hour — something\'s wrong in the gut. (-5 health. Boil it next time.)' : ' Nothing turns in your gut yet.'}`);
+      this.tickAction(1);
+      return { litres: n, creek: true, sick };
+    },
     hallCup() {
       const s = this.state.scholar || {};
       const v = this.state.village || {};
@@ -33250,7 +33359,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (h0 >= 95) return { litres: 0, line: '' };
       const want = Math.ceil((100 - h0) / 50);
       const litres = Math.min(want, Math.floor(vw.clean || 0));
-      if (litres <= 0) return { litres: 0, line: ' The cistern has no clean water for the table; drink from your bottles.' };
+      // CREEK WATER (w8 2026-12-24): residents drink it when clean runs out;
+      // the bearer's cup never pours it unasked. The line names the choice
+      // (drinkCisternCreek, the stores' row) and the real reason.
+      if (litres <= 0 && (vw.dirty || 0) >= 1) return { litres: 0, creek: true, line: ` The cistern holds only unboiled creek water (${this.cisternWhy()}). You can drink it from the stores; it can make you sick.` };
+      if (litres <= 0) return { litres: 0, line: ' The cistern is dry; drink from your bottles.' };
       vw.clean -= litres;
       s.hydration = Math.min(100, h0 + 50 * litres);
       return { litres, line: ` You drink ${litres}L from the cistern with it.` };
@@ -36462,7 +36575,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.exposeBody(vid, 'water', 0.10)) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid)) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;

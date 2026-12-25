@@ -721,6 +721,15 @@
       // WATER (favor-water.js, blind study 1): what you carry can go into the
       // cistern; when it runs short, someone can be asked to fetch it.
       try {
+        // CREEK WATER ONLY (w8 2026-12-24, the lead's call): no clean water and
+        // creek water in the cistern. The bearer may drink it or bottle it as
+        // residents drink it, by choosing, said plainly (game.js cisternOffer). First in the stores:
+        // while Haven has no clean water, this is the water choice.
+        const c = G.cisternOffer ? G.cisternOffer() : null;
+        if (c && c.open) {
+          if (c.thirsty) out.push({ id: 'creekdrink', group: 'stores', label: 'Drink unboiled creek water', sub: `From the cistern: ${c.why}. It can make you sick.`, ok: c.canDrink, risky: true, why: c.canDrink ? '' : 'Nothing to drink' });
+          out.push({ id: 'creekfill', group: 'stores', label: 'Fill a bottle with it, unboiled', sub: 'A fire can boil it later; drunk as it is, it can make you sick.', ok: c.canFill, risky: true, why: c.canFill ? '' : 'Your pack is full: water is heavy' });
+        }
         const w = G.waterToPour ? G.waterToPour() : null;
         if (w && w.bottles.length) out.push({ id: 'pour', group: 'stores', label: `Pour your water into the cistern (${num(w.clean + w.dirty)}L)`, sub: w.dirty ? (w.clean ? `${num(w.dirty)}L of it needs boiling` : 'It needs boiling') : 'Clean', ok: true });
         const a = G.waterAsk ? G.waterAsk() : null;
@@ -960,7 +969,7 @@
       for (const v of ovs) if (!v.extinct && knows(v)) lineFor(v.id);
       const LINK_KEYED = ['tribute', 'grain', 'arrears', 'forgive', 'repay', 'aidreq', 'renegotiate', 'bid', 'breakaway'];
       const VILLAGE_KEYED = ['bow', 'askbow', 'covenant', 'trade', 'muster', 'understanding', 'famine'];
-      const HOME = { pour: 'stores', fetchwater: 'stores', pool: 'stores', feast: 'stores', storage: 'stores', buyout: 'stores', respects: 'fire', markers: 'fire', shelter: 'fire', capstone: 'fire', table: 'table', back: 'table', wave: 'show', relay: 'relay' };
+      const HOME = { pour: 'stores', fetchwater: 'stores', creekdrink: 'stores', creekfill: 'stores', pool: 'stores', feast: 'stores', storage: 'stores', buyout: 'stores', respects: 'fire', markers: 'fire', shelter: 'fire', capstone: 'fire', table: 'table', back: 'table', wave: 'show', relay: 'relay' };
       const haven = { stores: [], fire: [], table: [], titan: [], show: [], relay: [] };
       for (const g of gathers || []) {
         const [k, a] = String(g.id).split(':');
@@ -1083,6 +1092,8 @@
       }
       if (k === 'pour') return { ok: G.pourWater().ok };
       if (k === 'fetchwater') return { ok: G.askForWater().ok };
+      if (k === 'creekdrink') { const r = G.drinkCisternCreek(); return { ok: !!r, result: r }; }
+      if (k === 'creekfill') { const n0 = (G.state.scholar.water || []).length; G.fillWater({ unboiled: true }); return { ok: (G.state.scholar.water || []).length > n0 }; }
       if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
