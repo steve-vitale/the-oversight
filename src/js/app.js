@@ -19437,8 +19437,15 @@
             for (let _mfi = 0; _mfi < tbf.fighters.length; _mfi++) {
               if (drawn) break;
               const mf = tbf.fighters[_mfi];
-              if (mf.kind !== 'monster' && mf.kind !== 'hostile') continue;
+              if (mf.kind !== 'monster' && mf.kind !== 'hostile' && mf.kind !== 'kneeling') continue;
               if (!mf.alive || mf.fled) continue;
+              // Somebody who has given up is still there, on the ground (party.js tbKneel).
+              if (mf.kind === 'kneeling') {
+                if (mf.mx !== cx || mf.my !== cy) continue;
+                const _kn = Game.state.systemArrived || Game.nameKnown(mf.villagerId) ? String(mf.name || '').split(' ')[0] : '';
+                g = `<span class="vent" data-ent="kneel:${esc(mf.key)}" role="img" aria-label="${esc(_kn || 'someone')}, on their knees"><span class="vtoken">🧎</span>${_kn ? `<span class="vname">${esc(_kn)}</span>` : ''}</span>`;
+                cls += ' villager'; drawn = true; break;
+              }
               // MULTI-TILE (Steve 2026-10-06): check all occupied tiles.
               const _msz = Game.fighterSize(mf);
               let _onTile = false;
@@ -19489,7 +19496,7 @@
               // 200%/300% span sizes against the CELL. (The wrapper is a
               // will-change:transform containing block; at 0 width the
               // multi-tile sprite collapsed to 0x0 and the body vanished.)
-              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}</span>`;
+              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
               cls += ' creature';
               if (tbf.actingKey === mf.key) cls += ' acting';
               // TITAN FIGHT (Steve 2026-10-11): mark titan cells for ant-vs-titan scaling

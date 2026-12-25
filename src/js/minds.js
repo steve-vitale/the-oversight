@@ -999,7 +999,7 @@
       if (h && h.alive && !h.fled && !h.alienPid) {
         h._rooted = (h._frozen || 0) > 0 || (h._bound || 0) > 0;
         if (this.seSpend(h, '_frozen') && !h._frozen) this.say(`${h.name} can lift their feet again.`);
-        if (this.seSpend(h, '_bound')) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
+        if (this.seSpend(h, '_bound') && !h.knelt) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
         if (this.seSpend(h, 'stunned')) { this.say(`${h.name} reels, and loses the turn.`); this.tbEndCheck(); return; }
         if (this.seFizzle(h)) { this.tbEndCheck(); return; }
         if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }
