@@ -19,6 +19,10 @@ let _seed = parseInt(process.env.SEED || '20261007', 10) >>> 0;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 Math.random = mulberry32(_seed);
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 const makeEl = () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, remove() {},
   setAttribute() {}, addEventListener() {}, removeEventListener() {}, querySelector() { return null; },
@@ -46,7 +50,15 @@ const Game = globalThis.Scattering.Game;
   Game.newGame('Columbus, Ohio', null, pick.id);
   Game.depart();
   let g = 0;
-  while (Game.state.scholar.day < 8 && g++ < 20 && !Game.over) { try { Game.endDay(); } catch (e) {} }
+  // Keep Haven and the bearer fed and watered: a week of sleeping with an
+  // empty pantry now scatters the village before the System arrives, and
+  // nothing below can be asked.
+  Game.state.village.pantry.push({ name: 'Prepared stores', kcalEach: 500, units: 2000, spoilDay: 999 });
+  Game.state.village.water = { clean: 1000, dirty: 0 };
+  while (Game.state.scholar.day < 8 && g++ < 20 && !Game.over) {
+    Object.assign(Game.state.scholar, { kcal: 2500, hydration: 100, health: 100 });
+    try { Game.endDay(); } catch (e) { console.warn('endDay threw: ' + e.message); }
+  }
 
   const failures = [];
   const ok = (name, cond, extra) => {

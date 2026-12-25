@@ -12,7 +12,8 @@ const K=require('./lib'),T=K.reporter('Garden intake routes');
  T.ok('actual ration theft retains the food origin without creating intake',s.inventory.some(i=>i.stolen&&i.gardenShares?.ordinary===1)&&!book());s.kcal=0;G.eatOne(0);T.ok('eating the stolen portion counts the original crop exactly once',book()?.origins.ordinary.kcal===150);
  for(const ration of [false,true]){
   fresh();
-  s.kcal=G.kcalCap()-100;const serving=food();serving.kcalEach=1000;v.pantry=[serving];if(ration)v.rationing={until:86};
+  // A clipped meal: since the bearer eats by need (agent/w8-bearer-meal), a belly at the bank cap draws nothing, so the scene's belly is 100 short of the need; the whole 1,000-kcal piece is still more than the room.
+  s.kcal=G.tableNeed(G.villagerId)-100;const serving=food();serving.kcalEach=1000;v.pantry=[serving];if(ration)v.rationing={until:86};
   try{const before=s.kcal;G.villageMeal();const remaining=G.pantryKcal(),b=book();
    T.ok('real clipped/refunded communal meal conserves crop intake ration='+ration,close(b?.kcal,1000-remaining)&&close(b.origins.ordinary.kcal,.4*b.kcal)&&close(b.origins.assisted.nourishment,.6*Math.max(0,s.kcal-before))&&v.pantry.every(i=>close(i.gardenShares?.ordinary,.4)&&close(i.gardenShares?.assisted,.6)));
   }finally{}

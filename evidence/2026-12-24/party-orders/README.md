@@ -222,7 +222,7 @@ the branch did was make the runs different, from day 22, 40 and 22.
   helper of ours fell in one.
 - **Who died:** with the branch, one in a contest, four to monsters away from the
   bearer, one of hunger, and two bearers. This branch changes only fights on the
-  bearer's own ground, so not the first six. In the two bearers' deaths the branch
+  bearer's own ground, so it had no hand in the first six. In the two bearers' deaths it
   may have had a part; not shown. One of the two is 714253's, in the arena against a focus group. The
   other, in 714243, also happened without the branch, ten days later. Over the 64,
   bearers died half as often with the branch.

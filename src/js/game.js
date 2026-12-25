@@ -4,6 +4,11 @@
 // provides:
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
+//   - cisternOffer() -> {home, clean, creek, litres, thirsty, open, canDrink, canFill, why}: what the bearer at Haven could drink from the cistern now; open when clean is out and creek water is in
+//   - drinkCisternCreek() -> the bearer's choice to drink the cistern's unboiled creek water, a resident's body load for the same litres (cisternCupDose); cisternWhy() -> why it is not boiled, in words; riskyWaterDose(source) -> a risky bottle's 0.3 a drink; cisternCupDose(who) -> a day's cup from the creek side, CISTERN_CUP_DOSE (residents and bearer, one reader); waterSickens(source)
+//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet (14 days from arrivedDay, as isNewcomer)
+//   - tableNeed(vid, o) -> what one body (resident or bearer) needs from Haven's table today: the one need both hall meals draw
+//   - bearerMealBurn(v) -> what the bearer's hall meal took from the stores last night (body's part plus the abilities' price), for the pantry clocks
 //   - tickAction(n)
 //   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
@@ -351,6 +356,8 @@
       // and choice (stageBeats.js). Own load: a missing file leaves every
       // stage the banner it was.
       try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
+      // TABLE UNNAMED: lines with a BeforeTable twin wait for the Table (table.js tableGateData).
+      try { if (typeof this.tableGateData === 'function') this.tableGateData(); } catch (e) { console.warn('[table unnamed] data', e && e.message); }
       // EARLY VARIETY (2026-11-15): wayfarers on the road and seeded
       // landmarks (wayfarers.js, landmarks.js). Own load: a missing file
       // leaves the road empty and the map unmarked, nothing else.
@@ -1039,7 +1046,7 @@
           const lv = Math.random() < 0.35 ? 2 : 1;
           levels[hl] = lv;
           const rel = Math.random() < 0.5 ? 'parents' : 'grandparents';
-          reasons.push(`{Their} ${rel} came from ${placeFor(hc)}; {they} grew up hearing ${langName(hl)} at home${lv === 1 ? ', and still understand more than {they} can say' : ''}.`);
+          reasons.push(`{Their} ${rel} came from ${placeFor(hc)}; {they} grew up hearing ${langName(hl)} at home${lv === 1 ? ', and {they} understand more of it than {they} can say' : ''}.`);
         }
       }
       // English for non-natives: school, media, the lingua franca. Plausible, keep.
@@ -2506,6 +2513,10 @@
       // A non-fluent protagonist is an informed choice — the card shows it.
       const villager = playerChar;
       this.state.village.name = 'Haven';
+      // KNOWN WITH TIME (w8 2026-12-24): the original body joins Haven today,
+      // as an arrival does (membership arrivalTick), so the village's
+      // half-ration gate runs on the same 14-day clock (bearerNewToHaven).
+      if (villager && villager.id) { this.state.village.arrivedDay = this.state.village.arrivedDay || {}; this.state.village.arrivedDay[villager.id] = (this.state.scholar && this.state.scholar.day) || 1; }
       // Starting pantry: REAL FOOD, not a number. 3-4 days for the group.
       // Breathing room to learn before the pressure hits. The scarcity comes later.
       const nPpl = 12;
@@ -5384,7 +5395,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _playerId = (this.state.scholar || {}).villagerId || 'player';
         for (const [pvid, name] of Object.entries(e.proposals || {})) {
           votes[name] = votes[name] || { n: 0, backers: [] };
-          votes[name].n += (pvid === _playerId || pvid === 'player') ? 2 : 1;
+          votes[name].n += this.namingVoteWeight(e, pvid);
           if (pvid === _playerId || pvid === 'player' || _rosterNow.includes(pvid)) {
             votes[name].backers.push(this.firstRef(pvid));
           }
@@ -7752,14 +7763,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // pattern); the ledger counts every redirect. The alt branch draws
           // exactly one RNG pull, same as the water branch below, so paired
           // trajectories stay byte-identical except the avoided trip.
-          const _alt = ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          // A COLD HEARTH (w8 2026-12-24, the lead's call): someone at a
+          // cistern full of creek water beside a hearth with no wood can see
+          // that wood is what it needs, so the turned-away hauler goes to the
+          // wood run; it is then held to the woodlot's rule like any wood run
+          // (below). Otherwise the old alternation stays.
+          let _fuel = 1;
+          try { _fuel = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (eF) { console.warn('[haul] fuel', eF); }
+          // The woodlot's rule (the lead: "they respect the same rule as
+          // every other wood run ... and don't go alone"): a water hauler is
+          // worked only while the yard is open, and the woodlot opens with
+          // it, in pairs (shelter.js musterPlan); where the wood ask would be
+          // held for a crew, the cold-hearth redirect does not send them.
+          let _lotHeld = null;
+          try { _lotHeld = this.havenYardHold ? this.havenYardHold(vid, 'wood') : null; } catch (eY) { console.warn('[haul] woodlot', eY); }
+          const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;
+          const _alt = _cold ? 'wood' : ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          if (_cold) v.cisternColdRedirects = (v.cisternColdRedirects || 0) + 1;
           const _ccGateOff = (typeof process !== 'undefined' && process.env && process.env.CISTERNCHECK_GATE === '0');
           let _ccToday = 0;
           try { _ccToday = (this.state.scholar || {}).day || 0; } catch (e) {}
           if (_ccGateOff || this._ccRedDay !== _ccToday) {
             if (!_ccGateOff) this._ccRedDay = _ccToday;
             const _altName = _alt === 'wood' ? 'wood run' : 'stone pile';
-            this.say(`💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
+            this.say(_cold ? `💧 ${first} eyes the cistern — full of creek water, and nothing to boil it with. They turn to the wood run instead.` : `💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
           }
           v.cisternRedirects = (v.cisternRedirects || 0) + 1;
           a.task = _alt;
@@ -16218,7 +16245,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // haulers refill it; the meal, cooking, and your bottles draw it down).
     // Creek and wild sources are free but risky (unknown) — boil at a fire,
     // or drink raw and roll the dice.
-    fillWater() {
+    fillWater(opts) {
+      opts = opts || {};
       const s = this.state.scholar;
       s.water = s.water || [];
       // WATER HAS MASS. 1L = 1kg against your carry limit — the pack from the
@@ -16242,15 +16270,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('No water here — find a creek, pond, or wetland. Dry ground doesn\'t fill a bottle.');
         return null;
       }
+      let unboiled = false;
       if (atHaven) {
         // THE CISTERN IS REAL. Haven water comes from the shared supply —
         // that's why the well is where Haven is. It can run dry.
         const vw = this.state.village.water = this.state.village.water || { clean: 0, dirty: 0 };
+        // CREEK WATER IN THE CISTERN (w8 2026-12-24, the lead's call): with
+        // no clean water the bearer may take what residents drink, unboiled
+        // creek water, but only by choosing it (opts.unboiled). The bottle
+        // keeps the unboiled mark (risky), so a fire can boil it later.
+        // "Dry" only when it is.
         if ((vw.clean || 0) < 1) {
-          this.say('The cistern is dry. Haul from a creek (risky water), or put someone on water duty.');
-          return null;
-        }
-        vw.clean -= 1;
+          if ((vw.dirty || 0) >= 1 && opts.unboiled) {
+            vw.dirty -= 1; unboiled = true;
+          } else if ((vw.dirty || 0) >= 1) {
+            this.say(`The cistern holds only unboiled creek water: ${this.cisternWhy()}. You can fill a bottle with it unboiled; it can make you sick, and a fire can boil it later.`);
+            return null;
+          } else {
+            this.say('The cistern is dry. Haul from a creek (risky water), or put someone on water duty.');
+            return null;
+          }
+        } else vw.clean -= 1;
       }
       // HAULING WATER IS WORK. 10 kcal per liter. (nothing is free)
       // COST HONESTY (survivalist loop 2026-10-10): the charge was silent —
@@ -16260,14 +16300,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const haulBefore = s.kcal || 0;
       s.kcal = Math.max(0, haulBefore - 10);
       const haulSpent = Math.round(haulBefore - s.kcal);
-      const quality = atHaven ? 'clean' : 'risky';
+      const quality = atHaven && !unboiled ? 'clean' : 'risky';
       // NAME THE WATER (survivalist loop 2026-10-08): the old fallback called
       // every non-creek source "Wild source (unknown)" — wetlands and ponds
       // are real water and deserve their names.
       const wname = !t ? 'Wild' : t.type === 'creek' ? 'Creek' : t.type === 'wetland' ? 'Wetland' : t.type === 'pond' ? 'Pond' : 'Wild';
-      const source = atHaven ? 'Haven well' : `${wname} source (unknown)`;
+      const source = unboiled ? 'Haven cistern, unboiled creek water' : atHaven ? 'Haven well' : `${wname} source (unknown)`;
       s.water.push({ liters: 1, quality, source });
-      const left = atHaven ? ` Cistern: ${Math.floor((this.state.village.water || {}).clean || 0)}L left.` : '';
+      const left = unboiled ? ` Cistern: ${Math.floor((this.state.village.water || {}).dirty || 0)}L of creek water left.` : atHaven ? ` Cistern: ${Math.floor((this.state.village.water || {}).clean || 0)}L left.` : '';
       this.say(`Filled 1L (${quality} — ${source}). ${s.water.length}L carried (${s.water.length}kg). (-${haulSpent} kcal hauling, 1 tick.)${left}`);
       // ACTION CLOCK: filling a bottle = 1 tick.
       this.tickAction(1);
@@ -17379,15 +17419,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
         // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
         // each risky drink doses 0.3; the 4th close together sickens.
-        if (this.exposeBody('scholar', 'water', 0.3)) {
-          this.addHealth(-5);
-          this.contractDisease('gutrot', { source: 'the creek water' });
-          this.state.codex = this.state.codex || {};
-          this.state.codex.waterWise = true; // learned the hard way
-          // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
-          // the learn aid quest can suggest Boiling Water. Records the event;
-          // grants nothing.
-          this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
+        if (this.riskyWaterDose()) {
           this.say(`Drank risky water (${b.source}). Stomach cramps within the hour — something's wrong in the gut. (-5 health. Boil it next time.)`);
         } else {
           this.say(`Drank risky water (${b.source}). Got lucky this time.`);
@@ -17399,6 +17431,38 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.audioEvent('itemDrink', {}); } catch (e) { }
       s.hydration = Math.min(100, (s.hydration || 0) + 50);
       return null;
+    },
+    // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
+    // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
+    // drinkWater's. True when it sickened.
+    riskyWaterDose(source) {
+      if (!this.exposeBody('scholar', 'water', 0.3)) return false;
+      this.waterSickens(source);
+      return true;
+    },
+    // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
+    // same to anyone"): a day's drinking from the cistern's creek side, up to
+    // the CISTERN_CUP_L a resident drinks (villageDrinks), doses
+    // CISTERN_CUP_DOSE: villageSicknessTick's number for a resident's day on
+    // dirty water (BODY LOAD, w5 2026-12-17), unchanged. One reader for
+    // residents and the bearer. A bottle filled there and drunk later is a
+    // risky bottle (riskyWaterDose, 0.3 a drink), as any bottle is; the gap
+    // between cup and bottle is an open question (docs/OPEN-QUESTIONS.md).
+    CISTERN_CUP_DOSE: 0.10,
+    CISTERN_CUP_L: 2,
+    cisternCupDose(who) {
+      return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
+    },
+    // waterSickens: the bearer's gut rot from unboiled water (-5 health).
+    waterSickens(source) {
+      this.addHealth(-5);
+      this.contractDisease('gutrot', { source: source || 'the creek water' });
+      this.state.codex = this.state.codex || {};
+      this.state.codex.waterWise = true; // learned the hard way
+      // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
+      // the learn aid quest can suggest Boiling Water. Records the event;
+      // grants nothing.
+      this.state.codex.waterSickN = (this.state.codex.waterSickN || 0) + 1;
     },
     // waterWeight: 1L = 1kg. Counts toward carry limit.
     waterWeight() {
@@ -25596,6 +25660,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     // monsterDisplayName: what the UI calls it. Village-agreed name wins;
     // otherwise the strange descriptor. The TRUE name never shows pre-System.
+    // fighterShownNames(list): what the board calls those on the other side who
+    // are alike, one kind to a call. A beast by its gated name, with how many;
+    // a person by name if you know them, else as they look (displayName), so a
+    // neighbour is never "something". A stranger by what their fighter says.
+    fighterShownNames(list) {
+      const m = list[0] || {}, mid = m.mdef ? m.mdef.id : m.monsterId;
+      if (!this.fighterIsPerson(m)) return this.monsterDisplayName(mid) + (list.length > 1 ? ` ×${list.length}` : '');
+      const short = x => { if (!x.villagerId) return String(x.name || 'someone'); const n = this.displayName(x.villagerId); return this.state.systemArrived || this.nameKnown(x.villagerId) ? String(n).split(' ')[0] : n; };
+      return list.map(short).join(' · ');
+    },
+    // What a neighbour has in hand, to anybody's eye: the item, or null for
+    // bare hands. The same gear their blows are reckoned from (tbHumanFighter).
+    fighterInHand(m) {
+      const E = S.equipment, p = m && m.villagerId ? this.vpOf(m.villagerId) : null;
+      const w = p && E ? E.meleeWeaponOf(p) || E.rangedWeaponOf(p) : null;
+      return w ? (this.data.items || []).find(i => i.id === w.itemId) || null : null;
+    },
+    // A person and not a beast, whichever side they are on.
+    fighterIsPerson(m) { return !!(m && (m.villagerId || m.alienPid)); },
     monsterDisplayName(mid) {
       const mdef = (this.data.monsters || []).find(m => m.id === mid);
       if (!mdef) return 'something';
@@ -26284,6 +26367,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const pid = (this.state.scholar || {}).villagerId || 'player';
       e.proposals[pid] = name;
       e.playerBacked = name;
+      e.playerBackedBy = pid;
       this.say(`You back "${name}." Word gets around.`);
       this.monsterNamingCheck(mid);
     },
@@ -26294,7 +26378,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const me = ((this.state.scholar || {}).villagerId || 'player');
       const wtally = {};
       for (const [pvid, pname] of Object.entries(e.proposals || {})) {
-        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
+        wtally[pname] = (wtally[pname] || 0) + this.namingVoteWeight(e, pvid);
       }
       const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
       if (top && top[0]) {
@@ -26322,6 +26406,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
     },
+    // namingVoteWeight(e, pvid): the player's backing counts double, and
+    // only a vote cast as the player is that backing (backMonsterName
+    // records who cast it). A villager's vote stays one vote when that
+    // villager later takes the mantle (ROADMAP known issue: the heir's old
+    // vote counted double). A save from before the record doubles the
+    // 'player' key, or the bearer's vote only when it is the backed name.
+    namingVoteWeight(e, pvid) {
+      if (e && e.playerBackedBy) return pvid === e.playerBackedBy ? 2 : 1;
+      if (pvid === 'player') return 2;
+      const me = (this.state.scholar || {}).villagerId || 'player';
+      return pvid === me && e && e.playerBacked && (e.proposals || {})[me] === e.playerBacked ? 2 : 1;
+    },
     monsterNamingCheck(mid) {
       const e = (this.state.codex.monsters || {})[mid];
       if (!e || e.villageName) return;
@@ -26329,7 +26425,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const votes = {};
       for (const [vid, name] of Object.entries(e.proposals || {})) {
         // the player's backing counts double — you're the one who bled for it
-        votes[name] = (votes[name] || 0) + (vid === ((this.state.scholar || {}).villagerId || 'player') || vid === 'player' ? 2 : 1);
+        votes[name] = (votes[name] || 0) + this.namingVoteWeight(e, vid);
       }
       const majority = Math.floor(roster.length / 2) + 1;
       for (const [name, n] of Object.entries(votes)) {
@@ -33021,13 +33117,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       catch (e) { return false; }
     },
     // villageMeal: you eat from the communal pantry. You're one of the 12.
-    // Trust determines your share. Newcomers get less. Contributors get more.
+    // You eat what your body needs, as everyone at the table does; a body
+    // the village doesn't know yet, at low trust, eats half (tableNeed).
     // PHYSICAL: the pantry is in the hall, not in your pack. Camp wild and
     // there's no dawn meal — eat from your pack. (Membership still has no
     // check-ins: you stay a member while away; you just don't get fed.)
     // EXCEPTION: at Full Integration the pantry reaches you by System
     // requisition (havenStoresAccess 'remote') — the camp-wild line says
     // so instead of claiming no pantry meal (pantrymealword-a 2026-11-05).
+    // bearerMealBurn: what the bearer's hall meal took from the stores last
+    // night, for the pantry clocks (burnHistory, eatHistory, the header's
+    // nights): the body's part after any ration return plus the abilities'
+    // price served past the fed line (w8 2026-12-24, the lead's option ii).
+    bearerMealBurn(v) {
+      v = v || this.state.village || {};
+      return Math.max(0, v.lastPlayerMeal || 0) + Math.max(0, v.lastPlayerPrice || 0);
+    },
+
     villageMeal() {
       const scholar = this.state.scholar;
       const intakeEater=this.captureIntakeEater(this.villagerId);
@@ -33037,6 +33143,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // calls villageMeal unguarded, so the day never advanced: a shipped
       // softlock (parity-hunt commit 4960fe7). Hoisted to the top.
       const v = this.state.village;
+      // no price part unless this night's hall meal serves one (below)
+      v.lastPlayerPrice = 0;
       // HONEST DRAW (was the CAPDRAW2 arm, loop B 2026-10-15, sim-findings
       // #313/#315; default since w13 2026-12-24, agent decision: food never
       // vanishes silently). The scholar's pantry draw ceils indivisible
@@ -33104,8 +33212,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.lastPlayerMeal = 0;
         return null;
       }
-      // your share: 2000 kcal (a day's food), scaled by trust
-      // trust < 30: half ration (they're watching you). 30+: full. 60+: full + bonus.
       // NEW-VILLAGER GATE (Steve 2026-10-23): the half-ration is for NEW
       // villagers the village doesn't know yet — the original body, or a
       // recent arrival. A taken-over EXISTING villager eats like the villager
@@ -33116,17 +33222,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // was taken over; isNewcomer covers mid-game arrivals via arrivedDay.)
       const pantry = v.pantry || [];
       const trust = v.trust && v.trust[scholar.villagerId] !== undefined ? v.trust[scholar.villagerId] : 10;
+      // KNOWN WITH TIME (w8 2026-12-24, an agent decision applying the
+      // 2026-10-23 entry above): the original body is new for the same 14
+      // days as any arrival, counted from the day it joined Haven
+      // (arrivedDay, isNewcomer), not for the whole run. bearerNewToHaven.
       let bodyIsNew = true;
-      try {
-        const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
-        const newcomer = (typeof this.isNewcomer === 'function') ? !!this.isNewcomer(this.villagerId) : false;
-        bodyIsNew = lin.length === 0 || newcomer;
-      } catch (e) { bodyIsNew = true; }
-      const share = (trust < 30 && bodyIsNew) ? 1000 : trust < 60 ? 2000 : 2200;
-      // R41: the beat must voice the same gate as the share -- a taken-over
-      // established body at trust<30 banks 2000/2200, so the beat may not
-      // claim "Half ration" (voice==share, never keyed on trust alone).
+      try { bodyIsNew = this.bearerNewToHaven(); } catch (e) { console.warn('[meal] bearerNewToHaven', e); bodyIsNew = true; }
+      // BY NEED (w8 2026-12-24, agent decision on the lead's call): the bearer
+      // eats at Haven's table as a resident does, what tomorrow's body and
+      // abilities will burn (tableNeed), less what the belly still holds, and
+      // never a bank (Deep Reserves and the furnace fill from Feed it's plenty
+      // or the bearer's own food). The old fixed share by trust (1,000 /
+      // 2,000 / 2,200) read no injury, ability or day. Steve's 2026-10-23
+      // rule stays: a body the village doesn't know yet, at trust under 30,
+      // eats half.
+      // R41: the beat voices the same gate as the share (voice==share).
       const halfRation = (trust < 30 && bodyIsNew);
+      const _cut = halfRation ? 0.5 : 1;
+      // THE PRICE AS ITS OWN PART (w8 2026-12-24, the lead's call): the
+      // abilities' price is served past the fed line and spent tonight
+      // (endDay, scholar.tablePrice), as a resident's held magic is in their
+      // meal. The body's part fills the belly as before. Rationing and the
+      // half ration cut the price as they cut the rest; a bigger plate does
+      // not grow it.
+      const _price = Math.max(0, this.metabolicDaily ? this.metabolicDaily() : 0);
+      const _ration = !!(v.rationing && v.rationing.until >= (scholar.day || 0));
+      const due = Math.max(0, this.tableNeed(this.villagerId) - _price) * _cut;
       // don't take more than you can hold — food doesn't vanish into the cap.
       // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number —
       // the old 3000 literal let the meal overfill a 2400-cap bank.
@@ -33134,8 +33255,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
       // A FULL PLATE: the bearer eats from the same plate as everyone at Haven.
       const _plateP = this.wellFedPlate ? this.wellFedPlate() : 1;
-      const want = Math.min(share * _plateP, room);
-      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(share, room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
+      const belly = Math.max(0, scholar.kcal || 0);
+      const want = Math.min(Math.max(0, due * _plateP - belly), room);
+      const pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));
+      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(Math.max(0, due - belly), room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
       // decisions, not just grinding out resources constantly."): at the hall
       // meal you drink from Haven's cistern like everyone at the table, so
@@ -33144,7 +33267,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // none when you're not thirsty, and only what the cistern holds. No
       // bottle is handed over: bottles are for the road (fillWater).
       const cup = this.hallCup();
-      if (want <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
+      if (want <= 0 && pricePart <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
       // take from pantry: BEST-FIT (Steve 2026-10-08). Smallest pieces first —
       // a 2000-kcal need takes four 500s, never a 30000-kcal slab. Sources
       // now drop granular pieces, but legacy/donated slabs still exist: they
@@ -33164,16 +33287,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // zero rolls — weird meat laundered through the pantry was free
       // calories for you and a 20% lottery for everyone else.
       const exposure = this.freshExposure();
-      const drawn = this.pantryDraw(v, want, { cook: true, exposure });
+      const drawn = this.pantryDraw(v, want + pricePart, { cook: true, exposure });
       const taken = drawn.taken;
+      // the price is eaten first, tonight; the rest is the body's part
+      const pricePaid = Math.min(pricePart, taken);
+      const bodyTaken = taken - pricePaid;
       // HONEST DRAW (see the top of villageMeal): the draw ceils
       // indivisible pieces, so taken can exceed room — the unbannable
       // excess goes back in the bins as granular 'Meal leftovers'
       // (stockPantry splits <=500 and merges by stacksMatch), and banked /
       // beat / ledgers record what was banked.
-      let netBanked = taken, excess = 0, leftoverName = null;
-      if (taken > room) {
-        excess = taken - room;
+      let netBanked = bodyTaken, excess = 0, leftoverName = null;
+      if (bodyTaken > room) {
+        excess = bodyTaken - room;
         netBanked = room;
         let biggest = null;
         for (const d of drawn.items) {
@@ -33185,8 +33311,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))),gardenShares:this.blendGardenShares(
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})))});
       }
-      const nourishment=Math.max(0,Math.min(netBanked,room));
+      const nourishment=Math.max(0,Math.min(netBanked,room))+pricePaid;
       scholar.kcal = this.bellyAfter((scholar.kcal || 0) + netBanked);
+      scholar.tablePrice = pricePaid;
       // Record the settled consumed portion, excluding the leftovers returned.
       const consumed=taken-excess;
       this.queueHarvestMeal(intakeEater,{taken:consumed,items:drawn.items.map(d=>({...d,
@@ -33205,16 +33332,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.takes = v.takes || {};
         // HONEST DRAW: the ledger records what was banked — the gross
         // inflated the freeloader math with kcal the body never banked.
-        v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(netBanked);
+        v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(netBanked + pricePaid);
       }
       v.lastPlayerMeal = netBanked;
+      // the price part is recorded apart (rationing's wrapper halves the
+      // body's part, lastPlayerMeal; the price was already cut above), and
+      // the pantry clocks count both (bearerMealBurn).
+      v.lastPlayerPrice = pricePaid;
       // WATER with the meal: drunk from the cistern at the table (hallCup
       // above). HONEST (survivalist loop 2026-10-07): the beat names water
       // only when water was really drunk; a dry cistern says so.
       if (taken > 0) {
         // HONEST DRAW: the beat reports what was banked and names the
         // return — "+{taken} kcal" claimed kcal the body never banked.
-        this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
@@ -33240,6 +33371,60 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // THE HALL'S CUP (2026-12-17): drinking at home is part of the meal, not
     // a separate press. Each litre is a bottle's worth (+50, drinkWater) and
     // comes out of the cistern's clean side; no tick, no roll.
+    // cisternWhy: why the cistern's creek water is not boiled, in words: no
+    // wood (the woodlot shut or nothing left to burn), or not yet (the hearth
+    // boils at the day's end, hearthBoil).
+    cisternWhy() {
+      const v = this.state.village || {};
+      let wood = 0;
+      try { wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (e) { console.warn('[cistern] wood', e); }
+      if (wood > 0) return 'the hearth has not boiled it yet';
+      let shut = false;
+      try { shut = !!(this.havenWoodlotOpen && !this.havenWoodlotOpen()); } catch (e) { console.warn('[cistern] woodlot', e); }
+      return shut ? 'no wood to boil it, and the woodlot is in the beast\'s reach' : 'no wood to boil it';
+    },
+    // cisternOffer: what the bearer at Haven could drink from the cistern now.
+    // open when clean is out and creek water is in it: the stores' rows.
+    cisternOffer() {
+      const s = this.state.scholar || {}, v = this.state.village || {};
+      const vw = v.water || {};
+      let home = false;
+      try { home = !!(this.pantryInReach && this.pantryInReach()) && !s.joinedVillage; } catch (e) { console.warn('[cistern] reach', e); }
+      const clean = Math.floor(vw.clean || 0), creek = Math.floor(vw.dirty || 0);
+      const h = s.hydration || 0;
+      const litres = h >= 95 ? 0 : Math.min(Math.ceil((100 - h) / 50), creek);
+      let canFill = false;
+      try { canFill = !!(this.canCarry && this.canCarry(1)); } catch (e) { console.warn('[cistern] carry', e); }
+      const open = home && clean < 1 && creek >= 1;
+      return { home, clean, creek, litres, thirsty: h < 95, open, canDrink: open && litres > 0, canFill: open && canFill, why: open ? this.cisternWhy() : '' };
+    },
+    // drinkCisternCreek: the bearer's choice to drink unboiled creek water
+    // from Haven's cistern, as residents do when clean runs out (villageDrinks:
+    // clean first, then creek). A litre for each 50 short, at a resident's
+    // body load for the same litres (cisternCupDose). One tick.
+    drinkCisternCreek() {
+      const s = this.state.scholar;
+      const o = this.cisternOffer();
+      if (!o.home) { this.say('You are not at Haven\'s cistern.'); return null; }
+      if (!o.thirsty) { this.say("You're not thirsty — save it."); return null; }
+      if (o.clean >= 1) { const cup = this.hallCup(); this.say(`You drink ${cup.litres}L of clean water from the cistern.`); this.tickAction(1); return { litres: cup.litres, creek: false }; }
+      if (o.creek < 1) { this.say('The cistern is dry.'); return null; }
+      const vw = this.state.village.water;
+      let n = 0, sick = false;
+      // A resident's day: each CISTERN_CUP_L begun today is one cup's dose.
+      const day = s.day || 0;
+      const cup = (s.creekCup && s.creekCup.day === day) ? s.creekCup : (s.creekCup = { day, litres: 0 });
+      for (let i = 0; i < o.litres; i++) {
+        vw.dirty = Math.max(0, (vw.dirty || 0) - 1);
+        s.hydration = Math.min(100, (s.hydration || 0) + 50);
+        n++;
+        if (cup.litres % this.CISTERN_CUP_L === 0 && this.cisternCupDose('scholar')) { this.waterSickens('the cistern\'s creek water'); sick = true; }
+        cup.litres++;
+      }
+      this.say(`You drink ${n}L of unboiled creek water from the cistern.${sick ? ' Stomach cramps within the hour — something\'s wrong in the gut. (-5 health. Boil it next time.)' : ' Nothing turns in your gut yet.'}`);
+      this.tickAction(1);
+      return { litres: n, creek: true, sick };
+    },
     hallCup() {
       const s = this.state.scholar || {};
       const v = this.state.village || {};
@@ -33248,7 +33433,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (h0 >= 95) return { litres: 0, line: '' };
       const want = Math.ceil((100 - h0) / 50);
       const litres = Math.min(want, Math.floor(vw.clean || 0));
-      if (litres <= 0) return { litres: 0, line: ' The cistern has no clean water for the table; drink from your bottles.' };
+      // CREEK WATER (w8 2026-12-24): residents drink it when clean runs out;
+      // the bearer's cup never pours it unasked. The line names the choice
+      // (drinkCisternCreek, the stores' row) and the real reason.
+      if (litres <= 0 && (vw.dirty || 0) >= 1) return { litres: 0, creek: true, line: ` The cistern holds only unboiled creek water (${this.cisternWhy()}). You can drink it from the stores; it can make you sick.` };
+      if (litres <= 0) return { litres: 0, line: ' The cistern is dry; drink from your bottles.' };
       vw.clean -= litres;
       s.hydration = Math.min(100, h0 + 50 * litres);
       return { litres, line: ` You drink ${litres}L from the cistern with it.` };
@@ -33883,6 +34072,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.round(1500
         * this.occupationFoodSkill(p.formerOccupation || p.occupation)
         * this.ageCapacity(p.age));
+    },
+    // tableNeed(vid, o): what one body needs from Haven's table today (w8
+    // 2026-12-24, the lead's call; Steve: "Villagers and players should get
+    // the same XP, when in doubt we treat them the same way"). A resident:
+    // their day's food by health, the longhouse hearth's stretch at home, and
+    // what their held magic eats (magicBody). The bearer: what the night will
+    // really burn, the body's day (calories.dailyNeed, injuries included) and
+    // the held abilities' price (metabolicDaily), which endDay takes once,
+    // before the night. The bearer's burn is not stretched by the hearth, so
+    // neither is their need. o: { person, healthFactor, away } for residents.
+    tableNeed(vid, o) {
+      o = o || {};
+      if (vid === this.villagerId) {
+        const sch = this.state.scholar || {};
+        return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));
+      }
+      const person = o.person || {};
+      const hf = o.healthFactor != null ? o.healthFactor : 1;
+      const away = !!o.away;
+      let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * hf);
+      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) { console.warn('[tableNeed] hearth', e); }
+      // HELD MAGIC EATS (villager-magic.js): the same daily price the
+      // player's body pays (metabolicDaily), in what this body needs.
+      if (this.magicBody) need = this.magicBody(vid, need, away);
+      return need;
+    },
+    // bearerNewToHaven(): is the bearer's body still one the village doesn't
+    // know yet (the half-ration gate in villageMeal)? One clock for everyone:
+    // an arrival day (the original body's is set in newGame) means
+    // isNewcomer's 14 days. A taken-over existing villager with no arrival
+    // day is known. An old save's original body has none: known past day 14.
+    bearerNewToHaven() {
+      const v = this.state.village || {}, id = this.villagerId;
+      if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);
+      const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
+      if (lin.length) return false;
+      return (((this.state.scholar || {}).day) || 0) <= 14;
     },
     villagerDaysHere(v) {
       // days since the village was founded (arrival proxy for the stranger curve)
@@ -34724,11 +34950,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ReferenceError, swallowed by the try/catch, so the hearth stretch
       // silently never applied. Declared before first use now.)
       const away = !!(v.away && v.away[vid]);
-      let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * healthFactor);
-      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) {}
-      // HELD MAGIC EATS (villager-magic.js): the same daily price the
-      // player's body pays (metabolicDaily), in what this body needs.
-      if (this.magicBody) need = this.magicBody(vid, need, away);
+      // THE TABLE'S NEED (w8 2026-12-24): one function says what a body needs
+      // from Haven's table today, the bearer's too (villageMeal).
+      let need = this.tableNeed(vid, { person, healthFactor, away });
       // THE POT (Steve 2026-12-15: "Everyone has to eat." ... "To varying
       // degree of selfishness depending on personality."): a villager who
       // shares by temperament and trusts Haven carries the day's catch home
@@ -35094,7 +35318,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? `🍖 The bundle sheet: tonight's table fills all 6 gifts a bundle needs (any 6 of 12 kinds) — light the fire and the bundle is served.`
         : `🍖 The bundle sheet: tonight's table fills ${count} of the 6 gifts a bundle needs (any 6 of 12 kinds).`;
       const plannerDetail = `On the sheet: ${filled.join(', ') || 'nothing yet'}. Still missing: ${missing.join(', ')}. Serve a feast with 6 different gifts — or buy the bundle out with pantry stores — and it counts toward the feast-embassy deed (National Standing is the other half).`;
-      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts on the table (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
+      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts ${(this.tableKnown && this.tableKnown()) ? 'on the table' : 'gathered'} (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
       return { count, needed: 6, total: defs.length, complete, filledIds, missingIds, filled, missing, plannerLine, plannerDetail, servedLine };
     },
     // feastBundleBuyOut(): the Joja path (leg 2, brief §b.5). Pay 8000 kcal
@@ -35789,7 +36013,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ownEat — self-caught food that never touched the pantry — inflating
       // the burn and shortening the "about N days" estimate. totalDrawn is
       // the pantry's real outflow (best-fit draws + away rations).
-      const honestNet = Math.max(0, totalDrawn - totalGive) + (v.lastPlayerMeal || 0);
+      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);
       v.lastEat = totalEat; v.lastGive = totalGive;
       v.lastProviders = providers.map(p => String(p.name || '').split(' ')[0]);
       // LEGIBILITY (grit): who's pulling weight — per-person actual vs expected.
@@ -35819,7 +36043,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // gross: every villager's draw plus your meal. pantryFreshDays reads
       // it, because fresh food rots by how fast it is eaten, not by the
       // net of eating and bringing in (burnHistory, the 'about N days' clock).
-      v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);
+      v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + this.bearerMealBurn(v)]).slice(-7);
       // A HUNGRY HAVEN (foodStore.js hungerShareTick, agent decision
       // 2026-12-16): before the empty-pantry count, the people who kept food
       // back decide what to do with it, each by how selfish they are.
@@ -36460,7 +36684,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.exposeBody(vid, 'water', 0.10)) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid)) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;
@@ -37125,8 +37349,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // METABOLIC DRAIN: conservation of energy. System abilities cost food every day.
       // Power is a trade, not a tax — the System takes its cut in calories.
-      if (this.settleGifts) this.settleGifts('player', scholar.kcal, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
-      const metDrain = this.metabolicDaily();
+      // THE TABLE PAYS THE PRICE (w8 2026-12-24, the lead's call): the hall
+      // served the abilities' price as its own part, past the fed line
+      // (villageMeal, scholar.tablePrice). Tonight's drain takes it from that
+      // first and only the rest from the belly; what is left of it is gone,
+      // never banked or carried into another night.
+      const _tablePaid = Math.max(0, Number(scholar.tablePrice) || 0);
+      scholar.tablePrice = 0;
+      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
+      const metDrain = Math.max(0, this.metabolicDaily() - _tablePaid);
       if (metDrain > 0) {
         scholar.kcal -= metDrain;
         if (scholar.kcal < 500) this.say(`The System's gifts are hungry: -${metDrain} kcal metabolic cost. Feed the power or lose it.`);
@@ -53701,13 +53932,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // not just identification. prepKnown is a separate track from level —
         // you can know HOW to prepare something without knowing WHAT it is.
         const prepKnown = !!(e.prepKnown || lvl >= 2);
+        // TAUGHT-WRONG LABEL (ROADMAP known issue, native 2026-10-17): a
+        // plant taught under a false name keeps that name: the lie is the
+        // point, until you verify it. Its level line opens with the true
+        // name ("Dandelion. Jagged leaves..."), so the card read "Cattail
+        // (as taught)" over "Dandelion. ...". The opening label is the
+        // name you believe; what you see in hand stays true.
+        let knowledge = (p.knowledgeLevels || {})[String(lvl)] || '';
+        if (e.wrongAs && knowledge) {
+          const cut = knowledge.search(/\. |, | — /);
+          knowledge = cut > 0 && knowledge.slice(0, cut).split(/\s+/).length <= 4
+            ? e.wrongAs + knowledge.slice(cut) : knowledge;
+          if (p.name) knowledge = knowledge.split(p.name).join(e.wrongAs);
+        }
         return { pid, name: p.name, level: lvl,
           kcal: prepKnown ? p.caloriesPerUnit : null,
           kcalKnown: prepKnown,
           unit: p.unit,
           prep: prepKnown ? p.preparation : null,
           prepKnown,
-          text: fullText, knowledge: (p.knowledgeLevels || {})[String(lvl)] || '',
+          text: fullText, knowledge,
           uses: this.plantUsesText(pid),
           // CONTESTED (Steve 2026-10-06): the codex is honest about
           // disagreement — "Mara says X, but you know Y."

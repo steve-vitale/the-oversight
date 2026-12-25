@@ -25,6 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { foesOf } = require('./sim-harness');
 
 const TITANS = ['herald', 'nielsen', 'finale', 'the_network'];
 
@@ -198,18 +199,42 @@ function titanRoad(Game, ctx, H, helpers) {
     if (Game.tbfight && !Game.tbfight.over) {
       bump('fight:' + tg.id); if (!H.first['fight:' + tg.id]) H.first['fight:' + tg.id] = today(Game);
       // capable walks away from anything with 2.5x its own HP on turn one,
-      // coalition or not. tbfight.noFlee is the flag its flee logic honours
-      // (the engine itself reads it only to hide the phone's flee button):
-      // the bearer stands with the coalition until badly hurt (roadFight).
-      Game.tbfight.noFlee = true; Game.tbfight._roadFight = true;
+      // coalition or not. Here the bearer stands with the coalition until
+      // badly hurt (roadTurn).
+      standWithThem(Game.tbfight);
     }
     else { bump('refused:' + tg.id); if (((Game.state.titans.outcomes) || []).length > before) R.lastRefusal = JSON.stringify(Game.state.titans.outcomes[before]).slice(0, 160); }
   } catch (e) { R.error = String(e && e.stack || e).slice(0, 300); }
 }
+// standWithThem(f): this bot's own choice not to run from a coalition fight.
+// capable's flee logic reads _roadHold (fleeSealed); the engine does not. Until
+// 2026-12-24 this set f.noFlee, believing the engine read it only to hide the
+// phone's flee button. It is the SEAL (villager-agency.js contestFleeSealed):
+// every friend read it too, and nobody, however hurt, could leave a titan
+// fight in any road run before this.
+function standWithThem(f) { f._roadFight = true; f._roadHold = true; }
+
+// roadTurn(Game, f, H): the bearer's turn in a coalition fight. titans.js:
+// "The player's contribution is LOGISTICS"; game.js: "The bearer can stand
+// behind a fighting coalition." So the bearer commands from the rear
+// (ROAD_FIGHT=hold, the default): keep clear of every enemy and every marked
+// cell, and let the blades fight. When fewer than three blades stand, or the
+// bearer is under a quarter health, capable's own retreat takes over.
+// ROAD_FIGHT=front fights in the line with capable's normal fight.
+// True when the turn was played here.
+function roadTurn(Game, f, H) {
+  if (!f || !f._roadFight || !f._roadHold) return false;
+  const p = Game.tbFighter('p');
+  const blades = f.fighters.filter(x => x.kind === 'ally' && x.alive && !x.fled).length;
+  if (p && ((p.hp || 0) < (p.maxHp || 100) * 0.25 || blades < 3)) { f._roadHold = false; H.road.retreats = (H.road.retreats | 0) + 1; return false; }
+  if (p && process.env.ROAD_FIGHT !== 'front' && Game.tbIsPlayerTurn()) { holdBack(Game, f, p); return true; }
+  return false;
+}
+
 // holdBack: one bearer turn behind the coalition. Step to the reachable cell
 // farthest from every living enemy that no telegraph marks, then end the turn.
 function holdBack(Game, f, p) {
-  const mons = f.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled);
+  const mons = foesOf(f);
   let danger = new Set();
   try { danger = Game.tbDangerCells() || danger; } catch (e) { danger = new Set(); }
   const gmax = Game.tbGridMax();
@@ -291,22 +316,7 @@ async function child(seeds, days, outFile) {
       return base.daily(Game, ctx);
     },
     fight(Game, ctx) {
-      // A coalition fight. titans.js: "The player's contribution is
-      // LOGISTICS"; game.js: "The bearer can stand behind a fighting
-      // coalition." So the bearer commands from the rear (ROAD_FIGHT=hold,
-      // the default): keep clear of every enemy and every marked cell, and
-      // let the blades fight. When fewer than three blades stand, or the
-      // bearer is under a quarter health, capable's own retreat takes over.
-      // ROAD_FIGHT=front fights in the line with capable's normal fight.
-      try {
-        const f = Game.tbfight;
-        if (f && f._roadFight && f.noFlee) {
-          const p = Game.tbFighter('p');
-          const blades = f.fighters.filter(x => x.kind === 'ally' && x.alive && !x.fled).length;
-          if (p && ((p.hp || 0) < (p.maxHp || 100) * 0.25 || blades < 3)) { f.noFlee = false; H.road.retreats = (H.road.retreats | 0) + 1; }
-          else if (p && process.env.ROAD_FIGHT !== 'front' && Game.tbIsPlayerTurn()) { holdBack(Game, f, p); return true; }
-        }
-      } catch (e) { H.road.fightError = String(e && e.message).slice(0, 120); }
+      try { if (roadTurn(Game, Game.tbfight, H)) return true; } catch (e) { H.road.fightError = String(e && e.message).slice(0, 120); }
       return base.fight ? base.fight(Game, ctx) : false;
     },
   });
@@ -388,5 +398,5 @@ async function main() {
   process.exitCode = failures.length ? 1 : 0;
 }
 
-module.exports = { parseSeeds, observe, collect, render, titanRoad, hostsRoad, targetFor };
+module.exports = { parseSeeds, observe, collect, render, titanRoad, hostsRoad, targetFor, standWithThem, roadTurn };
 if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });

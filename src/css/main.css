@@ -241,6 +241,9 @@ h1.title { color: var(--acc); font-size: 28px; letter-spacing: 2px; margin: 24px
 .mapoverlay-back { position: absolute; inset: 0; background: rgba(0,0,0,.7); }
 .mapoverlay-box { position: relative; background: var(--bg, #0a0c10); border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: 90vw; }
 .mapoverlay-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
+/* The close button is a 44px square touch target, not a .btn bar or a tall
+   framed box (ROADMAP known issue, presentation B tokens). */
+.mapoverlay-head button { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; }
 .detail { margin: 8px 0; width: 100%; }
 .drow { display: flex; width: 100%; }
 /* ============ D-PAD (walk pad) ============
@@ -652,6 +655,10 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
 /* VILLAGER PORTRAIT (Steve 2026-10-06): generated portrait in the person card. */
 .vportrait { display: inline-block; width: 44px; height: 44px; vertical-align: middle; margin-right: 8px; }
 .vportrait svg.sprite { width: 100%; height: 100%; display: block; }
+/* Somebody of yours who has come at you: themselves, with the knife out. */
+.cell .vent .foe-hand .itemsprite { width: 1.5em; height: 1.5em; margin: 0; vertical-align: top; }
+.cell .vent .foe-hand { position: absolute; right: 0; top: 0; font-size: .5em; line-height: 1; }
+.cell.creature .vent { position: relative; }
 .cell.villager .vname, .cell.me .vname {
   font-size: .39em; color: #9a9a9a;
   /* max-width must be relative to the TILE, not the tiny font: 1.6em of a
@@ -670,6 +677,8 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
   font-size: 14px; line-height: 1.4; min-height: 20px;
 }
 .map-info .dim { opacity: .6; }
+/* Nothing tapped yet: no empty framed bar under the map. */
+.map-info:empty { display: none; }
 .minimap .tile:not(.dest):not(.me) { opacity: .75; }
 .cell.plantcell { cursor: default; }
 
@@ -2033,6 +2042,11 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .detail .drow { flex:1 1 0; min-height:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
   .field-layout .detail .cell { width:100%; height:100%; min-height:0; min-width:0; aspect-ratio:auto; font-size:clamp(14px,5cqh,32px); overflow:visible; }
   .field-layout .detail .cell .vname { font-size:12px; line-height:1; }
+  /* Neighbours against you: the name inside their own square, where the next row cannot cover it. */
+  .field-layout .detail .cell.villager.creature { position:relative; }
+  .field-layout .detail .cell.villager.creature .vent { position:absolute; inset:0; display:block; text-align:center; }
+  .field-layout .detail .cell.villager.creature .vtoken { font-size:.95em; }
+  .field-layout .detail .cell.villager.creature .vname { position:absolute; left:0; right:0; bottom:0; max-width:none; color:#e8e8e8; }
   .field-layout .ord-controls { grid-area:controls; margin:0; gap:8px; min-width:0; align-items:stretch; }
   .field-layout .ord-dpad { align-self:end; }
   .field-layout .dpad { display:grid !important; grid-template-columns:repeat(3,44px); grid-auto-rows:44px; gap:2px; padding:4px; }
@@ -2068,7 +2082,7 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .mapoverlay-back { display:none; }
   .field-layout .mapoverlay-box { box-sizing:border-box; width:100%; height:100%; max-width:none; padding:6px; display:flex; flex-direction:column; }
   .field-layout .mapoverlay-head { flex:none; margin:0 0 4px; gap:8px; }
-  .field-layout .mapoverlay-head button { flex:0 0 44px; width:44px; min-height:44px; margin:0; }
+  .field-layout .mapoverlay-head button { flex:0 0 44px; width:44px; height:44px; min-height:44px; margin:0; padding:0; }
   .field-layout .mapoverlay .minimap { flex:1; min-height:0; margin:0; padding:2px; display:flex; flex-direction:column; }
   .field-layout .mapoverlay .mrow { flex:1; min-height:0; }
   .field-layout .mapoverlay .tile { min-height:0; aspect-ratio:auto; overflow:hidden; }

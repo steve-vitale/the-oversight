@@ -443,6 +443,7 @@
       try {
         const pg = (typeof this.progState === 'function') ? this.progState() : null;
         if (!pg || !pg.tableWaiting || pg.tableDone) return; // no open invitation
+        if (this.tableKnown && !this.tableKnown()) return; // not set yet: nobody talks of it (TABLE UNNAMED)
         const v = this.state.village || {};
         const hg = v.havenGrowth || {};
         const day = (this.state.scholar || {}).day || 1;

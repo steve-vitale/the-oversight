@@ -28,26 +28,16 @@ const SEED = parseInt(process.env.SEED || '20261010', 10);
 const rng = mulberry32(SEED);
 Math.random = rng;
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 global.window = global; // equipment.js needs window at load; removed before play
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
- 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
- 'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js',
- 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js',
- 'src/js/truth.js', 'src/js/contests.js', 'src/js/broadcast.js', 'src/js/contestEngine.js',
- 'src/js/alienPlayers.js', 'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',
- 'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js', 'src/js/corpses.js',
- 'src/js/corruption.js', 'src/js/lifeseed.js', 'src/js/progression.js', 'src/js/ledger.js',
- 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
- 'src/js/villager-agency.js', 'src/js/fieldFights.js', 'src/js/villager-objectives.js',
- 'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
- 'src/js/debug-scenarios.js', 'src/js/build.js',
- // fallen-memorial provides fallenName, which a villager's combat death
- // calls (2026-11-20: adult-only neighbours moved this seed onto that path).
- 'src/js/fallen-memorial.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+// The live game's own script list, never a hand copy: a missing module makes the
+// game throw into its own catch blocks and the proof fail for a wrong reason.
+[...new Set(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g))]
+  .filter(f => !/\/(app|sprites|tile-scenes|move-anim|drama)\.js$/.test(f)).forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 delete global.window; // sync combat path, no async flip
 const Game = globalThis.Scattering.Game;
 
@@ -123,7 +113,9 @@ async function main() {
 
   // ---------- A4/A5: catch-up sim re-entry + regrow watermark ----------
   console.log('\n== A4/A5: catch-up sim ==');
-  for (let d = 0; d < 14; d++) { feed(); Game.endDay(); }
+  // Haven eats too: with bare bins it scatters before the fortnight is out.
+  Game.state.village.pantry.push({ name: 'Prepared stores', kcalEach: 500, units: 4000, spoilDay: 999 });
+  for (let d = 0; d < 14; d++) { feed(); Game.state.village.water = { clean: 1000, dirty: 0 }; Game.endDay(); }
   check(s.day === 15, 'setup: day 15', `day=${s.day}`);
   const ovs = Game.state.otherVillages || [];
   check(ovs.length > 0, 'setup: distant villages exist', `n=${ovs.length}`);
@@ -163,6 +155,11 @@ async function main() {
   // ---------- A7: follower ping-pong duplication ----------
   console.log('\n== A7: monster follower ping-pong ==');
   const mdef = (Game.data.monsters || []).find(m => m.id === 'hushwolf');
+  // A second hushwolf the world itself put down (ambient spawn) is not a copy:
+  // every instance must have come from its own spawn call.
+  const born = new Set((Game.worldMonsters() || []));
+  const oSpawn = Game.spawnWorldMonster;
+  Game.spawnWorldMonster = function (...a) { const m = oSpawn.apply(this, a); if (m) born.add(m); return m; };
   const follower = Game.spawnWorldMonster(mdef, ax, ay, {});
   // hop A->B->A 8 times; follower (follows:true) chases each crossing.
   // Count the FOLLOWER OBJECT (identity), not ambient world spawns — the
@@ -172,9 +169,10 @@ async function main() {
     if (Game.over) break;
   }
   const followersAlive = Game.worldMonsters().filter(m => m === follower).length;
-  const hushCount = Game.worldMonsters().filter(m => m.id === 'hushwolf').length;
+  Game.spawnWorldMonster = oSpawn;
+  const unborn = Game.worldMonsters().filter(m => m.id === 'hushwolf' && !born.has(m)).length;
   check(followersAlive === 1, 'A7: follower object never duplicates across crossings', `identity-count=${followersAlive}`);
-  check(hushCount === 1, 'A7: no second hushwolf instance exists', `hushwolves=${hushCount}`);
+  check(unborn === 0, 'A7: no hushwolf exists that nothing spawned', `copies=${unborn}`);
   // no two monsters share a tile
   const seen = {};
   let stacked = false;

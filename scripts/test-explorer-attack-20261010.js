@@ -18,21 +18,16 @@ const ROOT = path.join(__dirname, '..');
 const SEED = parseInt(process.env.SEED || '20261010', 10);
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ a >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 Math.random = mulberry32(SEED);
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 global.window = global;
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
- 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js', 'src/js/convo-beats.js',
- 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
- 'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js', 'src/js/contestEngine.js',
- 'src/js/alienPlayers.js', 'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',
- 'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/lifeseed.js',
- 'src/js/progression.js', 'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js',
- 'src/js/statusEffects.js', 'src/js/villager-agency.js', 'src/js/fieldFights.js', 'src/js/villager-objectives.js',
- 'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js', 'src/js/villageAgency.js',
- 'src/js/partyTactics.js', 'src/js/debug-scenarios.js', 'src/js/build.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+// The live game's own script list, never a hand copy: a missing module makes the
+// game throw into its own catch blocks and the proof fail for a wrong reason.
+[...new Set(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g))]
+  .filter(f => !/\/(app|sprites|tile-scenes|move-anim|drama)\.js$/.test(f)).forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 delete global.window;
 const Game = globalThis.Scattering.Game;
 const say = () => { const l = Game.log || []; const s = l.map(x => x.text || x).join(' '); l.length = 0; return s; };
@@ -137,7 +132,7 @@ await Game.init();
   fresh();
   const src = fs.readFileSync(ROOT + '/src/js/game.js', 'utf8');
   const start = src.indexOf('travelTo(x, y, force, combatExit)');
-  const chunk = src.slice(start, start + 9000);
+  const chunk = src.slice(start, src.indexOf('\n    },', start)); // the whole function: it outgrew a fixed window
   const iPos = chunk.indexOf('this.map.px = x');
   const iReveal = chunk.indexOf('this.reveal(x, y)');
   const iSeen = chunk.indexOf("this.markSeen(x, y, 'visited')");
