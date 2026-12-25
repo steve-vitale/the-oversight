@@ -107,15 +107,19 @@ async function main() {
   ok(k && !k.choices.some(c => c.id === 'hunt') && k.choices.some(c => c.id === 'rally'), 'the hunt is spent; the rally stays');
 
   // ---- 4. the duty's meat is real game ----
-  const wildSum = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); const wl = t && t.wildlife; if (wl) for (const a in wl) n += wl[a] || 0; } return n; };
+  // An asked day's hunt can bring in several small animals (w5 2026-12-25), so
+  // the count to match is what the animals gone from the ground held: some are
+  // gone, none came from nowhere, and the meat is no more than theirs.
+  const wild = () => { const c = {}; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); const wl = t && t.wildlife; if (wl) for (const a in wl) c[a] = (c[a] || 0) + (wl[a] || 0); } return c; };
+  const gone = (a, b) => { const o = { n: 0, held: 0, grew: 0 }; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = (a[id] || 0) - (b[id] || 0); if (d < 0) o.grew -= d; if (d > 0) { o.n += d; o.held += d * (((G.data.animals || []).find(q => q.id === id) || {}).calories || 0); } } return o; };
   let meat = 0, kills = 0;
   const sp = G.stockPantry;
   G.stockPantry = function (kcal, label) { if (label === 'Game meat') meat += kcal || 0; return sp.apply(this, arguments); };
   for (let i = 0; i < 12 && !kills; i++) {
-    const w0 = wildSum(), m0 = meat;
+    const w0 = wild(), m0 = meat;
     for (const id of plan.hunters) v.health[id] = 100;
     G.resolveOneAssignment(plan.hunters[0], v.assignments[plan.hunters[0]] || { task: 'hunt' });
-    if (meat > m0) { kills++; ok(wildSum() === w0 - 1, `a kill came off the wildlife (+${meat - m0} kcal of game meat)`); }
+    if (meat > m0) { kills++; const g = gone(w0, wild()); ok(g.n >= 1 && g.grew === 0 && meat - m0 <= g.held, `the meat came off the wildlife (+${meat - m0} kcal of game meat; ${g.n} gone from the ground, holding ${g.held})`); }
   }
   ok(kills > 0, 'the hunt duty brought meat home within 12 tries');
   G.stockPantry = sp;

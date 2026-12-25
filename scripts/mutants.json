@@ -28399,6 +28399,32 @@
      "cmd": "scripts/godpath/test-network-end.js"
     }
    ]
+  },
+  {
+   "id": "duty-errand-ignores-memory",
+   "area": "food",
+   "why": "a duty or an asked hunt is sent out any way at all, not where that person knows there is food or game",
+   "file": "src/js/villager-brain.js",
+   "find": "          var spot = this.vbrainSpatialTarget(vid, lookFor || purpose, hx, hy, reach);",
+   "replace": "          var spot = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-spatial-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-hunt-to-foraging-ground",
+   "area": "food",
+   "why": "an asked hunt goes to the best foraging ground, not to where they saw game",
+   "file": "src/js/villager-brain.js",
+   "find": "          var spot = this.vbrainSpatialTarget(vid, lookFor || purpose, hx, hy, reach);",
+   "replace": "          var spot = this.vbrainSpatialTarget(vid, purpose, hx, hy, reach);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-spatial-sense.js"
+    }
+   ]
   }
  ]
 }
