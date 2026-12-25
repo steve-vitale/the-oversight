@@ -43142,7 +43142,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this._bearerFellTo = _byPerson && _byPerson !== this.villagerId ? { id: _byPerson, day: (this.state.scholar || {}).day || 0, seenBy: this.fightWitnesses(this.villagerId) } : null;
       }
       else if (t.kind === 'villager') { this.say(`☠ ${t.name} falls.`); this.tbVillagerFalls(t);
-        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
       else if (t.kind === 'ally') {
         // ALLIED FACE FALLS (2026-10-13): person-honoring, never the
         // monster branch's loot glint. Haven's own go through
@@ -43152,7 +43152,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps them in the Callback's face pool — they were people.
         this.say(`☠ ${t.name} falls.`);
         if (t.villageId === 'haven' && t.villagerId) this.tbVillagerFalls(t);
-        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
       }
       return true;
     },
@@ -44010,7 +44010,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) {}
           // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
           // justified: they came at you first (the self-defense price).
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
         }
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
@@ -52754,7 +52754,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const ashPack = this.phoenixAshGearPack(vid);
         const corpse = this.registerDeath({
           kind: 'villager', villagerId: vid, name, mx, my,
-          cause: 'the phoenix link', killerId: killerId || null,
+          node: { x: this.map.px, y: this.map.py }, cause: 'the phoenix link', killerId: killerId || null,
           witnesses: [this.villagerId], youWitnessed: true,
           items: ashPack,
         });
@@ -53063,7 +53063,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           this.registerDeath({
             kind: 'villager', villagerId: L.bearer, name: bName,
-            mx: s.mx, my: s.my, cause: 'the phoenix link (broken)', killerId: null,
+            node: { x: this.map.px, y: this.map.py }, mx: s.mx, my: s.my, cause: 'the phoenix link (broken)', killerId: null,
             witnesses: [this.villagerId], youWitnessed: true,
           });
           this.removeVillager(L.bearer, 'killed');
@@ -53094,7 +53094,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           this.registerDeath({
             kind: 'villager', villagerId: L.bearer, name: bName,
-            mx: this.state.scholar.mx, my: this.state.scholar.my,
+            node: { x: this.map.px, y: this.map.py }, mx: this.state.scholar.mx, my: this.state.scholar.my,
             cause: 'the phoenix link (released)', killerId: null,
             witnesses: [this.villagerId], youWitnessed: true,
           });

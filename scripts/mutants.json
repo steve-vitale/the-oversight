@@ -27099,6 +27099,97 @@
      "cmd": "scripts/test-first-grave-truth.js"
     }
    ]
+  },
+  {
+   "id": "death-place-bearer-tile",
+   "area": "journeys",
+   "why": "A body lies on its own node, not the bearer tile.",
+   "file": "src/js/corpses.js",
+   "find": "      const nx = own ? own.nx : (v.px != null ? v.px : 4), ny = own ? own.ny : (v.py != null ? v.py : 4);\n",
+   "replace": "      const nx = map.px, ny = map.py;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-with-you-ignored",
+   "area": "journeys",
+   "why": "Those travelling with the bearer die on the bearer tile.",
+   "file": "src/js/corpses.js",
+   "find": "      if (withYou.includes(vid)) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };\n",
+   "replace": "      if (false) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-site-node-ignored",
+   "area": "journeys",
+   "why": "A death site that knows the place wins.",
+   "file": "src/js/corpses.js",
+   "find": "      let _node = opts.node || null, _mx = opts.mx, _my = opts.my;\n",
+   "replace": "      let _node = null, _mx = opts.mx, _my = opts.my;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-silent-fallback",
+   "area": "journeys",
+   "why": "An unplaced death is warned about, never silent.",
+   "file": "src/js/corpses.js",
+   "find": "          console.warn('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\\'s tile');\n",
+   "replace": "          void ('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\\'s tile');\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-notify-person-kind-only",
+   "area": "journeys",
+   "why": "Villager-kind dead beside the bearer are told.",
+   "file": "src/js/corpses.js",
+   "find": "      const person = this.corpseIsPerson(corpse);\n",
+   "replace": "      const person = corpse.kind === 'person';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-notify-party-only",
+   "area": "journeys",
+   "why": "Followers beside the bearer count as well as the party.",
+   "file": "src/js/corpses.js",
+   "find": "      try { members = this.travelingWith ? this.travelingWith() : (this.partyMembers ? this.partyMembers() : []); } catch (e) { console.warn('[corpses] party death notify', e && e.message); }\n",
+   "replace": "      try { members = this.partyMembers ? this.partyMembers() : []; } catch (e) { console.warn('[corpses] party death notify', e && e.message); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-raid-node-dropped",
+   "area": "journeys",
+   "why": "The raid dead lie at the fire they raided.",
+   "file": "src/js/roads.js",
+   "find": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "replace": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid' }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
   }
  ]
 }
