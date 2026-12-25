@@ -1,23 +1,112 @@
 # What one commit deleted on 7 October 2026, and what is still gone
 
+An accident found, not a design decision. Nothing has been restored.
 Found 2026-12-25 by moving `test-hierarchy-20261007` onto the shared loader: it
 tests a system the game no longer has.
 
-`ab148efc5b` ("Fix drama.js ontology header", 04:27 -0500) deleted 23,661 lines
-over 105 files. It was made from an old copy. Checked by file identity: it put
-`hierarchy.js`, `engine/day.js` and `villager-agency.js` back exactly to
-`f6987dd02e`, `equipment.js` to `220c840909` and `membership.js` to `aa9cb19c56`,
-all from 6 October. The work deleted was committed between then and that morning
-(for `hierarchy.js`: `8914784b92`, two hours earlier). The message mentions none
-of it, and no document I searched in `docs/` says it was dropped.
+## What happened
 
-It deleted 338 functions from `src/`. 229 of those names are still nowhere in
-`src/` at `ae55464812`. **That is a list of names, not a list of lost features**:
-some were built again later under other names (a night watch and an exile phase
-exist today), and some data came back. Each needs a look. For the hierarchy
-system I did look: `negotiateWater`, `arrangeMarriage`, `plantSpy`, `scoutIntel`,
-`coalitionTax`, `tributeResentment` and rival leaders as people do not exist
-under any of those names.
+`ab148efc5b` (04:27 -0500, message only "Fix drama.js ontology header") was
+committed from an old copy. 159 files, 1,058 lines added, 25,199 deleted
+(`git show --numstat`; an earlier version of this note said 23,661 over 105,
+which counted only `src/`, `scripts/` and `index.html`). That includes 65
+scripts and 51 evidence files.
+
+It touched 39 game files (`src/` and `index.html`). **38 are byte for byte an
+older version of themselves**; the only new one is `drama.js`, the file the
+message names. Most of what went was one night's work, about 45 commits between
+05:34 and 09:27 UTC. No note by Steve says any of it was dropped.
+
+Two notes misread it. `docs/DEAD-LEDGER.md` said "Steve deliberately removed
+them": an agent's guess on 9 October, no quote (corrected with this note).
+`evidence/2026-10-08/break-monsters.md` CATCH 6 calls it both a stale-tree revert
+and likely deliberate, and that run then removed the callers left behind. One
+commit the same day, `38cdaa566c`, did call it a stale base and put back one thing.
+
+## How it was counted
+
+Code lines of 25 characters or more: 4,755 lost, 1,118 (24%) word for word in
+today's game. A line that is gone may have been rewritten, so that is only a
+guide; the table compares what each system did. "Wired" means called from game
+code in the version just before (`ab148efc5b^`), found by searching for callers,
+not by playing it. "Gone" means a search of today's `src/` found nothing doing
+that job. All 65 scripts are back in `scripts/`; most of the code they test is not.
+
+## By system
+
+| System | What it gave the player | Wired before? | Now | Recommendation | Fit with today's loop |
+|---|---|---|---|---|---|
+| Finding your own power pairs (`progression.js`) | Use two held gifts in the same order or on the same target five times and the System names a new pair. Hints describe a feeling, never the recipe. Gifts also deepened with use. No dice | yes | Gone. Only the 67 written synergies remain, found by three uses together | **Bring back, first.** Needs a power check and a guard against spamming | Strong |
+| Village leaders as people (`hierarchy.js`) | A leader's temper and mood shaped what they asked; they aged and died; your own people resented paying tribute until the pantry crew refused; two refusals brought an ultimatum | yes, mostly on dice | Partly. A leader has a name and temper after a succession, and temper matters in raids. What they demand, and when, is still drawn at random | **Bring back the causes, not the dice**: temper decides the ask and how a refusal is taken; tribute is resented at home | Strong |
+| What people are doing today (`villager-agency.js`) | Each person at Haven had an activity for the part of day, from temper, trade, needs and grief, shown on their card | yes | Partly. Eight lines, from needs. Real work happens but the line does not say it | **Bring back in part**: the line says the real work or grief of that day, nothing invented | Strong, one line, no chore |
+| Things people want and talk about (`convo-wants.js`, `convoTopics.js`) | Wants: teach you from their past, ask your view on a live village matter, make amends, show pride. Topics: work, hopes, and the hardest thing they lived through, told once | yes | Gone. Today's 17 wants lean to favours; 10 topics. Teaching exists elsewhere | **Bring back** | Strong, through talk at Haven |
+| A villager's own past (`lifeseed.js`) | Voice, taboos, wounds and events drawn on in talk | voice yes; event writer never | Partly. Voice was rebuilt. Talk reads deaths of kin and betrayals, but only shared feasts are ever written down | **Finish it**: record the events talk already reads. Cheap | Strong |
+| Comfort and gifts (`carexplore.js`) | 11 ways to comfort, five sizes of gift, hungry onlookers who remember | yes | Partly. 5 ways, 3 sizes | **Bring back a few that are real choices**: listen, a ritual for grief, warm food, your finest, the hungry who watched. Not all 11 | Good |
+| Monsters that remember you (`encounters.js`) | A monster you met and left changed how it met you next. Also pack roles and hints of a pattern | **never** | Memory and pack roles gone. Wound states and learning a pattern were rebuilt and work | **Bring back memory** as a cause; pack roles later | Good in fights |
+| Gossip about lies (`truth.js`) | Neighbours noticing a lie about your goals; a one-time line when someone first doubts you | yes | Partly. Slips about goals exist; the first-doubt line is gone | Bring back the one line | Fair, small |
+| Eleven abilities (`abilities.json`) | stonewall, coup_de_grace, broker, confessor, long_hauler, ruin_reader, cold_reader, trapper, toolwright, scar_tissue, fever_ward | data | 21 went; 10 returned in another form, these 11 did not. Two effects have nothing like them now: gossip and lie detection | Leave out as abilities. Most are human skills ("let's not confuse human skills and alien abilities") | Weak |
+| Exile (`membership.js`) | What you keep and lose, the road, applicants with a past, founding a village, a way back home | road and applicants yes; way back and founding split **never** | Mostly rebuilt: exile, founding, petitioning other villages, applicants with causes. No way back to the village that exiled you | Already covered. **The way home is a question for Steve** | Good |
+| Marriage, spies, scouting, water rights (`hierarchy.js`) | Four ways to deal with another village | **never**, no button | Gone | Leave out for now; ideas only | Would add menus |
+| Day clock, weather, watch planning (`engine/day.js`) | Named time costs, dawn, night watch | **never** | Built another way | Already covered | - |
+| Forage modes and patches (`engine/forage.js`) | Three ways to sweep; patches that empty and regrow | **never** | Patches built another way; modes gone | Already covered; modes would add chores | - |
+| Tool wear, mending, lending (`equipment.js`) | Gear wearing out and snapping, tool history, borrowing | **never** | Gone | **Leave out: chores.** DECISIONS.md has "no durability micromanagement". Lending between people is the one idea with something in it | Poor |
+| Fight engine extras (`engine/combat.js`) | Desperate and flinching monsters, villagers shielding, re-aiming, ambush ground | partly | Replaced by later monster behaviours and fight choices; ambush ground removed 8 October because of this commit | Already covered; ambush ground optional | - |
+| Reading a place by skill (`carexplore.js`) | What you could tell about a feature depended on what you know. Also linger, tracks, marks (**never** wired) | yes | Every feature now tells everything | Low priority: it breaks "If you don't know, it doesn't show.", but only the old field shows it | Weak |
+| Body movement and tile looks (`move-anim.js`, `tile-scenes.js`) | Lunges, recoil, terrain signatures | movement **never**; looks partly | Gone; fights have other marks | Leave out, or later as polish | Cosmetic |
+| Bat net and three synergies | flight_net; seedkeeper, story_sold, granary_heart | data | Gone | Net: only if a hunt needs it. Synergies: fold into the first row | Weak |
+| Children in village rosters (`game.js`) | Children and rare births in other villages | yes | Gone; the named rosters came back with adults only | **Leave out.** Adults only | None |
+| Contests, sounds, journal, talk memory, 9x9 map, living world, village codices, animals | - | yes | Back the same week or rebuilt | Already covered | - |
+
+Nothing here should return as a file copy. Each would be ported onto today's
+code, wired, tested and measured.
+
+## What Steve has said about these
+
+- Powers: "I love the broken builds component of roguelites." (`docs/DECISIONS.md`).
+  A longer line on earning synergies through practice, "no reward for one-off
+  tries", is credited to Steve (2026-10-04) only in a comment in the deleted
+  `progression.js`; no document has it.
+- Leaders: "raids arent random, they are a known onsequence of an enemy village
+  getting more and more powerr without being cheked plus a leader or members with
+  certain personlities." (`docs/godpath/STEVE-ANSWERS.md`, 2026-12-17)
+- Daily life: "upkeep houldnt be numbers ut a refletion of villagers simply
+  doiung real work" (`docs/godpath/STEVE-ANSWERS.md`, 2026-12-17)
+- Exile: "Social consequences too." (`docs/DECISIONS.md`, 2026-10-17)
+- For the rest I found no words of Steve's about the system itself. Comments
+  such as "(Steve 2026-10-05)" in the deleted files are labels, not quotes.
+
+## The conversion does not know
+
+`docs/conversion/ledger.json` lists hierarchy, membership, encounters, equipment,
+progression and conversation as if whole, and marks `villager-agency` and
+`lifeseed` to keep. It has no entry for `convoTopics`, `carexplore` or the three
+`engine/` files. Neither it nor the canon list in `docs/DEPTH-PLAN.md` names the
+power pairs, tribute resentment, monster memory, pack roles, daily life or the
+way back from exile. So "keep the whole game" was checked against a list made
+after the loss.
+
+## The same pattern elsewhere
+
+9,631 non-merge commits scanned (merges not examined) for files put back exactly
+to an older version. 146 do it; 45 have a subject that does not say so, mostly
+one or two files or evidence. The large ones:
+
+| Commit | Subject | Code lines lost | In today's game |
+|---|---|---|---|
+| `ab148efc5b` 7 Oct | Fix drama.js ontology header | 4,755 | 1,118 |
+| `cda7946083` 7 Oct | Version bump | 5,738 | 4,866: noticed and mostly repaired within the hour |
+| `4aa5f42686` 6 Oct | Add verification suite | 787 | 474: 225 never seen again, mostly examine, people codex, corpses |
+| `c759f1e642` 6 Oct | Version bump | 336 | 294: repaired |
+| `2d697eb3c4` 6 Oct | Emoji collision audit | 318 | 231 |
+| `11e9ceabb2` 6 Oct | Contests: add quiet/guest/vigil... | 106 | 4: plant sprites and code in `game.js`, not looked into |
+
+After 14 October nothing over 20 lines. I did not go through `4aa5f42686` or
+`11e9ceabb2` by system.
+
+## Names
+
+338 functions went from `src/`; 229 of the names are nowhere in it at
+`ae55464812`. This is a list of names, not of lost features.
 
 Still absent by name:
 
@@ -41,5 +130,7 @@ Still absent by name:
 - `src/js/tile-scenes.js` (222 lines went): nightStars
 - `src/js/villager-agency.js` (612 lines went): agencyDaylifeTick, daylifeSet, daylifeAdvanceKey, daylifeExpired, daylifeOf, daylifePick, daylifePersonalityMult, daylifeSignature, daylifeWeight, daylifeNudge, daylifeAnchors, daylifeAnchorCell, daylifeCellAt, daylifePro, daylifeLine, villagerTileBadge
 
-To see any of it as it was: `git show ab148efc5b^:src/js/<file>`. Nothing has
-been restored here.
+Corrections to that list: abilities missing by id are the 11 in the table, and
+`seedkeeper` is also a missing synergy.
+
+To see any of it as it was: `git show ab148efc5b^:src/js/<file>`.
