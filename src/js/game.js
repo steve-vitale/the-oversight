@@ -1039,7 +1039,7 @@
           const lv = Math.random() < 0.35 ? 2 : 1;
           levels[hl] = lv;
           const rel = Math.random() < 0.5 ? 'parents' : 'grandparents';
-          reasons.push(`{Their} ${rel} came from ${placeFor(hc)}; {they} grew up hearing ${langName(hl)} at home${lv === 1 ? ', and still understand more than {they} can say' : ''}.`);
+          reasons.push(`{Their} ${rel} came from ${placeFor(hc)}; {they} grew up hearing ${langName(hl)} at home${lv === 1 ? ', and {they} understand more of it than {they} can say' : ''}.`);
         }
       }
       // English for non-natives: school, media, the lingua franca. Plausible, keep.
