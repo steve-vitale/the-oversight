@@ -253,8 +253,8 @@ parties, not 64 independent fights**; the intervals resample parties, then seeds
 - Nothing is clearly better or worse in the crew fight. In the opening everything leans
   the right way, but nearly all of it is one party, 716209 (92 fallen before, 17 after);
   the other three win every time either way.
-- **77 of the 128 crew fights end with one of the three getting away**, mostly the
-  Network Note, which runs when badly hurt. The node then holds and must be faced again,
+- **77 of the 128 crew fights end with one of the three getting away** (in the
+  one read turn by turn, the Network Note, badly hurt). The node then holds and must be faced again,
   with its wounds kept. The words say "The coalition falls back in good order", though
   it was the enemy that ran. Not changed here.
 - Bearer health lost can be below zero: some gifts heal in the fight.
