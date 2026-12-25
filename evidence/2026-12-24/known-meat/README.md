@@ -24,7 +24,8 @@ so they went fishing. That is the rule as it stands, and it is right.
   whose meat it knew to be safe, and somebody at Haven knew of 0.25 and 1.4.
 - Most were too small to walk for: 14 of 18 (play loop) and 18 of 41 (capable)
   were hushwolves, worth 700 kcal; the rest mostly 60 to 1600.
-- None rotted. They were eaten or taken before they spoiled.
+- None was seen lying spoiled: the meat was gone from all but one first. Villagers'
+  hauls account for 6 and 1 of them. I did not trace who took the rest.
 - Nearly every haul is for flesh Haven has not tried (119 of 125, and 92 of
   93). That trip is made for the knowledge, under the older rule.
 - A hunt leaves no body on this base: the kill comes home whole. Once a kill
