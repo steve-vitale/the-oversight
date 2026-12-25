@@ -113,3 +113,20 @@ Not looked at: whether a person finds the asks worth reading.
   (-21 a run against -72). The reasons given: it was the standing rule for pairs
   before this branch was measured, the seeds are fresh, and winning sooner is not
   harm.
+
+### Added before the first run: a third arm (the lead's, 2026-12-24)
+
+Making way for the bearer (agent/w14-make-way-2) joins as its own arm, because
+the trading panel never recorded resident-days
+(evidence/2026-12-24/trade-places). Now 192 runs on the same seeds: `base`,
+`new` (base + orders set) and `way` (base + make-way). They share the base arm.
+
+- There are now TWO comparisons, `new` against `base` and `way` against `base`.
+  Each is judged alone, by the same number and the same rule as above. Nothing is
+  corrected for there being two, and the shared base ties them: an unlucky base
+  arm moves both. `new` against `way` is not a comparison we asked for.
+- Also printed for every arm, in total and per fight: rounds the bearer is shut
+  in (titan fights, and all fights), rounds in runs of three or more in which
+  nobody acts, and rounds in titan fights with the number of them. That tells
+  longer fights from more fights.
+- One run is checked for every measure named here before the 192 start.
