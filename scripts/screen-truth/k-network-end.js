@@ -34,3 +34,30 @@ SCENES['network-end'] = async (P, ok) => {
   ok('nothing promises another call', !/[Ss]ound the call/.test(r.text), r.text.slice(0, 600));
   ok('and it still fits', r.over <= 0, r.over);
 };
+// The same march down to four: the morning says it can't go on, a day before it
+// ends. The night is the game's own.
+SCENES['network-end-warned'] = async (P, ok) => {
+  await P.prep(setUp);
+  await P.prep((G) => { const m = G.state.titans.musters.the_network; m.allies = m.allies.slice(0, 4); m.allies.forEach(a => { a.packKcal = 40000; }); });
+  await P.tap('[data-pl="stay"]'); await P.sheets();
+  await P.tap('[data-pl="fire"]'); await P.sheets();
+  await P.tap('[data-pl="sleep"]');
+  const seen = [];
+  const read = () => P.page.evaluate(() => ({ text: document.body.innerText.replace(/\s+/g, ' '), lost: !!Scattering.Game.networkCampaign().lost, over: document.scrollingElement.scrollHeight - innerHeight }));
+  let r = await read(); seen.push(r.text);
+  await P.shot('network-end-warned');
+  await P.sheets(); r = await read(); seen.push(r.text);
+  // Something of the day's own may be up first: answer it as a player would.
+  const card = await P.page.evaluate(() => { const b = [...document.querySelectorAll('button')].filter(x => x.offsetParent && /back|leave|walk|not /i.test(x.innerText))[0]; if (b) b.setAttribute('data-ne', '1'); return b && b.innerText; });
+  if (card) { await P.tap('[data-ne]'); for (let i = 0; i < 3; i++) { r = await read(); seen.push(r.text); await P.shot('network-end-warned-' + i); await P.sheets(); } r = await read(); seen.push(r.text); }
+  ok('it fits', r.over <= 0, r.over);
+  await P.tap('[data-pl="dawn-cast"]');
+  const lines = await P.page.evaluate(() => [...document.querySelectorAll('.pl-dawn p.pl-cast-line, .pl-dawn .pl-word, .pl-dawn .pl-pad p')].map(p => p.textContent));
+  const at = lines.findIndex(t => /can't go on with this few: 4 left/.test(t) && /the march is lost/.test(t));
+  // First, or right after what the player's own answer to a card just did.
+  ok('first light says the march can\'t go on with this few, before anything else the night brought', at === 0 || at === 1, lines.map(t => t.slice(0, 120)));
+  ok('and says it once', lines.filter(t => /can't go on with this few/.test(t)).length === 1, lines.length);
+  r = await read();
+  await P.shot('network-end-warned-read');
+  ok('and it has not ended yet', !r.lost);
+};

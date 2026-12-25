@@ -48,8 +48,15 @@ const K = require('./lib.js');
   const lose = (n) => { T().musters.the_network.allies.length = n; };
   c = setUp(2, 12); lose(5); t = said(() => G.titanDawnTick());
   ok(!c.lost && pieces() === 7, 'control: five can still take a mast or a limb, so it goes on', t);
+  ok(/down to 5\. .* needs 5; with fewer, the march is lost/.test(t), 'and says how near the end that is', t);
+  t = said(() => G.titanDawnTick()); ok(!/down to/.test(t), 'once, not every morning', t);
   lose(4); t = said(() => G.titanDawnTick());
-  ok(c.lost && pg().networkLost && pieces() === 0 && /4 blades left, the march needs 5/.test(t), 'under that, the next dawn ends it, said aloud', t);
+  ok(!c.lost && /can't go on with this few: 4 left, and .* needs 5/.test(t) && /Tomorrow they go home/.test(t), 'under that, the first morning says it can\'t go on', t);
+  ok(G.missWeight(t.split('\n').find(l => /can't go on/.test(l))) >= 3, 'and it is one of the lines first light shows', t);
+  { const w = G.nightWord().filter(x => x.kind !== 'meet'); ok(w[0] && w[0].kind === 'march' && w.some(x => /can't go on/.test(x.text)), 'ahead of what the traps and the errands say', w.map(x => x.kind + ' ' + x.text)); }
+  t = said(() => G.titanWarCouncil('the_network')); ok(/4 people are on the march.*too few for .*needs 5/.test(t), 'and so does the council that day', t);
+  t = said(() => G.titanDawnTick());
+  ok(c.lost && pg().networkLost && pieces() === 0 && /4 blades left, the march needs 5/.test(t), 'the next ends it, said aloud', t);
   t = said(() => G.titanDawnTick()); ok(!/key is lost/.test(t), 'once', t);
   c = setUp(2, 6); T().musters.the_network.allies.forEach(a => { a.packKcal = 0; a.hungry = 99; a.vid = 'gone' + a.vid; });
   const was = G.data.titans._camp.forageKcal; G.data.titans._camp.forageKcal = 0; G.state.otherVillages.forEach(o => { o.pantryKcal = 0; });
@@ -61,6 +68,8 @@ const K = require('./lib.js');
 
   // --- the heart asks for more than the rest
   c = setUp(8, 9); t = said(() => G.titanDawnTick());
+  ok(!c.lost && /9 left, and .* needs 10/.test(t), 'nine at the heart are told the day before', t);
+  t = said(() => G.titanDawnTick());
   ok(c.lost && /9 blades left, the heart needs 10/.test(t), 'nine at the heart can never fight it: it ends', t);
   c = setUp(8, 10); G.titanDawnTick(); ok(!c.lost, 'control: ten can');
   const resolve = (idx, n, result) => { c = setUp(idx, n); return said(() => G._networkTest.resolve({ node: nodes[idx].id, result, allies: [] })); };
@@ -69,6 +78,22 @@ const K = require('./lib.js');
   t = resolve(0, 9, 'won'); ok(!c.lost && /The heart will ask for 10; 9 can't reach it/.test(t), 'earlier on, nine are told the heart is out of reach and may still fight', t);
   t = resolve(0, 10, 'won'); ok(!/can't reach it/.test(t), 'control: ten are not', t);
   t = resolve(0, 9, 'lost'); ok(!c.lost && /can't reach it/.test(t), 'told after a piece that held, too', t);
+
+  // --- the number can't come back up, so no win is lost by ending it
+  const fs = require('fs'), dir = require('path').join(__dirname, '../../src/js');
+  const adds = []; fs.readdirSync(dir).filter(f => /\.js$/.test(f) && f !== 'debug-scenarios.js').forEach(f => fs.readFileSync(dir + '/' + f, 'utf8').split('\n').forEach(l => { if (/\b(muster|mu|ms|m|_ms)\.(allies|haven)\.(push|unshift|splice)|\b(muster|mu)\.(allies|haven) *= *.*concat/.test(l) && !/m\.allies\.push\(villageId\)/.test(l)) adds.push(f + ':' + l.trim().slice(0, 40)); }));
+  ok(adds.length === 2 && adds.every(a => /^titans\.js/.test(a)), 'two places in the game put anybody on a muster: the call and Haven\'s commit', adds);
+  const count = () => G.campaignSurvivors('the_network');
+  const free = () => G.state.village.roster.filter(id => id !== G.villagerId);
+  c = setUp(2, 4); t = said(() => { G.soundTitanCall('the_network'); G.titanSelfDo('titan:call:the_network'); G.titanSelfDo('titan:reinforce:the_network'); });
+  ok(count() === 4 && /nobody new answers/.test(t), 'the call adds nobody to a begun march', t);
+  t = said(() => { G.titanSelfDo('titan:commit:the_network'); G.titanSelfDo('titan:commit:the_network'); }); ok(count() === 4 && /No new blades join/.test(t), 'nor does Haven\'s commit, tapped twice', t);
+  setUp(2, 4, false); said(() => { G.titanSelfDo('titan:commit:the_network'); G.titanSelfDo('titan:commit:the_network'); }); ok(count() > 4, 'control: before it begins, the same two taps add people', count());
+  c = setUp(2, 4); const [v1, v2] = free(); T().musters.the_network.haven = [{ vid: v1 }];
+  T().musters.the_network.allies.forEach(a => { a.hp = 1; }); G.state.village.health = Object.assign({}, G.state.village.health, { [v1]: 1 }); G.state.village.away = Object.assign({}, G.state.village.away, { [v1]: { until: 999 } });
+  G.titanDawnTick(); ok(!c.lost && !c.breaksUp && count() === 5, 'somebody badly hurt, or away, still counts, so nobody is given up on who could come back', count());
+  delete G.state.village.away[v1]; G.state.village.roster = G.state.village.roster.filter(id => id !== v1); G.titanDawnTick(); G.state.village.roster.push(v1);
+  ok(count() === 4 && c.breaksUp, 'somebody gone from Haven at dawn is off the march for good, and coming back does not change that', count());
 
   // --- the council does not promise a call nobody can sound
   setUp(0, 12); t = said(() => G.titanWarCouncil('the_network'));
