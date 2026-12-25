@@ -24644,6 +24644,19 @@
      "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
     }
    ]
+  },
+  {
+   "id": "acute-ask-buried",
+   "area": "conversation",
+   "why": "w16 2026-12-24: a bleeding or starving person's ask lost the opening to a morning's small talk (dawn leans add up to +4)",
+   "file": "src/js/convo-wants.js",
+   "find": "!(acuteAsk && id !== 'ask_favor')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-favor-system-20261011.js"
+    }
+   ]
   }
  ]
 }
