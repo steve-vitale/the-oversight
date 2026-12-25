@@ -46,4 +46,33 @@ Now 2.5 asks in 7.0 rounds, about one every third round (stand fast 2.3 to 0.5,
 get behind it 3.4 to 1.7, which is each of three people about half the time).
 Won 0.44 before and after; bearer died 0.08 and 0.11 (6 and 8 of 72).
 
-Not looked at: a real party made by conversation and marched out, and whole runs.
+## Whole runs: 16 pairs, flank + packs + orders together
+
+Seeds 82501-82516, 120 days, two bots. Without = agent/w14-fight-set 8601473350,
+with = agent/w14-orders-set 4e65449738, the same bot files in both. Per fight with
+at least one of the party in it; 95% intervals by resampling seeds. `capable`
+never asks, so its columns are flank and packs alone.
+
+| | playloop without | with | difference | capable without | with | difference |
+|---|---|---|---|---|---|---|
+| party fights | 344 | 370 | | 566 | 533 | |
+| bearer deaths (count) | 1 | 2 | +.002 a fight [-.007, .017] | 3 | 2 | -.002 [-.012, .007] |
+| helper deaths (count) | 16 | 11 | -.017 a fight [-.041, .009] | 7 | 4 | -.005 [-.011, .000] |
+| helper health lost a fight | 13.3 | 9.4 | -3.9 [-7.2, -0.5] | 6.4 | 5.5 | -0.9 [-2.7, 1.1] |
+| bearer health lost a fight | 2.1 | 3.0 | +0.9 [-0.1, 1.8] | 3.4 | 2.5 | -0.9 [-2.4, 0.4] |
+| rounds a fight | 4.7 | 4.9 | +0.3 [-1.0, 2.3] | 3.1 | 3.1 | 0.0 [-0.5, 0.5] |
+| asks a round | 0 | .29 [.19, .41] | | 0 | 0 | |
+| lost Havens | 1 | 1 | 0 | 0 | 0 | 0 |
+| resident-days | 15945 | 18784 | +177 a run [-32, 381] | 18945 | 17798 | -72 [-155, 5] |
+
+What it says: no harm shown in bearer deaths or lost Havens, but both are a handful
+of cases and this many runs could not show a small one. For the bot that asks,
+friends lose less health and the bearer perhaps a little more. That is one interval
+off zero out of many looked at, so it is a lean, not a finding.
+
+Is asking a chore? About one ask in every three or four rounds. In 21 of the 192
+fights of three rounds or more, it was one a round or more.
+
+The per-fight rows of both arms are in `pairs-82501-82516-fights.jsonl.gz`.
+
+Not looked at: whether a person finds the asks worth reading.
