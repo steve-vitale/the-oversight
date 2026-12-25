@@ -18934,6 +18934,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const hurtReturn = this.shouldHurtReturn ? !!this.shouldHurtReturn(rid) : false;
           const shouldReturn = partsAway >= (away.duration || 4) || hurtReturn;
           if (shouldReturn) {
+            // Sent away while they were out: they get no further than the gate.
+            if (this.mootGate && this.mootGate(rid)) continue;
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
@@ -31657,6 +31659,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LIVING WORLD: NPCs move between nodes with their own agendas.
       // Once per part — the world lives at a slower rhythm than your steps.
       try { this.npcNodeTravel(); } catch (e) {}
+      // Whoever was judged while they were out hears it, once they are home.
+      try { if (this.mootWordTick) this.mootWordTick(); } catch (e) { console.warn('[moot] word', e); }
       // small energy tick per part
       this.state.scholar.energy = Math.max(0, this.state.scholar.energy - 5);
       // COLD DAYS BITE (survivalist loop 2026-10-08): the cold snap used to be

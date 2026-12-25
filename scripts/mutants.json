@@ -27008,6 +27008,136 @@
      "cmd": "scripts/godpath/test-moot-wait.js"
     }
    ]
+  },
+  {
+   "id": "judged-away-lands-at-once",
+   "area": "conversation",
+   "why": "the price and the lost trust land on someone who has not heard yet",
+   "file": "src/js/betrayal.js",
+   "find": "const hear = c.accused.filter(a => !unheard.includes(a));",
+   "replace": "const hear = c.accused;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-vote-known-at-once",
+   "area": "conversation",
+   "why": "someone who is out holds your vote against you before they hear of it",
+   "file": "src/js/betrayal.js",
+   "find": "          if (unheard.includes(aid)) { this.mootWordWait(",
+   "replace": "          if (false) { this.mootWordWait(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-walks-while-out",
+   "area": "conversation",
+   "why": "someone sent away while out is gone before anyone told them",
+   "file": "src/js/betrayal.js",
+   "find": "        if (unheard.includes(vid)) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-gate-open",
+   "area": "conversation",
+   "why": "sent away, they come in and hand over what they carried all the same",
+   "file": "src/js/game.js",
+   "find": "            if (this.mootGate && this.mootGate(rid)) continue;",
+   "replace": "            ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-told-by-nobody",
+   "area": "conversation",
+   "why": "they hear the verdict with nobody home to tell them",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!near.length) continue;",
+   "replace": "      if (!near.length) { drop(); this.mootTold(e, e.vid); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-told-out-there",
+   "area": "conversation",
+   "why": "they hear the verdict while they are still out",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!this.mootHome(e.vid)) continue;",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-no-blame",
+   "area": "conversation",
+   "why": "nobody minds a moot called without them",
+   "file": "src/js/betrayal.js",
+   "find": "    const blames = !e.sat && e.caller",
+   "replace": "    const blames = false && e.caller",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-blames-you",
+   "area": "conversation",
+   "why": "they blame you for a moot a villager called",
+   "file": "src/js/betrayal.js",
+   "find": "this.recordGrievance(vid, e.caller, 'judged_unheard'",
+   "replace": "this.recordGrievance(vid, me, 'judged_unheard'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-paid-twice",
+   "area": "conversation",
+   "why": "two accused who hear at different times pay the one price twice",
+   "file": "src/js/betrayal.js",
+   "find": "    if (c.weregildDone) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
+  },
+  {
+   "id": "judged-away-never-told",
+   "area": "conversation",
+   "why": "the word is never brought: judged while out, nothing ever follows",
+   "file": "src/js/betrayal.js",
+   "find": "      drop(); this.mootTold(e, teller);",
+   "replace": "      drop();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-judged-away.js"
+    }
+   ]
   }
  ]
 }
