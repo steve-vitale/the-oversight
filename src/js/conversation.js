@@ -6954,6 +6954,12 @@
           c.genericQ.resumeOffer = true;
           c.genericQ.resumeTid = op.thread || opThread;
         }
+        // STORY OFFER (want): a want opener whose question promises a story
+        // (def.answerTells, e.g. share_news "Have you heard?") tells it on
+        // the answer — the gq:yn handler speaks the want's engageBeat.
+        if (c.genericQ && c.genericQ.kind === 'yn' && opThread === 'want' && c.want && c.want.def && c.want.def.answerTells) {
+          c.genericQ.storyWant = c.want.id;
+        }
       }
       this.convoNoteFlora(vid, opLine);
       // SPOKEN LURE (journey landing 2026-10-12): a pending invite used to
@@ -8405,9 +8411,20 @@
             structuralTurn = !beat;
             gqTrust = 1;
           } else {
-            const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
-            resp = this.convoPick(vid, 'gq:yn:' + aid, acknowledgments) || acknowledgments[0];
-            if (aid !== 'unsure') gqTrust = 1;
+            // STORY OFFER (want): "Have you heard?" answered either way is
+            // the cue for the news itself. A null beat (every variant
+            // ledger-blocked) falls back to the acknowledgment below.
+            const w = c.want;
+            if (wasGq && wasGq.storyWant && w && w.id === wasGq.storyWant && (w.stage || 0) < 3 &&
+                w.def && typeof w.def.engageBeat === 'function') {
+              resp = w.def.engageBeat.call(this, vid) || null;
+              if (resp) { gqTrust = 1; if (typeof this.convoWantEngage === 'function') this.convoWantEngage(vid, 'engage'); }
+            }
+            if (!resp) {
+              const acknowledgments = GQ_ACK[aid] || GQ_ACK.unsure;
+              resp = this.convoPick(vid, 'gq:yn:' + aid, acknowledgments) || acknowledgments[0];
+              if (aid !== 'unsure') gqTrust = 1;
+            }
           }
         } else if (kind === 'howru') {
           youLine = aid === 'bad' ? '"Honestly? Not great."' : aid === 'fine' ? '"I\'m fine."' : '"Better when I\'m busy."';
