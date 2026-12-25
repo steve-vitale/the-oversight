@@ -21898,6 +21898,71 @@
    ]
   },
   {
+   "id": "seat-waiting-names-table-early",
+   "area": "table",
+   "why": "The seat-waiting beat names no Table, ring or seat before the Table is set (no spoilers). test-table-unnamed.js must see the ring of pale light.",
+   "file": "src/js/progression.js",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. Not yet. Something is kept",
+   "replace": "if (false) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. Not yet. Something is kept",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-top-rung-galactic-early",
+   "area": "table",
+   "why": "The ladder's top rung is the Galactic Seat only once the Table is set. test-table-unnamed.js must see the name early.",
+   "file": "src/js/ladder.js",
+   "find": "(this.tableKnown && this.tableKnown()) ? 'Galactic Seat' : 'The Last Rung'",
+   "replace": "'Galactic Seat'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-beat-galactic-seat",
+   "area": "table",
+   "why": "The National Standing beat says the top of the ladder, not the Galactic Seat, before the Table exists. test-table-unnamed.js must see it.",
+   "file": "src/js/ladder.js",
+   "find": "One last deed stands between the village and the top of the ladder: tribute",
+   "replace": "One last deed stands between the village and the Galactic Seat: tribute",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "system-national-beat-table",
+   "area": "table",
+   "why": "The System's national beat speaks of something big, not a table. test-table-unnamed.js must see 'There's a table'.",
+   "file": "src/js/scaleDiscovery.js",
+   "find": "...There's something out there, little fires. Something big. Far away.",
+   "replace": "...There's a table, little fires. A big one. Far away.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "stage-prompt-galactic-seat",
+   "area": "table",
+   "why": "The Galaxy Reckons prompt comes before the Table is set and names no Galactic Seat. test-table-unnamed.js must see it in the data.",
+   "file": "src/data/stage-beats.json",
+   "find": "between Haven and the top of the ladder. How does",
+   "replace": "between Haven and the Galactic Seat. How does",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
    "id": "dawn-fallen-card-dropped",
    "area": "conversation",
    "why": "When the bearer dies in the night, first light shows who fell, of what and who carries on, until Carry on (w5, 2026-12-24). The night-fall scene must see the plain plan instead.",
@@ -22927,10 +22992,10 @@
   {
    "id": "pellet-seat-names-table-early",
    "area": "table",
-   "why": "The pellet's cold-seat line does not name the Table before it is set (lead 2026-12-24). test-table-unnamed.js must see THE TABLE early.",
+   "why": "The pellet's cold-seat line names no Table, ring of light or seat before it is set (lead 2026-12-24; repointed w13 to the ledger line). test-table-unnamed.js must see it early.",
    "file": "src/js/progression.js",
-   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light",
-   "replace": "if (false) this.say('◈ A ring of pale light",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. The System does not apologize",
+   "replace": "if (false) this.say('◈ THE SYSTEM — the ledger opens on Haven... and closes again. The System does not apologize",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-unnamed.js"

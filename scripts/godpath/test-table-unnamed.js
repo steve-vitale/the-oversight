@@ -4,6 +4,9 @@
 // Table exists for the player once it is set). Lines that can come before it
 // is set do not name it, and keep their original words once it is.
 const K = require('./lib'), T = K.reporter('table unnamed');
+// The giveaways: the Table's name, its sign and its seats. Game-show premise
+// words (the galaxy watching, contest judges) and furniture tables are not.
+const GIVE = /\b(the table|tables? (is|are) set|galactic|ring of (pale )?light|(full|lesser|your|the) seat|seats? at)\b/i;
 (async () => {
   const G = await K.load({ seed: 20261224 });
   K.newRun(G);
@@ -79,7 +82,10 @@ const K = require('./lib'), T = K.reporter('table unnamed');
   let pA, pB;
   try { pA = pellet(false); pB = pellet(true); }
   finally { for (const k of Object.keys(stub)) G[k] = keep[k]; sch.day = keepState.day; pg.crises = keepState.crises; G.state.systemArrived = keepState.sys; pg.baseBreadth = keepState.base; pg.tableAnnounced = keepState.ann; }
-  T.ok('the pellet\'s cold seat: the ring of light, unnamed, before the Table is set', /A ring of pale light flickers/.test(pA) && !/THE TABLE/.test(pA), pA.slice(0, 400));
+  // The ring of light is the Table's own sign, so before it is set the
+  // System speaks of a ledger instead (w13 2026-12-24; the test changed
+  // on purpose with the line).
+  T.ok('the pellet\'s cold seat: the System\'s ledger, no Table, ring or seat, before the Table is set', /the ledger opens on Haven/.test(pA) && !GIVE.test(pA) && !/PRICE/.test(pA), pA.slice(0, 400));
   T.ok('the pellet\'s cold seat: "THE TABLE" once it is set', /◈ THE TABLE — the ring of pale light/.test(pB), pB.slice(0, 400));
 
   // A veteran waiting on a companion (villager-brain.js holdVoice).
@@ -93,5 +99,47 @@ const K = require('./lib'), T = K.reporter('table unnamed');
   const vA2 = vetSay(false), vB2 = vetSay(true);
   T.ok('a veteran waiting: "has the kills" without the Table before it is set', / has the kills, but no one to walk out with yet/.test(vA2), vA2);
   T.ok('a veteran waiting: "the kills for the table" once it is set', / has the kills for the table, but no one to walk out with yet/.test(vB2), vB2);
+
+  // CONTROL: the giveaway pattern does see the words it guards against.
+  T.ok('control: the pattern catches the Table, its ring and its seats', ['◈ THE TABLE — x', 'the Galactic Seat', 'A ring of pale light', 'the full seat wants', 'The lesser seat is priced'].every(t => GIVE.test(t)) && !GIVE.test('The galaxy reckons. The judges are watching. Long Table: the pot in the middle.'));
+
+  // The seat-waiting beat (progression.js checkArc): day 90+, seat none, no
+  // reactor. PREPARED: the arc's inputs, stubbed to that state.
+  const stub2 = Object.assign({}, stub, { fusionReactorOnline: () => false });
+  for (const k of Object.keys(stub2)) { keep[k] = G[k]; G[k] = stub2[k]; }
+  const waiting = (known) => heard(known, () => { pg.reactorSeatTold = false; pg.seatWaitingTold = false; pg.crises = { a: 1, b: 1 }; pg.baseBreadth = 0; G.state.systemArrived = true; sch.day = 95; G.checkArc(); });
+  let wA, wB;
+  try { wA = waiting(false); wB = waiting(true); }
+  finally { for (const k of Object.keys(stub2)) G[k] = keep[k]; sch.day = keepState.day; pg.crises = keepState.crises; G.state.systemArrived = keepState.sys; pg.baseBreadth = keepState.base; pg.tableAnnounced = keepState.ann; }
+  T.ok('seat waiting: the ledger still wants, no Table, ring or seat, before the Table is set', /the ledger opens on Haven/.test(wA) && /The ledger still wants/.test(wA) && !GIVE.test(wA), wA.slice(0, 400));
+  T.ok('seat waiting: "THE TABLE" once it is set', /◈ THE TABLE — the ring of pale light flickers at the edge of the sky\.\.\. and does not come\. Not yet\./.test(wB), wB.slice(0, 400));
+
+  // The ladder: its top rung's name and the System's rung beats.
+  G.tableKnown = () => false; const namesA = G.ladderCfg().stageNames;
+  const beats = []; const ss0 = G.sysSay; G.sysSay = function (t) { beats.push(String(t)); };
+  try { for (let st = 1; st <= 3; st++) G.ladderStageBeat(st); } finally { G.sysSay = ss0; }
+  G.tableKnown = () => true; const namesB = G.ladderCfg().stageNames; G.tableKnown = real;
+  T.ok('ladder: the top rung is not the Galactic Seat before the Table is set', namesA[4] === 'The Last Rung' && !namesA.some(n => GIVE.test(n)), namesA.join(', '));
+  T.ok('ladder: the Galactic Seat once it is set', namesB[4] === 'Galactic Seat', namesB[4]);
+  T.ok('ladder: the System\'s rung beats name no Table or seat', beats.length === 3 && beats.every(b => !GIVE.test(b)), beats.filter(b => GIVE.test(b)).join(' | '));
+
+  // The System's national-scale beat (scaleDiscovery.js _sdTable): it comes
+  // before the Table is set, so it names something big, not a table.
+  const sd = G._sd(); const sdWas = { table: sd.table, live: G.state.nationalLive };
+  sd.table = false; G.state.nationalLive = true; const fire0 = G._sdFire; G._sdFire = () => true;
+  let sdA; try { sdA = heard(false, () => G._sdTable()); } finally { G._sdFire = fire0; sd.table = sdWas.table; G.state.nationalLive = sdWas.live; }
+  T.ok('the System\'s national beat: something big is looking, no table named', /LOOKING at you/.test(sdA) && !GIVE.test(sdA) && !/a table/i.test(sdA), sdA.slice(0, 300));
+
+  // Data shown before the Table is set: every ability text and every stage
+  // beat but the Table's own (tableSet).
+  const hits = []; const walk = (o, at) => { if (typeof o === 'string') { if (GIVE.test(o)) hits.push(at + ': ' + o.slice(0, 120)); } else if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k !== '_comment' && k !== 'tableSet') walk(o[k], at + '.' + k); };
+  walk(G.data.abilities, 'abilities'); walk(G.data.stageBeats, 'stageBeats');
+  T.ok('data: no ability or pre-Table stage beat names the Table, its ring or a seat', G.data.stageBeats && hits.length === 0, hits.join(' | '));
+
+  // The war party card and the bundle sheet: no blood or gifts on the table.
+  const src = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src', 'js', f), 'utf8');
+  T.ok('war party and bundle sheet: no blood or gifts on the table', ['havenLife.js', 'hierarchy.js', 'app.js'].every(f => !/blood on the table/i.test(src(f))) && !/gifts on the table/.test(src('game.js')));
+  T.ok('villagers name the ledger, not the full seat', !/full seat|the seat wants/i.test(src('win-plan.js')));
+
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

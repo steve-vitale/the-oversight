@@ -326,7 +326,7 @@
       ask: (G, p) => {
         const pv = (G.state.otherVillages || []).find(x => x.id === p.target);
         const n = (p.fighters || []).length;
-        return { eyebrow: 'War party', text: `War party mustered against ${(pv && pv.name) || 'them'}: ${n} fighter${n === 1 ? '' : 's'}, three days gone, blood on the table.`,
+        return { eyebrow: 'War party', text: `War party mustered against ${(pv && pv.name) || 'them'}: ${n} fighter${n === 1 ? '' : 's'}, three days gone, blood on the line.`,
           choices: [ch('strike', 'STRIKE — take them by force'), ch('plunder', 'Plunder and leave'), ch('terms', 'Offer terms — yield or bleed'), ch('withdraw', 'Withdraw the party')] };
       },
       answer: (G, p, c) => G.answerRaid(c) },
@@ -840,7 +840,7 @@
               { id: 'askbow:' + v.id, group: 'neighbours', label: `Ask ${nm} to bow`, sub: opTxt, ok: true });
             if (canPledge) out.push({ id: 'covenant:' + v.id, group: 'neighbours', label: `Covenant with ${nm} (league of equals)`, sub: '', ok: true },
               { id: 'trade:' + v.id, group: 'neighbours', label: `Trade league with ${nm}`, sub: '', ok: true },
-              { id: 'muster:' + v.id, group: 'neighbours', label: `Muster a war party against ${nm}`, sub: 'Three days gone, blood on the table', ok: true });
+              { id: 'muster:' + v.id, group: 'neighbours', label: `Muster a war party against ${nm}`, sub: 'Three days gone, blood on the line', ok: true });
             // The understanding reads allianceBlock, the rule proposeAlliance
             // refuses on: held already, no row; short of regard or the
             // feast, the row shows shut with the refusal's own words.
@@ -1101,7 +1101,7 @@
       if (k === 'buyout') { const r = G.feastBundleBuyOut(); if (r && !r.ok && r.why) G.say(r.why); return said(r); }
       if (k === 'capstone') {
         const r = G.ladderDeliverCapstone(a);
-        if (r && !r.ok) G.say({ 'delivered': 'A capstone is already delivered — the seat is open.', 'veterans-short': 'Two living wave-4 veterans must stand for the tribute.', 'no-sealed-charter': 'No sealed trade charter stands yet.', 'scale-short': 'The charter needs a national-scale polity behind it.', 'no-bundle-feast': 'No feast bundle stands yet.', 'stage-short': 'The village must hold National Standing first.', 'tribute-failed': 'The tribute did not take — the veterans still stand. Try again when two stand ready.' }[r.reason] || 'That deed is not ready yet.');
+        if (r && !r.ok) G.say({ 'delivered': (G.tableKnown && G.tableKnown()) ? 'A capstone is already delivered — the seat is open.' : 'A capstone is already delivered.', 'veterans-short': 'Two living wave-4 veterans must stand for the tribute.', 'no-sealed-charter': 'No sealed trade charter stands yet.', 'scale-short': 'The charter needs a national-scale polity behind it.', 'no-bundle-feast': 'No feast bundle stands yet.', 'stage-short': 'The village must hold National Standing first.', 'tribute-failed': 'The tribute did not take — the veterans still stand. Try again when two stand ready.' }[r.reason] || 'That deed is not ready yet.');
         return said(r);
       }
       if (k === 'relay') {

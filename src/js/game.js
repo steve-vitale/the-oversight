@@ -35081,7 +35081,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? `🍖 The bundle sheet: tonight's table fills all 6 gifts a bundle needs (any 6 of 12 kinds) — light the fire and the bundle is served.`
         : `🍖 The bundle sheet: tonight's table fills ${count} of the 6 gifts a bundle needs (any 6 of 12 kinds).`;
       const plannerDetail = `On the sheet: ${filled.join(', ') || 'nothing yet'}. Still missing: ${missing.join(', ')}. Serve a feast with 6 different gifts — or buy the bundle out with pantry stores — and it counts toward the feast-embassy deed (National Standing is the other half).`;
-      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts on the table (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
+      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts gathered (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
       return { count, needed: 6, total: defs.length, complete, filledIds, missingIds, filled, missing, plannerLine, plannerDetail, servedLine };
     },
     // feastBundleBuyOut(): the Joja path (leg 2, brief §b.5). Pay 8000 kcal

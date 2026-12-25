@@ -18441,7 +18441,7 @@
                 if (pr0) {
                   const pv0 = (Game.state.otherVillages || []).find(x => x.id === pr0.target);
                   const pnm0 = (pv0 && pv0.name) || 'them';
-                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the table.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="plunder">🔥 Plunder and leave</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
+                  html += `<div style="margin-top:4px"><p class="small">⚔️ <b>War party mustered against ${esc(pnm0)}:</b> ${Game.pluralize((pr0.fighters || []).length, 'fighter')}, three days gone, blood on the line.<br><button class="btn sm" data-raid-answer="strike">STRIKE — take them by force</button> <button class="btn sm ghost" data-raid-answer="plunder">🔥 Plunder and leave</button> <button class="btn sm ghost" data-raid-answer="terms">Offer terms — yield or bleed</button> <button class="btn sm ghost" data-raid-answer="withdraw">Withdraw the party</button></p></div>`;
                 }
                 try {
                   const covLinks0 = Game._peerLinks ? Game._peerLinks('covenant') : [];
