@@ -27,6 +27,8 @@
 'use strict';
 const { field } = require('./playloop');
 
+const { answerDepth } = require('./depth-choice');
+
 const EXTRA = ['chooseAbility', 'keepAbilities', 'contestChoose'];
 function naiveSurface(Game) {
   const P = field.surface(Game);
@@ -57,6 +59,11 @@ function answerOffer(P, ctx) {
   }
   if (P.st().scholar.abilityChoices && P.st().scholar.abilityChoices.length) ctx.nvOfferSig = sig;
   else bump(ctx, 'nvOffersAnswered');
+}
+
+// The depth choice: no lean of its own, so its days decide, else the seed.
+function answerGrowth(P, ctx) {
+  answerDepth({ state: P.st(), status: P.status, inCombat: P.inCombat, chooseEvolution: P.chooseEvolution }, ctx, 'naive');
 }
 
 function bars(P) { const s = P.st().scholar; return { hp: s.health ?? 100, water: s.hydration ?? 100 }; }
@@ -201,6 +208,7 @@ const naive = {
     try {
       if (P.over() || P.inCombat()) return;
       answerOffer(P, ctx);
+      answerGrowth(P, ctx);
       eatIfLow(P, ctx);
       if (ctx.nvToday) { continueDay(P, ctx); return; }
       if (P.journeyAtHome() && P.part() === 0 && !P.journeyPlanned()) { P.feedDawn(); dayOut(P, ctx); }
@@ -209,7 +217,7 @@ const naive = {
   daily(Game, ctx) {
     const P = naiveSurface(Game);
     try {
-      if (!P.inCombat()) answerOffer(P, ctx);
+      if (!P.inCombat()) { answerOffer(P, ctx); answerGrowth(P, ctx); }
       if (ctx.nvToday) continueDay(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) { home(P, ctx); P.fireEvening(); bump(ctx, 'nvFires'); }
       P.feedTonight();
