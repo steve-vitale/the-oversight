@@ -549,6 +549,7 @@
       else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
       // A spot you found and haven't worked yet (journeys offers it first).
       if (plan && plan.outing) gives = plan.withName === 'them' ? ' · They walk with you' : ` · ${plan.withName} beside you`;
+      else if (plan && plan.target && plan.target.spotSay) gives = ` · ${cap(plan.target.spotSay)}`;
       else if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
     } catch (e) { console.warn('[playloop] route lore', e); }
     // The seen blocks on the way and what each takes (journeys crossings,
