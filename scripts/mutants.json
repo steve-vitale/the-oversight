@@ -26247,7 +26247,7 @@
    "area": "social",
    "why": "people called to a moot set off for work while it gathers",
    "file": "src/js/betrayal.js",
-   "find": "return !!(m && m.day === this.state.scholar.day && m.ids.has(vid));",
+   "find": "return !!m && m.day === this.state.scholar.day && !this.isPlayer(vid) && this.mootHome(vid);",
    "replace": "return false;",
    "checks": [
     {
@@ -26256,12 +26256,12 @@
    ]
   },
   {
-   "id": "moot-counts-after-work",
+   "id": "moot-late-not-counted",
    "area": "social",
-   "why": "the moot counts who is at Haven when it is over, not who came when it was called",
+   "why": "whoever gets home while a moot sits is not counted at it",
    "file": "src/js/betrayal.js",
-   "find": "if (!c || !c.mootHere) return this.mootAttends(id);",
-   "replace": "return this.mootAttends(id);",
+   "find": "    c.mootHere = here();",
+   "replace": "    c.mootHere = called;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-day-moot.js"
@@ -26273,8 +26273,8 @@
    "area": "social",
    "why": "people out on a trip are counted at the moot",
    "file": "src/js/betrayal.js",
-   "find": "!this.isPlayer(id) && this.mootAttends(id));",
-   "replace": "!this.isPlayer(id));",
+   "find": "const here = () => ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));",
+   "replace": "const here = () => ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-day-moot.js"
@@ -26308,12 +26308,12 @@
    ]
   },
   {
-   "id": "moot-note-always-binds",
+   "id": "moot-note-no-binding-number",
    "area": "social",
-   "why": "the choice to call a moot always says it can bind the village",
+   "why": "the choice to call a moot does not say how many it takes to bind anyone",
    "file": "src/js/betrayal.js",
-   "find": "return q.quorum ? n + ' Enough",
-   "replace": "return true ? n + ' Enough",
+   "find": "Math.floor(q.living / 2) + 1} can bind",
+   "replace": "1} can bind",
    "checks": [
     {
      "cmd": "scripts/godpath/test-day-moot.js"
@@ -26338,8 +26338,73 @@
    "area": "social",
    "why": "the moot button does not say what calling costs",
    "file": "src/js/betrayal.js",
-   "find": "it would only be talk.') + cost;",
-   "replace": "it would only be talk.');",
+   "find": "can bind no one.` + cost;",
+   "replace": "can bind no one.`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-due-from-hidden-trip",
+   "area": "social",
+   "why": "who is due back is read off the trip as it really stands, not off what they said",
+   "file": "src/js/betrayal.js",
+   "find": "at: ((v.away || {})[id] || {}).saidBack }))",
+   "replace": "at: (a => a ? a.sinceDay * 4 + a.sincePart + a.duration : NaN)((v.away || {})[id]) }))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-due-nobody-heard",
+   "area": "social",
+   "why": "someone nobody saw leave is counted as due back",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_told && (playerAtHaven || ",
+   "replace": "if (_told && (true || ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "trip-says-before-dark",
+   "area": "social",
+   "why": "a forager says they are back a part of the day before they walk in",
+   "file": "src/js/villager-objectives.js",
+   "find": "this.dayPart + obj.partsLeft, w =",
+   "replace": "this.dayPart + obj.partsLeft - 1, w =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-missing-unsaid",
+   "area": "social",
+   "why": "a moot too small to bind does not say who was missing",
+   "file": "src/js/betrayal.js",
+   "find": "return missing.length ? line",
+   "replace": "return false ? line",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-moot.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-late-unsaid",
+   "area": "social",
+   "why": "the count does not say who came in while it sat",
+   "file": "src/js/betrayal.js",
+   "find": "    if (late.length) line +=",
+   "replace": "    if (false) line +=",
    "checks": [
     {
      "cmd": "scripts/godpath/test-day-moot.js"

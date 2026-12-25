@@ -1,7 +1,7 @@
 'use strict';
 // Calling a moot is a decision with a cost, so the choice says first how many
-// would be at the fire and whether that can bind anyone (w16, the lead's
-// call, 2026-12-24). The talk is a real one at the evening fire.
+// are here now, how many said they would be back by dark, and how many it takes
+// to bind anyone (w16, the lead's call, 2026-12-24). The talk is a real one at the evening fire.
 const { SCENES } = require('../screen-truth-check');
 // Turn the talk to the choice: more replies on the card, more things to say,
 // another subject, or an answer to what they asked first. False when this person has no page with it.
@@ -24,13 +24,15 @@ const scene = (few) => async (P, ok) => {
   await P.page.waitForSelector('.pl-evening', { timeout: 8000 }).catch(() => {});
   ok('the evening at Haven is up', await P.has('.pl-evening'));
   // PREPARED: an open theft case between two of Haven's people and, for the
-  // second scene, all but three of the others out on trips.
+  // second scene, all but three of the others out on trips, two of whom said
+  // at the door they would be back late tonight.
   const target = await P.prep((G, few) => {
     const v = G.state.village, ids = v.roster.filter(i => i !== G.villagerId), hx = v.px ?? 4, hy = v.py ?? 4, day = G.state.scholar.day;
     G.state.challengeQueue = [];
     G.betrayalState().cases = [{ id: 'scene1', day, status: 'open', charge: 'theft', accuser: ids[1], target: ids[1], accused: [ids[0]], belief: {}, evidence: [], inconsistencies: [], bribes: [], exposedBribes: [], foundBribes: [], playerRole: 'juror' }];
     for (const i of ids) { delete v.away[i]; G.npcSetNode(i, hx, hy); (v.health = v.health || {})[i] = 100; }
     if (few) for (const i of ids.slice(3)) { v.away[i] = { nx: hx + 1, ny: hy, purpose: 'forage', sinceDay: day, sincePart: 1, duration: 9 }; G.npcSetNode(i, hx + 1, hy); }
+    if (few) for (const i of ids.slice(3, 5)) v.away[i].saidBack = day * 4 + 3;
     return ids[1];
   }, few);
   // the one it was done to: the theft is on their mind
@@ -40,14 +42,16 @@ const scene = (few) => async (P, ok) => {
   await P.tap('[data-plh-do="talk"]'); await P.sheets();
   const there = await find(P);
   ok('the talk offers the moot', there);
-  const l = await line(P), m = /^(\d+) of (\d+) would be at the fire, you included\. (.*?) It takes (.*), and whoever sits gives up that work\.$/.exec(l.note || '');
-  ok(few ? 'it says how many, and that they are too few to bind anyone' : 'it says how many, and that it is enough to bind the village', m && m[3] === (few ? 'Too few to bind anyone: it would only be talk.' : 'Enough to bind the village.'), l);
-  ok('it says what the moot costs, and who the theft was from', m && m[4] === 'a couple of hours' && /^Call a moot over the theft from /.test(l.label), l);
+  const l = await line(P), m = /^(\d+) of (\d+) are here now, you included\.(.*?) Fewer than (\d+) can bind no one\. It takes (.*), and whoever sits gives up that work\.$/.exec(l.note || '');
+  ok(few ? 'it says how many are here, who said they would be back, and how many it takes' : 'it says how many are here and how many it takes, and nobody is due', m && m[3] === (few ? ' Two more are due back late tonight.' : '') && (+m[1] < +m[4]) === few, l);
+  ok('it says what the moot costs, and who the theft was from', m && m[5] === 'a couple of hours' && /^Call a moot over the theft from /.test(l.label), l);
   ok('the whole choice is on the screen', l.fits, l);
   await P.shot(few ? 'moot-too-few' : 'moot-enough');
   await P.tap('[data-plh-reply^="betrayal:moot:"]'); await P.sheets();
   const q = await P.page.evaluate(() => { const G = Scattering.Game, c = G.getCase('scene1'); return c.trial && G.mootQuorum(c); });
   ok('pressed, it is called, and that many are counted', !!q && !!m && q.present === +m[1] && q.living === +m[2] && q.quorum === !few, { q, note: l.note });
+  const roll = await P.page.evaluate(() => (Scattering.Game.log || []).map(x => String(x.text || x.t || x)).filter(t => /At the fire: /.test(t)).pop());
+  ok(few ? 'the count says who was there and who was missing' : 'the count says who was there', !!roll && /^.*At the fire: you/.test(roll) && /Missing: /.test(roll) === few, roll);
   await P.shot(few ? 'moot-too-few-called' : 'moot-enough-called');
 };
 SCENES['moot-enough'] = scene(false);

@@ -9,13 +9,16 @@
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
-//   - mootSit(c, ticks) -> whoever is home when a moot is called stays at the fire till it is over; the time passes once
-//   - mootHolds(vid) -> bool: at the fire, so not at work
+//   - mootSit(c, ticks) -> whoever is home when a moot is called stays for it, whoever gets home before the count sits down too; the time passes once
+//   - mootHolds(vid) -> bool: home while a moot sits, so not at work
+//   - mootHome(id) -> bool: alive and at Haven, on their feet or not
 //   - mootRoom(c) -> {present, playerVoter}: who votes at this moot
 //   - mootForecast(c) -> {living, present, quorum}: the count it would have if you called it now
-//   - mootCallNote(caseId, forced) -> the line under the choice to call it: how many would be there, whether it can bind, what it costs
+//   - mootDue() -> [{id, at}]: still out, and told someone here they would be back today, and when
+//   - mootRollCall(c) -> what the count says: who was there, who came in while it sat, and, too few to bind, who was missing
+//   - mootCallNote(caseId, forced) -> the line under the choice to call it: how many are here now, how many said they would be back today and when, how many it takes to bind, what it costs
 //   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
-//   - mootPresent(c, id) -> bool: counted at this moot (came when it was called)
+//   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
 //   - plotStandDown(p, how) / plotCooled(p) / plotNewCause(a, b, sd) / plotMotiveNow(p) / quarrelCount(a, b): when a plot is let go, and what it takes to start again (one rule for you and for villagers)
@@ -2175,31 +2178,31 @@
   },
   // mootSit(c, ticks): the people come to the fire, and the time the moot
   // takes passes once (w16 2026-12-24, the lead's call). Whoever is home when
-  // it is called (mootAttends) is at the fire until it is over: nobody hears
-  // the call, sets off for work and is missing from the count. They give up
-  // that work: held, they neither leave, do their chores nor work an ask
-  // (mootHolds, read by game.js isEngaged and resolveAssignments). Whoever is
-  // out when it is called is not counted, even if they walk in while it sits.
+  // it is called stays for it: nobody hears the call, sets off for work and is
+  // missing from the count. Whoever gets home before the count sits down too.
+  // They give up that work: held, they neither leave, do their chores nor work
+  // an ask (mootHolds, read by game.js isEngaged and resolveAssignments).
+  // Whoever is not there when it is counted is not counted.
   mootSit(c, ticks) {
-    const v = this.state.village || {};
-    c.mootHere = (v.roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));
-    this._mootSitting = { ids: new Set(c.mootHere), day: this.state.scholar.day };
+    const here = () => ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));
+    const called = here();
+    this._mootSitting = { day: this.state.scholar.day };
     try { this.tickAction(ticks); }
     catch (e) { console.warn('[moot] sitting', e); }
     finally { this._mootSitting = null; }
+    c.mootHere = here();
+    c.mootLate = c.mootHere.filter(id => !called.includes(id));
   },
-  // mootHolds(vid): at the fire, while a moot sits (until the day turns).
+  // mootHolds(vid): home while a moot sits (until the day turns). Whoever is
+  // too hurt to sit at it (mootAttends) does not set off for work either.
   mootHolds(vid) {
     const m = this._mootSitting;
-    return !!(m && m.day === this.state.scholar.day && m.ids.has(vid));
+    return !!m && m.day === this.state.scholar.day && !this.isPlayer(vid) && this.mootHome(vid);
   },
-  // mootPresent(c, id): counted at this moot: they came when it was called and
-  // are alive. A trial nobody was called to is counted on who is home now.
+  // mootPresent(c, id): counted at this moot: at the fire when it was counted.
+  // A trial nobody was called to is counted on who is home now.
   mootPresent(c, id) {
-    if (!c || !c.mootHere) return this.mootAttends(id);
-    if (!c.mootHere.includes(id) || !((this.state.village || {}).roster || []).includes(id)) return false;
-    const p = this.getPerson ? this.getPerson(id) : null;
-    return !(p && p.dead);
+    return c && c.mootHere ? c.mootHere.includes(id) : this.mootAttends(id);
   },
   // bribe a voter. Expensive, secret, detonable.
   // bribe price: temperament sets the tag. Extracted so the choice gating
@@ -2437,14 +2440,18 @@
         const t = this.playerTile ? this.playerTile() : null;
         return !!(t && (t.type === 'haven' || t.isHaven));
       }
-      if (v.away && v.away[id]) return false;
-      const p = this.getPerson ? this.getPerson(id) : null;
-      if (p && p.dead) return false;
-      const nd = this.npcNode ? this.npcNode(id) : null;
-      if (nd && !(nd.nx === (v.px ?? 4) && nd.ny === (v.py ?? 4))) return false;
       const hp = (v.health && v.health[id] !== undefined) ? v.health[id] : 100;
-      return hp >= 25;
+      return hp >= 25 && this.mootHome(id);
     } catch (e) { console.warn('[moot] attends', e); return false; }
+  },
+  // mootHome(id): one of Haven's people, alive and at Haven, on their feet or not.
+  mootHome(id) {
+    const v = this.state.village || {};
+    if (v.away && v.away[id]) return false;
+    const p = this.getPerson ? this.getPerson(id) : null;
+    if (p && p.dead) return false;
+    const nd = this.npcNode ? this.npcNode(id) : null;
+    return !(nd && !(nd.nx === (v.px ?? 4) && nd.ny === (v.py ?? 4)));
   },
   // mootRoom(c) -> {present, playerVoter}: who votes at this moot. tallyVotes
   // counts these people and mootForecast reads them out before the call.
@@ -2459,8 +2466,8 @@
     // WHO IS AT THE FIRE (dice census #8, 2026-12-17; was an 88% coin per
     // voter, and it decided trials through the quorum): a voter comes when
     // they are home (not away on a trip, at Haven's node) and on their feet
-    // (health 25+) when it is called. mootAttends says which, mootSit keeps
-    // them there.
+    // (health 25+) when it is counted. mootAttends says which; mootSit keeps
+    // whoever was home at the call.
     const present = voters.filter(id => this.mootPresent(c, id));
     // the player's role: always at the moot unless they're the one accused.
     // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
@@ -2476,17 +2483,52 @@
     f.trial = this.mootRoom(f);
     return this.mootQuorum(f);
   },
+  // mootDue() -> [{id, at}]: who is still out and told someone here that they
+  // would be back today, and when (tripSaid, villager-objectives.js). What they
+  // said, not where they are or how the trip goes: whoever set off with nobody
+  // to hear it, never said when, or is late already is not due.
+  mootDue() {
+    const v = this.state.village || {}, day = this.state.scholar.day, now = day * 4 + this.dayPart;
+    return (v.roster || []).map(id => ({ id, at: ((v.away || {})[id] || {}).saidBack })).filter(x => x.at >= now && Math.floor(x.at / 4) === day);
+  },
   // mootCallNote(caseId, forced) -> what the choice to call it says under itself:
-  // how many would be there, whether that can bind, and what it costs.
-  // From off Haven's ground you can't see who is home, and it says so.
+  // how many are here now, how many said they would be back today and when, how
+  // many it takes to bind anyone, and what it costs. What Haven knows, never a promise
+  // (the lead, 2026-12-24). From off Haven's ground you can't see who is home,
+  // and it says so.
   mootCallNote(caseId, forced) {
     const c = this.getCase(caseId);
     if (!c || c.trial) return '';
     const cost = ` It takes ${this.timeWords(forced ? MOOT_FORCED_TICKS : MOOT_TICKS)}, and whoever sits gives up that work.`;
     if (!this.mootAttends(this.villagerId)) return "You can't tell from here who is home to hear it." + cost;
-    const q = this.mootForecast(c);
-    const n = `${q.present} of ${q.living} would be at the fire, you included.`;
-    return (q.quorum ? n + ' Enough to bind the village.' : n + ' Too few to bind anyone: it would only be talk.') + cost;
+    const q = this.mootForecast(c), at = {};
+    for (const d of this.mootDue()) at[d.at] = (at[d.at] || 0) + 1;
+    const num = n => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
+    const due = Object.keys(at).sort((a, b) => a - b).map((k, i) => (i ? num(at[k]) : `${this.capFirst(num(at[k]))} more ${at[k] === 1 ? 'is' : 'are'} due back`) + ' ' + this.tripBackWord(+k));
+    return `${q.present} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
+      + ` Fewer than ${Math.floor(q.living / 2) + 1} can bind no one.` + cost;
+  },
+  // mootRollCall(c) -> what the count says: who was at the fire, who came in
+  // while it sat, and, when it is too few to bind anyone, who was missing and
+  // what kept them. Those whose names you know are named, the rest are a
+  // number. '' when you are not there to see it.
+  mootRollCall(c) {
+    const v = this.state.village || {}, me = this.villagerId, t = c.trial || {}, q = this.mootQuorum(c);
+    if (this.state.scholar.exiled || !(t.playerVoter || (c.accused || []).includes(me))) return '';
+    const names = (ids, lead) => {
+      const a = [...(lead || []), ...ids.filter(id => this.state.systemArrived || this.nameKnown(id)).map(id => this.disp(id))], n = ids.length + (lead || []).length - a.length;
+      if (n) a.push(a.length ? (n === 1 ? 'one other' : n + ' others') : n === 1 ? 'someone whose name you don\'t know' : n + ' whose names you don\'t know');
+      return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    };
+    const here = (v.roster || []).filter(id => id !== me && ((t.present || []).includes(id) || ((c.accused || []).includes(id) && this.mootPresent(c, id))));
+    const late = here.filter(id => (c.mootLate || []).includes(id));
+    let line = `At the fire: ${names(here, ['you'])}.`;
+    if (late.length) line += ` ${this.capFirst(names(late))} came in while it sat.`;
+    if (q.quorum) return line;
+    const gone = (v.roster || []).filter(id => id !== me && !here.includes(id)), hurt = id => ((v.health || {})[id] ?? 100) < 25;
+    const kept = [[gone.filter(id => this.mootPresent(c, id)), 'on the relay'], [gone.filter(id => !this.mootPresent(c, id) && hurt(id) && !(v.away || {})[id]), 'too hurt to sit'], [gone.filter(id => !this.mootPresent(c, id) && (!hurt(id) || (v.away || {})[id])), 'out']];
+    const missing = kept.filter(k => k[0].length).map(k => names(k[0]) + ', ' + k[1]);
+    return missing.length ? line + ` Missing: ${missing.join('; ')}.` : line;
   },
   // caseMatter(c) -> what the case is about, naming who it was done to as
   // the one it was done to ("the theft from Ellis", never "the theft of
@@ -2590,6 +2632,7 @@
         this.say(`Half the village is out — hunting, walking, gone. ${q.present} of ${q.living} here. Those at the fire can talk, but they can't bind anyone tonight: whatever the fire says is advisory only — no exile, no conviction, until the village is here.`);
       }
     }
+    { const roll = this.mootRollCall(c); if (roll) this.say(roll); }
     if (t.wildDay) {
       // narrate the weather honestly: the room is off today because of
       // fresh blood (trialRoomRaw), and the line says which.

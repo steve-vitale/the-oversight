@@ -1,9 +1,10 @@
 'use strict';
 // A moot called by day (w16 2026-12-24, the lead's call): whoever is home to
-// hear the call is at the fire when it is counted. They stay till it is over,
-// so the part's work is given up, not done as well; the time passes once; and
-// whoever is out when it is called is not counted (betrayal.js mootSit,
-// mootHolds, mootPresent).
+// hear the call stays for it, and whoever gets home before the count sits down
+// too. The part's work is given up, not done as well; the time passes once; and
+// nobody is counted who is not there when it is counted (betrayal.js mootSit,
+// mootHolds, mootPresent). The choice says what Haven knows, and the count says
+// who was there, who came in, and who was missing.
 // Usage: node scripts/godpath/test-day-moot.js [seed]
 const K = require('./lib'), T = K.reporter('day-moot');
 
@@ -64,8 +65,8 @@ const K = require('./lib'), T = K.reporter('day-moot');
   }
 
   T.section('control: yesterday\'s order');
-  { const real = G.mootSit; G.mootSit = function (c, t) { delete c.mootHere; this.tickAction(t); };
-    const r = run(me); G.mootSit = real;
+  { const real = G.mootHolds; G.mootHolds = () => false;
+    const r = run(me); G.mootHolds = real;
     T.ok('left to the clock, they walk out and are missing from the count', r.left > 0 && r.q && r.q.present < r.home, JSON.stringify([r.left, r.q && r.q.present, r.home]));
     T.ok('and the ask is worked as well', r.workers.includes(worker), JSON.stringify(r.workers)); }
 
@@ -78,10 +79,65 @@ const K = require('./lib'), T = K.reporter('day-moot');
   { const c = morning(); v.away[accused] = { nx: hx + 1, ny: hy, purpose: 'forage', sinceDay: s.day, sincePart: 1, duration: 9 }; G.npcSetNode(accused, hx + 1, hy);
     G.callMoot(c.id, me);
     T.ok('someone accused who is out is not counted either', G.mootQuorum(c).present === ids.length - 1, JSON.stringify([G.mootQuorum(c), ids.length])); }
-  { const c = morning(); v.away[abroad] = { nx: hx + 1, ny: hy, purpose: 'forage', sinceDay: s.day, sincePart: 0, duration: 1 };
-    const real = G.tickAction; G.tickAction = function () { const r = real.apply(this, arguments); delete v.away[abroad]; G.npcSetNode(abroad, hx, hy); return r; };
-    G.callMoot(c.id, me); G.tickAction = real;
-    T.ok('someone who walks in while it sits is home, and still not counted', G.mootAttends(abroad) && !c.trial.present.includes(abroad)); }
+
+  T.section('called at dusk, as they walk home');
+  // most left in the morning and are home as the light goes; one more is out for longer
+  // you know three of them by name
+  { const real = G.nameKnown; G.nameKnown = function (id) { return [accused, target].includes(id) || id === ids[3] || real.call(this, id); }; }
+  const said = []; { const real = G.say; G.say = function (t) { said.push(String(t)); return real.apply(this, arguments); }; }
+  const dusk = () => {
+    const c = morning(); G.dayPart = 2; s.dayTicks = 3 * PART - 10;
+    const back = ids.slice(3);
+    for (const id of back) { v.away[id] = { nx: hx + 1, ny: hy, purpose: 'forage', role: 'gather', sinceDay: s.day, sincePart: 0, duration: 2, saidBack: s.day * 4 + 2 }; G.npcSetNode(id, hx + 1, hy); }
+    v.away[abroad] = { nx: hx + 2, ny: hy, purpose: 'explore', sinceDay: s.day, sincePart: 0, duration: 9 };
+    said.length = 0; return { c, back };
+  };
+  const roll = () => said.find(x => x.startsWith('At the fire: ')) || '';
+  { const { c, back } = dusk(), note = G.mootCallNote(c.id), n = ids.length + 1;
+    const words = ['', 'One more is', 'Two more are', 'Three more are', 'Four more are', 'Five more are', 'Six more are', 'Seven more are', 'Eight more are', 'Nine more are'];
+    T.ok('it says who is here now, how many said they would be back and when, and no more', note.startsWith(`3 of ${n} are here now, you included. ${words[back.length]} due back by dark. Fewer than ${Math.floor(n / 2) + 1} can bind no one. `), note);
+    G.callMoot(c.id, me); const q = G.mootQuorum(c);
+    T.ok('whoever gets home before the count is counted', back.every(id => c.trial.present.includes(id)) && q.present === 3 + back.length, JSON.stringify([q, back.length]));
+    T.ok('so it can bind, and the one still out is not counted', q.quorum && !c.trial.present.includes(abroad));
+    T.ok('the count says who was there and who came in while it sat', roll() === 'At the fire: you, ' + G.disp(accused) + ', ' + G.disp(target) + ', ' + G.disp(back[0]) + ' and ' + (back.length - 1) + ' others. ' + G.disp(back[0]) + ' and ' + (back.length - 1) + ' others came in while it sat.', roll()); }
+  { const { c, back } = dusk(), real = G.mootAttends, heard = new Set([me, accused, target]); G.mootAttends = function (id) { return heard.has(id) && real.call(this, id); };
+    G.callMoot(c.id, me); G.mootAttends = real; const q = G.mootQuorum(c);
+    T.ok('control: counted on who heard the call, the ones walking home are missing and it cannot bind', !q.quorum && back.every(id => G.mootAttends(id) && !c.trial.present.includes(id)), JSON.stringify(q)); }
+  { const { c, back } = dusk(); G.dayPart = 3; s.dayTicks = 3 * PART + 5;
+    T.ok('whoever is late already is not due', !/due back/.test(G.mootCallNote(c.id)), G.mootCallNote(c.id)); }
+  { const { c, back } = dusk(), before = G.mootCallNote(c.id);
+    for (const id of back) Object.assign(v.away[id], { duration: 40, nx: hx + 3 });
+    T.ok('how a trip is really going is not hinted at', G.mootCallNote(c.id) === before);
+    v.away[back[0]].saidBack++; v.away[back[1]].saidBack += 2;
+    T.ok('each at the time they gave, and tomorrow\'s not at all', / more (is|are) due back by dark, one late tonight\. Fewer/.test(G.mootCallNote(c.id)), G.mootCallNote(c.id));
+    for (const id of back) delete v.away[id].saidBack;
+    T.ok('nor is anyone who never said when', !/due back/.test(G.mootCallNote(c.id)), G.mootCallNote(c.id)); }
+  { const { c, back } = dusk(); for (const id of back) v.away[id].duration = 9; v.health[target] = 10;
+    G.callMoot(c.id, me);
+    const miss = roll().split(' Missing: ')[1] || '';
+    T.ok('too few: it says who was missing, and what kept them', !G.mootQuorum(c).quorum && miss === G.disp(target) + ', too hurt to sit; ' + G.disp(back[0]) + ' and ' + back.length + ' others, out.', roll()); }
+  { const { c } = dusk(), tile = G.playerTile, inside = s.insideHaven; s.insideHaven = false; G.playerTile = () => ({ type: 'forest' });
+    G.callMoot(c.id, target); G.playerTile = tile; s.insideHaven = inside;
+    T.ok('away from the fire you are not told who sat at it', !roll(), roll()); }
+  T.section('what they say at the door is when they come home');
+  { const go = (id, purpose, part, partsLeft) => { G.dayPart = part; s.dayTicks = part * PART + 5; const o = Object.assign(G.objOf(id), { purpose, partsLeft, targetVid: target, state: 'ready' }); said.length = 0; G.objDepart(id, o, hx, hy, true); return said.find(x => x.includes(purpose === 'forage' ? 'to forage' : purpose === 'water' ? 'for water' : 'sets out')) || ''; };
+    // from every part of the day, the word and the turn they really walk in at are the same
+    const said3 = []; const ends = ['by midday', 'by dusk', 'by dark', 'late tonight'];
+    for (const [purpose, part, len] of [['forage', 0, 3], ['forage', 1, 2], ['water', 0, 1], ['water', 0, 2], ['visit', 1, 1]]) {
+      morning(); const line = go(worker, purpose, part, len), end = v.away[worker] ? part + v.away[worker].duration : -1;
+      s.health = 100; let p = part; while (v.away[worker] && p < 4) { G.dayPart = p; if (p > part) G.npcNodeTravel(); if (!v.away[worker]) break; p++; }
+      T.ok(purpose + ' from part ' + part + ': ' + ends[end], p === end && line.includes(ends[end]), JSON.stringify({ line, p, end })); said3.push(line); }
+    T.ok('nobody out all day says before dark', !said3.some(x => /before dark|be long/.test(x)), JSON.stringify(said3));
+    const five = []; for (let d = 0; d < 5; d++) { morning(); G._fvDepartDay = s.day; G._fvDepartSeq = d; G._fvDepartUsed = {}; five.push(go(worker, 'forage', 0, 3)); }
+    T.ok('five ways of saying it', new Set(five).size === 5 && five.every(x => x.includes('late tonight')), JSON.stringify(five));
+    morning(); const many = new Set(ids.slice(2).map(id => go(id, 'visit', 0, 1).split('talked."').pop()));
+    T.ok('and it is said differently by different people', many.size > 1, JSON.stringify([...many])); }
+  { const c = morning(); G.dayPart = 1; s.dayTicks = PART + 5; const o = Object.assign(G.objOf(worker), { purpose: 'water', partsLeft: 1, state: 'ready' });
+    for (const id of ids) if (id !== worker) { v.away[id] = { nx: hx + 1, ny: hy, purpose: 'explore', sinceDay: s.day, sincePart: 0, duration: 9 }; G.npcSetNode(id, hx + 1, hy); }
+    G.objDepart(worker, o, hx, hy, false);
+    T.ok('someone nobody saw leave is not due', v.away[worker] && !G.mootDue().length && !/due back/.test(G.mootCallNote(c.id)), G.mootCallNote(c.id));
+    delete v.away[target]; G.npcSetNode(target, hx, hy); G.npcSetNode(worker, hx, hy); G.objDepart(worker, o, hx, hy, false);
+    T.ok('control: with one person home to hear it, they are', G.mootDue().map(x => x.id).join() === worker, JSON.stringify(G.mootDue())); }
 
   T.section('what the choice says before you press it');
   // a real talk at Haven, turning its pages to the choice, and a real press
@@ -99,11 +155,11 @@ const K = require('./lib'), T = K.reporter('day-moot');
       if (!ch && G.convoUI(vid).active) G.havenTalkEnd(vid);
     }
     if (!ch) return { q: {}, choices: 'never offered' };
-    const m = /^(\d+) of (\d+) would be at the fire, you included\. (Enough|Too few)/.exec(ch.sub || '');
+    const m = /^(\d+) of (\d+) are here now, you included\.(?: \w+ more (?:is|are) due back [a-z ,]+\.)? Fewer than (\d+) can bind no one\./.exec(ch.sub || '');
     G.havenTalkReply(vid, ch.id);
     if (G.convoUI(vid).active) G.havenTalkEnd(vid);
     const q = c.trial ? G.mootQuorum(c) : {};
-    return { sub: ch.sub, shown: m && +m[1], of: m && +m[2], enough: !!m && m[3] === 'Enough', q, same: !!m && +m[1] === q.present && +m[2] === q.living && (m[3] === 'Enough') === q.quorum };
+    return { sub: ch.sub, shown: m && +m[1], of: m && +m[2], enough: !!m && +m[1] >= +m[3], q, same: !!m && +m[1] === q.present && +m[2] === q.living && (+m[1] >= +m[3]) === q.quorum };
   };
   const out = (id) => { v.away[id] = { nx: hx + 1, ny: hy, purpose: 'forage', sinceDay: s.day, sincePart: 1, duration: 9 }; G.npcSetNode(id, hx + 1, hy); };
   const cases = [
@@ -116,12 +172,12 @@ const K = require('./lib'), T = K.reporter('day-moot');
     T.ok(name + ': the number shown is the number counted', r.same, JSON.stringify(r));
     T.ok(name + ': it says whether it can bind, and lets you call it', r.enough === binds && r.q && r.q.present > 0, JSON.stringify(r));
   }
-  { const real = G.mootSit; G.mootSit = function (c, t) { delete c.mootHere; this.tickAction(t); };
-    const r = press(morning()); G.mootSit = real;
+  { const real = G.mootHolds; G.mootHolds = () => false;
+    const r = press(morning()); G.mootHolds = real;
     T.ok('control: if they may leave after the call, it says more than are counted', r.shown > r.q.present, JSON.stringify(r)); }
   { const c = morning(); c.accused = [me]; c.playerRole = 'accused'; const hint = G.caseDossierActions(c).find(a => a.id === 'demandmoot').hint;
     G.demandMoot(c.id); const q = G.mootQuorum(c);
-    T.ok('forcing your own moot says the same count', hint.includes(q.present + ' of ' + q.living + ' would be at the fire'), hint + JSON.stringify(q)); }
+    T.ok('forcing your own moot says the same count', hint.includes(q.present + ' of ' + q.living + ' are here now, you included.'), hint + JSON.stringify(q)); }
   { const c = morning(), tile = G.playerTile, inside = s.insideHaven; s.insideHaven = false; G.playerTile = () => ({ type: 'forest' });
     const n = G.mootCallNote(c.id); G.playerTile = tile; s.insideHaven = inside;
     T.ok('off Haven\'s ground it gives no number', !/\d/.test(n) && n.length > 0, n); }
