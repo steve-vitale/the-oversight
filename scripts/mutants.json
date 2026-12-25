@@ -20180,13 +20180,13 @@
   {
    "id": "field-retribution-early",
    "area": "abilities",
-   "why": "Retribution at 20 damage taken returns less than a strike and costs the turn: its holders died more often than people without it. test-field-quiet-abilities.js must see it.",
+   "why": "Retribution let go with little held returns less than a strike and costs the turn: its holders died more often than people without it. test-deep-gifts-1.js must see it.",
    "file": "src/js/godpath.js",
-   "find": "((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp))",
-   "replace": "(c.taken || 0) >= 20",
+   "find": "(held.stored >= 25 || held.stored * pw >= c.lead.hp)",
+   "replace": "held.stored >= 10",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
     }
    ]
   },
