@@ -27073,6 +27073,45 @@
      "cmd": "scripts/test-seen-word.js"
     }
    ]
+  },
+  {
+   "id": "seen-gone-reads-sign",
+   "why": "Walking to where sign was found says somebody saw the beast there, and names a kind the finder could not read.",
+   "file": "src/js/seenWord.js",
+   "area": "journeys",
+   "find": "a.kind !== 'met' || !a.told",
+   "replace": "!a.told",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-say-sign-names-unread",
+   "why": "The few words beside a route name the kind of an unread sign.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "const it = !a.read ? 'something big' : !a.named",
+   "replace": "const it = !a.named",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
+  },
+  {
+   "id": "seen-say-neighbour-as-ours",
+   "why": "A neighbour village's word reads as one of yours in the few words beside a route.",
+   "file": "src/js/journeys.js",
+   "area": "journeys",
+   "find": "if (a.kind === 'met' && a.from) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-seen-word.js"
+    }
+   ]
   }
  ]
 }

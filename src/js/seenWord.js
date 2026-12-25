@@ -25,7 +25,7 @@
 //   - finds_bounded: at most 24 finds are kept; when full, one told or past telling goes first, then the oldest (code: signTick0)
 //   - listener_first: tellings are ordered by what matters to whoever listens: a kill first, then how near Haven, then how fresh; word more than 3 days old is dropped, not queued (code: value, SEEN_MAX_AGE)
 //   - one_list: the telling is a place account (journeys.js placeTell 'met', by = the teller) and a dawn line (nightWord.js nightNote); there is no second list of monsters (code: seenWordTell, placeTell)
-//   - gone_is_gone: arriving where somebody saw one and nothing is there reads as gone, never as a lie (code: journeyLeg wrapper)
+//   - gone_is_gone: arriving where somebody saw one and nothing is there reads as gone, never as a lie; only word of the beast itself ('met'), never sign, which is tracks of a kind the finder may not have read (code: journeyLeg wrapper)
 //   - no_table: no line names the Table or a seat (w13-table-name) (code: signLine, seenWordTell; test-seen-word.js checks every telling)
 // consumes:
 //   - villagersHeard, villageTalk, aidHelpArrived, commsTick, rivalsDaily, considerApplications, takeMigrant, fieldFight, winPlanNoteSighting, placeLoreHearFire, sleep, journeyLeg (wrapped)
@@ -631,7 +631,10 @@
         let sd = null;
         try { sd = G.standoffRead ? G.standoffRead() : null; } catch (e) { warn('standoff', e); }
         for (const a of G.placeAccounts(x, y)) {
-          if (!a || !a.told || a.gone != null || !a.by || a.by === G.villagerId) continue;
+          // Only word of the beast itself ('met'). Sign is tracks, not the
+          // beast, and its kind may be one the finder could not read: "saw
+          // <beast> here" would say what nobody knows (lead, 2026-12-25).
+          if (!a || a.kind !== 'met' || !a.told || a.gone != null || !a.by || a.by === G.villagerId) continue;
           if (sd && sd.mid === a.id) continue;
           const live = (G.state.placeAccounts || {})[x + ',' + y] || [];
           const own = live.find(q => q.kind === a.kind && q.id === a.id && q.day === a.day && q.by === a.by);

@@ -1324,7 +1324,14 @@
       return a.bearer ? `where ${first(a.who) || 'one of yours'} fell` : `${first(a.who) || 'someone'} found dead here`;
     }
     if (a.kind === 'fought') return `${mon(a.id)} fought ${teller} here`;
+    // Word from another village (seenWord.js): theirs, not one of yours.
+    if (a.kind === 'met' && a.from) return `${a.from} spoke of ${mon(a.id)} here`;
     if (a.kind === 'met') return `${teller} saw ${mon(a.id)} here`;
+    // Sign (seenWord.js): tracks, not the beast, as far as the finder could read them.
+    if (a.kind === 'sign') {
+      const it = !a.read ? 'something big' : !a.named ? 'a beast nobody here has a name for' : mon(a.id);
+      return a.what === 'kill' ? `${teller} found where ${it} killed here` : `${teller} found sign of ${it} here`;
+    }
     if (a.kind === 'hurt') {
       const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
       return `${def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal'} hurt ${teller} here`;

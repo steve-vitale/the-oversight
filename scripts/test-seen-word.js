@@ -420,6 +420,45 @@ const T = K.reporter('test-seen-word');
     G5.advancePart();
     T.ok('a part of the day passing leaves the sign of what stands out there', (v5.beastSign || []).some(g => g.mid === m1.id), JSON.stringify(v5.beastSign));
   }
+
+  T.section('arriving where word was given says only what is known');
+  {
+    const G6 = await K.load({ seed: 77207 });
+    K.newRun(G6);
+    const v6 = G6.state.village, h6x = v6.px != null ? v6.px : 4, h6y = v6.py != null ? v6.py : 4;
+    const W6 = G6.worldMonsters(); W6.length = 0;
+    const who6 = (v6.roster || []).find(id => id !== G6.villagerId && !((G6.getPerson(id) || {}).dead));
+    const mon6 = (G6.data.monsters || []).find(m => (m.wave | 0) === 2 && !m.titan && !m.campaignOnly);
+    const nm6 = String(G6.monsterDisplayName(mon6.id)).replace(/\.+$/, '');
+    const open6 = [];
+    for (let y = 1; y < 8; y++) for (let x = 1; x < 8; x++) if (!(x === h6x && y === h6y) && !(G6.isSafeTile && G6.isSafeTile(x, y)) && !(G6.isSafeTile && G6.isSafeTile(x - 1, y)) && !(x - 1 === h6x && y === h6y)) open6.push({ x, y });
+    const far6 = []; for (const t of open6) if (far6.every(u => Math.abs(u.x - t.x) + Math.abs(u.y - t.y) >= 3)) far6.push(t);
+    const [P, Q, R6] = far6;
+    const s6 = K.captureSays(G6);
+    const walkTo = (t) => { G6.map.px = t.x - 1; G6.map.py = t.y; G6.journeyStart({ kind: 'explore', target: t, path: [{ x: t.x, y: t.y }] }); s6.length = 0; G6.journeyLeg(); return s6.slice(); };
+    const acc = (t, kind) => ((G6.state.placeAccounts || {})[t.x + ',' + t.y] || []).find(q => q.kind === kind && q.id === mon6.id);
+    const d6 = G6.state.scholar.day;
+    T.ok('setup: a resident, a kind and three open tiles', !!who6 && !!mon6 && !!P && !!Q && !!R6, `${who6} ${mon6 && mon6.id} ${open6.length}`);
+    // Control: word of the beast itself, walked to, reads as gone.
+    G6.placeTell('met', mon6.id, P.x, P.y, { day: d6, by: who6, told: true });
+    const metLines = walkTo(P);
+    T.ok('control: walking to where a resident saw one, and it is not there, says it is gone', metLines.some(l => /It's gone now\./.test(l)), JSON.stringify(metLines));
+    T.ok('control: that account is marked gone', acc(P, 'met') && acc(P, 'met').gone != null);
+    // Unread sign: tracks of a kind the finder could not read.
+    G6.placeTell('sign', mon6.id, Q.x, Q.y, { day: d6, by: who6, told: true, what: 'track', read: false, named: false });
+    const signLines = walkTo(Q);
+    T.ok('walking to an unread sign says nothing of seeing a beast', !signLines.some(l => /It's gone now|\bsaw\b/.test(l)), JSON.stringify(signLines));
+    T.ok('nor names the kind nobody read', !signLines.some(l => l.includes(nm6)), nm6);
+    T.ok('the sign account is never marked gone', acc(Q, 'sign') && acc(Q, 'sign').gone == null);
+    const rq = G6.placeRisk(Q.x, Q.y);
+    T.ok('its reason in a few words is the sign, as far as it was read', /found sign of something big/.test(rq.say || '') && !String(rq.say).includes(nm6) && !String(rq.why).includes(nm6), JSON.stringify(rq));
+    // Word from another village is theirs, not one of yours.
+    const ov6 = (G6.state.otherVillages || []).find(o => o && o.name) || { id: 'x', name: 'Somewhere Far' };
+    G6.placeTell('met', mon6.id, R6.x, R6.y, { day: d6, by: 'village:' + ov6.id, from: ov6.name, told: true });
+    const rr = G6.placeRisk(R6.x, R6.y);
+    T.ok('a neighbour\'s word reads as theirs in the few words too', String(rr.say || '').startsWith(ov6.name + ' spoke of') && !/one of yours/.test(rr.say || ''), JSON.stringify(rr));
+    s6.restore();
+  }
   says.restore();
   T.done();
 })();
