@@ -85,6 +85,8 @@
   // with you before an ordinary plotter asks you somewhere alone. Set by
   // the lab (evidence/2026-12-18/trial-cues-lures).
   const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
+  // After this many noes a plotter stops asking you out (lead 2026-12-24).
+  const LURE_NOS = 3;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -953,14 +955,30 @@
       // cleared, so a run saw one lure at most): at the next dawn, or once
       // the one who asked is no longer with you (left the party, left Haven,
       // died). Their days at Haven then count again from nothing.
-      if (v.lure) {
-        const L = v.lure;
-        if (((this.state.scholar || {}).day || 0) > L.day || !this.travelingWith().includes(L.vid)) delete v.lure;
-        else return;
-      }
       // HAVEN COORD (fix 2026-10-07): tile type, not coordinates.
       let atHaven = false;
       try { const t = this.playerTile(); atHaven = !!(t && (t.type === 'haven' || t.isHaven)); } catch (e) {}
+      if (v.lure) {
+        const L = v.lure;
+        const with_ = this.travelingWith().includes(L.vid);
+        // You went out with them: not a no.
+        if (!atHaven && with_) L.went = true;
+        if (((this.state.scholar || {}).day || 0) > L.day || !with_) {
+          delete v.lure;
+          // TOLD NO (lead 2026-12-24: one plotter asked 38 times in a run):
+          // each day you stayed at Haven instead, they grow warier and wait
+          // twice as long; after the third no they stop asking and think it
+          // over (betrayalIntent re-read from who they are today). If their
+          // reasons hold, the plot lives on without the invitation: the
+          // strike still needs you away from Haven (betrayalSweep).
+          if (!L.went && with_) {
+            const bs = this.partyBetrayalState(L.vid);
+            bs.lureNos = (bs.lureNos || 0) + 1;
+            bs.lureWait = (bs.lureWait || this.lurePatience(L.vid)) * 2;
+            if (bs.lureNos >= LURE_NOS) { bs.lureDone = true; this.betrayalIntent(L.vid, true); }
+          }
+        } else return;
+      }
       if (!atHaven) return;
       // PATIENCE (no coin): at Haven there are too many eyes. Each day a
       // plotter spends at Haven with you counts; at lurePatience days they
@@ -969,7 +987,7 @@
       const day = this.state.scholar.day || 0;
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
-        if (!bs.intent) continue;
+        if (!bs.intent || bs.lureDone) continue;
         if (bs.lureDay !== day) { bs.lureDay = day; bs.lureDays = (bs.lureDays || 0) + 1; }
         // Never sooner than they waited the first time (not a timer: a
         // hungrier day later does not shorten the wait).
@@ -988,7 +1006,10 @@
         if (li === 0 && (tm === 'anxious' || tm === 'withdrawn' || tm === 'restless')) li = 2;
         v.lure = { vid, day };
         this.say(`🪤 ${dname}: ${lures[li]}`);
-        this.say(`(Go out with ${dname.split(' ')[0]}, or stay at Haven.)`);
+        // Asked before: the line lets you notice they keep asking, and
+        // names nothing more than that.
+        const fn = dname.split(' ')[0];
+        this.say(bs.lureNos ? `(${fn} asks again if you'll come out alone. Go with ${fn}, or stay at Haven.)` : `(Go out with ${fn}, or stay at Haven.)`);
         break;
       }
     },

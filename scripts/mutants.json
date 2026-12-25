@@ -24728,8 +24728,8 @@
    "area": "brain",
    "why": "The plotter's lure clears at the next dawn or when they leave you. test-lure-clears.js must see one lure a run again.",
    "file": "src/js/party.js",
-   "find": "if (((this.state.scholar || {}).day || 0) > L.day || !this.travelingWith().includes(L.vid)) delete v.lure;",
-   "replace": "if (false) delete v.lure;",
+   "find": "        if (((this.state.scholar || {}).day || 0) > L.day || !with_) {",
+   "replace": "        if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-lure-clears.js"
@@ -24756,6 +24756,58 @@
    "file": "src/js/party.js",
    "find": "`\"Hey — I found something in the woods. Come see? Just us.\"`,",
    "replace": "`\"Hey — I found something in the woods. North. Come see? Just us.\"`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-no-warier",
+   "area": "brain",
+   "why": "Told no, a plotter waits twice as long before asking again. test-lure-clears.js must see the same wait again.",
+   "file": "src/js/party.js",
+   "find": "            bs.lureWait = (bs.lureWait || this.lurePatience(L.vid)) * 2;",
+   "replace": "            void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-asks-forever",
+   "area": "brain",
+   "why": "After the third no a plotter stops asking and thinks it over. test-lure-clears.js must see them ask for ever.",
+   "file": "src/js/party.js",
+   "find": "            if (bs.lureNos >= LURE_NOS) { bs.lureDone = true; this.betrayalIntent(L.vid, true); }",
+   "replace": "            void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-went-counts-no",
+   "area": "brain",
+   "why": "Going out with them is not a no. test-lure-clears.js must see it counted.",
+   "file": "src/js/party.js",
+   "find": "        if (!atHaven && with_) L.went = true;",
+   "replace": "        void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lure-clears.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-again-unsaid",
+   "area": "brain",
+   "why": "Asked again, the line lets the player notice it. test-lure-clears.js must see the first line every time.",
+   "file": "src/js/party.js",
+   "find": "        this.say(bs.lureNos ? `(${fn} asks again if you'll come out alone. Go with ${fn}, or stay at Haven.)` : `(Go out with ${fn}, or stay at Haven.)`);",
+   "replace": "        this.say(`(Go out with ${fn}, or stay at Haven.)`);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-lure-clears.js"
