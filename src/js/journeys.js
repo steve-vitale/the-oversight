@@ -578,7 +578,11 @@
               // there may cross ground you don't know yet.
               const p = route(from, { x: lm.x, y: lm.y }, false) || route(from, { x: lm.x, y: lm.y }, true);
               const kd = G._lmKind ? G._lmKind(lm.kind) : null;
-              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay }, p));
+              // The row says what the bearer knows of it (landmarkRowWords); a den
+              // they last saw taken by something else offers nothing today.
+              let rw = null;
+              try { rw = G.landmarkRowWords ? G.landmarkRowWords(lm.x, lm.y) : null; } catch (e) { console.warn('[journeys] spot words', e); }
+              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay, spotSay: rw ? rw.say : '', spotIdle: !!(rw && rw.idle) }, p));
             }
           } catch (e) { console.warn('[journeys] spots', e); }
           spots.sort((a, b) => a.legs - b.legs);
@@ -591,7 +595,14 @@
             const p = route(from, { x, y }, true);
             if (p && p.length <= MAX_REACH) plans.push(plan('explore', { x, y }, p));
           }
-          plans.sort((a, b) => (b.target.landmark ? 1 : 0) - (a.target.landmark ? 1 : 0) || a.legs - b.legs);
+          // Found spots that offer something first, then new ground, then a
+          // spot the bearer last saw offering nothing (a den with something
+          // else at its mouth): behind the rest, but kept within the three
+          // shown, so it never leaves the list (the lead, 2026-12-25).
+          const rank = t => t.landmark ? (t.spotIdle ? 0 : 2) : 1;
+          plans.sort((a, b) => rank(b.target) - rank(a.target) || a.legs - b.legs);
+          const idle = plans.filter(q => q.target.spotIdle);
+          if (idle.length && plans.slice(3).some(q => q.target.spotIdle)) { const rest = plans.filter(q => !q.target.spotIdle); plans.length = 0; plans.push(...rest.slice(0, Math.max(1, 3 - idle.length)), ...idle); }
         } else {
           const scored = [];
           for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {

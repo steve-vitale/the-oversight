@@ -27060,6 +27060,97 @@
    "file": "src/js/game.js",
    "find": "if (now && line.length > 1) {",
    "replace": "if (false) {"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-sighting-unrecorded",
+   "why": "a den's arrival no longer records what was at its mouth: the row can never say it",
+   "file": "src/js/landmarks.js",
+   "find": "      if (m && m.lairOf !== p.id) p.blockSeen = {",
+   "replace": "      if (false) p.blockSeen = {"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-arrive-unwired",
+   "why": "arriving by travelTo no longer looks at the den: only a direct call would",
+   "file": "src/js/landmarks.js",
+   "find": "this.landmarkArrive(x, y); this._lmSeeDen(x, y);",
+   "replace": "this.landmarkArrive(x, y);"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-heard-says-nothing",
+   "why": "a den only heard of no longer says something lives there",
+   "file": "src/js/landmarks.js",
+   "find": "p.kind === 'lair' ? `${nm}, heard of: something lives there` :",
+   "replace": "p.kind === 'lair' ? `${nm}, heard of` :"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-idle-not-last",
+   "why": "a den last seen taken by something else is ranked like any found spot, first",
+   "file": "src/js/journeys.js",
+   "find": "t.landmark ? (t.spotIdle ? 0 : 2) : 1;",
+   "replace": "t.landmark ? (t.spotIdle ? 2 : 2) : 1;"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-idle-leaves-list",
+   "why": "the idle den is sorted last and then cut off the three shown",
+   "file": "src/js/journeys.js",
+   "find": "plans.push(...rest.slice(0, Math.max(1, 3 - idle.length)), ...idle);",
+   "replace": "plans.push(...rest, ...idle);"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-held-trim-drops",
+   "why": "a held way added at the front pushes the idle den off the list again",
+   "file": "src/js/heldPlaces.js",
+   "find": "        while (kk.plans.length > 3) { const i = kk.plans.map(q => !!(q && q.target && q.target.spotIdle)).lastIndexOf(false); kk.plans.splice(i >= 0 ? i : 3, 1); }",
+   "replace": "        if (kk.plans.length > 3) kk.plans.length = 3;"
+  },
+  {
+   "area": "journeys",
+   "checks": [
+    {
+     "cmd": "scripts/test-den-row.js"
+    }
+   ],
+   "id": "den-row-clear-kept",
+   "why": "seeing the den's mouth clear again no longer clears the old sighting",
+   "file": "src/js/landmarks.js",
+   "find": "      else delete p.blockSeen;",
+   "replace": "      else {}"
   }
  ]
 }

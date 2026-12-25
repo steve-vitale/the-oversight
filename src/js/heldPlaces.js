@@ -1011,7 +1011,12 @@
         const pl = G.journeyPlanTo(kindId, { x: p.x, y: p.y, held: p.id, spot, spotHeard: k.how !== 'seen' });
         if (pl && (!best[kindId] || pl.path.length < best[kindId].pl.path.length)) best[kindId] = { kk, pl };
       }
-      for (const { kk, pl } of Object.values(best)) { kk.plans.unshift(pl); if (kk.plans.length > 3) kk.plans.length = 3; }
+      // Cut back to three from the end, past a spot the bearer last saw
+      // offering nothing (journeys keeps it last but on the list).
+      for (const { kk, pl } of Object.values(best)) {
+        kk.plans.unshift(pl);
+        while (kk.plans.length > 3) { const i = kk.plans.map(q => !!(q && q.target && q.target.spotIdle)).lastIndexOf(false); kk.plans.splice(i >= 0 ? i : 3, 1); }
+      }
     } catch (e) { warn('journeys', e); }
     return kinds;
   };
