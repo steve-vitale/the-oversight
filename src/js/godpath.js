@@ -1482,6 +1482,7 @@
         if (other) {
           const r = lvlC(C, 'sweetener') >= 2 ? 3 : 2;
           m._turncoatTarget = other.key; m._turncoatRounds = r;
+          m._sweetBy = { id: C.isP ? Game.villagerId : C.vid, isPlayer: !!C.isP };
           turned = ` And it's on ${C.isP ? 'your' : 'their'} side now: for ${r} rounds it goes for ${nm(other)}. (Sweetener)`;
         }
       }
@@ -1631,6 +1632,7 @@
     const n = level >= 2 ? 3 : 2;
     a._turncoatTarget = b.key; a._turncoatRounds = n;
     b._turncoatTarget = a.key; b._turncoatRounds = n;
+    a._sweetBy = b._sweetBy = null;
     if (level >= 3 && Game.tbfight) Game.tbfight._feud = [a.key, b.key];
     return n;
   }
@@ -1661,7 +1663,7 @@
         const a = live[i], b = live[j], k = feudKey(kindOf(a), kindOf(b));
         if (book[k] === undefined || a._turncoatRounds > 0 || b._turncoatRounds > 0) continue;
         delete book[k]; f._feudMet = true;
-        a._turncoatTarget = b.key; b._turncoatTarget = a.key; a._turncoatRounds = b._turncoatRounds = 1;
+        a._turncoatTarget = b.key; b._turncoatTarget = a.key; a._turncoatRounds = b._turncoatRounds = 1; a._sweetBy = b._sweetBy = null;
         game.say(`${nm(a)} sees ${nm(b)} before it sees anyone else. Whatever was said to them, they remember it.`);
         try { if (game.tele) game.tele('beast_feud', { met: k }); } catch (e) { warn('tele feud', e); }
         return;
@@ -2341,7 +2343,7 @@
       if (h.bribe && !u('bribe') && (hp < 0.6 || packN >= 2) && fieldPay(G, 'bribe', 'pay_off')) {
         out.abStun = L3('bribe') ? 3 : 2;
         let extra = '';
-        if (h.sweetener && packN >= 2) { const d = c.lroll([6, 12]); c.lead.hp -= d; out.dealt = d; if (c.lead.hp <= 0) c.lead.alive = false; extra = ' Its packmate takes the bite instead: ' + d + '. (Sweetener)'; }
+        if (h.sweetener && packN >= 2) { const d = c.lroll([6, 12]); c.lead.hp -= d; out.dealt = d; if (c.lead.hp <= 0) c.lead.alive = false; extra = ' Its packmate takes the bite instead: ' + d + '. (Sweetener)'; const BA = (globalThis.Scattering || {}).buildarounds; if (BA) BA.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'sweetener', G); }
         L.push('R' + c.round + ': ' + c.vName + ' holds out the food. The ' + c.mName + ' takes it and backs off, reconsidering. (Bribe)' + extra);
         out.consumed = true; return out;
       }

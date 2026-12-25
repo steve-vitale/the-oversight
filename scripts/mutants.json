@@ -27714,7 +27714,7 @@
    "id": "passive-gift-every-time",
    "why": "A gift nobody presses must learn once an occasion, not each time it acted inside it.",
    "file": "src/js/villager-magic.js",
-   "find": "if (mine[work] === (s.day || 0)) continue;",
+   "find": "if (mine[work] === (s.day || 0)) return false;",
    "replace": "",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
@@ -28610,6 +28610,216 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-day-many",
+   "area": "abilities",
+   "why": "A day's one kind of work teaches a gift once.",
+   "file": "src/js/villager-magic.js",
+   "find": "        if (mine[work] === (s.day || 0)) return false;\n        mine[work] = s.day || 0;\n        return this.giftLesson(",
+   "replace": "        return this.giftLesson(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-duty-unlearned",
+   "area": "abilities",
+   "why": "Forage duty that brought more home teaches Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "        if (kcal > Math.round(_bare) && this.giftTaught) this.giftTaught(vid, 'cornucopia', 'gather');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-any-trip",
+   "area": "abilities",
+   "why": "A hunting trip owes nothing to Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "if (kcal > Math.round(_fBase) && this.giftTaught)",
+   "replace": "if (this.giftTaught)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-nearby-unlearned",
+   "area": "abilities",
+   "why": "Picking what is beside them teaches Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "            if (cornucopia > 1 && this.giftTaught) this.giftTaught(rid, 'cornucopia', 'gather');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-bearer-unlearned",
+   "area": "abilities",
+   "why": "The bearer's heavier gather teaches Cornucopia.",
+   "file": "src/js/game.js",
+   "find": "if (cornucopia > 1 && this.giftTaught && _took(",
+   "replace": "if (false && _took(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-bed-unlearned",
+   "area": "abilities",
+   "why": "A crop Cornucopia made heavier teaches it when lifted.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        this.giftTaught(corn.who, 'cornucopia', 'garden');\n",
+   "replace": "        ;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-cornucopia-stale-bed",
+   "area": "abilities",
+   "why": "A bed sown over since the casting owes the gift nothing.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "corn && corn.yield === plot.magicYield && this.giftTaught && this.gardenHarvestUnits(plot) > this.gardenHarvestUnits({ ...plot, magicYield: corn.bare })",
+   "replace": "corn && this.giftTaught",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-iron-any-meal",
+   "area": "abilities",
+   "why": "A meal that would have done no harm teaches Iron Stomach nothing.",
+   "file": "src/js/game.js",
+   "find": "if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved",
+   "replace": "if (had + dose * gutResist < 1 - 1e-9) ironSaved",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-iron-unlearned",
+   "area": "abilities",
+   "why": "A meal it saved them from teaches Iron Stomach.",
+   "file": "src/js/game.js",
+   "find": "      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-table-any-feast",
+   "area": "abilities",
+   "why": "A feast already lifted higher teaches Harvest Table nothing.",
+   "file": "src/js/game.js",
+   "find": "if (_tableSet && buffGranted && humanGuests",
+   "replace": "if (buffGranted && humanGuests",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-table-unlearned",
+   "area": "abilities",
+   "why": "A feast it lifted teaches Harvest Table.",
+   "file": "src/js/game.js",
+   "find": "this.giftTaught('player', 'harvest_table', 'feast', 'table');",
+   "replace": "0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-taste-any-find",
+   "area": "abilities",
+   "why": "A find they would have made anyway teaches Taste Vision nothing.",
+   "file": "src/js/game.js",
+   "find": "x => _ruinR < _ruinP(x)]]",
+   "replace": "x => x]]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-taste-unlearned",
+   "area": "abilities",
+   "why": "A find they would have walked past teaches Taste Vision.",
+   "file": "src/js/game.js",
+   "find": "              if (this.giftWorked) this.giftWorked('player', 'ruin', [['ruin.find_mult', 1, x => _ruinR < _ruinP(x)]]);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-sweetener-unlearned",
+   "area": "abilities",
+   "why": "A turned beast's bite teaches Sweetener.",
+   "file": "src/js/game.js",
+   "find": "          if (m._sweetBy && _foe.hp < _had && S.buildarounds) S.buildarounds.learnedInFight(this, m._sweetBy, 'sweetener');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-sweetener-away-unlearned",
+   "area": "abilities",
+   "why": "Away from Haven, the packmate's bite teaches Sweetener.",
+   "file": "src/js/godpath.js",
+   "find": "if (BA) BA.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'sweetener', G); }",
+   "replace": "}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""

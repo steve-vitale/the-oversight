@@ -12,6 +12,7 @@
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
 //   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted; giftDepthGives(id, level, who) -> does that depth change what it does, or what it does beside the bearer's other gifts; giftAhead(id, level) -> before a meal is spent on it, what a player may expect of the next step, '' when it will show
+//   - giftTaught(who, id, work, kind) -> the day's one lesson from one kind of work, for a gift the caller saw change the result (Cornucopia, Iron Stomach, Harvest Table)
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -288,20 +289,28 @@
     // asks: [target, base, read] for each number the work asked for.
     giftWorked(who, work, asks, kind) {
       try {
-        const ids = new Set(), me = isPlayer(this, who), s = this.state.scholar || {}, v = this.state.village || {};
+        const ids = new Set(), me = isPlayer(this, who), s = this.state.scholar || {};
         for (const [t, base, read] of asks) for (const id of this.giftsThatCounted(who, t, base, read)) ids.add(id);
         for (const id of ids) {
           const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
           if (me && !own) continue;
-          if (work !== 'wound') {
-            const at = me ? (s.giftDays = s.giftDays || {}) : ((v.npcGiftDays = v.npcGiftDays || {})[who] = (v.npcGiftDays || {})[who] || {});
-            const mine = at[id] = at[id] || {};
-            if (mine[work] === (s.day || 0)) continue;
-            mine[work] = s.day || 0;
-          }
-          this.giftLesson(who, id, work, kind || 'food');
+          if (work === 'wound') this.giftLesson(who, id, work, kind || 'food');
+          else this.giftTaught(who, id, work, kind);
         }
       } catch (e) { warn('giftWorked', e); }
+    },
+    // The day's one lesson from one kind of work, for a gift the caller has
+    // seen change what came of it.
+    giftTaught(who, id, work, kind) {
+      try {
+        const me = isPlayer(this, who), s = this.state.scholar || {}, v = this.state.village || {};
+        if (!me && (!this.npcHasAbility(who, id) || (this.vpOf(who) || {}).dead)) return false;
+        const at = me ? (s.giftDays = s.giftDays || {}) : ((v.npcGiftDays = v.npcGiftDays || {})[who] = (v.npcGiftDays || {})[who] || {});
+        const mine = at[id] = at[id] || {};
+        if (mine[work] === (s.day || 0)) return false;
+        mine[work] = s.day || 0;
+        return this.giftLesson(who, id, work, kind || 'food');
+      } catch (e) { warn('giftTaught', e); return false; }
     },
     // One lesson for a gift that changed what came of something, the bearer's
     // and a villager's alike. Whoever calls has checked that it did.

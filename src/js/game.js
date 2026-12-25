@@ -7567,7 +7567,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const BAForage = S.buildarounds;
         if (BAForage) BAForage.onForage(this, true, vid);
         const cornucopia = BAForage ? BAForage.forageMult(this, vid) : 1;
-        const kcal = Math.round(R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3) * cornucopia);
+        const _bare = R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3), kcal = Math.round(_bare * cornucopia);
+        if (kcal > Math.round(_bare) && this.giftTaught) this.giftTaught(vid, 'cornucopia', 'gather');
         // less to find when the land is stripped — scarcity is real
         this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
         try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
@@ -18977,6 +18978,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const _fBase = _fCatch ? _fCatch.kcal : ((typeof this.vbrainForageYield === 'function')
                 ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400)));
               const kcal = Math.round(_fBase * (_fCatch && _fCatch.role !== 'gather' ? 1 : cornucopia));
+              if (kcal > Math.round(_fBase) && this.giftTaught) this.giftTaught(rid, 'cornucopia', 'gather');
               const _fKind = _fCatch ? _fCatch.kind : 'greens';
               const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
               const _fWhat = _fCatch && _fCatch.what ? ' (' + _fCatch.what + ')' : '';
@@ -24025,6 +24027,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const plant = this.data.plants.find(p => p.id === pid);
             S.buildarounds.onForage(this, !!plant, rid);
             if (plant) cornucopia = S.buildarounds.forageMult(this, rid);
+            if (cornucopia > 1 && this.giftTaught) this.giftTaught(rid, 'cornucopia', 'gather');
           }
           t.detailRegrow = t.detailRegrow || {};
           t.detailRegrow[adj.cx + ',' + adj.cy] = { day: this.state.scholar.day + 2, was: adj.cell };
@@ -30462,7 +30465,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // KNOWLEDGE (2026-11-14): Old-World Caches (scavenge.find 0.3 / 0.6)
           // adds straight to the bonus-find chance in a ruin.
           const cacheFind = Math.max(0, this.modTarget('scavenge.find', 0));
-          if ((findMult > 1 || cacheFind > 0) && t.loot.length && Math.random() < (findMult > 1 ? 0.3 * findMult : 0) + cacheFind) {
+          const _ruinP = x => (x > 1 ? 0.3 * x : 0) + cacheFind;
+          let _ruinR = 1;
+          if ((findMult > 1 || cacheFind > 0) && t.loot.length && (_ruinR = Math.random()) < _ruinP(findMult)) {
             const bonusId = t.loot.shift();
             const bonus = this.scavengeItem(bonusId);
             if (bonus && this.canCarry(bonus.kg)) {
@@ -30471,6 +30476,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               if (gdB) scholar.inventory.push({ itemId: bonusId, units: 1, kcalEach: 0, spoilDay: 9999, name: gdB.name, unit: 'piece', kg: gdB.kg || bonus.kg });
               else scholar.inventory.push({ plantId: bonusId, units: 1, kcalEach: bonus.kcal, spoilDay: 9999, name: bonus.name, unit: 'can', prep: 'No prep.', kg: bonus.kg });
               this.say(`Taste vision: behind the loose panel — ${bonus.name}. The walls were right.`);
+              if (this.giftWorked) this.giftWorked('player', 'ruin', [['ruin.find_mult', 1, x => _ruinR < _ruinP(x)]]);
             } else if (bonus) t.loot.unshift(bonusId);
           }
           scholar.kcal = Math.max(0, (scholar.kcal || 0) - 100);
@@ -30849,6 +30855,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _took = m => _plain.reduce((n, u) => n + Math.ceil(u * m), 0);
         if (_plain.length) this.giftWorked('player', 'gather', [['forage.yield', 1, x => _took(x * _luckM)], ['luck.global', 1, x => _took(x * _yieldM)],
           ['travel.cost_mult', 1, x => Math.max(1, Math.round(2 * x))]].concat(_nuts ? [['forage.gift_chance', 0]] : []));
+        if (cornucopia > 1 && this.giftTaught && _took(modYieldMult) > _took(modYieldMult / cornucopia)) this.giftTaught('player', 'cornucopia', 'gather');
         // BETTER HUMAN: foraging is perception practice — reading the ground.
         this.practice('per', 1);
         // SYNERGY passives: photosynthesis works in daylight; third_eye/pattern see patterns.
@@ -35715,10 +35722,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // HARVEST TABLE (god-path 2026-10-14, feaster payoff): the host's
       // feasts are rituals — they arm the surge without devotion (x1.3, x1.5
       // at L2). Devotion still wins when it's higher.
+      let _tableSet = false; // the gift made this feast's surge what it is
       try {
         if (this.giftOn && this.giftOn('harvest_table')) {
           const _ht = (this.abilityLevel('harvest_table') >= 2) ? 1.5 : 1.3;
-          if ((surgeSpent || 0) < _ht) surgeSpent = _ht;
+          if ((surgeSpent || 0) < _ht) { surgeSpent = _ht; _tableSet = true; }
         }
       } catch (e) { console.warn('[godpath] harvest table', e); }
       const hostName = (() => { try { return this.displayName(this.villagerId).split(' ')[0]; } catch (e) { return 'you'; } })();
@@ -35817,6 +35825,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         _gr = (typeof this.grantFeastBuff === 'function') ? this.grantFeastBuff(feast) : null;
         buffGranted = !!(_gr && _gr.granted);
       } catch (e) {}
+      if (_tableSet && buffGranted && humanGuests.length && this.giftTaught) this.giftTaught('player', 'harvest_table', 'feast', 'table');
       // TRIGGER BUS: the village feasted — every living resident hears it.
       try { this.trig('onFeast', { actor: 'p', quality: feast && feast.quality }); } catch (e) { console.warn('[triggers] onFeast', e); }
       try { if (this.tickAction) this.tickAction(this.FEAST_TICKS); } catch (e) {}
@@ -36433,6 +36442,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (gutResist < 1 && ((exposure.raw || []).length || exposure.unsafe))
           this.villagerAbilityEffect(vid, this.npcHasAbility(vid, 'iron_stomach') ? 'iron_stomach' : 'purify', { meal: true });
       } catch (e) { console.warn('[ability] gut record', e); }
+      // Iron Stomach learns from the meal it saved them from: this dose, whole,
+      // would have made them sick.
+      const iron = gutResist < 1 && this.npcHasAbility(vid, 'iron_stomach') && !this.npcHasAbility(vid, 'purify');
+      let ironSaved = false;
+      const dosed = (route, dose) => {
+        if (iron) { const had = this.bodyLoad(vid, route).load; if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved = true; }
+        return this.exposeBody(vid, route, dose * gutResist);
+      };
       for (const m of (exposure.monster || [])) {
         if (this.villagerMonsterWeirdness(vid,
           { plantId: 'meat_' + m.mid, foodState: m.cooked ? 'cooked' : 'raw', name: m.name })) return 1;
@@ -36440,17 +36457,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // RAW: the same gamble you take eating it yourself.
       // BODY LOAD (w5 2026-12-17): the meal doses their gut; no roll.
       for (const r of (exposure.raw || [])) {
-        if (!armored && this.exposeBody(vid, 'gut', (r.p || 0.2) * gutResist))
+        if (!armored && dosed('gut', r.p || 0.2))
           return sicken('food poisoning (' + (r.note || 'raw') + ')', 3 + Math.floor(Math.random() * 4), 1,
             `🤢 ${nm} ate ${r.note || 'raw food'} — fever by nightfall.`, 'food poisoning from their meal');
       }
       // UNSAFE: the 20% you face on suspect food.
-      if (!armored && exposure.unsafe && this.exposeBody(vid, 'gut', 0.2 * gutResist))
+      if (!armored && exposure.unsafe && dosed('gut', 0.2))
         return sicken('bad belly', 2 + Math.floor(Math.random() * 3), 1,
           `🤢 ${nm}'s stomach knots — something in their meal was off.`, 'bad belly from their meal');
       // POISON
       for (const r of (exposure.poison || [])) {
-        if (!armored && this.exposeBody(vid, 'toxin', (r.p || 0.2) * gutResist))
+        if (!armored && dosed('toxin', r.p || 0.2))
           return sicken('poisoned (' + (r.note || 'toxin') + ')', 3 + Math.floor(Math.random() * 3), 2,
             `☠️ ${nm} was poisoned — ${r.note || 'something toxic in the meal'}.`, 'poisoned by their meal');
       }
@@ -36466,6 +36483,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (exposure.spoiled && this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5))
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
+      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');
       return 0;
     },
 
@@ -47570,7 +47588,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (_foe && _foe.alive) {
           const _td = 10 + Math.floor(Math.random() * 11);
           this.say(`${this.encSubject(m)} glares at ${this.encSubject(_foe)} — YOUR argument made sense! It lays into its fellow monster! (Turncoat: ${_td})`);
+          const _had = _foe.hp;
           this.tbDamage(_foe.key, _td, 'turncoat', m.key, { quiet: true });
+          // Sweetener turned it: the bite that landed is the gift's doing.
+          if (m._sweetBy && _foe.hp < _had && S.buildarounds) S.buildarounds.learnedInFight(this, m._sweetBy, 'sweetener');
         } else {
           this.say(`${this.encSubject(m)} looks around for its nemesis, confused. (Turncoat: no foe left.)`);
         }
