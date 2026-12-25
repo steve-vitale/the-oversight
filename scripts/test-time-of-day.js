@@ -54,7 +54,7 @@ function ok(name, cond, extra) {
   const honest = p => p.backBy === 'at home' ? p.kind === 'tend'
     : walkBack(p) >= 512 ? p.backBy === 'not tonight'
     : walkBack(p) >= 384 ? p.backBy === 'after dark'
-    : ['a short walk', 'a long walk', "a day-part's walk"].includes(p.backBy);
+    : ['a short walk', 'a long walk', 'a good part of the day on foot'].includes(p.backBy);
   ok('their plans say when they are back, honestly', plans.every(honest), [...new Set(plans.map(p => p.backBy + '@' + walkBack(p)))].join(', '));
 
   // A body lies on the first leg; walk there at dusk.

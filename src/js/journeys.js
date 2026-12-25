@@ -219,7 +219,7 @@
     if (at >= 3 * part) return 'after dark';
     if (walkTicks < part / 4) return 'a short walk';
     if (walkTicks < part) return 'a long walk';
-    return "a day-part's walk";
+    return 'a good part of the day on foot';
   }
 
   // The seen blocks a route crosses, with what each takes (blockCrossing):
