@@ -198,6 +198,8 @@ const counterOf = (Game, id) => {
     const { m, p } = beginFight('voice_mimic_radio', 4, 4, 4, 0);
     m.vmLastDist = 5; m.vmTKey = 'p'; m.vmLure = 0; m.vmResist = 0;
     if (m.beamPhase !== 'call') Game.encSetPhase(m, 'call');
+    // Alone: with neighbours there it may spend this turn calling one of them.
+    Game.tbfight.fighters = Game.tbfight.fighters.filter(x => x.kind !== 'villager');
     p.mx = 4; p.my = 2; // player walks closer (dist 4 -> 2)
     Game.tbMonsterTurn(m);
     ok('honesty/mimic: approaching increments vmLure (the lure works on you)',

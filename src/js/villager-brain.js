@@ -598,6 +598,18 @@
   function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
   function r3(x) { return Math.round(x * 1000) / 1000; }
   function ramp(x, lo, hi) { return clamp01((x - lo) / (hi - lo)); }
+  // visitWalksOut(self, c): this VISIT leaves Haven, by the objective's own
+  // reading (villager-objectives.js objPick VISIT: the target's node, npcNode,
+  // away from Haven's square means they go out to find them).
+  function visitWalksOut(self, c) {
+    if (!c || c.kind !== 'VISIT' || !c.targetVid || typeof self.npcNode !== 'function') return false;
+    try {
+      var v = villageOf(self) || {};
+      var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+      var tn = self.npcNode(c.targetVid);
+      return !!(tn && (tn.nx !== hx || tn.ny !== hy));
+    } catch (e) { brainWarn('visitWalksOut', e); return false; }
+  }
   function brainWarn(where, e) {
     try {
       var GP = _g.Scattering && _g.Scattering.GP;
@@ -860,7 +872,10 @@
       add('kit', (bel.armed ? 0.6 : 0) + (bel.armored ? 0.4 : 0),
         bel.armed && bel.armored ? 1 : (bel.armed ? 0.85 : (bel.armored ? 0.6 : 0.35)),
         bel.armed ? (bel.armored ? 'armed and armored' : 'armed, no armor') : (bel.armored ? 'armor, no weapon' : 'bare hands'));
-    } else if (cc.cls === 'far' || cc.cls === 'near') {
+    } else if (cc.cls === 'far' || cc.cls === 'near' || (cc.cls === 'social' && visitWalksOut(self, c))) {
+      // A VISIT to someone out on the land is a walk out to find them (the
+      // objective goes to where they are): the body weighs it as any walk
+      // out (w12 2026-12-24: a villager at 17 health went visiting and died away).
       add('body', bel.hp, (0.4 + 0.6 * ramp(bel.hp, 0.2, 0.7)) * (0.6 + 0.4 * ramp(bel.energy, 0.35, 0.65)), 'wounds and wear');
       if (cc.kit === 'light') add('kit', bel.armed ? 1 : 0, bel.armed ? 1 : 0.8, bel.armed ? 'a weapon for the hunt' : 'hunting bare-handed');
     }

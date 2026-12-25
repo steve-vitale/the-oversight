@@ -22,7 +22,7 @@
 //      bearer short, and the old gate keeps a day-40 original body on half
 //   8. a successor eats as the villager they are; an old save without an
 //      arrival day is known after day 14; a save round trip keeps the day
-//   9. the taking tax is unchanged
+//   9. the taking tax is w9's: a take past the day's allowance, seen, costs trust
 //  10. the abilities' price as its own part: past the fed line, spent that
 //      night, said, halved by rationing; away from Haven it comes out of the
 //      belly; CONTROL: without it a dear-ability bearer at Haven runs short
@@ -238,14 +238,25 @@ const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || type
     v.arrivedDay[G.villagerId] = 1;
   }
 
-  T.section('9. the taking tax stays: packing out past 3,000 kcal a day over a week costs trust');
+  // Since lead/next 9714f30663 the taking tax is w9's (foodStore.js
+  // take_past_plenty): past the day's allowance, someone at Haven who saw
+  // it in the hall says so, trust -2. So the scene takes in the hall, with a
+  // resident in sight.
+  T.section('9. the taking tax stays: a take past the day\'s allowance, seen by someone at Haven, costs trust');
   {
     s.day = 60; v.trust[G.villagerId] = 20; v.pantry = []; G.stockPantry(200000, 'test stores');
+    const seer = (v.roster || []).find(r => r !== G.villagerId);
+    G.witnesses = () => (seer ? [seer] : []);
+    G.havenStoresAccess = () => 'inside';
+    if (seer) v.trust[seer] = 30;
+    const seer0 = 30;
     const sel = {}; let want = 30000;
     (v.pantry || []).forEach((it, i) => { if (want > 0 && it && (it.units || 0) > 0 && (it.kcalEach || 0) > 0) { const q = Math.min(it.units, Math.ceil(want / it.kcalEach)); sel[i] = q; want -= q * it.kcalEach; } });
     s.inventory = []; G.packCapacity = () => 9999;
     G.takeFromPantryBulk(sel);
-    T.ok('a heavy take still lowers trust', (v.trust[G.villagerId] || 0) < 20, v.trust[G.villagerId]);
+    // The one who saw either calls it out loud (theftConfrontation: their
+    // trust -8) or says it by who they are (pantryTakeJudge: the bearer's -2).
+    T.ok('a heavy take still lowers trust', (v.trust[G.villagerId] || 0) < 20 || (v.trust[seer] == null ? 10 : v.trust[seer]) < seer0, { me: v.trust[G.villagerId], seer: v.trust[seer], seer0 });
   }
 
   T.done();

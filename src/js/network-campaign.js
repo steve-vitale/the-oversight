@@ -17,6 +17,7 @@
 //   - one_coalition: soundTitanCall for the network refuses once the march starts (code: soundTitanCall wrap)
 //   - dead_stay_dead: campaignGrieve removes the fallen from the muster after every node (code: networkResolve)
 //   - coalition_must_survive: a loss leaving fewer than floor blades ends the campaign; the key is lost (code: networkResolve)
+//   - wild_is_not_a_node: a mast or limb that walks the map (wildFromWave) is fought like any monster; only the piece that carries a networkNode is the march's (code: wildPiece)
 //   - pieces_hold_their_ground: network pieces never wander and do not crowd the roaming cap (code: wanderWorldMonsters / worldMonsterCap wraps)
 // consumes:
 //   - titanDef, titanMusterReady, titanMusterState, soundTitanCall, titanInjectAllies, titanReleaseCommitted (titans.js)
@@ -223,8 +224,20 @@
   // networkFightRefusal(mid): would startCombat refuse this Network piece
   // now? Null when it can start; else {msg, why}. No side effects: the
   // place scene reads it (standoff.js) and the wrap below decides by it.
+  // A WILD ONE IS NOT A NODE (w15 2026-12-24): from wave 6 masts and limbs
+  // also walk the map (monsters.json wildFromWave, finale-campaign.js
+  // monsterWavePool), and the show casts them as headliners. The march's
+  // refusals were read by kind, so a wild limb was "static now, nothing to
+  // fight" while it followed the bearer, killed at Haven's door and promised
+  // a prize for its death. A march node is the piece that carries its node.
+  function wildPiece(mid) {
+    const kind = ((Game.data || {}).monsters || []).find(m => m.id === mid);
+    if (!kind || !((kind.wildFromWave | 0) > 0)) return false;
+    const pm = Game.playerMonster ? Game.playerMonster() : null;
+    return !(pm && pm.id === mid && pm.networkNode);
+  }
   function networkFightRefusal(mid) {
-    if (!mid || !pieceIds()[mid]) return null;
+    if (!mid || !pieceIds()[mid] || wildPiece(mid)) return null;
     const c = camp();
     if (!c.summoned || c.lost || c.done) return { msg: '⛔ The piece is static now — nothing to fight.', why: 'Static now: nothing to fight' };
     const cur = current();
@@ -254,7 +267,7 @@
     const orig = Game.startCombat;
     const w = function (monsterId) {
       const mid = monsterId || this.pendingMonsterId;
-      if (!mid || !pieceIds()[mid]) return orig.apply(this, arguments);
+      if (!mid || !pieceIds()[mid] || wildPiece(mid)) return orig.apply(this, arguments);
       const c = camp();
       const no = networkFightRefusal(mid);
       if (no) { this.say(no.msg); return null; }

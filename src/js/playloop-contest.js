@@ -276,7 +276,8 @@
       el.onclick = (ev) => {
         ev.preventDefault();
         const i = +el.dataset.plContest, run = (S.ui || {}).runCellAction;
-        if (run) run(() => g.contestChoose(i)); else { g.contestChoose(i); rerender(); }
+        const settle = () => { if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); };
+        if (run) run(() => { const r = g.contestChoose(i); settle(); return r; }); else { g.contestChoose(i); settle(); rerender(); }
       };
     });
     const done = root.querySelector('[data-pl="contest-done"]');

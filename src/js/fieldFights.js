@@ -1059,7 +1059,9 @@
       // cast writes anywhere else (a brace, a cry or a tag off-screen was
       // used, and nothing said so).
       var ffFired = function (id) {
-        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true }); }
+        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true });
+          // a gift used is practice (villager-magic.js); hearing them coming is not a use
+          if (id !== 'echo_location') G.practiceGift(vid, id, 2); }
         catch (e) { console.warn('[fieldAbilities] fired record', e); }
       };
       // "Controlled" in the tactical engine's own terms (tbPlayerShove /
@@ -1574,6 +1576,20 @@
       var _slot3Cap = 2;
       try { if (typeof process !== 'undefined' && process.env && process.env.ALLYSLOT3 === '1') _slot3Cap = 3; } catch (e) {}
       var allyVids = (opts.allyVids || []).slice(0, _slot3Cap);
+      // FLEDKIND (w13, lead 2026-12-24): someone who fled this kind of beast
+      // hopeless today does not join a fight with it again today, unless it
+      // comes to Haven.
+      try {
+        if (mdef && mdef.id && typeof this.fledKindToday === 'function' && !(this.fightAtHaven && this.fightAtHaven(vid))) {
+          var _fkMid = mdef.id, _fkSelf = this;
+          var _fkKeep = allyVids.filter(function (id) { return !_fkSelf.fledKindToday(id, _fkMid); });
+          if (_fkKeep.length !== allyVids.length) {
+            rec.fledKindStayed = allyVids.length - _fkKeep.length;
+            allies = Math.max(0, allies - rec.fledKindStayed);
+            allyVids = _fkKeep;
+          }
+        }
+      } catch (e) { console.warn('[fieldFight] fled kind', e); }
       holdBonus += Math.min(0.12, allies * 0.04);            // allies nearby steady them
       // PARTY-BOND (2026-10-12): bond with the people beside you steadies
       // further — earned, not given. Capped; the ward's village pool stacks.
@@ -1744,6 +1760,10 @@
       // AID (comms 2026-10-10): allied parties already at the door join from
       // round 1 — they came to fight, not to watch. A new combatant, same as
       // the hopeless-branch ally below.
+      // A volley can end it before anybody is in reach: then they came, and
+      // stood ready, and there was nothing left to charge.
+      var _doorLate = ' is already at the door, and it is over before they can close.';
+      var _doorLate2 = ' is already at the door too, and never gets to swing.';
       if (opts.allyFromStart && allies > 0 && allyVids.length) {
         helpCalled = true; allyIn = true;
         allyVid = allyVids.shift(); allies--;
@@ -1768,7 +1788,7 @@
           } catch (e) {}
           rec.ally2Vid = ally2Vid;
           rec.ally2Joined = true;
-          rec.log.push(ally2Name + ' is already at the door too — charges in with ' + vName + '!');
+          rec.log.push(ally2Name + (rec.outcome ? _doorLate2 : ' is already at the door too — charges in with ' + vName + '!'));
           try { if (this.bumpTrust) this.bumpTrust(ally2Vid, 1); } catch (e) {}
         }
         // ALLYSLOT3: with the third slot on, the third ally at the door
@@ -1787,7 +1807,7 @@
           } catch (e) {}
           rec.ally3Vid = ally3Vid;
           rec.ally3Joined = true;
-          rec.log.push(ally3Name + ' is already at the door too — charges in with ' + vName + '!');
+          rec.log.push(ally3Name + (rec.outcome ? _doorLate2 : ' is already at the door too — charges in with ' + vName + '!'));
           try { if (this.bumpTrust) this.bumpTrust(ally3Vid, 1); } catch (e) {}
         }
         try {
@@ -1796,7 +1816,7 @@
         } catch (e) {}
         rec.calledHelp = true;
         rec.allyVid = allyVid;
-        rec.log.push(allyName + ' is already at the door — charges in with ' + vName + '!');
+        rec.log.push(allyName + (rec.outcome ? _doorLate : ' is already at the door — charges in with ' + vName + '!'));
         try { if (this.bumpTrust) this.bumpTrust(allyVid, 1); } catch (e) {}
       }
       _lsNoteShape(); // LEADSHIELD2: entry shape (door party, wounded lead)
@@ -2409,6 +2429,9 @@
                 } else {
                   rec.log.push('R' + round + ': ' + rAtkName + ' hits ' + _hName + ' for ' + total + ' (' + Math.max(0, _hHp) + ' left)');
                 }
+                // SEENBLOW (w13, lead 2026-12-24): the hardest blow seen to
+                // land in this fight, on anyone in it.
+                if (total > (rec.hardestSeen | 0)) rec.hardestSeen = total;
                 // FIGHTBLEND-B: the P4 parallel total splits with the hit —
                 // leech moves half the blow onto the leader, at the P4 rate,
                 // firing exactly when the mitigated leech split fires.
@@ -2480,6 +2503,7 @@
                 if (_wardVia && _wardAllyVid && total > 0 && mdef.id && !wardCarries.some(x => x.ally === _wardAllyVid))
                   wardCarries.push({ ally: _wardAllyVid, via: _wardVia, wound: total, day: day });
                 rec.log.push('R' + round + ': ' + rAtkName + ' hits ' + vName + ' for ' + total + ' (' + Math.max(0, vHp) + ' left)');
+                if (total > (rec.hardestSeen | 0)) rec.hardestSeen = total; // SEENBLOW
               }
             }
             // COME GET SOME (Arm 4): the goad spends itself on the phase
@@ -4310,7 +4334,30 @@
       // above never reaches here). The stamp is the re-seed's
       // liveness half; the method itself is flag-gated (a no-op with
       // PLANRESEED unset).
-      try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id, vid, 'met', [allyVid, ally2Vid, ally3Vid]); } catch (e) {}
+      // SIGNSEEN (w13, lead 2026-12-24): the sign carries what the
+      // witnesses saw: how many fought, the beast's HP as they left it and
+      // what they took off it, what it did to them and how fast, the
+      // hardest blow, who died, and whether they fled it hopeless.
+      var _seen = null;
+      try {
+        var _sIn = [[true, vHpStart, rec.outcome === 'vDie' ? 0 : Math.max(0, vHp)]];
+        if (allyEntryHp > 0) _sIn.push([true, allyEntryHp, Math.max(0, allyHp)]);
+        if (ally2EntryHp > 0) _sIn.push([true, ally2EntryHp, Math.max(0, ally2Hp)]);
+        if (ally3EntryHp > 0) _sIn.push([true, ally3EntryHp, Math.max(0, ally3Hp)]);
+        var _sTaken = 0, _sDied = 0;
+        for (var _si = 0; _si < _sIn.length; _si++) { _sTaken += Math.max(0, _sIn[_si][1] - _sIn[_si][2]); if (_sIn[_si][2] <= 0) _sDied++; }
+        var _sLeft = 0;
+        for (var _sm = 0; _sm < members.length; _sm++) _sLeft += Math.max(0, members[_sm].hp || 0);
+        _seen = { n: _sIn.length, rounds: rec.rounds | 0, dealt: rec.mDealt | 0, mHpLeft: _sLeft, taken: _sTaken,
+          hardest: rec.hardestSeen | 0, died: _sDied, fled: rec.outcome === 'vFlee' && !!rec.fleeHopeless, outcome: rec.outcome };
+      } catch (e) { console.warn('[fieldFight] sign seen', e); _seen = null; }
+      try { if (this.winPlanNoteSighting) this.winPlanNoteSighting(mdef && mdef.id, vid, 'met', [allyVid, ally2Vid, ally3Vid], _seen); } catch (e) {}
+      // FLEDKIND: everyone who left this fight hopeless and alive.
+      try {
+        if (_seen && _seen.fled && this.noteFledKind && mdef && mdef.id)
+          this.noteFledKind(mdef.id, [vid, allyEntryHp > 0 && allyHp > 0 ? allyVid : null,
+            ally2EntryHp > 0 && ally2Hp > 0 ? ally2Vid : null, ally3EntryHp > 0 && ally3Hp > 0 ? ally3Vid : null]);
+      } catch (e) { console.warn('[fieldFight] note fled kind', e); }
       return _sealed;
     },
 

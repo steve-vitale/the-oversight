@@ -351,11 +351,38 @@ sec('8. help fights blow-by-blow');
   const vid = Game.state.village.roster.find(id => id !== Game.villagerId && Game.isMember(id));
   const mdef = { id: 'testmite', name: 'Test Mite', hp: [10, 14], attack: { name: 'nip', damage: [2, 4] }, speed: 1, pack: 1, wave: 1 };
   said.length = 0;
+  // SETUP (w14 2026-12-24): since Haven shares ammunition (havenAmmoShareDay),
+  // this seed's lead stands here with sling stones, and one stone can drop a
+  // 10-14 HP lead before anybody is in reach (rounds count close-in rounds).
+  // The claims below are about the fight at the door, so no missiles here;
+  // the fight ended at range has its own block after this one.
+  const MISSILES = ['stone', 'arrow', 'bolt'];
+  const lead = Game.getPerson(vid);
+  lead.items = (lead.items || []).filter(e => MISSILES.indexOf(e && (e.material || e.itemId || e.id || e)) < 0);
   const rec = Game.aidFight(vid, mdef, null, {});
   ok('aidFight runs a real fight', !!rec && rec.rounds > 0);
   ok('ally charges in from round 1 (real combatant)', rec.log.join('\n').indexOf('already at the door') >= 0 && rec.allyDealt >= 0);
   ok('smoke drew company: pack really bigger', rec.packCount === 2, 'packCount=' + rec.packCount);
   ok('crisis resolves when the teeth break', Game.aidCrisis() === null || rec.outcome === 'vKill' || rec.outcome === 'mFlee');
+}
+{
+  // The volley ends it at range: shots really loosed and spent, the pack
+  // broken, and help that had nothing left to charge says so.
+  setupAid({ trust: 70 }); raise();
+  Game.callForHelp('signal');
+  advance(6);
+  const vid = Game.state.village.roster.find(id => id !== Game.villagerId && Game.isMember(id));
+  const p = Game.getPerson(vid), sling = Game.data.items.find(i => i.id === 'sling');
+  p.equipped = Object.assign({}, p.equipped, { ranged: { itemId: 'sling', name: sling.name } });
+  delete p.equipped.melee;
+  p.items = [{ itemId: 'sling', name: sling.name }, { itemId: 'stone', material: 'stone', name: 'Stone', units: 12 }];
+  const mdef = { id: 'testmite', name: 'Test Mite', hp: [1, 1], attack: { name: 'nip', damage: [2, 4] }, speed: 1, pack: 1, wave: 1 };
+  const door = Game.aidCrisis().helpAtDoor.length;
+  let rec = null; withRolls([0], () => { rec = Game.aidFight(vid, mdef, null, {}); });
+  const log = rec.log.join('\n');
+  const left = (p.items.find(e => e.itemId === 'stone') || { units: 0 }).units;
+  ok('a volley ends it at range: real shots, stones spent, no close-in round', door > 0 && rec.outcome === 'vKill' && rec.rounds === 0 && rec.volley && rec.volley.hits > 0 && left < 12 && left === rec.volley.ammoLeft, JSON.stringify([door, rec.outcome, rec.rounds, rec.volley, left]));
+  ok('nobody charges in at a thing already dead', !/charges in/.test(log) && /already at the door, and it is over/.test(log), log.slice(-300));
 }
 {
   // a fallen ally lands on the link
