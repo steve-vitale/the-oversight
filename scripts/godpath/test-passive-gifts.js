@@ -148,6 +148,15 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     T.ok('grown by a full plate, it is felt the same way', G.abilityLevel('green_thumb') === 2 && h.length > 0 && h.every(l => !/thumb|level|deepen|\bL[23]\b|XP/i.test(l)), JSON.stringify(h)); }
   T.ok('its card is to show no depth, and one only pressed is not touched', G.giftLearnsUnpressed('the_touch') && G.giftLearnsUnpressed('green_thumb') && !G.giftLearnsUnpressed('stoke'));
 
+  // ---- Green Thumb: one number at each depth, whoever holds it ----
+  fresh('green_thumb'); const thumb = lv => { mineAt('green_thumb').level = lv; v.npcGifts = { [id]: { green_thumb: { level: lv, xp: 0 } } };
+    const other = G.mods().filter(m => m.target === 'forage.yield' && m.gift !== 'green_thumb').reduce((n, m) => n * m.value, 1);
+    return [G.modTarget('forage.yield', 1) / other, G.magicTarget(id, 'forage.yield', 1), G.magicWork(id, 'gather').mult].map(x => Math.round(x * 100) / 100).join(); };
+  const by = [1, 2, 3].map(thumb);
+  T.ok('Green Thumb is half again, then double, for the bearer and a villager', by.join(' ') === '1.5,1.5,1.5 2,2,2 2,2,2', JSON.stringify(by));
+  const says = lv => globalThis.Scattering.modifiers.describe(G.data.abilities.find(a => a.id === 'green_thumb').modifiers[0], lv);
+  T.ok('and the number on its card is the number it gives', says(1) !== says(2) && says(2) === globalThis.Scattering.modifiers.describe({ target: 'forage.yield', op: 'multiply', value: 2 }, 1), says(1) + ' / ' + says(2));
+
   // ---- it keeps ----
   fresh('lucky_rock'); G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks); G.save(); const ok = G.load(G.state.runKey); s = G.state.scholar; v = G.state.village;
   G.giftWorked('player', 'gather', asks); G.giftWorked(id, 'gather', asks);

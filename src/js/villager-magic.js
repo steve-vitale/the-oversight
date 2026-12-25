@@ -97,7 +97,7 @@
   const modsOn = (card, target) => (card.modifiers || []).filter(m => m && m.target === target && !m.condition);
   // A deepened gift's number: the card's own level scaling (engine/modifiers.js).
   const atLevel = (g, who, card, m) => {
-    if (m.scale !== 'level') return m;
+    if (m.scale !== 'level' && !m.at) return m;
     const lv = isPlayer(g, who) ? g.abilityLevel(card.id) : g.npcAbilityLevel(who, card.id);
     return lv > 1 ? Object.assign({}, m, { value: S.modifiers.scaledValue(m, lv) }) : m;
   };

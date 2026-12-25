@@ -61,6 +61,9 @@
   }
 
   function scaledValue(m, level) {
+    if (level > 1 && m.at) { // a card that names its number at a depth keeps it from there on
+      for (let l = level; l > 1; l--) if (m.at[l] !== undefined) return m.at[l];
+    }
     if (!m.scale || m.scale !== 'level' || level <= 1) return m.value;
     if (m.op === 'multiply') return Math.pow(m.value, level);
     return m.value * level; // add
@@ -409,10 +412,7 @@
   // and never speaks engine. Level scaling mirrors scaledValue().
   function describeModifier(m, level) {
     if (!m || !m.target) return null;
-    var v = m.value;
-    if (m.scale === 'level' && level > 1) {
-      v = (m.op === 'multiply') ? Math.pow(m.value, level) : m.value * level;
-    }
+    var v = scaledValue(m, level || 1);
     var T = MOD_NOUNS[m.target];
     if (!T) {
       // cleaned generic fallback — better than "multiply 0.85"

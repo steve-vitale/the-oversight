@@ -25358,6 +25358,34 @@
    "find": "if (this.bearerGiftGrows) this.bearerGiftGrows(what.ab, whole);",
    "replace": "if (this.advanceAbilityPractice(what.ab, whole)) this.say(`${what.ab.name} deepened to L${what.ab.level}!`);",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "green-thumb-villager-shallow",
+   "why": "A villager's Green Thumb must grow as the bearer's does.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (m.scale !== 'level' && !m.at) return m;",
+   "replace": "if (m.scale !== 'level') return m;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-passive-gifts.js"
+    }
+   ],
+   "id": "green-thumb-depth-lost",
+   "why": "A deepened Green Thumb must double what a sweep brings.",
+   "file": "src/js/engine/modifiers.js",
+   "find": "if (level > 1 && m.at) {",
+   "replace": "if (0) {",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

@@ -30380,10 +30380,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // identified as good and the sweep is deliberate. Forage blind and you
         // get whatever's green — maybe nothing worth eating.
         const bounty = this.bountyFor(this.map.px, this.map.py);
-        const thumbLvl = this.abilityLevel('green_thumb');
-        // The card carries its own x1.5 (abilities.json forage.yield, read
-        // below); a deepened thumb makes it x2.
-        const thumbMult = thumbLvl >= 2 ? 2.0 / 1.5 : 1.0;
         // MODIFIER PIPELINE (audit 2026-10-14): relics, synergies, evolutions
         // and abilities that target forage.yield / luck.global used to apply
         // only in engine/forage.js, which the live sweep never calls.
@@ -30507,8 +30503,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           let units = 3 + Math.floor(Math.random() * 3); // 3-5 per cell: a sweep, not a strip
           // MULTITOOL (Steve 2026-10-05): "+1 to foraging yields" — honest now.
           const toolMult = this.hasItem('multitool') ? 1.25 : 1.0;
-          _plain.push(units * levelMult * thumbMult * toolMult * cornucopia);
-          units = Math.ceil(units * levelMult * thumbMult * toolMult * modYieldMult * cornucopia);
+          _plain.push(units * levelMult * toolMult * cornucopia);
+          units = Math.ceil(units * levelMult * toolMult * modYieldMult * cornucopia);
           // deeper knowledge accrues only for identified plants — handling
           // unknowns teaches care, not parts. Depth is per handling SESSION
           // (see PER-SWEEP KNOWLEDGE PACING above), not per cell.
