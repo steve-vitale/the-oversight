@@ -2160,6 +2160,10 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
 - **Never trust 8 seeds.**
 
 ## 3. Known issues (small, logged)
+- Asked to carry somebody badly hurt, a helper only ever hauls them away from the
+  nearest foe (`orderHaul`, party-formal.js). Somebody lying in a long marked lane
+  is not pulled out of it sideways; the helper goes and binds the wound there. (w14
+  2026-12-25)
 - Wrong-label Journal description (native2026-10-17): the false label is the
   point and stays until verified; the level line no longer names the true
   plant (fixed on agent/w11-text-core, `scripts/godpath/test-journal-plant-taught-wrong.js`;
