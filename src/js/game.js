@@ -32088,10 +32088,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       t = Math.round(+t || 0);
       const stand = scale === 'ov'
         ? (t >= 60 ? 'They trust you deeply' : t >= 30 ? 'They trust you' : t >= 10 ? 'They know your face' : 'They are wary of you')
-        : `They read ${this.trustLean ? this.trustLean(t) : 'wary'} toward you`;
-      if (t >= need) return `${stand}: enough ${forWhat}.`;
+        : (t >= 90 ? 'They are devoted to you' : t >= 75 ? 'They are loyal to you' : t >= 50 ? 'They like you' : t >= 25 ? 'They are wary of you' : t >= 11 ? 'They still distrust you' : 'They are hostile to you');
+      if (t >= need) return `${stand}: that is enough ${forWhat}.`;
       const gap = need - t;
-      return `${stand}: they need to trust you ${gap <= 5 ? 'a little more' : gap <= 15 ? 'more' : 'much more'} ${forWhat}.`;
+      return `${stand}: they'd need to trust you ${gap <= 5 ? 'a little more' : gap <= 15 ? 'more' : 'much more'} ${forWhat}.`;
     },
     trustBand(vid) {
       const v = this.state.village;

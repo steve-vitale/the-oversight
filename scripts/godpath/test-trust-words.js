@@ -38,12 +38,12 @@ const ROOT = path.resolve(__dirname, '..', '..');
 
   T.section('2. what is needed, said as where they stand and what is missing');
   const gw = (t, n, f, s) => G.trustGapWords(t, n, f, s);
-  T.ok('short by a little', /need to trust you a little more to join you/.test(gw(17, 20, 'to join you')) && !digit(gw(17, 20, 'to join you')), gw(17, 20, 'to join you'));
+  T.ok('short by a little', /they'd need to trust you a little more to join you/.test(gw(17, 20, 'to join you')) && !digit(gw(17, 20, 'to join you')), gw(17, 20, 'to join you'));
   T.ok('short by more', /trust you more /.test(gw(8, 20, 'to join you')), gw(8, 20, 'to join you'));
   T.ok('short by much more', /much more/.test(gw(0, 20, 'x')), gw(0, 20, 'x'));
-  T.ok('met: enough', /enough for full shares/.test(gw(15, 15, 'for full shares', 'ov')), gw(15, 15, 'for full shares', 'ov'));
+  T.ok('met: enough', /that is enough for full shares/.test(gw(15, 15, 'for full shares', 'ov')), gw(15, 15, 'for full shares', 'ov'));
   T.ok('a village is read in its own words', /^They know your face/.test(gw(12, 20, 'to share the ground', 'ov')), gw(12, 20, 'to share the ground', 'ov'));
-  T.ok('a person: where they stand by band', /^They read (near|barely|firmly) [A-Z]/.test(gw(17, 20, 'to join you')), gw(17, 20, 'to join you'));
+  T.ok('a person: where they stand, plainly', /^They still distrust you: /.test(gw(17, 20, 'to join you')), gw(17, 20, 'to join you'));
 
   // the party refusal through the real path
   const st = G.state.scholar;
@@ -51,7 +51,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
   const who = (v.roster || []).filter(id => id !== G.villagerId)[1];
   v.trust[who] = 14;
   const r = G.inviteToParty(who);
-  T.ok('inviting someone who barely knows you: refused, in words, with what is missing', r && r.ok === false && /need to trust you/.test(r.msg || '') && !/Trust \d|\d+\/\d+/.test(r.msg || ''), JSON.stringify(r));
+  T.ok('inviting someone who barely knows you: refused, in words, with what is missing', r && r.ok === false && /still distrust you: they'd need to trust you/.test(r.msg || '') && !/Trust \d|\d+\/\d+/.test(r.msg || ''), JSON.stringify(r));
 
   T.section('3. no number left in the screen forms');
   const src = f => fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8');

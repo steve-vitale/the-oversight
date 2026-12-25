@@ -12,9 +12,9 @@ wherever a word already exists.
 | Person card header with Reading People (game.js trustTone) | `Friendly. (70/100, steady)` | `Friendly. (near Loyal, steady)` from the band names (new trustLean: near X / barely X / firmly X). Still finer than the band alone, which the skill is for. |
 | Realm link row (app.js) | `trust 62` | `trust firm` (hierarchy.js trustWord) |
 | Realm choice buttons (app.js) | `trust −12`, `trust +8`, `trust +6`, `trust −5 if accepted, −3 if refused` | `trust falls`, `trust grows`, `trust grows a little`, `trust falls a little, accepted or not` (trustShiftWords' bands) |
-| Party refusal (party.js) | `(Trust 14/20)` | `(They read firmly Distrustful toward you: they need to trust you more to join you.)`: where they stand and what is missing (new trustGapWords) |
-| A village's commons offer (betrayal.js) | `(Trust 20+ needed. ...)` | `(They know your face: they need to trust you a little more to share the ground. ...)`, in betrayal.js's own village words |
-| A village meal (betrayal.js) | `(Trust 9/15.)` | `(They are wary of you: they need to trust you a little more for full shares.)` |
+| Party refusal (party.js) | `(Trust 14/20)` | `(They still distrust you: they'd need to trust you more to join you.)`: where they stand and what is missing (new trustGapWords) |
+| A village's commons offer (betrayal.js) | `(Trust 20+ needed. ...)` | `(They know your face: they'd need to trust you a little more to share the ground. ...)`, in betrayal.js's own village words |
+| A village meal (betrayal.js) | `(Trust 9/15.)` | `(They are wary of you: they'd need to trust you a little more for full shares.)` |
 | Realm lines (hierarchy.js) | `Trust with X: 62`, `trust: 47`, `trust 32, below the 40 ...` | `Trust with X runs firm`, `trust runs cooling`, `trust runs cooling, below what the realm stands on` |
 
 **Not in this part.**
