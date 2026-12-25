@@ -257,3 +257,32 @@ tested next.
    seeds within them; eight plays of one fight are not eight fights.
 4. Reported beside it: bearer health and deaths, rounds, won, turns begun with ground
    marked and turns ended on it.
+
+### Added before any of these fights was played (the lead's, 2026-12-25)
+
+5. "Not clear" is not enough if it leans the same way, because helpers fallen already
+   rose clearly once ([0.13, 0.81] a run). After the first read-out the branch merges
+   only if helpers fallen a fight come out level or lower, or the interval's upper end
+   is at or under **+0.05 a fight** (one helper in twenty fights), which is named here
+   as small. Otherwise sixteen more run seeds are kept and played the same way
+   (716417-716432), and everything is read once more, together. That second reading is
+   the last; if it still passes neither test, the branch waits.
+6. The cause is recorded, not only the count. For each helper turn: whether it began on
+   marked ground, whether they left it, whether they struck, or did neither; how many
+   of ours could reach an enemy when it ended. For each fight, its length. For each
+   helper who fell: who was beside them (friends, the bearer, foes), how near the
+   nearest friend was, and how many of ours were in reach of an enemy.
+
+### The -114 whole-run resident-days, split
+
+In all, -1,827 days over sixteen pairs. 1,673 of them (92%) are days only one of the two
+runs was still playing, and every one of those runs had stopped because it won at the
+Table: ten runs won sooner with the branch, one two days later. The other
+154 are days both were playing with fewer people: 716104 (-91), 716103 (-64),
+716101 (-26) and 716112 (-6), 716109 (-5), against +38 in four others. So it is mostly
+winning sooner; the part that is people lost is the shared-window number.
+**Why they win sooner was not looked for**, and two more wins in sixteen could be chance.
+
+**Ordinary runs never met the Herald or the Finale.** The large gains above are for
+players who go after titans. For everyone else this change is about even, with the
+question about people still open.
