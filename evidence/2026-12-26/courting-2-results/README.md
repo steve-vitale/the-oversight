@@ -35,9 +35,10 @@ idea can come again after its 14-day cooldown. Most understandings in B came
 from the feast at Haven's fire after "not now" (53 feasts); 15 came from
 taking equals on the idea itself.
 
-Of B's 10 binds, the bot gives bind only where the card does not say "Never
-equals after" (an understanding already holds) or where it leaves the
-answer to the play loop. This is from the bot's rule, not checked bind by bind.
+All 10 of B's binds were of villages Haven already had an understanding
+with (checked from each bind's offer: allied, no equals on the card), so
+none closed equals. A bind there makes the village bow to Haven while the
+understanding holds ("ally+over" at the end, 7).
 
 **Courting costs tribute.** Bound villages paid A's Haven 1.76 million kcal
 over the 16 runs and B's 0.55 million. An understanding pays no tribute.
