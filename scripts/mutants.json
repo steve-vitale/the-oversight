@@ -24279,8 +24279,8 @@
    "area": "conversation",
    "why": "Running for it out of a fight settles (guard). test-beat-pump.js must see the run press unsettled.",
    "file": "src/js/playloop.js",
-   "find": "try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();",
-   "replace": "try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }",
+   "find": "} catch (e) { console.warn('[playloop] gate line', e); }\n        settled();",
+   "replace": "} catch (e) { console.warn('[playloop] gate line', e); }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beat-pump.js"
