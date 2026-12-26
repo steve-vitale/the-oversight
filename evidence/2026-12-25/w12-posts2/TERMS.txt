@@ -32,9 +32,20 @@ weighed the same way. No number here was chosen by looking at any run.
 
 Arms (fixed before the first run, frozen as exported roots):
   A = d53a245ff0 (lead/next).
-  B = 36371bb9e6 (agent/w12-posts3: A + the post rule). git diff A B -- src
-      touches only conversation.js, game.js, gardenCultivation.js and
-      villager-objectives.js (the post rule's files).
+  B = 124f031bf9 (agent/w12-posts3). AMENDED AGAIN 2026-12-26, before any
+      run was read: the first launch on 36371bb9e6 was stopped at about a
+      quarter, unread, and its outputs deleted, because B still rolled the
+      chore day of a covered post. B now holds two things:
+      1. the post rule (as above);
+      2. a day kept at a post no longer rolled: the held medic, the held
+         keeper and whoever covers share objPostChore (the parts until
+         evening at the post's own work). The medic's and keeper's held day
+         was a roll on lead/next before the post rule.
+      If the 16 shows harm, the two are split and measured apart before
+      anything else.
+      git diff A B -- src touches only conversation.js, game.js,
+      gardenCultivation.js and villager-objectives.js.
+  Same seeds, 75801-75816: nothing from the stopped launch was read.
   Runner: run-p3-16.sh. Panel: post3-panel.js (the send-home 16's panel,
   sh-panel.js, plus the post rule's reads: the first read per person per day
   by post and outcome, holds for want of cover by Haven size, days a medic
