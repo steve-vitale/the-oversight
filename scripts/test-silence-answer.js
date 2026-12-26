@@ -65,6 +65,7 @@ const K = require('./godpath/lib'), T = K.reporter('silence-answer');
     T.ok(`${kind}: heard on the first evening at Haven`, K1.get() && K1.get().heard === d0, K1.get() && K1.get().heard);
     T.ok(`${kind}: the next day the card says a day`, new RegExp((kind === 'favor' ? "It" : "They") + "'ll wait a day for an answer\\.").test(cardText(kind)), cardText(kind));
     T.ok(`${kind}: open one day after, still waiting`, !!K1.get());
+    if (kind === 'crisis') T.ok('crisis: the card says silence holds firm', /Say nothing and it stands as holding firm\./.test(cardText(kind)), cardText(kind));
     tick(d0 + 2);
     T.ok(`${kind}: two days of silence closes it`, !K1.get());
     T.ok(`${kind}: silence costs exactly what refusing costs`, snap() === refused && refused !== s0, { refused, silent: snap(), before: s0 });

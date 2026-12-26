@@ -37266,6 +37266,19 @@
      "cmd": "scripts/test-silence-answer.js"
     }
    ]
+  },
+  {
+   "id": "crisis-card-no-hold-word",
+   "area": "villages",
+   "why": "Silence on a covenant challenge can break the link, so the card says it stands as holding firm.",
+   "file": "src/js/havenLife.js",
+   "find": "${l.pendingCovenantCrisis && l.pendingCovenantCrisis.waitsForAnswer ? ' Say nothing and it stands as holding firm.' : ''}`,",
+   "replace": "`,",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
   }
  ]
 }
