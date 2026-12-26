@@ -350,14 +350,16 @@
       if ((s.kcal || 0) < kc) { this.say(`Not enough energy — need ${kc} kcal. (${id})`); return false; }
       s.kcal -= kc;
       const healingBefore = id === 'field_medicine' ? this._feastPreHp() : null;
-      const r = _activateAbility.call(this, id, target);
+      let r;
+      this._foodBill = kc;
+      try { r = _activateAbility.call(this, id, target); } finally { this._foodBill = 0; }
       const ab = ((this.data || {}).abilities || []).find(a => a.id === id);
       const native = r === false ? 0 : (((ab || {}).legacyCost || {}).kcal || 0);
       try {
         if (id === 'field_medicine' && r !== false) {
           const healingAfter = this._feastPreHp();
           const restored = Math.max(0, (healingAfter.fighter ?? healingAfter.scholar) - (healingBefore.fighter ?? healingBefore.scholar));
-          this.say(`Field Medicine: restored ${restored} HP. (−${kc + native} kcal.)`);
+          this.say(`Field Medicine: restored ${restored} HP. (−${kc + native} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
         } else this.say(`(−${kc + native} kcal — food becomes ${String(id).replace(/_/g, ' ')}.)`);
       } catch (e) { console.warn('[foodPower] activation notice', e); }
       return r;

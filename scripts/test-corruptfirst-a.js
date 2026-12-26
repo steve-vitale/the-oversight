@@ -234,16 +234,17 @@ function roster(Game) {
   check('discoverNpcCannibalism: discovery recorded', discovered === true &&
     T.discoveryEvents.length === di0 + 1 && T.discoveryEvents[T.discoveryEvents.length - 1].discovered === true);
 
-  // temptTick: a corrupt villager (>=55) offers meat.
+  // temptTick: no roll since 2026-12-17 (corruption.js). A corrupt villager
+  // (>=55) who can see you offers once, when your belly is under a quarter full.
   Game.state.village.corruption[B] = 60;
-  let offered = false;
-  for (let i = 0; i < 200 && !offered; i++) {
-    const mBefore = (s.inventory || []).filter(function (x) { return x.plantId === 'meat_human'; }).reduce(function (a, x) { return a + (x.units || 1); }, 0);
-    Game.temptTick();
-    const mAfter = (s.inventory || []).filter(function (x) { return x.plantId === 'meat_human'; }).reduce(function (a, x) { return a + (x.units || 1); }, 0);
-    offered = mAfter > mBefore;
-  }
-  check('temptTick: a meat parcel is offered within 200 calls (5%/tick)', offered === true);
+  { const meat = () => (s.inventory || []).filter(function (x) { return x.plantId === 'meat_human'; }).reduce(function (a, x) { return a + (x.units || 1); }, 0);
+    const cap = Game.kcalCap ? Game.kcalCap() : 3000, realWitnesses = Game.witnesses;
+    const offers = function (kcal, sees) { s._temptedHunger = false; s.kcal = kcal; Game.witnesses = function () { return sees ? [B] : []; }; const m = meat(); Game.temptTick(); return meat() - m; };
+    check('temptTick: fed, nobody offers', offers(cap * 0.6, true) === 0);
+    check('temptTick: hungry with nobody there to see it, nobody offers', offers(cap * 0.1, false) === 0);
+    check('temptTick: hungry in their sight, they press a parcel on you', offers(cap * 0.1, true) === 1);
+    const m1 = meat(); Game.temptTick(); check('temptTick: once for that hunger', meat() === m1);
+    Game.witnesses = realWitnesses; s.kcal = cap; }
   check('temptTick: tick event records the offer', T.tickEvents.some(function (e) { return e.verb === 'temptTick' && e.offered === true; }));
   check('remember: offered_meat memory recorded', T.memoryEvents.some(function (e) { return e.key === 'offered_meat'; }));
 

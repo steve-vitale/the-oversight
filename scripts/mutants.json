@@ -1827,13 +1827,13 @@
   {
    "id": "combat-fight-choices-no-escape",
    "area": "combat",
-   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight, and fight-parity.js must report a family losing strategy against the grid player",
+   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight. Its check was fight-parity.js, which fails without the mutant too (waves 4 and 5) and so proved nothing; test-haven-not-sealed presses the escape and passes clean (w15 2026-12-26)",
    "file": "src/js/fightChoices.js",
    "find": "    for (const mode of ['haul', 'drop']) {",
    "replace": "    for (const mode of []) {",
    "checks": [
     {
-     "cmd": "scripts/fight-parity.js --seeds 2"
+     "cmd": "scripts/test-haven-not-sealed.js"
     }
    ]
   },
@@ -28827,7 +28827,7 @@
    "id": "villager-turn-lost-at-mantle",
    "why": "a villager who takes up the mantle loses what their gift became",
    "file": "src/js/villager-build.js",
-   "find": "if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo);",
+   "find": "if (g.evo && this.evolveAbility) ask('turning', () => this.evolveAbility(a, g.evo));",
    "replace": "",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
@@ -34160,8 +34160,8 @@
    "area": "conversation",
    "why": "Opening More here folds the news card to its heading, so the opened list has the room (w9 2026-12-25, the stay past the list's edge). Never folding; screen-truth-check n-news-fold must see it.",
    "file": "src/js/playloop.js",
-   "find": "    const newsFold = !!sight && ui.more && !ui.newsOpen && !!newsHead;",
-   "replace": "    const newsFold = false;",
+   "find": "    const newsFold = !!sight && (ui.more || ui.newsSqueeze) && !ui.newsOpen && !!newsHead;",
+   "replace": "    const newsFold = !!sight && ui.newsSqueeze && !ui.newsOpen && !!newsHead;",
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only n-news-fold"
@@ -37020,44 +37020,850 @@
     }
    ]
   },
-  {
-   "id": "crowded-place-news-never-folds",
-   "area": "conversation",
-   "why": "A place crowded past one phone screen (a body, a beast and the news) folds the news to its heading so the beast, its moves and the way out stay on the screen (w9 2026-12-26, r-bodies). Never folding; screen-truth-check r-bodies-crowd must see it.",
-   "file": "src/js/playloop.js",
-   "find": "      if (over > 1 && !ui.newsSqueeze && !ui.newsOpen) {",
-   "replace": "      if (false) {",
-   "checks": [
-    {
-     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
-    }
-   ]
+  {
+   "id": "first-bite-hard-not-edible",
+   "area": "food",
+   "why": "The first raw bite of a plant with a raw risk or a detox is never called edible (the lead's words call, 2026-12-26). test-first-bite-words.js must see the old words.",
+   "file": "src/js/game.js",
+   "find": "            if (hard) {\n              const feel",
+   "replace": "            if (false) {\n              const feel",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
   },
-  {
-   "id": "crowded-place-opened-news-runs-over",
-   "area": "conversation",
-   "why": "Opened on a crowded place, the news gives back what the page runs over and scrolls inside itself. Letting it run the page over; screen-truth-check r-bodies-crowd must see it.",
-   "file": "src/js/playloop.js",
-   "find": "      if (over > 1 && p) {",
-   "replace": "      if (false && p) {",
-   "checks": [
-    {
-     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
-    }
-   ]
+  {
+   "id": "first-bite-knows-the-harm",
+   "area": "food",
+   "why": "The single Eat's illness marks the bite, so the first-bite line says they know what it does to them raw. test-first-bite-words.js must see a line that ignores it.",
+   "file": "src/js/game.js",
+   "find": "        this._biteHarm = it; // the first bite's words know this bite made them ill\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
   },
-  {
-   "id": "crowded-place-opened-news-more-unsaid",
-   "area": "conversation",
-   "why": "Opened news that scrolls inside itself says 'more below'. Never saying it; screen-truth-check r-bodies-crowd must see it.",
-   "file": "src/js/playloop.js",
-   "find": "        const below = () => p.classList.toggle('below', p.scrollTop + p.clientHeight < p.scrollHeight - 2);",
-   "replace": "        const below = () => p.classList.toggle('below', false);",
-   "checks": [
-    {
-     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
-    }
-   ]
+  {
+   "id": "first-bite-detox-tastes-bitter",
+   "area": "food",
+   "why": "Bitter manioc's first raw bite tastes bitter and numbing, not merely heavy. test-first-bite-words.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const feel = p && p.detox ? 'is bitter, and leaves your mouth numb' : 'is hard going raw, and sits heavy';",
+   "replace": "const feel = 'is hard going raw, and sits heavy';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-grain-eaten-raw-words",
+   "area": "food",
+   "why": "A staple that needed cooking, eaten raw, is said to be eaten raw, not off. test-raw-grain-words.js must see the old 'was off' line return.",
+   "file": "src/js/game.js",
+   "find": "            this.say(it.needsCooking\n",
+   "replace": "            this.say(false\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-grain-words.js"
+    }
+   ]
+  },
+  {
+   "id": "hierarchy-short-tribute-free",
+   "area": "conversation",
+   "why": "a week of unpaid tribute costs nothing",
+   "file": "src/js/hierarchy.js",
+   "find": "                  link.arrears += short;",
+   "replace": "                  link.arrears += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hierarchy.js"
+    }
+   ]
+  },
+  {
+   "id": "hierarchy-young-bond-pressed",
+   "area": "conversation",
+   "why": "a bond a few days old is pressed for more at a funeral",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (day0 - (link.day || 0) < 21) {\n        link.trust",
+   "replace": "      if (false) {\n        link.trust",
+   "checks": [
+    {
+     "cmd": "scripts/test-succession-snap-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "hierarchy-dawn-too-soon",
+   "area": "conversation",
+   "why": "the network goes live with a bond of a few days",
+   "file": "src/js/hierarchy.js",
+   "find": "if (l.status === 'active' && (day - (l.day || 0)) >= 21) {",
+   "replace": "if (l.status === 'active') {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hierarchy-break-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "field-medicine-two-bills",
+   "area": "abilities",
+   "why": "the healing bill is told once, and it is the food really paid",
+   "file": "src/js/game.js",
+   "find": "        if (!this._foodBill) this.say(`Field Medicine: restored",
+   "replace": "        this.say(`Field Medicine: restored",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat-r3-async.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-won-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "      this.tableSettle(T);\n      try { this.wipe(); } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // tableEndingLines(fid, outcome)",
+   "replace": "      this.tableSettle(T);\n      try {  } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // tableEndingLines(fid, outcome)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-pods-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "      this.tableSettle(T);\n      try { this.wipe(); } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // ============ SLEEPERS IN STASIS",
+   "replace": "      this.tableSettle(T);\n      try {  } catch (e) {}\n      try { this.save(); } catch (e) {}\n    },\n\n    // ============ SLEEPERS IN STASIS",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-hosts-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "      try { this.wipe(); } catch (e) { console.warn('hosts wipe', e); }\n",
+   "replace": "      try {  } catch (e) { console.warn('hosts wipe', e); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "ended-rockbottom-run-keeps-its-save",
+   "area": "saves",
+   "why": "an ended run cannot be continued: its save goes with it",
+   "file": "src/js/table.js",
+   "find": "          this.tableSettle(T, true);\n          try { this.wipe(); } catch (e) {}\n",
+   "replace": "          this.tableSettle(T, true);\n          try {  } catch (e) {}\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-throws-run-goes-on",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "        this.over = true;\n        try { this.wipe(); } catch (e2) { console.warn('[death]",
+   "replace": "        try { this.wipe(); } catch (e2) { console.warn('[death]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-throws-save-stays",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "try { this.wipe(); } catch (e2) { console.warn('[death] the ended run is still saved', e2); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-throws-unsaid",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "        console.warn('[death] ' + cause + ': the mantle could not pass, the run ends', e);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-cheat-ignored",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "if (cheated && cheated()) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-hurt-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies(cause || 'injuries', () => this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) }));",
+   "replace": "try { if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-road-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the expedition');",
+   "replace": "try { this.playerDeath('the expedition'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-night-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies(honestCause);",
+   "replace": "try { this.playerDeath(honestCause); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-fight-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies(this.tbFightDeathCause(f));",
+   "replace": "try { this.playerDeath(this.tbFightDeathCause(f)); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-pit-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('your own pit trap', () => this.maybeCheatDeath());",
+   "replace": "try { if (!this.maybeCheatDeath()) this.playerDeath('your own pit trap'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-link-broken-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the phoenix link (broken)');",
+   "replace": "try { this.playerDeath('the phoenix link (broken)'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-link-let-go-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the phoenix link');",
+   "replace": "try { this.playerDeath('the phoenix link'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-link-given-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/game.js",
+   "find": "this.bearerDies('the phoenix link (given)');",
+   "replace": "try { this.playerDeath('the phoenix link (given)'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-arena-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/ledger.js",
+   "find": "this.bearerDies('the arena', () => this.maybeCheatDeath());",
+   "replace": "try { if (!this.maybeCheatDeath()) this.playerDeath('the arena'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-contest-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/contests.js",
+   "find": "this.bearerDies('contest', () => this.maybeCheatDeath());",
+   "replace": "try { if (!this.maybeCheatDeath()) this.playerDeath('contest'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-hunt-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/encounters.js",
+   "find": "this.bearerDies(cause || 'the hunt');",
+   "replace": "try { this.playerDeath(cause || 'the hunt'); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-trembles-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/statusEffects.js",
+   "find": "self.bearerDies(_knowsDisease('trembles') ? 'the trembles' : 'sickness', () => self.maybeCheatDeath && self.maybeCheatDeath('disease'));",
+   "replace": "if (!self.maybeCheatDeath('disease')) self.playerDeath(_knowsDisease('trembles') ? 'the trembles' : 'sickness');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-lockjaw-swallowed",
+   "area": "saves",
+   "why": "a death that throws ends the run, reported, and its save goes with it; a cheated one ends nothing",
+   "file": "src/js/statusEffects.js",
+   "find": "self.bearerDies(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness', () => self.maybeCheatDeath && self.maybeCheatDeath('disease'));",
+   "replace": "if (!self.maybeCheatDeath('disease')) self.playerDeath(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-late-error-ends-the-run",
+   "area": "saves",
+   "why": "an error after the mantle has passed leaves the heir their run",
+   "file": "src/js/ledger.js",
+   "find": "if (!this.over && heir && heir !== who",
+   "replace": "if (false && heir !== who",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-early-error-keeps-the-run",
+   "area": "saves",
+   "why": "an error before the mantle has passed ends the run: nobody living carries it",
+   "file": "src/js/ledger.js",
+   "find": "heir && heir !== who && s.villagerId",
+   "replace": "heir && s.villagerId",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-late-error-unsaved",
+   "area": "saves",
+   "why": "an error after the mantle has passed: the run is saved as the heir's",
+   "file": "src/js/ledger.js",
+   "find": "the run goes on', e);\n          this.save();",
+   "replace": "the run goes on', e);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-lost-line-stops-the-heir",
+   "area": "saves",
+   "why": "a line that fails does not stop what the heir still needs",
+   "file": "src/js/ledger.js",
+   "find": "{ try { this.say(line()); } catch (e) { console.warn('[mantle] a line was lost', e); } };",
+   "replace": "{ this.say(line()); };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "death-heir-kit-stops-half-way",
+   "area": "saves",
+   "why": "one part of the heir's kit that fails does not cost them the rest",
+   "file": "src/js/villager-build.js",
+   "find": "{ try { return f(); } catch (e) { warn('mantle ' + what, e); return or; } };",
+   "replace": "f();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ended-run-is-gone.js"
+    }
+   ]
+  },
+  {
+   "id": "opened-over-a-live-fight",
+   "area": "saves",
+   "why": "a save opened over a live fight has its body limits read",
+   "file": "src/js/game.js",
+   "find": "      this.tbfight = null; // a fight of the game being left is not this one's; its own opens below\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-persistence4-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-at-all-warns",
+   "area": "saves",
+   "why": "a run with no storage at all has nothing to drop and reports no error",
+   "file": "src/js/engine/state.js",
+   "find": "function noStorage() { return typeof localStorage === 'undefined'; }",
+   "replace": "function noStorage() { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-refusal-quiet",
+   "area": "saves",
+   "why": "a store that is there and refuses is still reported",
+   "file": "src/js/engine/state.js",
+   "find": "function noStorage() { return typeof localStorage === 'undefined'; }",
+   "replace": "function noStorage() { try { return !localStorage; } catch (e) { return true; } }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-untold",
+   "area": "saves",
+   "why": "with no storage the player is still told the run is not saved",
+   "file": "src/js/engine/state.js",
+   "find": "      if (noStorage()) return n;",
+   "replace": "      if (noStorage()) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-blocked-called-full",
+   "area": "saves",
+   "why": "storage that is switched off is not called full",
+   "file": "src/js/engine/state.js",
+   "find": "isBlocked() ? 'blocked' : 'room'",
+   "replace": "'room'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-full-called-blocked",
+   "area": "saves",
+   "why": "storage that is there and refuses a write is called full, not blocked",
+   "file": "src/js/engine/state.js",
+   "find": "isBlocked() ? 'blocked' : 'room'",
+   "replace": "'blocked'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-blocked-denies-the-save",
+   "area": "saves",
+   "why": "a run saved before storage was blocked is not said to have no save",
+   "file": "src/js/engine/state.js",
+   "find": "n.savedBefore = (state.saveSeq || 0) > 0;",
+   "replace": "n.savedBefore = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "no-store-action-blames-full",
+   "area": "saves",
+   "why": "an action on a phone with storage switched off is not told the phone is full",
+   "file": "src/js/app.js",
+   "find": "${Game.unsavedWhy==='blocked'?",
+   "replace": "${false?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-action-feedback.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-poison-costs-nothing",
+   "area": "combat",
+   "why": "The poisoned meal stays in the pack, so one bad meal stops the Eater for ever.",
+   "file": "src/js/sigW4.js",
+   "find": "if ((meal.units || 1) > 1) meal.units--; else inv.splice(inv.indexOf(meal), 1);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-answer-shown-unlearned",
+   "area": "combat",
+   "why": "The poison is offered to somebody who has never learned the answer.",
+   "file": "src/js/sigW4.js",
+   "find": "return !!((e && e.stage === 'slain') || (game.villageKnowsTrick && game.villageKnowsTrick('eater')));",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-meal-grows-back",
+   "area": "combat",
+   "why": "What the Eater eats stays on the land, so the field can never be starved.",
+   "file": "src/js/sigW4.js",
+   "find": "    if (meal > 0) eatSquare(found);\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-forgets-your-move",
+   "area": "combat",
+   "why": "The Algorithm never remembers what you did, so it never predicts and tanking it means nothing.",
+   "file": "src/js/sigW4.js",
+   "find": "    A.lastVerb = did;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-calls-through-bad-data",
+   "area": "combat",
+   "why": "It counters straight through a tanked turn.",
+   "file": "src/js/sigW4.js",
+   "find": "A.lastVerb === did && !soft",
+   "replace": "A.lastVerb === did",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-counter-without-weight",
+   "area": "combat",
+   "why": "It says it counters but the blow is no harder.",
+   "file": "src/js/sigW4.js",
+   "find": "by.mdef.id === 'algorithm' && f.sigW4algoCounter",
+   "replace": "by.mdef.id === 'algorithm' && false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "daytime-slot-still-strikes",
+   "area": "combat",
+   "why": "The daytime slot says nothing happens there and its blows land all the same.",
+   "file": "src/js/sigW5.js",
+   "find": "return !!V.benign;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "burst-way-out-lost-in-company",
+   "area": "combat",
+   "why": "With a friend in the fight the card offers no way off a burst's marks.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (allies.length && ptype !== 'burst') return null;",
+   "replace": "if (allies.length) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-says-it-grows",
+   "area": "combat",
+   "why": "w15 2026-12-26: the fight told the player of growth that never happens (+0 damage growth, every meal)",
+   "file": "src/js/sigW4.js",
+   "find": "(gain > 0 ? '+' + gain + ' damage growth. ' : '')",
+   "replace": "('+' + gain + ' damage growth. ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-call-not-pinned",
+   "area": "combat",
+   "why": "w15 2026-12-26: what it expects of you was said only in a line the phone covers with its warning",
+   "file": "src/js/sigW4.js",
+   "find": "      if (al && al.sigAlgo && al.sigAlgo.shown) out.push(",
+   "replace": "      if (false) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-yesterday",
+   "area": "conversation",
+   "why": "yesterday's work is not said to be today's",
+   "file": "src/js/game.js",
+   "find": "const task = w && w.day === day ? w.task :",
+   "replace": "const task = w ? w.task :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-ask-unworked",
+   "area": "conversation",
+   "why": "an ask nobody worked today is not claimed",
+   "file": "src/js/game.js",
+   "find": "a && a.lastDay === day ? a.task : null;",
+   "replace": "a ? a.task : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-out-there",
+   "area": "conversation",
+   "why": "someone still out is not described as if here",
+   "file": "src/js/game.js",
+   "find": "      if ((v.away || {})[vid]) return null;\n      const pro =",
+   "replace": "      const pro =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-grief-told-early",
+   "area": "conversation",
+   "why": "a face never tells the player of a death they have not heard of",
+   "file": "src/js/game.js",
+   "find": "!this.corpseIsPerson(c) || !this.knowsDeath(c)) return false;",
+   "replace": "!this.corpseIsPerson(c)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-secret-killing",
+   "area": "conversation",
+   "why": "a killing nobody saw does not show on a friend's face",
+   "file": "src/js/game.js",
+   "find": "if (c.killerId && this.getPerson(c.killerId) && !(c.witnesses || []).some(w => w !== c.killerId)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-everyone-grieves",
+   "area": "conversation",
+   "why": "only those close to the dead are said to have been close",
+   "file": "src/js/game.js",
+   "find": "return !!b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1);",
+   "replace": "return !!b;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-work-unsaid",
+   "area": "conversation",
+   "why": "the line says the day's real work",
+   "file": "src/js/game.js",
+   "find": "      if (today) return today;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-name-unlearned",
+   "area": "conversation",
+   "why": "the grief line does not name or describe a dead person whose name the player never learned",
+   "file": "src/js/game.js",
+   "find": "(this.state.systemArrived || this.nameKnown(lost) ? `",
+   "replace": "(true ? `",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "scene-dice-shared-with-timers",
+   "area": "instruments",
+   "why": "A browser scene seeds the run's dice; the music's tick and the frames draw from a stream of their own, or a busy machine gives another run. test-scene-dice.js must see them share it.",
+   "file": "scripts/screen-truth-check.js",
+   "find": "  Math.random = () => onTimer ? (n.timer++, other()) : (n.run++, run());",
+   "replace": "  Math.random = () => onTimer ? (n.timer++, run()) : (n.run++, run());",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-scene-dice.js"
+    }
+   ]
+  },
+  {
+   "id": "scene-dice-later-from-a-timer",
+   "area": "instruments",
+   "why": "What a timer sets for later is still the timer's. test-scene-dice.js must see it drawing from the run.",
+   "file": "scripts/screen-truth-check.js",
+   "find": "later(onTimer ? woken(cb) : cb, ...a)",
+   "replace": "later(cb, ...a)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-scene-dice.js"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-news-never-folds",
+   "area": "conversation",
+   "why": "A place crowded past one phone screen (a body, a beast and the news) folds the news to its heading so the beast, its moves and the way out stay on the screen (w9 2026-12-26, r-bodies). Never folding; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 1 && !ui.newsSqueeze && !ui.newsOpen) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-opened-news-runs-over",
+   "area": "conversation",
+   "why": "Opened on a crowded place, the news gives back what the page runs over and scrolls inside itself. Letting it run the page over; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 1 && p) {",
+   "replace": "      if (false && p) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-opened-news-more-unsaid",
+   "area": "conversation",
+   "why": "Opened news that scrolls inside itself says 'more below'. Never saying it; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "        const below = () => p.classList.toggle('below', p.scrollTop + p.clientHeight < p.scrollHeight - 2);",
+   "replace": "        const below = () => p.classList.toggle('below', false);",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
   },
   {
    "id": "crowded-place-news-stays-folded",

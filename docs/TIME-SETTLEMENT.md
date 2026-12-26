@@ -73,6 +73,9 @@ the day really saved and the day reached.
 
 - Each good save keeps 240 characters under that key, so a store with no room
   left can still hold the note.
+- Storage that cannot even be read (switched off, blocked, not there) is `blocked`,
+  not `room`: the line says the browser won't let the game save, never that the
+  phone is full. Nothing can be written down there for the title.
 - The line above the game (`#unsaved` in app.js) appears at the first failure
   and goes only when a save succeeds. It makes its own room (`--unsaved-h`,
   `--full` in main.css): use `var(--full)`, never `100dvh`, for a screen that

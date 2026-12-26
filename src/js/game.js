@@ -151,6 +151,7 @@
 //   - sense_marks_shared: dowsing and echo_location markSeen their revealed tiles 'shared' — the world-map overlay agrees with the log ("water, south, 3 tiles" / "3x3 revealed"); never 'visited' until walked (code: _activateAbilityInner, playtest explorer 2026-10-11)
 //   - sense_provenance_honest: 'shared' no longer means only "a villager shared it" — dowsing/echo_location land sensed ground as 'shared' with by='dowsing'|'echo_location'. sharedTileNote(x, y) names the provenance honestly for both map taps (sensed ground was never "shown to you by someone"); the codex MAPS header says "walked — or sensed" since villageMapKnown pools sensed ground (code: sharedTileNote, break-it travel r13 2026-10-11)
 //   - dead_dont_theorize: theorizeWith refuses when over — the dead advance nothing: no theory lines, no skill encounters, no trust/energy/cheer/goals (code: theorizeWith, playtest explorer 2026-10-11)
+//   - today_line_true: the line under a person's name says work or grief only from the day's own records, never what the player could not know, and writes nothing (code: todayLine, griefOver, w16 2026-12-26)
 //   - no_mid_fight_theorize: theorizeWith refuses inCombat — theorizing is time-only (2 ticks) and tickAction no-ops in combat, so a stale conversation card could farm encounters, trust and energy for free; same class as the examineCell guard (code: theorizeWith, playtest explorer 2026-10-11)
 //   - day_parts: 4 nested (code: TIME)
 //   - ticks_per_day: defined in TIME (code: tickAction)
@@ -9228,10 +9229,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // killed the Unkillable with no cheat attempt. Cause is violent
           // (contest/field damage), so the second_wind spite-ration keeps
           // its honest semantics.
-          try {
-            const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
-            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries');
-          } catch (e) { console.warn('[godpath] player world refusal', e); }
+          const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
+          this.bearerDies(cause || 'injuries', () => this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) }));
         }
         return;
       }
@@ -10146,7 +10145,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // path already checks; the expedition return was the one death
         // path that killed the Unkillable with no cheat attempt.
         if (!this.maybeCheatDeath()) {
-          try { this.playerDeath('the expedition'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+          this.bearerDies('the expedition');
         }
       }
       else {
@@ -10543,6 +10542,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // expedition either.
       if (!s || !s.run || !s.scholar || !s.run.map) return false;
       this.state = s;
+      this.tbfight = null; // a fight of the game being left is not this one's; its own opens below
       // Remove only the legacy phantom recipient, never real resident standing.
       if (s.village && s.village.trust) delete s.village.trust.null;
       // BROADCAST FRAME (break-it shows r3 2026-10-10): a mid-show save keeps
@@ -14153,7 +14153,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // flow — no cheat-death trigger, and endDay blamed "the night".
           // Die here, honestly, with the cause named.
           if (this.state.scholar.health <= 0) {
-            if (!this.maybeCheatDeath()) this.playerDeath('your own pit trap');
+            this.bearerDies('your own pit trap', () => this.maybeCheatDeath());
             return;
           }
         } else {
@@ -20472,6 +20472,47 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
     },
+    // griefOver(vid): the dead this person was close to (their own bond, at the
+    // 25 where it first settles into depth), this past week. Null unless the
+    // player knows of the death, and null when a person killed them and nobody
+    // but the killer saw it: this person can't know, and the line must not tell.
+    griefOver(vid) {
+      const day = (this.state.scholar || {}).day || 0;
+      const near = (this.corpses ? this.corpses() : []).filter(c => {
+        if (!c.villagerId || c.villagerId === vid || !this.corpseIsPerson(c) || !this.knowsDeath(c)) return false;
+        if (day - (c.dayDied || 0) > 7) return false;
+        if (c.killerId && this.getPerson(c.killerId) && !(c.witnesses || []).some(w => w !== c.killerId)) return false;
+        const b = ((this.state.village || {}).bonds || {})[this.bondKey(vid, c.villagerId)];
+        return !!b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1);
+      });
+      return near.length ? near[near.length - 1].villagerId : null;
+    },
+    // todayLine(vid): what they are really at, or did today, from the game's own
+    // records: the chore they hold right now, the trip or duty they took today,
+    // the standing ask they worked. Work that is private, or that no record
+    // names, says nothing. No draws, so looking changes no choice.
+    todayLine(vid) {
+      const v = this.state.village || {}, day = (this.state.scholar || {}).day || 0;
+      if ((v.away || {})[vid]) return null;
+      const pro = (this.getPerson(vid) || {}).pro || (['she', 'he', 'they'][this._hashStr(vid) % 3]);
+      const Sub = Text.proBundle(pro).Sub, is = Text.conj('be', pro), has = Text.conj('have', pro);
+      const o = (v.objectives || {})[vid];
+      const now = o && o.kind === 'HAVEN_CHORE' && o.state === 'indoor' ? {
+        fire: 'feeding the fire', repair: 'at the repairs', sweep: 'sweeping up', cook: 'at the cooking',
+        garden: 'at the garden beds', build: 'at the building work', teach: 'showing somebody how a thing is done',
+      }[o.chore] : null;
+      if (now) return `${Sub} ${is} ${now}.`;
+      const w = (v.workedToday || {})[vid], a = (v.assignments || {})[vid];
+      const task = w && w.day === day ? w.task : a && a.lastDay === day ? a.task : null;
+      const did = {
+        forage: 'been out gathering', hunt: 'been out hunting', fish: 'been fishing', water: 'been hauling water',
+        traps: 'walked the traps', guard: 'stood guard', patrol: 'been out on patrol', scout: 'been out scouting',
+        wood: 'been cutting wood', stone: 'been prying loose stone', deadfall: 'been gathering deadfall',
+        garden: 'worked the garden', cook: 'been cooking', tend: 'been tending the fire and the sick',
+        teach: 'been teaching', mend: 'been mending gear',
+      }[task];
+      return did ? `${Sub} ${has} ${did} today.` : null;
+    },
     // personActivityLine: what they're doing, in plain observed language.
     // For the pre-System person sheet — no stats, just eyes.
     personActivityLine(vid) {
@@ -20493,6 +20534,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ease: `${pb.Sub} ${Text.conj('look', pro)} almost relaxed. Almost.`,
         calm: `${pb.Sub} ${Text.conj('be', pro)} by the fire, watching it.`,
       };
+      // Real grief first, then a need that shows on them, then the day's work.
+      const lost = this.griefOver(vid);
+      if (lost) return `${pb.Sub} ${Text.conj('be', pro)} quiet. ` + (this.state.systemArrived || this.nameKnown(lost) ? `${this.displayName(lost)} is gone, and the two of them were close.` : `Someone ${pb.sub} ${pro === 'they' ? 'were' : 'was'} close to is gone.`);
+      const today = ['fear', 'hunger', 'exhaustion'].includes(need) ? null : this.todayLine(vid);
+      if (today) return today;
       let line = map[need] || map.calm;
       if (mood === 'grieving' && need !== 'grief') line = `${pb.Sub} went quiet a while ago. Nobody's asked.`;
       return line;
@@ -28837,7 +28883,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Binding their own wound is the healing deed a villager earns for it
         // (tbVillagerTurn): the same credit, only when a wound was closed.
         if (actual > 0) this.creditDeed(this.villagerId, 'healing');
-        this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
+        // Its whole bill and the whole healing are said once, by foodPower.js.
+        if (!this._foodBill) this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
         if (!(s.diseases || []).length) { this.say('Not sick.'); return false; }
@@ -31569,7 +31616,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const pChance = this.modTarget('food.poison_chance', 0.2);
           if (this.exposeBody('scholar', 'gut', pChance)) {
             this.addHealth(-5);
-            this.say(`The ${it.name} was off. Your stomach knots. (-5 health)`);
+            // RAW GRAIN (w11 2026-12-26, the lead's call): a staple that
+            // needed cooking was not off; it was eaten raw, and the line says
+            // so. Words only: the dose, the harm and the kcal are unchanged.
+            this.say(it.needsCooking
+              ? `You ate the ${it.name} raw, and it needed cooking. Your stomach knots. (-5 health)`
+              : `The ${it.name} was off. Your stomach knots. (-5 health)`);
           }
         }
       }
@@ -31579,6 +31631,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.addHealth(-it.diseaseRisk.dmg);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
+        this._biteHarm = it; // the first bite's words know this bite made them ill
         this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
       }
       // TRICHINOSIS (disease rework 2026-10-09): bear/boar meat not cooked
@@ -31714,6 +31767,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             entry.prepKnown = true;
             const p = this.data.plants.find(x => x.id === it.plantId);
             const pname = this.plantCalledName(it.plantId);
+            // FIRST RAW BITE OF A HARD FOOD (w11 2026-12-26, the lead's words
+            // call): a plant that carries a raw risk, or one whose data names a
+            // detox, eaten raw, is never called "edible". The words say only
+            // what the bite showed: if it made them ill, that it did (the
+            // illness line has named the cause); if not, what a mouth can feel.
+            const ill = this._biteHarm === it; this._biteHarm = null;
+            const hard = !it.detoxed && it.foodState !== 'cooked' && (it.diseaseRisk || (p && p.detox));
+            const known1 = (entry.level || 0) >= 1, unit = it.unit || 'unit';
+            if (hard) {
+              const feel = p && p.detox ? 'is bitter, and leaves your mouth numb' : 'is hard going raw, and sits heavy';
+              this.say(ill
+                ? `${known1 ? 'Eating it teaches you: ' + pname : 'You still don\'t know what it is, but it'} gives ${kcal} kcal per ${unit}, and you know what it does to you raw.`
+                : `${known1 ? 'The ' + pname : 'It'} ${feel}. It gives ${kcal} kcal per ${unit}.`);
+            } else
             // If you don't know what it is, you're honest about it
             if ((entry.level || 0) < 1) {
               this.say(`You don't know what it is, but you know it's edible now — and how much it fills you. (${kcal} kcal/${it.unit || 'unit'})`);
@@ -37805,7 +37872,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('Death knocked. Something else answered.');
         } else {
           // the village is the protagonist: the mantle passes, the story continues.
-          try { this.playerDeath(honestCause); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+          this.bearerDies(honestCause);
           if (this.over) { this.returnToVillage(); return this.status(); }
           this.returnToVillage();
           // DOUBLE-NIGHT FIX (sim-doublenight-fix-a 2026-11-07): the old code returned
@@ -40241,7 +40308,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         suburb: { trick: 'Leave. Navigation is victory', reveal: 'You cannot kill a suburb — the fight is a timer and the Property Tax is the clock. LEAVE. Navigation is victory. (If you must stay: bring the wild inside — a plant, a stray, a rumor — it is sterile and it cannot cope.)' },
         eulogy: { trick: 'Contradict the narration', reveal: 'It is a STORY and stories need listeners — it narrates you faltering, and the verses count down. Contradict it with your actions: it says you run, you advance. Three true contradictions and the story dismisses you kindly. (It says you falter — do not.)' },
         algorithm: { trick: 'Lose on purpose — tank the prediction', reveal: 'It is about the NEXT action, not your history — the predictable get countered. Lose on purpose: stand there and take the soft prediction for two rounds and its model goes mushy. (The most engaging thing is an upset; be the upset.)' },
-        eater: { trick: 'Poison the meal', reveal: 'It cannot tell good food from bad — it gorges, it does not chew, and it eats the grid first, you second. Feed it spoiled or diseased meat and watch it vomit out the fight. (Or starve the field: burn your own crops and deny it fuel. Guard the pantry — always.)' },
+        eater: { trick: 'Poison the meal', reveal: 'It cannot tell good food from bad — it gorges, it does not chew, and it eats the grid first, you second. Feed it spoiled or diseased meat and watch it vomit out the fight. (Starving it does nothing: it hits as hard on an empty belly. What it eats off the field is gone for good. Guard the pantry — always.)' },
         herald: { trick: 'Read the omens — reposition freely', reveal: 'It announces everything — read the omens. It is slow: reposition freely, never trade blows standing still. (It is a tutorial — the real test comes later. Learn it here, cheap.)' },
         // ---- wave 5: counterplay concepts from weaknesses + sigW5 ----
         cancellation: { trick: 'Go off-script', reveal: 'It can only cancel what is IN the script — the stamp descends for three rounds before it falls. Go off-script: improvise, use your abilities in ways never intended, and there is nothing to cancel. (Or spend audience favor — the audience can overrule a cancellation. The stamp is slow; you have time.)' },
@@ -52243,7 +52310,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // arena deaths out without mislabeling wild losses.
             // tbFightDeathCause is label-only — nothing else here
             // changes (lifeline, co-taken fates, contest resume).
-            try { this.playerDeath(this.tbFightDeathCause(f)); } catch (e5) { this.over = true; try { this.wipe(); } catch (e6) {} }
+            this.bearerDies(this.tbFightDeathCause(f));
           }
         }
       }
@@ -53502,7 +53569,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // They tore free. You die true death -- the clause is spent.
         const vName = this.displayName(L.victim);
         this.say(`🔥 ${vName} tears free of the link -- and it snaps back into YOU. The phoenix got nothing. Your death sticks. (True death: the clause is spent.)`);
-        try { this.playerDeath('the phoenix link (broken)'); } catch (e) {}
+        this.bearerDies('the phoenix link (broken)');
       } else if (L.kind === 'npc-protests') {
         // You let the bearer's link collapse. They die; the victim lives.
         const bName = this.displayName(L.bearer);
@@ -53538,7 +53605,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // distorted coercion gossip is replaced by accurate village-wide
         // knowledge.
         try { this.phoenixBroadcast(false, bearerVid, coercedVid, coercedWit, { coerced: true, victimName: 'you' }); } catch (e) {}
-        try { this.playerDeath('the phoenix link'); } catch (e) {}
+        this.bearerDies('the phoenix link');
         // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): this.state.over
         // was a phantom — read but never written. this.over is the live flag.
         if (this.over) return;
@@ -53561,7 +53628,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const bName = this.displayName(bearer);
       this.say(`🤲 You step into the link. "${bName} -- live." The fire takes you instead. Both bodies explode -- yours, and the death that was waiting for ${bName}. Your gear lies in your ashes -- it belongs to the village now, and the village will remember what anyone does with it.`);
       try { delete (this.state.village.dyingLinks || {})[bearer]; } catch (e) {}
-      try { this.playerDeath('the phoenix link (given)'); } catch (e) {}
+      this.bearerDies('the phoenix link (given)');
       // OVER-FLAG HONESTY (break-it travel r11 2026-10-10): this.state.over
       // was a phantom — read but never written. this.over is the live flag.
       if (this.over) return;

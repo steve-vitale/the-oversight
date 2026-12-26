@@ -437,3 +437,11 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-talk .pl-body.pl-talk-said { max-height: 34dvh; }
 /* The evening's line in full when the screen has the room (fitFire). */
 .pl-fire .pl-line.pf-full { -webkit-line-clamp: unset; display: block; }
+/* THE NOT-SAVED LINE takes its room from the picture, so the buttons of a place
+   stay on the phone (w16 2026-12-25: 8px past 390x844 with a long card). */
+body.has-unsaved .pl-place .pl-art { height: calc(clamp(170px, 29dvh, 280px) - var(--unsaved-h)); }
+@media (max-height: 760px) {
+  body.has-unsaved .pl-place .pl-art { height: calc(190px - var(--unsaved-h)); }
+  body.has-unsaved .pl-place:has(.pl-news) .pl-art { height: calc(150px - var(--unsaved-h)); }
+  body.has-unsaved .pl-place:has([data-pl-vc]) .pl-art { height: calc(160px - var(--unsaved-h)); }
+}
