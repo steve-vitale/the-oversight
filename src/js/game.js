@@ -360,6 +360,8 @@
       // STAGE BEATS (2026-11-15): each progression stage's cohort, headliner
       // and choice (stageBeats.js). Own load: a missing file leaves every
       // stage the banner it was.
+      // Party orders remembered through a fight (party-formal.js). Own load: a missing file keeps the module's own number.
+      try { this.data.partyOrders = await get('party-orders.json'); } catch (e) { console.warn('[party] party-orders.json: ' + (e && e.message)); this.data.partyOrders = null; }
       try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
       // TABLE UNNAMED: lines with a BeforeTable twin wait for the Table (table.js tableGateData).
       try { if (typeof this.tableGateData === 'function') this.tableGateData(); } catch (e) { console.warn('[table unnamed] data', e && e.message); }
@@ -43178,7 +43180,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this._bearerFellTo = _byPerson && _byPerson !== this.villagerId ? { id: _byPerson, day: (this.state.scholar || {}).day || 0, seenBy: this.fightWitnesses(this.villagerId) } : null;
       }
       else if (t.kind === 'villager') { this.say(`☠ ${t.name} falls.`); this.tbVillagerFalls(t);
-        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
       else if (t.kind === 'ally') {
         // ALLIED FACE FALLS (2026-10-13): person-honoring, never the
         // monster branch's loot glint. Haven's own go through
@@ -43188,7 +43190,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps them in the Callback's face pool — they were people.
         this.say(`☠ ${t.name} falls.`);
         if (t.villageId === 'haven' && t.villagerId) this.tbVillagerFalls(t);
-        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
       }
       return true;
     },
@@ -44067,7 +44069,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) {}
           // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
           // justified: they came at you first (the self-defense price).
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
         }
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
@@ -44236,7 +44238,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // true danger cells — for AI instincts only. NEVER shown to the player.
     // (Direct-target telegraphs have no cells — the AI can't dodge those either.)
     tbDangerCells(excludeKey) {
-      const f = this.tbfight, set = new Set();
+      const f = this.tbfight, set = new Set(), turns = set.turns = new Map();
+      set.sureBlow = (v, t) => this.tbSureBlow(v, t); // for villagerDecide: who may stay to finish it
       for (const m of f.fighters) {
         // Hostile people (alien players) telegraph too: their heavy strike
         // marks a 3x3 that villagers stood in because only monsters counted.
@@ -44246,11 +44249,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // telegraph they don't understand. If the community hasn't learned
         // this attack (codex), the lane isn't "danger" to them — just the
         // monster itself is scary. No more preemptive beam-dodging by people
-        // who've never seen a beam.
-        if (this.encUsesFifo(m) && !this.encTelegraphKnown(m)) continue;
-        for (const c of m.telegraph.cells) set.add(c.cx + ',' + c.cy);
+        // who've never seen a beam. The rule asked only of beasts with a threat
+        // queue in their data, so people read the Herald, the Finale's crew and
+        // opening, and the Network from the first blow (w14 2026-12-25). For our
+        // people it is every beast now; a beast minding another's blow (excludeKey)
+        // is as before, and so are strangers, whose raised weapon is seen.
+        const mustKnow = this.encUsesFifo(m) || (m.kind === 'monster' && !excludeKey);
+        if (mustKnow && !this.encTelegraphKnown(m)) continue;
+        // set.turns: how many of its turns until the soonest blow lands there.
+        const left = Math.max(1, m.telegraph.turnsLeft || 1);
+        for (const c of m.telegraph.cells) {
+          const k = c.cx + ',' + c.cy;
+          set.add(k);
+          if (!turns.has(k) || turns.get(k) > left) turns.set(k, left);
+        }
       }
       return set;
+    },
+    // Whether the least a helper's strike can do ends this foe now, whatever
+    // the roll. False wherever something of the foe's own may take the edge off.
+    tbSureBlow(v, t) {
+      if (!t || !t.alive || t.kind !== 'monster' || (t.hp || 0) <= 0) return false;
+      if ((t.turtleBunker || 0) > 0 || (t.walkout || 0) > 0 || (t.sigG && t.sigG.facing)) return false;
+      if (((this.tbfight || {}).tsDmgMult || 1) < 1) return false;
+      // The light already gathered keeps a beam beast up at 1 (tbDamage).
+      const pat = ((t.mdef || {}).attack || {}).pattern;
+      if (pat && pat.sweep && t.telegraph && !t.hasFired && !t._lightHeld) return false;
+      return 4 + Math.round((v.wbonus || 0) / 2) >= t.hp;
     },
 
     // TERRAFORM (Steve 2026-10-06): monsters reshape the ground. Terrain
@@ -45123,6 +45148,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return _done;
     },
 
+    // Would they run, given their turn now? Their own read of the fight and
+    // their nature, nothing spent. The turn asks it, and so does an order.
+    tbVillagerWouldRun(v) {
+      const sealed = this.contestFleeSealed
+        ? this.contestFleeSealed({ fight: this.tbfight || null })
+        : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
+      // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
+      // The already-fled stay fled; a speech can't call back the gone.
+      if (sealed || v.rallied > 0 || !this.tbVillagerHopeless(v)) return false;
+      const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
+      const st = v._fighterState || null;
+      const fleeLine = (st && st.curve && st.curve.fleeLine != null)
+        ? st.curve.fleeLine
+        : (v.fleeLine != null ? v.fleeLine
+          : (v.ai === 'brave' ? 0.4 : v.ai === 'helpful' ? 0.7 : 0.5));
+      let holdForPlayer = false;
+      if (v.ai === 'helpful' && hpFrac >= 0.25) {
+        try {
+          const p = this.tbFighter('p');
+          holdForPlayer = !!(p && p.alive && (p.hp || 0) / Math.max(1, p.maxHp || 1) < 0.35);
+        } catch (e) {}
+      }
+      const shouldFlee = st && this.fighterShouldFlee
+        ? this.fighterShouldFlee(st, { hopeless: true, winning: false, hpFrac })
+        : (hpFrac < fleeLine);
+      return !holdForPlayer && !!shouldFlee;
+    },
     tbVillagerTurn(v) {
       const f = this.tbfight;
       // STATUS EFFECTS (Steve 2026-10-07): per-turn ticks (bleed/burn), expiry.
@@ -45155,6 +45207,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
         return;
       }
+      // A WORD FROM THE BEARER, or their own part in the party (party-formal.js).
+      if (this.tbPartyOrderTurn && this.tbPartyOrderTurn(v)) return;
       // FIELD MEDICINE (tactical parity 2026-10-13): the field engine binds
       // the wound instead of striking — once per fight, below 60% HP, +20.
       // Ported verbatim: it spends the turn, and the hopeless read below
@@ -45195,64 +45249,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // alive is a purpose, not purposelessness.
       // Phase 5: seal is the single contestFleeSealed gate (shared with
       // field); fleeLine / should-flee come from fighterState.
-      const sealed = this.contestFleeSealed
-        ? this.contestFleeSealed({ fight: this.tbfight || null })
-        : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
-      // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
-      // The already-fled stay fled; a speech can't call back the gone.
-      if (!sealed && !(v.rallied > 0) && this.tbVillagerHopeless(v)) {
-        const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
-        const st = v._fighterState || null;
-        const fleeLine = (st && st.curve && st.curve.fleeLine != null)
-          ? st.curve.fleeLine
-          : (v.fleeLine != null ? v.fleeLine
-            : (v.ai === 'brave' ? 0.4 : v.ai === 'helpful' ? 0.7 : 0.5));
-        let holdForPlayer = false;
-        if (v.ai === 'helpful' && hpFrac >= 0.25) {
+      if (this.tbVillagerWouldRun(v)) {
+        // Unkillable ARMY (OVE-136): last living Unkillable ours blade in a
+        // titan fight refuses the rout — stripable via
+        // Game.unkillableLastStandingLeanFor / titanLastStandingContinuity.
+        try {
+          if (this.titanLastStandingContinuity) {
+            const _ls = this.titanLastStandingContinuity({ forFighter: v });
+            if (_ls && _ls.refusedRout) return;
+          }
+        } catch (e) { console.warn('[titan] last-standing continuity', e); }
+        // WAR CRY (tactical parity 2026-10-13): the field engine fires this
+        // INSTEAD of fleeing when the trajectory turns hopeless — once per
+        // fight the cry staggers the monster (it hesitates: loses its next
+        // attack) and they hold the line this round. The next round
+        // decides again, honestly. Not in sealed arenas (field: noFlee).
+        if (!v._warCried && v.villagerId) {
           try {
-            const p = this.tbFighter('p');
-            holdForPlayer = !!(p && p.alive && (p.hp || 0) / Math.max(1, p.maxHp || 1) < 0.35);
+            if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'war_cry')) {
+              v._warCried = true;
+              let _wcFoe = null;
+              try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
+              if (_wcFoe && _wcFoe.f) {
+                this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
+                this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
+              } else {
+                this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
+              }
+              return;
+            }
           } catch (e) {}
         }
-        const shouldFlee = st && this.fighterShouldFlee
-          ? this.fighterShouldFlee(st, { hopeless: true, winning: false, hpFrac })
-          : (hpFrac < fleeLine);
-        if (!holdForPlayer && shouldFlee) {
-          // Unkillable ARMY (OVE-136): last living Unkillable ours blade in a
-          // titan fight refuses the rout — stripable via
-          // Game.unkillableLastStandingLeanFor / titanLastStandingContinuity.
-          try {
-            if (this.titanLastStandingContinuity) {
-              const _ls = this.titanLastStandingContinuity({ forFighter: v });
-              if (_ls && _ls.refusedRout) return;
-            }
-          } catch (e) { console.warn('[titan] last-standing continuity', e); }
-          // WAR CRY (tactical parity 2026-10-13): the field engine fires this
-          // INSTEAD of fleeing when the trajectory turns hopeless — once per
-          // fight the cry staggers the monster (it hesitates: loses its next
-          // attack) and they hold the line this round. The next round
-          // decides again, honestly. Not in sealed arenas (field: noFlee).
-          if (!v._warCried && v.villagerId) {
-            try {
-              if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'war_cry')) {
-                v._warCried = true;
-                let _wcFoe = null;
-                try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
-                if (_wcFoe && _wcFoe.f) {
-                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
-                  this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
-                } else {
-                  this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
-                }
-                return;
-              }
-            } catch (e) {}
-          }
-          v.fled = true;
-          try { S.Godpath?.finishTacticalEscape(this, f, v); } catch (e) { console.warn('[godpath] retreat', e); }
-          this.say(`${v.name} sees how this ends — and runs while running still works.`);
-          return;
-        }
+        v.fled = true;
+        try { S.Godpath?.finishTacticalEscape(this, f, v); } catch (e) { console.warn('[godpath] retreat', e); }
+        this.say(`${v.name} sees how this ends — and runs while running still works.`);
+        return;
       }
       const danger = this.tbDangerCells(); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
@@ -45264,7 +45295,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // THE COMBAT BRAIN (minds.js 2026-11-14): with no Rally mark, the
       // villager's own scored read picks the foe — the most killable threat,
       // the one on a badly wounded friend, the one the others are already on.
-      let prefer = (v.coordRounds > 0 && v.coordKey) ? v.coordKey : null;
+      // Behind one of them (party-formal's flank): that is the one they hit.
+      let prefer = (v.flanking && v.flankKey) || ((v.coordRounds > 0 && v.coordKey) ? v.coordKey : null);
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }
@@ -46076,7 +46108,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fc = m.mothFacing || {};
       const fx = fc.x || 0;
       const fy = (fc.y === undefined || fc.y === null) ? 1 : fc.y;
-      return (cells || []).filter(c => (c.cx - m.mx) * fx + (c.cy - m.my) * fy > 0);
+      return (cells || []).filter(c => S.combat.sideOfBody(m, c.cx, c.cy, fx, fy) === 'front');
     },
 
     // HUMMICE: the swarm is one instrument. Deaths drop voices out of the
@@ -47880,8 +47912,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // a tactic-only move (landlord's Jurisdiction Spread: no damage
             // range) rolled undefined[0] and threw mid-turn; it deals none.
             let dmg = Array.isArray(tg.dmg) ? S.combat.roll(tg.dmg) : (tg.dmg || 0), missed = false;
-            // FLANK (party tactics 2026-10-10): packmates beside the target
-            // hit harder. Computed at resolve — never stale. 0 for duels.
+            // FLANK (party tactics 2026-10-10): packmates on the target's far
+            // side make the blow harder. Computed at resolve — never stale. 0 for duels.
             const flankD = this.tbFlankBonus ? this.tbFlankBonus(m, t) : 0;
             if (flankD > 0) dmg += flankD;
             if (m.blind > 0 && Math.random() < 0.5) { missed = true; }
@@ -50516,7 +50548,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.tbEndCheck(); return;
         }
         if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
-        for (let i = 0; i < m.speed; i++) {
+        // A pack with one of its own on the target already comes in from the far side.
+        const circled = !!(this.tbPackCircle && this.tbPackCircle(m, foe.f, 1, blocked, danger));
+        for (let i = 0; !circled && i < m.speed; i++) {
           if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) break;
           const s = this.tbStepToward(m, foe.f.mx, foe.f.my, blocked, danger);
           if (!s) break;
@@ -50524,8 +50558,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) {
           this.say(`${this.encSubject(m)} is on ${foe.f.kind === 'player' ? 'you' : foe.f.name} — no warning, just teeth.`);
-          // FLANK (party tactics 2026-10-10): packmates beside the target
-          // bite harder. Party-gated inside tbFlankBonus; 0 for duels.
+          // FLANK (party tactics 2026-10-10): packmates on the target's far
+          // side make the bite harder. Party-gated inside tbFlankBonus; 0 for duels.
           const flank = this.tbFlankBonus ? this.tbFlankBonus(m, foe.f) : 0;
           if (flank > 0) this.say(`They're coming from both sides — nowhere to turn. (FLANKED +${flank})`);
           // STATUS CURRENCY: the rush keeps its silent name-only label, but
@@ -50583,7 +50617,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // MOTH: it doesn't advance — it drifts, erratically, toward light.
       let approachHandled = false;
       if (!heronStatue && this.mothIs(m)) approachHandled = this.tbMothApproach(m, foe, blocked);
-      else if (!heronStatue) for (let i = 0; i < m.speed; i++) {
+      else if (!heronStatue && !(this.tbPackCircle && this.tbPackCircle(m, foe.f, this.encWantRange(m, pat), blocked, danger))) for (let i = 0; i < m.speed; i++) {
         const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
         const want = this.encWantRange(m, pat);
         if (d <= want) break;
@@ -50905,6 +50939,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // bearer's own retreat, never the engine's inference.
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
+          // Nor is anything that stands with the Finale's march pieces (the
+          // Spoiler and the Network Note, w14 2026-12-25): with most helpers
+          // gone and the rest a step out of reach, 16 of 32 crew fights ended
+          // with nobody having run. It ends when they fall or you leave.
+          if (/^finale_/.test(String((((this.state || {}).titans || {})._fight || {}).campaign || ''))) return false;
           if ((m.mdef || {}).follows !== false) return false;
           const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;
@@ -52821,7 +52860,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const ashPack = this.phoenixAshGearPack(vid);
         const corpse = this.registerDeath({
           kind: 'villager', villagerId: vid, name, mx, my,
-          cause: 'the phoenix link', killerId: killerId || null,
+          node: { x: this.map.px, y: this.map.py }, cause: 'the phoenix link', killerId: killerId || null,
           witnesses: [this.villagerId], youWitnessed: true,
           items: ashPack,
         });
@@ -53130,7 +53169,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           this.registerDeath({
             kind: 'villager', villagerId: L.bearer, name: bName,
-            mx: s.mx, my: s.my, cause: 'the phoenix link (broken)', killerId: null,
+            node: { x: this.map.px, y: this.map.py }, mx: s.mx, my: s.my, cause: 'the phoenix link (broken)', killerId: null,
             witnesses: [this.villagerId], youWitnessed: true,
           });
           this.removeVillager(L.bearer, 'killed');
@@ -53161,7 +53200,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           this.registerDeath({
             kind: 'villager', villagerId: L.bearer, name: bName,
-            mx: this.state.scholar.mx, my: this.state.scholar.my,
+            node: { x: this.map.px, y: this.map.py }, mx: this.state.scholar.mx, my: this.state.scholar.my,
             cause: 'the phoenix link (released)', killerId: null,
             witnesses: [this.villagerId], youWitnessed: true,
           });
