@@ -1,0 +1,38 @@
+Silence is an answer: the 16. Terms written before the first run (w12, 2026-12-26).
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 42d08091ff (the aid cards, the silence branch's base)
+  B = aaf433d1b2 (A + silence is an answer + the refuge offer withdrawn
+      when its reason is gone + its way out matching its way in)
+Seeds: 76101-76116 (non-goal, never used for tuning). 90 days,
+SIM_LANDING=varied, ARM=none, scripts/goals-probe.js, observer
+obs/cards-panel.js (copied here) loaded with -r on every scored run.
+
+Neutrality before scoring: seed 76101, obs0 vs obs1 for each arm and each
+of the three reads; the goals-probe output must be byte-identical and warn 0.
+
+Three reads, never pooled:
+  1. capable, as itself.
+  2. playloop, as itself.
+  3. playloop with PL_ASK_SKIP=favor,link,counter: the same bot, which
+     leaves every favour, link card (demand, defence, trade call, covenant
+     crisis) and counter-offer unanswered. The switch already exists in both
+     roots' playloop.js (eveningAsks), so both arms run the same bot code.
+     It does not leave a moot's vote open (the petition card is answered as
+     usual), and favours settled in conversation are untouched.
+
+Harm rule (reads 1 and 2): guard 1, the paired 95% interval of B-A
+resident-days must not lie wholly below zero; guard 2, stand->fall minus
+fall->stand under 2; any Haven lost in B and not in A is examined.
+Read 3 is an extreme: report the size of every difference; only a Haven
+lost or a run ending (B but not A) is a stop.
+
+Exposure, per card kind and arm (cards-panel R.cards and R.silence):
+seen, longest days open, open at the end, and silence closes by kind.
+A kind nobody met in a read stays "unknown" for that read; every kind
+unknown in all reads gets a direct scene test (card made by the game's own
+code, two days of silence, the right outcome, a failing control).
+
+Also read: resident-days, lost Havens, hunger deaths, hungry person-days,
+trust/opinion of linked villages where the probe reports them, refuge
+offers withdrawn.
