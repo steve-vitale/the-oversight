@@ -1,0 +1,32 @@
+Post panel terms (w12, 2026-12-25), written before any run.
+
+Change: a medic or garden keeper weighs their post when Haven is hungry
+(agent/w12-posts; objPostRead / objPostLeft in villager-objectives.js).
+
+Arms, both frozen before the first run:
+  A = ae55464812 (lead/next, confirmed base)
+  B = bf08a04b29 (agent/w12-posts: ae55464812 + the post rule, its line, the
+      garden card's "keep the beds today", tests and mutants; no other change)
+Seeds: 75301-75316 (16, fresh: outside 5001-5016, 50101-50164, 73401-73464,
+  73501-73564 and every panel seed w12 has used, 746xx-747xx).
+Bots: capable and playloop, the same file in both arms (each root's own
+  scripts/policies, identical between A and B). 90 days. SIM_LANDING=varied.
+Runner: each root's scripts/goals-probe.js, ARM=none, with the read-only
+  preload D:/owtmp/w12/obs/post-panel.js (the same file under both arms).
+Neutrality: on seed 75301, per arm and bot, goals-probe's output with and
+  without the preload must be byte-identical, checked before anything is read.
+One run per arm, seed and bot; PAR 1; nothing tuned after reading.
+
+Harm guards (either one in either bot blocks it going into a package):
+  1. Shared-window resident-days (goals-eval pairRd window, per pair): the
+     paired 95% interval of B - A per seed lies wholly below zero.
+  2. Lost Havens: stand->fall pairs exceed fall->stand pairs by 2 or more.
+Reported beside them, not gating:
+  - patient person-days at Haven (fever, or under 70 HP) on days the medic
+    walked out, and patients who turned up after the medic left that day;
+  - villager deaths by cause (wound and sickness deaths named);
+  - garden kcal into the pantry; pantry rot (rows lost on or after their
+    spoil day);
+  - food brought in by the medic and by the keeper; B's postLeftDays.
+Goal of the 16 (lead 2026-12-24): no clear harm means the change goes into
+w12's next package 64 as a named change; there is no 64 of its own.

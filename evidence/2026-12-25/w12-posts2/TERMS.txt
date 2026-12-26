@@ -1,0 +1,92 @@
+Post rule rework: paired 16 terms (w12, 2026-12-25), written before any run on 75801-75816.
+AMENDED 2026-12-26, before any run on 75801-75816: send-home did not land
+(the lead holds it unmerged). The post rule was split from it and rebuilt on
+lead/next as agent/w12-posts3: the whole posts diff (fac92e0fce..431d4fd72f,
+which names nothing of send-home's in src) applied onto 4a48a3ea25 (64745f06d6),
+then lead/next d53a245ff0 merged in (36371bb9e6). The arms below replace the
+draft's.
+
+What is measured: the reworked post rule alone (docs/OPEN-QUESTIONS.md, "w12
+a medic or keeper weighs their post", an agent decision on the coordinator's
+conditions, not Steve's words). It replaces the 2026-12-24 rule that was in
+the failed package 64 (evidence/2026-12-25/w12-pkg64), whose capable bot
+tripped guard 1.
+
+The rule in plain words: below a low pantry belief, a medic or garden keeper
+weighs the trip in mind (its parts x their own expected return) against what
+waits at the post that they know of, in food (a patient seen past the heal
+gate loses a day of work food; a ripe bed they worked waits a day more for
+the wild; a weedy one loses its daily weed loss; an empty one they would sow
+its kcal per bed-day), times their care (1 - selfishness, plus a bond with
+the patient). They stay when it weighs as much, unless someone at Haven other
+than the player says yes when asked; that person then keeps the post that day
+and their own work does not happen. A fever they see is weighed like a
+hurt (the sick person's lost day). A
+starving Haven (under hungerShare.emptyDays of food to them) sends them.
+
+How a patient is weighed against hunger: in food. An untended patient past
+fitToRangeHp (70) sits out the day (villagerHealCheck), so Haven loses their
+day of work food: 3 parts (workFood's dawn, midday and dusk) x their own
+gather return (foodReturnExpect, prior workFood.kcalPerPart). The trip is
+weighed the same way. No number here was chosen by looking at any run.
+
+Arms (fixed before the first run, frozen as exported roots):
+  A = d53a245ff0 (lead/next).
+  B = 124f031bf9 (agent/w12-posts3). AMENDED AGAIN 2026-12-26, before any
+      run was read: the first launch on 36371bb9e6 was stopped at about a
+      quarter, unread, and its outputs deleted, because B still rolled the
+      chore day of a covered post. B now holds two things:
+      1. the post rule (as above);
+      2. a day kept at a post no longer rolled: the held medic, the held
+         keeper and whoever covers share objPostChore (the parts until
+         evening at the post's own work). The medic's and keeper's held day
+         was a roll on lead/next before the post rule.
+      If the 16 shows harm, the two are split and measured apart before
+      anything else.
+      git diff A B -- src touches only conversation.js, game.js,
+      gardenCultivation.js and villager-objectives.js.
+  Same seeds, 75801-75816: nothing from the stopped launch was read.
+  Runner: run-p3-16.sh. Panel: post3-panel.js (the send-home 16's panel,
+  sh-panel.js, plus the post rule's reads: the first read per person per day
+  by post and outcome, holds for want of cover by Haven size, days a medic
+  left with a fever patient at Haven and the pantry on those days, covered
+  days by post).
+Seeds: 75801-75816 (fresh). Bots: capable and playloop, 90 days,
+  SIM_LANDING=varied, goals-probe ARM=none with a read-only panel preload;
+  neutrality proven per arm and bot on 75801 before anything is read.
+
+Readout order: capable's shared-window resident-days first (what failed in
+the 64), then playloop's, then lost Havens, then exposure (post days left,
+covered days, held days, patient-days with the medic out, beds' food lost
+while the keeper was out), then hunger deaths by arm and bot (reported in
+full), then deaths by role, food in by source, garden food (all of it,
+villager and player), runs with no garden, first sowing day.
+
+Merge rule: B passes this 16 unless, in either bot, guard 1 (the paired 95%
+interval of B - A shared-window resident-days lies wholly below zero, t 2.131)
+or guard 2 (stand->fall minus fall->stand pairs of 2 or more) trips. A pass
+here is not a merge: the rule then needs a 64 on fresh seeds.
+s-b's 14 -> 20 stays listed as unexplained.
+
+Who they are, in the weighing (said plainly, coordinator 2026-12-25): the
+agreed plan said temperament and goal weigh in. The build uses selfishness and
+bonds. Selfishness is who they are: sharingPot.keep by their sharing style plus
+temperKeep by their temperament (foodStore.js selfishness, the same share that
+sets what they keep of a surplus; Steve: "To varying degree of selfishness
+depending on personality"). Their goal does not enter it: nothing in the
+weighing reads the goal, and this is a difference from the plan.
+
+A fever is weighed, not a wall: a fever the medic sees counts as the sick
+person's lost day (3 parts x their gather return), like a hurt, by the medic's
+care and bond. A generous or bonded medic stays; a selfish one may go. What an
+untreated day of fever does beyond the lost day (a cure missed, a death risk)
+is not in the weight; sickness deaths are reported by arm in the readout.
+
+Cover: the bond that counts is with the one asking or with the one who would
+be left (the higher), at 50 or more, or a warm or gentle temper. Never someone
+already keeping a post that day, sick, or hurt past the heal gate, and never
+the player. How often nobody at Haven can say yes is counted in the 16
+(post reads that held for want of cover, by Haven size), with: days a medic
+left a fever patient at Haven, and Haven's food on those days.
+
+2026-12-26 (before any run of the 16): the panel gained readout counters only: foodCardsSeen (distinct food-card ids seen open at a dusk, by kind), foodCardDays and foodCardMaxDays (dusks each was seen open, first to last), foodCardsOpenAtEnd (seen open at the last dusk). Neutrality re-proved with this panel on 75801: obs0 and obs1 byte-identical for p3a/p3b x capable/playloop, warn 0.

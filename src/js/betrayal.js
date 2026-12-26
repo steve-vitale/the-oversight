@@ -275,6 +275,7 @@
       // CRUELTY DECAYS (pacing build 2026-10-10): a recorded grievance eats
       // the bond between the two — warmth built over weeks can crack.
       try { if (this.bondAdd) this.bondAdd(by, against, -Math.min(12, (severity || 15) / 2), 'grievance'); } catch (e) {}
+      try { if (this.livedGrievance) this.livedGrievance(by, against, kind); } catch (e) { console.warn('[betrayal] lived', e); }
     },
     // motive for A to move against B: grievance + ambition + fear + envy
     motiveBetween(a, b, skip) {
@@ -4564,6 +4565,7 @@
       // id is an un-talkable ghost. The visitor had a name and a past —
       // keep them as a person.
       try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, vis); } catch (e2) {}
+      if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
     } else if (how === 'away') {
       this.say(`You turn them away. The road takes them. Word travels about that, too.`);
       bs.strangersHeard = (bs.strangersHeard || 0) + 1;

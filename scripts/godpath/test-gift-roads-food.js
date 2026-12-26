@@ -59,13 +59,21 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     fresh(['cornucopia'], 'v'); const xs = []; for (let i = 0; i < 6; i++) { s.day++; near('plant'); xs.push(seen('v', 'cornucopia')); }
     T.ok('a hungry villager picking what is beside them: the same', xs.join(' ') === SIX, xs.join(' ')); }
   { const bed = (held, who) => { const p = { pid: null, dead: false }; G.gardenPlant(p, 'lambs_quarters', s.day); G.map.tiles[4][4].plots = [p]; return p; };
+    // The one who takes up the garden keeps it (posts3, the keeper's weighed
+    // post): with the pantry emptied every day here, a keeper whose beds need
+    // nothing reads Haven bare and goes for food, and a Cornucopia holder
+    // home with greens learns from that gathering (game.js npcNodeTravel),
+    // which is right but not what these lines test. So the player asks them
+    // to keep the beds each day, the game's own ask (gardenKeeperStayToday's
+    // record, keeperStayAsked), and they stay.
+    const stay = () => { v.keeperStayAsked = { vid: id, day: s.day, yes: true }; };
     const crop = held => { fresh(held, 'v'); s.day = 5; G.state.codex.plants.lambs_quarters = { level: 1 }; G.exitBuilding(); const xs = [];
-      for (let i = 0; i < 6; i++) { s.day += 1; s.inventory = []; s.kcal = 6000; G.npcNeeds(id).hunger = 10; v.pantry = []; const p = bed(); s.day++; G.cultivateGarden(id); p.magicGrowth = 5000; p.growDays = 5000; G.harvestGarden(); xs.push(seen('v', 'cornucopia')); }
+      for (let i = 0; i < 6; i++) { s.day += 1; stay(); s.inventory = []; s.kcal = 6000; G.npcNeeds(id).hunger = 10; v.pantry = []; const p = bed(); s.day++; stay(); G.cultivateGarden(id); p.magicGrowth = 5000; p.growDays = 5000; G.harvestGarden(); xs.push(seen('v', 'cornucopia')); }
       return xs; };
     const on = crop(['green_thumb', 'cornucopia']);
     T.ok('garden beds: the one whose Cornucopia made the crop heavier learns when it is lifted', on.join(' ') === SIX, on.join(' '));
     fresh(['green_thumb', 'cornucopia'], 'v'); s.day = 5; G.state.codex.plants.lambs_quarters = { level: 1 }; G.exitBuilding();
-    for (let i = 0; i < 8; i++) { s.day++; s.inventory = []; v.pantry = []; const p = bed(); s.day++; p.magicGrowth = 5000; p.growDays = 5000; G.harvestGarden(); }
+    for (let i = 0; i < 8; i++) { s.day++; stay(); s.inventory = []; v.pantry = []; const p = bed(); s.day++; stay(); p.magicGrowth = 5000; p.growDays = 5000; G.harvestGarden(); }
     T.ok('control: eight crops nobody worked magic on teach nothing', seen('v', 'cornucopia') === '1.0', seen('v', 'cornucopia'));
     fresh(['green_thumb', 'cornucopia'], 'v'); s.day = 5; G.exitBuilding(); const p = bed(); s.day++; const cast = G.cultivateGarden(id) && !!p.magicCorn; G.gardenPlant(p, 'lambs_quarters', s.day); G.gardenHarvestTaken(p, s.day);
     T.ok('control: a bed sown over since the casting teaches nothing', cast && seen('v', 'cornucopia') === '1.0'); }
@@ -93,12 +101,17 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   // ---- TASTE VISION ----
   T.section('Taste Vision');
   { const CAN = 'can_beans';
+    // The person newRun draws changes with the RNG's place in the stream, and
+    // one drawn with a scavenging background holds the human Scrounger skill,
+    // which takes a second can from every cupboard on its own. That is not
+    // Taste Vision, so each person here starts without it.
+    const clean = (held, who) => { fresh(held, who); if (G.state.codex.skills) delete G.state.codex.skills.scrounger; };
     const search = (r) => { s.day++; const t = patch(); Object.assign(t, { type: 'ruin', bookChecked: true, loot: [CAN, CAN, CAN] }); s.inventory = []; s.kcal = 6000; roll(r, () => G.doAction('forage')); return s.inventory.filter(i => i.plantId === CAN).length; };
-    fresh([], 'p'); const bare = search(0.35); fresh(['taste_vision'], 'p'); const xs = [], got = []; for (let i = 0; i < 6; i++) { got.push(search(0.35)); xs.push(seen('p', 'taste_vision')); }
+    clean([], 'p'); const bare = search(0.35); clean(['taste_vision'], 'p'); const xs = [], got = []; for (let i = 0; i < 6; i++) { got.push(search(0.35)); xs.push(seen('p', 'taste_vision')); }
     T.ok('the bearer: a find they would have walked past teaches it; the sixth day deepens it', bare === 1 && got.every(x => x === 2) && xs.join(' ') === SIX, JSON.stringify([bare, got, xs]));
-    fresh(['taste_vision'], 'p'); const none = []; for (let i = 0; i < 7; i++) none.push(search(0.95));
+    clean(['taste_vision'], 'p'); const none = []; for (let i = 0; i < 7; i++) none.push(search(0.95));
     T.ok('control: seven searches with nothing more behind the wall teach nothing', none.every(x => x === 1) && seen('p', 'taste_vision') === '1.0', JSON.stringify(none));
-    fresh(['taste_vision'], 'p'); const mt = G.modTarget; G.modTarget = function (t, b, c) { return t === 'scavenge.find' ? 0.6 : mt.call(this, t, b, c); }; const old = []; try { for (let i = 0; i < 7; i++) old.push(search(0.3)); } finally { G.modTarget = mt; }
+    clean(['taste_vision'], 'p'); const mt = G.modTarget; G.modTarget = function (t, b, c) { return t === 'scavenge.find' ? 0.6 : mt.call(this, t, b, c); }; const old = []; try { for (let i = 0; i < 7; i++) old.push(search(0.3)); } finally { G.modTarget = mt; }
     T.ok('control: seven finds they would have made by knowing old houses teach nothing', old.every(x => x === 2) && seen('p', 'taste_vision') === '1.0', JSON.stringify([old, seen('p', 'taste_vision')])); }
 
   // ---- SWEETENER ----

@@ -1,5 +1,5 @@
 {
-  "_docs": "Data-driven monster behavior tables (Steve 2026-10-07, scaffold audit). Each monster gets a behavior entry: fleeAt (LIVE since 2026-10-13: tbMonsterTurn honors it \u2014 values migrated into monsters.json mdefs; this table is the fallback for ad-hoc mdefs like the sigW3c sponsor-creature), and preTurnHooks (ordered list of registered hook names run at the top of tbMonsterTurn; a hook returning true consumes the turn). To migrate a species: (1) add its hook names here, (2) register the hook functions in src/js/monsterBehaviors.js (verbatim extraction from tbMonsterTurn), (3) remove the inline branch. Behavior must be IDENTICAL \u2014 this is relocation, not redesign.",
+  "_docs": "Data-driven monster behavior tables (Steve 2026-10-07, scaffold audit). Each monster gets a behavior entry: fleeAt (LIVE since 2026-10-13: tbMonsterTurn honors it \u2014 values migrated into monsters.json mdefs; this table is the fallback for ad-hoc mdefs like the sigW3c sponsor-creature), ownReach (squares, or 'anywhere': how far a blow of its own turn, one that is in no attack list, can hurt you; the run asks it, fightChoices.js comesTo, and scripts/godpath/test-run-says-what-lands.js finds a missing one), and preTurnHooks (ordered list of registered hook names run at the top of tbMonsterTurn; a hook returning true consumes the turn). To migrate a species: (1) add its hook names here, (2) register the hook functions in src/js/monsterBehaviors.js (verbatim extraction from tbMonsterTurn), (3) remove the inline branch. Behavior must be IDENTICAL \u2014 this is relocation, not redesign.",
   "_schema": "monsterBehaviors/v1",
   "behaviors": {
     "belltoad": {
@@ -15,6 +15,7 @@
       "preTurnHooks": []
     },
     "chorus_line": {
+      "ownReach": 3,
       "fleeAt": 0,
       "notes": "Wave-3 signature (sigW3b, Steve 2026-10-10): visible 4/4 beat; the downbeat kicks where the line is facing. Dance, move on the beat, flank it, or break the count with gravel.",
       "preTurnHooks": [
@@ -105,22 +106,17 @@
       "preTurnHooks": []
     },
     "paparazzo": {
+      "ownReach": "anywhere",
       "fleeAt": 0,
       "notes": "Renamed from camera_swarm; the old swarmIs fire-scatter branch was dead code; removed 2026-10-08.",
       "preTurnHooks": []
     },
     "review_drone": {
+      "ownReach": 6,
       "fleeAt": 0,
       "notes": "Can't grade a crowd \u2014 more live targets than crowdLimit stalls the evaluation.",
       "preTurnHooks": [
         "droneCrowdOverload"
-      ]
-    },
-    "reunion": {
-      "fleeAt": 0,
-      "notes": "The village you failed, given teeth. Brings as many as you brought (mirror spawn, max 3); the faces flank and run down stragglers.",
-      "preTurnHooks": [
-        "packTactics"
       ]
     },
     "speedbump_turtle": {
@@ -157,6 +153,7 @@
       "preTurnHooks": []
     },
     "union_rep": {
+      "ownReach": "anywhere",
       "fleeAt": 0.2,
       "preTurnHooks": []
     },
@@ -184,11 +181,13 @@
       "preTurnHooks": []
     },
     "redactor": {
+      "ownReach": 4,
       "fleeAt": 0.2,
       "notes": "Point-then-redact: the handles point at a named target a full round before the redaction lands (sigW3a.js). Redacts the loudest thing first \u2014 a carried decoy absorbs it. Two quiet turns starve it.",
       "preTurnHooks": ["sigRedactor"]
     },
     "gavel": {
+      "ownReach": "anywhere",
       "fleeAt": 0,
       "notes": "Trial procedure: accuses from the player's logged moments (a full round of warning), then the verdict falls (sigW3a.js). Object/recess/confess are real motions. Frontal strikes hit the sound-block.",
       "preTurnHooks": ["sigGavel"]
@@ -204,6 +203,7 @@
       "preTurnHooks": ["sigFocusEye"]
     },
     "callback": {
+      "ownReach": "anywhere",
       "fleeAt": 0,
       "preTurnHooks": ["cbFace"]
     },
@@ -235,14 +235,16 @@
       "preTurnHooks": ["sigInfluencer"]
     },
     "audit": {
+      "ownReach": "anywhere",
       "fleeAt": 0,
       "notes": "Wave-4 signature (sigW4, Steve 2026-10-11): scheduled audit every 3 rounds taxes the most-used verb for 2 rounds. Deliberate jank or read the clipboard.",
       "preTurnHooks": ["sigAudit"]
     },
     "reunion": {
+      "ownReach": "anywhere",
       "fleeAt": 0,
-      "notes": "Wave-4 signature (sigW4, Steve 2026-10-11): mirrors your most-used verb; repeats weaken (it knows the move). Novelty is the weapon.",
-      "preTurnHooks": ["sigReunion"]
+      "notes": "The village you failed, given teeth. Brings as many as you brought (mirror spawn, max 3); the faces flank and run down stragglers. Wave-4 signature (sigW4, Steve 2026-10-11): mirrors your most-used verb; repeats weaken (it knows the move). Novelty is the weapon.",
+      "preTurnHooks": ["packTactics", "sigReunion"]
     },
     "suburb": {
       "fleeAt": 0,

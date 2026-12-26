@@ -87,6 +87,7 @@
 //   - state.aidLedger
 //   - state.aidKnown
 //   - state.pendingAidOffer
+//   - aidCardsWaitOut(day): an unanswered aid offer or aid beg waits at your fire as the begging speaker does (villageAgency.js fireWaitOver), then they walk home: the offer's food goes back with them, and their village remembers being left standing; said once, only if you were at Haven to see it. A card from an older save closes quietly (w12 2026-12-26)
 //   - state.pendingAidBeg
 //   - state.aidHands
 /* SAFETY NETS — src/js/safetynets.js
@@ -1187,6 +1188,34 @@
       return del.kind;
     },
 
+    // aidCardsWaitOut(day): the one waiting rule (fireWaitOver). The food
+    // offered was never in Haven's stores (answerAidOffer takes it from
+    // their pantry only on accept), so walking home with it moves nothing.
+    // Being left standing costs what the unanswered beg costs (opinion -4).
+    // You hear it only if you were home to see them go. A card opened under
+    // an older save (no waitsAtFire) closes on the next dawn, no penalty.
+    aidCardsWaitOut(day) {
+      var st = this.state;
+      var here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[safetynets] aid wait presence', e); }
+      var self = this;
+      function walk(card, line) {
+        if (!card.waitsAtFire) return;
+        try { if (self._nudgeOpinion) self._nudgeOpinion(card.villageId, -4); } catch (e) { console.warn('[safetynets] aid wait opinion', e); }
+        if (here) self.say(line);
+      }
+      var of = st.pendingAidOffer;
+      if (of && (this.fireWaitOver(of.offerDay, day) || !of.waitsAtFire)) {
+        st.pendingAidOffer = null;
+        walk(of, (of.face || 'Their runner') + ' waits ' + this.fireWaitWords(this.fireWaitDays()) + ' at your fire with the mules loaded. Nobody answers. They lead them back to ' + _vname(this, of.villageId) + ', grain and all. They\'ll remember the silence.');
+      }
+      var beg = st.pendingAidBeg;
+      if (beg && (this.fireWaitOver(beg.begDay, day) || !beg.waitsAtFire)) {
+        st.pendingAidBeg = null;
+        walk(beg, (beg.face || 'Their runner') + ' waits ' + this.fireWaitWords(this.fireWaitDays()) + ' at your fire, getting thinner. Nobody answers. They walk back to ' + _vname(this, beg.villageId) + ' with nothing. They\'ll remember the silence.');
+      }
+    },
+
     // answerAidOffer: a richer neighbor OFFERED. Accept with grace or refuse
     // with pride — both remembered.
     answerAidOffer(how) {
@@ -1387,6 +1416,14 @@
           st.aidHands = null;
         }
       }
+      // AN AID CARD WAITS AS A BEGGAR DOES (w12 2026-12-26): nobody stands
+      // at your fire for weeks. Closed before a new one can open.
+      try { this.aidCardsWaitOut(day); } catch (e) { console.warn('[safetynets] aid cards wait', e); }
+      // SILENCE IS AN ANSWER (hierarchy.js silenceWaitOut): the System's
+      // favour, the links' calls and a counter-offer, once heard at Haven.
+      try { if (this.silenceWaitOut) this.silenceWaitOut(day); } catch (e) { console.warn('[safetynets] silence', e); }
+      // and a letter asking to join (membership.js lettersWaitOut)
+      try { if (this.lettersWaitOut) this.lettersWaitOut(day); } catch (e) { console.warn('[safetynets] letters', e); }
       // inbound AID OFFERS: a rich linked neighbor notices you're hurting
       try {
         if (!st.pendingAidOffer && (st.aidOfferCdDay || -99) + 5 <= day) {
@@ -1409,7 +1446,7 @@
               st.aidOfferCdDay = day;
               var face = _face(this, rich.id);
               var amt = 1500 + Math.floor(R() * 1500);
-              st.pendingAidOffer = { villageId: rich.id, kind: 'food', amount: amt, face: face, offerDay: day };
+              st.pendingAidOffer = { villageId: rich.id, kind: 'food', amount: amt, face: face, offerDay: day, waitsAtFire: true };
               st.aidKnown = true;
               this.say('🏃 ' + face + ' of ' + rich.name + ' walks into Haven unannounced, pack-mules behind. "Heard your bins are echoing. ' + rich.name + ' has grain to spare — ' + amt.toLocaleString() + ' kcal, no tribute, no ceremony. Say the word."');
               this.say('(Aid offer — accept or refuse from the beats row. Refusing costs pride: trust -3.)');
@@ -1433,7 +1470,7 @@
             st.aidBegCdDay = day;
             var face2 = _face(this, thin.id);
             var amt2 = 1200 + Math.floor(R() * 800);
-            st.pendingAidBeg = { villageId: thin.id, kind: 'food', amount: amt2, face: face2, begDay: day };
+            st.pendingAidBeg = { villageId: thin.id, kind: 'food', amount: amt2, face: face2, begDay: day, waitsAtFire: true };
             st.aidKnown = true;
             this.say('🥣 ' + face2 + ' of ' + thin.name + ' stands at your fire, thinner than pride allows. "' + thin.name + ' is eating bark. We\'re asking — ' + amt2.toLocaleString() + ' kcal, whatever you can spare. We\'ll remember it."');
             this.say('(They beg — give from the beats row, or refuse aloud. If they once fed you, refusing costs double.)');

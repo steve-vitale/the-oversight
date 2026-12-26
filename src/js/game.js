@@ -14,6 +14,7 @@
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
+//   - dropUnreadHistory(village): an older save's unread histories go as it is opened (w16 2026-12-25)
 //   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
@@ -85,7 +86,7 @@
 //   - nearestWorldMonster(tx, ty) -> monster | null
 //   - worldMonsterCap() -> int (3 base, 5 arrived, 8 deep, +1 night)
 //   - maintainWorldMonsters(), wanderWorldMonsters(), villagerMonsterTick(), worldTick() (living-world step on tile entry)
-//   - thinRoaming() -> the plain wanderers that moved on to bring the wild back under worldMonsterCap (oldest first)
+//   - thinRoaming() -> the plain wanderers that moved on to bring the wild back under worldMonsterCap (unhurt, unmet ones first, oldest first within; never one in view of you)
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
 //   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
@@ -7776,7 +7777,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { msg = this.villagerSowPlot(vid); } catch (e) { console.warn('[garden] sow', e); }
           if (!msg || plots.filter(p => p.pid).length === before) break;
           bits.push(msg); sown++;
-          budget -= this.gardenLabour(this.gardenLastSown, 'sow');
+          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);
         }
         let tended = 0;
         if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
@@ -7789,6 +7790,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.noteFoodWork) this.noteFoodWork(vid, 'garden', kcal);
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
         if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
+        // A bed a resident sowed is kept for the dawn screen too (nightNote):
+        // the play loop does not read the log (w8 2026-12-26).
+        if (sown && bits.length) { try { if (this.nightNote) this.nightNote('garden', bits.join(' ')); } catch (eN) { console.warn('[garden] sow word', eN); } }
         if (n || sown || tended || cleared || glazed) {
           try { this.creditDeed && this.creditDeed(vid, 'gardening'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the garden');
@@ -10348,6 +10352,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // HAVEN IS NOT SEALED (2026-12-17): the wild monster a Haven fight lifted, and a leave in progress.
             havenOrigin: f.havenOrigin || null,
             leftHaven: f.leftHaven || null,
+            // Where the fight began, and a flee in through Haven's gate (w8 2026-12-25).
+            fightOrigin: f.fightOrigin || null,
+            enteredHaven: !!f.enteredHaven,
             // BEAM COOLDOWN (break-it persistence 2026-10-09 r6): the alien
             // beam's once-per-~3-rounds gate lives on the fight object. Dropping
             // it on save let a mid-fight reload re-arm the beam instantly (a
@@ -10472,6 +10479,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // QUARANTINE (break-it persistence r7 2026-10-09): corrupt saves are set
     // aside, never destroyed — the title screen toasts the one-shot notice,
     // the debug panel lists snapshots and restores them.
+    copiesWaiting() { return S.state.copiesWaiting(); },
+    recallCopies() { return S.state.recallCopies(); },
     unsavedNote() { return S.state.unsavedNote(); },
     takeQuarantineNotice() { try { return S.state.takeQuarantineNotice(); } catch (e) { return null; } },
     listQuarantines() { try { return S.state.listQuarantines(); } catch (e) { return []; } },
@@ -10529,6 +10538,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[promises] migrateDeadPromises', e); }
       return released;
     },
+    // dropUnreadHistory(village): saves from before 2026-12-25 carry histories
+    // nothing reads: every line each person ever said to you, the scores behind
+    // the last 200 ties, and the last 400 decisions of which only each person's
+    // latest is asked for. The next save is written without them.
+    dropUnreadHistory(v) {
+      if (!v) return;
+      for (const c of Object.values(v.conv || {})) if (c) delete c.saidLines;
+      delete v.bondScoreLog;
+      if (this.vbrainLogs) this.vbrainLogs(true);
+    },
     load(key) {
       const s = S.state.load(key);
       // SCHOLAR GUARD (break-it persistence 2026-10-09): a save without a
@@ -10542,6 +10561,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // expedition either.
       if (!s || !s.run || !s.scholar || !s.run.map) return false;
       this.state = s;
+      this.dropUnreadHistory(s.village);
       this.tbfight = null; // a fight of the game being left is not this one's; its own opens below
       // Remove only the legacy phantom recipient, never real resident standing.
       if (s.village && s.village.trust) delete s.village.trust.null;
@@ -10908,6 +10928,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             noFlee: !!tbS.noFlee,
             havenOrigin: tbS.havenOrigin || null,
             leftHaven: tbS.leftHaven || null,
+            fightOrigin: tbS.fightOrigin || null,
+            enteredHaven: !!tbS.enteredHaven,
             // UPRISING RESTORE (break-it persistence 2026-10-09 r6): the
             // fight-level uprising flag drives hostile talk lines and the
             // uprising flee-line handling in justice.js.
@@ -14097,6 +14119,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // back is meeting it again.
       try {
         for (const wm of this.worldMonsters()) if (wm && wm.lostYou && wm.tx === fromX && wm.ty === fromY) delete wm.lostYou;
+        // PUT BACK AT THE GATE (havenGateRestore): it lost you while you were
+        // inside, for the one step out. The step out ends that for every one
+        // but the one whose ground you step onto (that one ends as you leave
+        // its place, as above), so the next step near one meets it as usual.
+        const _hv = this.state.village || {};
+        if (fromX === (_hv.px ?? 4) && fromY === (_hv.py ?? 4)) {
+          for (const wm of this.worldMonsters()) {
+            if (!wm || !wm.lostAtGate) continue;
+            delete wm.lostAtGate;
+            if (!(wm.tx === x && wm.ty === y)) delete wm.lostYou;
+          }
+        }
       } catch (e) { console.warn('[monsters] lost-you clear', e); }
       this.map.px = x; this.map.py = y;
       this.state.scholar.facing = { x: odx || 0, y: ody || 1 };
@@ -20575,6 +20609,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const entry = { t: type, day: this.state.scholar.day, note: note || '' };
       if (extra && typeof extra === 'object') Object.assign(entry, extra);
       v.memory[rid].push(entry);
+      try { if (this.livedMemory) this.livedMemory(rid, type, extra); } catch (e) { console.warn('[game] lived memory', e); }
       while (v.memory[rid].length > 20) {
         const i = v.memory[rid].findIndex(m => !m.sticky);
         if (i < 0) break;
@@ -21824,9 +21859,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         via: via || 'discovery',
       };
       const journalWord = this.state.systemArrived ? 'Codex' : 'Journal';
-      this.say(`📖 LEARNED: ${k.name}. ${k.levels[String(newLevel)] || ''}`);
+      // SKILL-TOP EVOLUTION: the top of a human skill is the evolution's
+      // moment; it is the one told (skillTopsOut), the learning line stays quiet.
+      let evoTold = false;
+      if (curLevel < 3 && newLevel >= 3) { try { evoTold = this.skillTopsOut(skillId); } catch (e) { console.warn('[evolution] skillTopsOut', e); } }
+      const s0 = this.state.scholar;
+      if (!evoTold) this.say(`📖 LEARNED: ${k.name}. ${k.levels[String(newLevel)] || ''}`);
       // DRAMA (Steve 2026-10-07, Round D2): learning should FEEL like learning.
-      try { this.drama('skillGained', this.map.px, this.map.py, k.name); } catch (e) {}
+      // One loud moment a day: not on a day an evolution was told.
+      if (s0.evoLoudDay !== s0.day) try { this.drama('skillGained', this.map.px, this.map.py, k.name); } catch (e) {}
       // KNOWLEDGE REVEAL AUDIO (Round 2 wiring, Steve 2026-10-07): skill level-up.
       // learnSkill is the one path for every source (practice, books, background,
       // codex study, jackpots), so the hook fires exactly once per genuine gain.
@@ -22636,14 +22677,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         busy.add(this.map.px + ',' + this.map.py);
         for (const rid of (v.roster || [])) { if (rid === this.villagerId) continue; const n = this.npcNode(rid); if (n) busy.add(n.nx + ',' + n.ny); }
       } catch (e) { console.warn('[roam] busy', e); }
+      // WHO MOVES ON (lead 2026-12-25, haven gate): unhurt wanderers nobody
+      // has met go first; one you wounded, ran from or were warned by only
+      // when nothing else is left. Order only; the cap is unchanged. Within
+      // each group the old list order (oldest first) holds.
+      const met = m => !!(m.keptWounds || m.lostYou || m.lostAtGate || m.warned || m.seen || (m.maxHp > 0 && m.hp != null && m.hp < m.maxHp));
+      const order = counted.filter(m => !met(m)).concat(counted.filter(met));
+      // NOT IN VIEW: moving on is leaving, not vanishing. Nothing goes from
+      // the ground you can see (the diamond reveal() lights round you); it
+      // waits until it is out of sight.
+      const ppx = this.map.px, ppy = this.map.py;
+      const inView = m => ppx != null && ppy != null && (Math.abs(m.tx - ppx) + Math.abs(m.ty - ppy)) <= 2;
       const gone = [];
-      for (const m of counted.slice()) {
+      for (const m of order) {
         if (over <= 0) break;
         // A den's brood keeps its ground (raidSources.js _bindBrood); it is
         // not a wanderer, so it never moves on (w8 2026-12-18: thinning took
         // the brood dens had gathered, and no den grew past three).
         if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;
         if (busy.has(m.tx + ',' + m.ty)) continue;
+        if (inView(m)) continue;
         let pulled = null;
         try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[roam] trail', e); }
         if (pulled) continue;
@@ -25178,6 +25231,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const plots = this.gardenPlots();
       const plot = plots.find(p => !p.pid && !p.dead);
       if (!plot) { this.say('No empty plot — make a new one first.'); return null; }
+      // The cold: the residents' rule (gardenSowSeasonGate), before any seed is taken.
+      const cold = this.gardenSowSeasonGate();
+      if (!cold.ok) { this.say(cold.why); return null; }
       const opt = this.sowOptions().find(o => o.pid === plantId);
       if (!opt) { this.say("You can't sow that — you need 2+ units of a KNOWN gardenable plant (shoots, berries, roots). Forage it, learn it, save seed."); return null; }
       // consume 2 units of seed stock from the pack
@@ -25220,11 +25276,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // villagerSowPlot(vid): a villager on garden duty sows an empty plot.
     // Knowledge-gated honestly: only plants THEY know (background knowledge —
-    // a gardener knows their plants), only gardenable forms. The seed is
-    // gathered as part of the duty — a gardener sent to the garden finds seed;
-    // that's the work. No pantry stock required (the pantry never holds seed).
-    // Farmers/gardeners sow; anyone else on the duty just tends. Returns a
-    // narration fragment or null when there's nothing to sow.
+    // a gardener knows their plants), only gardenable forms. The seed is real
+    // (w8 2026-12-25, gardenSeedFor): gathered from the wild here in season,
+    // its gathering charged as labour (gardenLastSeedWork), or taken from
+    // their own store or the pantry. Who sows is gardenMaySow; anyone else on
+    // the duty just tends. Returns a narration fragment or null when there's
+    // nothing to sow.
     villagerSowPlot(vid) {
       const v = this.state.village || {};
       const plots = this.gardenPlots();
@@ -25232,10 +25289,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!plot) return null;
       // Green hands only, a crop they know that the seasons ahead let ripen
       // (gardenSowChoice); sown with their own spacing and seed.
+      this.gardenLastSeedWork = 0;
       const choice = this.gardenSowChoice(vid);
       if (!choice) return null;
       const best = { pid: choice.pid, name: choice.plant.name };
       const day = (this.state.scholar || {}).day || 0;
+      const seed = choice.seed || null;
+      if (seed && seed.how !== 'gathered' && this.gardenTakeSeed(vid, best.pid, seed) < seed.units) return null;
+      this.gardenLastSeedWork = (seed && seed.labourDays) || 0;
       this.gardenPlant(plot, best.pid, day, vid);
       this.gardenLastSown = plot;
       const first = this.displayName(vid);
@@ -25245,7 +25306,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // believed name (wrongAs) or the honest descriptor until you've learned
       // it ("if you don't know, it doesn't show").
       const shown = this.plantCalledName ? this.plantCalledName(best.pid) : best.name;
-      return `${first} sowed ${shown} in the empty plot — seed gathered during garden duty.`;
+      const from = !seed || seed.how === 'gathered' ? 'seed gathered from the wild' : seed.how === 'carried' ? 'seed from their own store' : 'seed from the pantry';
+      return `${first} sowed ${shown} in the empty plot, ${from}.`;
     },
 
     // Species units and actual food value; planted legacy crops keep old yields.
@@ -25461,6 +25523,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!empty.length)
           return { ok: false, short: 'no empty plot',
                    reason: 'No empty plot — make a new one first.' };
+        // THE COLD (gardenSowSeasonGate): the residents' rule, said first.
+        const cold = this.gardenSowSeasonGate();
+        if (!cold.ok) return { ok: false, short: 'the cold', reason: cold.why };
         let opts = [];
         try { opts = this.sowOptions() || []; } catch (e) {}
         if (!opts.length) {
@@ -25557,6 +25622,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cur = v.gardenKeeper ? this.displayName(v.gardenKeeper) : null;
         const curWhy = cur && this.gardenKeeperWhy ? this.gardenKeeperWhy(v.gardenKeeper) : '';
         choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: curWhy ? 'Not on the beds today: ' + curWhy : keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
+        // A weighed post (objPostRead): the keeper means to go for food today
+        // because what the beds would lose weighs less to them than a day's
+        // food, and the pantry looks bare to them.
+        // Shown only while they are at Haven and not yet asked today.
+        try {
+          const kp = cur && this.objPostRead ? this.objPostRead(v.gardenKeeper, { kind: 'FORAGE', purpose: 'forage' }) : null; // the food trip they have in mind
+          const asked = v.keeperStayAsked && v.keeperStayAsked.vid === v.gardenKeeper && v.keeperStayAsked.day === this.state.scholar.day;
+          const home = cur && !(v.away || {})[v.gardenKeeper] && this.campPeopleIds && (this.campPeopleIds('haven') || []).includes(v.gardenKeeper);
+          if (kp && !kp.hold && !asked && home) choices.push({ id: 'keeperStay', label: `Ask ${cur.split(' ')[0]} to keep the beds today`, ok: true, reason: 'The pantry looks bare to them; they mean to go for food' });
+        } catch (e) { console.warn('[garden] keeper stay', e); }
       }
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
@@ -25582,9 +25657,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         const who = this.gardenMagicWho(outlook.magic);
         for (const c of choices.flatMap(x => [x].concat(x.options || []))) {
-          if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
-          if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
-          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
+          if (c.id === 'sow' && best && c.ok !== false) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
+          if (c.id === 'make' && !outlook.magic) c.note = 'A bed gives little';
+          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'A light alone grows nothing in the cold';
         }
         // A build step with one thing to build reads as that thing.
         for (const c of choices) if (c.id === 'build' && c.options.length === 1 && c.options[0].note) c.note = c.options[0].note;
@@ -25607,6 +25682,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'inside') return this.state.scholar.insideHaven ? true : this.enterBuilding();
       // A caretaker is asked from the hall or the beds (setGardenKeeper checks its own gates).
       if (id === 'keeper') return this.setGardenKeeper(arg || null);
+      // The keeper means to go for food today: ask them to stay (they decide).
+      if (id === 'keeperStay') return this.gardenKeeperStayToday();
       // The build step: what to build (arg 'make' or 'glaze'), or the one
       // thing it offers.
       if (id === 'build') {
@@ -28993,6 +29070,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ABILITY LANES (2026-10-14): a skill-lane ability deepens its SKILL
       // (learnSkill at the same 6/12 thresholds), never a slot entry.
       if (!ab && this.isSkillLane(abilityId)) { this.gainSkillLaneXP(abilityId, amount); return; }
+      // What it was used for, as a villager's gift keeps it (villager-magic.js noteGiftHow).
+      if (ab && this.noteGiftHow) this.noteGiftHow(ab, this.giftUseKind ? this.giftUseKind('player', abilityId) : 'strike');
       if (!ab || ab.level >= 3) return;
       if (this.advanceAbilityPractice(ab, amount)) {
         try {
@@ -29004,7 +29083,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
         else this.giftFelt(ab, 'reached'); // felt, not named (villager-magic.js)
         // DRAMA (Steve 2026-10-07, Round C2): golden burst — the ability deepens visibly.
-        const gives = this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
+        // One loud moment a day: on a day an evolution was told, the growth is quiet.
+        const gives = s.evoLoudDay !== s.day && this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
         if (gives) try { this.drama('levelUp', s.mx, s.my); } catch (e) {}
         // The System finds your growing comprehension entertaining. The gamblers agree.
         const insights = [
@@ -29027,6 +29107,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     evolutionFamilyFor(abilityId) {
       const def = (this.data.abilities || []).find(a => a.id === abilityId);
       if (!def) return 'system_utility';
+      // A gift's own evolutionFamily wins (crowd_favorite: a magic gift in
+      // the social pool follows its lane; Steve: "let's not confuse human
+      // skills and alien abilities").
+      if (def.evolutionFamily) return def.evolutionFamily;
       const pool = def.pool || 'system';
       if (pool !== 'system') return pool;
       const tier = def.tier || '';
@@ -29039,7 +29123,94 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     evolutionChoicesFor(abilityId) {
       const fam = this.evolutionFamilyFor(abilityId);
       const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
-      return all.filter(e => e.family === fam);
+      // alsoEvolves: a gift can open more than its family (abilities.json).
+      const def = (this.data.abilities || []).find(a => a.id === abilityId) || {};
+      const also = Array.isArray(def.alsoEvolves) ? def.alsoEvolves : [];
+      return all.filter(e => e.family === fam || also.includes(e.id));
+    },
+    // choicesForEntry(ab): what a waiting record can become: a skill's own
+    // record carries the ones it was offered (skillTopsOut), a gift asks
+    // its family.
+    choicesForEntry(ab) {
+      if (ab && Array.isArray(ab.choiceIds)) {
+        const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
+        return ab.choiceIds.map(id => all.find(e => e.id === id)).filter(Boolean);
+      }
+      return this.evolutionChoicesFor(ab && ab.id);
+    },
+    // ---- SKILL-TOP EVOLUTION (w13 2026-12-26, lead's rulings) ----
+    // A human skill at its top opens its family's evolution, through the same
+    // sheet as a gift. One per family per person. Two to choose from: the
+    // sheet, felt words. One left: it simply comes, as a feeling (it costs
+    // nothing; an evolution adds and never replaces). Human families only
+    // (lane 'human'); latent_knack stays the gifts' human-deep middle.
+    skillEvoFamilies(sid) {
+      this.abilityDef('');
+      const fams = (this.data.evolutions && this.data.evolutions.families) || {};
+      const out = [];
+      for (const a of (this._abSkillLane || [])) {
+        if ((a.skillId || a.id) !== sid) continue;
+        const fam = this.evolutionFamilyFor(a.id);
+        if (!fams[fam] || fams[fam].lane !== 'human') continue;
+        if (!out.some(x => x.family === fam)) out.push({ family: fam, root: a.id });
+      }
+      return out;
+    },
+    // HERD MET (w13 2026-12-26, lead's ruling): a day a person was really
+    // with a living herd animal (animals.json herd): a hunt, an encounter, or
+    // one on their own ground. A tile where one was once seen does not count.
+    // who: 'p' for the bearer, else the villager id. Herd Dream reads it.
+    noteHerdMet(who, animalId) {
+      const a = (this.data.animals || []).find(x => x && x.id === animalId);
+      if (!a || !a.herd || !who) return false;
+      const m = this.state.herdMet = this.state.herdMet || {};
+      m[who] = ((this.state.scholar || {}).day) || 0;
+      // Beast Calm's use route (lead 2026-12-26): a day its holder meets a
+      // herd is a day they used it, the bearer and a villager alike. One
+      // lesson a day, the same as every gift's work (villager-magic.js
+      // giftTaught); it does nothing for someone who does not hold it.
+      try { if (this.giftTaught) this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food'); } catch (e) { console.warn('[herd] beast_calm lesson', e); }
+      return true;
+    },
+    herdMetOn(who, day) { return ((this.state.herdMet || {})[who]) === day; },
+    heldEvolutionIds() {
+      const s = this.state.scholar || {};
+      return (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])
+        .map(a => a && a.evolution && a.evolution.id).filter(Boolean);
+    },
+    // skillTopsOut(sid): the bearer's skill just reached its top. Returns true
+    // when an evolution moment was told (learnSkill then keeps its own line quiet).
+    skillTopsOut(sid) {
+      const s = this.state.scholar;
+      if (!s) return false;
+      const k = (this.data.knowledge || []).find(x => x.id === sid) || {};
+      const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
+      const list = s.skillEvolutions = s.skillEvolutions || [];
+      let told = false;
+      for (const { family, root } of this.skillEvoFamilies(sid)) {
+        if (list.some(r => r.laneFamily === family)) continue;
+        const held = this.heldEvolutionIds();
+        const choiceIds = all.filter(e => e.family === family && !held.includes(e.id)).map(e => e.id);
+        if (!choiceIds.length) continue;
+        const rec = { id: root, name: k.name || sid, level: 3, xp: 0, lane: 'skill', laneFamily: family, fromSkill: sid, choiceIds };
+        list.push(rec);
+        if (choiceIds.length === 1) {
+          const def = all.find(e => e.id === choiceIds[0]);
+          this.evolveAbility(rec, def.id);
+          try { this.tele('ability_evolved', { from: root, to: def.id, who: 'player', route: 'skill', skill: sid }); } catch (e) { console.warn('[evolution] tele', e); }
+          if (def.choiceText) this.say('\u{1F4AD} ' + def.choiceText);
+          try { this.recomputeActiveSynergies(); } catch (e) { console.warn('[evolution] synergy recompute', e); }
+        } else {
+          rec.ripe = s.ripeCount = (s.ripeCount || 0) + 1;
+          const open = this.evolutionsWaiting().find(a => a !== rec && a.id === s.pendingEvolution);
+          if (!open) { this.openEvolution(rec); s.evolutionDeferred = false; }
+          this.say(`\u{1F4AD} ${k.name || sid} has stopped being something you do. It is something you are now, and it could settle one of two ways.`);
+          this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : '(Under You, when you know which.)');
+        }
+        s.evoLoudDay = s.day;
+        told = true;
+      }
+      return told;
     },
     stageEvolution(ab) {
       const s = this.state.scholar;
@@ -29066,20 +29237,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`💭 ${aname} has become second nature. Now it's becoming FIRST nature — something no one taught you. Choose what it becomes.`);
       }
       this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : `(Evolution awaits — choose one. Your power becomes something new.)`);
+      s.evoLoudDay = s.day;
     },
     // evolutionsWaiting(): the bearer's gifts at their bottom with the choice
     // still to make, oldest first. Read off the gifts themselves, so none can
     // be forgotten; one from before they were counted is the oldest.
     evolutionsWaiting() {
       const s = (this.state || {}).scholar || {};
-      return (s.abilities || []).concat(s.backgroundAbilities || [])
-        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.evolutionChoicesFor(a.id).length)
+      return (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])
+        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.choicesForEntry(a).length)
         .map((a, i) => [a, i]).sort((x, y) => (x[0].ripe || 0) - (y[0].ripe || 0) || x[1] - y[1]).map(x => x[0]);
     },
     openEvolution(ab) {
       const s = this.state.scholar;
       s.pendingEvolution = ab.id;
-      s.evolutionChoices = this.evolutionChoicesFor(ab.id).map(c => ({
+      s.evolutionChoices = this.choicesForEntry(ab).map(c => ({
         id: c.id, name: c.name, choiceText: c.choiceText, flavor: c.flavor,
         verb: c.verb, lane: c.lane, family: c.family,
       }));
@@ -29108,17 +29280,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       const choice = (s.evolutionChoices || []).find(c => c.id === evoId);
       if (!choice) return null;
-      const all = (s.abilities || []).concat(s.backgroundAbilities || []);
-      const ab = all.find(a => (a.id || a) === s.pendingEvolution);
+      // the waiting record (a skill's own record before a gift of the same root)
+      const all = this.evolutionsWaiting().concat(s.abilities || [], s.backgroundAbilities || []);
+      const ab = all.find(a => (a.id || a) === s.pendingEvolution && !a.evolution);
       if (!ab) return null;
       const rootId = s.pendingEvolution;
       this.evolveAbility(ab, evoId);
       s.evolutionChoices = null;
       s.pendingEvolution = null;
       s.evolutionDeferred = false;
-      try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player' }); } catch (e) {}
-      this.say(`🌀 ${choice.name}. ${choice.verb}`);
-      if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
+      try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player', route: ab.laneFamily ? 'skill' : 'gift' }); } catch (e) {}
+      // A skill's turning is felt, not named (growth-felt-not-named).
+      if (ab.laneFamily) this.say('\u{1F4AD} ' + (choice.choiceText || choice.verb));
+      else {
+        this.say(`🌀 ${choice.name}. ${choice.verb}`);
+        if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
+      }
       this.recomputeActiveSynergies();
       // The next one is told, not thrown up: a second tap in the same place
       // would choose it for good.
@@ -29164,7 +29341,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!s) return 0;
       const defs = ((this.data || {}).evolutions || {}).evolutions || [];
       let n = 0;
-      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])) {
         const evo = (ab && typeof ab === 'object') ? ab.evolution : null;
         if (!evo || !evo.id) continue;
         const def = defs.find(e => e.id === evo.id);
@@ -31387,6 +31564,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (it.diseaseRisk && !shellgut && !this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(it, gutP);
         else if (it.diseaseRisk && !shellgut) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
+          if (this.noteRawHarm) this.noteRawHarm(it);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
           this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
@@ -31629,6 +31807,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (declared above, at the safety checks: the unsafe roll needs it early)
       if (it.diseaseRisk && !shellgut1 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
         this.addHealth(-it.diseaseRisk.dmg);
+        if (this.noteRawHarm) this.noteRawHarm(it);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
         this._biteHarm = it; // the first bite's words know this bite made them ill
@@ -36383,6 +36562,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // must not tick on fed days.
       if (v.pantryKcal <= 0 && !_granaryFed) {
         v.hungryDays = (v.hungryDays || 0) + 1;
+        v.fedDays = 0; // fed days in a row (membership.js havenRecovered)
         // GRANARY (haven growth 2026-10-10): sealed reserve bins — the
         // village holds five hungry days, not three. The bins opening is
         // narrated, never silent.
@@ -36406,7 +36586,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } else {
         if (v.hungryDays) this.say('Haven eats again. The hollow look fades.');
+        try { if (this.livedHunger) this.livedHunger(v.hungryDays || 0); } catch (e) { console.warn('[game] lived hunger', e); }
         v.hungryDays = 0;
+        v.fedDays = (v.fedDays || 0) + 1;
       }
       // VILLAGER GRIT (Steve 2026-10-09): the village judges contribution
       // (freeloaders get warned, then voted out), and the mentored learn.
@@ -37124,7 +37306,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return 2;
       };
       cands.sort((a, b) => tier(a) - tier(b)); // stable: roster order within each tier
-      const next = cands.length ? cands[0] : null;
+      // COVER (villager-objectives.js objPostCoverFor, agent decision
+      // 2026-12-25): the one who said yes to the medic today takes the duty.
+      let cover = null;
+      try { cover = this.objPostCovering ? cands.find(id => (this.objPostCovering(id) || {}).post === 'medic') : null; } catch (e) { console.warn('[medic duty] cover', e && e.message); }
+      const next = cover || (cands.length ? cands[0] : null);
       v.medicDuty = next;
       if (next && next !== prev) {
         this.say(`${nm(next)} is staying at Haven as the camp healer now — tending the sick instead of ranging out.`);
@@ -39222,6 +39408,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // CRISIS (Steve 2026-10-09): the breach — a hostile got INSIDE the
       // haven. The safe place isn't.
       const tableTrial = !!(monsterId === 'finale' && options && options.tableTrial);
+      // What the breach's card says is read when it opens (breachStillOut):
+      // a fight starting here clears what an earlier one left outside.
+      if (!tableTrial && this.playerAtHaven && this.playerAtHaven()) this.state.breachOutside = null;
       try { if (!tableTrial && this.playerAtHaven && this.playerAtHaven() && this.fireCrisis) this.fireCrisis('breach'); } catch (e) {}
       this.resetPerFightFlags();
       const s = this.state.scholar;
@@ -39468,7 +39657,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // roll exactly as before, so their trajectories (and the
         // 75101 detgate, which has no wave-4 world spawn) are
         // untouched by this change.
-        if (i === 0 && (mdef.wave || 1) >= 4 && typeof this.tbWorldHpFor === 'function') {
+        // A monster put back at Haven's gate keeps its wounds into the next
+        // fight whatever its wave (keptWounds): running home and out again
+        // must not heal it.
+        if (i === 0 && ((mdef.wave || 1) >= 4 || (worldMonster && worldMonster.keptWounds)) && typeof this.tbWorldHpFor === 'function') {
           const _wh = this.tbWorldHpFor(mid, worldMonster, isVeteran);
           if (_wh) { hp = _wh.hp; _worldMaxHp = _wh.maxHp; }
         }
@@ -39791,6 +39983,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // lifted wild monster is remembered so leaving puts it back, at the
       // door (havenLeftBehind); a won or lost fight forgets it as before.
       try { if (_origin && _originIsFighter && !_origin.titan && !_origin.lingering && this.tbfight && this.havenFightOpen(this.tbfight)) this.tbfight.havenOrigin = _origin; } catch (e) { console.warn('[haven] origin', e); }
+      // WHERE THE FIGHT BEGAN (w8 2026-12-25, the lead): every ordinary
+      // lifted monster remembers its place, so running in through Haven's
+      // gate puts it back there with its wounds (tbEnd, havenGateRestore)
+      // instead of deleting it. A monster met two squares out has no
+      // havenOrigin, so this is kept for all of them.
+      try { if (_origin && _originIsFighter && !_origin.titan && !_origin.lingering && this.tbfight) this.tbfight.fightOrigin = { o: _origin, tx: _origin.tx, ty: _origin.ty, atHaven: !!this.havenFightOpen(this.tbfight) }; } catch (e) { console.warn('[haven] fight origin', e); }
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
       this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
@@ -41605,6 +41803,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.keepsakeAnchorPursuit) left -= this.keepsakeAnchorPursuit(); } catch (e) { console.warn('[keepsakes] anchor pursuit: ' + e.message); }
       return left;
     },
+    // Does this edge lead into Haven's own walls? (tbBarrierExit ends the
+    // fight there: the gate; havenLeaveNote says so before the tap.)
+    tbExitIntoHaven(dx, dy) {
+      const f = this.tbfight;
+      if (!f || f.over || this.travelBlockage(this.map.px + dx, this.map.py + dy)) return false;
+      const t = this.tileAt(this.map.px + dx, this.map.py + dy);
+      return !!(t && (t.type === 'haven' || t.isHaven));
+    },
     // Does leaving by this edge end the fight, or does it follow you over?
     tbExitEnds(dx, dy) {
       const f = this.tbfight;
@@ -41748,7 +41954,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // HAVEN IS SAFE (design): the chase ends at the walls — even the
         // relentless will not follow you through Haven's gate.
         for (const m of stillChasing) m.fled = true;
-        this.say('🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. The wild goes quiet. (Haven is safe — nothing follows you here.)');
+        // IT IS STILL OUT THERE (w8 2026-12-25, the lead): the gate ends the
+        // chase, not the monster. What chased you goes back to where the
+        // fight began, with its wounds (tbEnd -> havenGateRestore); the
+        // words say so, and "the wild goes quiet" only when nothing is left.
+        f.enteredHaven = true;
+        const _back = this.havenGateBack(f);
+        const _fo = f.fightOrigin, _vv = this.state.village || {}; const _where = (_fo && Math.max(Math.abs(_fo.tx - (_vv.px ?? 4)), Math.abs(_fo.ty - (_vv.py ?? 4))) <= 1) ? 'just outside the gate' : 'back where the fight began';
+        const _gateLine = _back ? `🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. Nothing follows you inside, but ${_back} is still out there, ${_where}.`
+          : '🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. The wild goes quiet. (Haven is safe — nothing follows you here.)';
+        this.say(_gateLine);
+        // The screen you land on leads with this line (playloop edgeRun reads
+        // gateSaidFresh): the run's outcome, not the line from before the fight.
+        f.gateLine = _gateLine;
+        this.state.gateSaid = { day: (this.state.scholar || {}).day || 0, line: _gateLine };
         p.fled = true;
         if (f.betrayal) f.playerFled = true;
         this.tbEnd('fled');
@@ -44701,6 +44920,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     fighterSize(f) {
       if (Number.isInteger(f.battleSize) && f.battleSize>0 && f.battleSize<=12) return f.battleSize;
       return Math.max(1, Math.min(3, ((f.mdef && f.mdef.size) || f.size || 1)));
+    },
+    // How far off its blow counts them: a body drawn big by its nearest part, any
+    // other from its top left square. The run asks this too (fightChoices.js comesTo).
+    tbBlowGap(m, foe) {
+      return m.battleSize ? this.fighterDistTo(m, foe.mx, foe.my) : Math.max(Math.abs(foe.mx - m.mx), Math.abs(foe.my - m.my));
     },
     // The nearest foe to any part of this body, however big it is.
     tbNearestToBody(m) {
@@ -50975,7 +51199,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let approachHandled = false;
       if (!heronStatue && this.mothIs(m)) approachHandled = this.tbMothApproach(m, foe, blocked);
       else if (!heronStatue && !(this.tbPackCircle && this.tbPackCircle(m, foe.f, this.encWantRange(m, pat), blocked, danger))) for (let i = 0; i < m.speed; i++) {
-        const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
+        const d = this.tbBlowGap(m, foe.f);
         const want = this.encWantRange(m, pat);
         if (d <= want) break;
         const s = this.tbStepToward(m, foe.f.mx, foe.f.my, blocked, danger);
@@ -50985,7 +51209,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // MOTH: still drifting — no declare this turn.
       if (approachHandled) { this.tbRefreshTelegraphUI(); this.tbEndCheck(); return; }
       if (pat.type === 'direct') {
-        const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
+        const d = this.tbBlowGap(m, foe.f);
         if (d <= (pat.range || 3)) {
           m.telegraph = { kind: 'direct', targetKey: foe.f.key, dmg: atk.damage,
             attackName: atk.name, pattern: pat, turnsLeft: pat.windup || 1 };
@@ -51821,8 +52045,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // What leaving costs, said before you choose (the escape row's promise
     // and the grid's Run button). Empty when the fight is not at Haven or
     // nothing would follow you to the door.
-    havenLeaveNote(f) {
+    havenLeaveNote(f, dx, dy) {
       f = f || this.tbfight;
+      // A run that ends inside Haven: you get in, and what chased you stays
+      // outside the gate (havenGateBack, the gate's own reading of it).
+      if (dx != null && dy != null && this.tbExitIntoHaven(dx, dy)) {
+        const back = this.havenGateBack(f);
+        return back ? `You get inside; ${back} stays outside the gate.` : 'You get inside.';
+      }
       if (!this.havenFightOpen(f)) return '';
       const o = this.havenLeaveTarget(f);
       if (!o || !this.havenDoorBound(o)) return '';
@@ -51859,6 +52089,75 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       this.standoffApart(o);
     },
+    // The lifted monster that goes back on entering Haven: the fight's own
+    // ordinary monster, still standing. Its noun for the words, or null.
+    havenGateBack(f) {
+      f = f || this.tbfight;
+      const fo = f && f.fightOrigin;
+      if (!fo || !fo.o) return null;
+      const mine = (f.fighters || []).filter(x => x && x.kind === 'monster' && (((x.mdef || {}).id || x.monsterId || x.id) === fo.o.id));
+      if (mine.length && !mine.some(x => x.alive && (x.hp || 0) > 0)) return null;
+      let noun = 'it';
+      try { noun = this.articlePhrase(this.monsterNoun(fo.o.id)); } catch (e) { console.warn('[haven] gate noun', e); }
+      return noun;
+    },
+    // Put it back (tbEnd, a flee into Haven): the same world object, once,
+    // with the wounds the fight left (never healed), at the square where
+    // the fight began, or the nearest free square that is not Haven.
+    // The breach's card may say the thing is gone only when it is: true when
+    // the monster of the fight beside Haven was driven off or left standing
+    // (havenGateRestore, havenLeftBehind) and still stands where it went.
+    breachStillOut() {
+      const b = (this.state || {}).breachOutside;
+      if (!b) return false;
+      return this.worldMonsters().some(m => m && m.id === b.id && m.tx === b.tx && m.ty === b.ty && (m.hp == null || m.hp > 0));
+    },
+    // The gate's line said today (tbBarrierExit), for the screen you land on.
+    gateSaidFresh(day) {
+      const g = (this.state || {}).gateSaid;
+      return g && g.day === day && g.line ? g : null;
+    },
+    havenGateRestore(f) {
+      const fo = f && f.fightOrigin;
+      if (!f || !f.enteredHaven || !fo || !fo.o || f._gateRestored) return null;
+      // Left behind at Haven already (havenLeftBehind puts it at the door):
+      // one monster, one place.
+      if (f.leftHaven && f.leftHaven.originStayed) return null;
+      f._gateRestored = true;
+      const o = fo.o;
+      const wms = this.worldMonsters();
+      if (wms.indexOf(o) >= 0) return null; // already back: never counted twice
+      const mine = (f.fighters || []).filter(x => x && x.kind === 'monster' && (((x.mdef || {}).id || x.monsterId || x.id) === o.id));
+      const standing = mine.filter(x => x.alive && (x.hp || 0) > 0);
+      if (mine.length && !standing.length) return null;
+      const pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
+      const end = standing.length ? Math.round(standing[0].hp || 0) : pre;
+      o.hp = Math.max(1, Math.min(pre, end > 0 ? end : pre));
+      if (!(o.maxHp > 0)) o.maxHp = Math.max(o.hp, (standing[0] && standing[0].maxHp) || o.hp);
+      o.keptWounds = true;
+      const v = this.state.village || {};
+      const hx = v.px ?? 4, hy = v.py ?? 4;
+      const free = (x, y) => x >= 0 && x <= 8 && y >= 0 && y <= 8 && !(x === hx && y === hy) && !this.monsterAt(x, y);
+      let at = null;
+      if (free(fo.tx, fo.ty)) at = [fo.tx, fo.ty];
+      else {
+        for (let r = 1; r <= 8 && !at; r++) {
+          const ring = [];
+          for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && free(fo.tx + dx, fo.ty + dy)) ring.push([fo.tx + dx, fo.ty + dy]);
+          ring.sort((a, b) => (Math.abs(a[0] - hx) + Math.abs(a[1] - hy)) - (Math.abs(b[0] - hx) + Math.abs(b[1] - hy)) || a[1] - b[1] || a[0] - b[0]);
+          if (ring.length) at = ring[ring.length - 1];
+        }
+      }
+      if (!at) return null;
+      o.tx = at[0]; o.ty = at[1];
+      o.lostYou = true; o.lostAtGate = true; o.warned = false; o.warnTurns = 0;
+      wms.push(o);
+      this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
+      try { this.touchTileScene(o.tx, o.ty); } catch (e) { console.warn('[haven] gate scene', e); }
+      this.syncMonsterAlias();
+      try { this.tele('haven_gate_restore', { id: o.id, hp: o.hp, tx: o.tx, ty: o.ty, atHaven: !!fo.atHaven }); } catch (e) { console.warn('[haven] gate tele', e); }
+      return { tx: o.tx, ty: o.ty, hp: o.hp };
+    },
     havenLeftBehind(f) {
       f = f || this.tbfight;
       const lh = f && f.leftHaven;
@@ -51887,6 +52186,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           o.lostYou = true; o.warned = false; o.warnTurns = 0;
           this.escapeApart(f, o, standing[0]);
           wms.push(o);
+          this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
           this.touchTileScene(o.tx, o.ty);
           this.syncMonsterAlias();
           this.say(`You got clear. ${Noun} keeps to its own ground beside Haven.`);
@@ -51930,6 +52230,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (still) {
         if (!o.lingering) { o.lingerSince = (this.state.scholar || {}).day || 0; }
         o.lingering = true;
+        this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
         try { if (this.lingerKeyFor) this.lingerKeyFor(o); } catch (e) { console.warn('[haven] linger key', e); }
         this.say('It holds the treeline. It will eat from the stores every night until it is driven off.');
         news.push('It holds the treeline and will eat from the stores every night until it is driven off.');
@@ -51965,6 +52266,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }
       try { S.Godpath?.finishTacticalEscape(this, f); } catch (e) { console.warn('[godpath] escape outcome', e); }
       S.Godpath?.feudKept(this, f);
+      // A flee in through Haven's gate puts the fight's monster back where
+      // the fight began, wounded (havenGateRestore, w8 2026-12-25).
+      if (result === 'fled') { try { this.havenGateRestore(f); } catch (e) { console.warn('[haven] gate restore', e); } }
       // TITAN PIECES HOLD THEIR GROUND (diagnosis-endgame 2026-10-15):
       // startCombat lifts the piece off the map; a titan or campaign piece
       // that is still standing after a loss, a flee or a rout goes back on

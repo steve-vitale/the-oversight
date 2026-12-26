@@ -137,7 +137,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('sowing a bed takes its share of the crop\'s person-days', pl[0].pid === pid && Math.abs(spent - want) <= 1 && want > 16, JSON.stringify({ spent, want }));
     // The keeper: a bed sown and weeded today has no work in it.
     const keeper = home[2];
-    v.gardenKeeper = keeper; v.gardenKeeperDay = -1; v.taskLeads = {}; v.assignments = {};
+    v.gardenKeeper = keeper; v.gardenKeeperNamed = true; /* the player named this keeper: nobody asks for the beds (gardenKeeperOffer) */ v.gardenKeeperDay = -1; v.taskLeads = {}; v.assignments = {};
     G.npcSetNode(keeper, hx.x, hx.y); (v.health = v.health || {})[keeper] = 100;
     v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[keeper] = [];
     pl[0].lastTend = today();

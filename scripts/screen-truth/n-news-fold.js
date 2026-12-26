@@ -4,7 +4,7 @@
 // rows past its edge were clipped by the list, and a touch at their centre
 // landed on the blank pad (it read as a covered button). Opening the list now
 // folds the card to its heading; the heading opens it again. On arrival the
-// news is read whole once, without a tap.
+// news is read whole once, without a tap, unless whole it runs the page over.
 const { SCENES } = require('../screen-truth-check');
 // Every visible button of the place: its box, the scroll box it sits in, and
 // what a touch at its centre would land on.
@@ -40,11 +40,22 @@ const noneCovered = (L) => L.btns.filter(b => b.bottom > 0 && b.top < L.inner).e
 // below"): a row cut to a sliver there said nothing.
 const cutShows = (L) => L.scroll.h <= L.scroll.c + 2 || L.below;
 
-async function round(P, ok, tag) {
+async function round(P, ok, tag, strict) {
   let L = await layout(P);
   ok(`${tag}: the news card is up on arrival`, !!L.news && /Smoke on the horizon/.test(L.news.text), L.news);
   if (!L.news) return;
-  ok(`${tag}: on arrival the news reads whole without a tap`, !L.news.folded && !L.news.cut, L.news);
+  // Whole on arrival, or folded to its heading only because whole it would
+  // run the page over (the crowded place, accepted 2026-12-26): opened by
+  // one tap it says every word, and the page then has no room for it.
+  if (strict) ok(`${tag}: it fits, so on arrival it reads whole without a tap`, !L.news.folded && !L.news.cut, L.news);
+  else if (L.news.folded) {
+    await P.tap('.pl-news');
+    const O = await layout(P);
+    ok(`${tag}: folded on arrival only for room: one tap opens every word, and whole it runs the page over`, !!O.news && !O.news.folded && O.news.text.length > L.news.text.length && (O.page > O.inner + 1 || O.news.cut), { arrive: L.news, opened: O.news, page: O.page, inner: O.inner });
+    await P.tap('.pl-news');
+    L = await layout(P);
+    ok(`${tag}: a second tap folds it again`, !!L.news && L.news.folded, L.news);
+  } else ok(`${tag}: on arrival the news reads whole without a tap`, !L.news.cut, L.news);
   ok(`${tag}: on arrival the place fits the phone screen`, L.page <= L.inner + 1, { page: L.page, inner: L.inner });
   ok(`${tag}: on arrival every visible button is reached by a touch at its centre`, L.btns.filter(b => b.bottom > 0 && b.top < L.inner).every(b => b.hit), L.btns);
   await P.shot(`n-news-fold-${tag}-arrive`);
@@ -87,7 +98,30 @@ SCENES['n-news-fold'] = async (P, ok) => {
     return 'prepared';
   });
   ok('a camp is first seen here', !!sight, sight);
+  // PREPARED: quiet ground. A beast that came with the walk would crowd the
+  // place, and a crowded place folds the news for room (r-bodies-crowd);
+  // this scene is the news alone, and then with a squirrel (below).
+  await P.prep((G) => {
+    G.state.worldMonsters = (G.state.worldMonsters || []).filter(m => !(m.tx === G.map.px && m.ty === G.map.py));
+    if (G.syncMonsterAlias) G.syncMonsterAlias();
+    G.state.scholar.animal = null; G.state.strangerNear = null; G.pendingEncounter = null;
+  });
   await round(P, ok, 'smoke');
+  // PREPARED: a first sight of middle length (the longest one's first six
+  // sentences). On the pinned dice it fits whole at 736 and 844 only because
+  // the arriving scene gives up height; it must read whole, untapped.
+  const mid = await P.prep((G) => {
+    const e = (G.log || []).find(x => / — \d+ people, \d+ days? in\./.test(G.playLine(x)));
+    if (!e) return null;
+    const vs = Object.values(G.state.villages || {}).concat(G.state.otherVillages || []).filter(v => v && v.name);
+    const name = vs.map(v => v.name).sort((a, b) => b.length - a.length)[0] || 'Somebody Else';
+    const text = "Straight lines. You had forgotten straight lines. Beds, and a scarecrow in somebody's good coat, and smoke behind it. "
+      + `${name} — 23 people, 117 days in. Farmers, by the look of it. They know 14 plants — 9 new to you.`;
+    for (const k of ['text', 'msg', 'message']) if (typeof e[k] === 'string') e[k] = text;
+    return G.playLine(e);
+  });
+  ok('the middle first sight is prepared', !!mid && /9 new to you\.$/.test(mid), mid);
+  await round(P, ok, 'middle', true);
   // PREPARED: the longest first sight the camp voices can say, about the
   // longest-named camp of this world: the longest opening, every fact
   // (plants known, new ones, lean) and the longest closing.
