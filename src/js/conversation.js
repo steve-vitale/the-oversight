@@ -35,6 +35,7 @@
 //   - convoFactConflict(vid, key, value)
 //   - convoVoiceSig(vid)
 //   - convoDriftNote(vid)
+//   - convoPastNote(vid)
 //   - convoThreadAbout(vid, tid, label)
 //   - convoCloseLine(vid)
 //   - convoLapseLine(vid)
@@ -83,6 +84,14 @@
   // states. Kept in code (not data/characterGen.json — sibling-owned) so
   // the drift layer stays self-contained; convoVoiceState() merges these
   // under the data states.
+  // How a change in somebody looks from outside, by what moved.
+  const DRIFT_NOTES = [
+    ['grief', 'looks hollowed out — grief\'s been sitting heavy.'],
+    ['bitterness', 'has an edge today — something curdled.'],
+    ['wariness', 'keeps glancing past you — braced for something.'],
+    ['warmth', 'seems lighter — something good landed recently.'],
+    ['hardness', 'looks weathered — the hard days are showing.'],
+  ];
   const CONVO_DRIFT_VOICE = {
     haunted:    { open: ['"…sorry. ', 'I keep thinking — '], close: [' …sorry.', ' Or something.'], terse: true, pMul: 0.8 },
     embittered: { open: ['Hah. ', 'Sure — '], close: [' Not that it matters.', " You'd know about that."], pMul: 1.1 },
@@ -2940,23 +2949,30 @@
       try {
         const vp = this.vpOf(vid) || {};
         const day = (this.state.scholar || {}).day || 1;
-        const d = this.convoDrift(vid) || {};
+        const all = this.convoDrift(vid) || {}, d = all.had || all;
         const vec = { grief: d.grief || 0, bitterness: d.bitterness || 0, wariness: d.wariness || 0, warmth: d.warmth || 0, hardness: d.hardness || 0 };
         const noted = vp.convoDriftNoted || null;
         if (noted && noted.day === day) return null;
         const prev = (noted && noted.vec) || {};
-        const crossed = [
-          ['grief', 'looks hollowed out — grief\'s been sitting heavy.'],
-          ['bitterness', 'has an edge today — something curdled.'],
-          ['wariness', 'keeps glancing past you — braced for something.'],
-          ['warmth', 'seems lighter — something good landed recently.'],
-          ['hardness', 'looks weathered — the hard days are showing.'],
-        ].filter(([k]) => (vec[k] || 0) >= 2 && (prev[k] || 0) < 2);
+        const crossed = DRIFT_NOTES.filter(([k]) => (vec[k] || 0) >= 2 && (prev[k] || 0) < 2);
         if (!crossed.length) return null;
         vp.convoDriftNoted = { day, vec };
         const name = (this.displayName(vid) || 'they').split(' ')[0];
         return name + ' ' + crossed[0][1];
       } catch (e) { return null; }
+    },
+    // convoPastNote: the same look, when it is what livedDeath and its kin wrote
+    // that changed them. It is wording beside their first line, never a line of
+    // its own: a talk is not a beat longer for it, and earns nobody practice.
+    convoPastNote(vid) {
+      const vp = this.vpOf(vid) || {}, day = (this.state.scholar || {}).day || 1;
+      const d = this.convoDrift(vid) || {}, had = d.had || d;
+      const was = vp.convoPastNoted || {}, now = {};
+      for (const [k] of DRIFT_NOTES) now[k] = (d[k] || 0) >= 2 && (had[k] || 0) < 2;
+      const hit = DRIFT_NOTES.find(([k]) => now[k] && !(was.on || {})[k]);
+      if (!hit || was.day === day) { if (was.day) was.on = Object.fromEntries(Object.entries(was.on).map(([k, v]) => [k, v && now[k]])); return null; }
+      vp.convoPastNoted = { day, on: now };
+      return (this.displayName(vid) || 'they').split(' ')[0] + ' ' + hit[1];
     },
 
     // ---------- 7. THREAD LIFECYCLE: resume honestly, close cleanly ----------
@@ -3221,6 +3237,10 @@
         // kindness, theft_victim, theft_done, loss.
         const ls = (this.vpOf(vid) || {}).lifeseed || {};
         const lived = (ls.lived || []).filter(e => day - (e.day || 0) <= 14).map(e => e.kind);
+        // `had`: the same without what livedDeath and its kin write, for the
+        // note that is a beat of its own (convoDriftNote).
+        const feasts = count(lived, 'feast_shared');
+        d.had = { grief: d.grief, bitterness: d.bitterness, wariness: d.wariness, warmth: Math.min(3, d.warmth + feasts), hardness: d.hardness };
         d.grief = Math.min(3, d.grief + count(lived, 'death_of_kin', 'death_witnessed', 'loss'));
         d.bitterness = Math.min(3, d.bitterness + count(lived, 'betrayal', 'theft_victim'));
         d.wariness = Math.min(3, d.wariness + count(lived, 'betrayal', 'exile'));
@@ -7141,6 +7161,10 @@
           else this.sayLine(vid, dn, { stageDirection: true });
         }
       } catch (e) {}
+      try {
+        const first = (c.transcript || []).find(e => e && e.who === 'them'), past = first ? this.convoPastNote(vid) : null;
+        if (past) first.aside = past;
+      } catch (e) { console.warn('[convo] past note', e); }
       // BOND ENTRY BEAT (journey-social r22 2026-10-18): sedimented
       // relationships are visible the moment they see you — a depth-2
       // friend and a depth-(-1) rival don't open like strangers. One short

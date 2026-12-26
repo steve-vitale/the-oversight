@@ -77,7 +77,7 @@ const K = require('./lib'), T = K.reporter('own past');
   const plain = G.convoDriftedTemper(c);
   die(d, { witnesses: [a, c] });
   G.state.village.grief = 0; G.state.scholar.day++;
-  T.ok('seeing a friend die: withdrawn, and halting', G.convoDriftedTemper(a) === 'withdrawn' && G.voiceMods(a).includes('haunted') && G.convoSpeechDNA(a) && /hollowed out/.test(G.convoDriftNote(a) || ''), JSON.stringify([G.convoDriftedTemper(a), G.voiceMods(a)]));
+  T.ok('seeing a friend die: withdrawn, and halting', G.convoDriftedTemper(a) === 'withdrawn' && G.voiceMods(a).includes('haunted') && G.convoSpeechDNA(a) && /hollowed out/.test(G.convoPastNote(a) || ''), JSON.stringify([G.convoDriftedTemper(a), G.voiceMods(a)]));
   T.ok('one of the two alone does not change a voice', G.convoDriftedTemper(c) === plain && !G.voiceMods(c).includes('haunted'), G.convoDriftedTemper(c));
   G.vpOf(a).lifeseed.lived = []; delete G.vpOf(a).convoDrift;
   T.ok('control: with nothing written, nothing in the voice', !G.voiceMods(a).includes('haunted'));
@@ -85,7 +85,30 @@ const K = require('./lib'), T = K.reporter('own past');
   G.state.scholar.day += 15;
   T.ok('two weeks on it no longer bends the voice', !G.voiceMods(b).includes('haunted'));
 
-  T.section('5. Real days');
+  T.section('5. It is wording, not a beat');
+  // The same talk, twice from the same saved moment: once with the records and
+  // once without. It must run the same number of lines and earn the same.
+  [a, b, c, d] = fresh(); close(a, d, 60);
+  G.state.village.trust[a] = 60; G.state.scholar.energy = 100;
+  die(d, { witnesses: [a] }); G.state.village.grief = 0; G.state.scholar.day++;
+  const at = JSON.stringify(G.state);
+  const talk = (withPast) => {
+    G.state = JSON.parse(at);
+    const vp = G.vpOf(a); delete vp.convoDrift; delete vp.convoDriftNoted; delete vp.convoPastNoted;
+    if (withPast) (vp.lifeseed = vp.lifeseed || {}).lived = [{ kind: 'loss', day: G.state.scholar.day - 1, about: d }, { kind: 'death_witnessed', day: G.state.scholar.day - 1, about: d }];
+    else if (vp.lifeseed) vp.lifeseed.lived = [];
+    G.startConvo(a);
+    const t = (G.convoUI(a).transcript || []).map(e => ({ who: e.who, aside: e.aside || null }));
+    const shown = G.havenTalkState(a).said.map(l => l.text).join(' ');
+    G.endConvo(a, 'left');
+    return { lines: t.length, asides: t.filter(e => e.aside).length, shown, practice: ((G.state.village.npcXp || {})[a] || {}).social || 0 };
+  };
+  const w = talk(true), wo = talk(false);
+  T.ok('the look is on the screen', w.asides === 1 && /hollowed out/.test(w.shown) && !/hollowed out/.test(wo.shown), JSON.stringify(w));
+  T.ok('the talk is no longer for it, and earns the same', w.lines > 0 && w.lines === wo.lines && w.practice === wo.practice, JSON.stringify([w.lines, wo.lines, w.practice, wo.practice]));
+  T.ok('said once: not again the next day', (() => { G.state = JSON.parse(at); const vp = G.vpOf(a), day = G.state.scholar.day - 1; delete vp.convoDrift; delete vp.convoPastNoted; (vp.lifeseed = vp.lifeseed || {}).lived = [{ kind: 'loss', day, about: d }, { kind: 'death_witnessed', day, about: d }]; const one = G.convoPastNote(a); G.state.scholar.day++; return !!one && !G.convoPastNote(a); })());
+
+  T.section('6. Real days');
   const seen = {}; const rec = G.recordLifeseedEvent;
   G.recordLifeseedEvent = function (id, kind) { const r = rec.apply(this, arguments); if (r) seen[kind] = (seen[kind] || 0) + 1; return r; };
   fresh();

@@ -31630,6 +31630,19 @@
      "cmd": "scripts/godpath/test-own-past.js"
     }
    ]
+  },
+  {
+   "id": "own-past-note-is-a-beat",
+   "area": "people",
+   "why": "the look that the records add makes a talk no longer",
+   "file": "src/js/conversation.js",
+   "find": "if (past) first.aside = past;",
+   "replace": "if (past) this.sayLine(vid, past, { stageDirection: true });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
   }
  ]
 }
