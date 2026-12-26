@@ -8,8 +8,10 @@ const { SCENES } = require('../screen-truth-check');
 const meta = (P) => P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-route span')].find(x => x.getClientRects().length && !x.classList.contains('pl-why')); if (!e) return null; const r = e.getBoundingClientRect(); return { text: e.textContent.replace(/\s+/g, ' ').trim(), sw: e.scrollWidth, cw: e.clientWidth, right: r.right, page: document.documentElement.scrollHeight, inner: innerHeight, other: (document.querySelector('[data-pl="other"]') || {}).textContent || '' }; });
 SCENES['r-den-row'] = async (P, ok) => {
   ok('first light is up', await P.has('[data-pl="setout"]'));
-  // PREPARED: Ana tells of the den (landmarkReveal, as a wayfarer's word does).
-  const den = await P.prep((G) => { G.ensureLandmarks(); G.landmarkReveal(1, 'Ana', 'lair'); const d = G.state.pois.find(p => p.kind === 'lair'); return { x: d.x, y: d.y, id: d.id, guardian: d.guardian }; });
+  // PREPARED: Ana tells of the den (landmarkReveal, as a wayfarer's word does),
+  // and the ground between Haven and the den is walked ground (a plan crosses
+  // only known ground; a fresh run knows only Haven's tiles).
+  const den = await P.prep((G) => { G.ensureLandmarks(); G.landmarkReveal(1, 'Ana', 'lair'); const d = G.state.pois.find(p => p.kind === 'lair'); const fx = G.map.px, fy = G.map.py; for (let x = Math.min(d.x, fx); x <= Math.max(d.x, fx); x++) { const t = G.tileAt(x, fy); if (t) t.revealed = true; } for (let y = Math.min(d.y, fy); y <= Math.max(d.y, fy); y++) { const t = G.tileAt(d.x, y); if (t && y !== d.y) t.revealed = true; } return { x: d.x, y: d.y, id: d.id, guardian: d.guardian }; });
   ok('explore is offered', await P.has('[data-pl-kind="explore"]'));
   await P.tap('[data-pl-kind="explore"]');
   const findDen = async () => {
