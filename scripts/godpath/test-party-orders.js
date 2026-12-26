@@ -4,14 +4,16 @@
 // free to say; and what it said is what then happens.
 //   --control       every order offered to everybody, whether or not it does anything: must fail
 //   --control-held  an order gives held feet their steps back: must fail
+//   --control-blow  nobody asks where the coming blow lands: must fail
 const K = require('./lib'), F = require('../lib/fight-fixture');
-const CONTROL = process.argv.includes('--control'), HELD = process.argv.includes('--control-held');
-const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (control: held)' : ''));
+const CONTROL = process.argv.includes('--control'), HELD = process.argv.includes('--control-held'), BLIND = process.argv.includes('--control-blow');
+const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (control: held)' : BLIND ? ' (control: blow)' : ''));
 
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) }), C = globalThis.Scattering.combat;
   if (CONTROL) G.orderOffers = function () { return this.tbfight.fighters.filter(o => o.kind === 'villager').flatMap(o => ['carry', 'distract', 'hold', 'flank'].map(order => ({ order, vid: o.villagerId, name: o.name, label: order, promise: '' }))); };
   if (HELD) G.orderSteps = v => v.speed || 3;
+  if (BLIND) { G.orderBlowLandsAt = () => null; const was = G.orderOffers; G.orderOffers = function () { const b = this.orderBlowComing; let r; const seen = was.apply(this, arguments); this.orderBlowComing = () => false; try { r = was.apply(this, arguments); } finally { this.orderBlowComing = b; } return r.length > 1 ? r : seen; }; }
   const said = [], say = G.say; G.say = function (t) { said.push(String(t)); return say.apply(this, arguments); };
   G.applyFighterState = () => null; // their nature as each case sets it
   const roles = {}; G.roleOf = id => roles[id] || null;
@@ -70,6 +72,43 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (contro
   const blows = [0, 1].map(() => { S.v[0].hp = S.v[0].maxHp = 1000; G.tbDamage(S.v[0].key, 100, 'it', S.m.key); return 1000 - S.v[0].hp; });
   T.ok('and the first lands about two fifths lighter than the next', blows[0] < blows[1] && Math.abs(blows[0] / blows[1] - 0.6) <= 0.04, blows.join());
   S.m.telegraph = null; S.v[0].holding = false; T.ok('not when none is', !/hold/.test(kinds()), kinds());
+
+  // One of the two is an answer to a blow on its way (w14 2026-12-26): their own
+  // standing fast, or a carry that really takes them out of its way.
+  T.section('a blow is on its way to somebody');
+  const bites = (m, who) => { m.telegraph = { kind: 'direct', targetKey: who.key, dmg: [10, 10], turnsLeft: 1, pattern: { type: 'direct', range: 3 }, attackName: 'Bite' }; };
+  const line = (m, cells) => { m.telegraph = { kind: 'line', cells: cells.map(([cx, cy]) => ({ cx, cy })), dmg: [10, 10], turnsLeft: 1, pattern: { type: 'line' }, attackName: 'Rush' }; };
+  const has = (order, v) => offers().find(x => x.id === `free:order:${order}:${v.villagerId}`), ask = x => { if (x) G.fightChoose(x.id); return !!x; };
+  const lands = () => { S.f.turnIdx = S.f.order.indexOf(S.m.key); G.tbMonsterTurn(S.m); };
+  // 1. Two others could carry and draw it off: both places were theirs.
+  const three = () => { S = setup([[3, 4], [2, 3, 0.3], [2, 5], [1, 5]], { mx: 4, my: 4 }, [1, 6]); target = S.v[1]; bites(S.m, S.v[0]); };
+  three(); T.ok('with a carry and a distract open too, their standing fast is one of the two', offers().length === 2 && !!has('hold', S.v[0]) && /carry/.test(kinds()), kinds());
+  ask(has('hold', S.v[0])); T.ok('asked, the one that did not fit comes up', offers().length === 2 && /carry/.test(kinds()) && /distract/.test(kinds()), kinds());
+  three(); ask(offers().find(x => /:carry:/.test(x.id))); T.ok('and it comes up too when the carry is asked first, the answer still there', !!has('hold', S.v[0]) && /distract/.test(kinds()), kinds());
+  // 2. They are the only one who could carry: that took their one place.
+  S = setup([[3, 4], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 6]); bites(S.m, S.v[0]);
+  T.ok('the only one who could carry can still be asked to stand, and to carry', !!has('hold', S.v[0]) && !!has('carry', S.v[0]), kinds());
+  ask(has('carry', S.v[0])); T.ok('one or the other: it is one turn', !offers().some(x => x.id.endsWith(S.v[0].villagerId)), kinds());
+  // 3. The carry is the answer: off the ground the blow lands on.
+  S = setup([[2, 5], [2, 3, 0.3], [1, 5]], { mx: 4, my: 4 }, [1, 7]); target = S.v[1]; line(S.m, [[3, 3], [2, 3]]);
+  c = offers().find(x => /:carry:/.test(x.id));
+  T.ok('a carry off the marked ground says so, and nothing is pushed out for it', !!c && /^Out of the blow's way\./.test(c.promise) && kinds() === 'carry,distract', kinds() + ' / ' + (c && c.promise));
+  let carrier = S.v.find(v => c && c.id.endsWith(v.villagerId)); ask(c); if (carrier) turn(carrier); hp = S.v[1].hp; lands();
+  T.ok('and the blow misses them', !!carrier && S.v[1].hp === hp, hp + ' to ' + S.v[1].hp);
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); bites(S.m, S.v[1]); c = has('carry', S.v[0]);
+  T.ok('one that finds them wherever they are: the carry says it still lands', !!c && /^The blow still lands\./.test(c.promise) && !/Out of/.test(c.promise), c && c.promise);
+  T.ok('and is no answer to it: their own standing fast is there', !!has('hold', S.v[1]), kinds());
+  ask(c); turn(S.v[0]); hp = S.v[1].hp; lands(); T.ok('and it does land', S.v[1].hp < hp, hp + ' to ' + S.v[1].hp);
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); line(S.m, [[3, 3], [2, 3]]); S.f.order = ['p', S.m.key, ...S.v.map(o => o.key)]; c = has('carry', S.v[0]);
+  T.ok('nor when it lands before the helper gets there', !!c && /still lands\./.test(c.promise), c && c.promise);
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); S.m.mdef = G.data.monsters.find(q => q.id === 'belltoad'); S.m.telegraph = { kind: 'squares', cells: [{ cx: 2, cy: 3 }], dmg: [10, 10], turnsLeft: 1, pattern: { type: 'burst', radius: 2 }, attackName: 'Slam' }; c = has('carry', S.v[0]);
+  T.ok('one that aims again as it lands: nothing is promised either way', !!c && /health\.$/.test(c.promise), c && c.promise);
+  G.encTelegraphKnown = () => false; bites(S.m, S.v[1]); c = has('carry', S.v[0]); T.ok('nor said of a blow nobody knows', !!c && /health\.$/.test(c.promise), c && c.promise); G.encTelegraphKnown = () => true;
+  // Two blows at once: the worse hurt first, then the other.
+  S = setup([[3, 4, 0.9], [4, 3, 0.6], [2, 5], [2, 3, 0.3]], { mx: 5, my: 5 }, [1, 6]); target = S.v[3];
+  const other = Object.assign({}, S.m, { key: 'm_two', mx: 6, my: 2, telegraph: null }); S.f.fighters.push(other); S.f.order.push(other.key); bites(S.m, S.v[0]); bites(other, S.v[1]);
+  T.ok('two blows coming: the worse hurt is asked first', !!has('hold', S.v[1]) && offers().length === 2, kinds());
+  ask(has('hold', S.v[1])); T.ok('then the other', !!has('hold', S.v[0]), kinds());
 
   T.section('get behind it');
   S = setup([[3, 3]], { mx: 4, my: 4 }, [1, 4]); c = offers().find(x => /:flank:/.test(x.id));

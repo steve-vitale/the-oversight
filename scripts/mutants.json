@@ -37839,6 +37839,84 @@
     }
    ],
    "mustKill": "Steve: \"One mobile screen.\""
+  },
+  {
+   "id": "coming-blow-gets-no-answer",
+   "why": "w14 2026-12-26: a carry and a distract took both places while a blow was on its way to a third",
+   "file": "src/js/party-formal.js",
+   "area": "combat",
+   "find": "const out = answer ? [answer] : [];",
+   "replace": "const out = [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "only-carrier-loses-the-carry",
+   "why": "w14 2026-12-26: one per person hid the other thing the one with the blow coming could be asked",
+   "file": "src/js/party-formal.js",
+   "area": "combat",
+   "find": "for (const same of answer ? [false, true] : [false])",
+   "replace": "for (const same of [false])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "better-off-asked-first",
+   "why": "w14 2026-12-26: with two blows coming the worse hurt is asked first",
+   "file": "src/js/party-formal.js",
+   "area": "combat",
+   "find": ".sort((a, b) => a.answers - b.answers)[0]",
+   "replace": ".sort((a, b) => b.answers - a.answers)[0]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-dodges-what-finds-you",
+   "why": "w14 2026-12-26: a blow that finds its target anywhere is not dodged by being carried, and the carry must not say so",
+   "file": "src/js/party-formal.js",
+   "area": "combat",
+   "find": "if (t.kind === 'direct') return t.targetKey === o.key;",
+   "replace": "if (t.kind === 'direct') return t.targetKey === o.key && x === o.mx && y === o.my;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-silent-about-the-blow",
+   "why": "w14 2026-12-26: 'get them clear' while the blow still lands promises what will not happen",
+   "file": "src/js/party-formal.js",
+   "area": "words",
+   "find": "vs === 'lands' ? 'The blow still lands.'",
+   "replace": "vs === 'lands' ? ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-comes-too-late",
+   "why": "w14 2026-12-26: a blow that lands before the helper's turn is not dodged by the carry",
+   "file": "src/js/party-formal.js",
+   "area": "combat",
+   "find": "...(soon(m) ? [o.mx, o.my] : to)",
+   "replace": "...to",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
   }
  ]
 }
