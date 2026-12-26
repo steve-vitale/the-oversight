@@ -87,7 +87,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | leadership | `ledger.js` | classic | 0/20 | 1 |
 | lifeseed | `lifeseed.js` | engine | 0/9 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
-| membership | `membership.js` | play-loop | 9/41 | 3 |
+| membership | `membership.js` | play-loop | 9/43 | 3 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | classic | 0/33 | 2 |
 | minds | `minds.js` | engine | 0/23 | 0 |
