@@ -466,7 +466,29 @@ const BASELINE = {
   // joined, six of eight seeds identical to the hunting branch, and any one
   // seed runs from 20 to 39 on all three. A single seed's swing, not a
   // change in how people eat. Only the failing kinds move; tolerance 25%.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 33, VISIT: 44, FORAGE: 9, SEEK: 14, HUNT: 31 },
+  // Re-pinned 2026-12-26 (w6's roads and empty gifts, joined on lead/next).
+  // FORAGE 9 -> 17 leaves the bar; every other kind stays inside.
+  // WHY: a villager now counts Beast Calm as a gift they can use, so other
+  // people hold other gifts from day 2, and their errands go another way. It is
+  // not hunters turning to foraging: HUNT rises too. Seeds 84101-84108, 30 days:
+  //   FORAGE  lead/next  9  4 18  3  8 23  5 14 =  84
+  //           joined    17 12 18  3  7 16  9 23 = 105
+  //           that mark off  8  4 18  3  8 16  9 22 =  88
+  //           all gift-choice changes off  9  4 18  3  8 16  9 14 =  81
+  //   HUNT    lead/next 29 15 27 28 32 27 25 29 = 212
+  //           joined    34 13 27 28 36 28 28 40 = 234
+  //           that mark off 30 15 27 28 32 28 28 37 = 225
+  //           all gift-choice changes off 26 15 27 28 32 28 28 29 = 213
+  //   EAT     lead/next 33 20 27 31 29 24 37 33 = 234
+  //           joined, that mark off, all off: each 25 20 27 31 29 24 25 33 = 214
+  // NOT KNOWN: why a Beast Calm holder goes out for food more often. By reading
+  // only: nothing weighs an errand by the gift, but a beast they slip past is no
+  // fight, and only a fight marks ground as bad for the next trip.
+  // NOT SHOWN: why EAT falls with the gift choices on or off. By reading only:
+  // a gift that does nothing in a villager's hands no longer burns food, and
+  // what a gift burns is what makes them hungrier. It says the mix
+  // moved, not that it is better. Tolerance stays 25%.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 33, VISIT: 44, FORAGE: 17, SEEK: 14, HUNT: 31 },
 
 
 };

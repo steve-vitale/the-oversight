@@ -122,3 +122,82 @@ is run again with read-only counters and must give the same result file.
 - Shown apart, deciding nothing: the gift draw, nights of rest lost to Eyes in the
   Back, food not gathered, more mouths, and all the rest.
 - Also shown: whether Compost King ever buried food that could still be eaten.
+
+## The trace, read
+
+All fourteen runs gave the same result file as in the 64. **By the rule written above
+it merges: in none of the five new losses did the new charges or the burying take the
+pantry to empty.**
+
+| Seed | Lost | First empty night of the last streak | New charges in the window | Buried | Missed meals in the window |
+|---|---|---|---|---|---|
+| capable 87515 | after | 7 | 0 kcal | 0 | 37,100 kcal |
+| playloop 87511 | after | 121 | 100 | 0 | 46,200 |
+| playloop 87536 | after | 47 | 0 | 0 | 85,700 |
+| playloop 87552 | after | 65 | 1,000 | 0 | 35,300 |
+| playloop 87553 | after | 77 | 0 | 0 | 146,300 |
+| playloop 87543 | both | 31 before, 30 after | 0 | 0 | 33,900 and 66,300 |
+| playloop 87530 | before | 68 | 0 | 0 | 105,800 |
+
+Given back, those charges would not have filled one night's missing meals. Nobody
+lost rest to Eyes in the Back in any run lost after.
+
+**What did differ first is who holds which gift.** In all six runs lost after, one or
+two people hold Beast Calm from day 2 where before they held Green Whisper, Bloodhound,
+Iron Stomach or Night Eyes. That swap happens in 53 of the 64 landings, so six of six
+proves nothing by itself. It comes from this work: what keeps a beast from noticing
+you is now known to work for a villager, so they weigh Beast Calm as a gift they can
+use. By day 3 it is held by 131 people instead of 38, Bloodhound by 61 instead of 114,
+Iron Stomach by 93 instead of 118 (64 landings).
+
+Food foraged per resident-day, mean change per run: capable -133 kcal [-222, -50],
+playloop -9 [-168, +144]. Hunting and fishing show no clear change. This was looked at
+after the trace, not named beforehand, and it doesn't show the gift draw caused it.
+
+**In the days before the end** little came in. By seed:
+- 87515: before, hunting brought 29,000 to 43,000 kcal on five of the first seven days.
+  After, it never brought more than 4,900 in a day, and Haven was gone on day 8.
+- 87536: hungry from day 37, 1,900 to 7,200 foraged a day for 8 or 9 people, and 8,500
+  kcal paid in tribute over the last twelve days.
+- 87552: 2,400 to 8,200 foraged a day for 10 or 11 people, and no big hunt.
+- 87553: 27 to 30 people needing about 50,000 a day; two poor days emptied it.
+- 87511: 21 people living from one big kill to the next, then three days without one.
+
+## Compost King and hungry nights
+
+It can only bury food that has already spoiled, which nobody at Haven eats. The
+bearer's is picked by `rotToBury`, which takes nothing `isSpoiled` calls good. A
+villager's comes from the heap that the nightly clearing of spoiled food fills, never
+from the pantry. `test-compost-rot.js` holds both, and the mutant `compost-good-meal`
+breaks it. Watched in play as well:
+
+Three runs of the 64 were watched to the end with nothing in them changed (capable 87552,
+playloop 87534 and 87548): 11, 24 and 14 pieces buried, none of them edible, and no pantry
+food moved. **None of those buryings fell on a night with an empty pantry**, so play has not
+shown that case; the test carries it. A fourth run (playloop 87549) is not counted: the
+watching script changed how it went. Run again without that script it gives the 64's result
+byte for byte, so the game repeats and the script was at fault.
+
+## Joined with lead/next 02df426447
+
+Asked foraging there now pays as a trip of the person's own, on one patch a day, where
+it used to work two to four patches each part of a day. So Compost King's villagers
+will bury fewer pieces than in this 64. That has not been measured.
+
+## What is not settled
+
+- The swap of gifts is in 53 of the 64 landings, so it is shown to go with the losses in
+  neither direction.
+- The batch's goals-eval is the first measure of the joined tree. No 64 has run on it.
+- The errand mix moved (`test-person-trust-20261108.js`, re-pinned with its table). Read in
+  the code, not measured: no errand is weighed by a gift directly. A person steers away from
+  ground where they had a fight in the last six days (`placeDanger`, villager-brain.js), and
+  a beast that Beast Calm lets them slip past is not a fight and leaves no such mark. So the
+  gift can work through the person that way. It isn't shown to be the cause: going back to
+  hunt needs the same fight memory, and hunting trips rose as well.
+- The gift a person hopes for next also steers them: hoping for a field gift adds a reason to
+  forage (`villagerNeedTrack`, villager-objectives.js).
+- Fewer trips to eat, 234 to 214, with the gift choices on or off. The one part of the join
+  that touches hunger by day is that a gift which does nothing for a villager no longer burns
+  food; what a gift burns is added to their hunger, and past 55 they go and eat. Eyes in the
+  Back takes rest, not food. Named by reading; no panel switched it off alone.
