@@ -5276,7 +5276,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         };
         const gLine = gTop ? (gDist >= 2 ? gBig[gTop] : gPlain[gTop])
           : `"Word is you're doing right by people. Keep it up."`;
-        this.say(`${first}: ${gLine}`);
+        // a side taken in someone's quarrel (villager-learning.js takeSides) is no praise
+        const wronged = g.action === 'took_sides' && ((vg0 => (vg0.memory || {})[vid] || [])(this.state.village)).some(m => m.t === 'sided_against');
+        this.say(`${first}: ${g.action !== 'took_sides' ? gLine : wronged ? `"You know what they're saying. You were there. You said it."` : `"Word is you called an argument for one of them, in front of everybody. Some people didn't care for that."`}`);
         return { ok: true, gossip: g, gossipSig: gossipSig(g) };
       }
       if (topic === 'village') {

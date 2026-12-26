@@ -29427,6 +29427,62 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "sides-free-of-charge",
+   "area": "abilities",
+   "why": "The one you ruled against loses as much trust as the other gains.",
+   "file": "src/js/villager-learning.js",
+   "find": "this.bumpTrust(loser, -n, 'took the other side');",
+   "replace": "this.bumpTrust(loser, 0, 'took the other side');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-every-day",
+   "area": "abilities",
+   "why": "A side can be taken once in seven days.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (v.sidesDay != null && this.state.scholar.day - v.sidesDay < SIDES_DAYS) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-grudge-gone",
+   "area": "abilities",
+   "why": "What the loser held against the winner stays, cooler.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (left > 0 && this.recordGrievance)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-anyone-at-home",
+   "area": "abilities",
+   "why": "Only somebody closer to one of the two ends a quarrel for them.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (lean && (!best",
+   "replace": "if ((!best",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "eyes-companion",
    "area": "abilities",
    "why": "Somebody travelling with you is beside you, wherever the map keeps them.",
