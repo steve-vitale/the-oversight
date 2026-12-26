@@ -51,11 +51,14 @@ H.loadGame = async function (...a) {
     return res;
   });
   // food cards offered (w12 2026-12-26, lead): distinct food-card ids seen open at a dusk, by kind (goals-probe's FOOD_CARDS)
-  R.foodCardsSeen = {}; const cardSeen = {};
+  // A single-card kind has id = kind (havenLife), so one card is told from the
+  // next by its opening words and by a dusk it was not seen (fixed 2026-12-26:
+  // the first version merged successive cards into one).
+  R.foodCardsSeen = {}; const cardSeen = {}, cardAll = []; let cardPrev = -1;
   const FOODC = ['beg', 'aidbeg', 'favor', 'tribute', 'raiddef', 'justice', 'aidoffer', 'aqoffer'];
   let cardDusk = -1;
   wrap('villagerMealDay', function (o, x) {
-    try { const d = day(); if (d !== cardDusk) { cardDusk = d; for (const a of ((G.havenAsks && G.havenAsks()) || [])) { if (!FOODC.includes(a.kind) || (a.kind === 'aqoffer' && !/kcal|food|meat/.test(a.text || ''))) continue; const k = a.kind + '|' + a.id; if (!cardSeen[k]) { cardSeen[k] = { kind: a.kind, first: d, last: d }; R.foodCardsSeen[a.kind] = (R.foodCardsSeen[a.kind] || 0) + 1; } else cardSeen[k].last = d; } } } catch (e) { R.warn++; }
+    try { const d = day(); if (d !== cardDusk) { cardDusk = d; for (const a of ((G.havenAsks && G.havenAsks()) || [])) { if (!FOODC.includes(a.kind) || (a.kind === 'aqoffer' && !/kcal|food|meat/.test(a.text || ''))) continue; const k = a.kind + '|' + a.id + '|' + String(a.text || '').slice(0, 40); const cur = cardSeen[k]; if (cur && cur.last === cardPrev) cur.last = d; else { const c = { kind: a.kind, first: d, last: d }; cardAll.push(c); cardSeen[k] = c; R.foodCardsSeen[a.kind] = (R.foodCardsSeen[a.kind] || 0) + 1; } } cardPrev = d; } } catch (e) { R.warn++; }
     return o.apply(this, x);
   });
   let feverDay = -1;
@@ -121,6 +124,6 @@ H.loadGame = async function (...a) {
   };
   process.on('exit', () => { try { R.costSaid = v().partyCostSaid || 0; R.dismissals = (v().dismissals || []).length; R.postLeftDays = v().postLeftDays || null; R.coverDays = v().postCoverDays || null; } catch (e) { R.warn++; }
     // days a food card stays open (dusks seen, first to last) and cards still open at the last dusk, by kind
-    try { R.foodCardDays = {}; R.foodCardMaxDays = {}; R.foodCardsOpenAtEnd = {}; for (const c of Object.values(cardSeen)) { const n = c.last - c.first + 1; R.foodCardDays[c.kind] = (R.foodCardDays[c.kind] || 0) + n; R.foodCardMaxDays[c.kind] = Math.max(R.foodCardMaxDays[c.kind] || 0, n); if (c.last === cardDusk) R.foodCardsOpenAtEnd[c.kind] = (R.foodCardsOpenAtEnd[c.kind] || 0) + 1; } } catch (e) { R.warn++; } fs.writeFileSync(process.env.PKGOUT, JSON.stringify(R)); });
+    try { R.foodCardDays = {}; R.foodCardMaxDays = {}; R.foodCardsOpenAtEnd = {}; for (const c of cardAll) { const n = c.last - c.first + 1; R.foodCardDays[c.kind] = (R.foodCardDays[c.kind] || 0) + n; R.foodCardMaxDays[c.kind] = Math.max(R.foodCardMaxDays[c.kind] || 0, n); if (c.last === cardDusk) R.foodCardsOpenAtEnd[c.kind] = (R.foodCardsOpenAtEnd[c.kind] || 0) + 1; } } catch (e) { R.warn++; } fs.writeFileSync(process.env.PKGOUT, JSON.stringify(R)); });
   return r;
 };
