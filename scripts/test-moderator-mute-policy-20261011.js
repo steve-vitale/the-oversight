@@ -38,30 +38,7 @@ function mulberry32(a) {
 const rng = mulberry32(20261011);
 Math.random = rng;
 global.window = global; // stub for the eval phase only (equipment.js needs it)
-const files = [
-  'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
-  'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
-  'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js',
-  'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
-  'src/js/contests.js', 'src/js/broadcast.js', 'src/js/contestEngine.js',
-  'src/js/alienPlayers.js', 'src/js/storage.js', 'src/js/perceive.js',
-  'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js',
-  'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/corruption.js',
-  'src/js/lifeseed.js', 'src/js/progression.js', 'src/js/waveLedger.js',
-  'src/js/feastBuff.js', 'src/js/ledger.js', 'src/js/abilityActions.js',
-  'src/js/monsterBehaviors.js', 'src/js/partyTactics.js',
-  'src/js/sigW3a.js', 'src/js/statusEffects.js', 'src/js/sigW3b.js',
-  'src/js/metaProgression.js', 'src/js/sigW3c.js',
-  'src/js/villager-agency.js', 'src/js/fieldFights.js',
-  'src/js/villager-objectives.js', 'src/js/codex-people.js',
-  'src/js/membership.js', 'src/js/havenGrowth.js', 'src/js/hierarchy.js',
-  'src/js/comms.js', 'src/js/safetynets.js', 'src/js/villageAgency.js',
-  'src/js/debug-scenarios.js', 'src/js/build.js',
-];
-for (const f of files) eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+require('./lib/whole-game')(); // every module, in index.html order
 delete global.window; // sync headless path from here on
 const Game = globalThis.Scattering.Game;
 function flatGrid() { return Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => 'grass')); }
@@ -144,8 +121,8 @@ async function setupFight() {
   // it explicitly: startCombat rightly refuses to clobber a live fight.)
   try { if (Game.tbfight && !Game.tbfight.over) Game.tbfight.over = true; } catch (e) {}
   m = await setupFight();
-  const mhp0 = m.hp;
-  let muteCk = 0, muteWait = 0, liftSeen = false, rounds = 0;
+  const boss = m, mhp0 = m.hp;
+  let muteCk = 0, muteWait = 0, liftSeen = false, rounds = 0, hpAtLift = null;
   for (let r = 1; r <= 16 && Game.tbfight && !Game.tbfight.over; r++) {
     rounds = r;
     m = M(); if (!m || !m.alive) break;
@@ -153,7 +130,7 @@ async function setupFight() {
     for (let i = muteCk; i < capture.length; i++) {
       const l = capture[i] || '';
       if (/IS MUTED inside the suppression field/.test(l)) muted = true;
-      if (/The mute LIFTS/.test(l)) { lifted = true; liftSeen = true; }
+      if (/The mute LIFTS/.test(l)) { lifted = true; liftSeen = true; if (hpAtLift === null) hpAtLift = boss.hp; }
     }
     muteCk = capture.length;
     if (lifted) muteWait = 0;
@@ -162,12 +139,16 @@ async function setupFight() {
     else strikeLowest();
     if (!P() || !P().alive) { console.log('  player died (honest death, not a stall)'); break; }
   }
-  const viol = (M() ? M().modViolations : 0) || 0;
-  const dmgNew = mhp0 - (M() ? M().hp : mhp0);
+  const viol = boss.modViolations || 0;
+  // Read off the fighter itself: once it falls it is no longer on the board, and
+  // a kill would otherwise count as no damage at all. (Its hit points are its
+  // own object's, so they stand at what the last blow left.)
+  const dmgNew = mhp0 - boss.hp;
   console.log(`PART 2 (new policy): ${rounds} rounds -> violations=${viol}, lift announced=${liftSeen}, monster damage=${Math.round(dmgNew)}`);
   check('A1 never strikes into the mute twice in a row (violations stay tiny)', viol <= 3, `violations=${viol}`);
   check('A2 quiet rounds lift the mute, announced plainly', liftSeen, 'The mute LIFTS in capture');
-  check('A3 damage lands once the mute lifts', dmgNew >= 1, `damage=${Math.round(dmgNew)}`);
+  const afterLift = hpAtLift === null ? 0 : hpAtLift - boss.hp;
+  check('A3 damage lands once the mute lifts', afterLift >= 1, `damage after the lift=${Math.round(afterLift)}`);
   check('A4 the fight progresses instead of stalling', dmgNew >= 1 || (Game.tbfight && Game.tbfight.over) || !P() || !P().alive, 'no 281k-round lock');
   console.log(failures ? `\n${failures} FAILURES` : '\nALL GREEN');
   process.exit(failures ? 1 : 0);

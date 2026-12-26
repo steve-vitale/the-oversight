@@ -31,26 +31,9 @@
 //     blanket replacer would mask future bugs; fail loudly beats silent drop).
 //
 // Usage: node scripts/test-break-persistence2-20261008.js
-//        BEFORE=1 node scripts/test-break-persistence2-20261008.js
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
-const BEFORE = !!process.env.BEFORE;
-
-const PRE = ['src/js/game.js', 'src/js/ledger.js', 'src/js/contests.js'];
-if (BEFORE) {
-  for (const f of PRE) {
-    execSync(`git show HEAD:${f} > /tmp/bp2-before-${path.basename(f)}`, { cwd: ROOT });
-  }
-  console.log('MODE: BEFORE (pre-fix files from git HEAD)');
-} else {
-  console.log('MODE: AFTER (fixed worktree code)');
-}
-const srcOf = (f) => BEFORE && PRE.includes(f)
-  ? fs.readFileSync(`/tmp/bp2-before-${path.basename(f)}`, 'utf8')
-  : fs.readFileSync(path.join(ROOT, f), 'utf8');
-
 // ---- localStorage stub ----
 const _store = {};
 globalThis.localStorage = {
@@ -90,22 +73,7 @@ Math.random = function () { return rng(); };
 function reseed(s) { rng = mulberry32(s); }
 
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
-  'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js',
-  'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
-  'src/js/contests.js', 'src/js/alienPlayers.js', 'src/js/storage.js', 'src/js/perceive.js',
-  'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js',
-  'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
-  'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
-  'src/js/villager-agency.js', 'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
-  'src/js/debug-scenarios.js', 'src/js/build.js'];
-for (const f of FILES) {
-  try { eval(srcOf(f)); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
+require('./lib/whole-game')();
 delete global.window;
 const Game = globalThis.Scattering.Game;
 const S = globalThis.Scattering;
@@ -186,88 +154,17 @@ async function main() {
   await settle();
   reseed(42);
 
-  // ============ W1. WIN-PATH STALE SAVE -> ending-shopping exploit ============
+  // ============ W1 + W2. AN ENDED RUN CANNOT BE CONTINUED ============
+  // Proved on today's game by scripts/godpath/test-ended-run-is-gone.js: every
+  // way the Table ends, and every place that catches a death that throws. It
+  // needs a real run and its own process, so it is run from here. (Until
+  // 2026-12-25 this section pressed an ending the game no longer has and
+  // matched the source text of the catches.)
   {
-    globalThis.localStorage._clear();
-    const st = freshState(['v1']);
-    wireGame(st, ['v1']);
-    Game.tableScene(); // saves with tableChoices pending
-    const key = S.state.listSaves()[0].key;
-    const stored = JSON.parse(globalThis.localStorage.getItem(key));
-    check('W1a. pre-choice save holds tableChoices',
-      !!(stored.scholar && stored.scholar.tableChoices && stored.scholar.tableChoices.options.length === 2),
-      `options=${stored.scholar && stored.scholar.tableChoices && stored.scholar.tableChoices.options.length}`);
-    Game.chooseTableOption('price'); // the finale: over=true, won=true
-    check('W1b. finale flags set', Game.over === true && Game.won === true);
-    const keysAfter = globalThis.localStorage._keys().filter(k => k.startsWith('scattering-save-v1-'));
-    if (BEFORE) {
-      check('W1c. BEFORE: won run\'s save SURVIVES (save() no-ops when over)',
-        keysAfter.length === 1, `keys=${keysAfter.length}`);
-      const ok = Game.load(key);
-      const tc = Game.state.scholar.tableChoices;
-      check('W1d. BEFORE: Continue resurrects the final choice (ending-shopping)',
-        ok === true && Game.over === false && Game.won === false && !!(tc && tc.options),
-        `load=${ok}, over=${Game.over}, tableChoices=${!!(tc && tc.options)}`);
-    } else {
-      check('W1c. AFTER: won run is wiped (finished runs don\'t continue)',
-        keysAfter.length === 0 && S.state.listSaves().length === 0,
-        `keys=${keysAfter.length}, list=${S.state.listSaves().length}`);
-      check('W1d. AFTER: nothing left to load', Game.load(key) === false);
-    }
-  }
-
-  // ============ W2. DEATH-PATH THROW RACE (kill #1's bug class) ============
-  {
-    // static: the five playerDeath catch clauses must pair over=true with wipe()
-    const gsrc = srcOf('src/js/game.js'), lsrc = srcOf('src/js/ledger.js'), csrc = srcOf('src/js/contests.js');
-    const catches = [
-      ["game.js expedition", gsrc, /playerDeath\('the expedition'\); \} catch \(e\) \{ this\.over = true;([^}]*) \}/],
-      ["game.js night", gsrc, /playerDeath\('the night'\); \} catch \(e\) \{ this\.over = true;([^}]*) \}/],
-      ["game.js combat", gsrc, /playerDeath\('combat'\); \} catch \(e5\) \{ this\.over = true;([^}]*) \}/],
-      ["ledger.js arena", lsrc, /playerDeath\('the arena'\); \} catch \(e\) \{ this\.over = true;([^}]*) \}/],
-      ["contests.js contest", csrc, /playerDeath\('contest'\); \} catch \(e\) \{ this\.over = true;([^}]*) \}/],
-    ];
-    for (const [label, src, re] of catches) {
-      const m = src.match(re);
-      const hasWipe = !!(m && /this\.wipe\(\)/.test(m[1]));
-      const noStateOver = !(m && /state\.over/.test(m[0]));
-      if (BEFORE) {
-        if (label.startsWith('contests')) {
-          // BEFORE contest text has no "this.over = true" at all — it wrote the
-          // split-brain state.over flag with no wipe instead.
-          const oldM = src.match(/playerDeath\('contest'\); \} catch \(e\) \{([^}]*) \}/);
-          check(`W2a. BEFORE: ${label} catch wrote split-brain state.over, no wipe`,
-            !!(oldM && /state\.over/.test(oldM[1]) && !/this\.wipe\(\)/.test(oldM[1])));
-        } else {
-          check(`W2a. BEFORE: ${label} catch sets over WITHOUT wipe (resurrection hazard)`, !!m && !hasWipe);
-        }
-      } else {
-        check(`W2a. AFTER: ${label} catch wipes with over`, hasWipe && noStateOver, label);
-      }
-    }
-    // behavioral: a throwing playerDeath + over-without-wipe resurrects;
-    // over-with-wipe (the fixed caller pattern) does not.
-    globalThis.localStorage._clear();
-    const st = freshState(['v1']);
-    wireGame(st, ['v1']);
-    Game.save();
-    const key = S.state.listSaves()[0].key;
-    Game.say = () => { throw new Error('sabotaged say'); }; // force playerDeath to throw
-    let threw = false;
-    try { Game.playerDeath('the night'); } catch (e) { threw = true; }
-    Game.say = realSay;
-    check('W2b. sabotaged playerDeath throws', threw);
-    if (BEFORE) {
-      Game.over = true; // the BEFORE caller pattern: over, no wipe
-      const ok = Game.load(key);
-      check('W2c. BEFORE: throw + over-without-wipe resurrects the dead run',
-        ok === true && Game.over === false, `load=${ok}, over=${Game.over}`);
-    } else {
-      Game.over = true; try { Game.wipe(); } catch (e) {} // the AFTER caller pattern
-      const keysAfter = globalThis.localStorage._keys().filter(k => k.startsWith('scattering-save-v1-'));
-      check('W2c. AFTER: throw + over-with-wipe leaves nothing to resurrect',
-        keysAfter.length === 0 && Game.load(key) === false, `keys=${keysAfter.length}`);
-    }
+    const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'godpath', 'test-ended-run-is-gone.js')], { encoding: 'utf8' });
+    const out = String(r.stdout || '');
+    check('W1+W2. won, lost and thrown-out runs leave nothing to continue',
+      r.status === 0 && /ended-run-is-gone: \d+ passed, 0 failed/.test(out), (out.trim().split('\n').slice(-2).join(' ') || String(r.stderr || '').slice(0, 200)));
   }
 
   // ============ B. DECAY / SPOILAGE CLOCKS (held) ============

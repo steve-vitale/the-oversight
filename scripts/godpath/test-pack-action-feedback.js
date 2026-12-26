@@ -23,6 +23,10 @@ const src=K.readSrc('src/js/app.js').replace(/\r\n/g,'\n');
  T.ok('remote donation leaves physical food in the pack',JSON.stringify(s.inventory)===inv);
  s.insideHaven=true;result=run(()=>G.donateToPantry(0),'Donated to the pantry.');
  T.ok('actual pantry donation displays its real settlement',/Donated Prepared meal/i.test(result)&&s.inventory.length===0);
+ {const save=G.save;G.save=()=>false;
+ for(const [why,says] of [['room',/Storage may be full\.$/],['blocked',/This browser won\u2019t let the game save\.$/]]){G.unsavedWhy=why;s.kcal=900;s.inventory=[{name:'Prepared meal',units:2,kcalEach:100,spoilDay:9999}];result=run(()=>G.donateToPantry(0),'Donated.',true);
+ T.ok('an action that could not be saved says why: '+why,says.test(result)&&/could not be saved/.test(result),result);}
+ G.save=save;G.unsavedWhy=null;s.inventory=[];}
  T.ok('an opaque return value cannot fabricate generic success',run(()=>({status:'opaque'}),'Crafted.')==null);
  T.ok('a browser handled flag cannot fabricate success',run(()=>true,'Drank.')==null);
  T.ok('silent refusal retains its explicit reason',run(()=>({ok:false,why:'The counter is closed.'}),'Packed.')==='The counter is closed.');

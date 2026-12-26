@@ -4,12 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/conversation.js', 'src/js/convo-mood.js', 'src/js/journal.js', 'src/js/party.js',
- 'src/js/truth.js', 'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',
- 'src/js/justice.js', 'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/codex-people.js', 'src/js/progression.js',
- 'src/js/ledger.js', 'src/js/debug-scenarios.js'].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+// Seeded before loading: modules keep the Math.random they load with. SEED=n plays another run.
+let _s = parseInt(process.env.SEED || '1', 10) | 0;
+Math.random = () => { _s = _s + 0x6D2B79F5 | 0; let t = Math.imul(_s ^ _s >>> 15, 1 | _s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+require('./lib/whole-game')(); // every module, in index.html order
 const Game = globalThis.Scattering.Game;
 
 let pass = 0, fail = 0;
@@ -58,7 +56,12 @@ function ok(name, cond, extra) {
       try { res = Game.convoTurn(vid, pick.id); } catch (e) { console.log('  ERROR: ' + e.message); break; }
       if (!res) break;
       if (res.ended) { ended = true; lines.push(`(ended: ${res.how || ''})`); break; }
-      if (res.line) { console.log(`  THEM: ${res.line.slice(0, 160)}${res.line.length > 160 ? '...' : ''}`); lines.push(`THEM: ${res.line}`); }
+      // Turning the page of replies (conversation.js MENU:LINE, 43498d1b93 and r111) is not speech:
+      // the words already said stay on the screen, and nobody repeats them.
+      if (res.navigation) {
+        const last = lines.filter(l => l.startsWith('THEM:')).pop();
+        ok(`${name}: turning the page leaves their words standing`, !res.line || `THEM: ${res.line}` === last, `${res.line} / ${last}`);
+      } else if (res.line) { console.log(`  THEM: ${res.line.slice(0, 160)}${res.line.length > 160 ? '...' : ''}`); lines.push(`THEM: ${res.line}`); }
       choices = res.choices || [];
       turns++;
       // If only 'leave' remains, stop

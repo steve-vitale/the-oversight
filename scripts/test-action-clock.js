@@ -3,9 +3,10 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/conversation.js'].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+// Seeded before loading: modules keep the Math.random they load with. SEED=n plays another run.
+let _s = parseInt(process.env.SEED || '1', 10) | 0;
+Math.random = () => { _s = _s + 0x6D2B79F5 | 0; let t = Math.imul(_s ^ _s >>> 15, 1 | _s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+require('./lib/whole-game')(); // every module, in index.html order
 const Game = globalThis.Scattering.Game;
 
 let pass = 0, fail = 0;
@@ -50,9 +51,16 @@ function eq(name, got, want) {
   // 5. engagement: engaged NPC doesn't wander
   Game.ensureVillagerPositions();
   const v = Game.state.village;
-  const rid = (v.roster || []).find(id => id !== Game.villagerId && v.positions && v.positions[id]);
+  // Who is about varies by run; with nobody here, stand one of them beside you.
+  v.positions = v.positions || {};
+  const rid = (v.roster || []).find(id => id !== Game.villagerId && v.positions[id]) || (v.roster || []).find(id => id !== Game.villagerId);
+  if (rid && !v.positions[rid]) v.positions[rid] = { mx: 4, my: 4 };
   if (rid) {
     const px = v.positions[rid].mx, py = v.positions[rid].my;
+    // A villager may walk over and start a new talk in any batch, which engages
+    // them again (villagerInitiative). That is another talk, not this one: held
+    // off here so only this engagement is counted (1 run in 7 met it).
+    const visits = Game.villagerInitiative; Game.villagerInitiative = () => {};
     Game.setEngaged(rid, 10);
     // run 3 batches (fewer than the engagement duration)
     for (let i = 0; i < 3; i++) Game.npcBatchTurn();
@@ -60,6 +68,7 @@ function eq(name, got, want) {
     eq('still engaged after 3 batches', Game.isEngaged(rid), true);
     for (let i = 0; i < 8; i++) Game.npcBatchTurn();
     eq('engagement lapsed after batches', Game.isEngaged(rid), false);
+    Game.villagerInitiative = visits;
   } else console.log('SKIP engagement test: no NPC with position');
 
   // 6. day budget: fill to 512 -> day ends

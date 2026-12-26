@@ -213,8 +213,17 @@ function check(name, fn) {
     Game.state.scholar.fieldMedDayPart = null;
     const before = Game.state.scholar.health;
     const kcalBefore = Game.state.scholar.kcal;
+    // The healing's own 100 kcal and the food every ability burns (foodPower.js,
+    // 43498d1b93), paid together: what is paid is what the player is told.
+    const bill = 100 + Game.abilityKcalCost('field_medicine', null), told = [], say = Game.say;
+    Game.say = function (m) { told.push(String(m)); return say.apply(this, arguments); };
     Game.activateAbility('field_medicine'); // wrapper returns null by design; the effect is the proof
-    check('D field medicine fires (kcal cost paid)', () => assert.strictEqual(Game.state.scholar.kcal, kcalBefore - 100));
+    Game.say = say;
+    check('D field medicine fires (kcal cost paid)', () => assert.strictEqual(Game.state.scholar.kcal, kcalBefore - bill));
+    check('D every kcal figure told is the kcal paid', () => {
+      const figures = told.join(' ').match(/\u2212\d+ kcal/g);
+      assert.deepStrictEqual(figures, ['\u2212' + bill + ' kcal']);
+    });
     check('D mid-fight heal lands on the FIGHTER (not phantom)', () => {
       assert.strictEqual(Game.tbFighter('p').hp, before + 20, `p.hp=${Game.tbFighter('p').hp}, scholar.health=${Game.state.scholar.health} -> heal went to the wrong pool`);
     });

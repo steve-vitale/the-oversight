@@ -6035,7 +6035,7 @@
     // PROGRESSION.md). Zero the pool so narrative DIE terminals (the Maw,
     // a verdict) are answerable deaths too, not just the arena-fight path.
     try { const cs = this.state.scholar; if (cs) cs.health = 0; } catch (e0) {}
-    try { if (!this.maybeCheatDeath()) this.playerDeath('contest'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+    this.bearerDies('contest', () => this.maybeCheatDeath());
     return { done: true, outcome: 'died' };
   };
 
