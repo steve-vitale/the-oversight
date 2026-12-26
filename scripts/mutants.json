@@ -32241,6 +32241,19 @@
      "cmd": "scripts/test-pair-feed.js"
     }
    ]
+  },
+  {
+   "id": "evo-reach-skill-lane-offers",
+   "why": "Puppet and Beloved are named unreachable because their only sources are skill-lane; a slotted source must make the named list fail.",
+   "file": "src/data/abilities.json",
+   "area": "abilities",
+   "find": "\"You read souls: one glance tells you who they are.\"\n    },\n    \"lane\": \"skill\",",
+   "replace": "\"You read souls: one glance tells you who they are.\"\n    },\n    \"lane\": \"magic\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-evolution-reach.js"
+    }
+   ]
   }
  ]
 }

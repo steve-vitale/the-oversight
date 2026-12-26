@@ -113,12 +113,20 @@ const K = require('./godpath/lib.js');
     T.ok('surrounded, every attacker it slips is put on one knee: ' + on.bound + ' of ' + on.foes + ' in one round', on.bound >= 1 && on.bound === on.foes, JSON.stringify(on));
     T.ok('control: blows that land bind nothing', miss.bound === 0, JSON.stringify(miss));
     T.ok('control: without the pair a dodge binds nothing', none.bound === 0, JSON.stringify(none));
-    // The pair held through another of its sets (blink + rage): a dodge is not that set's payoff.
-    bearer(['nowhere_man', 'blink', 'rage'], 'sand_and_knuckles');
-    K.fight(G, 'hushwolf', { px: 4, py: 4, mx: 5, my: 4 });
-    const m = foesOf()[0]; m.hp = m.maxHp = 500;
-    withRandom(0.001, () => G.tbDamage('p', 6, 'bite', m.key));
-    T.ok('control: the pair held through blink + rage, a dodge binds nothing (each set pays only its own way)', !bound(m), JSON.stringify({ bound: bound(m), active: G.hasSynergy('sand_and_knuckles') }));
+    // The pair held through another of its sets (blink + rage), with Cornered
+    // Rat's own dodge: a dodge is not that set's payoff.
+    {
+      bearer(['cornered_rat', 'blink', 'rage'], 'sand_and_knuckles');
+      K.fight(G, 'hushwolf', { px: 4, py: 4, mx: 5, my: 4 });
+      const f0 = foesOf()[0];
+      for (let i = foesOf().length; i < 4; i++) G.tbfight.fighters.push(Object.assign({}, f0, { key: 'm_c' + i, statuses: [], telegraph: null }));
+      const foes = foesOf().slice(0, 4), p = G.tbFighter('p');
+      for (const x of foesOf().slice(4)) x.alive = false;
+      [[5, 4], [3, 4], [4, 5], [4, 3]].forEach((r, i) => { foes[i].mx = r[0]; foes[i].my = r[1]; foes[i].hp = foes[i].maxHp = 500; });
+      const hp0 = p.hp;
+      for (const m of foes) withRandom(0.001, () => G.tbDamage('p', 6, 'bite', m.key));
+      T.ok('control: the pair held through blink + rage, its blows slipped, binds nothing (each set pays only its own way)', G.hasSynergy('sand_and_knuckles') && p.hp === hp0 && foes.every(m => !bound(m)), JSON.stringify({ hp0, hp: p.hp, bound: foes.filter(bound).length }));
+    }
   }
 
   T.section('the fear aura goes through the status engine, the same one round, bearer or resident');
