@@ -39599,6 +39599,58 @@
      "cmd": "scripts/godpath/test-scene-dice.js"
     }
    ]
+  },
+  {
+   "id": "contest-says-over-twice",
+   "area": "contests",
+   "why": "The ending of a contest says the broadcast is over. Putting its card up again after \"Go on\" sets it over the next screen's choices; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (cls === 'drama-broadcast-exit') return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-late-card-over-choices",
+   "area": "contests",
+   "why": "A card held back for the ending comes up at the top of the next screen. Left in the middle it covers a choice; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "setTimeout(() => clear(was.apply(D, args)), at);",
+   "replace": "setTimeout(() => was.apply(D, args), at);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "shake-moves-the-page",
+   "area": "contests",
+   "why": "On the phone's place screen a blow shakes the picture. Shaking the page moves the choices under a thumb and runs it past the screen; test-feedback-moments must see it.",
+   "file": "src/js/drama.js",
+   "find": "const grid = board() || document.body;",
+   "replace": "const grid = document.querySelector('.detail') || document.body;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feedback-moments-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-winner-card-waits",
+   "area": "contests",
+   "why": "The winner's card belongs to the ending and comes up on its picture. Held till \"Go on\" it lands on the next screen; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (cls === 'drama-float' || /data-contest-card/.test(html)) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
   }
  ]
 }
