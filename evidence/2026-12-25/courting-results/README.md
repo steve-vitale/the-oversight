@@ -37,10 +37,21 @@ proposeAlliance feast, not from a link idea answered "as equals".
 ## Where equals was offered in B
 
 Five times: 74905 (day 44 and 63), 74907 (day 54), 74908 (day 49),
-74916 (day 68). Each time the bot answered bind. Its linkAnswer takes
-equals only when the pantry holds 5 days. The likely reason is that the
-pantry held fewer than 5 days on those days. This is not verified: the
-observer does not record the pantry at the answer.
+74916 (day 68). Each time the bot answered bind.
+
+**Checked by replay (correction, same day).** The first guess, that the
+pantry held under 5 days, was wrong for two of the five. Replayed with an
+observer that records the pantry at each link answer (measure12p; its
+output equals measure12's but the new fields, checked on 74905, and the
+four replays reproduce the 16's runs exactly), the pantry at the answer was:
+74905 4 and 3 days, 74907 2 days, 74908 17 days, 74916 18 days.
+
+The cause is not the play loop's linkAnswer at all. Those answers were
+given in capable's held conversations (the play loop holds its evening
+talk through capable), where competent.js talkChoiceScore ranks "Bind them
+to Haven" at 100 and has no rank for "Meet them as equals". So equals was
+never going to be picked there, fed or not. The play loop's linkAnswer
+answers only the link ideas in its own evening talk.
 
 ## Why courting did little
 
