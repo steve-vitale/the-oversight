@@ -32,6 +32,7 @@
 //   - tbPatternCells(f, pattern, tx, ty) (live arena bounds and titan body origin)
 //   - targetCovers(t, cx, cy), fighterDistTo(f, x, y) (multi-tile targeting)
 //   - fieldFitBlock(tx, ty, mx, my, size) (world-spawn footprint validation)
+//   - tbSignatureState(f), tbMarksUnknown(f) (what a saved fight keeps; a fight from an older save has its once-a-fight things used)
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
@@ -137,6 +138,7 @@
 //   - maps_are_social: pre-System, ground knowledge spreads by comparing maps in conversation (code: compareMaps, Steve 2026-10-06)
 //   - load_resets_session_death: load() clears villageLost (session state of a dead run, not save data) — a Continued living run always has a home (code: load, break-it persistence r5 2026-10-09)
 //   - fight_gates_round_trip: per-fight gates on the fight object (alien beam _beamCooldown) and the uprising's identity (uprising/uprisingAttackers, rebuilt into _lastBetrayal) persist in tbSave and restore verbatim — a mid-fight reload can neither re-arm the beam nor downgrade an uprising to an ordinary betrayal (code: syncRun, load, break-it persistence r6 2026-10-09)
+//   - fight_kept_whole: everything a fight remembers about itself is saved and comes back, except a short list that has its own place or only runs now; a new field needs no naming (code: tbSignatureState, w16 2026-12-25)
 //   - fight_gate_sibling_sweep: the same save-scum class in related systems — hummice sound pressure (humStacks/humMice/humRiseRound/humDecayRound), the player shout cap (shouts) + its chorus-break duration (chorusBrokenUntil), the scorch narration flag (terraformScorched), the pending order re-sort (orderDirty) — all persist in tbSave and restore verbatim (code: syncRun, load, break-it persistence r6 2026-10-09)
 //   - fight_gate_counter_sweep: the same save-scum class in the counter engine (postdates the r6 sweep; r16 added _counterLastMoveDir without touching the boundary) — _counterStrikes (union_rep strike_first first-blood gate), _counterLastMoveRound/_counterLastMoveDir (review_drone move_x2 vary chain) persist in tbSave and restore verbatim. A mid-fight reload can neither re-arm firstStrike (save-scum counter discovery) nor silently break the drone's chain (code: syncRun, load, break-it persistence r11 2026-10-11)
 //   - scout_reports_are_shared: a scout's mapped tiles set t.revealed AND markSeen 'shared' — the world-map overlay agrees with the "mapped N new areas" log; never 'visited' (code: resolveOneAssignment, explorer break-it 2026-10-08)
@@ -10336,18 +10338,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // --- autosave: one writer, one format. run data lives in state.run ---
     // the phone kills background tabs; an expedition must survive a refresh.
-    // Signature encounters keep counters, floor items and armed hazards on the
-    // fight as well as on fighters. Persist their data namespaces together;
-    // never restore core fight fields or asynchronous execution tokens here.
+    // Everything a fight remembers about itself, whoever wrote it: what has been
+    // used once, whose duel or trial it is, the wild monster it was lifted from.
+    // Named one by one, whatever nobody thought to name came back fresh after
+    // Continue (w16 2026-12-25). Left out: what has its own place in the save,
+    // and what only says that a timer or a call is running now.
     tbSignatureState(f) {
+      const FIGHT_NOT_KEPT = new Set(['fighters', 'order', 'turnIdx', 'round', 'over', 'result', 'pendingTurnKey', 'actingKey', 'asyncRunning', 'asyncGen', '_aegisBusy',
+        'terraform', '_gpApexHunt', '_gpWardRescues', '_gpUses', '_gpVUses', '_gv', '_lifelineUsedBy', '_lifelineUsed']); // saved below, by syncRun
       const state = {};
       for (const [key, value] of Object.entries(f || {})) {
-        if (!/^(?:sig|fi|cx|ed|rr|ts|ni|sp|buf)[A-Z]/.test(key) && key !== 'spawnSeq') continue;
-        if (value === undefined || typeof value === 'function') continue;
+        if (FIGHT_NOT_KEPT.has(key) || value === undefined) continue;
+        if (typeof value === 'function' || value instanceof Set || value instanceof Map) { console.warn('[save] a fight cannot keep', key); continue; }
         try { state[key] = JSON.parse(JSON.stringify(value)); }
         catch (e) { console.warn('[save] signature fight state', key, e); }
       }
       return state;
+    },
+    // A fight saved before 2026-12-25 did not say what had been used in it. Take
+    // it as used: nobody gets a second life out of the update.
+    tbMarksUnknown(f) {
+      Object.assign(f, { _emberUsed: true, _scarTissueUsed: true, rallyUsed: true, warCryUsed: true, wardenInterceptUsed: true });
+      if (this.keepsakesSpent) f.ksUsed = this.keepsakesSpent();
+      // A raised wall lost the day it falls, and would have stood for good.
+      const cells = (type) => Object.keys(f.terraform || {}).filter(k => f.terraform[k] === type), expires = (f.round || 1) + 3;
+      const raised = cells('warden_wall'), evicted = cells('eviction_wall');
+      if (raised.length) f._wardenWall = { cells: raised, expires };
+      if (evicted.length) f.evictionWall = { cells: evicted, expires };
     },
     syncRun() {
       // Capture actual live resident objects, not summaries or a fresh kit.
@@ -10375,7 +10392,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             id: f.id || null,
             gridSize: f.gridSize,
             tableTrial: !!f.tableTrial,
-            signatureState: this.tbSignatureState(f),
+            signatureState: this.tbSignatureState(f), whole: true,
             ...(f.coalitionArena ? {gridSize:f.gridSize,coalitionArena:f.coalitionArena,worldOrigin:f.worldOrigin || null} : {}),
             fighters: (f.fighters || []).map(ft => {
               try {
@@ -11021,6 +11038,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _counterLastMoveRound: (tbS.counterLastMoveRound == null) ? undefined : tbS.counterLastMoveRound,
             _counterLastMoveDir: tbS.counterLastMoveDir || null,
           };
+          if (!tbS.whole) this.tbMarksUnknown(this.tbfight);
           // BETRAYAL AFTERMATH CONTEXT (break-it combat r7 2026-10-09):
           // _lastBetrayal is session state, not save data — rebuild it from
           // the restored fight so betrayalAftermath still resolves (gossip,
@@ -31937,6 +31955,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // net HP via field_medicine. Now farming the Price ratchets max HP down;
     // ~1 use/day is sustainable (+500 kcal — a real min-max edge, not dinner),
     // and the body refuses past 50 wound. Emergency use is untouched.
+    // A villager's whole health when nothing they hold makes them bigger;
+    // villager-magic.js reads their gifts over this.
+    villagerMaxHealth() { return 100; },
     maxHealth() {
       const base = 100 + Math.round(this.modTarget('health.max_add', 0));
       const sch = (this.state && this.state.scholar) || {};
@@ -43369,6 +43390,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _sch = this.state.scholar;
         let _offBal = false;
         if (_sch && _sch.haymakerOffBalance) { _sch.haymakerOffBalance = false; _offBal = true; }
+        let _steps = 0; // Nowhere Man's share of the chance below
         let dodgeCh = this.passiveBonus('footwork') + Math.max(0, (this.stat('agi') - 5) * 0.02);
         if (_offBal) {
           if (dodgeCh > 0) this.say('Off-balance from the whiffed haymaker — no slipping aside this time.');
@@ -43387,6 +43409,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (typeof BA3.dodgeBonus === 'function') {
               const _nb = BA3.dodgeBonus(this);
               if (_nb > 0) dodgeCh += _nb;
+              _steps = BA3.nowhereDodge(this);
             }
             if (typeof BA3.cartographerDodge === 'function') {
               const _cd = BA3.cartographerDodge(this);
@@ -43422,7 +43445,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (!t.exposedTold) { t.exposedTold = true; this.say('Exposed — you walked in open-handed and it went wrong. Nowhere to slip to. (Walk In failed)'); }
           }
         } catch (e) {}
-        if (dodgeCh > 0 && Math.random() < dodgeCh) {
+        const _slip = dodgeCh > 0 ? Math.random() : 1;
+        if (_slip < dodgeCh) {
+          if (_steps > 0 && _slip >= dodgeCh - _steps) globalThis.Scattering.buildarounds.learnedInFight(this, { id: this.villagerId, isPlayer: true, fighter: t }, 'nowhere_man');
           this.say('You slip aside — it misses clean. (footwork)');
           this.practice('agi', 1); // dodging is agility practice
           // DRAMA (Steve 2026-10-07, B1): the dodge READS — MISS + ghost.
@@ -43950,6 +43975,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ALLIES (2026-10-13): kind 'ally' tracks too — their hopeless read
       // (and the rally that suppresses it) needs the same trajectory.
       if ((t.kind === 'villager' || t.kind === 'ally') && final > 0) t._taken = (t._taken || 0) + final;
+      // RETRIBUTION: what got through is kept too, whoever holds it.
+      if ((t.kind === 'villager' || t.kind === 'player') && final > 0 && S.buildarounds)
+        S.buildarounds.retributionPain(this, { id: t.villagerId, isPlayer: t.kind === 'player', fighter: t }, final);
       // REACTIVE FLEE FLOOR (combat-survival 2026-10-13): resolve the flee
       // read when the damage lands, not on the villager's next turn — the
       // field engine's end-of-round check, ported to tactical. Closes the
@@ -45375,6 +45403,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
+      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(this, { id: v.villagerId, isPlayer: false, fighter: v }, dec.moves.length);
       // kind 'ally' never syncs village positions: titan fights happen far
       // from Haven, and foreign allies aren't on our positions map at all.
       if (dec.moves.length && v.kind === 'villager') this.tbVillagerSyncPos(v);
@@ -45792,8 +45821,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     modPlayerInField(m) {
       const p = this.tbFighter('p');
-      if (!p || !m.modFieldSet) return false;
-      return m.modFieldSet.has(p.mx + ',' + p.my);
+      if (!p || !m.modField) return false;
+      return m.modField.includes(p.mx + ',' + p.my); // a list: a Set would not survive a save
     },
     // Suppression field: radius r diamond around the moderator, projected as
     // terraform every one of its turns. Old tiles are cleared first so the
@@ -45812,7 +45841,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.tbTerraform(nx, ny, type);
         keys.push(k);
       }
-      m.modField = keys; m.modFieldSet = new Set(keys);
+      m.modField = keys;
       return keys;
     },
     // Mute enforcement choke point. Called at the top of tbPlayerStrike /
@@ -47568,7 +47597,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbTakeTurn(c) {
       if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
       if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
-      return this.tbMonsterTurn(c);
+      const GP = S.Godpath;
+      if (GP) GP.feudStirs(this, c);
+      const hushed = (c._hushed || 0) > 0; // Freeze Tag, deep: no wind-up this turn
+      const r = this.tbMonsterTurn(c);
+      if (hushed && GP) GP.hushTurn(this, c);
+      return r;
     },
     // A turn that breaks must not end somebody's fight, and must not go unseen
     // either: it is kept here for the session (never saved), and every phone
@@ -47668,7 +47702,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // application. Flag lives on the fight object (fresh per fight),
         // keyed by fighter key, so a new fight re-announces.
         if (!f || !f._stunAnnounced || !f._stunAnnounced[m.key]) {
-          this.say(`${this.encSubject(m)} is still frozen from your scream.`);
+          this.say(`${this.encSubject(m)} is still ${m._stunWhy || 'frozen from your scream'}.`);
           if (f) { (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true; }
         }
         if (this.tbEndCheck()) return;
@@ -51680,6 +51714,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }
       try { S.Godpath?.finishTacticalEscape(this, f); } catch (e) { console.warn('[godpath] escape outcome', e); }
+      S.Godpath?.feudKept(this, f);
       // TITAN PIECES HOLD THEIR GROUND (diagnosis-endgame 2026-10-15):
       // startCombat lifts the piece off the map; a titan or campaign piece
       // that is still standing after a loss, a flee or a rout goes back on
@@ -51913,9 +51948,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const r of this.relicItems()) {
           const rdef = this.data.items.find(i => i.id === (r.itemId || r.id));
           if (rdef && rdef.class === 'sentimental' && typeof this.keepsakeGrow === 'function') {
-            this.keepsakeGrow(r, 3, 'victory');
+            this.keepsakeGrow(r, this.keepsakeStoryBond(), 'victory');
           }
         }
+        if (this.keepsakeStoryFelt) this.keepsakeStoryFelt();
         // BOND PERCEPTION (Steve 2026-10-05): the bond grows whether you
         // understand it or not — but you only PERCEIVE it with knowledge.
         // Before the System teaches resonance harmonics, it's just clutching

@@ -19,7 +19,7 @@ const MEASURE = process.argv.includes('--measure');
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_get_some', 'pocket_sand', 'war_cry', 'haymaker'];
+const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_get_some', 'pocket_sand', 'war_cry', 'haymaker', 'intimidating_presence'];
 (async () => {
   const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/index.html';
@@ -82,7 +82,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(250);
       };
       const tap = async (q) => { const e = p.locator(q).first(); await e.scrollIntoViewIfNeeded(); await e.tap(); await p.waitForTimeout(150); };
-      for (const [kind, want] of [['one', 'act:ability:'], ['crowd', 'fold:act:ability:'], ['uprising', 'fold:act:talk'], ['blink', 'fold:act:ability:blink.blink']]) {
+      for (const [kind, want] of [['one', 'act:ability:'], ['crowd', 'fold:act:ability:intimidating_presence'], ['uprising', 'fold:act:talk'], ['blink', 'fold:act:ability:blink.blink']]) {
         const s = await p.evaluate(k => scene(k), kind), T = `${h} ${kind}`;
         ok(s.drawn, `${T}: ${s.foes} foe${s.foes === 1 ? '' : 's'}, drawn as the place`, s);
         if (!s.drawn) continue;
@@ -116,6 +116,8 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         ok(v.page <= v.inner && v.y === 0 && v.art && v.art.t >= 0 && v.tell && v.tell.t >= v.art.t && v.tell.b <= v.inner, `${T}: the place and the message stay on screen, and the page doesn't scroll`, v);
         ok(v.back && v.back.b <= v.inner, `${T}: the way back is whole on the screen`, v);
         ok((v.list.all > v.list.h + 8) === /further down/.test(v.said), `${T}: ${v.list.n} aims, ${v.list.all > v.list.h + 8 ? 'more than fit, and it says so' : 'all in view'}`, v);
+        const cut = await p.evaluate(() => [...document.querySelectorAll('.pl-fc-pick [data-pl-fc]')].filter(b => [b, ...b.querySelectorAll('small')].some(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)).map(b => b.innerText));
+        ok(!cut.length, `${T}: every answer is read whole`, cut);
         if (kind === 'blink') {
           const tall = await p.evaluate(() => [...document.querySelectorAll('.pl-fc-pick [data-pl-fc]')].filter(b => /^\d/.test(b.innerText)).map(b => { const s = b.querySelector('span'), r = document.createRange(); r.selectNodeContents(s); return [s.textContent, r.getClientRects().length]; }));
           ok(tall.length > 20 && tall.every(x => x[1] === 1), `${T}: all ${tall.length} spots named by steps are read on one line`, tall.filter(x => x[1] !== 1));
@@ -129,10 +131,11 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         v = await p.evaluate(() => Object.assign(look(), { end: (() => { const l = document.querySelector('.pl-fc-pick'); return l.scrollHeight - l.clientHeight - l.scrollTop; })() }));
         ok(v.end <= 2 && v.y === 0 && !v.said, `${T}: a finger reaches the end of the list, and only the list moved`, v);
         await shot(kind + '-end');
+        await p.waitForTimeout(900); // a finger's push has run out: a tap on a list still moving only stops it
         const last = p.locator('.pl-fc-pick [data-pl-fc]').last(), lid = await last.getAttribute('data-pl-fc');
         await p.evaluate(() => { const G = Scattering.Game; window.__ask = []; for (const n of ['useAbility', 'tbPlayerTalk']) { const r = G[n]; if (!r.__w) { G[n] = function (...a) { window.__ask.push(a.join('|')); return r.apply(this, a); }; G[n].__w = 1; } } });
-        await last.tap(); await p.waitForTimeout(150);
-        const got = await p.evaluate(() => window.__ask), part = lid.split(':');
+        await last.tap(); await p.waitForTimeout(400);
+        const got = await p.evaluate(() => (window.__ask.length ? window.__ask : ['nothing asked', !!document.querySelector('.pl-fc-pick'), Scattering.Game.tbIsPlayerTurn(), (Scattering.Game.log || []).slice(-1)[0]])), part = lid.split(':');
         const need = part[1] === 'talk' ? `${part[2]}|${part[3]}` : `${part[2].replace('.', '|')}|${part[3]}`;
         ok(got[0] === need, `${T}: the last aim, tapped, is the one that happens (${lid})`, got);
       }

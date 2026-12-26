@@ -144,6 +144,11 @@ const seedArg = process.argv.indexOf('--seed');
     f = stage(kit, 'one'); draw(); const act = id.slice(0, 3).join(':'); w = walk();
     ok(!w.panels.some(x => x.id === 'fold:' + act), 'against one foe the same act asks nothing', act);
   } else ok(false, 'a kit with an act five could take');
+  // What differs from foe to foe is said of each foe, inside the question.
+  f = stage(['intimidating_presence'], 'five'); G.tbFighter('x2').fearless = true;
+  const eyes = walk().panels.find(x => /stare_down/.test(x.id));
+  const says = eyes ? eyes.rows.map(b => [b.dataset.plFc.split(':')[3], b.text]) : [];
+  ok(says.length === 5 && says.every(([k, t]) => (k === 'x2' ? /It will not go/.test(t) : /(Very likely|Likely|An even chance|A poor chance) it backs off/.test(t))), 'Stare Down says of each of them how it would go', says);
   f = stage([], 'uprising'); draw();
   const said = spy('tbPlayerTalk', () => { into('fold:act:talk'); press(root.btns[root.btns.length - 1]); });
   ok(said.length === 1 && said[0][1] === 'taunt' && f.fighters.filter(x => x.kind === 'hostile').pop().key === said[0][0], 'the last word to the last of them is said to them', said);

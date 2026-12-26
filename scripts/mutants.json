@@ -582,8 +582,8 @@
    "area": "combat",
    "why": "footwork never dodges",
    "file": "src/js/game.js",
-   "find": "if (dodgeCh > 0 && Math.random() < dodgeCh) {",
-   "replace": "if (false && dodgeCh > 0 && Math.random() < dodgeCh) {"
+   "find": "if (_slip < dodgeCh) {",
+   "replace": "if (false && _slip < dodgeCh) {"
   },
   {
    "id": "contest-duel-cap-flipped",
@@ -20180,13 +20180,13 @@
   {
    "id": "field-retribution-early",
    "area": "abilities",
-   "why": "Retribution at 20 damage taken returns less than a strike and costs the turn: its holders died more often than people without it. test-field-quiet-abilities.js must see it.",
+   "why": "Retribution let go with little held returns less than a strike and costs the turn: its holders died more often than people without it. test-deep-gifts-1.js must see it.",
    "file": "src/js/godpath.js",
-   "find": "((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp))",
-   "replace": "(c.taken || 0) >= 20",
+   "find": "(held.stored >= 25 || held.stored * pw >= c.lead.hp)",
+   "replace": "held.stored >= 10",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
     }
    ]
   },
@@ -22643,8 +22643,8 @@
    "area": "combat",
    "why": "Whether a look will turn them has to show before you spend the turn on it; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "text: ` They look ${G.apBearing(m, menace)}.`",
-   "replace": "text: ''",
+   "find": "promise: `${fee}They look ${G.apBearing(m, menace)}. Costs your action.`",
+   "replace": "promise: 'Costs your action.'",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -27742,8 +27742,8 @@
    "id": "passive-gift-bearer-unwired",
    "why": "The bearer's gifts must learn by the same rule as a villager's.",
    "file": "src/js/villager-magic.js",
-   "find": "if (me) this.bearerGiftGrows(own); else",
-   "replace": "if (!me)",
+   "find": "return me ? this.bearerGiftGrows(own) :",
+   "replace": "return me ? false :",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
@@ -28567,6 +28567,552 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-never-kept",
+   "area": "saves",
+   "why": "the save before the last one is kept",
+   "file": "src/js/engine/state.js",
+   "find": "    try { localStorage.setItem(copyKey(key), raw); }",
+   "replace": "    try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-used-as-undo",
+   "area": "saves",
+   "why": "the earlier copy is never opened while the current save can be read",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw !== null && !isDamaged(glance(key, raw))) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-after-the-end",
+   "area": "saves",
+   "why": "an ended run's earlier copy no longer loads, even if its bytes are still there",
+   "file": "src/js/engine/state.js",
+   "find": "      if (isTombstoned(key)) return null;\n      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "replace": "      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-left-at-the-end",
+   "area": "saves",
+   "why": "the end of a run removes its earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(copyKey(k)); // an ended run",
+   "replace": "      // an ended run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damaged-run-undeleted",
+   "area": "saves",
+   "why": "deleting a run whose save was damaged ends it for good",
+   "file": "src/js/engine/state.js",
+   "find": "      const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;",
+   "replace": "      const existed = localStorage.getItem(k) !== null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-outlives-new-run",
+   "area": "saves",
+   "why": "a new run leaves no other run an earlier copy",
+   "file": "src/js/game.js",
+   "find": "      S.state.dropEarlierCopies(); // no other run",
+   "replace": "      // no other run",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-wipe-all-forgets",
+   "area": "saves",
+   "why": "wiping every save takes the copies",
+   "file": "src/js/engine/state.js",
+   "find": "    for (const k of copyKeys()) localStorage.removeItem(k);\n    const hadLegacy",
+   "replace": "    const hadLegacy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-costs-the-save",
+   "area": "saves",
+   "why": "a full phone gives the room to the current save, not the copy",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.removeItem(c);\n      try { localStorage.setItem(k, v); return; }",
+   "replace": "      localStorage.removeItem(c);\n      try { throw failure; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-spent-for-nothing",
+   "area": "saves",
+   "why": "a save that cannot fit at all puts the copy back",
+   "file": "src/js/engine/state.js",
+   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
+   "replace": "      try { } catch (e) { warnCopy('an earlier",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copies-damage",
+   "area": "saves",
+   "why": "damaged bytes never replace the good copy",
+   "file": "src/js/engine/state.js",
+   "find": "    if (raw === null || !isWhole(was)) return;",
+   "replace": "    if (raw === null) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-damage-overwritten",
+   "area": "saves",
+   "why": "damaged bytes are set aside before a save writes over them",
+   "file": "src/js/engine/state.js",
+   "find": "      if (raw !== null && (copy || !was)) quarantineKey(key, true);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-false-alarm",
+   "area": "saves",
+   "why": "a run that lost nothing is not told its save was damaged",
+   "file": "src/js/engine/state.js",
+   "find": "quarantineKey(key, true);",
+   "replace": "quarantineKey(key);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-unsaid",
+   "area": "saves",
+   "why": "the list says it is offering an earlier save",
+   "file": "src/js/engine/state.js",
+   "find": "    e.earlier = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-old-aside-claimed",
+   "area": "saves",
+   "why": "bytes set aside for an older damage are not claimed for this one",
+   "file": "src/js/engine/state.js",
+   "find": "      forgetLastAside(key); // what was set aside before belongs to older damage\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-new-run-takes-the-run",
+   "area": "saves",
+   "why": "a new run never removes the copy that is all that is left of another",
+   "file": "src/js/engine/state.js",
+   "find": "if (isSpare(k)) localStorage.removeItem(k);",
+   "replace": "localStorage.removeItem(k);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-full-takes-the-run",
+   "area": "saves",
+   "why": "a full store never takes the copy that is all that is left of another run",
+   "file": "src/js/engine/state.js",
+   "find": " && isSpare(x)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-not-told",
+   "area": "saves",
+   "why": "every save attempt is told to the screen, so a failed one is said at once",
+   "file": "src/js/game.js",
+   "find": "      if (this.onSave) this.onSave(S.state.noteSave(this.state, saved), saved);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-room-not-kept",
+   "area": "saves",
+   "why": "a full store still has the room to write the note down",
+   "file": "src/js/engine/state.js",
+   "find": "localStorage.setItem(UNSAVED, ROOM);",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-note-not-kept",
+   "area": "saves",
+   "why": "a failed save is still known after a reload",
+   "file": "src/js/engine/state.js",
+   "find": "      localStorage.setItem(UNSAVED, JSON.stringify(n));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-wrong-day",
+   "area": "saves",
+   "why": "the note names the day really saved, not the day reached",
+   "file": "src/js/engine/state.js",
+   "find": "n.saved = kept.scholar.day;",
+   "replace": "n.saved = state.scholar.day;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-ends",
+   "area": "saves",
+   "why": "a save that succeeds ends the note",
+   "file": "src/js/engine/state.js",
+   "find": "if (held !== ROOM && ",
+   "replace": "if (held === null && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-other-run-hidden",
+   "area": "saves",
+   "why": "another run saving well does not hide what the first one lost",
+   "file": "src/js/engine/state.js",
+   "find": " && !(note && note.key !== state.runKey)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-the-run",
+   "area": "saves",
+   "why": "a run that ends takes its note",
+   "file": "src/js/engine/state.js",
+   "find": "      dropUnsavedNote(k);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-outlives-wipe-all",
+   "area": "saves",
+   "why": "wiping every save takes the note",
+   "file": "src/js/engine/state.js",
+   "find": "    localStorage.removeItem(UNSAVED);\n    // TOMB",
+   "replace": "    // TOMB",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-broken-night-quiet",
+   "area": "saves",
+   "why": "a night that broke is told, not kept quiet",
+   "file": "src/js/engine/state.js",
+   "find": " && result !== 'settlement_failed') return",
+   "replace": " ) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "unsaved-never-saved-claims-a-day",
+   "area": "saves",
+   "why": "a run never saved is not given a saved day",
+   "file": "src/js/engine/state.js",
+   "find": "saved: null, reached:",
+   "replace": "saved: 1, reached:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsaved-note.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-aside-claimed",
+   "area": "saves",
+   "why": "the player is told the damaged save was set aside only when it was",
+   "file": "src/js/engine/state.js",
+   "find": "    e.setAside = listQuarantines().some(q => q.origKey === key && q.last);",
+   "replace": "    e.setAside = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-empty-unsaid",
+   "area": "saves",
+   "why": "an empty save is announced too",
+   "file": "src/js/engine/state.js",
+   "find": "        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now(), empty: true }));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-newer-version",
+   "area": "saves",
+   "why": "a save from a newer version is never answered with an earlier copy",
+   "file": "src/js/engine/state.js",
+   "find": "    return !s || typeof s.version !== 'number' || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": "    return !isWhole(s);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-part-missing",
+   "area": "saves",
+   "why": "a save with a part missing counts as damaged",
+   "file": "src/js/engine/state.js",
+   "find": " || (hasMigrationPath(s.version) && !isWhole(s));",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-copy-unchecked",
+   "area": "saves",
+   "why": "a damaged copy is not offered",
+   "file": "src/js/engine/state.js",
+   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-older-tab",
+   "area": "saves",
+   "why": "an older tab cannot write over a run whose newer copy is known",
+   "file": "src/js/engine/state.js",
+   "find": "((copy || was) || {}).saveSeq || 0;",
+   "replace": "(was || {}).saveSeq || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "earlier-save-lost-with-index",
+   "area": "saves",
+   "why": "the copy is found when the index is gone",
+   "file": "src/js/engine/state.js",
+   "find": "          if (known.has(k) || earlierKeys.has(k)) continue;",
+   "replace": "          continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-earlier-save.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-named-fields",
+   "area": "saves",
+   "why": "what a fight remembers is kept whole, not by a chosen list of names",
+   "file": "src/js/game.js",
+   "find": "        if (FIGHT_NOT_KEPT.has(key) || value === undefined) continue;",
+   "replace": "        if (!/^(?:sig|fi|cx|ed|rr|ts|ni|sp|buf)[A-Z]/.test(key) && key !== 'spawnSeq') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-titan-gone",
+   "area": "saves",
+   "why": "the monster a fight was lifted from is kept, so running from it leaves it in the world",
+   "file": "src/js/game.js",
+   "find": "new Set(['fighters', 'order',",
+   "replace": "new Set(['worldOrigin', 'fighters', 'order',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-ground-a-set",
+   "area": "saves",
+   "why": "the ground the Moderator holds is a list, which a save can hold",
+   "file": "src/js/game.js",
+   "find": "      m.modField = keys;",
+   "replace": "      m.modField = new Set(keys);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-turn-skipped",
+   "area": "saves",
+   "why": "an enemy whose turn was said and not done takes it after Continue",
+   "file": "src/js/game.js",
+   "find": "            pendingTurnKey: f.pendingTurnKey || null,",
+   "replace": "            pendingTurnKey: null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-turn-repeated",
+   "area": "saves",
+   "why": "an enemy that has acted does not act again after Continue",
+   "file": "src/js/game.js",
+   "find": "          delete f.pendingTurnKey;\n          try {",
+   "replace": "          try {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-not-restarted",
+   "area": "saves",
+   "why": "Continue on an enemy turn restarts the turns",
+   "file": "src/js/app.js",
+   "find": "if (f && !f.over && (!Game.tbIsPlayerTurn() ||",
+   "replace": "if (f && !f.over && (false ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-save-fresh",
+   "area": "saves",
+   "why": "a fight saved before its marks were kept has them used",
+   "file": "src/js/game.js",
+   "find": "          if (!tbS.whole) this.tbMarksUnknown(this.tbfight);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-ember",
+   "area": "saves",
+   "why": "an older save gives nobody a second Ember Heart",
+   "file": "src/js/game.js",
+   "find": "{ _emberUsed: true, _scar",
+   "replace": "{ _scar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-wall",
+   "area": "saves",
+   "why": "a raised wall in an older save still falls",
+   "file": "src/js/game.js",
+   "find": "      if (raised.length) f._wardenWall = { cells: raised, expires };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
     }
    ]
   },
@@ -29516,435 +30062,6 @@
    "checks": [
     {
      "cmd": "scripts/test-spawn-knack.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-never-kept",
-   "area": "saves",
-   "why": "the save before the last one is kept",
-   "file": "src/js/engine/state.js",
-   "find": "    try { localStorage.setItem(copyKey(key), raw); }",
-   "replace": "    try { }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-used-as-undo",
-   "area": "saves",
-   "why": "the earlier copy is never opened while the current save can be read",
-   "file": "src/js/engine/state.js",
-   "find": "    if (raw !== null && !isDamaged(glance(key, raw))) return null;\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-after-the-end",
-   "area": "saves",
-   "why": "an ended run's earlier copy no longer loads, even if its bytes are still there",
-   "file": "src/js/engine/state.js",
-   "find": "      if (isTombstoned(key)) return null;\n      const s = parseSave(localStorage.getItem(copyKey(key)));",
-   "replace": "      const s = parseSave(localStorage.getItem(copyKey(key)));",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-left-at-the-end",
-   "area": "saves",
-   "why": "the end of a run removes its earlier copy",
-   "file": "src/js/engine/state.js",
-   "find": "      localStorage.removeItem(copyKey(k)); // an ended run",
-   "replace": "      // an ended run",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-damaged-run-undeleted",
-   "area": "saves",
-   "why": "deleting a run whose save was damaged ends it for good",
-   "file": "src/js/engine/state.js",
-   "find": "      const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;",
-   "replace": "      const existed = localStorage.getItem(k) !== null;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-outlives-new-run",
-   "area": "saves",
-   "why": "a new run leaves no other run an earlier copy",
-   "file": "src/js/game.js",
-   "find": "      S.state.dropEarlierCopies(); // no other run",
-   "replace": "      // no other run",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-wipe-all-forgets",
-   "area": "saves",
-   "why": "wiping every save takes the copies",
-   "file": "src/js/engine/state.js",
-   "find": "    for (const k of copyKeys()) localStorage.removeItem(k);\n    const hadLegacy",
-   "replace": "    const hadLegacy",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-costs-the-save",
-   "area": "saves",
-   "why": "a full phone gives the room to the current save, not the copy",
-   "file": "src/js/engine/state.js",
-   "find": "      localStorage.removeItem(c);\n      try { localStorage.setItem(k, v); return; }",
-   "replace": "      localStorage.removeItem(c);\n      try { throw failure; }",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-spent-for-nothing",
-   "area": "saves",
-   "why": "a save that cannot fit at all puts the copy back",
-   "file": "src/js/engine/state.js",
-   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
-   "replace": "      try { } catch (e) { warnCopy('an earlier",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-copies-damage",
-   "area": "saves",
-   "why": "damaged bytes never replace the good copy",
-   "file": "src/js/engine/state.js",
-   "find": "    if (raw === null || !isWhole(was)) return;",
-   "replace": "    if (raw === null) return;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-damage-overwritten",
-   "area": "saves",
-   "why": "damaged bytes are set aside before a save writes over them",
-   "file": "src/js/engine/state.js",
-   "find": "      if (raw !== null && (copy || !was)) quarantineKey(key, true);\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-false-alarm",
-   "area": "saves",
-   "why": "a run that lost nothing is not told its save was damaged",
-   "file": "src/js/engine/state.js",
-   "find": "quarantineKey(key, true);",
-   "replace": "quarantineKey(key);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-unsaid",
-   "area": "saves",
-   "why": "the list says it is offering an earlier save",
-   "file": "src/js/engine/state.js",
-   "find": "    e.earlier = true;\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-old-aside-claimed",
-   "area": "saves",
-   "why": "bytes set aside for an older damage are not claimed for this one",
-   "file": "src/js/engine/state.js",
-   "find": "      forgetLastAside(key); // what was set aside before belongs to older damage\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-new-run-takes-the-run",
-   "area": "saves",
-   "why": "a new run never removes the copy that is all that is left of another",
-   "file": "src/js/engine/state.js",
-   "find": "if (isSpare(k)) localStorage.removeItem(k);",
-   "replace": "localStorage.removeItem(k);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-full-takes-the-run",
-   "area": "saves",
-   "why": "a full store never takes the copy that is all that is left of another run",
-   "file": "src/js/engine/state.js",
-   "find": " && isSpare(x)",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-not-told",
-   "area": "saves",
-   "why": "every save attempt is told to the screen, so a failed one is said at once",
-   "file": "src/js/game.js",
-   "find": "      if (this.onSave) this.onSave(S.state.noteSave(this.state, saved), saved);\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-room-not-kept",
-   "area": "saves",
-   "why": "a full store still has the room to write the note down",
-   "file": "src/js/engine/state.js",
-   "find": "localStorage.setItem(UNSAVED, ROOM);",
-   "replace": "{}",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-note-not-kept",
-   "area": "saves",
-   "why": "a failed save is still known after a reload",
-   "file": "src/js/engine/state.js",
-   "find": "      localStorage.setItem(UNSAVED, JSON.stringify(n));\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-wrong-day",
-   "area": "saves",
-   "why": "the note names the day really saved, not the day reached",
-   "file": "src/js/engine/state.js",
-   "find": "n.saved = kept.scholar.day;",
-   "replace": "n.saved = state.scholar.day;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-never-ends",
-   "area": "saves",
-   "why": "a save that succeeds ends the note",
-   "file": "src/js/engine/state.js",
-   "find": "if (held !== ROOM && ",
-   "replace": "if (held === null && ",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-other-run-hidden",
-   "area": "saves",
-   "why": "another run saving well does not hide what the first one lost",
-   "file": "src/js/engine/state.js",
-   "find": " && !(note && note.key !== state.runKey)",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-outlives-the-run",
-   "area": "saves",
-   "why": "a run that ends takes its note",
-   "file": "src/js/engine/state.js",
-   "find": "      dropUnsavedNote(k);\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-outlives-wipe-all",
-   "area": "saves",
-   "why": "wiping every save takes the note",
-   "file": "src/js/engine/state.js",
-   "find": "    localStorage.removeItem(UNSAVED);\n    // TOMB",
-   "replace": "    // TOMB",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-broken-night-quiet",
-   "area": "saves",
-   "why": "a night that broke is told, not kept quiet",
-   "file": "src/js/engine/state.js",
-   "find": " && result !== 'settlement_failed') return",
-   "replace": " ) return",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "unsaved-never-saved-claims-a-day",
-   "area": "saves",
-   "why": "a run never saved is not given a saved day",
-   "file": "src/js/engine/state.js",
-   "find": "saved: null, reached:",
-   "replace": "saved: 1, reached:",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-unsaved-note.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-aside-claimed",
-   "area": "saves",
-   "why": "the player is told the damaged save was set aside only when it was",
-   "file": "src/js/engine/state.js",
-   "find": "    e.setAside = listQuarantines().some(q => q.origKey === key && q.last);",
-   "replace": "    e.setAside = true;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-empty-unsaid",
-   "area": "saves",
-   "why": "an empty save is announced too",
-   "file": "src/js/engine/state.js",
-   "find": "        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now(), empty: true }));\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-newer-version",
-   "area": "saves",
-   "why": "a save from a newer version is never answered with an earlier copy",
-   "file": "src/js/engine/state.js",
-   "find": "    return !s || typeof s.version !== 'number' || (hasMigrationPath(s.version) && !isWhole(s));",
-   "replace": "    return !isWhole(s);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-part-missing",
-   "area": "saves",
-   "why": "a save with a part missing counts as damaged",
-   "file": "src/js/engine/state.js",
-   "find": " || (hasMigrationPath(s.version) && !isWhole(s));",
-   "replace": ";",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-copy-unchecked",
-   "area": "saves",
-   "why": "a damaged copy is not offered",
-   "file": "src/js/engine/state.js",
-   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // The copy",
-   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // The copy",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-older-tab",
-   "area": "saves",
-   "why": "an older tab cannot write over a run whose newer copy is known",
-   "file": "src/js/engine/state.js",
-   "find": "((copy || was) || {}).saveSeq || 0;",
-   "replace": "(was || {}).saveSeq || 0;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
-    }
-   ]
-  },
-  {
-   "id": "earlier-save-lost-with-index",
-   "area": "saves",
-   "why": "the copy is found when the index is gone",
-   "file": "src/js/engine/state.js",
-   "find": "          if (known.has(k) || earlierKeys.has(k)) continue;",
-   "replace": "          continue;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-earlier-save.js"
     }
    ]
   },
@@ -31020,6 +31137,494 @@
      "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
+  },
+  {
+   "id": "deep-wheel-no-smell",
+   "area": "abilities",
+   "why": "Cheese Wheel deep: what it hits must lose a turn.",
+   "file": "src/js/godpath.js",
+   "find": "if (level < 2 || !t.alive || t.fled) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-wheel-no-second",
+   "area": "abilities",
+   "why": "Cheese Wheel deepest: two wheels.",
+   "file": "src/js/godpath.js",
+   "find": "if (level < 3 || !Game.tbfight || Game.tbfight.over) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-turncoat-two-rounds",
+   "area": "abilities",
+   "why": "Turncoat deep holds a round longer.",
+   "file": "src/js/godpath.js",
+   "find": "const n = level >= 2 ? 3 : 2;",
+   "replace": "const n = 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-never-kept",
+   "area": "abilities",
+   "why": "A quarrel outlasts the fight.",
+   "file": "src/js/game.js",
+   "find": "      S.Godpath?.feudKept(this, f);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-never-spent",
+   "area": "abilities",
+   "why": "The quarrel is settled after one meeting.",
+   "file": "src/js/godpath.js",
+   "find": "delete book[k]; f._feudMet = true;",
+   "replace": "f._feudMet = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-not-felt-on-board",
+   "area": "abilities",
+   "why": "The next meeting on the board reads the quarrel.",
+   "file": "src/js/game.js",
+   "find": "      if (GP) GP.feudStirs(this, c);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-no-hush",
+   "area": "abilities",
+   "why": "Freeze Tag deep: no wind-up on its next turn.",
+   "file": "src/js/game.js",
+   "find": "      if (hushed && GP) GP.hushTurn(this, c);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-one-only",
+   "area": "abilities",
+   "why": "Freeze Tag deepest: everything in reach.",
+   "file": "src/js/godpath.js",
+   "find": "const all = level >= 3 ?",
+   "replace": "const all = level >= 9 ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-stops-the-heavy",
+   "area": "abilities",
+   "why": "A beast nothing interrupts stays uninterrupted.",
+   "file": "src/js/godpath.js",
+   "find": "if (!m.telegraph || heavy(m)) return false;",
+   "replace": "if (!m.telegraph) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-same-step",
+   "area": "abilities",
+   "why": "Nowhere Man deep: 7% a tile.",
+   "file": "src/js/buildarounds.js",
+   "find": "(deep >= 2 ? 0.07 : 0.05)",
+   "replace": "0.05",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-same-cap",
+   "area": "abilities",
+   "why": "Nowhere Man deepest: a higher cap.",
+   "file": "src/js/buildarounds.js",
+   "find": "(deep >= 3 ? 0.60 : 0.40)",
+   "replace": "0.40",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-villager-steps-unread",
+   "area": "abilities",
+   "why": "A villager's own steps feed their streak.",
+   "file": "src/js/game.js",
+   "find": "      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(",
+   "replace": "      if (false) S.buildarounds.nowhereMove(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-villager-keeps-streak",
+   "area": "abilities",
+   "why": "A blow that lands ends a villager's streak.",
+   "file": "src/js/godpath.js",
+   "find": "        if (nw) BA.nowhereHit(game, me);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-same-edge",
+   "area": "abilities",
+   "why": "Trophy Room deep: a harder edge.",
+   "file": "src/js/buildarounds.js",
+   "find": "(depthOf(game, L, 'trophy_room') >= 2 ? 0.75 : 0.5) *",
+   "replace": "0.5 *",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-one-place",
+   "area": "abilities",
+   "why": "Trophy Room deepest: room for two.",
+   "file": "src/js/buildarounds.js",
+   "find": "st.trophyMark2 = depthOf(game, L, 'trophy_room') >= 3 && st.trophyMark ? st.trophyMark : null;",
+   "replace": "st.trophyMark2 = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-away-unread",
+   "area": "abilities",
+   "why": "A marked kind is hit harder away from the board too.",
+   "file": "src/js/godpath.js",
+   "find": "if (G.held.trophy_room) m *=",
+   "replace": "if (false) m *=",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-pain-lost",
+   "area": "abilities",
+   "why": "Retribution keeps part of what got through.",
+   "file": "src/js/game.js",
+   "find": "        S.buildarounds.retributionPain(this,",
+   "replace": "        if (false) S.buildarounds.retributionPain(this,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-same-share",
+   "area": "abilities",
+   "why": "Retribution deep keeps three quarters.",
+   "file": "src/js/buildarounds.js",
+   "find": "(depthOf(game, L, 'retribution') >= 2 ? 0.75 : 0.5), true)",
+   "replace": "0.5, true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-villager-foolish",
+   "area": "abilities",
+   "why": "A villager whose own quarter would drop them does not let it go.",
+   "file": "src/js/buildarounds.js",
+   "find": "return h && h.self < hp ? h : null;",
+   "replace": "return h;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-villager-pays-nothing",
+   "area": "abilities",
+   "why": "Letting it go costs a villager a quarter, as it costs the bearer.",
+   "file": "src/js/godpath.js",
+   "find": "      v.hp -= held.self;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-away-free",
+   "area": "abilities",
+   "why": "Away, the quarter is in the wound they bring home.",
+   "file": "src/js/fieldFights.js",
+   "find": "{ vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; }",
+   "replace": "{ }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-no-stagger",
+   "area": "abilities",
+   "why": "Retribution deepest staggers what it hits.",
+   "file": "src/js/godpath.js",
+   "find": "const up = level >= 3 ? hit.filter(",
+   "replace": "const up = level >= 9 ? hit.filter(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-villager-plain",
+   "area": "abilities",
+   "why": "A villager's keepsake grows by the same bond.",
+   "file": "src/js/keepsakes.js",
+   "find": "gain = Math.max(1, Math.round(this.magicTarget(vid, 'keepsake.bond_mult', gain)));",
+   "replace": "gain = Math.max(1, gain);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-villager-no-story",
+   "area": "abilities",
+   "why": "A villager with the bond takes a won fight to heart.",
+   "file": "src/js/keepsakes.js",
+   "find": "if (!player && tag === 'fight_won') this.keepsakeStoryVillager(who, 'victory');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-own-numbers-unread",
+   "area": "abilities",
+   "why": "A card's number for each depth is the one used.",
+   "file": "src/js/engine/modifiers.js",
+   "find": "if (level > 1 && m.at) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-unlearned",
+   "area": "abilities",
+   "why": "A mark that made a blow land harder teaches Trophy Room.",
+   "file": "src/js/buildarounds.js",
+   "find": "      if (mult > 1 && dealt > Math.round(dealt / mult)) BA.learnedInFight(game, L, 'trophy_room', away);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-any-kind",
+   "area": "abilities",
+   "why": "A mark for another kind changed nothing and teaches nothing.",
+   "file": "src/js/buildarounds.js",
+   "find": "const tm = BA.trophyMult(game, ctx.targetFighter, L), st",
+   "replace": "const tm = 1.5, st",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-away-unlearned",
+   "area": "abilities",
+   "why": "Trophy Room learns in fights away from Haven too.",
+   "file": "src/js/godpath.js",
+   "find": "      if (tm > 1) S.buildarounds.trophyLanded(Game, hunter, tm, dealt, G);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-every-blow",
+   "area": "abilities",
+   "why": "A gift nobody presses learns once a fight, not once a blow.",
+   "file": "src/js/buildarounds.js",
+   "find": " || (st.taught && st.taught[id])) return;",
+   "replace": ") return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-nowhere-any-dodge",
+   "area": "abilities",
+   "why": "A villager's blow that would have missed anyway is not Nowhere Man's doing.",
+   "file": "src/js/godpath.js",
+   "find": "if (roll >= plain) BA.learnedInFight",
+   "replace": "BA.learnedInFight",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-nowhere-bearer-any-dodge",
+   "area": "abilities",
+   "why": "The bearer's blow that would have missed anyway is not Nowhere Man's doing.",
+   "file": "src/js/game.js",
+   "find": "if (_steps > 0 && _slip >= dodgeCh - _steps) ",
+   "replace": "if (_steps > 0) ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-bond-unlearned",
+   "area": "abilities",
+   "why": "A keepsake that grew more because of the gift teaches Mourner's Bond.",
+   "file": "src/js/keepsakes.js",
+   "find": "if (this.giftWorked) this.giftWorked(who, 'keepsake'",
+   "replace": "if (false) this.giftWorked(who, 'keepsake'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-stare-same-for-all",
+   "area": "abilities",
+   "why": "the question of who to stare down does not say how each would go",
+   "file": "src/js/fightChoices.js",
+   "find": "if (look.promise) of.about +=",
+   "replace": "if (!look.ok) of.about +=",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "area": "words",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "stare-down-says-nothing",
+   "why": "the Stare Down button says only that it is an ability: not how likely, nor what a failed one costs",
+   "file": "src/js/fightChoices.js",
+   "find": "look.promise && { promise: look.promise }",
+   "replace": "false && { promise: look.promise }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "stare-odds-said-are-not-drawn",
+   "why": "the stare is drawn at other odds than its button speaks from",
+   "file": "src/js/abilityActions.js",
+   "find": "if (Math.random() < game.stareChance()) {",
+   "replace": "if (Math.random() < 0.5) {"
   }
  ]
 }

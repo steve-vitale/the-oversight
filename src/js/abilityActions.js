@@ -6,6 +6,7 @@
 //   - abilityActionDef(abilityId, actionId)
 //   - activatableAbilities()
 //   - walkInChance() -> out of 100: the talk check Walk In is drawn at, and the button speaks from
+//   - stareChance() -> 0 to 1: the same for Stare Down, against anything that can be frightened
 //   - payActionCost(cost)
 //   - actionContextValid(action)
 // rules:
@@ -145,6 +146,13 @@
       var bonus = 0;
       try { bonus = Math.round(this.modTarget('drama.resolve_bonus', 0)); } catch (e) { console.warn('[abilities] resolve bonus', e); }
       return Math.min(90, 35 + bonus * 2);
+    },
+
+    // stareChance: the odds of intimidating_presence.stare_down, the same way.
+    stareChance: function () {
+      var menace = 0;
+      try { menace = this.modTarget('social.intimidate', 0, {}); } catch (e) { console.warn('[abilities] menace', e); }
+      return Math.min(0.95, 0.5 + menace);
     },
 
     // abilityActionDef: look up an action definition from abilities.json.
@@ -1023,7 +1031,7 @@
       for (var i = 0; i < f.fighters.length; i++) {
         var m = f.fighters[i];
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || m.fled) continue;
-        if (Math.abs((m.mx || 0) - (p.mx || 0)) + Math.abs((m.my || 0) - (p.my || 0)) <= 1) return { ok: true };
+        if (Math.max(Math.abs((m.mx || 0) - (p.mx || 0)), Math.abs((m.my || 0) - (p.my || 0))) <= 1) return { ok: true };
       }
       return { ok: false, why: 'No one adjacent to take it — the stored fury stays stored.' };
     },
@@ -1310,6 +1318,8 @@
       var kills = game.state.villageSlain || {};
       var types = Object.keys(kills).filter(function (k) { return kills[k] > 0; });
       if (!types.length) return { ok: false, why: 'Trophy Room: no kills recorded yet — hunt something first, then mark it.' };
+      var BAp = (_g.Scattering || {}).buildarounds;
+      if (BAp && !BAp.trophyPick(game)) return { ok: false, why: 'Everything you could hang there is already on the wall today.' };
       return { ok: true };
     },
   };
@@ -1957,10 +1967,7 @@
         game.say('You lock eyes. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. It\'s still coming. (Stare Down — truly fearless.)');
         return true; // Action worked (you tried), effect failed honestly
       }
-      var intim = 0;
-      try { intim = game.modTarget('social.intimidate', 0, {}); } catch (e) {}
-      var backOff = Math.min(0.95, 0.5 + intim);
-      if (Math.random() < backOff) {
+      if (Math.random() < game.stareChance()) {
         game.say('You lock eyes and don\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down.)');
         // DISENGAGE (Steve 2026-10-07): was m.disengaging, which nothing
         // read. m.fled is the engine's real disengage (cf. lockpick raccoon).
@@ -2224,7 +2231,7 @@
       catch (eC) { console.warn('[godpath] crowd favorite', eC); }
       var label = game.encSubject ? game.encSubject(m) : (m.name || 'it');
       game.say('You hurl the wheel — it SCREAMS the whole way there, homing in on ' + label + '! It cannot miss. (Cheese Wheel: ' + dmg + '.)');
-      game.tbDamage(m.key, dmg, 'cheese wheel', 'p');
+      _g.Scattering.Godpath.wheelLands(m, dmg, 'p', game.abilityLevel('cheese_wheel'));
       return true;
     },
 
@@ -2268,8 +2275,7 @@
           if (td < tbest) { tbest = td; b = live[ti]; }
         }
       }
-      a._turncoatTarget = b.key; a._turncoatRounds = 2;
-      b._turncoatTarget = a.key; b._turncoatRounds = 2;
+      var rounds = _g.Scattering.Godpath.turnThem(a, b, game.abilityLevel('turncoat'));
       var la = game.encSubject ? game.encSubject(a) : (a.name || 'it');
       var lb = game.encSubject ? game.encSubject(b) : (b.name || 'it');
       // r131: the opener rotates per fight — one fight used Turncoat 5
@@ -2284,7 +2290,7 @@
       ];
       var li = (f._turncoatLineIdx || 0) % turnLines.length;
       f._turncoatLineIdx = (f._turncoatLineIdx || 0) + 1;
-      game.say(turnLines[li] + la + ' and ' + lb + ' believe you — for 2 rounds, anyway. (Turncoat: they fight each other.)');
+      game.say(turnLines[li] + la + ' and ' + lb + ' believe you — for ' + rounds + ' rounds, anyway. (Turncoat: they fight each other.)');
       return true;
     },
 
@@ -2304,9 +2310,9 @@
         m = best;
       }
       if (!m) { game.say('Nothing adjacent to tag. (Freeze Tag: touch range.)'); return false; }
-      game.applyControl(m, 'frozen', 2);
+      var told = _g.Scattering.Godpath.tagThem(p, m, game.abilityLevel('freeze_tag'));
       var label = game.encSubject ? game.encSubject(m) : (m.name || 'it');
-      game.say('You touch ' + label + ' and yell "YOU\'RE IT!" It freezes — rooted for 2 rounds. Nobody\'s coming to tag it back. (Freeze Tag: cannot move.)');
+      game.say('You touch ' + label + ' and yell "YOU\'RE IT!" It freezes — rooted for 2 rounds. Nobody\'s coming to tag it back.' + told + ' (Freeze Tag: cannot move.)');
       return true;
     },
 
@@ -2481,11 +2487,12 @@
       var f = game.tbfight;
       var p = game.tbFighter ? game.tbFighter('p') : null;
       if (!f || !p) { game.say('Retribution needs a fight to answer.'); return false; }
-      var hit = 0;
+      var hit = 0, struck = [];
       for (var i = 0; i < f.fighters.length; i++) {
         var m = f.fighters[i];
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || m.fled) continue;
-        var d = Math.abs((m.mx || 0) - (p.mx || 0)) + Math.abs((m.my || 0) - (p.my || 0));
+        // A diagonal neighbour is adjacent, as for Strike, Shove and a villager's own.
+        var d = Math.max(Math.abs((m.mx || 0) - (p.mx || 0)), Math.abs((m.my || 0) - (p.my || 0)));
         if (d <= 1) {
           // RETRIBUTION-ORDER (sim-retribution-b 2026-11-13): same
           // inversion class as #2303 (strike-after-fall) — the falls
@@ -2495,13 +2502,14 @@
           // precedes its kills. Mechanics untouched; the death-throes
           // line stays inline deliberately (see tbDamage).
           game.tbDamage(m.key, stored, 'your retribution', 'p', { quiet: true, deferDeathLines: true });
-          hit++;
+          hit++; struck.push(m);
         }
       }
       if (!hit) game.say('The shockwave finds no one adjacent — the stored fury dissipates into the air.');
       else {
         game.say(`RETRIBUTION: ${stored} damage erupts outward — ${hit} ${hit === 1 ? 'enemy' : 'enemies'} caught in it.`);
         game.tbFlushDeathLines();
+        _g.Scattering.Godpath.retributionStaggers(struck, game.abilityLevel('retribution'));
       }
       try { game.audioEvent('buildaround', { path: 'shieldbearer', id: 'retribution' }); } catch (e) {}
       return true;
@@ -2517,7 +2525,8 @@
       var types = Object.keys(kills).filter(function (k) { return kills[k] > 0; });
       if (!types.length) { game.say('Trophy Room: no kills recorded yet — hunt something first, then mark it.'); return false; }
       // If a target type was passed, use it; otherwise mark the most-killed.
-      var markType = target || types.sort(function (a, b) { return kills[b] - kills[a]; })[0];
+      var markType = target || BA2.trophyPick(game);
+      if (!markType) { game.say('Everything you could hang there is already on the wall today.'); return false; }
       BA2.mark(game, markType);
       return true;
     },

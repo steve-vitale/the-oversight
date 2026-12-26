@@ -182,11 +182,13 @@
   function under(rest) { return folded(rest.map(c => (c.plain ? Object.assign({}, c, { fold: c.plain }) : c))); }
   // The aims, each with its name and what shows of it, under whom it is for.
   function aims(list) {
+    // What it costs to fail is said once when it is the same of them all.
+    const same = list.length > 1 && list[0].known && list.every(o => o.known === list[0].known);
     let head = null;
-    return list.map(o => {
+    return (same ? `<p class="pl-fc-head pl-fc-known">${esc(list[0].known)}</p>` : '') + list.map(o => {
       const h = o.head && o.head !== head ? `<p class="pl-fc-head">${esc(o.head)}</p>` : '';
       head = o.head;
-      return h + choiceBtn(Object.assign({}, o, { label: o.who, promise: o.about, cost: null }));
+      return h + choiceBtn(Object.assign({}, o, { label: o.who, promise: o.about, cost: null, known: same ? null : o.known }));
     }).join('');
   }
 
@@ -310,7 +312,8 @@
       .pl-fc .pl-fc-below{font-weight:700}
       .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700}
       .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
-      .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%}
+      /* this list scrolls, so each is read whole */
+      .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%;display:block;-webkit-line-clamp:unset}
       .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
       .pl-fc .pl-fc-row .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px}
       .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

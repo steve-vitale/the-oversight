@@ -10,16 +10,23 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
+// 2026-12-25: the rounds are set by the one rule both holders use (godpath.js
+// turnThem), so the real one is loaded; the holder here is at depth 1.
+(async () => {
+await require('./godpath/lib').load({ seed: 7 });
+const Godpath = globalThis.Scattering.Godpath;
+
 let sayLog = [];
 const Game = {
   data: { abilities: [] },
   state: { scholar: { kcal: 2000, health: 100, abilities: [] }, codex: {}, village: {} },
   tbfight: null,
   say: function (msg) { sayLog.push(msg); },
+  abilityLevel: function () { return 1; },
   encSubject: function (m) { return m.name || 'it'; },
 };
 global.window = undefined;
-const _g = { Scattering: { Game: Game } };
+const _g = { Scattering: { Game: Game, Godpath: Godpath } };
 const src = fs.readFileSync(path.join(ROOT, 'src/js/abilityActions.js'), 'utf8');
 const moduleSrc = src.replace(
   "})(typeof window !== 'undefined' ? window : global);",
@@ -89,3 +96,4 @@ check('refusal unchanged with <2 live monsters',
 
 console.log(`turncoat-lines-r131: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
