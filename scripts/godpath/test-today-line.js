@@ -42,10 +42,15 @@ const K = require('./lib'), T = K.reporter('today line');
 
   T.section('2. Grief');
   const dead = { kind: 'villager', villagerId: c, name: 'x', dayDied: 18, deathKnown: true, witnesses: [], killerId: null };
-  const grieving = id => / quiet\. .* gone, and the two of them were close\.$/.test(line(id));
+  const grieving = id => / quiet\. (.* gone, and the two of them were close|Someone \S+ (was|were) close to is gone)\.$/.test(line(id));
   clear(); v.workedToday[a] = v.workedToday[b] = { day: 20, task: 'fish' };
   G.state.corpses = [dead]; v.bonds = { [G.bondKey(a, c)]: { v: 30, depth: 1 }, [G.bondKey(b, c)]: { v: 10, depth: 0 } }; v.grief = 2;
-  T.ok('someone close to the dead grieves, by name', grieving(a) && line(a).includes(G.displayName(c)), line(a));
+  const arrived = G.state.systemArrived, known = G.nameKnown;
+  G.state.systemArrived = false; G.nameKnown = () => true;
+  T.ok('someone close to the dead grieves, by name when the player knows it', grieving(a) && line(a).includes(G.npcName(c) + ' is gone'), line(a));
+  G.nameKnown = () => false;
+  T.ok('a name the player never learned is not said, nor a description', / Someone \S+ (was|were) close to is gone\.$/.test(line(a)) && !line(a).includes(G.npcName(c)) && !line(a).includes(G.personDescriptor(c)), line(a));
+  G.nameKnown = known; G.state.systemArrived = arrived;
   T.ok('someone who was not close works on', /been fishing today\.$/.test(line(b)), line(b));
   dead.deathKnown = false;
   T.ok('a death the player has not heard of is not told by a face', !grieving(a), line(a));

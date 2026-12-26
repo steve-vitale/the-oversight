@@ -20547,7 +20547,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       };
       // Real grief first, then a need that shows on them, then the day's work.
       const lost = this.griefOver(vid);
-      if (lost) return `${pb.Sub} ${Text.conj('be', pro)} quiet. ${this.displayName(lost)} is gone, and the two of them were close.`;
+      if (lost) return `${pb.Sub} ${Text.conj('be', pro)} quiet. ` + (this.state.systemArrived || this.nameKnown(lost) ? `${this.displayName(lost)} is gone, and the two of them were close.` : `Someone ${pb.sub} ${pro === 'they' ? 'were' : 'was'} close to is gone.`);
       const today = ['fear', 'hunger', 'exhaustion'].includes(need) ? null : this.todayLine(vid);
       if (today) return today;
       let line = map[need] || map.calm;

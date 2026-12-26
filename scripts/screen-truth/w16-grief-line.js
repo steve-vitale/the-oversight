@@ -16,7 +16,7 @@ SCENES['w16-grief-line'] = async (P, ok) => {
     const name = G.displayName(c);
     G.registerDeath({ kind: 'villager', villagerId: c, name, cause: 'thirst', killerId: null }).deathKnown = true;
     v.roster = v.roster.filter(x => x !== c);
-    return { a, b, name };
+    return { a, b, name, known: !!(G.state.systemArrived || G.nameKnown(c)) };
   });
   await P.page.waitForTimeout(500);
   for (let i = 0; i < 6 && await P.has('.pl-ask'); i++) await P.tap('button', 'Not now');
@@ -24,18 +24,18 @@ SCENES['w16-grief-line'] = async (P, ok) => {
   const card = () => P.page.evaluate(() => {
     const e = [...document.querySelectorAll('.pl-person')].find(x => x.getClientRects().length);
     if (!e) return null;
-    const p = [...e.querySelectorAll('*')].reverse().find(x => /the two of them were close/.test(x.textContent)), r = p && p.getBoundingClientRect();
+    const p = [...e.querySelectorAll('*')].reverse().find(x => /were close|close to is gone/.test(x.textContent)), r = p && p.getBoundingClientRect();
     return { text: e.innerText, top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), cut: !!p && p.scrollHeight > p.clientHeight + 1, inner: innerHeight };
   });
   // The first card opened also carries the news of the prepared death.
   await P.tap(`[data-plh-person="${w.b}"]`);
   const far = await card();
   await P.shot('w16-grief-line-far');
-  ok('the one who was not close is not said to grieve', !!far && far.text.length > 0 && !/were close/.test(far.text), far);
+  ok('the one who was not close is not said to grieve', !!far && far.text.length > 0 && !/were close|close to is gone/.test(far.text), far);
   await P.tap('[data-plh="list"]');
   await P.tap(`[data-plh-person="${w.a}"]`);
   const near = await card();
   await P.shot('w16-grief-line-near');
-  ok('the one who was close is quiet, and the card names who is gone', !!near && near.text.includes(`${w.name} is gone, and the two of them were close.`), near);
+  ok('the one who was close is quiet, and the card says who is gone as far as the player knows', !!near && (w.known ? near.text.includes(`${w.name} is gone, and the two of them were close.`) : /Someone \S+ (was|were) close to is gone\./.test(near.text) && !near.text.includes(w.name)), near);
   ok('the line is whole and on the screen', !!near && near.top >= 0 && near.bottom <= near.inner && !near.cut, near);
 };

@@ -31604,6 +31604,19 @@
      "cmd": "scripts/godpath/test-today-line.js"
     }
    ]
+  },
+  {
+   "id": "today-line-name-unlearned",
+   "area": "people",
+   "why": "the grief line does not name or describe a dead person whose name the player never learned",
+   "file": "src/js/game.js",
+   "find": "(this.state.systemArrived || this.nameKnown(lost) ? `",
+   "replace": "(true ? `",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
   }
  ]
 }
