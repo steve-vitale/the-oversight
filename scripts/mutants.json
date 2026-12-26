@@ -3270,7 +3270,7 @@
    "area": "gardens",
    "why": "a keeper who died or left still holds the beds by name, so nobody volunteers",
    "file": "src/js/gardenCultivation.js",
-   "find": "if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)&&!(this.havenKnowsDeath&&!this.havenKnowsDeath(kept))){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}",
+   "find": "if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)&&!(this.havenKnowsDeath&&!this.havenKnowsDeath(kept))){v.gardenKeeper=null;v.gardenKeeperDeclined=false;v.gardenKeeperNamed=false;}",
    "replace": "",
    "checks": [
     {
@@ -10516,7 +10516,7 @@
    "area": "gardens",
    "why": "a resident spends days sowing a bed that pays less than foraging, with no garden magic at Haven",
    "file": "src/js/gardenCultivation.js",
-   "find": "if (!magicHere && !(val.laborDays > 0 && val.kcalHarvest / val.laborDays >= forageDay)) continue;",
+   "find": "if (!magicHere && !(labour > 0 && val.kcalHarvest / labour >= forageDay)) continue;",
    "replace": "",
    "checks": [
     {
@@ -38359,6 +38359,227 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-magic-ignored",
+   "why": "a resident whose hands make plants grow never sows unless their trade works plants",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (this.gardenMagicPlan(vid)) return true;\n      const need = Number((rules().sowing || {}).learnedHarvests);",
+   "replace": "      const need = Number((rules().sowing || {}).learnedHarvests);"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-harvests-ignored",
+   "why": "a resident who has learned the rows by bringing in the harvests still never sows",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      return Number.isFinite(need) && need > 0 && n >= need;",
+   "replace": "      return false;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-anyone",
+   "why": "anyone on garden duty sows, with no magic, no harvests and no plant trade",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenMaySow(vid)) return null;",
+   "replace": "      if (vid == null) return null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-player-gated",
+   "why": "the player who knows a plant is refused the sowing unless they qualify like a resident",
+   "file": "src/js/game.js",
+   "find": "      const opt = this.sowOptions().find(o => o.pid === plantId);",
+   "replace": "      const opt = this.gardenMaySow(this.villagerId) ? this.sowOptions().find(o => o.pid === plantId) : null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-from-nothing",
+   "why": "a resident's seed is gathered from the wild whether or not the plant grows here or is in season",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (this.gardenGrowsWildHere(pid) && this.gardenInSeason(pid)) {",
+   "replace": "      if (true) {"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-season-ignored",
+   "why": "seed is gathered from the wild out of season",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (this.gardenGrowsWildHere(pid) && this.gardenInSeason(pid)) {",
+   "replace": "      if (this.gardenGrowsWildHere(pid)) {"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-generic-food",
+   "why": "plain foraged food in the pantry counts as seed of any plant",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0",
+   "replace": "      const fresh = i => i && (i.units || 0) > 0"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-not-taken",
+   "why": "seed from the pantry or a store is sown and never leaves it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        it.units -= u; need -= u; took += u;",
+   "replace": "        need -= u; took += u;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-last-night",
+   "why": "the pantry's last night of food is taken for seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (nights > 1) return { how: 'pantry', labourDays: 0, units };",
+   "replace": "        return { how: 'pantry', labourDays: 0, units };"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-gathering-free",
+   "why": "gathering seed costs the garden day no time",
+   "file": "src/js/game.js",
+   "find": "          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);",
+   "replace": "          budget -= this.gardenLabour(this.gardenLastSown, 'sow');"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-spoiled-counts",
+   "why": "spoiled named units count as seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0 && !(i.spoilDay != null && i.spoilDay <= d);",
+   "replace": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-named-asked",
+   "why": "a keeper the player named is asked for the beds and can lose them",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(!keeper||v.gardenKeeperNamed||v.gardenOfferDay===d||!this.gardenPlots().length)return null;",
+   "replace": "      if(!keeper||v.gardenOfferDay===d||!this.gardenPlots().length)return null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-silent-swap",
+   "why": "the beds change hands with nobody asking and nobody answering",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;\n      this.say(`🌱 ${H} asks ${Kn} for the garden: \"Let me take the beds. I can make them pay.\" ${Kn} hands them over: \"Then they're yours. I'll help where I can.\"`);",
+   "replace": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-always-gives",
+   "why": "every keeper hands the beds over, whoever they are",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const keeps=(K.temperaments||[]).includes(kp.temperament)||(K.sharing||[]).includes(kp.sharing);",
+   "replace": "      const keeps=false;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-asked-again",
+   "why": "a keeper who said no is asked again every day",
+   "file": "src/js/gardenCultivation.js",
+   "find": "this.gardenMagicPlan(id)&&!v.gardenOffers[keeper+'>'+id]);",
+   "replace": "this.gardenMagicPlan(id));"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-sower-asked",
+   "why": "a keeper who can sow the beds is asked for them anyway",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(this.gardenMaySow(keeper)||!this.gardenKeeperReady(keeper))return null;",
+   "replace": "      if(!this.gardenKeeperReady(keeper))return null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-named-forgotten",
+   "why": "naming a keeper leaves them open to being asked",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      this.state.village.gardenKeeperNamed=!!vid;",
+   "replace": "      this.state.village.gardenKeeperNamed=false;"
   }
  ]
 }

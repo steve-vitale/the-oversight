@@ -7776,7 +7776,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { msg = this.villagerSowPlot(vid); } catch (e) { console.warn('[garden] sow', e); }
           if (!msg || plots.filter(p => p.pid).length === before) break;
           bits.push(msg); sown++;
-          budget -= this.gardenLabour(this.gardenLastSown, 'sow');
+          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);
         }
         let tended = 0;
         if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
@@ -25249,11 +25249,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // villagerSowPlot(vid): a villager on garden duty sows an empty plot.
     // Knowledge-gated honestly: only plants THEY know (background knowledge —
-    // a gardener knows their plants), only gardenable forms. The seed is
-    // gathered as part of the duty — a gardener sent to the garden finds seed;
-    // that's the work. No pantry stock required (the pantry never holds seed).
-    // Farmers/gardeners sow; anyone else on the duty just tends. Returns a
-    // narration fragment or null when there's nothing to sow.
+    // a gardener knows their plants), only gardenable forms. The seed is real
+    // (w8 2026-12-25, gardenSeedFor): gathered from the wild here in season,
+    // its gathering charged as labour (gardenLastSeedWork), or taken from
+    // their own store or the pantry. Who sows is gardenMaySow; anyone else on
+    // the duty just tends. Returns a narration fragment or null when there's
+    // nothing to sow.
     villagerSowPlot(vid) {
       const v = this.state.village || {};
       const plots = this.gardenPlots();
@@ -25261,10 +25262,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!plot) return null;
       // Green hands only, a crop they know that the seasons ahead let ripen
       // (gardenSowChoice); sown with their own spacing and seed.
+      this.gardenLastSeedWork = 0;
       const choice = this.gardenSowChoice(vid);
       if (!choice) return null;
       const best = { pid: choice.pid, name: choice.plant.name };
       const day = (this.state.scholar || {}).day || 0;
+      const seed = choice.seed || null;
+      if (seed && seed.how !== 'gathered' && this.gardenTakeSeed(vid, best.pid, seed) < seed.units) return null;
+      this.gardenLastSeedWork = (seed && seed.labourDays) || 0;
       this.gardenPlant(plot, best.pid, day, vid);
       this.gardenLastSown = plot;
       const first = this.displayName(vid);
@@ -25274,7 +25279,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // believed name (wrongAs) or the honest descriptor until you've learned
       // it ("if you don't know, it doesn't show").
       const shown = this.plantCalledName ? this.plantCalledName(best.pid) : best.name;
-      return `${first} sowed ${shown} in the empty plot — seed gathered during garden duty.`;
+      const from = !seed || seed.how === 'gathered' ? 'seed gathered from the wild' : seed.how === 'carried' ? 'seed from their own store' : 'seed from the pantry';
+      return `${first} sowed ${shown} in the empty plot, ${from}.`;
     },
 
     // Species units and actual food value; planted legacy crops keep old yields.
