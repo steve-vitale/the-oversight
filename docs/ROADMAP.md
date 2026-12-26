@@ -2164,6 +2164,10 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
   nearest foe (`orderHaul`, party-formal.js). Somebody lying in a long marked lane
   is not pulled out of it sideways; the helper goes and binds the wound there. (w14
   2026-12-25)
+- **Watch in the final full-game measure: helpers fallen per run.** Ordinary runs with
+  the warned-ground rule showed more of them (15 to 22 over 16 pairs, +0.44 a run
+  [0.13, 0.81]). Prepared fights did not show it and nothing found explains it. See
+  `evidence/2026-12-25/warned-ground/README.md`.
 - Wrong-label Journal description (native2026-10-17): the false label is the
   point and stays until verified; the level line no longer names the true
   plant (fixed on agent/w11-text-core, `scripts/godpath/test-journal-plant-taught-wrong.js`;

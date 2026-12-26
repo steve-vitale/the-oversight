@@ -8,7 +8,7 @@ Systems: 183. Reached from the play loop: 85. Classic screens only: 30. Engine o
 
 | System | File | Reach | Functions the play loop calls | Functions only the classic screens call |
 |---|---|---|---|---|
-| abilityActions | `abilityActions.js` | play-loop | 1/5 | 1 |
+| abilityActions | `abilityActions.js` | play-loop | 1/6 | 1 |
 | alienPlayers | `alienPlayers.js` | play-loop | 5/110 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | classic | 0/72 | 4 |
@@ -57,7 +57,7 @@ Systems: 183. Reached from the play loop: 85. Classic screens only: 30. Engine o
 | field-stores | `fieldStores.js` | play-loop | 4/8 | 0 |
 | fieldChoices | `fieldChoices.js` | play-loop | 3/6 | 0 |
 | fight-choices | `fightChoices.js` | play-loop | 3/9 | 0 |
-| finale-campaign | `finale-campaign.js` | play-loop | 1/11 | 0 |
+| finale-campaign | `finale-campaign.js` | play-loop | 2/13 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 14/32 | 0 |
 | foodPower | `foodPower.js` | engine | 0/12 | 0 |
@@ -249,7 +249,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | BATCH 3 | 47001 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 47295 | classic | 0 | 1 | 15 |
 | BATCH 3 (2) | 48590 | play-loop | 2 | 4 | 31 |
-| PHOENIX REWORK | 52372 | play-loop | 8 | 11 | 74 |
+| PHOENIX REWORK | 52377 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

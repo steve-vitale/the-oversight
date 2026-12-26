@@ -270,7 +270,6 @@
     const distTo = (m, c) => G.fighterDistTo(m, c.x, c.y);
     const minDist = (c) => Math.min(...foes.map(m => distTo(m, c)));
     const inReach = (c) => foes.some(m => distTo(m, c) <= range);
-    const reachNote = (c) => inReach(c) ? ' · still within reach' : '';
     // CLEAR: only for an attack you have survived, landing before your turn.
     const landing = foes.filter(m => landsNext(m));
     const dodgeable = landing.filter(m => known(m));
@@ -284,7 +283,7 @@
         const c = fewest(safe, c2 => (inReach(c2) ? 0 : 0.5));
         const names = dodgeable.map(m => G.encAttackName ? G.encAttackName(m, m.telegraph.attackName) : 'its attack');
         const what = names[0] === 'the attack' ? 'its attack' : names[0];
-        out.push({ id: 'move:clear', group: 'move', label: `Out of ${what}`, promise: `${wantLabel(c.steps)}. If it lands before your turn, it misses you${reachNote(c)}.`,
+        out.push({ id: 'move:clear', group: 'move', label: `Out of ${what}`, promise: `${wantLabel(c.steps)}. ${inReach(c) ? 'A blow before your turn misses you. Still within reach.' : 'If it lands before your turn, it misses you.'}`,
           steps: c.steps, dest: [c.x, c.y], check: { kind: 'clear', keys: dodgeable.map(m => m.key) } });
       }
     }
@@ -338,7 +337,7 @@
     const here = minDist({ x: p.mx, y: p.my });
     const far = fewest(sq, c => -minDist(c) * 10);
     if (far && minDist(far) > here) {
-      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}${foes.every(m => distTo(m, far) > blowReach(m)) && foes.some(m => G.fighterDistTo(m, p.mx, p.my) <= blowReach(m)) ? ' · out of its reach: no free blow if you run' : ''}.`,
+      out.push({ id: 'move:back', group: 'move', label: 'Back off', promise: foes.every(m => distTo(m, far) > blowReach(m)) && foes.some(m => G.fighterDistTo(m, p.mx, p.my) <= blowReach(m)) ? `${wantLabel(far.steps)}. ${minDist(far)} squares off, out of ${foes.length > 1 ? 'their' : 'its'} reach: no free blow if you run.` : `${wantLabel(far.steps)}. Ends ${minDist(far)} squares from ${foes.length > 1 ? 'the nearest' : 'it'}.`,
         steps: far.steps, dest: [far.x, far.y], check: { kind: 'mindist', d: minDist(far), outOfReach: foes.every(m => distTo(m, far) > blowReach(m)) } });
     }
     // SIDE: off the line between you and it, keeping about the same distance.
@@ -370,7 +369,7 @@
         const ok = sq.filter(c => cheb(c.x, c.y, a.mx, a.my) <= 1);
         if (ok.length) {
           const c = fewest(ok);
-          out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends next to ${a.name}.`,
+          out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends right next to them.`,
             steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key } });
         }
       }
@@ -514,7 +513,10 @@
             if (!look.ok) continue;
             out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.${look.text}`, cost: { kcal: a.kcal || 0 } });
           }
-        } else out.push({ id: `act:ability:${a.aid}.${a.act}`, group: 'act', label: a.name, promise: `Ability${price}.`, cost: { kcal: a.kcal || 0 } });
+        } else {
+          const talk = a.act === 'walk_in' ? walkInNote(foes, a.kcal) : null;
+          out.push({ id: `act:ability:${a.aid}.${a.act}`, group: 'act', label: a.name, promise: talk ? talk.promise : `Ability${price}.`, known: talk ? talk.fails : undefined, cost: { kcal: a.kcal || 0 } });
+        }
       }
     } catch (e) { warn('abilities', e); }
     // The engine's own verbs, gated as the grid gates them.
@@ -542,6 +544,20 @@
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
+  }
+
+  // Walk In said plainly: who leaves, as hurt as they are, and whether they come
+  // back; how likely, in words, from the odds the talk itself is drawn at
+  // (Game.walkInChance); and, under its name, what a failed one costs.
+  function walkInNote(all, kcal) {
+    const foes = all.filter(m => m.kind === 'monster'), hears = foes.filter(m => !m.elderCalm), fails = 'If it fails: your action is gone, and no dodging until your next turn.';
+    if (!hears.length) return { promise: 'It has heard it all before. It will not go.', fails };
+    const n = G.walkInChance(), odds = n >= 80 ? 'Very likely' : n >= 60 ? 'Likely' : n >= 45 ? 'An even chance' : 'A poor chance';
+    const o = (G.tbfight || {}).worldOrigin, march = ((G.state.titans || {})._fight || {}).campaign;
+    const one = all.length === 1, go = foes.length < all.length ? 'the beasts go' : hears.length < foes.length ? 'all but the Elder go' : one ? 'it goes' : 'they go';
+    const back = (G.state || {}).arenaContest ? '' : march ? (one ? ', and comes back as it is' : ', and come back as they are')
+      : o && o.lingering ? ', for good' : hears.length < foes.length ? ', and may be back' : one ? ', as hurt as it is, and may be back' : ', as hurt as they are, and may be back';
+    return { promise: `${kcal ? kcal + ' kcal. ' : ''}${odds} ${go}${back}.`, fails };
   }
 
   // What a look would meet, before you try it: a stranger's bearing, seen
@@ -789,7 +805,9 @@
     const mark = (c, ctr) => {
       if (!c || c.counter) return;
       c.counter = ctr.trick || 'its weakness';
-      c.promise = `What you know works on it: ${String(ctr.trick || 'this').replace(/\.$/, '')}. ` + (c.promise || '');
+      // Said apart from the promise (c.known): joined to it, the pair ran past
+      // the button and the promise lost its end.
+      c.known = `You know this works: ${String(ctr.trick || 'this').replace(/\.$/, '')}.`;
     };
     for (const m of foes) {
       const ctr = counterOf(m);
@@ -931,7 +949,10 @@
     // stands. The Network's heart holds Haven's own sector, so its place is
     // always one step from the fire: read as "at Haven", the last boss was
     // always sent to the classic grid.
-    if (R && R.foes.some(m => familyOf(m) === 6)) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
+    // The same for who is left of a march piece once its titan is dead: the
+    // screen changed to the grid in the middle of the fight.
+    const march = /^(finale_|network:)/.test(String((((G.state || {}).titans || {})._fight || {}).campaign || ''));
+    if (R && R.foes.length && (march || R.foes.some(m => familyOf(m) === 6))) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
     if (!R || !R.foes.length) return false;
     // A contest's arena is the System's own ground, wherever it took you
     // from (nearly always Haven): played here like any other fight (C2).
