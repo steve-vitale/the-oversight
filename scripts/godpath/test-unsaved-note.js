@@ -66,6 +66,26 @@ const first = {
     ok(last()[1] === 'settlement_failed' && last()[0].why === 'settlement_failed' && last()[0].saved === 12, 'a night that broke is told with the day before it as saved', last());
   },
 };
+// Three kinds of store that hold nothing. Nothing at all (every sim) is quiet;
+// one that is there and refuses is reported. The player is told either way.
+const STORES = {
+  noStore: [() => { delete globalThis.localStorage; }, 0],
+  storeRefuses: [() => Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw Error('SecurityError (prepared)'); } }), 1],
+  storeIsNull: [() => { globalThis.localStorage = null; }, 1],
+};
+for (const [name, [set, reports]] of Object.entries(STORES)) first[name] = async () => {
+  const G = await game(), warn = console.warn, said = []; set(); told.length = 0;
+  console.warn = (...x) => said.push(x.join(' '));
+  try { K.newRun(G); G.save(); G.state.scholar.day = 3; G.save(); } finally { console.warn = warn; }
+  const saves = said.filter(x => x.startsWith('[save]'));
+  ok(reports ? saves.some(x => /dropEarlierCopies/.test(x)) && saves.some(x => /failed save/.test(x)) : said.length === 0, reports ? 'a store that refuses is reported' : 'no store at all is no error: nothing is printed', said);
+  ok(told.length > 0 && told.every(([n, r]) => r === 'deferred' || (r === false && n && n.why === 'blocked')) && same(last()[0], null, 3) && last()[0].savedBefore === false, 'and the player is told: the browser keeps nothing, and nothing is saved yet', told);
+};
+first.blockedLater = async () => {
+  const G = await run(12), warn = console.warn; STORES.storeRefuses[0]();
+  console.warn = () => {}; try { G.state.scholar.day = 13; G.save(); } finally { console.warn = warn; }
+  ok(last()[1] === false && last()[0].why === 'blocked' && last()[0].savedBefore === true, 'blocked after a good save: it does not claim that nothing was saved', last());
+};
 const then = {
   async night(G) {
     const n = G.unsavedNote(), l = G.listSaves({ includeStale: true });

@@ -84,7 +84,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | killCarry | `killCarry.js` | play-loop | 1/12 | 0 |
 | ladder | `ladder.js` | play-loop | 4/14 | 0 |
 | landmarks | `landmarks.js` | play-loop | 5/10 | 2 |
-| leadership | `ledger.js` | classic | 0/20 | 1 |
+| leadership | `ledger.js` | classic | 0/21 | 1 |
 | lifeseed | `lifeseed.js` | engine | 0/9 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
 | membership | `membership.js` | play-loop | 9/41 | 3 |
@@ -209,27 +209,27 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC | 5697 | play-loop | 9 | 2 | 27 |
 | LEADER PLAYSTYLE: DELEGATION | 6662 | play-loop | 3 | 1 | 10 |
 | REMOTE ASSIGNMENT: leadership abilities | 7074 | play-loop | 1 | 1 | 24 |
-| LIVING WORLD: the land remembers | 9317 | play-loop | 1 | 1 | 9 |
-| VILLAGE KNOWLEDGE POOL | 9530 | play-loop | 26 | 26 | 118 |
-| DISEASE REWORK | 15123 | play-loop | 4 | 10 | 28 |
-| LINE OF SIGHT | 15934 | play-loop | 26 | 23 | 114 |
-| ALIVE: needs-driven villagers | 19139 | play-loop | 1 | 1 | 2 |
-| STRANGERS → PEOPLE | 19163 | play-loop | 4 | 4 | 22 |
-| GOALS | 19478 | classic | 0 | 2 | 7 |
-| REPUTATION | 19614 | classic | 0 | 2 | 17 |
-| LEADERSHIP COMPETITION | 20412 | play-loop | 2 | 0 | 25 |
-| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 21755 | classic | 0 | 1 | 16 |
-| NPC TIME ECONOMY | 22151 | play-loop | 2 | 0 | 5 |
-| DAY/NIGHT: continuous time | 22300 | play-loop | 2 | 1 | 32 |
-| SLEEP | 23556 | play-loop | 6 | 0 | 13 |
-| THE COMMONS | 24763 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 24872 | engine | 0 | 0 | 4 |
-| FARMING | 24955 | play-loop | 3 | 11 | 28 |
-| ALIVE: monsters are animals | 25711 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25721 | play-loop | 4 | 4 | 29 |
-| VILLAGE NAMING | 26402 | play-loop | 2 | 3 | 15 |
-| STANCE MACHINE: monsters are animals | 26914 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 28203 | play-loop | 3 | 8 | 55 |
+| LIVING WORLD: the land remembers | 9315 | play-loop | 1 | 1 | 9 |
+| VILLAGE KNOWLEDGE POOL | 9528 | play-loop | 26 | 26 | 118 |
+| DISEASE REWORK | 15122 | play-loop | 4 | 10 | 28 |
+| LINE OF SIGHT | 15933 | play-loop | 26 | 23 | 114 |
+| ALIVE: needs-driven villagers | 19138 | play-loop | 1 | 1 | 2 |
+| STRANGERS → PEOPLE | 19162 | play-loop | 4 | 4 | 22 |
+| GOALS | 19477 | classic | 0 | 2 | 7 |
+| REPUTATION | 19613 | classic | 0 | 2 | 17 |
+| LEADERSHIP COMPETITION | 20411 | play-loop | 2 | 0 | 25 |
+| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 21754 | classic | 0 | 1 | 16 |
+| NPC TIME ECONOMY | 22150 | play-loop | 2 | 0 | 5 |
+| DAY/NIGHT: continuous time | 22299 | play-loop | 2 | 1 | 32 |
+| SLEEP | 23555 | play-loop | 6 | 0 | 13 |
+| THE COMMONS | 24762 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 24871 | engine | 0 | 0 | 4 |
+| FARMING | 24954 | play-loop | 3 | 11 | 28 |
+| ALIVE: monsters are animals | 25710 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25720 | play-loop | 4 | 4 | 29 |
+| VILLAGE NAMING | 26401 | play-loop | 2 | 3 | 15 |
+| STANCE MACHINE: monsters are animals | 26913 | play-loop | 5 | 5 | 27 |
+| RELIC BOND | 28202 | play-loop | 3 | 8 | 55 |
 | 1. FAN CARE PACKAGE | 29757 | play-loop | 1 | 0 | 2 |
 | 2. THE QUIET WOODS | 29808 | play-loop | 1 | 0 | 2 |
 | 3. SYSTEM COOKING LESSON | 29879 | unwired | 0 | 0 | 1 |

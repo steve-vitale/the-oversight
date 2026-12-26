@@ -5,7 +5,7 @@
 // earlier copy has already given up its room, and the run has grown past its
 // last save by 4,000 characters (`padding`).
 // The night, the meal, the journey and Continue are the real ones, by touch.
-const { SCENES } = require('../screen-truth-check');
+const { SCENES, newRun } = require('../screen-truth-check');
 const fill = P => P.page.evaluate(() => {
   for (const k of Object.keys(localStorage)) if (k.indexOf('scattering-earlier-save-') === 0) localStorage.removeItem(k);
   for (let n = 1 << 20; n >= 1;) { try { localStorage.setItem('filler' + localStorage.length, 'x'.repeat(n)); } catch (e) { n = n >> 1; } }
@@ -80,6 +80,29 @@ SCENES['unsaved-new-run'] = async (P, t) => {
   t('a run never saved says that nothing is saved yet', s.on && s.text === 'Can’t save: storage may be full. Nothing is saved yet.', s);
   const ti = await title(P);
   t('and the title says that expedition was never saved', ti.text.includes('was never saved. Storage may be full.') , ti);
+};
+// PREPARED: a phone that refuses storage to this page, as a browser set to block
+// it does. The new game is the real one, by touch.
+SCENES['unsaved-refused'] = async (P, t) => {
+  await P.page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('prepared', 'SecurityError'); } }));
+  await P.page.reload();
+  await newRun(P);
+  const why = 'This browser won\u2019t let the game save. ';
+  let s = await look(P);
+  t('a phone with storage switched off plays, and is not called full', s.on && s.seen && !s.over.length && s.text === why + 'Nothing is saved yet.', s);
+  await P.shot('unsaved-refused');
+  await P.tap('[data-pl="setout"]'); await wait(P, 900);
+  s = await look(P);
+  t('it stays on the field, with the screen no taller and no button under it', s.on && s.seen && s.top === 0 && !s.over.length && s.tall <= 0 && s.text === why + 'Nothing is saved yet.', s);
+  await P.shot('unsaved-refused-field');
+};
+SCENES['unsaved-blocked-later'] = async (P, t) => {
+  await P.prep(G => { const s = G.state.scholar; s.day = 12; s.kcal = 900; s.inventory.push({ name: 'Oat Cake', units: 2, kcalEach: 300, spoilDay: 99, unit: 'cake', kg: 0.2 }); G.save(); return true; });
+  await P.page.evaluate(() => { Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('prepared', 'SecurityError'); } }); Scattering.ui.runCellAction(() => Scattering.Game.eat()); });
+  await wait(P, 900);
+  const s = await look(P), said = await P.page.evaluate(() => document.body.innerText);
+  t('blocked after a good save: it does not say that nothing was saved', s.on && s.text === 'This browser won\u2019t let the game save. New play isn\u2019t kept.', s);
+  t('and nothing on the screen blames a full phone', !/storage may be full/i.test(said), said.match(/.*may be full.*/gi));
 };
 // The save after a press keeps to whole turns (docs/TIME-SETTLEMENT.md). The
 // fight is PREPARED (startCombat); its enemy turns run at their real speed.

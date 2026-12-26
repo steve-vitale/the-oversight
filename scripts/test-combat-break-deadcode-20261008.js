@@ -40,18 +40,37 @@ function check(name, cond, extra) {
   console.log('--- D2. unwired combat actions fail fast (no cost) ---');
   const Game = await H.newCombatReadyGame();
   const s = Game.state.scholar;
-  const implSrc = fs.readFileSync(path.join(ROOT, 'src/js/abilityActions.js'), 'utf8');
-  const implKeys = new Set([...implSrc.matchAll(/['"]([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+)['"]:/g)].map(m => m[1]));
+  // What the running game can do, not what one file's text holds: 14 verbs are
+  // wired from other files (43498d1b93: godpath.js, buildarounds.js), and this
+  // test used to call them unwired because it never loaded those files.
+  const impls = globalThis.Scattering.AbilityActionImpls || globalThis.AbilityActionImpls;
   const combatActions = [];
   for (const a of Game.data.abilities) {
     for (const act of (a.actions || [])) {
       if ((act.context || 'explore') === 'combat') combatActions.push([a.id, act.id]);
     }
   }
-  const unwired = combatActions.filter(([aid, actid]) => !implKeys.has(aid + '.' + actid));
-  const wired = combatActions.filter(([aid, actid]) => implKeys.has(aid + '.' + actid));
-  console.log(`    combat data actions: ${combatActions.length}, wired: ${wired.length}, unwired: ${unwired.length}`);
-  for (const [aid, actid] of unwired) {
+  const unwired = combatActions.filter(([aid, actid]) => typeof impls[aid + '.' + actid] !== 'function');
+  console.log(`    combat data actions: ${combatActions.length}, unwired: ${unwired.length}`);
+  check('D2 every combat action in the data does something', unwired.length === 0, unwired.map(u => u.join('.')).join(', '));
+  // A verb the draft can offer must reach the combat bar, or nobody can press it.
+  const offered = new Set(globalThis.Scattering.Godpath.draftPool('player').map(o => o.def.id));
+  // Two need no button of the bar's: one acts by itself, one has its own (D3).
+  const elsewhere = ['second_wind', 'scream_cheese'];
+  let bars = 0;
+  for (const a of Game.data.abilities) {
+    if (elsewhere.includes(a.id) || !offered.has(a.id) || !combatActions.some(c => c[0] === a.id)) continue;
+    s.abilities = [a.id];
+    H.synthFight(Game, 'bulldozer', { mhp: 60 });
+    const bar = Game.combatBarAbilityActions();
+    for (const [, actid] of combatActions.filter(c => c[0] === a.id)) { bars++; check(`D2 ${a.id}.${actid} can be offered, and is on the combat bar`, bar.some(b => b.aid === a.id && b.act === actid)); }
+    if (Game.tbfight) Game.tbEnd('fled');
+  }
+  s.abilities = [];
+  check('D2 the draft offered combat verbs to look for', bars >= 14, bars);
+  // The refusal itself, on every combat action with its wiring taken away.
+  for (const [aid, actid] of combatActions) {
+    const wired = impls[aid + '.' + actid]; delete impls[aid + '.' + actid];
     const def = Game.data.abilities.find(a => a.id === aid) || {};
     (s.backgroundAbilities = s.backgroundAbilities || []).push({ id: aid, name: def.name || aid, level: 1, xp: 0 });
     const mk = H.synthFight(Game, 'bulldozer', { mhp: 60 });
@@ -65,14 +84,12 @@ function check(name, cond, extra) {
     check(`D2 ${aid}.${actid} fails fast: turn kept`, p.acted === false, `acted=${p.acted}`);
     check(`D2 ${aid}.${actid} fails fast: no kcal/hp paid`, s.kcal === kcalBefore && s.health === hpBefore);
     check(`D2 ${aid}.${actid} honest message`, honest, msgs.slice(-1)[0]);
+    impls[aid + '.' + actid] = wired;
     if (Game.tbfight) Game.tbEnd('fled');
     s.backgroundAbilities = s.backgroundAbilities.filter(a => a.id !== aid);
   }
   // Wired actions: must not throw, must narrate or succeed (impl ran).
-  // Some of them finish in godpath.js, which the unwired half above must run
-  // without (it wires those very verbs), so the real file is loaded here.
-  (0, eval)(fs.readFileSync(path.join(ROOT, 'src/js/godpath.js'), 'utf8'));
-  for (const [aid, actid] of wired) {
+  for (const [aid, actid] of combatActions) {
     const def = Game.data.abilities.find(a => a.id === aid) || {};
     (s.backgroundAbilities = s.backgroundAbilities || []).push({ id: aid, name: def.name || aid, level: 3, xp: 0 });
     const mk = H.synthFight(Game, 'bulldozer', { mhp: 60 });

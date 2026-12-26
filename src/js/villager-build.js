@@ -819,6 +819,9 @@
     mantleBecome(oldId, newId) {
       const s = this.state.scholar, v = this.state.village || {};
       const T = this.trackData();
+      // Whatever is asked of another system here answers for itself: one that
+      // fails is reported, and the heir still gets the rest of what is theirs.
+      const ask = (what, f, or) => { try { return f(); } catch (e) { warn('mantle ' + what, e); return or; } };
       try {
         // fusion singularity (Steve 2026-10-12: "only affect a single one of
         // the villagers"): a dead bearer's reactor goes with the body and the
@@ -832,7 +835,7 @@
         const mine = ((v.npcAbilities || {})[newId] || []).slice();
         const knack = ((v.npcKnacks || {})[newId]) || null;
         s.abilities = mine.map(id => {
-          const d = (this.abilityDef && this.abilityDef(id)) || {};
+          const d = ask('ability', () => this.abilityDef && this.abilityDef(id)) || {};
           const g = ((v.npcGifts || {})[newId] || {})[id] || {}; // as deep as they had taken it
           const e = { id, name: d.name || id, desc: d.description || '', level: g.level || 1, xp: g.xp || 0 };
           if (id === knack) e.latent = true;
@@ -840,21 +843,20 @@
         });
         // what a gift had turned into in them, it still is; the dead bearer's own turnings end with them
         s.evoFlags = {};
-        for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo); }
+        for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) ask('turning', () => this.evolveAbility(a, g.evo)); }
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
-        const ripe = this.evolutionsWaiting ? this.evolutionsWaiting()[0] : null;
-        if (ripe) this.stageEvolution(ripe);
+        ask('choice', () => { const ripe = this.evolutionsWaiting ? this.evolutionsWaiting()[0] : null; if (ripe) this.stageEvolution(ripe); });
         s.knackChoices = null; s.knackChosen = true; // their first ability is already theirs
         // tracks: theirs
-        const x = (v.npcXp || {})[newId] || (this.npcXp ? this.npcXp(newId) : null) || {};
+        const x = (v.npcXp || {})[newId] || ask('tracks', () => this.npcXp ? this.npcXp(newId) : null) || {};
         s.tracks = {};
         for (const t of T.tracks) {
           const xp = x[t] || 0;
-          s.tracks[t] = { xp, level: this.trackLevelFor(xp) };
+          s.tracks[t] = { xp, level: ask('level', () => this.trackLevelFor(xp), 0) };
         }
         // a level-up sheet open for the dead bearer closes; theirs carry over
-        if (this.isLevelUpSheet && this.isLevelUpSheet()) s.abilityChoices = null;
+        if (ask('sheet', () => this.isLevelUpSheet && this.isLevelUpSheet(), true)) s.abilityChoices = null;
         s.levelUpQueue = (x.sheets || []).map(sh => ({ track: sh.track, level: sh.level, xp: x[sh.track] || 0 }));
         s.deedDay = Object.assign({}, ((v.npcDeedDay || {})[newId]) || {});
         // godhood: a person's build
@@ -879,7 +881,7 @@
         // names, without a new discovery, XP, integration or witness event.
         // A mistaken memory cannot overrule correct written knowledge.
         cx.plants = cx.plants || {};
-        const plants = this.plantsKnownBy ? this.plantsKnownBy(newId, v) : [];
+        const plants = ask('plants', () => this.plantsKnownBy ? this.plantsKnownBy(newId, v) : [], []);
         for (const pid of plants) {
           if (!(this.data.plants || []).some(p => p.id === pid)) continue;
           const old = cx.plants[pid], wrong = v.wrongAbout?.[newId]?.[pid];
@@ -891,7 +893,7 @@
           if (mistaken) {
             const named = (this.data.plants || []).find(p => p.id === wrong.wrongPid);
             entry.wrongAs = named?.name || wrong.wrongPid; entry.wrongPid = wrong.wrongPid;
-          } else if (entry.wrongAs) this.resolveWrongName(pid, 'their own memory');
+          } else if (entry.wrongAs) ask('plant name', () => this.resolveWrongName(pid, 'their own memory'));
           else delete entry.wrongPid;
         }
         const sk = ((v.npcSkills || {})[newId]) || [];
@@ -899,7 +901,7 @@
         // gear: what they owned and wore
         const eq = EQ();
         const defs = this.data.items || [];
-        const person = this.getPerson ? this.getPerson(newId) : null;
+        const person = ask('person', () => this.getPerson ? this.getPerson(newId) : null, null);
         const personItems = ((person && person.items) || []).slice();
         const BODY = ['melee', 'ranged', 'head', 'torso', 'legs', 'hands', 'shoes'];
         const WORN_SLOTS = BODY.concat(['acc1', 'acc2', 'acc3', 'acc4']);

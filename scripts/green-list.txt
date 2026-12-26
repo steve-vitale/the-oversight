@@ -171,6 +171,9 @@ scripts/test-break-persistence6-20261009.js
 scripts/test-break-persistence7-20261009.js
 scripts/test-break-persistence8-20261010.js
 scripts/test-break-persistence9-20261010.js
+scripts/test-break-persistence2-20261008.js
+scripts/test-break-persistence4-20261009.js
+scripts/godpath/test-ended-run-is-gone.js quick
 scripts/test-break-regional-r3-20261011.js
 scripts/test-break-social-20261010.js
 scripts/test-break-social-r1-20261010.js
@@ -294,7 +297,7 @@ scripts/test-detective-rumor-dupe-20261008.js
 scripts/test-detective-trustflip-20261009d.js
 scripts/test-detective-wrongly-accused-20261008.js
 scripts/test-detective.js
-scripts/test-determinism-gate-20261014.js
+scripts/test-determinism-gate-20261014.js limit:600  # measured 146s on a busy machine, 2026-12-25
 scripts/test-deterministic-clock-20261014.js slow
 scripts/test-detfix-idhash-20261014.js
 scripts/test-dialog-coherence-20261011.js
@@ -453,7 +456,7 @@ scripts/test-hunter-traps-20261007.js
 scripts/test-hunter-yield-20261010.js
 scripts/test-inffight-20261014.js
 scripts/test-inffight-class-20261014.js
-scripts/test-intraviol-20261014.js
+scripts/test-intraviol-20261014.js limit:600  # measured 122s on a busy machine, 2026-12-25
 scripts/test-item-knowledge-gating.js
 scripts/test-item-use.js
 scripts/test-journal-depth-20261007.js
@@ -576,7 +579,7 @@ scripts/test-plentyb-standing.js
 scripts/test-pool-expansion-4.js
 scripts/test-possessive-generic-direct-20261011.js
 scripts/test-practice-deeds-20261012.js
-scripts/test-predation-instrument-20261014.js slow
+scripts/test-predation-instrument-20261014.js slow limit:2400  # measured 1174s alone on a busy machine, 2026-12-25
 scripts/test-preddisc-20261014.js
 scripts/test-preserve-teach-20261013.js
 scripts/test-press-dry-20261012.js
@@ -705,7 +708,7 @@ scripts/test-structural-combat-telegraph.js
 scripts/test-structural-combat-wounds.js quick
 scripts/test-structural-counters-20261011.js
 scripts/test-structural-scale-a-foreign-20261010.js
-scripts/test-structural-traps-proof.js
+scripts/test-structural-traps-proof.js limit:600  # measured 206s on a busy machine, 2026-12-25
 scripts/test-subaid-20261014.js
 scripts/test-succession-coalesce-20261011.js
 scripts/test-succession-opener-coherence.js
@@ -819,7 +822,7 @@ scripts/test-voice-personas.js
 scripts/test-voice-piper-20261011.js
 scripts/test-w2disengage-r16.js
 scripts/test-want-more-exhaustion-20261012.js
-scripts/test-washedout-falsepos-20261012.js
+scripts/test-washedout-falsepos-20261012.js limit:600  # measured 132s on a busy machine, 2026-12-25
 scripts/test-watchers-bar-20261012.js
 scripts/test-water-filter-chain.js
 scripts/test-water-fire-20261008.js
@@ -983,6 +986,7 @@ scripts/test-villager-abilities.js
 scripts/test-playloop-own-actions.js
 scripts/test-fire-tongue.js
 scripts/test-mutation-catalog.js slow   # 2 min 13 s alone (2026-12-25), past the 2 minute limit: full run only
+scripts/test-mutation-catalog.js quick limit:600  # 84s alone; cut off at 120s on a busy machine, 2026-12-25
 scripts/test-duel-rules.js quick
 scripts/test-eat-order-and-need.js quick
 scripts/test-table-seat-rules.js quick
@@ -1052,7 +1056,7 @@ scripts/test-honest-world-text.js quick
 scripts/test-roaming-cap.js quick
 scripts/test-stranger-haunts.js quick
 scripts/godpath/test-food-sickness-causes.js quick
-scripts/godpath/test-survival-gift-causes.js quick
+scripts/godpath/test-survival-gift-causes.js quick limit:600  # 48s alone; cut off at 120s on a busy machine, 2026-12-25
 scripts/godpath/test-villager-loss-causes.js quick
 scripts/godpath/test-plant-learning-causes.js quick
 scripts/godpath/test-loom-board.js quick
@@ -1179,7 +1183,7 @@ scripts/test-thirdpace-b.js slow
 scripts/test-thirdsupply-b.js slow
 scripts/test-speak-it-back.js quick
 scripts/godpath/test-dry-shot.js quick
-scripts/godpath/test-earlier-save.js quick
+scripts/godpath/test-earlier-save.js quick limit:600  # measured 138s on a busy machine, 2026-12-25
 scripts/godpath/test-unsaved-note.js quick
 scripts/godpath/test-continue-enemy-turn.js quick
 scripts/godpath/test-ammo-stock.js quick
@@ -1277,9 +1281,14 @@ scripts/godpath/test-bot-people.js quick
 # minutes on a busy machine. Run them when the panel tool or its cache changes.
 scripts/godpath/test-occupation-panels.js slow
 scripts/godpath/test-measurement-cache-flags.js slow
+scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # measured 152s on a busy machine, 2026-12-25
 # Quick runs the short form, godpath/test-living-garden-deed-attainment.js.
 scripts/test-living-garden-16-loads.js slow
 scripts/test-risk-reasons.js quick
+scripts/test-hierarchy.js quick
+scripts/test-succession-snap-20261010.js quick
+scripts/test-hierarchy-break-20261010.js quick
+scripts/test-corruptfirst-a.js
 scripts/test-bodies-playloop.js quick
 scripts/godpath/test-choices-wait.js quick
 scripts/godpath/test-network-end.js quick
