@@ -106,3 +106,36 @@ Items 3 to 7 are reported lines, not new pass marks (lead).
 
 Normal play, not a prepared scene: it shows how often residents sow in
 practice.
+
+## Result (read once, 2026-12-26): thin, so no verdict
+
+All 64 runs finished (seeds 87801-87816, both bots, both arms). The
+neutrality check passed before any arm: gsprobe2 against hprobe10 on
+seed 79801 was identical on every shared field for both bots. Both roots
+were verified by verify.py. Raw runs are on D:/owtmp/w8/gs16/out;
+`summary.json.gz` holds each run's end, its garden block and its bed
+ledger.
+
+Exposure (residents' beds; the player's own beds are counted apart):
+
+| Arm | Bot | Runs with a resident-sown bed | Resident beds | With garden magic | Seed: gathered / pantry | Keeper asks (handed over) | Player beds |
+|---|---|---|---|---|---|---|---|
+| base | playloop | 2 | 5 | 3 | old pantry path: 5 | 0 | 107 |
+| base | capable-answers | 2 | 5 | 1 | old pantry path: 5 | 0 | 25 |
+| cand | playloop | 8 | 25 | 21 | 17 / 8 | 11 (7) | 66 |
+| cand | capable-answers | **4** | 12 | 12 | 9 / 3 | 2 (2) | 26 |
+
+By the terms, fewer than 8 candidate runs with a resident-sown bed for a
+bot is thin. capable-answers has 4, so this set is **thin: no verdict and
+no forced set**. Items 2 to 7 are not read.
+
+What the ledger shows without making a verdict:
+
+- The probe records whether the sower had garden magic, but not the
+  other two reasons a resident may sow (green trade, learned rows). The
+  terms asked for that split and the ledger cannot give it.
+- Winter faults: every fault in both arms is a **player** sow in winter
+  with neither garden magic nor glass (base 2 and 10, cand 13 and 9). No
+  resident sowed or harvested a bed in winter without magic or glass.
+  These player sows are what the cold rule (agent/w8-seed-winter,
+  seed/winter 16) refuses. This branch predates that rule.
