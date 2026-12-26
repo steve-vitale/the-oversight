@@ -107,5 +107,22 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
     T.ok('and you can still strike it', S.m.hp < h, h - S.m.hp);
   }
 
+  T.section('a burst is marked from its own body, whoever stands with you');
+  {
+    const known = G.encTelegraphKnown; G.encTelegraphKnown = () => true;
+    const scene = (at, friend, name) => { const S = meet('algorithm'), a = S.m.mdef.attacks.find(q => q.name === name); S.m.mdef = { ...S.m.mdef, attacks: [{ ...a, condition: {} }] }; S.m.speed = 0; S.m.mx = 5; S.m.my = 4; [S.p.mx, S.p.my] = at; S.p.moveLeft = S.p.speed || 3; S.m.telegraph = null;
+      const det = G.genDetail(G.map.px, G.map.py); for (const r of det) r.fill('grass');
+      if (friend) S.f.fighters.push({ key: 'v_t', kind: 'villager', name: 'T', alive: true, fled: false, hp: 100, maxHp: 100, speed: 3, mx: 4, my: 5 });
+      const pat = a.pattern; S.m.telegraph = pat.type === 'burst' ? { kind: 'squares', attackName: a.name, dmg: a.damage, pattern: pat, turnsLeft: 1, cells: G.tbPatternCells(S.m, pat, ...at) } : { kind: 'direct', targetKey: 'p', attackName: a.name, dmg: a.damage, pattern: pat, turnsLeft: 1 }; return S; };
+    const out = () => offer(/^move:clear$/), B = 'Recommended For You';
+    scene([4, 4], false, B); T.ok('alone and on the marks, the way off is offered', !!out());
+    const S = scene([4, 4], true, B), c = out();
+    T.ok('and with a friend beside you it still is', !!c, G.fightChoices().choices.map(q => q.id).join(' '));
+    if (c) { const cells = S.m.telegraph.cells; press(c.id); T.ok('it takes you off the marks', !cells.some(q => q.cx === S.p.mx && q.cy === S.p.my), S.p.mx + ',' + S.p.my); }
+    scene([1, 4], true, B); T.ok('off the marks there is nothing to get out of', !out());
+    scene([4, 4], true, 'Engagement'); T.ok('and a blow aimed at one of you is still promised nothing', !out());
+    G.encTelegraphKnown = known;
+  }
+
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

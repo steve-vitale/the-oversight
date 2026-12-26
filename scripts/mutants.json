@@ -34220,6 +34220,19 @@
      "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
+  },
+  {
+   "id": "burst-way-out-lost-in-company",
+   "area": "combat",
+   "why": "With a friend in the fight the card offers no way off a burst's marks.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (allies.length && ptype !== 'burst') return null;",
+   "replace": "if (allies.length) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
   }
  ]
 }
