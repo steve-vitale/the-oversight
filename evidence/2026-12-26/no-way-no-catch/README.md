@@ -75,3 +75,11 @@ All 16 pairs were identical (11 Tables, 3 Havens lost, 34 deaths, 26,029 residen
 The road bot leaves a fight by the grid's edge and never presses the card's run: 0 presses in 337
 fights. It could not have shown anything about the run. "No way through" was on offer in 6 fights, 4 of
 them against the chorus line, where it may have been false.
+
+## Does a bot press it at all? (throwaway seeds, before a second panel)
+
+`playloop` plays fights from the card. On f68a0f3f3b, 719401 to 719408: 116 fights, 9 presses in
+3 seeds, 8 of them against the Network's limbs. On c7e95cb256, 719501 to 719504: "no way" on
+offer in 1 fight of 52, never pressed. Too few for a second 16 to say anything, so there is none. The
+rule rests on prepared fights: the sweep, 300 mixed boards where the button and the outcome must agree,
+the tiger's 200, and a real touch on a phone. **What it does to a whole run is not measured.**
