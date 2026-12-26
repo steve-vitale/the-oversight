@@ -582,8 +582,8 @@
    "area": "combat",
    "why": "footwork never dodges",
    "file": "src/js/game.js",
-   "find": "if (dodgeCh > 0 && Math.random() < dodgeCh) {",
-   "replace": "if (false && dodgeCh > 0 && Math.random() < dodgeCh) {"
+   "find": "if (_slip < dodgeCh) {",
+   "replace": "if (false && _slip < dodgeCh) {"
   },
   {
    "id": "contest-duel-cap-flipped",
@@ -20180,13 +20180,13 @@
   {
    "id": "field-retribution-early",
    "area": "abilities",
-   "why": "Retribution at 20 damage taken returns less than a strike and costs the turn: its holders died more often than people without it. test-field-quiet-abilities.js must see it.",
+   "why": "Retribution let go with little held returns less than a strike and costs the turn: its holders died more often than people without it. test-deep-gifts-1.js must see it.",
    "file": "src/js/godpath.js",
-   "find": "((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp))",
-   "replace": "(c.taken || 0) >= 20",
+   "find": "(held.stored >= 25 || held.stored * pw >= c.lead.hp)",
+   "replace": "held.stored >= 10",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
     }
    ]
   },
@@ -20432,7 +20432,7 @@
    "area": "combat",
    "why": "The Network's heart always stands one step from Haven, so reading it as a raid on Haven sent the last boss to the classic grid every time. Dropping the titan reading does that again; test-network-road.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "if (R && R.foes.some(m => familyOf(m) === 6)) return",
+   "find": "if (R && R.foes.length && (march || R.foes.some(m => familyOf(m) === 6))) return",
    "replace": "if (R && false) return",
    "checks": [
     {
@@ -22643,8 +22643,8 @@
    "area": "combat",
    "why": "Whether a look will turn them has to show before you spend the turn on it; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "text: ` They look ${G.apBearing(m, menace)}.`",
-   "replace": "text: ''",
+   "find": "promise: `${fee}They look ${G.apBearing(m, menace)}. Costs your action.`",
+   "replace": "promise: 'Costs your action.'",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -24921,8 +24921,8 @@
    "area": "combat",
    "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
    "file": "src/js/party-formal.js",
-   "find": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
-   "replace": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "find": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny) || danger.has(nx + ',' + ny)) break;",
+   "replace": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny) || danger.has(nx + ',' + ny)) break;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-board-size.js"
@@ -24986,8 +24986,8 @@
    "area": "combat",
    "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
    "file": "src/js/party-formal.js",
-   "find": "v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);",
-   "replace": "v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;",
+   "find": "[wounded.mx, wounded.my] = haul.to;",
+   "replace": "[wounded.mx, wounded.my] = haul.at;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-put-down.js"
@@ -27742,8 +27742,8 @@
    "id": "passive-gift-bearer-unwired",
    "why": "The bearer's gifts must learn by the same rule as a villager's.",
    "file": "src/js/villager-magic.js",
-   "find": "if (me) this.bearerGiftGrows(own); else",
-   "replace": "if (!me)",
+   "find": "return me ? this.bearerGiftGrows(own) :",
+   "replace": "return me ? false :",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
@@ -30337,6 +30337,1351 @@
      "cmd": "scripts/godpath/test-fire-said.js"
     }
    ]
+  },
+  {
+   "id": "fight-continue-named-fields",
+   "area": "saves",
+   "why": "what a fight remembers is kept whole, not by a chosen list of names",
+   "file": "src/js/game.js",
+   "find": "        if (FIGHT_NOT_KEPT.has(key) || value === undefined) continue;",
+   "replace": "        if (!/^(?:sig|fi|cx|ed|rr|ts|ni|sp|buf)[A-Z]/.test(key) && key !== 'spawnSeq') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-titan-gone",
+   "area": "saves",
+   "why": "the monster a fight was lifted from is kept, so running from it leaves it in the world",
+   "file": "src/js/game.js",
+   "find": "new Set(['fighters', 'order',",
+   "replace": "new Set(['worldOrigin', 'fighters', 'order',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-ground-a-set",
+   "area": "saves",
+   "why": "the ground the Moderator holds is a list, which a save can hold",
+   "file": "src/js/game.js",
+   "find": "      m.modField = keys;",
+   "replace": "      m.modField = new Set(keys);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-turn-skipped",
+   "area": "saves",
+   "why": "an enemy whose turn was said and not done takes it after Continue",
+   "file": "src/js/game.js",
+   "find": "            pendingTurnKey: f.pendingTurnKey || null,",
+   "replace": "            pendingTurnKey: null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-turn-repeated",
+   "area": "saves",
+   "why": "an enemy that has acted does not act again after Continue",
+   "file": "src/js/game.js",
+   "find": "          delete f.pendingTurnKey;\n          try {",
+   "replace": "          try {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-not-restarted",
+   "area": "saves",
+   "why": "Continue on an enemy turn restarts the turns",
+   "file": "src/js/app.js",
+   "find": "if (f && !f.over && (!Game.tbIsPlayerTurn() ||",
+   "replace": "if (f && !f.over && (false ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-save-fresh",
+   "area": "saves",
+   "why": "a fight saved before its marks were kept has them used",
+   "file": "src/js/game.js",
+   "find": "          if (!tbS.whole) this.tbMarksUnknown(this.tbfight);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-ember",
+   "area": "saves",
+   "why": "an older save gives nobody a second Ember Heart",
+   "file": "src/js/game.js",
+   "find": "{ _emberUsed: true, _scar",
+   "replace": "{ _scar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-continue-older-wall",
+   "area": "saves",
+   "why": "a raised wall in an older save still falls",
+   "file": "src/js/game.js",
+   "find": "      if (raised.length) f._wardenWall = { cells: raised, expires };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-continue-enemy-turn.js"
+    }
+   ]
+  },
+  {
+   "id": "winseek-counter-second-oath",
+   "area": "instruments",
+   "why": "The winseek bot's one-oath rule holds on a counter-offer: a counter that would put Haven under a second master is walked away from.",
+   "file": "scripts/policies/winseek.js",
+   "find": "if (subTerms && (r8HasSubLink(Game) || r8Pantry(Game) < r8SubBuffer())) {",
+   "replace": "if (subTerms && false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-winseek-counter-oath.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-away-ignored",
+   "area": "conversation",
+   "why": "A death far from Haven uses the card's away words; the old card said the grave was dug and filled while the body still lay out.",
+   "file": "src/js/challengeOptions.js",
+   "find": "      const v = ctx && ctx.away && def.away ? def.away : def;",
+   "replace": "      const v = def;",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-where-unread",
+   "area": "conversation",
+   "why": "Where the body lies is read at the death; reading it as always at Haven brings back the untrue burial.",
+   "file": "src/js/corpses.js",
+   "find": "this.fireCrisis('first-grave', { name: nm, away });",
+   "replace": "this.fireCrisis('first-grave', { name: nm, away: false });",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "first-grave-line-untrue",
+   "area": "conversation",
+   "why": "The crisis line says there is no body to bury yet when the body lies out.",
+   "file": "src/js/progression.js",
+   "find": "      line: (ctx) => ctx.away\n",
+   "replace": "      line: (ctx) => false\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-first-grave-truth.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-bearer-tile",
+   "area": "journeys",
+   "why": "A body lies on its own node, not the bearer tile.",
+   "file": "src/js/corpses.js",
+   "find": "      const nx = own ? own.nx : (v.px != null ? v.px : 4), ny = own ? own.ny : (v.py != null ? v.py : 4);\n",
+   "replace": "      const nx = map.px, ny = map.py;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-with-you-ignored",
+   "area": "journeys",
+   "why": "Those travelling with the bearer die on the bearer tile.",
+   "file": "src/js/corpses.js",
+   "find": "      if (withYou.includes(vid)) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };\n",
+   "replace": "      if (false) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-site-node-ignored",
+   "area": "journeys",
+   "why": "A death site that knows the place wins.",
+   "file": "src/js/corpses.js",
+   "find": "      let _node = opts.node || null, _mx = opts.mx, _my = opts.my;\n",
+   "replace": "      let _node = null, _mx = opts.mx, _my = opts.my;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-silent-fallback",
+   "area": "journeys",
+   "why": "An unplaced death is warned about, never silent.",
+   "file": "src/js/corpses.js",
+   "find": "          console.warn('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\\'s tile');\n",
+   "replace": "          void ('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\\'s tile');\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-notify-person-kind-only",
+   "area": "journeys",
+   "why": "Villager-kind dead beside the bearer are told.",
+   "file": "src/js/corpses.js",
+   "find": "      const person = this.corpseIsPerson(corpse);\n",
+   "replace": "      const person = corpse.kind === 'person';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-notify-party-only",
+   "area": "journeys",
+   "why": "Followers beside the bearer count as well as the party.",
+   "file": "src/js/corpses.js",
+   "find": "      try { members = this.travelingWith ? this.travelingWith() : (this.partyMembers ? this.partyMembers() : []); } catch (e) { console.warn('[corpses] party death notify', e && e.message); }\n",
+   "replace": "      try { members = this.partyMembers ? this.partyMembers() : []; } catch (e) { console.warn('[corpses] party death notify', e && e.message); }\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-raid-node-dropped",
+   "area": "journeys",
+   "why": "The raid dead lie at the fire they raided.",
+   "file": "src/js/roads.js",
+   "find": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "replace": "        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid' }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-any-distance",
+   "area": "food",
+   "why": "A feeder sees only the bodies lying where they stand.",
+   "file": "src/js/corruption.js",
+   "find": "        const near = (id) => { const pl = placeOf(id); return pl ? corpses.filter(c => c.node && c.node.x === pl.x && c.node.y === pl.y) : []; };\r\n",
+   "replace": "        const near = (id) => { const pl = placeOf(id); return corpses; };\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-where-body-lies.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-any-body",
+   "area": "food",
+   "why": "The feeder takes a body from where they stand, not anywhere.",
+   "file": "src/js/corruption.js",
+   "find": "        const here = near(vid);\r\n",
+   "replace": "        const here = corpses;\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-where-body-lies.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-contest-unplaced",
+   "area": "contests",
+   "why": "A contest death names no place and falls back to the bearer's tile with a warning.",
+   "file": "src/js/contests.js",
+   "find": "cause: 'contest', node: { x: this.map.px, y: this.map.py }, killerId:",
+   "replace": "cause: 'contest', killerId:",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-back-in",
+   "area": "combat",
+   "why": "Out of the marked squares, they close straight back onto them; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!s || (careful && marked(s.x, s.y))) break;",
+   "replace": "if (!s) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-one-step",
+   "area": "combat",
+   "why": "Nobody looks further than one square for the way out; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const way = stepsLeft > 0 ? wayOffMarked(stepsLeft * turns) : null;",
+   "replace": "const way = stepsLeft > 0 ? wayOffMarked(1) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-one-turn",
+   "area": "combat",
+   "why": "A way out that takes two turns, with two turns left, is not taken; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "wayOffMarked(stepsLeft * turns)",
+   "replace": "wayOffMarked(stepsLeft)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-partway-for-nothing",
+   "area": "combat",
+   "why": "They walk part of a way that does not get them out in time; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "wayOffMarked(stepsLeft * turns)",
+   "replace": "wayOffMarked(99)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-no-way-round",
+   "area": "combat",
+   "why": "A clear square that reaches the foe this turn is not used; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (round && round.length <= stepsLeft)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-rallied-leaves",
+   "area": "combat",
+   "why": "Somebody rallied leaves with the rest; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || !!f.holding || finishesNow() || goingToHurt();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-holder-leaves",
+   "area": "combat",
+   "why": "Somebody braced to stand fast leaves with the rest; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || finishesNow() || goingToHurt();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-sure-blow-leaves",
+   "area": "combat",
+   "why": "Somebody whose blow surely ends it leaves instead; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || goingToHurt();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "warned-ground-hurt-friend-left",
+   "area": "combat",
+   "why": "Somebody on the way to a badly hurt friend turns back at the edge; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();",
+   "replace": "const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "sure-blow-counts-luck",
+   "area": "combat",
+   "why": "A blow is called sure on its average, not its least; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "return 4 + Math.round((v.wbonus || 0) / 2) >= t.hp;",
+   "replace": "return 6 + Math.round((v.wbonus || 0) / 2) >= t.hp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "six-read-unlearned",
+   "area": "combat",
+   "why": "People read the Herald's, the Finale's and the Network's blows before anybody has lived through one; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const mustKnow = this.encUsesFifo(m) || (m.kind === 'monster' && !excludeKey);",
+   "replace": "const mustKnow = this.encUsesFifo(m);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "beasts-forget-each-others-blows",
+   "area": "combat",
+   "why": "A beast stops minding the ground another beast has marked until our people have learned it; scripts/godpath/test-warned-ground.js must see it.",
+   "file": "src/js/game.js",
+   "find": "(m.kind === 'monster' && !excludeKey);",
+   "replace": "(m.kind === 'monster');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-warned-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "flank-bonus-without-being-behind",
+   "area": "combat",
+   "why": "A flanking blow pays its half again from in front of it or beside it: the words say they are behind it and they are not; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "atk.kind === 'villager' && tgtF && this.tbIsBehind(tgtF, atk.mx, atk.my));",
+   "replace": "atk.kind === 'villager' && tgtF);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "behind-a-big-one-is-beside-it",
+   "area": "combat",
+   "why": "Behind is read from one corner of a big body, so standing beside it counts as behind it; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {\n      const along",
+   "replace": "for (const dx of [s - 1]) for (const dy of [s - 1]) {\n      const along",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "point-circles-and-never-strikes",
+   "area": "combat",
+   "why": "A point who gets behind it spends the turn on it, every turn, and never lands a blow (as shipped: 34 times 'behind it now' and one blow a fight); scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        return !there; // there: the rest of the turn is the strike",
+   "replace": "        return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-flanks-from-its-own-side",
+   "area": "combat",
+   "why": "Packmates on the biter's own side count as coming from both sides; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) === 'behind';",
+   "replace": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) !== 'none';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-circles",
+   "area": "combat",
+   "why": "The second of a pack comes in beside the first instead of going round, so packs lose their teeth; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "        if (!path || path.length > (m.speed || 0)) continue;",
+   "replace": "        if (!path || path.length > 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "order-costs-the-bearer",
+   "area": "combat",
+   "why": "Asking one of the party quietly ends the bearer's action though the card says it is free; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      fighter.order = order || null;\n",
+   "replace": "      fighter.order = order || null; { const p = this.tbFighter('p'); if (p) p.acted = true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-offered-for-nothing",
+   "area": "combat",
+   "why": "An order they cannot carry out this turn (nobody to reach, no way round) is offered all the same: a chore, not a decision; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        if (!way || way.length > reach) continue;\n",
+   "replace": "        if (!way) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-holds-whoever-would-run",
+   "area": "combat",
+   "why": "A word from the bearer overrides somebody's own judgment that the fight is lost; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      if (v.order && this.tbVillagerWouldRun(v)) { v.order = null; return false; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "orders-have-no-button",
+   "area": "combat",
+   "why": "The orders exist and nothing on the fight screen gives one, as shipped until 2026-12-24; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "      for (const o of (G.orderOffers ? G.orderOffers() : []))",
+   "replace": "      for (const o of [])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "told-every-single-time",
+   "area": "combat",
+   "why": "Somebody told to stand fast or shown the way round has to be told again every turn, so asking becomes a press a turn; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "(fighter.told = fighter.told || {})[order] = true;",
+   "replace": "(fighter.told = {})[order] = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "told-once-stands-for-every-nip",
+   "area": "combat",
+   "why": "One word to stand fast costs that helper every strike for the rest of the fight against a foe that nips every round, as measured on 2026-12-25 (seed 714658: 41 rounds, the bearer dead, the wolf untouched); scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "this.orderBlowComing(v, f) && this.orderWorthStanding(v, f).stand) return 'hold';",
+   "replace": "this.orderBlowComing(v, f)) return 'hold';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "stands-fast-with-nobody-striking",
+   "area": "combat",
+   "why": "The only one hitting it stops hitting it to stand fast against a blow they would live through; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "!o.holding && near(o))) return { stand: false, why: 'alone' };",
+   "replace": "!o.holding && near(o))) return { stand: true, why: 'alone' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "second-word-not-offered",
+   "area": "combat",
+   "why": "Once somebody has chosen to fight on, the card never lets the player ask them to stand fast again; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "(!again(order) || order === 'hold')) asks",
+   "replace": "!again(order)) asks",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "chases-its-back-for-ever",
+   "area": "combat",
+   "why": "Somebody sent round behind it follows its back turn after turn while it keeps turning, and never strikes; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "path.length >= v.flankLeft) {",
+   "replace": "path.length > 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "carrier-stands-idle",
+   "area": "combat",
+   "why": "A carrier who cannot reach the hurt one loses the turn as well, every turn; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "          return false; // so they fight\n",
+   "replace": "          return true;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-brace-never-ends",
+   "why": "told once to stand fast and never hit, they never leave marked ground again",
+   "file": "src/js/party-formal.js",
+   "find": "      v.holding = false; // braced until they act again, whether or not a blow came",
+   "replace": "      // (still braced)"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-braces-on-marked-ground",
+   "why": "told to stand fast, they brace on ground they know will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "        this.orderStepOffMarked(v);\n        v.holding = true;",
+   "replace": "        v.holding = true;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-hauls-onto-marked-ground",
+   "why": "somebody badly hurt is hauled onto ground everyone knows will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "        plan.bad = 2 * marked(plan.to) + marked(plan.at);",
+   "replace": "        plan.bad = 0;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-shouts-from-marked-ground",
+   "why": "asked to draw it off, they stand shouting on ground they know will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "        let moves = this.orderStepOffMarked(v);",
+   "replace": "        let moves = 0;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ],
+   "id": "order-way-behind-through-marked-ground",
+   "why": "the walk round behind it goes over ground they know will be hit",
+   "file": "src/js/party-formal.js",
+   "find": "(x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());",
+   "replace": "(x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());"
+  },
+  {
+   "id": "fight-promise-past-three-lines",
+   "area": "words",
+   "why": "A fight button's promise runs past three lines on the phone and loses its end; scripts/godpath/test-fight-promise-lines.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "'They would sooner fight on. Two fifths off the blow, for their turn.'",
+   "replace": "`${spent} The blow coming lands two fifths lighter. They would sooner fight on.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-hint-past-three-lines",
+   "area": "words",
+   "why": "A signature button's hint runs past three lines on the phone and loses its end; scripts/godpath/test-fight-promise-lines.js must see it.",
+   "file": "src/js/sigW4.js",
+   "find": "'No leash, no washing. It cannot compel the uninvited.'",
+   "replace": "'Refuse the invitation — no leash, no washing. Its liturgy cannot compel the uninvited.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
+  },
+  {
+   "area": "words",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "walk-in-says-nothing",
+   "why": "the Walk In button says only that it is an ability: not who goes, how likely, or what a failed one costs",
+   "file": "src/js/fightChoices.js",
+   "find": "const talk = a.act === 'walk_in' ? walkInNote(foes, a.kcal) : null;",
+   "replace": "const talk = null;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "walk-in-failed-costs-no-dodge",
+   "why": "a failed Walk In leaves the bearer slipping blows as before, though the button says otherwise",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (p) { p.exposedTurns = 1; p.exposedTold = false; }",
+   "replace": "      if (p) { p.exposedTold = false; }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "walk-in-odds-said-are-not-drawn",
+   "why": "the talk is drawn at other odds than the button speaks from",
+   "file": "src/js/abilityActions.js",
+   "find": "      var chance = game.walkInChance();",
+   "replace": "      var chance = 50;"
+  },
+  {
+   "id": "finale-runner-said-as-your-retreat",
+   "area": "combat",
+   "why": "One of the Finale's crew got away and the screen says the coalition fell back, as it did in 77 of 128 staged crew fights (2026-12-25); scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "      if (away.length) Game.say(",
+   "replace": "      if (false) Game.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-ends-out-of-reach",
+   "area": "combat",
+   "why": "A crew fight ends, with the Spoiler and the Network Note alive, because the last of your side stand a step out of their reach (16 of 32 staged fights, 2026-12-25); scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (/^finale_/.test(",
+   "replace": "if (/^never_/.test(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-break-comes-back",
+   "area": "combat",
+   "why": "The Commercial Break, killed in an assault that did not finish the crew, is whole again when you come back; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "      if (c.breakDead) dropBreak(Game.tbfight);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-place-lost",
+   "area": "combat",
+   "why": "With the Break dead the crew's place is off the map till dawn, then somewhere else; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/finale-campaign.js",
+   "find": "            wm.push(o);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "network-dead-mast-returns-if-you-leave",
+   "area": "combat",
+   "why": "A mast or limb killed in the assault stands whole again because you left before its escort was dead; scripts/godpath/test-network-end.js must see it.",
+   "file": "src/js/network-campaign.js",
+   "find": "(snap.result === 'routed' || snap.result === 'fled') && snap.pieceDead",
+   "replace": "snap.result === 'routed' && snap.pieceDead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-end.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-flips-to-the-grid",
+   "area": "combat",
+   "why": "Near Haven the crew fight leaves the place screen for the old grid the moment the Break falls, because only its two helpers are left; scripts/godpath/test-finale-got-away.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "(march || R.foes.some(",
+   "replace": "(R.foes.some(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-finale-got-away.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-line-dropped",
+   "area": "combat",
+   "why": "A trick you know is marked but never said on the button, so a player who learned it is not reminded; scripts/test-fight-choice-rules.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "      c.known = `You know this works: ${String(ctr.trick || 'this').replace(/\\.$/, '')}.`;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "deep-wheel-no-smell",
+   "area": "abilities",
+   "why": "Cheese Wheel deep: what it hits must lose a turn.",
+   "file": "src/js/godpath.js",
+   "find": "if (level < 2 || !t.alive || t.fled) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-wheel-no-second",
+   "area": "abilities",
+   "why": "Cheese Wheel deepest: two wheels.",
+   "file": "src/js/godpath.js",
+   "find": "if (level < 3 || !Game.tbfight || Game.tbfight.over) return;",
+   "replace": "return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-turncoat-two-rounds",
+   "area": "abilities",
+   "why": "Turncoat deep holds a round longer.",
+   "file": "src/js/godpath.js",
+   "find": "const n = level >= 2 ? 3 : 2;",
+   "replace": "const n = 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-never-kept",
+   "area": "abilities",
+   "why": "A quarrel outlasts the fight.",
+   "file": "src/js/game.js",
+   "find": "      S.Godpath?.feudKept(this, f);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-never-spent",
+   "area": "abilities",
+   "why": "The quarrel is settled after one meeting.",
+   "file": "src/js/godpath.js",
+   "find": "delete book[k]; f._feudMet = true;",
+   "replace": "f._feudMet = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-feud-not-felt-on-board",
+   "area": "abilities",
+   "why": "The next meeting on the board reads the quarrel.",
+   "file": "src/js/game.js",
+   "find": "      if (GP) GP.feudStirs(this, c);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-no-hush",
+   "area": "abilities",
+   "why": "Freeze Tag deep: no wind-up on its next turn.",
+   "file": "src/js/game.js",
+   "find": "      if (hushed && GP) GP.hushTurn(this, c);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-one-only",
+   "area": "abilities",
+   "why": "Freeze Tag deepest: everything in reach.",
+   "file": "src/js/godpath.js",
+   "find": "const all = level >= 3 ?",
+   "replace": "const all = level >= 9 ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-tag-stops-the-heavy",
+   "area": "abilities",
+   "why": "A beast nothing interrupts stays uninterrupted.",
+   "file": "src/js/godpath.js",
+   "find": "if (!m.telegraph || heavy(m)) return false;",
+   "replace": "if (!m.telegraph) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-same-step",
+   "area": "abilities",
+   "why": "Nowhere Man deep: 7% a tile.",
+   "file": "src/js/buildarounds.js",
+   "find": "(deep >= 2 ? 0.07 : 0.05)",
+   "replace": "0.05",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-same-cap",
+   "area": "abilities",
+   "why": "Nowhere Man deepest: a higher cap.",
+   "file": "src/js/buildarounds.js",
+   "find": "(deep >= 3 ? 0.60 : 0.40)",
+   "replace": "0.40",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-villager-steps-unread",
+   "area": "abilities",
+   "why": "A villager's own steps feed their streak.",
+   "file": "src/js/game.js",
+   "find": "      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(",
+   "replace": "      if (false) S.buildarounds.nowhereMove(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-nowhere-villager-keeps-streak",
+   "area": "abilities",
+   "why": "A blow that lands ends a villager's streak.",
+   "file": "src/js/godpath.js",
+   "find": "        if (nw) BA.nowhereHit(game, me);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-same-edge",
+   "area": "abilities",
+   "why": "Trophy Room deep: a harder edge.",
+   "file": "src/js/buildarounds.js",
+   "find": "(depthOf(game, L, 'trophy_room') >= 2 ? 0.75 : 0.5) *",
+   "replace": "0.5 *",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-one-place",
+   "area": "abilities",
+   "why": "Trophy Room deepest: room for two.",
+   "file": "src/js/buildarounds.js",
+   "find": "st.trophyMark2 = depthOf(game, L, 'trophy_room') >= 3 && st.trophyMark ? st.trophyMark : null;",
+   "replace": "st.trophyMark2 = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-trophy-away-unread",
+   "area": "abilities",
+   "why": "A marked kind is hit harder away from the board too.",
+   "file": "src/js/godpath.js",
+   "find": "if (G.held.trophy_room) m *=",
+   "replace": "if (false) m *=",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-pain-lost",
+   "area": "abilities",
+   "why": "Retribution keeps part of what got through.",
+   "file": "src/js/game.js",
+   "find": "        S.buildarounds.retributionPain(this,",
+   "replace": "        if (false) S.buildarounds.retributionPain(this,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-same-share",
+   "area": "abilities",
+   "why": "Retribution deep keeps three quarters.",
+   "file": "src/js/buildarounds.js",
+   "find": "(depthOf(game, L, 'retribution') >= 2 ? 0.75 : 0.5), true)",
+   "replace": "0.5, true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-villager-foolish",
+   "area": "abilities",
+   "why": "A villager whose own quarter would drop them does not let it go.",
+   "file": "src/js/buildarounds.js",
+   "find": "return h && h.self < hp ? h : null;",
+   "replace": "return h;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-villager-pays-nothing",
+   "area": "abilities",
+   "why": "Letting it go costs a villager a quarter, as it costs the bearer.",
+   "file": "src/js/godpath.js",
+   "find": "      v.hp -= held.self;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-away-free",
+   "area": "abilities",
+   "why": "Away, the quarter is in the wound they bring home.",
+   "file": "src/js/fieldFights.js",
+   "find": "{ vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; }",
+   "replace": "{ }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-retribution-no-stagger",
+   "area": "abilities",
+   "why": "Retribution deepest staggers what it hits.",
+   "file": "src/js/godpath.js",
+   "find": "const up = level >= 3 ? hit.filter(",
+   "replace": "const up = level >= 9 ? hit.filter(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-villager-plain",
+   "area": "abilities",
+   "why": "A villager's keepsake grows by the same bond.",
+   "file": "src/js/keepsakes.js",
+   "find": "gain = Math.max(1, Math.round(this.magicTarget(vid, 'keepsake.bond_mult', gain)));",
+   "replace": "gain = Math.max(1, gain);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-villager-no-story",
+   "area": "abilities",
+   "why": "A villager with the bond takes a won fight to heart.",
+   "file": "src/js/keepsakes.js",
+   "find": "if (!player && tag === 'fight_won') this.keepsakeStoryVillager(who, 'victory');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "deep-bond-own-numbers-unread",
+   "area": "abilities",
+   "why": "A card's number for each depth is the one used.",
+   "file": "src/js/engine/modifiers.js",
+   "find": "if (level > 1 && m.at) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-deep-gifts-1.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-unlearned",
+   "area": "abilities",
+   "why": "A mark that made a blow land harder teaches Trophy Room.",
+   "file": "src/js/buildarounds.js",
+   "find": "      if (mult > 1 && dealt > Math.round(dealt / mult)) BA.learnedInFight(game, L, 'trophy_room', away);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-any-kind",
+   "area": "abilities",
+   "why": "A mark for another kind changed nothing and teaches nothing.",
+   "file": "src/js/buildarounds.js",
+   "find": "const tm = BA.trophyMult(game, ctx.targetFighter, L), st",
+   "replace": "const tm = 1.5, st",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-trophy-away-unlearned",
+   "area": "abilities",
+   "why": "Trophy Room learns in fights away from Haven too.",
+   "file": "src/js/godpath.js",
+   "find": "      if (tm > 1) S.buildarounds.trophyLanded(Game, hunter, tm, dealt, G);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-every-blow",
+   "area": "abilities",
+   "why": "A gift nobody presses learns once a fight, not once a blow.",
+   "file": "src/js/buildarounds.js",
+   "find": " || (st.taught && st.taught[id])) return;",
+   "replace": ") return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-nowhere-any-dodge",
+   "area": "abilities",
+   "why": "A villager's blow that would have missed anyway is not Nowhere Man's doing.",
+   "file": "src/js/godpath.js",
+   "find": "if (roll >= plain) BA.learnedInFight",
+   "replace": "BA.learnedInFight",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-nowhere-bearer-any-dodge",
+   "area": "abilities",
+   "why": "The bearer's blow that would have missed anyway is not Nowhere Man's doing.",
+   "file": "src/js/game.js",
+   "find": "if (_steps > 0 && _slip >= dodgeCh - _steps) ",
+   "replace": "if (_steps > 0) ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "lesson-bond-unlearned",
+   "area": "abilities",
+   "why": "A keepsake that grew more because of the gift teaches Mourner's Bond.",
+   "file": "src/js/keepsakes.js",
+   "find": "if (this.giftWorked) this.giftWorked(who, 'keepsake'",
+   "replace": "if (false) this.giftWorked(who, 'keepsake'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-lessons.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "area": "words",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "stare-down-says-nothing",
+   "why": "the Stare Down button says only that it is an ability: not how likely, nor what a failed one costs",
+   "file": "src/js/fightChoices.js",
+   "find": "promise: look.promise ? look.promise :",
+   "replace": "promise: false ? look.promise :"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "stare-odds-said-are-not-drawn",
+   "why": "the stare is drawn at other odds than its button speaks from",
+   "file": "src/js/abilityActions.js",
+   "find": "if (Math.random() < game.stareChance()) {",
+   "replace": "if (Math.random() < 0.5) {"
   }
  ]
 }

@@ -4323,7 +4323,18 @@
       {
         "target": "keepsake.bond_mult",
         "op": "multiply",
-        "value": 2
+        "value": 2,
+        "at": {
+          "3": 3
+        }
+      },
+      {
+        "target": "keepsake.story_bond",
+        "op": "add",
+        "value": 0,
+        "at": {
+          "2": 2
+        }
       }
     ],
     "metabolic": {

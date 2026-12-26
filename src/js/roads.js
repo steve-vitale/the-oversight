@@ -160,7 +160,7 @@
       dead.forEach(function (vid) {
         var dnm = 'Someone';
         try { dnm = String(self.displayName(vid)); } catch (e) { console.warn('[roads] dead name', e && e.message); }
-        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid' }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }
+        try { self.registerDeath({ kind: 'person', villagerId: vid, name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] plunder death', e && e.message); }
       });
       var theirDead = 0, burned = 0;
       if (ov) {
@@ -590,7 +590,7 @@
       try { if (this.villagerSpeed) _lSpeed = this.villagerSpeed(lurer) || 3; } catch (e) { console.warn('[roads] lurer speed', e && e.message); }
       if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, { was: ((this.state.village || {}).health || {})[lurer], cause: 'titan', blow: true })) {
         lurerDied = true;
-        try { this.registerDeath({ kind: 'person', villagerId: lurer, name: lnm, cause: 'titan' }); } catch (e) { console.warn('[roads] lurer death', e && e.message); }
+        try { this.registerDeath({ kind: 'person', villagerId: lurer, name: lnm, cause: 'titan', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[roads] lurer death', e && e.message); }
       }
       this._roadsChaosDeed('bait', villageId);
       var pct = Math.round(100 * wm.hp / wm.maxHp);

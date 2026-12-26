@@ -32,6 +32,7 @@
 //   - tbPatternCells(f, pattern, tx, ty) (live arena bounds and titan body origin)
 //   - targetCovers(t, cx, cy), fighterDistTo(f, x, y) (multi-tile targeting)
 //   - fieldFitBlock(tx, ty, mx, my, size) (world-spawn footprint validation)
+//   - tbSignatureState(f), tbMarksUnknown(f) (what a saved fight keeps; a fight from an older save has its once-a-fight things used)
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
@@ -137,6 +138,7 @@
 //   - maps_are_social: pre-System, ground knowledge spreads by comparing maps in conversation (code: compareMaps, Steve 2026-10-06)
 //   - load_resets_session_death: load() clears villageLost (session state of a dead run, not save data) — a Continued living run always has a home (code: load, break-it persistence r5 2026-10-09)
 //   - fight_gates_round_trip: per-fight gates on the fight object (alien beam _beamCooldown) and the uprising's identity (uprising/uprisingAttackers, rebuilt into _lastBetrayal) persist in tbSave and restore verbatim — a mid-fight reload can neither re-arm the beam nor downgrade an uprising to an ordinary betrayal (code: syncRun, load, break-it persistence r6 2026-10-09)
+//   - fight_kept_whole: everything a fight remembers about itself is saved and comes back, except a short list that has its own place or only runs now; a new field needs no naming (code: tbSignatureState, w16 2026-12-25)
 //   - fight_gate_sibling_sweep: the same save-scum class in related systems — hummice sound pressure (humStacks/humMice/humRiseRound/humDecayRound), the player shout cap (shouts) + its chorus-break duration (chorusBrokenUntil), the scorch narration flag (terraformScorched), the pending order re-sort (orderDirty) — all persist in tbSave and restore verbatim (code: syncRun, load, break-it persistence r6 2026-10-09)
 //   - fight_gate_counter_sweep: the same save-scum class in the counter engine (postdates the r6 sweep; r16 added _counterLastMoveDir without touching the boundary) — _counterStrikes (union_rep strike_first first-blood gate), _counterLastMoveRound/_counterLastMoveDir (review_drone move_x2 vary chain) persist in tbSave and restore verbatim. A mid-fight reload can neither re-arm firstStrike (save-scum counter discovery) nor silently break the drone's chain (code: syncRun, load, break-it persistence r11 2026-10-11)
 //   - scout_reports_are_shared: a scout's mapped tiles set t.revealed AND markSeen 'shared' — the world-map overlay agrees with the "mapped N new areas" log; never 'visited' (code: resolveOneAssignment, explorer break-it 2026-10-08)
@@ -355,6 +357,8 @@
       // STAGE BEATS (2026-11-15): each progression stage's cohort, headliner
       // and choice (stageBeats.js). Own load: a missing file leaves every
       // stage the banner it was.
+      // Party orders remembered through a fight (party-formal.js). Own load: a missing file keeps the module's own number.
+      try { this.data.partyOrders = await get('party-orders.json'); } catch (e) { console.warn('[party] party-orders.json: ' + (e && e.message)); this.data.partyOrders = null; }
       try { this.data.stageBeats = await get('stage-beats.json'); } catch (e) { console.warn('[stageBeats] stage-beats.json: ' + (e && e.message)); this.data.stageBeats = null; }
       // TABLE UNNAMED: lines with a BeforeTable twin wait for the Table (table.js tableGateData).
       try { if (typeof this.tableGateData === 'function') this.tableGateData(); } catch (e) { console.warn('[table unnamed] data', e && e.message); }
@@ -10334,18 +10338,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // --- autosave: one writer, one format. run data lives in state.run ---
     // the phone kills background tabs; an expedition must survive a refresh.
-    // Signature encounters keep counters, floor items and armed hazards on the
-    // fight as well as on fighters. Persist their data namespaces together;
-    // never restore core fight fields or asynchronous execution tokens here.
+    // Everything a fight remembers about itself, whoever wrote it: what has been
+    // used once, whose duel or trial it is, the wild monster it was lifted from.
+    // Named one by one, whatever nobody thought to name came back fresh after
+    // Continue (w16 2026-12-25). Left out: what has its own place in the save,
+    // and what only says that a timer or a call is running now.
     tbSignatureState(f) {
+      const FIGHT_NOT_KEPT = new Set(['fighters', 'order', 'turnIdx', 'round', 'over', 'result', 'pendingTurnKey', 'actingKey', 'asyncRunning', 'asyncGen', '_aegisBusy',
+        'terraform', '_gpApexHunt', '_gpWardRescues', '_gpUses', '_gpVUses', '_gv', '_lifelineUsedBy', '_lifelineUsed']); // saved below, by syncRun
       const state = {};
       for (const [key, value] of Object.entries(f || {})) {
-        if (!/^(?:sig|fi|cx|ed|rr|ts|ni|sp|buf)[A-Z]/.test(key) && key !== 'spawnSeq') continue;
-        if (value === undefined || typeof value === 'function') continue;
+        if (FIGHT_NOT_KEPT.has(key) || value === undefined) continue;
+        if (typeof value === 'function' || value instanceof Set || value instanceof Map) { console.warn('[save] a fight cannot keep', key); continue; }
         try { state[key] = JSON.parse(JSON.stringify(value)); }
         catch (e) { console.warn('[save] signature fight state', key, e); }
       }
       return state;
+    },
+    // A fight saved before 2026-12-25 did not say what had been used in it. Take
+    // it as used: nobody gets a second life out of the update.
+    tbMarksUnknown(f) {
+      Object.assign(f, { _emberUsed: true, _scarTissueUsed: true, rallyUsed: true, warCryUsed: true, wardenInterceptUsed: true });
+      if (this.keepsakesSpent) f.ksUsed = this.keepsakesSpent();
+      // A raised wall lost the day it falls, and would have stood for good.
+      const cells = (type) => Object.keys(f.terraform || {}).filter(k => f.terraform[k] === type), expires = (f.round || 1) + 3;
+      const raised = cells('warden_wall'), evicted = cells('eviction_wall');
+      if (raised.length) f._wardenWall = { cells: raised, expires };
+      if (evicted.length) f.evictionWall = { cells: evicted, expires };
     },
     syncRun() {
       // Capture actual live resident objects, not summaries or a fresh kit.
@@ -10373,7 +10392,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             id: f.id || null,
             gridSize: f.gridSize,
             tableTrial: !!f.tableTrial,
-            signatureState: this.tbSignatureState(f),
+            signatureState: this.tbSignatureState(f), whole: true,
             ...(f.coalitionArena ? {gridSize:f.gridSize,coalitionArena:f.coalitionArena,worldOrigin:f.worldOrigin || null} : {}),
             fighters: (f.fighters || []).map(ft => {
               try {
@@ -11021,6 +11040,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _counterLastMoveRound: (tbS.counterLastMoveRound == null) ? undefined : tbS.counterLastMoveRound,
             _counterLastMoveDir: tbS.counterLastMoveDir || null,
           };
+          if (!tbS.whole) this.tbMarksUnknown(this.tbfight);
           // BETRAYAL AFTERMATH CONTEXT (break-it combat r7 2026-10-09):
           // _lastBetrayal is session state, not save data — rebuild it from
           // the restored fight so betrayalAftermath still resolves (gossip,
@@ -31937,6 +31957,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // net HP via field_medicine. Now farming the Price ratchets max HP down;
     // ~1 use/day is sustainable (+500 kcal — a real min-max edge, not dinner),
     // and the body refuses past 50 wound. Emergency use is untouched.
+    // A villager's whole health when nothing they hold makes them bigger;
+    // villager-magic.js reads their gifts over this.
+    villagerMaxHealth() { return 100; },
     maxHealth() {
       const base = 100 + Math.round(this.modTarget('health.max_add', 0));
       const sch = (this.state && this.state.scholar) || {};
@@ -43253,7 +43276,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this._bearerFellTo = _byPerson && _byPerson !== this.villagerId ? { id: _byPerson, day: (this.state.scholar || {}).day || 0, seenBy: this.fightWitnesses(this.villagerId) } : null;
       }
       else if (t.kind === 'villager') { this.say(`☠ ${t.name} falls.`); this.tbVillagerFalls(t);
-        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); } }
       else if (t.kind === 'ally') {
         // ALLIED FACE FALLS (2026-10-13): person-honoring, never the
         // monster branch's loot glint. Haven's own go through
@@ -43263,7 +43286,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps them in the Callback's face pool — they were people.
         this.say(`☠ ${t.name} falls.`);
         if (t.villageId === 'haven' && t.villagerId) this.tbVillagerFalls(t);
-        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+        try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
       }
       return true;
     },
@@ -43369,6 +43392,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const _sch = this.state.scholar;
         let _offBal = false;
         if (_sch && _sch.haymakerOffBalance) { _sch.haymakerOffBalance = false; _offBal = true; }
+        let _steps = 0; // Nowhere Man's share of the chance below
         let dodgeCh = this.passiveBonus('footwork') + Math.max(0, (this.stat('agi') - 5) * 0.02);
         if (_offBal) {
           if (dodgeCh > 0) this.say('Off-balance from the whiffed haymaker — no slipping aside this time.');
@@ -43387,6 +43411,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (typeof BA3.dodgeBonus === 'function') {
               const _nb = BA3.dodgeBonus(this);
               if (_nb > 0) dodgeCh += _nb;
+              _steps = BA3.nowhereDodge(this);
             }
             if (typeof BA3.cartographerDodge === 'function') {
               const _cd = BA3.cartographerDodge(this);
@@ -43422,7 +43447,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (!t.exposedTold) { t.exposedTold = true; this.say('Exposed — you walked in open-handed and it went wrong. Nowhere to slip to. (Walk In failed)'); }
           }
         } catch (e) {}
-        if (dodgeCh > 0 && Math.random() < dodgeCh) {
+        const _slip = dodgeCh > 0 ? Math.random() : 1;
+        if (_slip < dodgeCh) {
+          if (_steps > 0 && _slip >= dodgeCh - _steps) globalThis.Scattering.buildarounds.learnedInFight(this, { id: this.villagerId, isPlayer: true, fighter: t }, 'nowhere_man');
           this.say('You slip aside — it misses clean. (footwork)');
           this.practice('agi', 1); // dodging is agility practice
           // DRAMA (Steve 2026-10-07, B1): the dodge READS — MISS + ghost.
@@ -43950,6 +43977,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ALLIES (2026-10-13): kind 'ally' tracks too — their hopeless read
       // (and the rally that suppresses it) needs the same trajectory.
       if ((t.kind === 'villager' || t.kind === 'ally') && final > 0) t._taken = (t._taken || 0) + final;
+      // RETRIBUTION: what got through is kept too, whoever holds it.
+      if ((t.kind === 'villager' || t.kind === 'player') && final > 0 && S.buildarounds)
+        S.buildarounds.retributionPain(this, { id: t.villagerId, isPlayer: t.kind === 'player', fighter: t }, final);
       // REACTIVE FLEE FLOOR (combat-survival 2026-10-13): resolve the flee
       // read when the damage lands, not on the villager's next turn — the
       // field engine's end-of-round check, ported to tactical. Closes the
@@ -44142,7 +44172,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) {}
           // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
           // justified: they came at you first (the self-defense price).
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
         }
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
@@ -44311,7 +44341,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // true danger cells — for AI instincts only. NEVER shown to the player.
     // (Direct-target telegraphs have no cells — the AI can't dodge those either.)
     tbDangerCells(excludeKey) {
-      const f = this.tbfight, set = new Set();
+      const f = this.tbfight, set = new Set(), turns = set.turns = new Map();
+      set.sureBlow = (v, t) => this.tbSureBlow(v, t); // for villagerDecide: who may stay to finish it
       for (const m of f.fighters) {
         // Hostile people (alien players) telegraph too: their heavy strike
         // marks a 3x3 that villagers stood in because only monsters counted.
@@ -44321,11 +44352,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // telegraph they don't understand. If the community hasn't learned
         // this attack (codex), the lane isn't "danger" to them — just the
         // monster itself is scary. No more preemptive beam-dodging by people
-        // who've never seen a beam.
-        if (this.encUsesFifo(m) && !this.encTelegraphKnown(m)) continue;
-        for (const c of m.telegraph.cells) set.add(c.cx + ',' + c.cy);
+        // who've never seen a beam. The rule asked only of beasts with a threat
+        // queue in their data, so people read the Herald, the Finale's crew and
+        // opening, and the Network from the first blow (w14 2026-12-25). For our
+        // people it is every beast now; a beast minding another's blow (excludeKey)
+        // is as before, and so are strangers, whose raised weapon is seen.
+        const mustKnow = this.encUsesFifo(m) || (m.kind === 'monster' && !excludeKey);
+        if (mustKnow && !this.encTelegraphKnown(m)) continue;
+        // set.turns: how many of its turns until the soonest blow lands there.
+        const left = Math.max(1, m.telegraph.turnsLeft || 1);
+        for (const c of m.telegraph.cells) {
+          const k = c.cx + ',' + c.cy;
+          set.add(k);
+          if (!turns.has(k) || turns.get(k) > left) turns.set(k, left);
+        }
       }
       return set;
+    },
+    // Whether the least a helper's strike can do ends this foe now, whatever
+    // the roll. False wherever something of the foe's own may take the edge off.
+    tbSureBlow(v, t) {
+      if (!t || !t.alive || t.kind !== 'monster' || (t.hp || 0) <= 0) return false;
+      if ((t.turtleBunker || 0) > 0 || (t.walkout || 0) > 0 || (t.sigG && t.sigG.facing)) return false;
+      if (((this.tbfight || {}).tsDmgMult || 1) < 1) return false;
+      // The light already gathered keeps a beam beast up at 1 (tbDamage).
+      const pat = ((t.mdef || {}).attack || {}).pattern;
+      if (pat && pat.sweep && t.telegraph && !t.hasFired && !t._lightHeld) return false;
+      return 4 + Math.round((v.wbonus || 0) / 2) >= t.hp;
     },
 
     // TERRAFORM (Steve 2026-10-06): monsters reshape the ground. Terrain
@@ -45198,6 +45251,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return _done;
     },
 
+    // Would they run, given their turn now? Their own read of the fight and
+    // their nature, nothing spent. The turn asks it, and so does an order.
+    tbVillagerWouldRun(v) {
+      const sealed = this.contestFleeSealed
+        ? this.contestFleeSealed({ fight: this.tbfight || null })
+        : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
+      // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
+      // The already-fled stay fled; a speech can't call back the gone.
+      if (sealed || v.rallied > 0 || !this.tbVillagerHopeless(v)) return false;
+      const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
+      const st = v._fighterState || null;
+      const fleeLine = (st && st.curve && st.curve.fleeLine != null)
+        ? st.curve.fleeLine
+        : (v.fleeLine != null ? v.fleeLine
+          : (v.ai === 'brave' ? 0.4 : v.ai === 'helpful' ? 0.7 : 0.5));
+      let holdForPlayer = false;
+      if (v.ai === 'helpful' && hpFrac >= 0.25) {
+        try {
+          const p = this.tbFighter('p');
+          holdForPlayer = !!(p && p.alive && (p.hp || 0) / Math.max(1, p.maxHp || 1) < 0.35);
+        } catch (e) {}
+      }
+      const shouldFlee = st && this.fighterShouldFlee
+        ? this.fighterShouldFlee(st, { hopeless: true, winning: false, hpFrac })
+        : (hpFrac < fleeLine);
+      return !holdForPlayer && !!shouldFlee;
+    },
     tbVillagerTurn(v) {
       const f = this.tbfight;
       // STATUS EFFECTS (Steve 2026-10-07): per-turn ticks (bleed/burn), expiry.
@@ -45230,6 +45310,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
         return;
       }
+      // A WORD FROM THE BEARER, or their own part in the party (party-formal.js).
+      if (this.tbPartyOrderTurn && this.tbPartyOrderTurn(v)) return;
       // FIELD MEDICINE (tactical parity 2026-10-13): the field engine binds
       // the wound instead of striking — once per fight, below 60% HP, +20.
       // Ported verbatim: it spends the turn, and the hopeless read below
@@ -45270,64 +45352,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // alive is a purpose, not purposelessness.
       // Phase 5: seal is the single contestFleeSealed gate (shared with
       // field); fleeLine / should-flee come from fighterState.
-      const sealed = this.contestFleeSealed
-        ? this.contestFleeSealed({ fight: this.tbfight || null })
-        : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
-      // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
-      // The already-fled stay fled; a speech can't call back the gone.
-      if (!sealed && !(v.rallied > 0) && this.tbVillagerHopeless(v)) {
-        const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
-        const st = v._fighterState || null;
-        const fleeLine = (st && st.curve && st.curve.fleeLine != null)
-          ? st.curve.fleeLine
-          : (v.fleeLine != null ? v.fleeLine
-            : (v.ai === 'brave' ? 0.4 : v.ai === 'helpful' ? 0.7 : 0.5));
-        let holdForPlayer = false;
-        if (v.ai === 'helpful' && hpFrac >= 0.25) {
+      if (this.tbVillagerWouldRun(v)) {
+        // Unkillable ARMY (OVE-136): last living Unkillable ours blade in a
+        // titan fight refuses the rout — stripable via
+        // Game.unkillableLastStandingLeanFor / titanLastStandingContinuity.
+        try {
+          if (this.titanLastStandingContinuity) {
+            const _ls = this.titanLastStandingContinuity({ forFighter: v });
+            if (_ls && _ls.refusedRout) return;
+          }
+        } catch (e) { console.warn('[titan] last-standing continuity', e); }
+        // WAR CRY (tactical parity 2026-10-13): the field engine fires this
+        // INSTEAD of fleeing when the trajectory turns hopeless — once per
+        // fight the cry staggers the monster (it hesitates: loses its next
+        // attack) and they hold the line this round. The next round
+        // decides again, honestly. Not in sealed arenas (field: noFlee).
+        if (!v._warCried && v.villagerId) {
           try {
-            const p = this.tbFighter('p');
-            holdForPlayer = !!(p && p.alive && (p.hp || 0) / Math.max(1, p.maxHp || 1) < 0.35);
+            if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'war_cry')) {
+              v._warCried = true;
+              let _wcFoe = null;
+              try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
+              if (_wcFoe && _wcFoe.f) {
+                this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
+                this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
+              } else {
+                this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
+              }
+              return;
+            }
           } catch (e) {}
         }
-        const shouldFlee = st && this.fighterShouldFlee
-          ? this.fighterShouldFlee(st, { hopeless: true, winning: false, hpFrac })
-          : (hpFrac < fleeLine);
-        if (!holdForPlayer && shouldFlee) {
-          // Unkillable ARMY (OVE-136): last living Unkillable ours blade in a
-          // titan fight refuses the rout — stripable via
-          // Game.unkillableLastStandingLeanFor / titanLastStandingContinuity.
-          try {
-            if (this.titanLastStandingContinuity) {
-              const _ls = this.titanLastStandingContinuity({ forFighter: v });
-              if (_ls && _ls.refusedRout) return;
-            }
-          } catch (e) { console.warn('[titan] last-standing continuity', e); }
-          // WAR CRY (tactical parity 2026-10-13): the field engine fires this
-          // INSTEAD of fleeing when the trajectory turns hopeless — once per
-          // fight the cry staggers the monster (it hesitates: loses its next
-          // attack) and they hold the line this round. The next round
-          // decides again, honestly. Not in sealed arenas (field: noFlee).
-          if (!v._warCried && v.villagerId) {
-            try {
-              if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'war_cry')) {
-                v._warCried = true;
-                let _wcFoe = null;
-                try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
-                if (_wcFoe && _wcFoe.f) {
-                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
-                  this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
-                } else {
-                  this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
-                }
-                return;
-              }
-            } catch (e) {}
-          }
-          v.fled = true;
-          try { S.Godpath?.finishTacticalEscape(this, f, v); } catch (e) { console.warn('[godpath] retreat', e); }
-          this.say(`${v.name} sees how this ends — and runs while running still works.`);
-          return;
-        }
+        v.fled = true;
+        try { S.Godpath?.finishTacticalEscape(this, f, v); } catch (e) { console.warn('[godpath] retreat', e); }
+        this.say(`${v.name} sees how this ends — and runs while running still works.`);
+        return;
       }
       const danger = this.tbDangerCells(); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
@@ -45339,12 +45398,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // THE COMBAT BRAIN (minds.js 2026-11-14): with no Rally mark, the
       // villager's own scored read picks the foe — the most killable threat,
       // the one on a badly wounded friend, the one the others are already on.
-      let prefer = (v.coordRounds > 0 && v.coordKey) ? v.coordKey : null;
+      // Behind one of them (party-formal's flank): that is the one they hit.
+      let prefer = (v.flanking && v.flankKey) || ((v.coordRounds > 0 && v.coordKey) ? v.coordKey : null);
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }
       const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
+      if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(this, { id: v.villagerId, isPlayer: false, fighter: v }, dec.moves.length);
       // kind 'ally' never syncs village positions: titan fights happen far
       // from Haven, and foreign allies aren't on our positions map at all.
       if (dec.moves.length && v.kind === 'villager') this.tbVillagerSyncPos(v);
@@ -45762,8 +45823,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     modPlayerInField(m) {
       const p = this.tbFighter('p');
-      if (!p || !m.modFieldSet) return false;
-      return m.modFieldSet.has(p.mx + ',' + p.my);
+      if (!p || !m.modField) return false;
+      return m.modField.includes(p.mx + ',' + p.my); // a list: a Set would not survive a save
     },
     // Suppression field: radius r diamond around the moderator, projected as
     // terraform every one of its turns. Old tiles are cleared first so the
@@ -45782,7 +45843,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.tbTerraform(nx, ny, type);
         keys.push(k);
       }
-      m.modField = keys; m.modFieldSet = new Set(keys);
+      m.modField = keys;
       return keys;
     },
     // Mute enforcement choke point. Called at the top of tbPlayerStrike /
@@ -46151,7 +46212,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fc = m.mothFacing || {};
       const fx = fc.x || 0;
       const fy = (fc.y === undefined || fc.y === null) ? 1 : fc.y;
-      return (cells || []).filter(c => (c.cx - m.mx) * fx + (c.cy - m.my) * fy > 0);
+      return (cells || []).filter(c => S.combat.sideOfBody(m, c.cx, c.cy, fx, fy) === 'front');
     },
 
     // HUMMICE: the swarm is one instrument. Deaths drop voices out of the
@@ -47538,7 +47599,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbTakeTurn(c) {
       if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
       if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
-      return this.tbMonsterTurn(c);
+      const GP = S.Godpath;
+      if (GP) GP.feudStirs(this, c);
+      const hushed = (c._hushed || 0) > 0; // Freeze Tag, deep: no wind-up this turn
+      const r = this.tbMonsterTurn(c);
+      if (hushed && GP) GP.hushTurn(this, c);
+      return r;
     },
     // A turn that breaks must not end somebody's fight, and must not go unseen
     // either: it is kept here for the session (never saved), and every phone
@@ -47638,7 +47704,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // application. Flag lives on the fight object (fresh per fight),
         // keyed by fighter key, so a new fight re-announces.
         if (!f || !f._stunAnnounced || !f._stunAnnounced[m.key]) {
-          this.say(`${this.encSubject(m)} is still frozen from your scream.`);
+          this.say(`${this.encSubject(m)} is still ${m._stunWhy || 'frozen from your scream'}.`);
           if (f) { (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true; }
         }
         if (this.tbEndCheck()) return;
@@ -47955,8 +48021,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // a tactic-only move (landlord's Jurisdiction Spread: no damage
             // range) rolled undefined[0] and threw mid-turn; it deals none.
             let dmg = Array.isArray(tg.dmg) ? S.combat.roll(tg.dmg) : (tg.dmg || 0), missed = false;
-            // FLANK (party tactics 2026-10-10): packmates beside the target
-            // hit harder. Computed at resolve — never stale. 0 for duels.
+            // FLANK (party tactics 2026-10-10): packmates on the target's far
+            // side make the blow harder. Computed at resolve — never stale. 0 for duels.
             const flankD = this.tbFlankBonus ? this.tbFlankBonus(m, t) : 0;
             if (flankD > 0) dmg += flankD;
             if (m.blind > 0 && Math.random() < 0.5) { missed = true; }
@@ -50591,7 +50657,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.tbEndCheck(); return;
         }
         if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
-        for (let i = 0; i < m.speed; i++) {
+        // A pack with one of its own on the target already comes in from the far side.
+        const circled = !!(this.tbPackCircle && this.tbPackCircle(m, foe.f, 1, blocked, danger));
+        for (let i = 0; !circled && i < m.speed; i++) {
           if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) break;
           const s = this.tbStepToward(m, foe.f.mx, foe.f.my, blocked, danger);
           if (!s) break;
@@ -50599,8 +50667,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) {
           this.say(`${this.encSubject(m)} is on ${foe.f.kind === 'player' ? 'you' : foe.f.name} — no warning, just teeth.`);
-          // FLANK (party tactics 2026-10-10): packmates beside the target
-          // bite harder. Party-gated inside tbFlankBonus; 0 for duels.
+          // FLANK (party tactics 2026-10-10): packmates on the target's far
+          // side make the bite harder. Party-gated inside tbFlankBonus; 0 for duels.
           const flank = this.tbFlankBonus ? this.tbFlankBonus(m, foe.f) : 0;
           if (flank > 0) this.say(`They're coming from both sides — nowhere to turn. (FLANKED +${flank})`);
           // STATUS CURRENCY: the rush keeps its silent name-only label, but
@@ -50658,7 +50726,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // MOTH: it doesn't advance — it drifts, erratically, toward light.
       let approachHandled = false;
       if (!heronStatue && this.mothIs(m)) approachHandled = this.tbMothApproach(m, foe, blocked);
-      else if (!heronStatue) for (let i = 0; i < m.speed; i++) {
+      else if (!heronStatue && !(this.tbPackCircle && this.tbPackCircle(m, foe.f, this.encWantRange(m, pat), blocked, danger))) for (let i = 0; i < m.speed; i++) {
         const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
         const want = this.encWantRange(m, pat);
         if (d <= want) break;
@@ -50980,6 +51048,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // bearer's own retreat, never the engine's inference.
           const _md = m.mdef || {};
           if (_md.campaignOnly || (this.isTitan && this.isTitan(_md.id || m.monsterId))) return false;
+          // Nor is anything that stands with the Finale's march pieces (the
+          // Spoiler and the Network Note, w14 2026-12-25): with most helpers
+          // gone and the rest a step out of reach, 16 of 32 crew fights ended
+          // with nobody having run. It ends when they fall or you leave.
+          if (/^finale_/.test(String((((this.state || {}).titans || {})._fight || {}).campaign || ''))) return false;
           if ((m.mdef || {}).follows !== false) return false;
           const clear = this.tbWalkedClear(m, ourSide);
           if (m.telegraph) return false;
@@ -51643,6 +51716,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { S.Godpath?.finishApexHunt(this, f, result); } catch (e) { console.warn('[godpath] hunt outcome', e); }
       try { S.Godpath?.finishWardRescues(this, f, result); } catch (e) { console.warn('[godpath] protection outcome', e); }
       try { S.Godpath?.finishTacticalEscape(this, f); } catch (e) { console.warn('[godpath] escape outcome', e); }
+      S.Godpath?.feudKept(this, f);
       // TITAN PIECES HOLD THEIR GROUND (diagnosis-endgame 2026-10-15):
       // startCombat lifts the piece off the map; a titan or campaign piece
       // that is still standing after a loss, a flee or a rout goes back on
@@ -51876,9 +51950,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const r of this.relicItems()) {
           const rdef = this.data.items.find(i => i.id === (r.itemId || r.id));
           if (rdef && rdef.class === 'sentimental' && typeof this.keepsakeGrow === 'function') {
-            this.keepsakeGrow(r, 3, 'victory');
+            this.keepsakeGrow(r, this.keepsakeStoryBond(), 'victory');
           }
         }
+        if (this.keepsakeStoryFelt) this.keepsakeStoryFelt();
         // BOND PERCEPTION (Steve 2026-10-05): the bond grows whether you
         // understand it or not — but you only PERCEIVE it with knowledge.
         // Before the System teaches resonance harmonics, it's just clutching
@@ -52896,7 +52971,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const ashPack = this.phoenixAshGearPack(vid);
         const corpse = this.registerDeath({
           kind: 'villager', villagerId: vid, name, mx, my,
-          cause: 'the phoenix link', killerId: killerId || null,
+          node: { x: this.map.px, y: this.map.py }, cause: 'the phoenix link', killerId: killerId || null,
           witnesses: [this.villagerId], youWitnessed: true,
           items: ashPack,
         });
@@ -53205,7 +53280,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           this.registerDeath({
             kind: 'villager', villagerId: L.bearer, name: bName,
-            mx: s.mx, my: s.my, cause: 'the phoenix link (broken)', killerId: null,
+            node: { x: this.map.px, y: this.map.py }, mx: s.mx, my: s.my, cause: 'the phoenix link (broken)', killerId: null,
             witnesses: [this.villagerId], youWitnessed: true,
           });
           this.removeVillager(L.bearer, 'killed');
@@ -53236,7 +53311,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           this.registerDeath({
             kind: 'villager', villagerId: L.bearer, name: bName,
-            mx: this.state.scholar.mx, my: this.state.scholar.my,
+            node: { x: this.map.px, y: this.map.py }, mx: this.state.scholar.mx, my: this.state.scholar.my,
             cause: 'the phoenix link (released)', killerId: null,
             witnesses: [this.villagerId], youWitnessed: true,
           });

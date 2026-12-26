@@ -1,0 +1,4 @@
+// node splitread.js <seed>...: the first line where the two arms differ, what came before it, and whether an order had been given.
+const fs=require('fs');for(const s of process.argv.slice(2)){const L=a=>fs.readFileSync(`whop/${a}-playloop-${s}.split`,'utf8').trim().split('\n').map(l=>JSON.parse(l)),A=L('pbase'),B0=L('pnew'),B=B0.filter(x=>x.t!=='ORDER');let i=0;while(i<A.length&&i<B.length&&JSON.stringify(A[i])===JSON.stringify(B[i]))i++;const at=B0.indexOf(B[i]),before=B0.slice(0,at).filter(x=>x.t==='ORDER');
+console.log('\n##',s,'same for',i,'lines; orders before the split:',before.length,before.slice(-3).map(x=>`day ${x.d} round ${x.r} ${x.k}`).join('; '));
+for(const [n,X] of [['before',A],['after',B]]){console.log(n);for(const x of X.slice(Math.max(0,i-2),i+2))console.log('  ',JSON.stringify(x).slice(0,700));}}

@@ -72,6 +72,28 @@ One save of a day-120 run (1.93M characters), four in a row, in milliseconds:
 The machine was busy, so these are rough. The save after a press waits twenty
 times what the last one cost.
 
+## A fight closed and continued
+
+The enemy's turns were already sound: closed at every timer step of the enemy
+phase in 13 kinds of fight, no turn was lost or taken twice and no blow
+differed. The fight itself was not. The save named which of its fields to keep,
+and the rest came back fresh. On the code before: a titan you ran from after
+Continue was gone from the world, Ember Heart saved you twice in one fight, a
+duel to the yield lost its terms, and asking whether you stand in the
+Moderator's ground threw an error.
+
+Everything the fight holds is kept now, except a short list. Size, on the
+day-120 run with a prepared titan fight of 40 people after 16 rounds: 1,966,277
+characters before, 1,967,962 after.
+
+A fight saved by the older game opens and goes on. Rally, the war cry, the Iron
+Warden's step in, Scar Tissue, Ember Heart and the keepsake actions are taken
+as used in it. A titan in it still leaves the world if you run, and a duel in it
+has no terms: that was never written down.
+
+`test-continue-enemy-turn.js`; the `left-on-enemy-turn-*` scenes close a real
+page on an enemy's turn, by its own leaving save, and press Continue by touch.
+
 ## Proof
 
 - `scripts/godpath/test-earlier-save.js` (quick): corrupt, cut and empty saves; a
