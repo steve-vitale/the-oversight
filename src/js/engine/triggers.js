@@ -171,9 +171,15 @@
         const e = mine[id].evo && game.giftEvolution && game.giftEvolution(L.id, id), def = e && ix.evolutions.get(e.id);
         if (def) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
       }
+      // a skill of theirs at its top (villager-magic.js npcSkillTopsOut)
+      const sk = ((game.state.village || {}).npcSkillEvo || {})[L.id] || {};
+      for (const fam of Object.keys(sk)) {
+        const def = sk[fam] && ix.evolutions.get(sk[fam].evo);
+        if (def && !out.some(o => o.id === def.id)) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
+      }
       return out;
     }
-    for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+    for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])) {
       const evo = ab && ab.evolution;
       const def = evo && ix.evolutions.get(evo.id);
       if (def) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
@@ -400,6 +406,9 @@
     // A blow taken on a brace (onBlocked raised by the brace, not by armor).
     if (c.brace != null && !!ctx.brace !== !!c.brace) return false;
     if (c.feasted != null && !!(game.feastedActive && game.feastedActive()) !== !!c.feasted) return false;
+    // The holder was really with a living herd animal the day before: a hunt,
+    // an encounter, one on their own ground (game.js herdMetOn). A cause, no draw.
+    if (c.metHerd != null && !!(game.herdMetOn && game.herdMetOn(L.isPlayer ? 'p' : L.id, ((((game.state || {}).scholar) || {}).day || 0) - 1)) !== !!c.metHerd) return false;
     // Gates last, so a failed condition never spends one.
     const st = (c.every != null || c.oncePerFight || c.oncePerTurn || c.oncePerDay) ? gateState(game, key) : null;
     if (c.oncePerFight || c.oncePerDay) { if (st.used) return false; }

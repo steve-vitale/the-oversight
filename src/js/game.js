@@ -21778,9 +21778,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         via: via || 'discovery',
       };
       const journalWord = this.state.systemArrived ? 'Codex' : 'Journal';
-      this.say(`📖 LEARNED: ${k.name}. ${k.levels[String(newLevel)] || ''}`);
+      // SKILL-TOP EVOLUTION: the top of a human skill is the evolution's
+      // moment; it is the one told (skillTopsOut), the learning line stays quiet.
+      let evoTold = false;
+      if (curLevel < 3 && newLevel >= 3) { try { evoTold = this.skillTopsOut(skillId); } catch (e) { console.warn('[evolution] skillTopsOut', e); } }
+      const s0 = this.state.scholar;
+      if (!evoTold) this.say(`📖 LEARNED: ${k.name}. ${k.levels[String(newLevel)] || ''}`);
       // DRAMA (Steve 2026-10-07, Round D2): learning should FEEL like learning.
-      try { this.drama('skillGained', this.map.px, this.map.py, k.name); } catch (e) {}
+      // One loud moment a day: not on a day an evolution was told.
+      if (s0.evoLoudDay !== s0.day) try { this.drama('skillGained', this.map.px, this.map.py, k.name); } catch (e) {}
       // KNOWLEDGE REVEAL AUDIO (Round 2 wiring, Steve 2026-10-07): skill level-up.
       // learnSkill is the one path for every source (practice, books, background,
       // codex study, jackpots), so the hook fires exactly once per genuine gain.
@@ -28957,7 +28963,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
         else this.giftFelt(ab, 'reached'); // felt, not named (villager-magic.js)
         // DRAMA (Steve 2026-10-07, Round C2): golden burst — the ability deepens visibly.
-        const gives = this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
+        // One loud moment a day: on a day an evolution was told, the growth is quiet.
+        const gives = s.evoLoudDay !== s.day && this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
         if (gives) try { this.drama('levelUp', s.mx, s.my); } catch (e) {}
         // The System finds your growing comprehension entertaining. The gamblers agree.
         const insights = [
@@ -28980,6 +28987,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     evolutionFamilyFor(abilityId) {
       const def = (this.data.abilities || []).find(a => a.id === abilityId);
       if (!def) return 'system_utility';
+      // A gift's own evolutionFamily wins (crowd_favorite: a magic gift in
+      // the social pool follows its lane; Steve: "let's not confuse human
+      // skills and alien abilities").
+      if (def.evolutionFamily) return def.evolutionFamily;
       const pool = def.pool || 'system';
       if (pool !== 'system') return pool;
       const tier = def.tier || '';
@@ -28992,7 +29003,89 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     evolutionChoicesFor(abilityId) {
       const fam = this.evolutionFamilyFor(abilityId);
       const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
-      return all.filter(e => e.family === fam);
+      // alsoEvolves: a gift can open more than its family (abilities.json).
+      const def = (this.data.abilities || []).find(a => a.id === abilityId) || {};
+      const also = Array.isArray(def.alsoEvolves) ? def.alsoEvolves : [];
+      return all.filter(e => e.family === fam || also.includes(e.id));
+    },
+    // choicesForEntry(ab): what a waiting record can become: a skill's own
+    // record carries the ones it was offered (skillTopsOut), a gift asks
+    // its family.
+    choicesForEntry(ab) {
+      if (ab && Array.isArray(ab.choiceIds)) {
+        const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
+        return ab.choiceIds.map(id => all.find(e => e.id === id)).filter(Boolean);
+      }
+      return this.evolutionChoicesFor(ab && ab.id);
+    },
+    // ---- SKILL-TOP EVOLUTION (w13 2026-12-26, lead's rulings) ----
+    // A human skill at its top opens its family's evolution, through the same
+    // sheet as a gift. One per family per person. Two to choose from: the
+    // sheet, felt words. One left: it simply comes, as a feeling (it costs
+    // nothing; an evolution adds and never replaces). Human families only
+    // (lane 'human'); latent_knack stays the gifts' human-deep middle.
+    skillEvoFamilies(sid) {
+      this.abilityDef('');
+      const fams = (this.data.evolutions && this.data.evolutions.families) || {};
+      const out = [];
+      for (const a of (this._abSkillLane || [])) {
+        if ((a.skillId || a.id) !== sid) continue;
+        const fam = this.evolutionFamilyFor(a.id);
+        if (!fams[fam] || fams[fam].lane !== 'human') continue;
+        if (!out.some(x => x.family === fam)) out.push({ family: fam, root: a.id });
+      }
+      return out;
+    },
+    // HERD MET (w13 2026-12-26, lead's ruling): a day a person was really
+    // with a living herd animal (animals.json herd): a hunt, an encounter, or
+    // one on their own ground. A tile where one was once seen does not count.
+    // who: 'p' for the bearer, else the villager id. Herd Dream reads it.
+    noteHerdMet(who, animalId) {
+      const a = (this.data.animals || []).find(x => x && x.id === animalId);
+      if (!a || !a.herd || !who) return false;
+      const m = this.state.herdMet = this.state.herdMet || {};
+      m[who] = ((this.state.scholar || {}).day) || 0;
+      return true;
+    },
+    herdMetOn(who, day) { return ((this.state.herdMet || {})[who]) === day; },
+    heldEvolutionIds() {
+      const s = this.state.scholar || {};
+      return (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])
+        .map(a => a && a.evolution && a.evolution.id).filter(Boolean);
+    },
+    // skillTopsOut(sid): the bearer's skill just reached its top. Returns true
+    // when an evolution moment was told (learnSkill then keeps its own line quiet).
+    skillTopsOut(sid) {
+      const s = this.state.scholar;
+      if (!s) return false;
+      const k = (this.data.knowledge || []).find(x => x.id === sid) || {};
+      const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
+      const list = s.skillEvolutions = s.skillEvolutions || [];
+      let told = false;
+      for (const { family, root } of this.skillEvoFamilies(sid)) {
+        if (list.some(r => r.laneFamily === family)) continue;
+        const held = this.heldEvolutionIds();
+        const choiceIds = all.filter(e => e.family === family && !held.includes(e.id)).map(e => e.id);
+        if (!choiceIds.length) continue;
+        const rec = { id: root, name: k.name || sid, level: 3, xp: 0, lane: 'skill', laneFamily: family, fromSkill: sid, choiceIds };
+        list.push(rec);
+        if (choiceIds.length === 1) {
+          const def = all.find(e => e.id === choiceIds[0]);
+          this.evolveAbility(rec, def.id);
+          try { this.tele('ability_evolved', { from: root, to: def.id, who: 'player', route: 'skill', skill: sid }); } catch (e) { console.warn('[evolution] tele', e); }
+          if (def.choiceText) this.say('\u{1F4AD} ' + def.choiceText);
+          try { this.recomputeActiveSynergies(); } catch (e) { console.warn('[evolution] synergy recompute', e); }
+        } else {
+          rec.ripe = s.ripeCount = (s.ripeCount || 0) + 1;
+          const open = this.evolutionsWaiting().find(a => a !== rec && a.id === s.pendingEvolution);
+          if (!open) { this.openEvolution(rec); s.evolutionDeferred = false; }
+          this.say(`\u{1F4AD} ${k.name || sid} has stopped being something you do. It is something you are now, and it could settle one of two ways.`);
+          this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : '(Under You, when you know which.)');
+        }
+        s.evoLoudDay = s.day;
+        told = true;
+      }
+      return told;
     },
     stageEvolution(ab) {
       const s = this.state.scholar;
@@ -29019,20 +29112,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`💭 ${aname} has become second nature. Now it's becoming FIRST nature — something no one taught you. Choose what it becomes.`);
       }
       this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : `(Evolution awaits — choose one. Your power becomes something new.)`);
+      s.evoLoudDay = s.day;
     },
     // evolutionsWaiting(): the bearer's gifts at their bottom with the choice
     // still to make, oldest first. Read off the gifts themselves, so none can
     // be forgotten; one from before they were counted is the oldest.
     evolutionsWaiting() {
       const s = (this.state || {}).scholar || {};
-      return (s.abilities || []).concat(s.backgroundAbilities || [])
-        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.evolutionChoicesFor(a.id).length)
+      return (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])
+        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.choicesForEntry(a).length)
         .map((a, i) => [a, i]).sort((x, y) => (x[0].ripe || 0) - (y[0].ripe || 0) || x[1] - y[1]).map(x => x[0]);
     },
     openEvolution(ab) {
       const s = this.state.scholar;
       s.pendingEvolution = ab.id;
-      s.evolutionChoices = this.evolutionChoicesFor(ab.id).map(c => ({
+      s.evolutionChoices = this.choicesForEntry(ab).map(c => ({
         id: c.id, name: c.name, choiceText: c.choiceText, flavor: c.flavor,
         verb: c.verb, lane: c.lane, family: c.family,
       }));
@@ -29061,17 +29155,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       const choice = (s.evolutionChoices || []).find(c => c.id === evoId);
       if (!choice) return null;
-      const all = (s.abilities || []).concat(s.backgroundAbilities || []);
-      const ab = all.find(a => (a.id || a) === s.pendingEvolution);
+      // the waiting record (a skill's own record before a gift of the same root)
+      const all = this.evolutionsWaiting().concat(s.abilities || [], s.backgroundAbilities || []);
+      const ab = all.find(a => (a.id || a) === s.pendingEvolution && !a.evolution);
       if (!ab) return null;
       const rootId = s.pendingEvolution;
       this.evolveAbility(ab, evoId);
       s.evolutionChoices = null;
       s.pendingEvolution = null;
       s.evolutionDeferred = false;
-      try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player' }); } catch (e) {}
-      this.say(`🌀 ${choice.name}. ${choice.verb}`);
-      if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
+      try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player', route: ab.laneFamily ? 'skill' : 'gift' }); } catch (e) {}
+      // A skill's turning is felt, not named (growth-felt-not-named).
+      if (ab.laneFamily) this.say('\u{1F4AD} ' + (choice.choiceText || choice.verb));
+      else {
+        this.say(`🌀 ${choice.name}. ${choice.verb}`);
+        if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
+      }
       this.recomputeActiveSynergies();
       // The next one is told, not thrown up: a second tap in the same place
       // would choose it for good.
@@ -29117,7 +29216,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!s) return 0;
       const defs = ((this.data || {}).evolutions || {}).evolutions || [];
       let n = 0;
-      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])) {
         const evo = (ab && typeof ab === 'object') ? ab.evolution : null;
         if (!evo || !evo.id) continue;
         const def = defs.find(e => e.id === evo.id);

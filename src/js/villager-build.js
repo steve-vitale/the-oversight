@@ -841,6 +841,15 @@
         // what a gift had turned into in them, it still is; the dead bearer's own turnings end with them
         s.evoFlags = {};
         for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo); }
+        // what their skills at the top turned into is theirs too (npcSkillTopsOut); the dead bearer's ends with them
+        s.skillEvolutions = [];
+        const skEvo = (v.npcSkillEvo || {})[newId] || {};
+        for (const fam of Object.keys(skEvo)) {
+          const r = skEvo[fam] || {}, k = (this.data.knowledge || []).find(x => x.id === r.from) || {};
+          const rec = { id: r.root, name: k.name || r.from, level: 3, xp: 0, lane: 'skill', laneFamily: fam, fromSkill: r.from, choiceIds: [r.evo] };
+          if (r.root && r.evo && this.evolveAbility && this.evolveAbility(rec, r.evo)) s.skillEvolutions.push(rec);
+        }
+        if (v.npcSkillEvo) delete v.npcSkillEvo[newId];
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
         const ripe = this.evolutionsWaiting ? this.evolutionsWaiting()[0] : null;

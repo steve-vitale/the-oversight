@@ -1664,6 +1664,8 @@
           for (const tt of tiles) for (const id of Object.keys(tt.wl)) all[id] = (all[id] || 0) + tt.wl[id];
           out.ground = this.huntGround(vid, all);
         }
+        // a living herd they hunted or faced today: their own meeting (herdMetOn)
+        if (this.noteHerdMet) for (const id of out.faced) this.noteHerdMet(vid, id);
         const nm = Object.keys(names);
         out.what = nm.length ? nm.map(k => (names[k] > 1 ? names[k] + ' ' : '') + k).join(', ') : null;
         if (out.takes > 0) {

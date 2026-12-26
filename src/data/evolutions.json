@@ -60,8 +60,11 @@
    "choiceText": "The trail has never lied to you. Now it never lets go \u2014 wounded prey cannot shake you.",
    "family": "fieldcraft",
    "flags": [],
-   "flavor": "You don't follow the blood. The blood follows you, begging to be found.",
+   "flavor": "You don't lose a trail. A drop on a leaf, a turned stone, and you know which way it went.",
    "id": "fieldcraft__bloodline",
+   "leans": {"use":  ["strike", "food"], "trade":  ["field", "combat"], "nature":  ["bold", "intense", "restless", "stoic", "prickly", "dry", "earnest", "steady"]},
+   "felt": "{name} came back from the trail with the one that had got away from everyone else.",
+   "said": "A drop on a leaf, a bent stem, and I keep going. My father tracked like that. I used to think he was showing off.",
    "modifiers": [
     {
      "op": "add",
@@ -101,10 +104,13 @@
   },
   {
    "choiceText": "You wake knowing where the herds will be. Not guessing \u2014 knowing, the way you know your own hands.",
-   "family": "fieldcraft",
+   "family": "herd_dream",
    "flags": [],
    "flavor": "The animals dream, and lately, so do you. Same dream.",
    "id": "fieldcraft__herd_dream",
+   "leans": {"use":  ["food"], "trade":  ["field", "strange"], "nature":  ["gentle", "warm", "withdrawn", "cautious", "anxious", "fidgety", "mischievous", "earnest"]},
+   "felt": "{name} is up before dawn some mornings, already pulling on boots, and back with meat before the fire is going.",
+   "said": "I dream about the ones I saw. In the dream they show me where they will cross. I know how that sounds.",
    "modifiers": [
     {
      "op": "add",
@@ -116,7 +122,8 @@
     {
      "on": "onDayTick",
      "if": {
-      "chance": 0.2
+      "metHerd": true,
+      "oncePerDay": true
      },
      "do": [
       {
@@ -129,12 +136,12 @@
    ],
    "name": "Herd Dream",
    "needle": {
-    "delta": "+10% hunt find chance; 1 dawn in 5 stocks 250 kcal (was a flat +20% find chance)",
+    "delta": "+10% hunt find chance; the dawn after a day among a living herd stocks 250 kcal (kcal provisional; was a flat +20% find chance, then 1 dawn in 5)",
     "metric": "hunt kcal per day",
     "scenario": "hunt"
    },
-   "verb": "You sense herds before you see them: +10% to find game, and about one dawn in five the herd comes to you and the pantry gains 250 kcal.",
-   "lane": "human"
+   "verb": "You sense herds before you see them: +10% to find game, and on the dawn after a day you were among a herd, the herd comes to you and the pantry gains 250 kcal.",
+   "lane": "alien"
   },
   {
    "choiceText": "The first seconds of a fight have always been yours. Now they belong to you completely \u2014 and so do the seconds after.",
@@ -191,13 +198,16 @@
    "lane": "human"
   },
   {
-   "choiceText": "Fire and smoke have stopped being tools. They're collaborators now \u2014 they want the food to last as much as you do.",
+   "choiceText": "You know a smoking fire the way a good cook knows a pot. The right wood, kept low, and the food keeps.",
    "family": "craft",
    "flags": [
     "smoke_never_fails"
    ],
-   "flavor": "The smoke curls the way you ask it to. You've stopped finding that strange.",
+   "flavor": "You can tell by the smell when it is done, and you can nurse a dying fire long enough to finish.",
    "id": "craft__smoke_prophet",
+   "leans": {"use":  ["food", "table"], "trade":  ["craft", "social"], "nature":  ["steady", "cautious", "gentle", "warm", "dry", "stoic", "withdrawn", "anxious"]},
+   "felt": "The meat {name} smokes keeps. Everyone has noticed, and nobody else’s quite does.",
+   "said": "It is the wood and the patience. Keep it low when it wants to die, and it keeps the food.",
    "modifiers": [
     {
      "op": "multiply",
@@ -211,7 +221,7 @@
     "metric": "preserved kcal per smoking session",
     "scenario": "food"
    },
-   "verb": "Once you know how to smoke food it never fails, even when the fuel runs out: the smoke obeys.",
+   "verb": "Once you know how to smoke food, the batch comes out right even when the fuel runs out before it is done, and what you smoke keeps half as long again.",
    "lane": "human"
   },
   {
@@ -220,6 +230,9 @@
    "flags": [],
    "flavor": "The old ones had a word for people like you. It meant 'the one who feeds.'",
    "id": "craft__waste_not",
+   "leans": {"use":  ["strike", "food"], "trade":  ["field", "combat", "strange"], "nature":  ["bold", "intense", "restless", "prickly", "sardonic", "mischievous", "earnest", "fidgety"]},
+   "felt": "Nothing {name} brings home goes on the midden. Even the bones come back as something.",
+   "said": "My gran boiled the bones twice. I used to laugh at her. Now I do it three times.",
    "modifiers": [
     {
      "op": "multiply",
@@ -320,6 +333,9 @@
    "flags": [],
    "flavor": "You don't get lost. The land gets found.",
    "id": "exploration__path_lord",
+   "leans": {"use":  ["guard", "strike"], "trade":  ["field", "combat"], "nature":  ["restless", "bold", "fidgety", "intense", "earnest", "mischievous", "prickly", "warm"]},
+   "felt": "{name} is back before anyone expected, and not even out of breath.",
+   "said": "I don’t take the path. I take the way the path should have gone.",
    "modifiers": [
     {
      "op": "multiply",
@@ -356,6 +372,9 @@
    "flags": [],
    "flavor": "The horizon leans in when you look at it.",
    "id": "exploration__far_seer",
+   "leans": {"use":  ["table", "food"], "trade":  ["craft", "strange", "social"], "nature":  ["cautious", "steady", "withdrawn", "dry", "stoic", "gentle", "anxious", "sardonic"]},
+   "felt": "{name} stops at the edge of camp and looks a long time at a ridge nobody else is looking at.",
+   "said": "There is always one more thing in an old place. You look where the last person got bored.",
    "modifiers": [
     {
      "op": "add",
@@ -378,6 +397,9 @@
    "flags": [],
    "flavor": "Everyone lies. Now you know what the lie is FOR.",
    "id": "investigation__mind_reader",
+   "leans": {"use":  ["table", "guard"], "trade":  ["social", "combat"], "nature":  ["intense", "prickly", "sardonic", "cautious", "anxious", "bold", "dry", "restless"]},
+   "felt": "When someone tells {name} a story, {name} waits a beat before nodding. People have started telling the truth sooner.",
+   "said": "People touch their faces when the words come out wrong. I can’t stop seeing it now.",
    "modifiers": [
     {
      "op": "add",
@@ -400,6 +422,9 @@
    "flags": [],
    "flavor": "The ground keeps receipts. You're learning to read them.",
    "id": "investigation__cold_case",
+   "leans": {"use":  ["food", "strike"], "trade":  ["craft", "field", "strange"], "nature":  ["steady", "gentle", "stoic", "withdrawn", "warm", "earnest", "fidgety", "mischievous"]},
+   "felt": "{name} walks the place where it happened, slowly, and comes back with the order it happened in.",
+   "said": "Where people stood, what got moved, what nobody picked up. It tells you, if you walk it twice.",
    "modifiers": [
     {
      "op": "add",
@@ -758,6 +783,9 @@
   },
   {
    "id": "system_social__beloved",
+   "leans": {"use":  ["guard", "table"], "trade":  ["social", "craft"], "nature":  ["warm", "gentle", "earnest", "mischievous", "bold", "anxious", "fidgety", "restless"]},
+   "felt": "People drift toward {name} at the fire, and whatever hurts the ones beside {name} seems to regret it.",
+   "said": "They like me. I don’t know why. I would hurt anything that hurt them, though, and maybe they can tell.",
    "family": "system_social",
    "name": "Beloved Monster",
    "lane": "alien",
@@ -798,6 +826,9 @@
   },
   {
    "id": "system_social__puppet",
+   "leans": {"use":  ["strike"], "trade":  ["combat", "strange", "field"], "nature":  ["sardonic", "dry", "intense", "prickly", "cautious", "steady", "withdrawn", "stoic"]},
+   "felt": "{name} lifts a hand and the thing in front of them backs off, a step and then another.",
+   "said": "You find the string that is already pulling them and you pull it too. I don’t love that I am good at it.",
    "family": "system_social",
    "name": "Puppet Master",
    "lane": "alien",
@@ -975,6 +1006,10 @@
    "tiers": [
     "social"
    ]
+  },
+  "herd_dream": {
+   "label": "Herd Dream",
+   "lane": "alien"
   },
   "system_strange": {
    "label": "System Strange",
