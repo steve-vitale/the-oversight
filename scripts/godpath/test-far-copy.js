@@ -97,6 +97,8 @@ async silent() {
   async full() {
     const G = await play(), k = key(), t = near(k); limit = used(); G.state.big = 'y'.repeat(9000);
     ok(G.save() === false && near(k) === t && records.has(k), 'a full store does not give up a ticket: it takes no room');
+    G.state.big = 'y'.repeat(20); // short by less than the ticket itself takes
+    ok(G.save() === false && near(k) === t && records.has(k), 'not even when the ticket would just make the room');
   },
   async wipedAll() { const G = await play(); G.wipeAllSaves(); await settle(); ok(!records.size && ![...blobs.keys()].some(b => b.startsWith(COPY)), 'wiping every save takes the copies there too'); },
   async otherTab() { const G = await play(); G.state.saveSeq = 1; blobs.set(key(), ''); ok(G.save() === 'stale', 'an older tab cannot write over a run whose newer copy is known'); },
