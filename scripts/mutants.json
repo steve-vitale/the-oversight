@@ -34151,6 +34151,58 @@
      "cmd": "scripts/test-evolution-reach.js"
     }
    ]
+  },
+  {
+   "id": "news-card-never-folds",
+   "area": "conversation",
+   "why": "Opening More here folds the news card to its heading, so the opened list has the room (w9 2026-12-25, the stay past the list's edge). Never folding; screen-truth-check n-news-fold must see it.",
+   "file": "src/js/playloop.js",
+   "find": "    const newsFold = !!sight && ui.more && !ui.newsOpen && !!newsHead;",
+   "replace": "    const newsFold = false;",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
+  },
+  {
+   "id": "news-stay-not-lifted",
+   "area": "conversation",
+   "why": "Opened, the place's stay and first patch come straight after the leading rows, whole without a swipe. Leaving the old order; screen-truth-check n-news-fold must see it.",
+   "file": "src/js/playloop.js",
+   "find": "    const opened = main.concat(lifted, rest.filter(r => !lifted.includes(r)));",
+   "replace": "    const opened = rows;",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
+  },
+  {
+   "id": "place-list-more-below-unsaid",
+   "area": "conversation",
+   "why": "An opened list at a place says 'more below' while rows wait past its edge. Never saying it; screen-truth-check n-news-fold must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      const below = () => el.classList.toggle('below', el.scrollTop + el.clientHeight < el.scrollHeight - 2);",
+   "replace": "      const below = () => el.classList.toggle('below', false);",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
+  },
+  {
+   "id": "news-arrival-scene-full-height",
+   "area": "conversation",
+   "why": "Arriving with the longest first sight, the scene gives up height so the news is read whole and the place fits 390x844. Dropping that; screen-truth-check n-news-fold must see it.",
+   "file": "src/css/playloop.css",
+   "find": ".pl-place:has(.pl-news) .pl-art { height: clamp(150px, 24dvh, 220px); }",
+   "replace": ".pl-place:has(.pl-news) .pl-art { }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
   }
  ]
 }
