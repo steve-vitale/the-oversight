@@ -1023,9 +1023,14 @@
       // Food at their fire earns their trust, and trust opens their codex
       // (betrayal.js villageShareFood, villageCard's study); once they know
       // our face it adds nothing toward equals, so it is said only before.
+      // No word here may be one the talk takes for the green world
+      // (conversation.js FLORA_WORDS: food, meal, eat, grow...): the raise is
+      // said as a sitting's opener and convoNoteFlora reads it, and a flora
+      // mention changes what the sitting says next (w10 2026-12-26: "Share
+      // food" moved a never-courting Haven's whole game).
       else if (ways.equalsGate === 'regard') tail += knowFace
         ? ' As equals? They don\'t know us well enough yet. Learn their ways, keep coming back.'
-        : ' As equals? They don\'t know us well enough yet. Share food at their fire, learn their ways, keep coming back.';
+        : ' As equals? They don\'t know us well enough yet. Feed them at their fire, learn their ways, keep coming back.';
       else if (ways.equalsGate === 'feast') tail += ' As equals? Not until we can spare a feast.';
     }
     if (ways.bind && ways.equals && ways.lean === 'bind') tail += ' I\'d have them bow.';

@@ -34823,7 +34823,7 @@
    "area": "words",
    "why": "When meeting a village as equals is shut on regard, the villager says how regard is earned (food shared at their fire, then their ways, then coming back), not only that it is missing.",
    "file": "src/js/bond-initiation.js",
-   "find": " Share food at their fire, learn their ways, keep coming back.';",
+   "find": " Feed them at their fire, learn their ways, keep coming back.';",
    "replace": "';",
    "checks": [
     {
@@ -34984,6 +34984,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "link-raise-flora-word",
+   "area": "words",
+   "why": "A villager's link idea says nothing the talk takes for the green world (conversation.js FLORA_WORDS), so courting words never move a Haven that never courts.",
+   "file": "src/js/bond-initiation.js",
+   "find": "yet. Feed them at their fire",
+   "replace": "yet. Share food at their fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
     }
    ]
   }

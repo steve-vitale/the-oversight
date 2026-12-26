@@ -107,14 +107,14 @@ async function streamProbe(mode) {
   line = lineNow(); ch = choicesNow();
   T.ok('regard short: the raiser says they don\'t know us well enough', /As equals\? They don't know us well enough yet\./.test(line), line);
   T.ok('regard short: equals is not offered', !ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
-  T.ok('regard short: the raiser says how it is earned (food at their fire, their ways, coming back)', /Share food at their fire, learn their ways, keep coming back\./.test(line), line);
+  T.ok('regard short: the raiser says how it is earned (feed them at their fire, their ways, coming back)', /Feed them at their fire, learn their ways, keep coming back\./.test(line), line);
   // Once they know our face (trust 10+, their codex offered), food at their
   // fire adds nothing toward equals (betrayal.js villageShareFood moves trust
   // only), so the line no longer says it.
   ov.trust = 20;
   const lineKnown = lineNow();
   T.ok('regard short, they know our face: the raiser says learn their ways, keep coming back', /As equals\? They don't know us well enough yet\. Learn their ways, keep coming back\./.test(lineKnown), lineKnown);
-  T.ok('regard short, they know our face: no word of sharing food', !/Share food/.test(lineKnown), lineKnown);
+  T.ok('regard short, they know our face: no word of feeding them', !/Feed them/.test(lineKnown), lineKnown);
   ov.trust = 0;
   T.ok('regard short: not now says equals can still come later', /We can still win them over and meet as equals later\./.test(notNow(ch)), notNow(ch));
   // Already allied: equals is not a later prize, so not now promises nothing.
@@ -129,6 +129,22 @@ async function streamProbe(mode) {
   T.ok('feast short: the raiser says not until we can spare a feast', /Not until we can spare a feast\./.test(line), line);
   T.ok('feast short: equals is not offered', !ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
   T.ok('feast short: bind is offered as they would bow', /pay Haven tribute/.test((ch.find(c => c.id === 'link:accept') || {}).label || ''), ch);
+
+  T.section('2b. the raise says nothing the talk takes for the green world');
+  // The raise is a sitting's opener, and convoNoteFlora reads the opener: a
+  // flora word in it (conversation.js FLORA_WORDS) changes what the sitting
+  // says next, so words added for courting would move a Haven that never
+  // courts (w10 2026-12-26). Every tail the raise can say, on the real engine:
+  const tails = [];
+  const sayAll = () => { for (const t of ['plain', 'bold', 'warm']) { person.personality.temperament = t; tails.push(lineNow()); } person.personality.temperament = 'plain'; };
+  unlink(); unally();
+  for (const op of [0, 12, Math.max(20, opinionFor(45))]) for (const tr of [0, 20]) for (const k of [4000, 400]) { ov.opinion = op; ov.trust = tr; fill(k); sayAll(); }
+  G.formAlliance(ov.id); ov.opinion = Math.max(20, opinionFor(45)); fill(4000); sayAll(); unally();
+  ov.trust = 0;
+  const floraOf = line => { const c = G.convoGet(vid); G.convoNoteFlora(vid, line); const f = c.floraMentioned; c.floraMentioned = null; return f; };
+  const flagged = tails.filter(l => floraOf(l));
+  T.ok('no tail the raise can say is taken for talk of plants or food (' + tails.length + ' said)', tails.length >= 20 && flagged.length === 0, flagged);
+  T.ok('control: the old words ("Share food at their fire") are taken for it', !!floraOf('As equals? They don\'t know us well enough yet. Share food at their fire, learn their ways, keep coming back.'));
 
   T.section('3. the raiser leans by temper, only when both ways are open');
   ov.opinion = Math.max(20, opinionFor(45)); fill(4000);
