@@ -40664,6 +40664,19 @@
      "cmd": "scripts/test-skill-evolutions.js"
     }
    ]
+  },
+  {
+   "id": "villager-skill-turn-unseen",
+   "area": "godpath",
+   "why": "A villager whose skill turned at its top is seen to have changed, as one whose gift turned is (giftTurnsSeen). test-skill-evolutions must see the felt line, at Haven and on the bearer's return.",
+   "file": "src/js/villager-magic.js",
+   "find": "const e = (((this.data.evolutions || {}).evolutions) || []).find(x => x.id === sk[f].evo);",
+   "replace": "const e = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
   }
  ]
 }
