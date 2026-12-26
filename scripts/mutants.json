@@ -37071,6 +37071,71 @@
      "cmd": "scripts/godpath/test-raw-grain-words.js"
     }
    ]
+  },
+  {
+   "id": "aid-wait-unhooked",
+   "area": "villages",
+   "why": "An unanswered aid offer or beg closes through the real day tick; with the hook gone the card stays open forever.",
+   "file": "src/js/safetynets.js",
+   "find": "      try { this.aidCardsWaitOut(day); } catch (e) { console.warn('[safetynets] aid cards wait', e); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-wait-no-cost",
+   "area": "villages",
+   "why": "Leaving a neighbour standing at your fire costs what the unanswered beg costs (opinion -4).",
+   "file": "src/js/safetynets.js",
+   "find": "        try { if (self._nudgeOpinion) self._nudgeOpinion(card.villageId, -4); } catch (e) { console.warn('[safetynets] aid wait opinion', e); }",
+   "replace": "        ",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-wait-said-away",
+   "area": "villages",
+   "why": "The walk home is said only if the player was at Haven to see it.",
+   "file": "src/js/safetynets.js",
+   "find": "        if (here) self.say(line);",
+   "replace": "        self.say(line);",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-wait-old-penalised",
+   "area": "villages",
+   "why": "A card from an older save closes quietly, with no penalty.",
+   "file": "src/js/safetynets.js",
+   "find": "        if (!card.waitsAtFire) return;",
+   "replace": "        ",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-wait-three-days",
+   "area": "villages",
+   "why": "One waiting rule: two days at your fire, then they walk.",
+   "file": "src/js/villageAgency.js",
+   "find": "      return day - (openDay || 0) >= 2;",
+   "replace": "      return day - (openDay || 0) >= 3;",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
   }
  ]
 }

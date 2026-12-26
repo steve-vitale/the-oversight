@@ -3,6 +3,7 @@
 // description: Foreign villages as players — inner life (famine, succession, schism), splinter events, petition-to-join beats, rumor-carried internal events.
 // provides:
 //   - villageAgencyDaily()
+//   - fireWaitOver(openDay, day) -> bool: someone waiting at your fire for an answer has waited two days and walks home; the begging speaker's rule, shared by the aid offer and the aid beg (safetynets.js aidCardsWaitOut)
 //   - ensureFaces(v)
 //   - havenRoom()
 //   - openPetition(pet)
@@ -174,6 +175,14 @@
 
     // villageAgencyDaily: every known village lives its own day. Rides
     // hierarchyDaily (which rides membershipDaily at the day boundary).
+    // fireWaitOver(openDay, day): a person who came to your fire for an
+    // answer waits two days, then walks home. One waiting rule for every
+    // card a neighbour brings in person (the begging speaker here, the aid
+    // offer and the aid beg in safetynets.js). No roll.
+    fireWaitOver(openDay, day) {
+      return day - (openDay || 0) >= 2;
+    },
+
     villageAgencyDaily() {
       var ovs = [];
       try { ovs = this.state.otherVillages || []; } catch (e) {}
@@ -192,7 +201,7 @@
       // an unanswered begging speaker walks after 2 days
       try {
         var pb = this.state.pendingBeg;
-        if (pb && day - (pb.day || 0) >= 2) {
+        if (pb && this.fireWaitOver(pb.day, day)) {
           this.state.pendingBeg = null;
           var bv = this._otherVillage(pb.villageId);
           this.say(`${pb.speaker} waits two days at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
