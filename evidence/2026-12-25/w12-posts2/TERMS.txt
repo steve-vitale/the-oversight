@@ -1,6 +1,10 @@
 Post rule rework: paired 16 terms (w12, 2026-12-25), written before any run on 75801-75816.
-DRAFT: arms are fixed when send-home has landed; the run waits for the
-package-64 divergence trace, as agreed.
+AMENDED 2026-12-26, before any run on 75801-75816: send-home did not land
+(the lead holds it unmerged). The post rule was split from it and rebuilt on
+lead/next as agent/w12-posts3: the whole posts diff (fac92e0fce..431d4fd72f,
+which names nothing of send-home's in src) applied onto 4a48a3ea25 (64745f06d6),
+then lead/next d53a245ff0 merged in (36371bb9e6). The arms below replace the
+draft's.
 
 What is measured: the reworked post rule alone (docs/OPEN-QUESTIONS.md, "w12
 a medic or keeper weighs their post", an agent decision on the coordinator's
@@ -26,9 +30,16 @@ day of work food: 3 parts (workFood's dawn, midday and dusk) x their own
 gather return (foodReturnExpect, prior workFood.kcalPerPart). The trip is
 weighed the same way. No number here was chosen by looking at any run.
 
-Arms (fixed before the first run):
-  A = the commit send-home lands on (lead/next).
-  B = A + agent/w12-posts2 (merge, no rebase).
+Arms (fixed before the first run, frozen as exported roots):
+  A = d53a245ff0 (lead/next).
+  B = 36371bb9e6 (agent/w12-posts3: A + the post rule). git diff A B -- src
+      touches only conversation.js, game.js, gardenCultivation.js and
+      villager-objectives.js (the post rule's files).
+  Runner: run-p3-16.sh. Panel: post3-panel.js (the send-home 16's panel,
+  sh-panel.js, plus the post rule's reads: the first read per person per day
+  by post and outcome, holds for want of cover by Haven size, days a medic
+  left with a fever patient at Haven and the pantry on those days, covered
+  days by post).
 Seeds: 75801-75816 (fresh). Bots: capable and playloop, 90 days,
   SIM_LANDING=varied, goals-probe ARM=none with a read-only panel preload;
   neutrality proven per arm and bot on 75801 before anything is read.
