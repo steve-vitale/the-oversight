@@ -12,7 +12,7 @@
 //   - where_if_known: for the kinds nobody has faced, the speaker says where one was met only if somebody at Haven fought one there and remembers it (code: metOne)
 //   - one_voice: somebody at Haven that evening who you can hear, someone whose name you know when there is one; no dice, the day and their id choose (code: voice)
 // consumes:
-//   - tableSeat (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
+//   - tableSeat and lesserWaveGaps (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -44,7 +44,7 @@
   };
   // The lesser seat's bars (table.js tableSeat), as somebody would notice them.
   const GAPS = {
-    early: { short: d => (d.w1 | 0) < 4 || (d.w2 | 0) < 4, text: '"You don\'t see the first ones any more," {n} says. "The ones from when we got here. There were some we only ever heard."', waves: d => [(d.w1 | 0) < 4 ? 1 : 0, (d.w2 | 0) < 4 ? 2 : 0] },
+    early: { short: d => G.lesserWaveGaps(d).early, text: '"You don\'t see the first ones any more," {n} says. "The ones from when we got here. There were some we only ever heard."', waves: d => [(d.w1 | 0) < 4 ? 1 : 0, (d.w2 | 0) < 4 ? 2 : 0] },
     late: { short: d => (d.w3 | 0) < 3 || (d.w4 | 0) < 2 || (d.w5 | 0) < 1, text: '"There are things out there by now," {n} says, "that we\'ve only got other people\'s word for."', waves: d => [(d.w3 | 0) < 3 ? 3 : 0, (d.w4 | 0) < 2 ? 4 : 0, (d.w5 | 0) < 1 ? 5 : 0] },
     contests: { short: d => (d.contestsN | 0) < 3, text: '"They\'ve not had us up in front of everybody much," {n} says. "I sleep in my shoes."' },
     crises: { short: d => (d.crisesN | 0) < 2, text: '"It\'s been a lucky sort of run," {n} says, and touches wood. "One more real scare and I\'d know what we are."' },
