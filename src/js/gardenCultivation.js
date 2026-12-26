@@ -44,6 +44,7 @@
 //   - gardenKeeperWhy(vid) -> why the keeper is not on the beds today, '' when free
 //   - setGardenKeeper(vid)
 //   - gardenKeeperTurn()
+//   - gardenKeeperStayToday() -> {ok}: the player asks the keeper who means to go for food to keep the beds today; trust at 50 or a warm or gentle temper says yes
 //   - gardenWeedFactor(plot)
 //   - gardenExpectedUnits(pid)
 //   - gardenSowValue(pid, form, vid) -> {units, kcalHarvest, ripeDay, ripeIn, frost, perDay, again, longWait, laborDays}
@@ -756,9 +757,26 @@
       if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return false;
       if(vid!=null&&!this.gardenKeeperReady(vid)){this.say('Choose a living resident who can work at Haven.');return false;}
       this.state.village.gardenKeeper=vid;
+      this.state.village.gardenKeeperNamed=!!vid;
       this.state.village.gardenKeeperDeclined=!vid;
       this.say(vid?`${this.displayName(vid)} will work the garden once each day while at Haven. Other orders take priority.${this.gardenPlots().length?'':' No bed is dug yet: until one is, they do other food work.'}`:'The garden has no standing caretaker.');
       this.tickAction(16);this.save();return true;
+    },
+    // gardenKeeperStayToday(): the player asks the keeper, who means to go
+    // for food (objPostRead free), to keep the beds today. Who they are and
+    // how far they trust the player decide: trust at the friendly line (50)
+    // or a warm or gentle temper says yes. A pure answer: no roll.
+    gardenKeeperStayToday() {
+      const v=this.state.village,vid=v.gardenKeeper;
+      if(!vid){this.say('The garden has no caretaker to ask.');return {ok:false,reason:'no keeper'};}
+      if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return {ok:false,reason:'not at Haven'};
+      const trust=(v.trust||{})[vid]??10;
+      let temper='steady';try{temper=(this.npcTemper&&this.npcTemper(vid))||'steady';}catch(e){console.warn('[garden] keeper temper',e);}
+      const yes=trust>=50||temper==='warm'||temper==='gentle';
+      v.keeperStayAsked={vid,day:day(),yes};
+      const nm=this.displayName(vid).split(' ')[0];
+      this.say(yes?`🌱 ${nm}: "Alright. The beds today."`:`🌱 ${nm}: "The beds don't eat. I'll be back by dark."`);
+      this.tickAction(2);this.save();return {ok:yes};
     },
     gardenKeeperTurn() {
       const v=this.state.village;
@@ -776,7 +794,11 @@
         // The keeper is away, hurt, sheltering or leading other work today.
         // Beds that need a hand get one from whoever would take the garden
         // up (the same order and sharing rule), for the day only.
-        vid=this.gardenStandIn();
+        // COVER first (villager-objectives.js objPostCoverFor, agent decision
+        // 2026-12-25): someone who told the keeper yes today works the beds.
+        let cov=null;
+        try{cov=Object.keys(v.postCover||{}).find(id=>{const c=this.objPostCovering?.(id);return c&&c.post==='keeper'&&c.for===kept&&this.gardenKeeperReady(id);})||null;}catch(e){console.warn('[garden] cover',e);}
+        vid=cov||this.gardenStandIn();
         if(!vid)return;
       }
       // Only a day with garden work in it is a garden day: the rest of the
@@ -787,6 +809,8 @@
       // orders are consumed here so the normal resolver cannot double work.
       if(v.assignments?.[vid]?.task==='garden')delete v.assignments[vid];
       this.resolveOneAssignment(vid,{task:'garden'});
+      // Who has worked these beds knows them (objPostBedLoss reads it).
+      for(const p of this.gardenPlots()){p.knownBy=p.knownBy||{};p.knownBy[vid]=day();}
     },
     // Residents at Haven free to take the garden as their own work, in the
     // order their path makes likely: green magic, then green hands, then
@@ -820,6 +844,7 @@
       const vid=this.gardenHands()[0];
       if(!vid)return null;
       v.gardenKeeper=vid;
+      v.gardenKeeperNamed=false;
       this.say(`🌱 ${this.displayName(vid)} takes up the garden behind the hall: "Someone has to keep it. I will." They will work the beds once a day while at Haven.`);
       return vid;
     },

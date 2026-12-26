@@ -3283,8 +3283,8 @@
    "area": "gardens",
    "why": "a keeper away for the day leaves the beds to weed",
    "file": "src/js/gardenCultivation.js",
-   "find": "vid=this.gardenStandIn();",
-   "replace": "vid=null;",
+   "find": "vid=cov||this.gardenStandIn();",
+   "replace": "vid=cov||null;",
    "checks": [
     {
      "cmd": "scripts/test-garden-keeper-cover.js"
@@ -34204,6 +34204,370 @@
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
+  },
+  {
+   "id": "post-ignores-belief",
+   "why": "Above low nothing changes: a medic or keeper with food in the pantry keeps their post.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (!low) return { post: post, hold: true, why: 'pantry', low: false };",
+   "replace": "      if (false) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-told-every-day",
+   "why": "Leaving the post is said once a spell, not every time.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (rec.told) return;",
+   "replace": "      if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-keeper-stay-ignored",
+   "why": "A keeper who agreed to keep the beds today stays.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (ask && ask.vid === rid && ask.day === day && ask.yes) return { post: post, hold: true, why: 'asked', low: true };",
+   "replace": "      if (false) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-free-unused",
+   "why": "A free medic with nobody needing them goes out on near work when the pantry is bare.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (post && post.post === 'medic' && !post.hold && POST_NEAR_KINDS.indexOf(o.kind) !== -1) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-left-unremembered",
+   "why": "The one a medic leaves hurt remembers who went.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          else this.remember(post.left, 'medic_left', 'left hurt while the medic went for food', { medic: rid, spells: 1 });",
+   "replace": "          else {}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "laidup-said-every-talk",
+   "why": "The laid-up memory is brought up once, not every conversation.",
+   "file": "src/js/conversation.js",
+   "area": "conversation",
+   "find": "                  lm.leftVoiced = true;",
+   "replace": "                  void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "laidup-anyone-speaks",
+   "why": "Only the person left behind brings it up: the memory is theirs.",
+   "file": "src/js/conversation.js",
+   "area": "conversation",
+   "find": "            const lm = mem.filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&",
+   "replace": "            const lm = [].concat(...Object.values(v.memory || {})).filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-said-before-going",
+   "why": "A keeper free to go is said and counted only once they really leave.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          this._postGo = { rid: rid, post: post, at: this.objPostClock() }; // said in objDepart if they go",
+   "replace": "          this.objPostLeft(rid, post);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-left-memory-floods",
+   "why": "A patient keeps one medic_left entry per medic, updated each spell, so a repeated fact never evicts a broken promise.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          if (had) { had.day = day; had.spells = (had.spells || 1) + 1; had.leftVoiced = false; }",
+   "replace": "          if (false) { had = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-fever-ignored",
+   "why": "A fever the medic sees weighs as the sick person's lost day.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        var feverish = !!(k.sick && at);",
+   "replace": "        var feverish = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-patient-knows-all",
+   "why": "The medic weighs only patients they have seen: one away they never saw does not count.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      var knows = (v.postKnows || {})[rid] || {};",
+   "replace": "      var knows = {}; (v.roster || []).forEach(function (id) { knows[id] = { hp: (v.health || {})[id], sick: !!(v.sick || {})[id] }; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-bed-knows-all",
+   "why": "The keeper weighs only beds they sowed or worked.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          if (!(p.sownBy === rid || (p.knownBy && p.knownBy[rid] != null))) continue;",
+   "replace": "          if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-care-ignored",
+   "why": "How much the waiting work weighs depends on how selfish the person is.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      var care = Math.max(0, 1 - self);",
+   "replace": "      var care = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-bond-ignored",
+   "why": "A medic's bond with the patient adds to how much the patient weighs.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        var c = Math.min(1, care + Math.max(0, (bond && bond.v) || 0) / 100);",
+   "replace": "        var c = care;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-lookahead-fixed",
+   "why": "The look-ahead is the trip in mind: a food trip is out for the daylight left.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        if (o && o.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) { var dp = this.dayPart || 0; parts = dp < 3 ? 3 - dp : 1; }",
+   "replace": "        if (o && o.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) { parts = 3; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-starving-held",
+   "why": "A starving Haven still sends its medic or keeper for food.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (starving) { out.why = 'starving'; out.left = w.left || w.fever || null; return out; }",
+   "replace": "      if (false) { return out; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-player",
+   "why": "The player is never counted as cover without being asked.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      for (var i = 0; i < cands.length; i++) if (this.objPostCoverYes(rid, cands[i], patient)) return cands[i];",
+   "replace": "      if (post === 'medic' && this.campHealerId && this.campHealerId('haven') === this.villagerId) return this.villagerId; for (var i = 0; i < cands.length; i++) if (this.objPostCoverYes(rid, cands[i], patient)) return cands[i];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-unasked",
+   "why": "Cover is someone who says yes when asked, by their bond and temper.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      return ((bond && bond.v) || 0) >= 50 || temper === 'warm' || temper === 'gentle';",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-costs-nothing",
+   "why": "The one who agreed to cover keeps the post: their own trip that day does not happen.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (covering) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-rolled-parts",
+   "why": "A day kept at a post (held or covered) lasts the parts until evening, not a roll of 2 or 3 (Steve: very few things dice-driven).",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;",
+   "replace": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-rolled-chore",
+   "why": "A day kept at a post is the post's own work (the beds, the sickroom's fire), not a picked chore.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "o.chore = post === 'keeper' ? 'garden' : 'fire';",
+   "replace": "o.chore = pick(['fire', 'repair', 'sweep', 'cook']);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-held-rolled",
+   "why": "The held medic's day uses the one post rule (objPostChore), not its old roll.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "this.objPostChore(o, 'medic', hx, hy);",
+   "replace": "o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); o.targetVid = null; o.companion = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-keeper-held-rolled",
+   "why": "The held keeper's day uses the one post rule (objPostChore), not its old roll.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "this.objPostChore(o, 'keeper', hx, hy);",
+   "replace": "o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); o.targetVid = null; o.companion = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-duty-ignored",
+   "why": "The medic duty passes to the one who said yes, not to a hand who said no.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      const next = cover || (cands.length ? cands[0] : null);",
+   "replace": "      const next = cands.length ? cands[0] : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cover-unused",
+   "why": "The beds are worked that day by the hand who told the keeper yes.",
+   "file": "src/js/gardenCultivation.js",
+   "area": "gardens",
+   "find": "        vid=cov||this.gardenStandIn();",
+   "replace": "        vid=this.gardenStandIn();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-knownby-unset",
+   "why": "Working the beds is how a keeper comes to know them.",
+   "file": "src/js/gardenCultivation.js",
+   "area": "gardens",
+   "find": "      for(const p of this.gardenPlots()){p.knownBy=p.knownBy||{};p.knownBy[vid]=day();}",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-patient-bond",
+   "why": "A hand bonded to the one who would be left says yes to cover.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        var b1 = this.bondGet ? this.bondGet(rid, cid) : null, b2 = patient && this.bondGet ? this.bondGet(patient, cid) : null;",
+   "replace": "        var b1 = this.bondGet ? this.bondGet(rid, cid) : null, b2 = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-hurt-asked",
+   "why": "Nobody already covering, sick or hurt is asked to cover.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        cands = cands.filter(function (id) { var hp = (v.health || {})[id]; return !(this.objPostCovering && this.objPostCovering(id)) && !(v.sick || {})[id] && !(typeof hp === 'number' && hp < fit); }, this);",
+   "replace": "        void fit;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
     }
    ]
   },

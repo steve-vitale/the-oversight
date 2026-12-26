@@ -2028,6 +2028,8 @@
         // crisis, settled" — pilot 228101-104, 10 leak lines). The honest
         // label names what they lived: that raid.
         crisis: 'that raid',
+        // LEFT LAID UP (2026-12-25): the day their medic went out.
+        laidup: 'that day laid up',
       };
       if (base[tid]) return base[tid];
       // T2 SPEECH LABELS (journey-social r13 2026-10-14): t2 ask-labels are
@@ -4141,6 +4143,34 @@
               }
             }
           } catch (e) { console.warn('[convo] crisis voice', e); }
+          // LEFT LAID UP (agent decision 2026-12-25): a medic who went out
+          // for food while this person was still hurt (objPostLeft stamps
+          // 'medic_left' on the one left behind). They remember it and can
+          // bring it up, once, within a week. Talk only: no trust change.
+          try {
+            const day = (this.state.scholar || {}).day || 0;
+            const mem = ((v.memory || {})[vid]) || [];
+            const lm = mem.filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&
+              (day - (m.day || 0)) >= 0 && (day - (m.day || 0)) <= 7)
+              .sort((a, b) => (b.day || 0) - (a.day || 0))[0];
+            if (lm) {
+              let who = 'the medic';
+              try { if (lm.medic) who = this.firstRef ? this.firstRef(lm.medic) : this.displayName(lm.medic).split(' ')[0]; } catch (e) { console.warn('[convo] left name', e); }
+              const pool = [
+                `"${who} went out for food the day I was laid up. I know the pantry was bare. I still counted the hours."`,
+                `"I was hurt and ${who} left the sickroom. Somebody had to find food, I suppose."`,
+                `"When ${who} went out that day, I was still hurting. I'm not saying it was wrong. I'm saying I remember."`,
+              ];
+              const l = this.convoPick(vid, 'laidup', pool, true);
+              if (l) {
+                const vline = this.voiceLine(vid, l);
+                if (!this.convoWouldBlock(vid, vline)) {
+                  lm.leftVoiced = true;
+                  return { line: vline, thread: 'laidup' };
+                }
+              }
+            }
+          } catch (e) { console.warn('[convo] laid-up voice', e); }
         }
       }
 
