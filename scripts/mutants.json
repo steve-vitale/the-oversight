@@ -37461,6 +37461,19 @@
      "cmd": "scripts/test-join-letters.js"
     }
    ]
+  },
+  {
+   "id": "petition-moot-day-unset",
+   "area": "villageAgency",
+   "why": "The real moot stamps the day it asks for the player's vote, so the wait can end.",
+   "file": "src/js/villageAgency.js",
+   "find": "        pet.mootDay = (this.state.scholar || {}).day || 0; pet.waitsAtFire = true;",
+   "replace": "        pet.waitsAtFire = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
   }
  ]
 }
