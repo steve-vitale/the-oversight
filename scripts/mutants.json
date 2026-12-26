@@ -40093,6 +40093,84 @@
      "cmd": "scripts/test-silence-answer.js"
     }
    ]
+  },
+  {
+   "id": "large-text-reaches-nothing",
+   "area": "conversation",
+   "why": "The larger-text setting scales every play-loop size (--plk 1.2, --plkh 1.1). Dropping the scale, it changes nothing on any main screen again; screen-truth-check lt-r-bodies must see it.",
+   "file": "src/css/playloop.css",
+   "find": "body.large-text { --plk: 1.2; --plkh: 1.1; }",
+   "replace": "body.large-text { }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "large-text-short-place-scene-keeps-height",
+   "area": "conversation",
+   "why": "With larger text on a 390x736 phone the place's scene gives up height (140px) so a place with its dead and a gift's sense keeps every choice on the screen. Keeping the 190px scene; screen-truth-check lt-r-bodies at 736 must see it run over.",
+   "file": "src/css/playloop.css",
+   "find": "  body.large-text .pl-place .pl-art { height: 140px; }",
+   "replace": "  body.large-text .pl-place .pl-art { height: 190px; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-r-bodies --height 736"
+    }
+   ]
+  },
+  {
+   "id": "large-text-folded-news-message-keeps-lines",
+   "area": "conversation",
+   "why": "With larger text and the news folded for room, the message gives up a line (a tap opens it whole). Dropping that; screen-truth-check lt-w-dawn-pick at 736 must see the place run over.",
+   "file": "src/css/playloop.css",
+   "find": "body.large-text .pl-place:has(.pl-news.fold) .pl-line:not(.open) { -webkit-line-clamp: 1; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-w-dawn-pick --height 736"
+    }
+   ]
+  },
+  {
+   "id": "large-text-dawn-map-keeps-height",
+   "area": "conversation",
+   "why": "With larger text the dawn's route map gives up height so Set out and Stay and tend Haven stay on the screen. Keeping the normal map; screen-truth-check lt-stand-or-run at 736 must see it run over.",
+   "file": "src/css/playloop.css",
+   "find": "body.large-text .pl-dawn.cast .pl-map-svg { max-height: max(56px, calc(var(--full) - 720px - var(--who, 0px))); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-stand-or-run --height 736"
+    }
+   ]
+  },
+  {
+   "id": "large-text-fight-reason-cut-at-three",
+   "area": "conversation",
+   "why": "With larger text a fight move's reason may take a fourth line instead of being cut. Dropping that; screen-truth-check lt-ask-party must see a reason cut.",
+   "file": "src/css/playloop.css",
+   "find": "body.large-text .pl-fc .pl-fc-list .pl-choice small { -webkit-line-clamp: 4; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-ask-party"
+    }
+   ]
+  },
+  {
+   "id": "large-text-plain-dawn-map-keeps-height",
+   "area": "conversation",
+   "why": "With larger text the dawn's route map (no broadcast) gives up height. Keeping the normal map; screen-truth-check lt-stand-or-run at 736 must see the dawn run over.",
+   "file": "src/css/playloop.css",
+   "find": "body.large-text .pl-map-svg { max-height: max(56px, calc(var(--full) - 680px - var(--who, 0px))); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-stand-or-run --height 736"
+    }
+   ]
   }
  ]
 }
