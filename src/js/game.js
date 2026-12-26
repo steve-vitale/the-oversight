@@ -31521,7 +31521,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const pChance = this.modTarget('food.poison_chance', 0.2);
           if (this.exposeBody('scholar', 'gut', pChance)) {
             this.addHealth(-5);
-            this.say(`The ${it.name} was off. Your stomach knots. (-5 health)`);
+            // RAW GRAIN (w11 2026-12-26, the lead's call): a staple that
+            // needed cooking was not off; it was eaten raw, and the line says
+            // so. Words only: the dose, the harm and the kcal are unchanged.
+            this.say(it.needsCooking
+              ? `You ate the ${it.name} raw, and it needed cooking. Your stomach knots. (-5 health)`
+              : `The ${it.name} was off. Your stomach knots. (-5 health)`);
           }
         }
       }

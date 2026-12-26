@@ -236,21 +236,21 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 5. TRIAL OF THE SYSTEM | 30022 | engine | 0 | 0 | 5 |
 | 6. STORM FRONT | 30197 | play-loop | 3 | 0 | 9 |
 | SYSTEM QUESTS | 31088 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 32021 | play-loop | 2 | 2 | 18 |
-| KNOWLEDGE EFFECTS | 32316 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32470 | play-loop | 5 | 4 | 68 |
-| THE FEAST BUNDLE | 35400 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38071 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 39987 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40045 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40386 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40989 | play-loop | 5 | 17 | 85 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45701 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46213 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47131 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47426 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48734 | play-loop | 2 | 4 | 33 |
-| PHOENIX REWORK | 52543 | play-loop | 8 | 11 | 74 |
+| ABILITY LANES | 32026 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32321 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32475 | play-loop | 5 | 4 | 68 |
+| THE FEAST BUNDLE | 35405 | play-loop | 5 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 38076 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 39992 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40050 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40391 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40994 | play-loop | 5 | 17 | 85 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45706 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46218 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47136 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47431 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48739 | play-loop | 2 | 4 | 33 |
+| PHOENIX REWORK | 52548 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

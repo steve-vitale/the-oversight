@@ -36239,6 +36239,19 @@
      "cmd": "scripts/godpath/test-first-bite-words.js"
     }
    ]
+  },
+  {
+   "id": "raw-grain-eaten-raw-words",
+   "area": "food",
+   "why": "A staple that needed cooking, eaten raw, is said to be eaten raw, not off. test-raw-grain-words.js must see the old 'was off' line return.",
+   "file": "src/js/game.js",
+   "find": "            this.say(it.needsCooking\n",
+   "replace": "            this.say(false\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-grain-words.js"
+    }
+   ]
   }
  ]
 }
