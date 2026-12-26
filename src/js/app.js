@@ -319,6 +319,10 @@
   // its honest answer buttons. (parity 2026-10-10: these beats were
   // engine-only — the narration staged them but the player had no buttons.
   // Everything built must be reachable.)
+  // how long a neighbour waits at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
+  function fireWaits(openDay) {
+    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
+  }
   function beatsRowHTML() {
     const out = [];
     try {
@@ -358,7 +362,7 @@
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal).${fireWaits(pb.day)} <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
       }
       // THE LONG WAY HOME (2026-10-15): a foreign village on the road holds
       // its mood-gated actions open as a beat — trade / rest / fight / walk
@@ -482,13 +486,13 @@
       if (pao) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pao.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute). <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
+        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute).${fireWaits(pao.offerDay)} <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
       }
       const pab = st.pendingAidBeg;
       if (pab) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pab.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal). <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal).${fireWaits(pab.begDay)} <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
       }
       const psf = st.pendingSystemFavor;
       if (psf) {
@@ -14005,7 +14009,7 @@
       body = `<div class="dlg-line">…</div>`;
     } else {
       const e = transcript[mi];
-      const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+      const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
       const isSpeech = /^\s*"/.test(clean);
       const who = e.who === 'you' ? 'You' : titleName;
       const ftag = e.foreign
@@ -14030,7 +14034,7 @@
     let histBody = '';
     if (cv.history && transcript.length) {
       const renderEntry = (e) => {
-        const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+        const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
         const isSpeech = /^\s*"/.test(clean);
         const who = e.who === 'you' ? 'You' : titleName;
         const ftag = e.foreign

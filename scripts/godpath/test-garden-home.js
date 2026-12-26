@@ -103,6 +103,10 @@ const T = K.reporter('test-garden-home');
   const ready = (id) => Object.assign(G.objOf(id), { kind: 'FORAGE', purpose: 'forage', state: 'ready', indoor: false, tx: H.x, ty: Math.max(0, H.y - 1), companion: null, targetVid: null, solo: true });
   const danger0 = G.objDanger;
   G.objDanger = function () { return { verdict: 'go' }; };
+  // Food in the pantry: a keeper whose beds need nothing may go for food on a
+  // day the pantry reads low to them (objPostRead, w12 2026-12-24); the order
+  // is under test where it holds.
+  G.stockPantry(150000, 'Foraged food', { foodKind: 'plant' });
   try {
     vv.gardenKeeper = keeper;
     ready(keeper); ready(other);

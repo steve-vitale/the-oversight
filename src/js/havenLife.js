@@ -49,6 +49,8 @@
   const num = n => Math.round(n || 0).toLocaleString('en-US');
   const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
   const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  // how long they'll wait at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
+  const waits = (G, openDay) => { try { const s = G.fireWaitSays ? G.fireWaitSays(openDay) : ''; return s ? ' ' + s : ''; } catch (e) { console.warn('[havenLife] wait words', e && e.message); return ''; } };
   const vname = (G, id) => { try { const v = G._otherVillage ? G._otherVillage(id) : null; return (v && v.name) || 'their fire'; } catch (e) { return 'their fire'; } };
   // Trust changes said in words, never numbers (hierarchy.js trustShiftWords).
   const tw = (G, n) => { try { if (typeof G.trustShiftWords === 'function') return G.trustShiftWords(n); } catch (e) { console.warn('[havenLife] trust words', e && e.message); } return n > 0 ? 'trust grows' : 'trust falls'; };
@@ -80,7 +82,7 @@
         choices: [ch('join', 'Join them'), ch('hold', 'Hold on here')] }),
       answer: (G, p, c) => G.answerFoldOffer(c) },
     { kind: 'beg', when: G => G.state.pendingBeg,
-      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.speaker || 'A speaker'} of ${vname(G, p.villageId)} begs food (~${num(p.amount || 1500)} kcal).`,
+      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.speaker || 'A speaker'} of ${vname(G, p.villageId)} begs food (~${num(p.amount || 1500)} kcal).${waits(G, p.day)}`,
         choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')].concat(buildChoices(G, 'beg')) }),
       answer: (G, p, c) => G.answerBeg(c) },
     // A RAID BUILDING (raidSources.js): a source past its scouts stage, with
@@ -265,10 +267,10 @@
       },
       answer: (G, p, c) => G.answerRelief(c) },
     { kind: 'aidoffer', when: G => G.state.pendingAidOffer,
-      ask: (G, p) => ({ eyebrow: 'An offer', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} offers ${p.kind} (~${num(p.amount)} kcal, no tribute).`, choices: [ch('accept', 'Accept'), ch('refuse', 'Refuse (pride)')] }),
+      ask: (G, p) => ({ eyebrow: 'An offer', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} offers ${p.kind} (~${num(p.amount)} kcal, no tribute).${waits(G, p.offerDay)}`, choices: [ch('accept', 'Accept'), ch('refuse', 'Refuse (pride)')] }),
       answer: (G, p, c) => G.answerAidOffer(c) },
     { kind: 'aidbeg', when: G => G.state.pendingAidBeg,
-      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} begs food (~${num(p.amount)} kcal).`, choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')] }),
+      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} begs food (~${num(p.amount)} kcal).${waits(G, p.begDay)}`, choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')] }),
       answer: (G, p, c) => G.answerAidBeg(c) },
     { kind: 'favor', when: G => G.state.pendingSystemFavor,
       ask: (G, p) => ({ eyebrow: 'The System collects its favor', text: `${num(p.demandKcal || 1500)} kcal of tribute.`, choices: [ch('pay', 'Pay it'), ch('refuse', 'Refuse')] }),
@@ -711,7 +713,8 @@
     },
     havenTalkState(vid) {
       const c = this.convoUI(vid);
-      const ts = (c.transcript || []).filter(t => t && t.text);
+      // aside: how they look as they say it (conversation.js convoPastNote)
+      const ts = (c.transcript || []).filter(t => t && t.text).map(t => t.aside || t.shown ? { who: t.who, text: (t.aside ? t.aside + ' ' : '') + (t.shown || t.text) } : t);
       return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id), sub: x.sub || (x.id === 'invite_party' && this.standWord ? this.standWord(vid) : '') })) };
     },
     havenTalkReply(vid, choiceId) {
@@ -922,7 +925,7 @@
             // feast, the row shows shut with the refusal's own words.
             let blk = null;
             try { blk = G.allianceBlock ? G.allianceBlock(v.id) : null; } catch (e) { console.warn('[havenLife] allianceBlock', e && e.message); }
-            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: '', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
+            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: 'A feast, 1,500 kcal. No one bows, and no tribute.', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
           }
           // SOW A FEUD (roads.js): two neighbours against each other.
           if (G.feudPairs && canPledge) {
