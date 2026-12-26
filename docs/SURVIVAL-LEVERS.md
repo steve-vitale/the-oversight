@@ -2942,3 +2942,13 @@ so runs will move; that is not measured yet.
 Correctness fixes, none tuned. Measured together only for the plots (64 seeds, see
 evidence/2026-12-23/world-truth). The strangers' wounds and purse, the refusals and
 the ambushers have no holdout of their own.
+
+## A no to someone asking to join holds until their own life changes (2026-12-25, w10, agent/w10-pkg-nofamine)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a refused person asks again | membership.js applicationHeld, applicantLife, applicantChanges | when anything on the card changed, Haven's food or roof answer included, whether they could know it (who-comes 16, play-loop: 76 asks after a no, 39 for the same reason, some a day later) | only when something in their own life changed: a new reason, home's stores worse, a new trouble, a partner gone to Haven or buried, one of theirs newly at Haven; Haven's food or roof turning over counts when their village met Haven or has someone there. No timer, no roll |
+
+Who joins Haven is survival-affecting (resident-days). An agent decision on
+the lead's rule; measured on fresh seeds against 12b2eed1e9 before merging
+(evidence/2026-12-25/who-comes-2 terms).
