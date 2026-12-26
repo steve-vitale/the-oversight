@@ -131,6 +131,16 @@ const K = require('./godpath/lib.js');
       K.fight(G, 'hushwolf', { px: 3, py: 4, mx: 5, my: 4, party: true });
       const foes = G.tbfight.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled);
       for (const x of foes) { x.fearless = false; x.mdef = Object.assign({}, x.mdef, { fearless: false, aggression: 'aggressive' }); }
+      // A clear lane: where the pack and the party land is random, and a foe
+      // with someone or a tree behind it rightly stops short. One foe, two
+      // squares off, on the first row where the two squares behind it are open.
+      foes.splice(1).forEach(x => { x.fled = true; });
+      const p = G.tbfight.fighters.find(x => x.key === 'p'), foe = foes[0];
+      const free = (x, y) => G.tbCanOccupy(foe, x, y) && !G.tbfight.fighters.some(o => o !== foe && o !== p && o.alive && !o.fled && o.mx === x && o.my === y);
+      let lane = null;
+      for (let y = 0; y <= G.tbGridMax() && !lane; y++) for (let x = 0; x + 4 <= G.tbGridMax() && !lane; x++) if ([0, 1, 2, 3, 4].every(k => free(x + k, y) || (p.my === y && p.mx === x + k))) lane = [x, y];
+      T.ok('the board has a clear lane to try it on', !!lane);
+      if (lane) { p.mx = lane[0]; p.my = lane[1]; foe.mx = lane[0] + 2; foe.my = lane[1]; }
       const at0 = foes.map(x => [x.mx, x.my]);
       withRandom(0.01, () => G.tbPlayerWarCry());
       const moved = foes.map((x, i) => Math.max(Math.abs(x.mx - at0[i][0]), Math.abs(x.my - at0[i][1])));

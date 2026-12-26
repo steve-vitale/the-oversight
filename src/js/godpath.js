@@ -1691,7 +1691,7 @@
   // Retribution, deepest: what it hits loses its next attack.
   function retributionStaggers(hit, level, by) {
     const up = level >= 3 ? hit.filter(m => m.alive && !m.fled) : [];
-    for (const m of up) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by });
+    for (const m of up) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: by });
     if (up.length) Game.say(up.length > 1 ? 'They stand there rocking, trying to work out which way is up.' : `${nm(up[0])} stands there rocking, trying to work out which way is up.`);
     return up.length;
   }
