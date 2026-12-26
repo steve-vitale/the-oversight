@@ -40664,6 +40664,32 @@
      "cmd": "scripts/test-skill-evolutions.js"
     }
    ]
+  },
+  {
+   "id": "root-forms-cook-as-tuber",
+   "area": "food",
+   "why": "The root, tubers and corm forms cook as tuber, mapped in data (cooking.json plantClasses). Dropping a root's entry lets it fall through to leaf greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"kudzu_root\":\"tuber\"",
+   "replace": "\"kudzu_root_off\":\"tuber\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "root-forms-corm-as-tuber",
+   "area": "food",
+   "why": "The corm form (Chinese water chestnut) cooks as tuber, not greens. test-cook-class-forms.js must see it fall through.",
+   "file": "src/data/cooking.json",
+   "find": "\"chinese_water_chestnut\":\"tuber\"",
+   "replace": "\"chinese_water_chestnut\":\"greens\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
   }
  ]
 }
