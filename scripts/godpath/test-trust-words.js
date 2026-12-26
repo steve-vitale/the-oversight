@@ -53,6 +53,16 @@ const ROOT = path.resolve(__dirname, '..', '..');
   const r = G.inviteToParty(who);
   T.ok('inviting someone who barely knows you: refused, in words, with what is missing', r && r.ok === false && /still distrust you: they'd need to trust you/.test(r.msg || '') && !/Trust \d|\d+\/\d+/.test(r.msg || ''), JSON.stringify(r));
 
+  T.section('2b. a neighbour, through the real paths');
+  // PREPARED: a village bound to Haven, its trust set.
+  const far = (G.state.otherVillages || []).find(o => o && (o.population || 0) > 2);
+  G.hierarchyState().push({ id: 'lT', primary: 'haven', subordinate: far.id, status: 'active', trust: 22, tributeKcalPerWeek: 0 });
+  const heard = K.captureSays(G);
+  const ans = G.aidAskVillage(far.id, 'runner', {});
+  const no = heard.find(t => /asks a lot/.test(t)) || '';
+  T.ok('a neighbour who trusts Haven too little stays home, and says so', ans === 'refused' && !!no, JSON.stringify({ ans, heard: heard.slice(-3) }));
+  T.ok('the bond is named in its word, no number in the line', no.includes('trust between us is ' + G.trustWord(22) + ',') && !digit(no), no);
+
   T.section('3. no number left in the screen forms');
   const src = f => fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8');
   T.ok('app.js: the realm link row has no trust number', !/· trust \$\{l\.trust\}/.test(src('app.js')));
