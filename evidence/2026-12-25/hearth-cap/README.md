@@ -19,3 +19,7 @@ w14, 2026-12-25. Written and committed before the first run. The panel was order
 Strong villagers should be hurt more and some may die. That is the fix working, not harm in itself.
 
 Both bots are pooled for the rule, with each shown alone. 16 seeds can show the fault is gone. They cannot rule out a small cost.
+
+## Recorder corrected after the first runs, terms unchanged
+
+The daily count of people over 100 health read zero wearers in every run: it hooked a function the game does not call each day, then read a list that does not exist. It now samples when the day changes, over the village roster. The affected before runs (718001 both bots, 718002 playloop) are rerun; nothing else in the recorder changed, and no after run had started.

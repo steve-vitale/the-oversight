@@ -15,5 +15,6 @@ H.loadGame=async function(){const r=await o.apply(this,arguments),G=r.Game,E=(gl
  const kd=G.keepsakeDeed;G.keepsakeDeed=function(who,tag){const id=!who||who==='player'?me():who,b=hp(id),x=kd.apply(this,arguments),a=hp(id);
   if((tag==='fight_survived'||tag==='fight_won')&&id!==me()){if(a<b){last={who:id,day:G.state.scholar.day,from:b,to:a};R.cuts.push({day:last.day,who:id,from:b,to:a});}
    else if(b>100&&wear(id))R.over[id]=(R.over[id]||0)+1;}return x;};
- const ed=G.endDay;G.endDay=function(){try{for(const v of G.state.village.alive||[]){const id=typeof v==='string'?v:v.id;if(id===me()||!wear(id))continue;R.wearDays++;if(hp(id)>100)R.holders[id]=(R.holders[id]||0)+1;}}catch(e){R.errors++;}return ed.apply(this,arguments);};
+ let seen=null;const day=()=>{const d=G.state.scholar.day;if(d===seen)return;seen=d;try{R.days=(R.days||0)+1;for(const id of G.state.village.roster){const p=G.getPerson(id);if(!p||p.dead||id===me()||!wear(id))continue;R.wearDays++;if(hp(id)>100)R.holders[id]=(R.holders[id]||0)+1;}}catch(e){R.errors++;}};
+ for(const n of ['endDay','gardenTick','tickAction','sleep'])if(G[n]){const W=G[n];G[n]=function(){const x=W.apply(this,arguments);day();return x;};}
  process.on('exit',()=>fs.appendFileSync(process.env.ESC+'.hearth',JSON.stringify(Object.assign({seed:+process.env.SEEDNOW,bot:process.env.POLICY},R))+'\n'));return r;};
