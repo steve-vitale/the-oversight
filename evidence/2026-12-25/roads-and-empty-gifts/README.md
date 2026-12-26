@@ -42,3 +42,58 @@ of those files. Neither of those was started.
   if it crashes again its pair is dropped and named. Nothing is tuned on it.
 - The bots are the ones both 16s used. The mend for swinging at a foe that has
   fled (agent/w6-bot-fled) is in neither arm.
+
+## Read once, after the last run
+
+All 256 runs finished, none crashed, no counter reported an error. **By the terms
+it merges.** No guard is wholly on the bad side. The size question for playloop is
+still open.
+
+| 64 pairs each, before -> after | capable | playloop |
+|---|---|---|
+| resident-days on shared days | +1.1% [-3.2, +5.1] | -2.7% [-9.8, +4.8] |
+| lost Havens | 0 -> 1, +1.6 points [0.0, +4.7] | 2 -> 5, +4.7 points [-1.6, +10.9] |
+| residents, day 30 | 9.48 -> 9.53 (64 pairs) | 11.14 -> 10.98 (64) |
+| residents, day 60 | 8.84 -> 9.03 (64) | 12.88 -> 13.02 (43) |
+| residents, day 90 | 11.09 -> 11.53 (55) | 17.67 -> 11.78 (9), change -5.9 [-14.0, +1.1] |
+| whole-run resident-days | 55,417 -> 55,562 | 54,781 -> 56,515 |
+| deaths | 88 -> 70 | 224 -> 239 |
+| wins | 2 -> 7 | 47 -> 45 |
+
+**Lost Havens are the thing to watch.** Across both bots 2 became 6. Five seeds
+lost Haven only after, one only before, one in both. That split comes up about one
+time in five by chance (two-sided, 6 seeds), so it is neither shown nor ruled out.
+All eight lost runs ended the same way: the shared pantry ended three nights
+running empty and people left. 87515 capable was gone on day 8, and there the gifts
+people drew on the first days already differ. The others went between days 31 and
+122, with 7 to 27 people at home. No cause in these changes was found, and none was
+traced step by step.
+
+**Playloop on day 90 rests on 9 pairs.** Runs that won are out and each lost Haven
+counts as nobody, so a few lost Havens make most of that figure.
+
+**What each change did, deciding nothing**
+
+- Roads: 246 villagers took Cornucopia to depth 2 and 178 to depth 3 (median days
+  34 and 47); 9 and 4 for Adrenaline Control, 2 and 0 for Adrenaline Surge, 22 and 2
+  for Rally Aura. Before, none did. The bearer reached Cornucopia's depth 3 in 45
+  runs of the 59 where they held it, against 10 of 46 before.
+  Harvest Table 15 (6 before), Night Eyes 7 (7). Iron Stomach, Battlefield Grace,
+  Lifeline, Beast Calm and most others are still reached by almost nobody. The day
+  of the first lesson was not recorded in these runs.
+- Cornucopia, food it added, before any spoiled. Depth itself changes only garden
+  beds; people who reach depth 3 have also gathered longer:
+
+| kcal per day held, by depth | 1 | 2 | 3 | all of it per resident-day |
+|---|---|---|---|---|
+| capable, bearer | 136 | 299 | 1,421 | 13 |
+| capable, villagers | 187 | 904 | 2,740 | 197 |
+| playloop, bearer | 531 | 1,812 | 9,021 | 293 |
+| playloop, villagers | 205 | 854 | 2,612 | 325 |
+
+- Compost King: 109 pieces buried in capable and 236 in playloop, in 24 and 26 of 64
+  runs. It gave back about 11,000 and 7,200 kcal a piece so far, 21 and 30 kcal per
+  resident-day. Fed ground stays better for good, so a piece keeps paying.
+- Eyes in the Back: 25 and 60 nights alone, 15 energy each.
+- Dowsing and the Translator: villagers held them 1,261 and 4,615 days in capable
+  and used them 70 and 52 times; 1,962 and 5,855 days in playloop, 147 and 116 times.
