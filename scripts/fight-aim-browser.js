@@ -17,6 +17,7 @@ const ROOT = path.resolve(arg('root', path.join(__dirname, '..')));
 const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'fight-aim-browser')));
 const MEASURE = process.argv.includes('--measure');
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_get_some', 'pocket_sand', 'war_cry', 'haymaker', 'intimidating_presence'];
@@ -36,7 +37,8 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
       const ctx = await browser.newContext({ viewport: { width: 390, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       const p = await ctx.newPage(), errs = [], cdp = await ctx.newCDPSession(p);
       p.on('pageerror', e => errs.push(e.message));
-      await p.addInitScript(() => { let a = 4242; Math.random = function () { const at = new Error().stack.split('\n').slice(2, 5).join(' < '); if (!/ mu[A-Z]\w* \(/.test(at)) { window.__dice = (window.__dice || 0) + 1; (window.__who = window.__who || []).push(at); } /* the music's own notes are not the run's dice */ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
+      await p.addInitScript(runDice, 4242);
+      await p.addInitScript(() => { const roll = Math.random; Math.random = () => { const n = window.__draws.run, v = roll(); if (window.__draws.run > n && window.__who) window.__who.push(new Error().stack.split('\n').slice(2, 5).join(' < ')); return v; }; }); // who rolled, for a failure's sake
       await p.goto('http://127.0.0.1:' + srv.address().port + '/');
       await p.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters, null, { timeout: 90000 });
       await p.waitForTimeout(1500);
@@ -45,7 +47,12 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         G.genRoster('Columbus, Ohio'); G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id); G.depart();
         const s = G.state.scholar; s.day = 20; G.checkSystemArrival(); G.state.systemAnimationShown = true; s.knackChosen = true; s.knackChoices = null; s.abilityChoices = null; s.integration = 100;
         G.map.px = G.map.px > 4 ? 2 : 6; s.insideHaven = false; s.kcal = 2300;
+        // Ground the fights can be fought on: open where the beasts are stood and
+        // the ways to them, so no choice is missing because a rock is there.
+        const open = (x, y) => { try { const d = G.genDetail(x, y); return [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6], [4, 5], [4, 4]].every(([a, b]) => d[b] && d[b][a] !== undefined && !G.cellProps(d[b][a]).blocks); } catch (e) { return false; } };
         const road = { x: G.map.px, y: G.map.py };
+        for (let n = 0, x0 = road.x, y0 = road.y; n < 12 && !open(road.x, road.y); n++) for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) if (!open(road.x, road.y) && Math.max(Math.abs(dx), Math.abs(dy)) === n && open(x0 + dx, y0 + dy)) { road.x = x0 + dx; road.y = y0 + dy; }
+        window.openGround = open(road.x, road.y);
         Scattering.Drama.shake = () => {}; // a blow's shake moves the page while it is measured
         window.scene = (kind) => {
           G.tbfight = null; G.over = false; G.state.worldMonsters = []; G.map.px = road.x; G.map.py = road.y; s.insideHaven = false; s.health = 80; s.kcal = 2300; s.day = 20;
@@ -87,6 +94,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(100);
       };
       const tap = async (q) => { const e = p.locator(q).first(); await e.scrollIntoViewIfNeeded(); await e.tap(); await p.waitForTimeout(150); };
+      ok(await p.evaluate(() => window.openGround), `${h}: the fights are laid on open ground`);
       for (const [kind, want] of [['one', 'act:ability:'], ['crowd', 'fold:act:ability:intimidating_presence'], ['uprising', 'fold:act:talk'], ['blink', 'fold:act:ability:blink.blink']]) {
         const s = await p.evaluate(k => scene(k), kind), T = `${h} ${kind}`;
         ok(s.drawn, `${T}: ${s.foes} foe${s.foes === 1 ? '' : 's'}, drawn as the place`, s);
@@ -114,7 +122,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
           ok(side[0][0] < 195 && /west/.test(side[0][1]) && side[1][0] > 195 && /east/.test(side[1][1]), `${T}: a beast to the west is drawn left, one to the east right`, side);
           if (!await p.locator(q).count()) await tap('[data-pl-fcmore]');
         }
-        const was = await p.evaluate(() => { window.__who = []; return [print(), window.__dice]; });
+        const was = await p.evaluate(() => { window.__who = []; return [print(), window.__draws.run]; });
         await tap(q);
         let v = await p.evaluate(() => look());
         await shot(kind + '-ask');
@@ -128,7 +136,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
           ok(tall.length > 20 && tall.every(x => x[1] === 1), `${T}: all ${tall.length} spots named by steps are read on one line`, tall.filter(x => x[1] !== 1));
         }
         await tap('[data-pl-fcback]');
-        ok(await p.evaluate(w => print() === w[0] && window.__dice === w[1] && !document.querySelector('.pl-fc-pick'), was), `${T}: leaving it spends nothing and draws no dice`, await p.evaluate(w => ({ same: print() === w[0], who: window.__who }), was));
+        ok(await p.evaluate(w => print() === w[0] && window.__draws.run === w[1] && !document.querySelector('.pl-fc-pick'), was), `${T}: leaving it spends nothing and draws no dice`, await p.evaluate(w => ({ same: print() === w[0], who: window.__who }), was));
         if (!await p.locator(q).count()) await tap('[data-pl-fcmore]');
         await tap(q);
         const bx = await p.locator('.pl-fc-pick').boundingBox();

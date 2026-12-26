@@ -932,8 +932,7 @@
       // "FIGHT, FLEE, or TALK?" prompt with no turn to take).
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
-        else this.tbAdvance();
+        this.tbGo();
       }
       return this.tbfight;
     },

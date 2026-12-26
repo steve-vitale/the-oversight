@@ -1096,6 +1096,8 @@
           var kind = 'door', top = -1;
           for (var pk in vt.parts) if (vt.parts[pk] > top) { top = vt.parts[pk]; kind = pk; }
           ov.crisis = { kind: kind === 'door' ? 'monster' : kind, since: _day(this) };
+          // Kept after it clears: its people feel it for a while (membership.js villageTroubleFor).
+          ov.inner.lastCrisis = { kind: ov.crisis.kind, since: ov.crisis.since };
           var nm = ov.name || 'the other fire';
           var LINES = {
             door: 'Riders from ' + nm + ': something\'s at THEIR door now. They can\'t spare anyone — and they wanted Haven to know first.',
@@ -1122,7 +1124,7 @@
       if (this.state.pendingSystemFavor) return null;
       if (today - this.state.systemFavorSince < SYSTEM_FAVOR_TERM) return null;
       this.state.systemFavorSince = today;
-      this.state.pendingSystemFavor = { day: _day(this), demandKcal: 1500 };
+      this.state.pendingSystemFavor = { day: _day(this), demandKcal: 1500, waitsForAnswer: true };
       this.say('🔔 The System clears its throat. "About that favor you owe me — the relay wasn\'t free. 1,500 kcal of tribute, or we discuss what \'enthusiasm\' costs." (Answer: answerSystemFavor("pay") or ("refuse").)');
       return this.state.pendingSystemFavor;
     },

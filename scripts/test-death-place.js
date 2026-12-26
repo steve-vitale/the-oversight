@@ -103,6 +103,14 @@ const J = (o) => JSON.stringify(o);
   ok('unplaced: warned', warned.slice(w0).some(w => /no place known for the death of nobody_from_here/.test(w)), J(warned.slice(w0)));
   ok('unplaced: laid at the bearer\'s tile', !!c5 && c5.node.x === out.x && c5.node.y === out.y, c5 && J(c5.node));
 
+  // 5b. Somebody who came at you, killed by a blow or by a wound: both ask the
+  // one route (game.js tbHostileFalls), and it says where the fight is.
+  const w5 = warned.length, away = { alive: false, kind: 'hostile', key: 'h_0', villagerId: 'raider_x', name: 'A raider', mx: 6, my: 2 };
+  Game.tbHostileFalls(away, null);
+  const c5b = corpseOf('raider_x');
+  ok('an attacker: the body lies where the fight was', !!c5b && c5b.node.x === out.x && c5b.node.y === out.y && c5b.mx === 6, c5b && J(c5b.node));
+  ok('an attacker: placed by the fight, nothing warned', !warned.slice(w5).some(w => /no place known/.test(w)), J(warned.slice(w5)));
+
   // 6. A site that knows the place wins.
   const there = { x: hav.x + 1, y: hav.y + 1 };
   const w1 = warned.length;

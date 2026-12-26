@@ -25,10 +25,11 @@
 //   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body'|'sign', id, day, who}]: what survivors know of a place
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
-//   - bodiesHere() -> [{id, who, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
 //   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
 //   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
-//   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
+//   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
+//   - areaNoWay() -> {x, y, cx, cy} | null: the last areaPrepare found no walkable way to that cell
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
 //   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | detox | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
@@ -281,6 +282,44 @@
       st.places[k] = { visits: t && t.visited ? 1 : 0, firstDay: null, lastDay: null, met: [] };
     }
     return st.places[k];
+  }
+
+  // NO WAY THROUGH (w9 2026-12-25, the lead: "Record what is true: they
+  // found no way to the green from the side they came in"). The bearer's
+  // own place record keeps it (state.places[k].noWay = {day, from, cx, cy}:
+  // from is the tile they came in from, null when not known), never place
+  // lore: the ground is not empty, and it is nobody's account to tell.
+  // Cleared when a patch there is next reached. The ranking reads it on a
+  // route that comes in from the same side (NOWAY_OFF).
+  let noWayAt = null;
+  const NOWAY_OFF = 0.25;
+  function cameFrom() {
+    const j = G.state.journey;
+    if (!j || !Array.isArray(j.path) || !j.path.length) return null;
+    const last = j.path[j.path.length - 1];
+    if (!last || last.x !== G.map.px || last.y !== G.map.py) return null;
+    const prev = j.path.length >= 2 ? j.path[j.path.length - 2] : j.from;
+    return prev ? prev.x + ',' + prev.y : null;
+  }
+  function noteNoWay(cx, cy) {
+    const x = G.map.px, y = G.map.py;
+    noWayAt = { x, y, cx, cy };
+    if (G.isSafeTile && G.isSafeTile(x, y)) return;
+    rec(x, y).noWay = { day: G.state.scholar.day || 0, from: cameFrom(), cx, cy };
+  }
+  function clearNoWay() {
+    const r = G.state.places && G.state.places[G.map.px + ',' + G.map.py];
+    if (r && r.noWay) delete r.noWay;
+  }
+  // A route into a place where this person last found no way to the green
+  // from that same side (or from a side not known).
+  function noWaySide(x, y, path, from) {
+    const r = G.state.places && G.state.places[x + ',' + y];
+    const nw = r && r.noWay;
+    if (!nw) return false;
+    if (!nw.from) return true;
+    const prev = path && path.length >= 2 ? path[path.length - 2] : from;
+    return !!prev && prev.x + ',' + prev.y === nw.from;
   }
 
   // What a day out there is worth, from what is known of the place only
@@ -621,11 +660,20 @@
             const s = scoreTarget(k.id, x, y, d);
             if (s > 0) scored.push({ x, y, s });
           }
+          // Where this person found no way to the green from the side the
+          // route comes in by, the ground is worth less to them that way.
+          if (k.id === 'forage') for (const c of scored) {
+            if (c.fog || !(G.state.places && G.state.places[c.x + ',' + c.y] && G.state.places[c.x + ',' + c.y].noWay)) continue;
+            const p = (c.x === from.x && c.y === from.y) ? [] : route(from, c, false);
+            if (p && noWaySide(c.x, c.y, p, from)) { c.s *= NOWAY_OFF; c.noWay = true; }
+          }
           scored.sort((a, b) => b.s - a.s);
           for (const c of scored) {
             if (plans.length >= 3) break;
             const p = (c.x === from.x && c.y === from.y) ? [] : route(from, c, !!c.fog);
-            if (p) plans.push(plan(k.id, { x: c.x, y: c.y }, p));
+            const pl = p ? plan(k.id, { x: c.x, y: c.y }, p) : null;
+            if (pl && c.noWay) pl.noWay = true;
+            if (pl) plans.push(pl);
             dedupe(plans);
           }
         }
@@ -948,17 +996,40 @@
       // So does an animal: it hears each step, as it did on the grid
       // (field depth 2026-12-16: a hunt was a free walk to its side).
       const sd = G.standoffRead ? G.standoffRead() : null;
+      noWayAt = null;
       if ((sd && sd.shown) || (s.animal && s.animal.mx != null)) {
-        const path = G.findPath(px, py, best.x, best.y) || [];
-        for (const [x, y] of path) {
+        // The way that is really there (w9 2026-12-25: the nearest side of
+        // a patch can sit behind trees while its far side is open; taking
+        // only the nearest and finding no path left the bearer saying
+        // "Something cuts the work short" on lush ground, every visit).
+        // Every open side is tried; the shortest walk is taken, the long
+        // way round at its real steps.
+        let pick = null;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = cx + dx, y = cy + dy;
+          if (!walkable(x, y)) continue;
+          const path = G.findPath(px, py, x, y);
+          if (!path) continue;
+          const d = Math.abs(x - px) + Math.abs(y - py);
+          if (!pick || path.length < pick.path.length || (path.length === pick.path.length && d < pick.d)) pick = { x, y, d, path };
+        }
+        if (!pick) { noteNoWay(cx, cy); return false; }
+        for (const [x, y] of pick.path) {
           if (!G.microMove(x, y)) return false;
           if (G.inCombat && G.inCombat()) return false;
         }
-        return s.mx === best.x && s.my === best.y;
+        const ok = s.mx === pick.x && s.my === pick.y;
+        if (ok) clearNoWay();
+        return ok;
       }
       s.mx = best.x; s.my = best.y;
+      clearNoWay();
       return true;
     },
+
+    // The last areaPrepare found no walkable way to the cell (null when it
+    // did, or was refused for any other reason).
+    areaNoWay() { return noWayAt; },
 
     // ---------- the human dead on the map (w9 2026-12-24) ----------
     // The classic cell's five body actions (app.js CORPSE SYSTEM: Look
@@ -975,7 +1046,7 @@
         if (!c || c.buried || !c.node || c.node.x !== x || c.node.y !== y) continue;
         if (!(G.corpseIsPerson && G.corpseIsPerson(c)) || !bodyKnown(c)) continue;
         const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));
-        out.push({ id: c.id, who: bodyWho(c), ash: !!c.ash, days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: bodyRows(c) });
+        out.push({ id: c.id, who: bodyWho(c), looks: bodyLooks(c), ash: !!c.ash, days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: bodyRows(c) });
       }
       return out;
     },
@@ -1399,6 +1470,13 @@
     return !!(G.isSafeTile && G.isSafeTile(c.node.x, c.node.y) && c.deathKnown);
   }
   // Their name only once the bearer knows it (the classic body's own gate).
+  // One of Haven's people whose name the bearer never learned is still seen:
+  // said by looks, as everywhere else (displayName: personDescriptor), never
+  // as nobody (w9 2026-12-26). Ashes show no looks.
+  function bodyLooks(c) {
+    try { if (!c.ash && c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId) && G.personDescriptor) return String(G.personDescriptor(c.villagerId) || ''); } catch (e) { console.warn('[journeys] body looks', e); }
+    return '';
+  }
   function bodyWho(c) {
     try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }
     try { return String((c.villagerId && G.displayName ? G.displayName(c.villagerId) : '') || c.name || ''); } catch (e) { console.warn('[journeys] body name', e); return String(c.name || ''); }

@@ -21,23 +21,6 @@ Math.random = mulberry32(SEED);
 global.window = global;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 
-const FILES = [
-  'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
-  'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
-  'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js',
-  'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
-  'src/js/contests.js', 'src/js/contestEngine.js', 'src/js/alienPlayers.js', 'src/js/storage.js',
-  'src/js/perceive.js', 'src/js/carexplore.js',
-  // justice.js substituted for before/after (same slot, different source):
-  'src/js/justice.js',
-  'src/js/food.js', 'src/js/betrayal.js', 'src/js/corpses.js',
-  'src/js/lifeseed.js', 'src/js/progression.js', 'src/js/ledger.js', 'src/js/abilityActions.js',
-  'src/js/monsterBehaviors.js', 'src/js/statusEffects.js', 'src/js/villager-agency.js',
-  'src/js/fieldFights.js', 'src/js/villager-objectives.js', 'src/js/codex-people.js',
-  'src/js/membership.js', 'src/js/hierarchy.js', 'src/js/debug-scenarios.js', 'src/js/build.js',
-];
 let justiceCode;
 if (process.env.JUSTICE_SRC === 'head') {
   justiceCode = execSync('git show HEAD:src/js/justice.js', { cwd: ROOT }).toString('utf8');
@@ -46,10 +29,8 @@ if (process.env.JUSTICE_SRC === 'head') {
   justiceCode = fs.readFileSync(path.join(ROOT, 'src/js/justice.js'), 'utf8');
   console.log('JUSTICE_SRC=worktree (AFTER)');
 }
-for (const f of FILES) {
-  if (!f) continue;
-  eval(f === 'src/js/justice.js' ? justiceCode : fs.readFileSync(path.join(ROOT, f), 'utf8'));
-}
+// justice.js is swapped in for before/after; every other module is the worktree's.
+require('./lib/whole-game')({ 'src/js/justice.js': justiceCode });
 delete global.window;
 const Game = globalThis.Scattering.Game;
 const sayLines = () => { const l = (Game.log || []).map(x => x.text || x); (Game.log || []).length = 0; return l; };

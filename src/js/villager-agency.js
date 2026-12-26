@@ -457,6 +457,7 @@
           else if (v.meatKnown) this.state.scholar.meatLesson = this.state.scholar.day || 1;
         } catch (e) { console.warn('[agency] meat known', e); }
       }
+      if (playerAtHaven && v.waterTales) for (var wt of Object.keys(v.waterTales)) if (!(v.away || {})[wt]) this.waterTale(wt);
       for (var i = 0; i < roster.length; i++) {
         var rid = roster[i];
         if (rid === this.villagerId) continue;
@@ -816,6 +817,8 @@
         nx += Math.sign(ex.tx - nx); ny += Math.sign(ex.ty - ny);
         nx = Math.max(0, Math.min(8, nx)); ny = Math.max(0, Math.min(8, ny)); // 9x9 world (2026-10-07)
         try { this.npcSetNode(vid, nx, ny); } catch (e) {}
+        var walked = Math.abs(nx - hx) + Math.abs(ny - hy);
+        if (!ex.far || walked > ex.far.d) ex.far = { nx: nx, ny: ny, d: walked };
         var key = nx + ',' + ny;
         a.stats[vid].nodes[key] = true;
         // SPATIAL SENSE: ground walked is ground known.
@@ -1655,6 +1658,8 @@
       try { if (this.winPlanMeetReturn) this.winPlanMeetReturn(vid, ex); } catch (e) {}
       var nm = '';
       try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
+      // Water they felt out there: from the farthest ground they stood on.
+      if (ex.far) { try { this.dowserHome(vid, ex.far, playerAtHaven); } catch (e) { console.warn('[agency] dowser home', e); } }
       // Their meat was taken in the night: told now, or when you are next home.
       if (ex.meatLost) { try { if (playerAtHaven) this.meatTale(vid); else this.state.village.meatTale = vid; } catch (e) { console.warn('[agency] meat tale', e); } }
       // bring home the food

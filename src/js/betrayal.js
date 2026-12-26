@@ -275,6 +275,7 @@
       // CRUELTY DECAYS (pacing build 2026-10-10): a recorded grievance eats
       // the bond between the two — warmth built over weeks can crack.
       try { if (this.bondAdd) this.bondAdd(by, against, -Math.min(12, (severity || 15) / 2), 'grievance'); } catch (e) {}
+      try { if (this.livedGrievance) this.livedGrievance(by, against, kind); } catch (e) { console.warn('[betrayal] lived', e); }
     },
     // motive for A to move against B: grievance + ambition + fear + envy
     motiveBetween(a, b, skip) {
@@ -1565,6 +1566,8 @@
       }
     } catch (e) {}
     const v = this.state.village;
+    // The probes' join log (membership.js joinLogNote): when one who joined leaves, and how. Observation only.
+    try { for (const e of (this.state.joinLog || [])) if (e && e.rosterId === vid && e.leftDay == null) { e.leftDay = (this.state.scholar || {}).day || 0; e.leftHow = how || null; } } catch (e) { console.warn('[removeVillager] join log', e && e.message); }
     try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }
     // MENTORSHIP (Steve 2026-10-09): they were learning at your side, and they
     // died on your watch. That's a real social consequence — the village
@@ -4562,6 +4565,7 @@
       // id is an un-talkable ghost. The visitor had a name and a past —
       // keep them as a person.
       try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, vis); } catch (e2) {}
+      if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
     } else if (how === 'away') {
       this.say(`You turn them away. The road takes them. Word travels about that, too.`);
       bs.strangersHeard = (bs.strangersHeard || 0) + 1;

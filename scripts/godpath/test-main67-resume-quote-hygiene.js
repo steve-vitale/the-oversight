@@ -69,7 +69,7 @@ async function main() {
   ok(dq(line) === 2, `opener has exactly 2 double quotes (open/close), got ${dq(line)}`);
   ok(!/\"[^\"]*\"[^\"]*\"/.test(line), 'no nested double-quote span in opener');
   ok(/how you slept/i.test(line), 'thread label present');
-  ok(/They go still/i.test(line), 'snippet memory present (quotes stripped, words kept)');
+  ok(!/They go still/i.test(line), 'what they did is not quoted as something they said (w16 2026-12-26)');
   ok(/So it's not just me/i.test(line), 'snippet inner content preserved');
 
   // control: a snippet with no inner quotes renders identically to before

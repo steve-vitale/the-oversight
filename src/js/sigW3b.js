@@ -854,6 +854,11 @@
       return total;
     },
   });
+  // How far the spool's own turn can hurt you: it never walks and has no blow of
+  // its own. A swing of yours on the tape finds you anywhere; else nothing does.
+  G.spoolReach = function (m) {
+    return ((m && m.spRec) || []).some(function (e) { return e && e.kind === 'strike'; }) ? Infinity : 0;
+  };
   // CATCH 2b/cold-start (r15): capture baselines at fight start. spBasePhp
   // lets the spool's retroactive first-turn record detect a turn-1 HEAL
   // (heals were misfiled as WAIT). bufBasePos seeds the buffering's heading

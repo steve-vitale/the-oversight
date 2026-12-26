@@ -66,10 +66,6 @@
 //
 // Run: node scripts/test-hierarchy-break-20261010.js   (SEED env override)
 'use strict';
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '..');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -78,27 +74,12 @@ function ok(cond, name, detail) {
   else { fail++; failures.push(name + (detail ? ' — ' + detail : '')); console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
 }
 
-// ---------- seeded RNG (modules capture Math.random at load) ----------
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// The whole game in index.html order, through the shared loader (w16 2026-12-25;
+// the list written out here had fallen behind the game and no longer loaded it).
 const SEED = parseInt(process.env.SEED || '20261010', 10);
-Math.random = mulberry32(SEED);
-
-// ---------- boot the full engine ----------
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-const order = execSync("grep -o 'src/js/[^\"]*\\.js' index.html | head -60", { cwd: ROOT }).toString().split('\n')
-  .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
-global.window = global;
-global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };
-order.forEach(f => { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); });
-delete global.window; delete global.document;
-const Game = globalThis.Scattering.Game;
+const { loadGame } = require('./sim-harness');
+let Game;
+const fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..');
 
 function freshWorld() {
   const said = [];
@@ -139,7 +120,9 @@ function tickAt(day) {
 }
 
 (async () => {
-  await Game.init();
+  const loaded = await loadGame({ seed: SEED, mode: 'hierarchy', narration: true });
+  Game = loaded.Game;
+  if (loaded.loadFails.length) throw Error('did not load: ' + loaded.loadFails.join('; '));
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
@@ -247,15 +230,21 @@ function tickAt(day) {
   { // S2: pending counter blocks proposeLink until answered.
     freshWorld();
     Game.state.pendingCounter = { targetId: 'v2', opts: {}, asSubordinate: true, tributeKcalPerWeek: 5000, terms: 'x' };
+    Game.recordVillageLore(Game.playerKnowerId(), 'v2', { how: 'visit' }); // you can only propose to a village you know
     ok(Game.proposeLink('v2', {}) === 'counter', 'S2 proposeLink blocked while a counter is on the table');
     Game.answerCounter('walk');
     ok(Game.state.pendingCounter === null, 'S2 walking away clears the counter (no stuck state)');
   }
-  { // S3: Regional Dawn stages exactly once.
+  { // S3: the first gesture stages with the first link; the Dawn waits until a
+    // bond is 21 days old (2026-10-11), and comes once.
     freshWorld();
     Game.state.networkLive = false;
     const link = formLink(0);          // _formLink stages the accord (networkLive was false)
-    ok(Game.state.networkLive === true, 'S3 first link brings the network live');
+    ok(!!Game.state.pendingAccord && Game.state.networkLive === false, 'S3 first link stages the gesture, and the network is not live yet');
+    Game.state.scholar.day = 20; Game._checkRegional();
+    ok(Game.state.networkLive === false, 'S3 a bond of 20 days is not old enough');
+    Game.state.scholar.day = 21; Game._checkRegional();
+    ok(Game.state.networkLive === true, 'S3 at 21 days the network is live');
     ok(Game.stageFirstAccord(link) === null, 'S3 second staging is a no-op');
     Game.state.pendingAccord = null;   // player never answers...
     ok(Game.answerAccord('gift') === null, 'S3 answering with no pending accord is a no-op');
@@ -348,9 +337,11 @@ function tickAt(day) {
       Game.answerAccord('cold'); Game.deliverVillageRumors(); Game.kingdomEndingEligible();
       Game._nudgeOpinion('v1', 1); Game.primaryDemand('nope'); Game.proveWorth('nope', 'x', 5);
       Game.successionCrisis('nope');
-      // registerDeath wrap is the onLeaderDeath wire:
-      const src = Game.registerDeath.toString();
-      if (!/onLeaderDeath/.test(src)) threw = 'registerDeath wrap does not call onLeaderDeath';
+      // a registered death reaches onLeaderDeath, through whatever wraps it:
+      const real = Game.onLeaderDeath, heard = [];
+      Game.onLeaderDeath = (id) => { heard.push(id); };
+      try { Game.registerDeath({ villagerId: 'sp1', name: 'Mara of Ashford', kind: 'person', cause: 'test' }); } finally { Game.onLeaderDeath = real; }
+      if (heard.join() !== 'sp1') threw = 'registerDeath does not reach onLeaderDeath: ' + JSON.stringify(heard);
     } catch (e) { threw = e.message; }
     ok(!threw, 'D2 every provided function is callable without throwing', threw || '');
     // call-site check: each provided fn has a caller in app.js or hierarchy.js

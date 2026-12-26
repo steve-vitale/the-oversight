@@ -16,12 +16,13 @@ const { table, field } = require('./policies/playloop.js');
 let pass = 0, fail = 0;
 function ok(cond, msg) { if (cond) { pass++; console.log('  ok   ' + msg); } else { fail++; console.log('  FAIL ' + msg); } }
 
-function stand(choices) {
+function stand(choices, text, kcal, days) {
   const pressed = [];
   const P = {
     over: () => false, inCombat: () => false,
-    havenAsks: () => [{ id: 'pet', kind: 'pet', choices: choices.filter(c => !pressed.includes(c.id)), text: '' }],
-    status: () => ({ pantryDays: 9 }),
+    havenAsks: () => [{ id: 'pet', kind: 'pet', choices: choices.filter(c => !pressed.includes(c.id)), text: text || '' }],
+    status: () => ({ pantryDays: days == null ? 9 : days }),
+    view: { pantryKcal: () => kcal || 0 },
     st: () => ({ scholar: {} }),
     havenAnswer: (a, c) => { pressed.push(c); return { ok: true }; },
   };
@@ -46,6 +47,20 @@ async function main() {
   ok(r.pressed.join() === 'moot', 'no questions left: the moot');
   r = stand([{ id: 'vote:accept' }, { id: 'vote:reject' }]);
   ok(r.pressed.length === 1 && /^vote:/.test(r.pressed[0]), 'the moot hands the vote over: the bot votes');
+  // The vote reads the stores with them in (the lead 2026-12-24): the
+  // card's names, each a full day's food on the draw behind today's nights.
+  // 90,000 kcal over 10 nights is a 9,000 draw: one more holds 8 nights,
+  // five more hold 4 (under the bot's 5).
+  const vote = [{ id: 'vote:accept' }, { id: 'vote:reject' }];
+  const five = 'Ana Bell, Cy Dunn, Edda Fox, Gil Hart, Ivo Jun (collapse). The stores hold 10 nights as things stand.';
+  r = stand(vote, 'Ana Bell (famine-flight).', 90000, 10);
+  ok(r.pressed.join() === 'vote:accept', 'one more on 10 nights: 8 with them in, taken in (' + r.pressed.join() + ')');
+  r = stand(vote, five, 90000, 10);
+  ok(r.pressed.join() === 'vote:reject', 'five more on 10 nights: 4 with them in, turned away (' + r.pressed.join() + ')');
+  process.env.PL_PETFOOD = 'old';
+  r = stand(vote, five, 90000, 10);
+  delete process.env.PL_PETFOOD;
+  ok(r.pressed.join() === 'vote:accept', 'control: the old vote on today\'s nights alone takes all five in (' + r.pressed.join() + ')');
 
   console.log('A real petition (seed 7)');
   G.openPetition({ petitioners: [{ name: 'Rafe Okoye', age: 34, occupation: 'carpenter', temperament: 'steady', corruption: 0 }], cause: 'famine-flight', originVillage: null, originName: 'the hills' });

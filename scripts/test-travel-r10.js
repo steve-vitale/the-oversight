@@ -74,23 +74,7 @@ rng.reset = (s) => { _seed = (s === undefined ? SEED : s); };
 rng.reset();
 Math.random = rng;
 global.window = global;
-const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'text.js', '__GAME__', 'encounters.js', 'conversation.js',
-  'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
-  'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
-  'truth.js', 'contests.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js', 'perceive.js',
-  'carexplore.js', 'justice.js', 'food.js', 'betrayal.js', 'corpses.js', 'lifeseed.js',
-  'progression.js', 'ledger.js', 'abilityActions.js', 'monsterBehaviors.js', 'statusEffects.js',
-  'villager-agency.js', 'fieldFights.js', 'villager-objectives.js', 'codex-people.js',
-  'membership.js', 'hierarchy.js', 'debug-scenarios.js', 'build.js'];
-for (const f of LIST) {
-  let src;
-  if (f === '__GAME__') src = gameSrc;
-  else if (f === 'ledger.js') src = ledgerSrc;
-  else src = fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
-  try { eval(src); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
+require('./lib/whole-game')({ 'src/js/game.js': gameSrc, 'src/js/ledger.js': ledgerSrc }); // every module, in index.html order
 // move-anim.js is DOM-free and framework-agnostic ("testable in node with
 // stub hooks") — load the REAL module for queue-drain proofs.
 try { eval(fs.readFileSync(path.join(ROOT, 'src/js/move-anim.js'), 'utf8')); }
@@ -185,7 +169,7 @@ async function main() {
     console.log('T2: death mid-walk phantom');
     // T2a — source: does playerDeath stop the animator?
     const pdSrc = (() => {
-      const i = ledgerSrc.indexOf('playerDeath(cause)');
+      const i = ledgerSrc.search(/^    playerDeath\(cause\w*(?:,[^)]*)?\)\s*\{/m); // the function itself, not bearerDies calling it
       return i >= 0 ? ledgerSrc.slice(i, i + 1200) : '';
     })();
     const deathPurges = /MoveAnim/.test(pdSrc) && /stopAll|purgeKind/.test(pdSrc);

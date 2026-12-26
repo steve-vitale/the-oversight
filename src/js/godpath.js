@@ -34,6 +34,7 @@
 //   - villagerCast(game, v) ->a villager fighter casts a held subclass verb through the SAME VERBS (actor = their fighter), paying the data kcal from their belly (hunger kcal/25); true / 'free' / false (wraps tbVillagerAbility)
 //   - villagerStrikeMult(game, v, target) / absorbVillagerHit(game, t, final) -> Stoke, Back from the Brink, Misdirection / Coin Guard, Last Rites, Prophecy on villagers (game.js tbVillagerTurn, tbDamage)
 //   - fieldBegin(game, vid, vAbs) -> per-fight state for the verbs and passives in off-screen field fights (fieldFights.js), with fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade
+//   - fieldSeenFirst(G, was, bare) / fieldHeld(G, hpFrac, bareLine) -> a villager away from Haven saw it first, or stood their ground, and would not have without Beast Calm / Rally Aura: it learns (fieldFights.js)
 // consumes:
 //   - Game.data.godpaths, Game.data.abilities, state.scholar.abilities, state.village.npcAbilities
 //   - useAbility, tbFighter, tbCanOccupy, tbBlocked, tbDamage, tbVillagerTurn, addHealth, npcNeeds, keepsakeGrow, wornKeepsakes
@@ -1490,6 +1491,7 @@
         if (other) {
           const r = lvlC(C, 'sweetener') >= 2 ? 3 : 2;
           m._turncoatTarget = other.key; m._turncoatRounds = r;
+          m._sweetBy = { id: C.isP ? Game.villagerId : C.vid, isPlayer: !!C.isP };
           turned = ` And it's on ${C.isP ? 'your' : 'their'} side now: for ${r} rounds it goes for ${nm(other)}. (Sweetener)`;
         }
       }
@@ -1639,6 +1641,7 @@
     const n = level >= 2 ? 3 : 2;
     a._turncoatTarget = b.key; a._turncoatRounds = n;
     b._turncoatTarget = a.key; b._turncoatRounds = n;
+    a._sweetBy = b._sweetBy = null;
     if (level >= 3 && Game.tbfight) Game.tbfight._feud = [a.key, b.key];
     return n;
   }
@@ -1669,7 +1672,7 @@
         const a = live[i], b = live[j], k = feudKey(kindOf(a), kindOf(b));
         if (book[k] === undefined || a._turncoatRounds > 0 || b._turncoatRounds > 0) continue;
         delete book[k]; f._feudMet = true;
-        a._turncoatTarget = b.key; b._turncoatTarget = a.key; a._turncoatRounds = b._turncoatRounds = 1;
+        a._turncoatTarget = b.key; b._turncoatTarget = a.key; a._turncoatRounds = b._turncoatRounds = 1; a._sweetBy = b._sweetBy = null;
         game.say(`${nm(a)} sees ${nm(b)} before it sees anyone else. Whatever was said to them, they remember it.`);
         try { if (game.tele) game.tele('beast_feud', { met: k }); } catch (e) { warn('tele feud', e); }
         return;
@@ -2030,17 +2033,36 @@
   // from held subclass effects — Stoke / Back from the Brink (_nextStrikes on
   // the fighter) and Misdirection (confused targets), same numbers as the
   // player's.
+  // bareMod(vid, id, target, has): how many times bigger (a multiply) or how
+  // much more (an add) this person's sum is for holding that one gift.
+  function bareMod(vid, id, target, has, ids) {
+    const own = ids || (Game.state.village.npcAbilities || {})[vid] || [];
+    if (!own.includes(id)) return target === 'combat.strike_damage' ? 1 : 0;
+    const bare = modSum(own.filter(x => x !== id), target, vid);
+    return target === 'combat.strike_damage' ? has / (bare || 1) : has - (bare || 0);
+  }
+  function swung(game, v, id, mult) {
+    const BA = S.buildarounds;
+    if (BA && BA.swung) BA.swung(game, { id: v.villagerId, isPlayer: false, fighter: v }, id, mult);
+  }
+  // Back from the Brink's strikes, and what a strike loaded before them
+  // (Stoke) was already worth: only the difference is this gift's.
+  function brinkStrikes(was, level) {
+    const mult = level >= 2 ? 1.75 : 1.5;
+    return { mult, n: level >= 3 ? 5 : 3, label: 'BACK FROM THE BRINK', back: was && was.n > 0 ? was.mult : 1 };
+  }
   function villagerStrikeMult(game, v, target) {
     try {
       // FOOD IS FUEL (parity): a well-fed villager hits like a topped-up player.
       let m = v.villagerId ? villagerPowerMult(game, v.villagerId) : 1;
       if (v._nextStrikes && v._nextStrikes.n > 0) {
         m *= v._nextStrikes.mult;
+        if (v._nextStrikes.back && v.villagerId) swung(game, v, 'back_from_the_brink', v._nextStrikes.mult / v._nextStrikes.back);
         v._nextStrikes.n--;
         if (v._nextStrikes.n <= 0) delete v._nextStrikes;
       }
       // data modifiers held (adrenaline_control: combat.strike_damage x1.3)
-      if (v.villagerId) { const sm = modSum((game.state.village.npcAbilities || {})[v.villagerId] || [], 'combat.strike_damage', v.villagerId); if (sm) m *= sm; }
+      if (v.villagerId) { const sm = modSum((game.state.village.npcAbilities || {})[v.villagerId] || [], 'combat.strike_damage', v.villagerId); if (sm) m *= sm; swung(game, v, 'adrenaline_control', bareMod(v.villagerId, 'adrenaline_control', 'combat.strike_damage', sm || 1)); }
       // their pairings (villager-magic.js magicFight)
       if (v.villagerId && game.magicFights && game.magicFights(v.villagerId)) {
         const f = game.tbfight || {}, up = (f.fighters || []).filter(x => x && x.alive && !x.fled && x !== v);
@@ -2055,6 +2077,11 @@
       return m;
     } catch (e) { warn('villagerStrikeMult', e); return 1; }
   }
+  // Last Rites learns from a blow the fallen one's echo took, never from the
+  // death. Coins already up take the first blows, so those are not the echo's.
+  function ritesHeld(game, L, hits, rites, took, away) {
+    if (took > 0 && rites > 0 && hits <= rites && S.buildarounds) S.buildarounds.learnedInFight(game, L, 'last_rites', away);
+  }
   // absorbVillagerHit(game, t, final): Coin Guard / Last Rites absorbs on a
   // villager fighter, and Prophecy's dodge while their Foresight runs.
   function absorbVillagerHit(game, t, final, sourceKey) {
@@ -2063,7 +2090,7 @@
       if (t.villagerId && game.magicTarget) final = Math.round(game.magicTarget(t.villagerId, 'combat.damage_taken', final));
       const f = game.tbfight;
       if (f && t.villagerId && (t._foresightUntil || f._foresightUntil || 0) >= (f.round || 1) && game.npcHasAbility && game.npcHasAbility(t.villagerId, 'prophecy')) {
-        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
+        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); if (S.buildarounds) S.buildarounds.slipped(game, { id: t.villagerId, isPlayer: false, fighter: t }, 'prophecy', t._absorb, final); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
       }
       // combat.dodge_chance held (adrenaline_surge +15%)
       if (t.villagerId) {
@@ -2075,6 +2102,8 @@
         if (roll < p) {
           game.say(roll >= plain ? `It goes through where ${t.name} was. ${t.name} was never quite there.` : `${t.name} is already moving: it misses.`);
           if (roll >= plain) BA.learnedInFight(game, me, 'nowhere_man');
+          const surge = bareMod(t.villagerId, 'adrenaline_surge', 'combat.dodge_chance', dg || 0);
+          if (surge > 0 && roll >= Math.min(0.85, Math.min(0.5, (dg || 0) - surge) + nw)) BA.slipped(game, me, 'adrenaline_surge', t._absorb, final);
           if (game.missCounter) game.missCounter(t, sourceKey);
           return 0;
         }
@@ -2083,6 +2112,7 @@
       const ab = t._absorb;
       if (!ab || !(ab.hits > 0)) return final;
       const took = Math.min(final, ab.cap || final);
+      ritesHeld(game, { id: t.villagerId, isPlayer: false }, ab.hits, ab.rites, took);
       ab.hits -= 1;
       if (ab.hits <= 0) delete t._absorb;
       game.say(`${ab.label} turns the blow on ${t.name} aside (${took} absorbed${ab.hits > 0 ? `, ${ab.hits} left` : ''}).`);
@@ -2152,7 +2182,7 @@
       // monster.detect_chance: adds are the holder's own eyes (bird_whisperer
       // +0.2, third_eye +0.3); a multiply under 1 is the world not noticing
       // them (beast_calm's animal.notice_mult x0.75).
-      let detAdd = 0, detMul = 1;
+      let detAdd = 0, detMul = 1, calm = 1; // calm: Beast Calm's share of detMul
       for (const id of (vAbs || [])) {
         const d = defOf(id);
         if (!d || d.lane !== 'magic') continue;
@@ -2160,13 +2190,14 @@
           const m = raw && deep(raw, vid, id);
           if (!m || (m.target !== 'monster.detect_chance' && m.target !== 'animal.notice_mult') || m.condition) continue;
           if (m.op === 'add') detAdd += m.value || 0;
-          else if (m.op === 'multiply' && m.value < 1) detMul *= m.value;
+          else if (m.op === 'multiply' && m.value < 1) { detMul *= m.value; if (id === 'beast_calm') calm *= m.value; }
         }
       }
       const pairs = !!(game.magicFights && game.magicFights(vid));
       if (!Object.keys(held).length && !strike && !dodge && !armor && power <= 1 && !detAdd && detMul >= 1 && !pairs) return null;
       return { vid, held, pairs, used: {}, tier, nextMult: 0, nextN: 0, absorb: 0, absorbCap: 0, missUntil: 0, missP: 0, harry: 0, birds: 0, blindUntil: 0, cheated: false,
-        holdBonus: held.rally_aura ? 0.06 : 0, strikeMult: strike || 1, dodge: Math.min(0.5, dodge || 0), armorAdd: armor || 0, power, detAdd, detMul };
+        holdBonus: held.rally_aura ? 0.06 : 0, strikeMult: strike || 1, dodge: Math.min(0.5, dodge || 0), armorAdd: armor || 0, power, detAdd, detMul, calm,
+        control: bareMod(vid, 'adrenaline_control', 'combat.strike_damage', strike || 1, vAbs || []), plainDodge: Math.min(0.5, (dodge || 0) - bareMod(vid, 'adrenaline_surge', 'combat.dodge_chance', dodge || 0, vAbs || [])) };
     } catch (e) { warn('fieldBegin', e); return null; }
   }
   // FOODGATE-INSTR (sim-foodgate-instr-a, finding #2557-A): helpers for
@@ -2240,7 +2271,7 @@
         L.push('R' + c.round + ': ' + c.vName + '\'s eyes go distant — they call the ' + c.mName + '\'s moves a breath early. (Foresight' + (h.prophecy ? ' + Prophecy' : '') + ')');
       }
       if (h.coin_guard && !u('coin_guard') && hp < 0.8 && fieldPay(G, 'coin_guard', 'coins')) {
-        G.absorb = L2('coin_guard') ? 4 : 3; G.absorbCap = L3('coin_guard') ? 25 : 15;
+        G.rites = 0; G.absorb = L2('coin_guard') ? 4 : 3; G.absorbCap = L3('coin_guard') ? 25 : 15;
         L.push('R' + c.round + ': ' + (G.absorb > 3 ? 'four' : 'three') + ' coins of hard light orbit ' + c.vName + '. (Coin Guard)');
       }
       if (h.stoke && u('stoke') < 2 && !G.nextN && fieldPay(G, 'stoke', 'stoke')) {
@@ -2349,7 +2380,7 @@
       if (h.bribe && !u('bribe') && (hp < 0.6 || packN >= 2) && fieldPay(G, 'bribe', 'pay_off')) {
         out.abStun = L3('bribe') ? 3 : 2;
         let extra = '';
-        if (h.sweetener && packN >= 2) { const d = c.lroll([6, 12]); c.lead.hp -= d; out.dealt = d; if (c.lead.hp <= 0) c.lead.alive = false; extra = ' Its packmate takes the bite instead: ' + d + '. (Sweetener)'; }
+        if (h.sweetener && packN >= 2) { const d = c.lroll([6, 12]); c.lead.hp -= d; out.dealt = d; if (c.lead.hp <= 0) c.lead.alive = false; extra = ' Its packmate takes the bite instead: ' + d + '. (Sweetener)'; const BA = (globalThis.Scattering || {}).buildarounds; if (BA) BA.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'sweetener', G); }
         L.push('R' + c.round + ': ' + c.vName + ' holds out the food. The ' + c.mName + ' takes it and backs off, reconsidering. (Bribe)' + extra);
         out.consumed = true; return out;
       }
@@ -2423,11 +2454,24 @@
   }
   // fieldEvade(G, evade): the awareness roll (seen in time, gave it room)
   // after held detection modifiers.
-  function fieldEvade(G, evade) {
+  // without: the same sum with Beast Calm left out.
+  function fieldEvade(G, evade, without) {
     if (!G) return evade;
     let e = evade + (G.detAdd || 0);
-    if ((G.detMul || 1) < 1) e = 1 - (1 - e) * G.detMul;
+    const mul = (G.detMul || 1) / (without ? G.calm || 1 : 1);
+    if (mul < 1) e = 1 - (1 - e) * mul;
     return e;
+  }
+  // They saw it first. Without Beast Calm, would they have? was: how watchful
+  // they were walking in. One lesson a day.
+  function fieldSeenFirst(G, was, bare) {
+    if (G && (G.calm || 1) < 1 && was + bare < 1 && Game.giftTaught) Game.giftTaught(G.vid, 'beast_calm', 'hunt', 'guard');
+  }
+  // They are still in it. Without Rally Aura, would they have run by now?
+  // bareLine: how hurt they'd have to be to break without it.
+  function fieldHeld(G, hpFrac, bareLine) {
+    if (!G || !G.held.rally_aura || !(hpFrac < bareLine) || !S.buildarounds) return;
+    S.buildarounds.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'rally_aura', G);
   }
   // fieldStrike(G, vd, c): the villager's strike after held effects.
   function fieldStrike(G, vd, c) {
@@ -2442,12 +2486,18 @@
         m *= Game.magicFight(G.vid, { foes, allies: c.allyIn && c.allyHp > 0 ? 1 : 0, first: c.round <= 1 }).strike;
         if (!G.pairTold) { G.pairTold = true; Game.magicFightTold(G.vid, 'field'); }
       }
-      if (G.nextN > 0) { m *= G.nextMult; G.nextN--; }
+      const share = { adrenaline_control: G.control || 1 };
+      if (G.nextN > 0) {
+        m *= G.nextMult; G.nextN--;
+        const b = G.brink; // only what it adds to a strike already loaded
+        if (b) { share.back_from_the_brink = G.nextMult === b.mult ? b.mult / (b.n-- > 0 ? b.was : 1) : 1; if (!G.nextN) delete G.brink; }
+      }
       if (G.held.misdirection && c.mStunned) m *= vLvl(G.vid, 'misdirection') >= 2 ? 1.75 : 1.5;
       if (G.harry > 0 && c.lead && c.lead.hp > 0) { G.harry--; const hd = c.lroll([2, 4]); c.lead.hp -= hd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the pack harries it for ' + hd + '.'); }
       if (G.birds > 0 && c.lead && c.lead.hp > 0) { G.birds--; const bd = c.lroll([8, 12]); c.lead.hp -= bd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the birds tear at it for ' + bd + '.'); }
       const dealt = Math.round(vd * m);
       if (tm > 1) S.buildarounds.trophyLanded(Game, hunter, tm, dealt, G);
+      for (const id of Object.keys(share)) if (share[id] > 1 && dealt > Math.round(dealt / share[id])) S.buildarounds.learnedInFight(Game, hunter, id, G);
       return dealt;
     } catch (e) { warn('fieldStrike', e); return vd; }
   }
@@ -2461,9 +2511,12 @@
       // GEARTIER-A (abilities pass): birds in its eyes — while the
       // birds harry, the beast's blows miss 25%.
       if (G.birdsUntil >= c.round && rr() < 0.25) { c.log.push('  the birds are in its eyes — it swings wide. (Bird Strike)'); return 0; }
-      if (G.dodge > 0 && rr() < G.dodge) { c.log.push('  ' + c.vName + ' is already moving — it misses. (Adrenaline Surge)'); return 0; }
-      if (G.missUntil >= c.round && rr() < G.missP) { c.log.push('  ' + c.vName + ' saw it coming and isn\'t there. (' + (G.held.prophecy ? 'Prophecy' : 'Foresight') + ')'); return 0; }
-      if (G.absorb > 0) { const took = Math.min(total, G.absorbCap); G.absorb--; c.log.push('  a coin turns the blow (' + took + ' absorbed).'); return total - took; }
+      const guard = { hits: G.absorb, cap: G.absorbCap }, me = { id: G.vid, isPlayer: false };
+      const slip = G.dodge > 0 ? rr() : 1;
+      if (slip < G.dodge) { if (slip >= G.plainDodge) S.buildarounds.slipped(Game, me, 'adrenaline_surge', guard, total, G); c.log.push('  ' + c.vName + ' is already moving — it misses. (Adrenaline Surge)'); return 0; }
+      const read = G.missUntil >= c.round ? rr() : 1;
+      if (read < (G.missP || 0)) { if (G.held.prophecy && read >= 0.1) S.buildarounds.slipped(Game, me, 'prophecy', guard, total, G); c.log.push('  ' + c.vName + ' saw it coming and isn\'t there. (' + (G.held.prophecy ? 'Prophecy' : 'Foresight') + ')'); return 0; }
+      if (G.absorb > 0) { const took = Math.min(total, G.absorbCap); ritesHeld(Game, { id: G.vid, isPlayer: false }, G.absorb, G.rites, took, G); G.absorb--; c.log.push('  a coin turns the blow (' + took + ' absorbed).'); return total - took; }
       return total;
     } catch (e) { warn('fieldIncoming', e); return total; }
   }
@@ -2550,6 +2603,7 @@
     if (ability === 'ember_heart') game.tele('godpath_ember', { kcal: burn, who: vid });
     else game.tele('godpath_verb', { ability, verb: ability === 'molt' ? 'shed' : 'refuse_death', who: vid, field: c.scene === 'field' });
     recordDeathRefusal(vid, ability, c.scene);
+    if (ability === 'ember_heart' && game.giftLesson) game.giftLesson(vid, 'ember_heart', 'death', 'guard');
     return { hp, ability, shedGear };
   }
   // fieldCheatDeath(G, c): Ember Heart — the furnace eats the killing blow
@@ -2563,7 +2617,7 @@
       G.cheated = true;
       if (r.ability === 'ember_heart') G.used.ember_death = 1;
       if (r.shedGear) G.shedGear = true;
-      if (!r.held && G.held.back_from_the_brink) { const b = vLvl(G.vid, 'back_from_the_brink'); G.nextMult = Math.max(G.nextMult || 0, b >= 2 ? 1.75 : 1.5); G.nextN = Math.max(G.nextN || 0, b >= 3 ? 5 : 3); c.log.push(c.vName + ' comes back ANGRY. (Back from the Brink)'); }
+      if (!r.held && G.held.back_from_the_brink) { const b = vLvl(G.vid, 'back_from_the_brink'), had = G.nextN > 0 ? { was: G.nextMult, n: G.nextN } : { was: 1, n: 0 }; G.nextMult = Math.max(G.nextMult || 0, b >= 2 ? 1.75 : 1.5); G.nextN = Math.max(G.nextN || 0, b >= 3 ? 5 : 3); G.brink = { mult: G.nextMult, was: had.was, n: had.n }; c.log.push(c.vName + ' comes back ANGRY. (Back from the Brink)'); }
       return r.hp;
     } catch (e) { warn('fieldCheatDeath', e); return null; }
   }
@@ -2576,9 +2630,10 @@
         G.used.lifeline_hold = 1;
         c.log.push('The thread between ' + c.vName + ' and their ally pulls taut, and holds. (Lifeline)');
         try { Game.tele && Game.tele('godpath_lifeline', { who: G.vid, field: true }); } catch (e) { warn('tele lifeline v', e); }
+        if (S.buildarounds) S.buildarounds.learnedInFight(Game, { id: G.vid, isPlayer: false }, 'lifeline', G);
         return 1;
       }
-      if (G.held.last_rites) { G.absorb += 2; G.absorbCap = Math.max(G.absorbCap || 0, 999); c.log.push('Their ally\'s echo stands between ' + c.vName + ' and the next two blows. (Last Rites)'); }
+      if (G.held.last_rites) { G.absorb += 2; G.rites = (G.rites || 0) + 2; G.absorbCap = Math.max(G.absorbCap || 0, 999); c.log.push('Their ally\'s echo stands between ' + c.vName + ' and the next two blows. (Last Rites)'); }
       return null;
     } catch (e) { warn('fieldAllyDown', e); return null; }
   }
@@ -2613,7 +2668,7 @@
         t.hp = saved.hp;
         if (saved.ability === 'ember_heart') t._emberUsed = true;
         if (saved.shedGear) { t.wbonus = 0; t.varmor = 0; }
-        if (!saved.held && game.npcHasAbility(t.villagerId, 'back_from_the_brink')) { const b = vLvl(t.villagerId, 'back_from_the_brink'); t._nextStrikes = { mult: b >= 2 ? 1.75 : 1.5, n: b >= 3 ? 5 : 3, label: 'BACK FROM THE BRINK' }; }
+        if (!saved.held && game.npcHasAbility(t.villagerId, 'back_from_the_brink')) { const b = vLvl(t.villagerId, 'back_from_the_brink'); t._nextStrikes = brinkStrikes(t._nextStrikes, b); }
         return true;
       }
       const hs = sideHolders(game, f, 'lifeline', t);
@@ -2631,6 +2686,7 @@
         if (t.kind === 'player') game.state.scholar.health = t.hp;
         t.alive = true;
         noteCareRescue(game, h.isP ? game.villagerId : h.f.villagerId, wardPerson(game, t), 0, t.hp, t.maxHp, 'lifeline', 'battle');
+        if (S.buildarounds) S.buildarounds.learnedInFight(game, { id: h.isP ? game.villagerId : h.f.villagerId, isPlayer: !!h.isP }, 'lifeline');
         game.say(`${t.name} should be down. The thread between ${h.isP ? 'you' : h.f.name} and ${t.name} pulls taut, and holds: ${t.name} stays standing at ${t.hp} HP. (Lifeline)`);
         try { game.tele && game.tele('godpath_lifeline', { who: h.isP ? 'player' : h.f.villagerId, saved: t.villagerId || t.key }); } catch (e) { warn('tele lifeline', e); }
         return true;
@@ -2645,7 +2701,7 @@
         if (h.isP) {
           const s = game.state.scholar;
           const hits = game.abilityLevel('last_rites') >= 2 ? 3 : 2;
-          s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
+          s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites', rites: ((s._absorb && s._absorb.rites) || 0) + hits };
           let grown = 0;
           try { for (const it of (game.wornKeepsakes ? game.wornKeepsakes() : [])) { if (game.keepsakeGrow(it, 2, 'last rites')) grown++; } } catch (e) { warn('last rites grow', e); }
           if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) { game.applyControl(k, 'hesitate', 1, { mode: 'max', by: 'p' }); const w = game.windupNote(k); if (w) game.say(w.trim() + ' (Last Rites)'); } }
@@ -2653,7 +2709,7 @@
         } else {
           const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;
           if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) { game.applyControl(k, 'hesitate', 1, { mode: 'max', by: v.key }); const w = game.windupNote(k); if (w) game.say(w.trim() + ' (Last Rites)'); } }
-          v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
+          v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites', rites: ((v._absorb && v._absorb.rites) || 0) + hits };
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next ${hits} blows. (Last Rites)`);
         }
       }
@@ -2666,6 +2722,7 @@
       const ab = s._absorb;
       if (!ab || !(ab.hits > 0) || !(final > 0)) return final;
       const took = Math.min(final, ab.cap || final);
+      ritesHeld(game, { id: game.villagerId, isPlayer: true }, ab.hits, ab.rites, took);
       ab.hits -= 1;
       if (ab.hits <= 0) delete s._absorb;
       game.say(`${ab.label} turns the blow aside (${took} absorbed${ab.hits > 0 ? `, ${ab.hits} left` : ''}).`);
@@ -2799,9 +2856,11 @@
         for (const h of (f ? sideHolders(this, f, 'rally_aura', null).filter(h => this.giftOn('rally_aura', h.isP ? null : h.f.villagerId)) : [])) {
           const L = h.isP ? this.abilityLevel('rally_aura') : vLvl(h.f.villagerId, 'rally_aura');
           const rad = L >= 3 ? 5 : 3;
-          const rounds = L >= 2 ? 3 : 2;
+          // Each spends one as their own turn begins, and nobody has had a turn
+          // yet: one more, so that the rounds it promises are fought in.
+          const rounds = L >= 2 ? 4 : 3;
           const near = this.tbOtherAllies(h.f).filter(v => cheb(v, h.f) <= rad);
-          for (const v of near) { v.rallyBuff = Math.max(v.rallyBuff || 0, rounds); v.rallied = Math.max(v.rallied || 0, rounds); }
+          for (const v of near) { if (rounds > (v.rallyBuff || 0)) v._aura = { id: h.isP ? this.villagerId : h.f.villagerId, isPlayer: !!h.isP, n: rounds }; v.rallyBuff = Math.max(v.rallyBuff || 0, rounds); v.rallied = Math.max(v.rallied || 0, rounds); }
           if (near.length) this.say(`People stand straighter near ${h.isP ? 'you' : h.f.name}: ${near.length} all${near.length === 1 ? 'y starts' : 'ies start'} this fight emboldened. (Rally Aura)`);
         }
       } catch (e) { warn('rally aura', e); }
@@ -2851,6 +2910,7 @@
             this.say(`EMBER HEART: the blow lands, and the furnace eats it. ${cost} kcal burn in one breath and you stand back up at ${s.health} HP.`);
             try { this.tele && this.tele('godpath_ember', { kcal: cost }); } catch (e) { warn('tele ember', e); }
             cheated = true; refusal = 'ember_heart';
+            if (this.giftLesson) this.giftLesson('player', 'ember_heart', 'death', 'guard');
           }
         }
       } catch (e) { warn('ember heart', e); }
@@ -2869,7 +2929,7 @@
         try {
           if (this.hasAbility('back_from_the_brink')) {
             const L = this.abilityLevel('back_from_the_brink');
-            s._nextStrikes = { mult: L >= 2 ? 1.75 : 1.5, n: L >= 3 ? 5 : 3, label: 'BACK FROM THE BRINK' };
+            s._nextStrikes = brinkStrikes(s._nextStrikes, L);
             this.say(`You come back ANGRY. The next ${s._nextStrikes.n} strikes hit ${Math.round((s._nextStrikes.mult - 1) * 100)}% harder. (Back from the Brink)`);
           }
         } catch (e) { warn('brink', e); }
@@ -2893,7 +2953,7 @@
     pathLean, shapeOffers, kitSheet, draftSheet, draftPool, draftWeight, holderJobPaths, sheetRng, VERBS, registerVerbs, wardenWallAt,
     npcDeathRefusal, villagerFeedCamp, villagerLeech, villagerDive, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
     villagerCast, villagerCastPlan, villagerStrikeMult, absorbVillagerHit,
-    fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, villagerPowerMult,
+    fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, fieldSeenFirst, fieldHeld, villagerPowerMult,
     wheelLands, turnThem, tagThem, hushTurn, feudKept, feudStirs, retributionStaggers, fieldArmour, fieldFeud, fieldEnd,
   };
   // VILLAGERS CAST (parity 2026-10-14): after the hand-written villager

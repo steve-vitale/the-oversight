@@ -2893,6 +2893,36 @@ Lever decision: kept; people now go where you say the food was.
 
 Measured on 84001-84016 with the rest of the branch: see the evidence README.
 
+## Fights with people, wounds and the one fight loop (2026-12-24, w15)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who acts before your first turn | game.js tbGo, tbNextTurn, tbActTurn | the phone dropped the opening turn of one to three of a pack, and your party joined late in the sims | everyone joins first, then acts in order of speed, once each, on the phone and in the sims alike |
+| An attacker's turn on the phone | game.js tbActTurn | a person who attacked you stood still for the whole fight: their turn threw and was swallowed | they take a person's turn |
+| Rally Aura | game.js tbGo | the first of its two rounds was spent before anyone could use it | lasts the two rounds it promises |
+| A stranger's opening beam | alienPlayers.js openingSpent | fired, and then the owner acted again before you | the shot is their opening turn |
+| A new wound | statusEffects.js, game.js | could finish someone before anybody had a turn | its first tick never finishes anyone, on either side; how hard it bleeds is unchanged |
+| Holding a wound | game.js tbHoldWound, fightChoices.js | a potion, or nothing | your action, theirs or a friend's stops it, by who they are |
+| People who attack you | game.js tbHostileTurn | bled without harm, and a stun or a falter cost them nothing | they bleed, lose the turn, and can be spared when it is all they have |
+| Lifeline, Molt, Ember Heart, Second Wind | game.js tbWouldFall | not asked when a bleed was what killed | asked, as for a blow |
+| The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
+| A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
+
+No number was tuned. How the runs move is measured branch by branch; see the evidence README.
+
+## What the codex teaches about three beasts works in the fight (2026-12-26, w15, agent/w15-taught-answers)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Terms, prepared
+fights and the 16: evidence/2026-12-26/taught-answers.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Poisoning the Eater's meal | sigW4.js badMeals, tbEaterPoison | cost nothing, offered to anyone, and no food counted as bad | one real spoiled or tested-bad item from the pack each time; offered only to a bearer who has learned it |
+| What the Eater eats | sigW4.js boardFood, eatSquare | a number with no food behind it | the richest food really growing on the board, gone from the land after |
+| The Algorithm's counter | sigW4.js noteTurn, sigAlgorithm | forgot your last move, so repeating cost nothing | a move repeated is answered half again as hard, and it says beforehand what it expects; a different move is not |
+| The Timeslot's Daytime Slot | sigW5.js tsReschedule | still struck | harmless, as it says |
+| The way out of a burst | fightChoices.js clearSquare | offered only alone | offered with friends beside you too, when the marks really cover you |
+
 ## The bearer may drink the cistern's creek water, by choosing it (2026-12-24, w8, agent/w8-cistern-water)
 
 An agent decision on the lead's call (docs/OPEN-QUESTIONS.md). Why: w13's
@@ -2969,3 +2999,21 @@ before they start, in evidence/2026-12-23/pressure/README.md.
 Correctness fixes, none tuned. Measured together only for the plots (64 seeds, see
 evidence/2026-12-23/world-truth). The strangers' wounds and purse, the refusals and
 the ambushers have no holdout of their own.
+
+## A no to someone asking to join holds until their own life changes (2026-12-25, w10, agent/w10-pkg-nofamine)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a refused person asks again | membership.js applicationHeld, applicantLife, applicantChanges | when anything on the card changed, Haven's food or roof answer included, whether they could know it (who-comes 16, play-loop: 76 asks after a no, 39 for the same reason, some a day later) | only when something in their own life changed: a new reason, home's stores worse, a new trouble, a partner gone to Haven or buried, one of theirs newly at Haven; Haven's food or roof turning over counts when their village met Haven or has someone there. No timer, no roll |
+
+Who joins Haven is survival-affecting (resident-days). An agent decision on
+the lead's rule; measured on fresh seeds against 12b2eed1e9 before merging
+(evidence/2026-12-25/who-comes-2 terms).
+
+Then (2026-12-25, the lead): a Haven change (can feed one more, has room)
+brings someone back only if it stood in the way at the no and word of it has
+reached their village since (someone from Haven at their fire,
+membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
+Haven's live food or roof answer, whenever their village knew Haven (16 of
+50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
+check rerun is in evidence/2026-12-25/who-comes-2-results.

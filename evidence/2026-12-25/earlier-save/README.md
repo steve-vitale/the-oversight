@@ -109,3 +109,19 @@ page on an enemy's turn, by its own leaving save, and press Continue by touch.
   standing on top.
 
 Not checked: a real phone, and a run past day 124.
+
+## The copy in the larger store
+
+The copy now goes to IndexedDB, after the save is written; the save has not
+moved. The rules are in `docs/TIME-SETTLEMENT.md`, "The save before this one".
+
+- `test-far-copy.js`, a fresh process for each reload: the store works, is
+  missing, refuses, is full, or never answers; the app is closed before the copy
+  finishes, the first time and later; the run ends before, during and after; a
+  new run begins beside a damaged one.
+- In Chromium (`far-copy`, `far-copy-refused`): the page was reloaded in the same
+  moment as two saves, at ten different days. Each time the save and a whole copy
+  were there. After the run's end the store held nothing.
+
+Not checked: an iPhone. Whether Safari keeps this store as long as the save, and
+how much it allows, needs a real one.

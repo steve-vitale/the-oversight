@@ -51,6 +51,8 @@
   // The tell, in words: what it is doing, as much as you have earned.
   function tellLine(f, many) {
     const t = f.tell;
+    // A stranger's gear says for itself what it is about to do (minds.js apShown).
+    if (f.shown && !f.stunned) return f.shown;
     // One foe is "it" (its name is on the chip above); several are named.
     // A stranger is a person: what shows is how they carry themselves.
     if (f.bearing && !f.stunned && !t) return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you, ${f.bearing}.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
@@ -101,6 +103,9 @@
     return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"${off ? ' disabled' : ''}><span>${esc(c.label)}${typeof c.cost === 'string' && c.cost ? ` · ${esc(c.cost)}` : ''}${c.known ? `<em class="pl-fc-known">${esc(c.known)}</em>` : ''}</span>${small}</button>`;
   }
 
+  // Never less of the opened list than one choice with a two-line promise.
+  const MORE_LEAST = 84;
+
   // One screen: the moves that matter now, the act, the end, and running.
   function pickMain(list, max) {
     const by = (g) => list.filter(c => c.group === g);
@@ -108,6 +113,12 @@
     const main = [];
     const clear = moves.find(c => c.id === 'move:clear');
     if (clear) main.push(clear);
+    // Somebody within reach is bleeding their last: that is offered up front.
+    const hold = acts.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
+    if (hold) main.push(hold);
+    // So is sparing somebody who came at you and will bleed to death.
+    const spare = acts.find(c => c.check && c.check.kind === 'spare' && c.check.ends);
+    if (spare) main.push(spare);
     // What you know works on it comes first after the dodge.
     for (const c of list) if (c.counter && (c.group === 'move' || c.group === 'act') && !main.includes(c) && main.length < max) main.push(c);
     const sig = acts.filter(c => /^act:sig:/.test(c.id) && !main.includes(c));
@@ -120,6 +131,8 @@
     for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && main.length < max) main.push(c); }
     const close = moves.find(c => /^move:close:/.test(c.id));
     if (close && !strike.length && main.length < max) main.push(close);
+    const together = moves.find(c => c.id === 'move:together');
+    if (together && together.check && together.check.bleeds && main.length < max && !main.includes(together)) main.push(together);
     const fill = moves.concat(acts).filter(c => !main.includes(c));
     while (main.length < 3 && fill.length) main.push(fill.shift());
     main.splice(max);
@@ -224,7 +237,7 @@
     const lines = newLines(g, sc.foes.filter(f2 => f2.name));
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = (ar && ar.gate ? [ar.gate] : []).concat(sc.signs || []);
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the
@@ -240,22 +253,30 @@
       pk.rest = under(pk.rest);
       const list = open ? open.options : st8.more ? pk.rest : pk.main;
       const body = v.mine
-        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} <b class="pl-fc-below" data-pl="below"></b></p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${open ? (open.aims ? aims(list) : given(list)) : list.map(choiceBtn).join('')}</div>
+        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} <b class="pl-fc-below" data-pl="below"></b></p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : st8.more ? ' pl-fc-more' : ''}">${open ? (open.aims ? aims(list) : given(list)) : list.map(choiceBtn).join('')}</div>
           <div class="pl-fc-row">${open ? `<button type="button" class="pl-choice" data-pl-fcback="1"><span>${open.aims ? 'Never mind' : 'Keep it all'}</span><small>Go back. Costs no turn.</small></button>` : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
         <div class="pl-art pl-fc-art">${svg}${threat}
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
-          ${open ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
-          <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
+          ${open || (v.mine && st8.more) ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
+          <p class="pl-line pl-fc-tell${tells.length > 1 ? ' two' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
-          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>`}
+          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>${st8.more ? '<b class="pl-line pl-fc-below" data-pl="below"></b>' : ''}` : '<span></span>'}</div>`}
         </div></div>`;
       const se = document.scrollingElement || document.documentElement;
       if (open || st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
+    }
+    // More choices is a list you opened: it takes the room the screen has left
+    // and moves inside it. The page never does, so what is coming, the way to
+    // end the turn and the way to run stay where they were.
+    const longer = root.querySelector('.pl-fc-more');
+    if (longer) {
+      const se = document.scrollingElement || document.documentElement, over = se.scrollHeight - window.innerHeight;
+      if (over > 0) longer.style.maxHeight = Math.max(MORE_LEAST, longer.offsetHeight - over) + 'px';
     }
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
@@ -264,7 +285,7 @@
         // them, is no answer: nothing is said and nothing spent. (detail 0: a
         // key or a script, which no finger began.)
         const down = st8.down; st8.down = null;
-        if (open && ev.detail && down != null && down !== btn.dataset.plFc) return;
+        if ((open || longer) && ev.detail && down != null && down !== btn.dataset.plFc) return;
         const which = !open && every.find(c => c.id === btn.dataset.plFc && c.options);
         if (which) { st8.pick = which.id; rerender(); return; }
         st8.mark = (g.log || []).length;
@@ -278,9 +299,9 @@
       };
     });
     // A list longer than its frame says so, and says so until its end shows.
-    const box = root.querySelector('.pl-fc-pick'), below = root.querySelector('[data-pl="below"]');
+    const box = root.querySelector('.pl-fc-pick, .pl-fc-more'), below = root.querySelector('[data-pl="below"]');
     if (box && below) {
-      const tell = () => { const more = box.scrollHeight - box.clientHeight - box.scrollTop > 8; below.textContent = !more ? '' : open.aims ? 'More further down.' : 'Trifles are further down.'; box.classList.toggle('pl-fc-longer', more); };
+      const tell = () => { const more = box.scrollHeight - box.clientHeight - box.scrollTop > 8; below.textContent = !more ? '' : !open || open.aims ? 'More further down.' : 'Trifles are further down.'; box.classList.toggle('pl-fc-longer', more); };
       box.onscroll = tell; tell();
       // The list moves under a finger: which answer the finger came down on.
       box.onpointerdown = (ev) => { const b = ev.target.closest('[data-pl-fc]'); st8.down = b ? b.dataset.plFc : ''; };
@@ -301,7 +322,7 @@
     css.id = 'pl-fight-style';
     css.textContent = `
       .pl-fc .pl-fc-art{height:32vh;min-height:180px;max-height:280px}
-      @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:26px;margin:2px 0}}
+      @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:calc(26px * var(--plkh, 1));margin:2px 0}}
       /* no menu button here, so the labels sit at the scene's top edge, above the creature (736: they covered its head) */
       .pl-fc .pl-pills{top:calc(12px + env(safe-area-inset-top))}
       .pl-fc .pl-fc-bar{display:inline-block;vertical-align:middle;width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;margin-left:4px}
@@ -309,6 +330,9 @@
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}
       .pl-fc .pl-fc-turn.on{background:#F5A524;color:#1A1408}
       .pl-fc .pl-fc-tell{margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      /* two of them about to do something: both warnings whole, and what was said last gives up a line */
+      .pl-fc .pl-fc-tell.two{-webkit-line-clamp:4}
+      .pl-fc .pl-fc-tell.two~.pl-fc-log:not(:has(.pl-fc-sign)){-webkit-line-clamp:1}
       .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines is what a promise may take; test-fight-promise-lines.js fails a longer one (w11, w14) */
@@ -316,8 +340,11 @@
       /* what you could give: two to a row, and a full pack scrolls here with the way back always in sight */
       .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:36vh;overflow-y:auto}
       .pl-fc .pl-fc-pick.pl-fc-longer{-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+      .pl-fc .pl-fc-more{overflow-y:auto}
+      .pl-fc .pl-fc-more>*{flex-shrink:0}
+      .pl-fc .pl-fc-more.pl-fc-longer{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
       .pl-fc .pl-fc-below{font-weight:700}
-      .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700}
+      .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:calc(13px * var(--plk, 1));font-weight:700}
       .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
       /* this list scrolls, so each is read whole */
       .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%;display:block;-webkit-line-clamp:unset}
@@ -326,7 +353,7 @@
       .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .pl-fc .pl-fc-row:has(.pl-fc-leaves){grid-template-columns:2fr 3fr}
       .pl-fc .pl-choice.pl-fc-leaves small{-webkit-line-clamp:unset;display:block}
-      .pl-fc .pl-fc-known{display:block;font-style:normal;font-size:13px;font-weight:400;color:#F5A524;line-height:1.3;margin-top:3px}
+      .pl-fc .pl-fc-known{display:block;font-style:normal;font-size:calc(13px * var(--plk, 1));font-weight:400;color:#F5A524;line-height:1.3;margin-top:3px}
       .pl-fc .pl-fc-run{border-color:#7A5B3A}
     `;
     document.head.appendChild(css);

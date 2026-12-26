@@ -1379,12 +1379,14 @@
           if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, work - (Number(cfg.walkOnParts) || 0.5)); }
         } catch (e) { warn('trip walk on', e); }
       }
-      let place = 1, bare = false;
+      let place = 1, bare = false, fed = false;
       try { if (this.vbrainForageYield) place = this.vbrainForageYield(vid, (gx === x && gy === y) ? away : Object.assign({}, away, { nx: gx, ny: gy }), 0.5, { quiet: true }) / 400; } catch (e) { warn('trip place', e); }
       if (t && t.maxStock > 0) {
         try { place *= this.vigorYieldMult ? this.vigorYieldMult(t.vigor) : 1; } catch (e) { warn('trip vigor', e); }
         if ((t.stock || 0) <= 0) { place *= 0.3; bare = true; }
+        if (t.compost) { place *= 1.1; fed = true; } // ground somebody fed (food.js)
         try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }
+        if (this.villagerFeedsGround) this.villagerFeedsGround(vid, t);
       }
       // WHAT THE GROUND GAVE (2026-12-17): the forager remembers this ground
       // by what it actually gave them, picked bare or not, so the next
@@ -1393,6 +1395,7 @@
       // THEIR MAGIC (villager-magic.js), read on the gathering they do.
       const wm = this.magicWork ? this.magicWork(vid, 'gather') : { mult: 1, gift: 0 };
       const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul * wm.mult) + wm.gift);
+      if (fed) this.tele('compost_gave', { who: vid, kcal: Math.round(kcal / 11) });
       if (this.magicWorkDone) this.magicWorkDone(vid, 'gather', kcal, wm);
       return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y), bare, none };
     },
@@ -1661,6 +1664,8 @@
           for (const tt of tiles) for (const id of Object.keys(tt.wl)) all[id] = (all[id] || 0) + tt.wl[id];
           out.ground = this.huntGround(vid, all);
         }
+        // a living herd they hunted or faced today: their own meeting (herdMetOn)
+        if (this.noteHerdMet) for (const id of out.faced) this.noteHerdMet(vid, id);
         const nm = Object.keys(names);
         out.what = nm.length ? nm.map(k => (names[k] > 1 ? names[k] + ' ' : '') + k).join(', ') : null;
         if (out.takes > 0) {

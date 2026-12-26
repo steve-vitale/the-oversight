@@ -25,6 +25,12 @@ const K = require('./godpath/lib.js');
   };
   const bound = m => (m.statuses || []).some(s => s && s.id === 'bound') || (m._bound || 0) > 0;
   const foesOf = () => G.tbfight.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled);
+  // Everyone is in from the start, so the opening turns are played before a
+  // check touches the board. This leaves only the two it is about in the way.
+  const clearBoard = (...keep) => {
+    let i = 0;
+    for (const o of G.tbfight.fighters) if (o.kind !== 'player' && !keep.includes(o)) { o.mx = i++ % 9; o.my = 8; }
+  };
 
   T.section('Paid to Leave (rally aura + sweetener): an emboldened ally\'s hit backs the foe off');
   {
@@ -34,6 +40,7 @@ const K = require('./godpath/lib.js');
       const ally = G.tbfight.fighters.find(x => x.kind === 'villager' && x.alive);
       const m = foesOf()[0];
       ally.rallyBuff = emboldened ? 2 : 0;
+      clearBoard(ally, m);
       m.mx = 5; m.my = 4; ally.mx = 4; ally.my = 4; m.hp = m.maxHp = 500;
       const x0 = m.mx;
       G.tbDamage(m.key, 3, 'strike', ally.key);
@@ -41,6 +48,25 @@ const K = require('./godpath/lib.js');
     };
     const on = run(true, true), off = run(false, true), none = run(true, false);
     T.ok('an emboldened ally\'s blow pushes the foe two tiles', on.active && on.moved === 2, JSON.stringify(on));
+    // The words say what happened: something standing behind the foe stops it.
+    const told = (blockAt) => {
+      bearer(['rally_aura', 'sweetener'], 'paid_to_leave');
+      K.fight(G, 'hushwolf', { px: 3, py: 4, mx: 5, my: 4, party: true });
+      const ally = G.tbfight.fighters.find(x => x.kind === 'villager' && x.alive);
+      const fs = foesOf(), m = fs[0];
+      ally.rallyBuff = 2; m.mx = 5; m.my = 4; ally.mx = 4; ally.my = 4; m.hp = m.maxHp = 500;
+      for (const x of fs) if (x !== m) { x.mx = 0; x.my = 0; }
+      let wall = null;
+      if (blockAt != null) { wall = fs[1] || Object.assign({}, m, { key: 'm_wall', statuses: [], telegraph: null }); if (!fs[1]) G.tbfight.fighters.push(wall); wall.alive = true; wall.mx = blockAt; wall.my = 4; }
+      const L = K.captureSays(G);
+      G.tbDamage(m.key, 3, 'strike', ally.key);
+      L.restore();
+      return { moved: Math.abs(m.mx - 5), line: L.find(l => /Paid to Leave/.test(l)) || '' };
+    };
+    const free = told(null), one = told(7), none0 = told(6);
+    T.ok('Paid to Leave says two steps when it moved two', free.moved === 2 && /backs two steps out of the fight\./.test(free.line), JSON.stringify(free));
+    T.ok('...a step, and what stopped it, when a foe stands two squares behind', one.moved === 1 && /backs a step out of the fight, and something behind it stops the rest/.test(one.line) && !/two steps/.test(one.line), JSON.stringify(one));
+    T.ok('...and that it has nowhere to go when the square behind is taken', none0.moved === 0 && /wants to go, and has nowhere to/.test(none0.line) && !/backs/.test(none0.line), JSON.stringify(none0));
     T.ok('control: the same blow from an ally who is not emboldened moves nothing', off.moved === 0, JSON.stringify(off));
     T.ok('control: without the pair nothing moves', none.moved === 0, JSON.stringify(none));
   }
@@ -89,6 +115,8 @@ const K = require('./godpath/lib.js');
     v.party = [vid]; v.npcAbilities = { [vid]: ['turncoat', 'unbreakable'] }; v.npcSynergies = { [vid]: ['sand_and_knuckles'] };
     K.fight(G, 'hushwolf', { px: 3, py: 4, mx: 5, my: 4, party: true });
     const vf = G.tbfight.fighters.find(x => x.villagerId === vid), m = foesOf()[0];
+    clearBoard(vf, m); vf.mx = 4; vf.my = 4; m.mx = 5; m.my = 4; m.hp = m.maxHp = 500;
+    delete vf._unbreakableBraced; m.statuses = []; delete m._bound; // the opening turns may have spent the brace already
     vf.hp = vf.maxHp - 5; G.state.village.npcNeeds = G.state.village.npcNeeds || {};
     G.tbDamage(vf.key, 10, 'bite', m.key, { undodgeable: true });
     T.ok('a resident who braces puts the attacker on one knee too', vf._unbreakableBraced === true && bound(m), JSON.stringify({ braced: vf._unbreakableBraced, bound: bound(m) }));
