@@ -152,3 +152,48 @@ Madness.
 kinds do: the four above, where both cards read to it under one heading, and Mind
 Reader / Cold Case. That last one looks like the cards: I didn't expect any kind
 of person to want Cold Case. My own reading, not a measurement.
+
+---
+
+## The second 16, read once after the last run
+
+64 of 64 runs finished. Seeds 86501-86516, capable and playloop, 120 days.
+
+**Against the lead's three conditions**
+
+1. Every choice offered is answered: **yes**. 63 of 63, 32 by capable and 31 by playloop.
+2. Both cards of the pairs it can't tell apart are taken somewhere: **shown for one of the
+   four**. Beautiful Chaos was taken 11 times and Method in Madness 9. Smoke Prophet / Waste
+   Not, Kingmaker / Confessor and Path Lord / Far Seer were never offered in any run.
+3. No choice is replaced before it was read: **yes**, none. The old player, which never
+   answers, had 25 replaced.
+
+The second one can't be met by this 16. When two cards come out even the player takes one on
+an odd seed and the other on an even one, so it would split the other three pairs too, but
+no run shows it.
+
+**Agreement with what I wrote down.** 43 choices came from a preference and 20 were even.
+
+| | as expected | the other way | I had said "either" | even |
+|---|---|---|---|---|
+| capable | 18 | 1 | 0 | 13 |
+| playloop | 21 | 0 | 3 | 7 |
+
+The one the other way is Old Blood over Second Sight. All 20 even ones are Beautiful Chaos /
+Method in Madness. Only five of the 13 pairs were offered at all, and two of them, Green
+Sovereign / Hearth King and Ascendant Horror / Titan, make up 37 of the 63.
+
+**Does the kind of player matter?** On Green Sovereign / Hearth King, yes: playloop took the
+Sovereign every time and capable the King every time. On Ascendant Horror / Titan both took
+Titan every time, as I had expected of both.
+
+**What else changed.** Reported, not judged.
+
+| | capable | playloop |
+|---|---|---|
+| shared-day resident-days | +2.0% [-0.6, 4.9] | +6.8% [-5.7, 22.3] |
+| lost Havens | 0 to 0 | 1 to 1 |
+| wins | 2 to 5 | 14 to 15 |
+
+The two runs of each player that never took a choice are the same as the old player's.
+Per run: `summary-2.json.gz`.
