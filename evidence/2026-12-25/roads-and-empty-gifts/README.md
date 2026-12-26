@@ -97,3 +97,28 @@ counts as nobody, so a few lost Havens make most of that figure.
 - Eyes in the Back: 25 and 60 nights alone, 15 energy each.
 - Dowsing and the Translator: villagers held them 1,261 and 4,615 days in capable
   and used them 70 and 52 times; 1,962 and 5,855 days in playloop, 147 and 116 times.
+
+The roads and the empty gifts were measured together, not one by one: this 64 can't
+say which of them moved anything.
+
+## The trace of the lost Havens: rule written before looking
+
+By the lead's decision (an agent decision) it waits for a trace, though it passed the
+registered rule. Seven seeds, both arms: capable 87515; playloop 87511, 87536, 87552
+and 87553 (lost only after), 87530 (lost only before), 87543 (lost in both). Each run
+is run again with read-only counters and must give the same result file.
+
+- **For each:** the first day the arms differ and what differed; food in and out of
+  the shared pantry on each of the ten days before the first empty night of the last
+  streak, by cause; and what the pantry would have held without the new charges and
+  the burying.
+- **"Took the pantry to empty" means:** give back all the food the new charges and the
+  burying took from that window's first day on, let it fill every missed meal first,
+  and something is still left at the end of any of the three empty nights. Nothing
+  given back is assumed to spoil, which leans against the change.
+- **Outcome.** In none of the five new losses: it merges, and lost Havens stay on the
+  watch list. In one: the lead decides. In two or more: it does not merge as it is, and
+  the fix goes through what people choose when Haven is short, not a smaller number.
+- Shown apart, deciding nothing: the gift draw, nights of rest lost to Eyes in the
+  Back, food not gathered, more mouths, and all the rest.
+- Also shown: whether Compost King ever buried food that could still be eaten.
