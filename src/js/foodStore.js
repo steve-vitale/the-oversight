@@ -23,7 +23,7 @@
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
 //   - havenTakeWords(kcal) -> "Haven has food for N nights; this leaves M." in the header's own whole nights (game.js pantryNightsFor); havenDaysAfter(kcal) -> M, 999 when its people cover it
-//   - pantryTakeNote(kcal) -> {before, after, words, past, mark, allow, taken}: what a take of kcal leaves Haven and whether it goes past the day's allowance (read only); pantryTakeOpen(), pantryTakeJudge(kcal, spoke) -> {past, by, line} | null
+//   - pantryTakeNote(kcal) -> {before, after, words, past, mark, allow, taken}: what a take of kcal leaves Haven and whether it goes past the day's allowance (read only); pantryTakeOpen(), pantryTakeJudge(kcal, spoke) -> {past, by, line} | null; lightFingersTake(kcal) -> null | {within} | {unseen, over} | {caught, by, over}, lightFingersWatch() -> [{id, name, words, known}] | null, lightFingersSharp(id) -> 0..1
 //   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
 //   - full_plate_on_flow: the bigger plate opens on food that keeps coming in above what Haven eats, with a cushion, no hunger stretch, no ration vote and no hard season unprovided for; never on a full shelf alone; an old save with no record stays shut (code: wellFedPlate, wellFedIntake)
@@ -47,6 +47,7 @@
 //   - lean_known_through_people: Haven's people put food by for a hard season still ahead only when the bearer told them (the evening's Put food by) or Haven has lived a lean season on this land; once it is here everyone sees it (code: havenKnowsLean, winterPutByOpen, putByAskDue, answerPutBy; havenLife.js ASKS putby)
 //   - take_leaves_haven: a take from Haven's stores is priced by what it leaves Haven, in the same whole nights as the evening's stores line, never a second count (code: havenTakeWords, havenDaysAfter; game.js pantryNightsFor, pantryDaysEstimate)
 //   - take_past_plenty: each day the bearer may take a day's food (fullLine) plus the stores' plenty (feedHeadroomKcal), read at the day's first take; past it the take is marked before it is made, and someone at Haven who saw it says so by who they are, every time, trust -2 (the old silent notice, no new penalty); nobody near, nobody reacts (agent decision 2026-12-24, OPEN-QUESTIONS.md) (code: pantryTakeNote, pantryTakeOpen, pantryTakeJudge; game.js takeFromPantry, takeFromPantryBulk)
+//   - light_fingers_seen_by_who_is_there: with the thief gift, a take within the day's allowance is free and never theft; past it, it is seen only if the sharpest one in the hall (temperament, hunger, a grudge) is sharp enough for everything lifted past the allowance that day; unseen, nobody reacts and 'No one sees' is true; seen, caught, trust -20, the only reaction to that take; the hall and how watchful each is, as far as the bearer knows them, show before the press; no dice (agent decision w9 2026-12-25, OPEN-QUESTIONS.md) (code: lightFingersTake, lightFingersWatch, lightFingersSharp; game.js takeFromPantry, takeFromPantryBulk; app.js take card)
 //   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
 // consumes:
 //   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.characterGen.storageBuild, Game.data.tracks.feed
@@ -1429,6 +1430,78 @@
       const line = pool[rec.day % pool.length].replace(/\{name\}/g, (m, at) => (at > 0 && /^(A|An|The) /.test(name)) ? name[0].toLowerCase() + name.slice(1) : name).replace(/\{haven\}/g, leaves) + (cost ? ` (Trust -${cost}.)` : '');
       this.say(line);
       return { past: true, by, line };
+    },
+    // LIGHT FINGERS (the thief gift; agent decision w9 2026-12-25,
+    // OPEN-QUESTIONS.md; no dice). How sharp someone in the hall is about
+    // the food: their temperament, food on their mind, a grudge against the
+    // bearer (tracks.json feed.take.lightFingers). 0..1.
+    lightFingersSharp(id) {
+      const L = takeCfg().lightFingers || {};
+      const T = L.temper || {};
+      const t = this.npcTemper ? this.npcTemper(id) : 'default';
+      let s = typeof T[t] === 'number' ? T[t] : (typeof T.default === 'number' ? T.default : 0.3);
+      try { const nd = (this.npcNeeds && this.npcNeeds(id)) || {}; if ((nd.hunger || 0) > (L.hungerAt == null ? 60 : L.hungerAt)) s += (L.hungry == null ? 0.3 : L.hungry); } catch (e) { warn('lf hunger', e); }
+      try { const g = this.grievanceBetween ? this.grievanceBetween(id, this.villagerId) : 0; if (g > 0) s += (L.grudge == null ? 0.3 : L.grudge) * Math.min(1, g / (L.grudgeFull || 40)); } catch (e) { warn('lf grudge', e); }
+      return Math.max(0, Math.min(1, s));
+    },
+    // Who is in the hall to see a take (only a take made in the hall can be
+    // seen there), sorted by id.
+    lightFingersEyes() {
+      const v = this.state.village || {};
+      if (!this.havenStoresAccess || this.havenStoresAccess() !== 'inside') return [];
+      return ((this.witnesses && this.witnesses(6)) || []).filter(id => id !== this.villagerId && (v.roster || []).includes(id)).sort();
+    },
+    // What the bearer can judge before pressing: who is in the hall and, in
+    // words, how watchful each is, as far as the bearer knows them (a name
+    // known, and people-reading or their trust letting it show). No numbers.
+    lightFingersWatch() {
+      try {
+        if (!(this.hasAbility && this.hasAbility('thief'))) return null;
+        const L = takeCfg().lightFingers || {}, W = L.watch || {};
+        const v = this.state.village || {};
+        const readLvl = ((((this.state.codex || {}).skills || {}).read_people) || {}).level || 0;
+        return this.lightFingersEyes().map(id => {
+          const well = !!(this.nameKnown && this.nameKnown(id)) && (readLvl >= 1 || this.state.systemArrived || (((v.trust || {})[id]) || 0) >= 30);
+          const s = this.lightFingersSharp(id);
+          const words = !well ? (W.unknown || "you don't know them well enough to tell")
+            : s >= 0.55 ? (W.close || 'watches everything') : s >= 0.35 ? (W.keen || 'keeps an eye on the food') : s >= 0.2 ? (W.half || 'half watching') : (W.dull || 'hardly looks up');
+          return { id, name: this.displayName ? this.displayName(id) : 'Someone', words, known: well };
+        });
+      } catch (e) { warn('lightFingersWatch', e); return null; }
+    },
+    // A take by someone with the gift, before anyone else reacts. Counts the
+    // take into the day's allowance (pantryTakeJudge does not count it
+    // again). Within the allowance: free, never theft. Past it: seen only if
+    // the sharpest one in the hall is sharp enough for everything lifted past
+    // the allowance today (cover x (1 - sharpness)); unseen, "No one sees" is
+    // true and nobody reacts; seen, caught (trust -20), the only reaction.
+    // Returns null without the gift, else {within} | {unseen} | {caught, by}.
+    lightFingersTake(kcal) {
+      if (!(this.hasAbility && this.hasAbility('thief'))) return null;
+      const L = takeCfg().lightFingers || {};
+      const rec = this.pantryTakeOpen();
+      rec.taken += Math.max(0, Math.round(kcal || 0));
+      const over = rec.taken - rec.allow;
+      if (over <= 0) return { within: true };
+      rec.past = true;
+      const log = ((this.state.village || {}).takeJudge = (this.state.village || {}).takeJudge || { past: 0, seen: 0, alone: 0, spoke: 0 });
+      ['lfUnseen', 'lfCaught'].forEach(k => { if (log[k] == null) log[k] = 0; });
+      let by = null, sharp = -1;
+      for (const id of this.lightFingersEyes()) { const sv = this.lightFingersSharp(id); if (sv > sharp) { sharp = sv; by = id; } }
+      const cover = Math.max(0, L.cover == null ? 4000 : L.cover);
+      if (!by || over <= cover * (1 - sharp)) {
+        log.lfUnseen++;
+        this.say(L.palm || 'You palm the food cleanly. No one sees.');
+        return { unseen: true, over };
+      }
+      log.lfCaught++;
+      const n = Math.max(0, L.caughtTrust == null ? 20 : L.caughtTrust);
+      const vid = this.state.scholar.villagerId;
+      try { this.bumpTrust(vid, -n, 'caught stealing from the pantry'); } catch (e) { warn('lf caught trust', e); }
+      try { this.observe('caught_you_stealing'); } catch (e) { warn('lf observe', e); }
+      const name = this.displayName ? this.displayName(by) : 'Someone';
+      this.say((L.caught || 'Caught red-handed! {name} saw you take it. Trust -{n}.').replace(/\{name\}/g, name).replace(/\{n\}/g, String(n)));
+      return { caught: true, by, over };
     },
     storageBuildActive() { const b = (this.state.village || {}).storageBuild; return !!(b && !b.doneDay); },
   };
