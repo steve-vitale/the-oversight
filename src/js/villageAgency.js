@@ -962,7 +962,7 @@
         this.say(`The moot turns to you. Your vote matters here — and everyone will remember it.`);
         pet.awaitingPlayerVote = true;
         // they wait at the fire for your vote as for any answer (fireWaitOver)
-        pet.mootDay = day; pet.waitsAtFire = true;
+        pet.mootDay = (this.state.scholar || {}).day || 0; pet.waitsAtFire = true;
         return { awaitingPlayerVote: true, acceptSoFar: accept, need: need };
       }
       return this._vaFinishPetition(pet, 0);

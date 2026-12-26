@@ -103,6 +103,13 @@ const K = require('./godpath/lib'), T = K.reporter('silence-answer');
     G._vaPetitionConsequences = function (p, acc) { cons.push(acc); return realCons.apply(this, arguments); };
     try {
       home(true);
+      // the real moot (villageAgency.js conductPetitionMoot) stamps the day it
+      // turns to you; a moot that threw here once broke every petition vote
+      G.state.pendingPetition = mk({ vote: null, awaitingPlayerVote: false, mergeVillage: true });
+      setDay(d0);
+      const rm = G.conductPetitionMoot('pet_t');
+      const pm = G.state.pendingPetition || {};
+      T.ok('the real moot asks for your vote and stamps that day', !!(rm && rm.awaitingPlayerVote) && pm.mootDay === d0 && pm.waitsAtFire === true, JSON.stringify({ rm, mootDay: pm.mootDay, p: !!G.state.pendingPetition }));
       G.state.pendingPetition = mk({ mootDay: d0, waitsAtFire: true });
       setDay(d0);
       T.ok('the vote card says the wait', /They'll wait two days for an answer\./.test(((G.havenAsks() || []).find(a => a.kind === 'pet') || {}).text || ''));
