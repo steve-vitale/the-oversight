@@ -55,13 +55,16 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
     T.ok('with the last meal gone it is offered no more', !!last && !offer(POISON) && G.state.scholar.inventory.length === 0);
   }
 
-  T.section('the Eater: starve the field');
+  T.section('the Eater: what it eats');
   {
     const left = t => G.genDetail(G.map.px, G.map.py).reduce((n, r, y) => n + r.filter((c, x) => ['plant', 'bush', 'tree', 'bigtree'].includes(c) && ((t.secrets || {})[x + ',' + y] || {}).yield > 0).length, 0);
     let S = meet('eater'); const before = left(S.t), best = G.tbFindRichestFood(), had = (S.m.sigEater || {}).eaten || 0;
     hold();
     T.ok('it eats the richest thing growing on the board, at what that is worth', best.kcal > 0 && S.m.sigEater.eaten - had === best.kcal, JSON.stringify({ best: best.kcal, ate: S.m.sigEater.eaten - had }));
     T.ok('and that is gone from the land', left(S.t) === before - 1, before + ' to ' + left(S.t));
+    // No square holds the full 1000 kcal it would take to grow, so nothing may say it grows.
+    const e = G.data.monsters.find(q => q.id === 'eater'), told = JSON.stringify([e.attack.telegraph, e.attacks.map(a => a.telegraph), e.weaknesses, e.codexStages, e.encounter.knownTactics]) + said.join(' ');
+    T.ok('it gained no damage by it, and no word of its card, its codex or the fight says it does', S.m.sigEater.growth === 0 && !/grows|growth|thousand calories|per 2000 kcal|starve the field/i.test(told), (told.match(/.{30}(grows|growth|thousand calories|per 2000 kcal|starve the field).{30}/i) || [])[0] || S.m.sigEater.growth);
     const eaten = S.m.sigEater.eaten; for (const k of Object.keys(S.t.secrets)) if (S.t.secrets[k].yield) S.t.secrets[k].yield = 0;
     hold();
     T.ok('on bare ground it finds nothing, and says so', S.m.sigEater.eaten === eaten && said.some(t => /nothing left to eat/.test(t)), said.join(' | ').slice(0, 200));

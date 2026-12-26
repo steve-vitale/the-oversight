@@ -737,15 +737,15 @@
     // Eat the richest food on the grid.
     var found = game.tbFindRichestFood(), meal = found.kcal, what = meal > 0 ? { plant: 'a green patch', bush: 'a bush, branch and all', tree: 'the nuts off a tree', bigtree: 'the nuts off a great tree' }[found.cell] : null;
     if (meal > 0) eatSquare(found);
-    var hint = knowsEaterMeal(game) ? ' Poison the meal, starve the field, or end it.' : '';
+    var hint = knowsEaterMeal(game) ? ' Poison the meal, or end it.' : '';
     if (meal > 0) {
       E.eaten += meal;
       var gain = Math.floor(meal / 1000) * 15;
       E.growth += gain;
-      say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (+' + gain + ' damage growth. Total eaten: ' + E.eaten + ' kcal.' + hint + ')');
+      say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (' + (gain > 0 ? '+' + gain + ' damage growth. ' : '') + 'Total eaten: ' + E.eaten + ' kcal.' + hint + ')');
       try { game.audioEvent('eaterGorge'); } catch (e4) {}
     } else {
-      say(game, '👄 It smacks at empty dirt — nothing left to eat. The belly rumbles, angry. (Starved: no growth this round.)');
+      say(game, '👄 It smacks at empty dirt — nothing left to eat. The belly rumbles, angry.');
     }
     // Adjacent pack-snacking.
     try {

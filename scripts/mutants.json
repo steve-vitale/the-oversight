@@ -34697,6 +34697,19 @@
      "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
+  },
+  {
+   "id": "eater-says-it-grows",
+   "area": "combat",
+   "why": "w15 2026-12-26: the fight told the player of growth that never happens (+0 damage growth, every meal)",
+   "file": "src/js/sigW4.js",
+   "find": "(gain > 0 ? '+' + gain + ' damage growth. ' : '')",
+   "replace": "('+' + gain + ' damage growth. ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
   }
  ]
 }
