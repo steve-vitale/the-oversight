@@ -14112,8 +14112,12 @@
   // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
   // said after the action it paid for. Alone it took the whole box and hid
   // what the action did: the beat before it is shown with the bill attached.
+  // The round's call ('ROUND 2!', game.js tbRoundWrap) is said after the last
+  // blow of the round before, and hid it the same way: that beat is shown with
+  // the call attached. A round in which nothing was said shows the call alone.
   function latestBeat(stream) {
     const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const round = /^📺 SYSTEM: "ROUND \d+!"$/, opening = /ROUND \d+( — FIGHT)?!"$/;
     const beats = [];
     for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
       const e = stream[i];
@@ -14123,6 +14127,10 @@
       if (!beats.length) {
         // foodPower tags a bill with the action's own first line (billFor).
         if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        if (round.test(String(t).trim())) {
+          const before = latestBeat(stream.slice(0, i));
+          return before && !opening.test(before.trim()) ? before + ' ' + t : t;
+        }
         beats.push(t); if (!bill.test(String(t).trim())) break;
       }
       else if (!bill.test(String(t).trim())) beats.push(t);

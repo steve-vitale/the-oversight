@@ -59,3 +59,28 @@ SCENES['editor-foe-line'] = async (P, ok) => {
   ok('the picture ends before the name begins', d.gap >= 0, d);
   ok('and is not cut off by the line', d.inside === true, d);
 };
+
+// WHAT THE CUT DID, on the board. The next round is called right after it, and
+// the call used to take the whole message box. PREPARED: the Editor's next turn
+// is the one that cuts where you stand; the turn is ended by touch.
+SCENES['editor-round-line'] = async (P, ok) => {
+  await begin(P);
+  await P.prep((G) => {
+    const m = G.tbfight.fighters.find(x => x.kind === 'monster');
+    Object.assign(m, { edInit: true, edCycle: 2, edCutIdx: 1, edPrevSnap: null, edJammed: false }); G.tbfight.edFloor = { x: 1, y: 7 }; G.tbfight.edFloorItems = [];
+    window.__round = G.tbfight.round;
+  });
+  await P.tap('#c-wait');
+  await P.page.waitForFunction(() => { const G = Scattering.Game; return G.tbfight && G.tbfight.round > window.__round && G.tbIsPlayerTurn(); }, null, { timeout: 60000 });
+  await P.page.waitForTimeout(600);
+  await P.shot('editor-round-line');
+  const d = await P.page.evaluate(() => {
+    const line = document.querySelector('.ord-narration .dlg-line'), box = line && line.closest('.ord-narration');
+    if (!line) return null;
+    const l = line.getBoundingClientRect(), b = box.getBoundingClientRect();
+    return { text: line.textContent.trim(), fits: l.top >= b.top - 1 && l.bottom <= b.bottom + 1 && box.scrollHeight <= box.clientHeight + 1, round: Scattering.Game.tbfight.round };
+  });
+  ok('the board says you were moved', !!d && /suddenly elsewhere/.test(d.text), d);
+  ok('and still calls the round', !!d && d.text.includes(`ROUND ${d.round}!`), d);
+  ok('all of it inside the message box', !!d && d.fits, d);
+};

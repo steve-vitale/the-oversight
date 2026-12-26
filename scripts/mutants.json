@@ -40690,6 +40690,22 @@
      "cmd": "scripts/screen-truth-check.js --only editor-foe-line"
     }
    ]
+  },
+  {
+   "id": "round-call-hides-last-beat",
+   "area": "conversation",
+   "why": "The round's call is said after the last thing done to you, and the board has one message box. Taking the box alone, it hides that; test-ability-wording and screen-truth-check editor-round-line must see it.",
+   "file": "src/js/app.js",
+   "find": "if (round.test(String(t).trim())) {",
+   "replace": "if (false && round.test(String(t).trim())) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    },
+    {
+     "cmd": "scripts/screen-truth-check.js --only editor-round-line"
+    }
+   ]
   }
  ]
 }
