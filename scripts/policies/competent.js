@@ -6982,7 +6982,7 @@ const competent = {
               // STRIKE muted + in range: a strike is a violation. Step
               // to an adjacent tile outside the field if one exists,
               // else WAIT to flip the mute.
-              const _field = (_mod.modFieldSet instanceof Set) ? _mod.modFieldSet : null;
+              const _field = Array.isArray(_mod.modField) ? new Set(_mod.modField) : null;
               let _stepped = false;
               if (_field) {
                 const _cands = [];
