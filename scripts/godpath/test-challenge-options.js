@@ -332,7 +332,7 @@ const plainWhy = l => /\([^()]{8,}\)$/.test(l) && !/\d|\blevel|\+\)$/i.test(l.sl
   Game.progState().crises = {};
   Game.fireCrisis('first-grave', { name: 'Mara' }); Game.challengePump();
   const k0 = Game.state.scholar.kcal, t0 = Game.state.scholar.trauma;
-  const r1 = Game.contestChoose(0); // Fill the grave yourself: -250 kcal, +3 trauma
+  const r1 = Game.contestChoose(0); // Dig the grave yourself (at home) or Keep the vigil yourself (away): -250 kcal, +3 trauma
   T.ok('a crisis choice has real consequences and closes the beat', r1 && r1.done && Game.state.activeContest === null && Game.state.scholar.kcal === k0 - 250 && Game.state.scholar.trauma === t0 + 3, JSON.stringify(r1 && r1.log));
   T.ok('the choice is recorded', !!(Game.state.challengeDone || {})['crisis:first-grave']);
   Game.progState().crises = {};

@@ -1625,7 +1625,13 @@
       "herbal_remedy"
     ],
     "minLevel": 3,
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "healing.true_cure",
+        "op": "add",
+        "value": 1
+      }
+    ],
     "flags": [
       "true_cure"
     ],
@@ -2065,7 +2071,11 @@
       {
         "on": "onStatusApplied",
         "if": {
-          "status": "fear",
+          "status": [
+            "fear",
+            "hesitate",
+            "stun"
+          ],
           "targetKind": "foe"
         },
         "do": [

@@ -77,6 +77,8 @@
     memorialRoll() {
       let list = [];
       try { list = ((this.state.village || {}).fallen || []).slice(); } catch (e) {}
+      // DEATH NEWS (w9 2026-12-25): the roll lists the dead the bearer knows of.
+      try { if (this.bearerKnowsDeath) list = list.filter(f => this.bearerKnowsDeath(f && (f.villagerId || f.id))); } catch (e) { console.warn('[fallen] death news', e && e.message); }
       const out = list.map(function (f) {
         const vid = (f && (f.villagerId || f.id)) || null;
         let name = f && f.name;
@@ -109,7 +111,7 @@
           : '';
         return '<p class="small">🕯️ ' + nameHtml + ' — day ' + e.day + ', ' + esc(e.cause) + '</p>' + epi;
       }).join('');
-      return '<h1 class="title" style="font-size:18px">THE FALLEN</h1>' +
+      return '<h1 class="title"' + (rows ? '' : ' data-bare') + ' style="font-size:18px">THE FALLEN</h1>' +
         '<p class="small"><i>the village remembers who fell. every name here was earned — if you didn\'t know them, neither does this page.</i></p>' +
         (rows || '<p class="small" style="opacity:.8">No one has fallen. The village holds its breath.</p>');
     },

@@ -25,7 +25,7 @@ SCENES['rerun-count'] = async (P, ok) => {
   r = await read();
   const notes = r.rows.filter(x => /Note: /.test(x.t));
   ok('the notes are named for what they are', notes.length >= 1 && notes.every(x => /(hit it after the reset|how it swings|save the big hit)/.test(x.t)), r.rows);
-  ok('and say what they do and cost', notes.every(x => /(double|harder)/.test(x.t) && /Costs your action/.test(x.t)), notes);
+  ok('and say what they do and cost', notes.every(x => /(doubl|harder)/i.test(x.t) && /Costs your action/.test(x.t)), notes);
   ok('it fits', r.over <= 0, r.over);
   if (!notes.length) return;
   const n = r.n;

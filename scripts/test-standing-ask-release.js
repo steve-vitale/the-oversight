@@ -11,6 +11,10 @@
 // state; COMPETENT_KEEP_ASKS=1 is the old keep-them-forever arm.
 // Usage: node scripts/test-standing-ask-release.js
 'use strict';
+// The fixed creek crew: the play-loop bot keeps it, and it is how a version
+// without the ask card is played. The capable bot reads the card instead
+// (w5 2026-12-24; test-ask-says-food.js).
+process.env.COMPETENT_ASK_READ = '0';
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const K = require(path.join(ROOT, 'scripts', 'godpath', 'lib.js'));

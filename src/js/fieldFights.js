@@ -1019,6 +1019,13 @@
         } catch (e) { console.warn('[fieldAbilities] mod lookup', e); }
         return 0;
       };
+      // A stare's weight: the card's own, then their held magic on the same
+      // number (social.intimidate: war_cry, Fear Itself), the bearer's way.
+      var ffIntim = function () {
+        var base = ffModAdd('intimidating_presence', 'social.intimidate');
+        try { return Math.max(0, _G.magicTarget ? _G.magicTarget(vid, 'social.intimidate', base) : base); }
+        catch (e) { console.warn('[fieldAbilities] intimidate', e); return base; }
+      };
       var ffHasRope = function () {
         try {
           var items = (vp && vp.items) || [];
@@ -2893,7 +2900,7 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2 && ffFeed('intimidating_presence', 'stare_down')) {
               abStared = true;
               ffFired('intimidating_presence');
-              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffIntim()) : null;
               if (_sr) {
                 // A stranger answers by who they are and how hurt (alienPlayers.js).
                 if (_sr.turns) {
@@ -2905,7 +2912,7 @@
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
               } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
-              } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
+              } else if (RR() < Math.min(0.95, 0.5 + ffIntim())) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down)');
                 break;

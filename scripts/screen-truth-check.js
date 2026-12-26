@@ -67,8 +67,10 @@ async function phone(browser, base) {
             else if (cy < ab.top + 1) clip = { dir: 'up', can: /(auto|scroll)/.test(cs.overflowY) && a.scrollTop > 0, x: ab.x + ab.width / 2, top: ab.top, bottom: ab.bottom };
             if (clip) break;
           }
+          // Clipped, an ancestor at that point (the page showing through the gap
+          // under the panel) is not the element: a touch there presses nothing.
           const atName = at ? (at.id ? '#' + at.id : at.tagName.toLowerCase() + (at.className && typeof at.className === 'string' ? '.' + at.className.split(' ')[0] : '')) : 'nothing';
-          return { x: cx, y: cy, top: b.top, bottom: b.bottom, hit: !!at && (at === e || e.contains(at) || at.contains(e)), clip, atName };
+          return { x: cx, y: cy, top: b.top, bottom: b.bottom, hit: !!at && (at === e || e.contains(at) || (!clip && at.contains(e))), clip, atName };
         }, [sel, text || '']);
         if (!r) throw Error('missing ' + sel + ' ' + (text || ''));
         if (r.top >= 0 && r.bottom <= HEIGHT) {

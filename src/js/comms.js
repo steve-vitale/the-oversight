@@ -1436,6 +1436,8 @@
     var dead = seen || fallen || !!(person && person.id === id && (person.dead || person.alive === false));
     var departed = !(v.roster || []).includes(id) && (v.exiles || []).some(function (p) { return p.vid === id; });
     if (!dead && !departed) return false;
+    // A death the bearer has not heard of leaves the office held: the line waits for word (w9 death news).
+    if (dead && !departed && game.bearerKnowsDeath && !game.bearerKnowsDeath(id)) return false;
     return game.removeSwitchboard(dead ? 'the holder died' : 'the holder left Haven') === true;
   }
   // Settle at real mutation boundaries. Reading office availability stays pure.

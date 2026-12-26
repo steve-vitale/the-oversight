@@ -39,16 +39,16 @@ function ok(name, cond, extra) {
   // (Haven or another village's tile) is no place to learn: place accounts
   // never sit on safe ground (placeLore tell), so try hunters until one
   // hunts open ground, and check every hunt off a haven left an account.
-  const resolve = G.villagerHuntResolve;
+  const resolve = G.askedHuntHome;
   const hunts = [];
-  G.villagerHuntResolve = function (...args) { const r = resolve.apply(this, args); hunts.push({ vid: args[0], at: r && r.at }); return r; };
+  G.askedHuntHome = function (...args) { hunts.push({ vid: args[0], at: args[1] && args[1].at }); return resolve.apply(this, args); };
   let hunt = null, at = null;
   for (const hunter of home.slice(1)) {
     await quietLog(() => G.resolveOneAssignment(hunter, { task: 'hunt' }));
     for (const [k, l] of Object.entries(G.state.placeGains || {})) for (const a of l) if (a.act === 'hunt' && a.who === hunter) { hunt = a; at = k.split(',').map(Number); }
     if (hunt) break;
   }
-  G.villagerHuntResolve = resolve;
+  G.askedHuntHome = resolve;
   const open = hunts.filter(h => h.at && !G.isSafeTile(h.at.x, h.at.y));
   const missing = open.filter(h => !((G.state.placeGains || {})[h.at.x + ',' + h.at.y] || []).some(a => a.act === 'hunt' && a.who === h.vid));
   ok('every hunt on open ground is an account of where they hunted', open.length >= 1 && missing.length === 0, JSON.stringify({ hunts, missing }));

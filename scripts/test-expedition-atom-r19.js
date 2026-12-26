@@ -21,7 +21,7 @@ function corpseFor(gross, tag) {
   return {
     kind: 'monster', id: 'probe-corpse-' + tag + '-' + gross,
     monsterId: MID,
-    items: [{ foodKind: 'meat', foodState: 'carcass', plantId: 'meat_' + MID, hiddenKcal: gross, kg: 40, units: 1 }],
+    items: [{ foodKind: 'meat', foodState: 'carcass', plantId: 'meat_' + MID, hiddenKcal: gross, kg: 8, units: 1 }], // 8 kg: this is about portions, and one back must take it whole (killCarry.js; it was 40 kg)
   };
 }
 function pantryAtoms(Game) {

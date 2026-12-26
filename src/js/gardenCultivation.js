@@ -740,6 +740,8 @@
     // as gardenKeeperReady; no beds at all comes first.
     gardenKeeperWhy(vid) {
       const v=this.state.village,person=this.getPerson(vid);
+      // A death the bearer has not heard of reads as out, not free (w9 death news).
+      if(person&&person.dead&&this.bearerKnowsDeath&&!this.bearerKnowsDeath(vid))return 'away from Haven today';
       if(!person||person.dead||!(v.roster||[]).includes(vid))return 'no longer at Haven';
       if(!this.gardenPlots().length)return 'no bed dug yet: other food work until one is';
       if(this.waterFavorCompanions?.().includes(vid))return 'at the creek with you';
@@ -764,7 +766,8 @@
       // A keeper who died or left the Haven keeps no beds: the garden goes
       // back to whoever takes it up (gardenVolunteer), not to a name.
       const kept=v.gardenKeeper;
-      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}
+      // Haven gives the beds to someone else only once it has heard (w9 death news).
+      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)&&!(this.havenKnowsDeath&&!this.havenKnowsDeath(kept))){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}
       if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();
       let vid=v.gardenKeeper;
       if(!vid||v.gardenKeeperDay===day()||!this.gardenPlots().length)return;

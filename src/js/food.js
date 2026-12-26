@@ -835,7 +835,7 @@
     },
 
     // CLEAN: gutting. Needs a knife + knowing how. Blind attempts are messy but teach.
-    cleanCarcass(idx, container) {
+    cleanCarcass(idx, container, opts) {
       const inv = container || this.state.scholar.inventory;
       const day = this.state.scholar.day;
       // SPOILAGE BOUNDARY: one boundary everywhere (isSpoiled, bonus-aware).
@@ -860,7 +860,7 @@
       const targets = (idx === undefined ? inv.map((it, i) => i) : [idx])
         .filter(i => inv[i] && inv[i].foodState === 'carcass');
       if (!targets.length) { this.say('No carcasses to clean.'); return null; }
-      if (!this.hasCuttingTool()) {
+      if (!(opts && opts.blade) && !this.hasCuttingTool()) { // opts.blade: somebody with you has one (killCarry.js)
         // HONEST PATH (hunter loop 2026-10-05): the knifeless message used to
         // be a dead end — no recipe existed for any knife. Now it points at
         // the stone knife recipe everyone knows.
@@ -2271,7 +2271,7 @@
     // ---------- prey behavior ----------
 
     preyWariness(adef) {
-      const d = (adef && adef.difficulty) || 'medium';
+      const d = adef && adef.difficulty ? this.huntHardness(adef) : 'medium'; // deadly is as wary as hard
       return d === 'easy' ? 0.45 : d === 'hard' ? 0.75 : 0.6;
     },
 

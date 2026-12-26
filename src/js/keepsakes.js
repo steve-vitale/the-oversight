@@ -10,6 +10,7 @@
 //   - keepsakeLevelText(item) -> short honest line for the item card
 //   - keepsakeIsWorn(item) -> boolean (in acc1-acc4)
 //   - wornKeepsakes(holderId?) -> own keepsakes worn in accessory slots (the bearer's items, or read-only views of a villager's)
+//   - keepsakesSpent() -> {actionId: uses}, every action used up (a fight saved before its marks were kept)
 //   - keepsakePassive(lane, holderId?) -> boolean (a worn L1+ keepsake of that lane)
 //   - keepsakeEvolved(item) -> boolean (its lane evolution is chosen, or a villager's is at L3)
 //   - keepsakeSlotValue(item, opts?) / keepsakeKeepValue(def) -> what a keepsake is worth against gear
@@ -572,7 +573,7 @@
             if ((this.state.scholar.health || 0) > 0) { this.addHealth(3); this.say('💛 After, something warm from the old habit. It helps more than it should. (hearth: +3 health)'); }
           } else {
             const h = (this.state.village.health = this.state.village.health || {});
-            if ((h[who] == null ? 100 : h[who]) > 0) h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);
+            if ((h[who] == null ? 100 : h[who]) > 0) h[who] = Math.max(h[who] == null ? 100 : h[who], Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));
           }
           try { this.tele('keepsake_passive', { who: player ? 'player' : who, lane: 'hearth' }); } catch (e) { warn('tele hearth: ' + e.message); }
         }
@@ -1006,6 +1007,7 @@
       const max = (it && a && a.evo && this.keepsakeEvolved(it)) ? (a.evo.uses || 1) : 1;
       return { used, max, item: it };
     },
+    keepsakesSpent() { return Object.fromEntries(Object.keys(ACT).map(id => [id, 9])); }, // every action, more often than any fight allows
     _ksMark(actor, actionId) {
       const f = this.tbfight;
       if (isPlayerFighter(actor)) { f.ksUsed = f.ksUsed || {}; f.ksUsed[actionId] = (f.ksUsed[actionId] === true ? 1 : (f.ksUsed[actionId] || 0)) + 1; }

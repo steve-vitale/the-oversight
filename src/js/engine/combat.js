@@ -122,6 +122,50 @@
     return Math.max(0, body.mx - x, x - (body.mx + bodySize(body) - 1),
       body.my - y, y - (body.my + bodySize(body) - 1));
   }
+  // sideOfBody: which side of a body the square (x,y) is on, when the body
+  // faces along (lx,ly): 'front', 'side' or 'behind'. THE ONE READER for
+  // "behind" and "flanked". The whole body counts: behind is past its last
+  // square, in front is past its first, and beside any of it is its side.
+  function sideOfBody(body, x, y, lx, ly) {
+    if (!lx && !ly) return 'side';
+    const s = bodySize(body);
+    let lo = Infinity, hi = -Infinity;
+    for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {
+      const along = (body.mx + dx) * lx + (body.my + dy) * ly;
+      if (along < lo) lo = along;
+      if (along > hi) hi = along;
+    }
+    const at = x * lx + y * ly;
+    return at > hi ? 'front' : at < lo ? 'behind' : 'side';
+  }
+  // facingFrom: the way a body faces when it is looking at (x,y), from its middle.
+  function facingFrom(body, x, y) {
+    const s = bodySize(body);
+    return { x: 2 * x - (2 * body.mx + s - 1), y: 2 * y - (2 * body.my + s - 1) };
+  }
+  // pathTo: the shortest walk from (fx,fy) to a square want(x,y) accepts, as
+  // [[x,y]..], by the same steps stepToward makes. Never through a blocked
+  // or a marked square. [] when already there, null when there is no way.
+  function pathTo(fx, fy, want, blocked, avoidCells, gridMax = 8) {
+    const from = new Map([[key(fx, fy), null]]);
+    const queue = [[fx, fy]];
+    for (let qi = 0; qi < queue.length; qi++) {
+      const [x, y] = queue[qi];
+      if (want(x, y)) {
+        const path = [];
+        for (let at = [x, y]; from.get(key(at[0], at[1])); at = from.get(key(at[0], at[1]))) path.unshift(at);
+        return path;
+      }
+      // straight steps before slanting ones: of two equal walks, the plainer
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]) {
+        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (from.has(k) || !inGrid(nx, ny, gridMax) || blocked(nx, ny) || (avoidCells && avoidCells.has(k))) continue;
+        from.set(k, [x, y]);
+        queue.push([nx, ny]);
+      }
+    }
+    return null;
+  }
   function nearestEnemy(fighters, f) {
     let best = null, bestD = 99;
     for (const o of fighters) {
@@ -257,33 +301,80 @@
       }
     }
     let stepsLeft = f.speed || 0;
-    // OUT OF THE MARKED GROUND (minds 2026-11-14): standing in a telegraphed
-    // cell they understand (dangerCells is already knowledge-gated), the
-    // first step is out of it — to the safe neighbour that keeps them
-    // closest to their foe — before anything else is decided.
-    if (dangerCells && dangerCells.size && dangerCells.has(key(fx, fy)) && stepsLeft > 0 && !f.noDodge) {
-      let out = null, outD = 1e9;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const nx = fx + dx, ny = fy + dy;
-        if (!inGrid(nx, ny, gridMax) || blocked(nx, ny) || dangerCells.has(key(nx, ny))) continue;
-        const d = foe ? distanceToBody(nx, ny, foe.f) : 0;
-        if (d < outD) { outD = d; out = { x: nx, y: ny }; }
+    // OFF THE MARKED GROUND, AND NOT BACK ONTO IT (minds 2026-11-14; w14
+    // 2026-12-25). dangerCells holds only blows they understand. They stepped
+    // out and closed again in the same turn, and never looked further than one
+    // square for the way out. Now they leave by the shortest way they can walk
+    // before it lands, and go round, or wait at the edge, instead of back in.
+    // Who stays: rallied, braced to hold, on the way to somebody badly hurt, or
+    // with a blow in hand that surely ends it. No way out in time: as before.
+    const marked = (x, y) => !!(dangerCells && dangerCells.size && dangerCells.has(key(x, y)));
+    const holds = !!f.noDodge || (f.rallied || 0) > 0 || !!f.holding || finishesNow() || goingToHurt();
+    let careful = !holds && !!(dangerCells && dangerCells.size);
+    if (careful && marked(fx, fy)) {
+      // How many of their turns come before it lands, this one counted.
+      const turns = Math.max(1, (dangerCells.turns && dangerCells.turns.get(key(fx, fy))) || 1);
+      const way = stepsLeft > 0 ? wayOffMarked(stepsLeft * turns) : null;
+      if (way) {
+        for (const [x, y] of way.slice(0, stepsLeft)) { fx = x; fy = y; moves.push([fx, fy]); }
+        stepsLeft = Math.max(0, stepsLeft - way.length);
+        if (marked(fx, fy)) stepsLeft = 0; // still on the way out: no turning back in
+      } else careful = false;
+    }
+    // Of the nearest clear squares, the one closest to their foe.
+    function wayOffMarked(most) {
+      const from = new Map([[key(fx, fy), null]]);
+      let ring = [[fx, fy]];
+      for (let n = 0; n < most && ring.length; n++) {
+        const next = []; let best = null, bestD = 1e9;
+        for (const [x, y] of ring) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy, k = key(nx, ny);
+          if (from.has(k) || !inGrid(nx, ny, gridMax) || blocked(nx, ny)) continue;
+          from.set(k, [x, y]); next.push([nx, ny]);
+          if (marked(nx, ny)) continue;
+          const d = foe ? distanceToBody(nx, ny, foe.f) : 0;
+          if (d < bestD) { bestD = d; best = [nx, ny]; }
+        }
+        if (best) {
+          const path = [];
+          for (let at = best; from.get(key(at[0], at[1])); at = from.get(key(at[0], at[1]))) path.unshift(at);
+          return path;
+        }
+        ring = next;
       }
-      if (out) { fx = out.x; fy = out.y; moves.push([fx, fy]); stepsLeft--; }
+      return null;
+    }
+    // dangerCells.sureBlow: whether the least their strike can do ends that foe
+    // (game.js tbSureBlow). Only if they can reach it now.
+    function finishesNow() {
+      if (f.ai === 'cautious' && !(f.speciesFought === true && (f.hp || 0) / Math.max(1, f.maxHp || 1) >= 0.35)) return false; // they do not strike
+      if (!foe || !dangerCells || !dangerCells.sureBlow || !dangerCells.sureBlow(f, foe.f)) return false;
+      const way = pathTo(fx, fy, (x, y) => distanceToBody(x, y, foe.f) <= 1, blocked, null, gridMax);
+      return !!way && way.length <= (f.speed || 0);
+    }
+    function goingToHurt() {
+      if (f.helped || f.ai === 'brave' || f.ai === 'cautious') return false;
+      return fighters.some(o => o.alive && !o.fled && o.key !== f.key && !isFoe(f, o) && (o.hp || 0) / Math.max(1, o.maxHp || 1) < 0.4 &&
+        (o.kind === 'player' || (!f.noTriage && (o.kind === 'villager' || o.kind === 'ally'))));
     }
     const moveTo = (tx, ty, toward) => {
       for (let i = 0; i < stepsLeft; i++) {
         const s = toward ? stepToward(fx, fy, tx, ty, blocked, dangerCells, gridMax)
                          : stepAway(fx, fy, tx, ty, blocked, dangerCells, gridMax);
-        if (!s) break;
+        if (!s || (careful && marked(s.x, s.y))) break;
         fx = s.x; fy = s.y; moves.push([fx, fy]);
       }
     };
     const distance = body => distanceToBody(fx, fy, body);
-    const moveToBody = (body, toward) => moveTo(
-      Math.max(body.mx, Math.min(fx, body.mx + bodySize(body) - 1)),
-      Math.max(body.my, Math.min(fy, body.my + bodySize(body) - 1)), toward);
+    const moveToBody = (body, toward) => {
+      // A clear way to where they can strike this turn, when there is one.
+      const round = careful && toward && stepsLeft > 0 && distance(body) > 1
+        ? pathTo(fx, fy, (x, y) => distanceToBody(x, y, body) <= 1, blocked, dangerCells, gridMax) : null;
+      if (round && round.length <= stepsLeft) { for (const [x, y] of round) { fx = x; fy = y; moves.push([fx, fy]); } stepsLeft -= round.length; return; }
+      moveTo(
+        Math.max(body.mx, Math.min(fx, body.mx + bodySize(body) - 1)),
+        Math.max(body.my, Math.min(fy, body.my + bodySize(body) - 1)), toward);
+    };
     // THE WALK IN (2026-12-24): whoever came by muster agreed to march on this
     // thing (titans.js placeBlade stamps `mustered`). They walk toward it until
     // they stand near enough for their own temper to act; the temper decides
@@ -410,6 +501,6 @@
   global.Scattering = global.Scattering || {};
   global.Scattering.combat = {
     roll, cheb, key, inGrid, turnOrder, patternCells,
-    isFoe, nearestEnemy, distanceToBody, stepToward, straightStep, routeField, stepAway, villagerDecide,
+    isFoe, nearestEnemy, distanceToBody, sideOfBody, facingFrom, pathTo, stepToward, straightStep, routeField, stepAway, villagerDecide,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

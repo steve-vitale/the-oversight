@@ -925,7 +925,7 @@
         const _fell = this._bearerFellTo;
         this._bearerFellTo = null;
         const _killer = (_fell && _fell.id && _fell.id !== oldId && _fell.day === (s.day || 0)) ? _fell.id : null;
-        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: _killer, seenBy: _killer ? (_fell.seenBy || []) : undefined, items: gearPack, player: true });
+        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, node: { x: this.map.px, y: this.map.py }, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: _killer, seenBy: _killer ? (_fell.seenBy || []) : undefined, items: gearPack, player: true });
         if (rc && rc.id) {
           v.pendingBurials = v.pendingBurials || [];
           v.pendingBurials.push({ corpseId: rc.id, villagerId: oldId, name: oldName, day: s.day || 0 });
@@ -1053,6 +1053,16 @@
         try { this.state.runEnd = { reason: 'village-lost', why: 'last-bearer', day: s.day || 0, name: oldName, cause: cause || 'the wild' }; } catch (e) { console.warn('[ledger] runEnd last-bearer', e); }
         this.over = true; this.villageLost = true; this.won = false;
         this.say('No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.');
+        // DEATH NEWS (w9 2026-12-25): the end reads the truth; if the bearer
+        // still thought some of them were only out, say what had happened.
+        try {
+          const un = this.deathsUnknownToBearer ? this.deathsUnknownToBearer() : [];
+          if (un.length) {
+            const nm = un.map(r => String(r.name || 'someone'));
+            const who = nm.length === 1 ? nm[0] : nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length - 1];
+            this.say(`${who} ${nm.length === 1 ? 'was' : 'were'} not out. ${nm.length === 1 ? 'They had' : 'They had all'} died away from Haven, and no word had come home.`);
+          }
+        } catch (e) { console.warn('[ledger] unheard dead at the end', e && e.message); }
         this.recordLegend({ outcome: 'village-lost' });
         // DEAD RUNS ARE WIPED (break-it persistence 2026-10-08): without this,
         // the last autosave survived a village-lost death — Continue resurrected

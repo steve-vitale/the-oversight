@@ -452,7 +452,21 @@ const BASELINE = {
   // old fixed bearer share gives the identical panel, so the resident path
   // is unchanged and the bearer's meal alone moves it. Only the failing kind
   // moves; tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 44, FORAGE: 10, SEEK: 11, HUNT: 31 },
+  // Re-pinned 2026-12-25 (w15's hunting grounds, design changed on purpose):
+  // game is now what a person could take, and what they saw fades to not
+  // knowing. FORAGE 19 -> 9, HUNT 20 -> 27. Cause shown by switching the two
+  // rules off in this same tree (SIM_MUTANT): FORAGE 16, HUNT 20, inside the
+  // old pin. One seed and one bot: it says the mix moved, not that it is better.
+  // Tolerance stays 25%.
+  // Re-pinned 2026-12-25 (both of the above joined on lead/next; no new design
+  // change): FORAGE 14 -> 9 is the hunting grounds' own figure, unchanged by
+  // the join, and SEEK 11 -> 14 is that branch's too. EAT 25 -> 33 on this
+  // seed comes from neither side alone (25 on each), so it was measured on
+  // seeds 84101-84108: EAT totals 221 before, 226 on the hunting branch, 234
+  // joined, six of eight seeds identical to the hunting branch, and any one
+  // seed runs from 20 to 39 on all three. A single seed's swing, not a
+  // change in how people eat. Only the failing kinds move; tolerance 25%.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 33, VISIT: 44, FORAGE: 9, SEEK: 14, HUNT: 31 },
 
 
 };

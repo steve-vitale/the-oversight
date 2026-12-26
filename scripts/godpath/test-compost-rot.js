@@ -85,16 +85,18 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
   const fedGround = () => G.map.tiles.flat().filter(q => q && q.compost).length;
   camp(true);
   T.ok('Haven\'s spoiled food is put by for them, and is not in the pantry', v.rotHeap === 6 && v.pantry.length === 1 && v.pantryKcal === 900, JSON.stringify([v.rotHeap, v.pantryKcal]));
-  const dep = fixed(() => G.villagerDepleteTiles(id, 3));
-  T.ok('a piece goes into each ground they work', dep.depleted === 3 && fedGround() === 3 && v.rotHeap === 3 && dep.fedMult === 1, JSON.stringify([dep, v.rotHeap]));
-  const all = G.map.tiles.flat().filter(Boolean); for (const q of all) q.compost = true;
-  T.ok('fed ground gives anybody a tenth more', Math.abs(fixed(() => G.villagerDepleteTiles(id, 3)).fedMult - 1.1) < 1e-9 && v.rotHeap === 3);
+  // asked to forage, they work one patch a day as on a trip of their own (foodStore.js dutyFood)
+  const near = () => { const h = G.state.village; for (const q of G.map.tiles.flat()) if (q) { q.stock = 50; q.maxStock = 50; q.vigor = 100; } G.dayPart = 0; h.dutyTrip = {}; h.away = {}; h.workedToday = {}; return fixed(() => G.dutyFood(id, 'gather')); };
+  const day1 = near();
+  T.ok('asked to forage, they dig a piece into the ground they work', !!day1 && day1.kcal > 0 && fedGround() === 1 && v.rotHeap === 5 && !!G.tileAt(day1.at.x, day1.at.y).compost, JSON.stringify([day1, fedGround(), v.rotHeap]));
+  const day2 = near();
+  T.ok('and the next day that ground gives them a tenth more, and takes no second piece', day2.at.x === day1.at.x && day2.at.y === day1.at.y && Math.abs(day2.kcal / day1.kcal - 1.1) < 0.01 && v.rotHeap === 5, JSON.stringify([day1.kcal, day2, v.rotHeap]));
   const trip = fed => { const q = G.tileAt(2, 2); q.stock = 50; q.maxStock = 50; q.vigor = 100; if (fed) q.compost = true; else delete q.compost; v.rotHeap = 0; return fixed(() => G.foodTripCatch(id, { role: 'gather', nx: 2, ny: 2 }, 2, 0.5)).kcal; };
   const bare = trip(false), rich = trip(true);
   T.ok('and so does a trip there', Math.abs(rich / bare - 1.1) < 0.01, JSON.stringify([bare, rich]));
   trip(false); v.rotHeap = 1; fixed(() => G.foodTripCatch(id, { role: 'gather', nx: 2, ny: 2 }, 2, 0.5));
   T.ok('which feeds the ground they walked to', G.tileAt(2, 2).compost === true && v.rotHeap === 0);
-  camp(false); fixed(() => G.villagerDepleteTiles(id, 3));
+  camp(false); near();
   T.ok('control: with nobody to carry it, Haven throws it out', !v.rotHeap && !fedGround());
 
   T.section('what the card says');

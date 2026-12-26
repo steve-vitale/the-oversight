@@ -222,7 +222,7 @@
     if (!node) return;
     try { if (Game.campaignGrieve) Game.campaignGrieve(snap, NET); } catch (e) { console.warn('network grieve', e); }
     const n = survivors();
-    if (snap.result === 'won' || (snap.result === 'routed' && snap.pieceDead) || snap.fell) {
+    if (snap.result === 'won' || ((snap.result === 'routed' || snap.result === 'fled') && snap.pieceDead) || snap.fell) {
       if (Game.titanFellSaid) Game.titanFellSaid(snap, node.title);
       removePieces(node.id);
       c.cleared.push(node.id);

@@ -450,6 +450,7 @@
     'combat.trade_window':     { noun: 'attack when trading blows' },
     'craft.success':           { more: 'crafting success', less: 'crafting success' },
     'drama.resolve_bonus':     { noun: 'resolve when settling village drama' },
+    'healing.true_cure':       { custom: function () { return 'a treated sickness ends, not just eases'; } },
     'fire.heat':               { noun: 'fire heat (each point: fires burn ~25% stronger)' },
     'fire.success':            { noun: 'fire-starting success', chance: true },
     'food.bank_mult':          { custom: function (op, v) { return (op === 'multiply' ? trimNum(v) + 'x calorie bank' : '+' + trimNum(v) + ' calorie bank'); } },

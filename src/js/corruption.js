@@ -15,6 +15,7 @@
 //   - corruption_hidden: the number never renders in UI; it surfaces through behavior tells, unease lines, and witnessed acts (code: corruptionOf, Steve 2026-10-09)
 //   - foil_drag: high player corruption drags trust gains — the two systems push against each other (code: trustGainProgressive wrap, Steve 2026-10-09)
 //   - slope: the first cannibal meal costs the most trauma; repeats desensitize while corruption gains accelerate and cravings grow (code: eatCannibal, Steve 2026-10-09)
+//   - feeds_only_where_the_body_lies: a corrupted villager in a starving village feeds only on an unburied body lying on their own node (deathPlaceOf); nobody feeds on the dead at a distance (code: npcCannibalTick, the lead's call 2026-12-25)
 //   - contextual_norms: discovered cannibalism means exile in a healthy village, horror-without-exile when starving, a power move when corrupted (code: cannibalNorm, Steve 2026-10-09)
 //   - fear_not_love: fear compels obedience but never loyalty; it collapses when the feared show weakness (code: addFear/fearWeakness, Steve 2026-10-09)
 //   - bottom_up: village corruption emerges from its members' corruption, not a flag (code: villageCorruption, Steve 2026-10-09)
@@ -430,15 +431,24 @@
           return clamp100((v.corruption || {})[id]) >= 35;
         });
         if (!cands.length) return;
-        const vid = cands[Math.floor(R() * cands.length)];
-        const c = corpses[Math.floor(R() * corpses.length)];
+        // A BODY IS WHERE IT IS (w9 2026-12-25, the lead's call): one can
+        // only feed on the dead lying where they are (deathPlaceOf, as for
+        // the dead: with the bearer, else their own node). It used to take
+        // any unburied body at any distance.
+        const placeOf = (id) => { try { return this.deathPlaceOf ? this.deathPlaceOf(id) : null; } catch (e) { console.warn('[corruption] feeder place', e && e.message); return null; } };
+        const near = (id) => { const pl = placeOf(id); return pl ? corpses.filter(c => c.node && c.node.x === pl.x && c.node.y === pl.y) : []; };
+        const able = cands.filter(id => near(id).length);
+        if (!able.length) return;
+        const vid = able[Math.floor(R() * able.length)];
+        const here = near(vid);
+        const c = here[Math.floor(R() * here.length)];
         c.butchered = true; c.npcFed = vid;
         this.addNpcCorruption(vid, 12, 'fed in the hungry dark');
         // evidence: gnawed remains. Examining the corpse can discover it.
         try { this.seedGossip('cannibalism_rumor', { honest: -20, generous: -15 }, []); } catch (e) {}
         // normalization: the village's line moves a fraction
         v.normShift = (v.normShift || 0) + 1;
-      } catch (e) {}
+      } catch (e) { console.warn('[corruption] npc feeding', e && e.message); }
     },
     // discoverNpcCannibalism: the player examines a desecrated corpse and
     // puts it together. Retroactive detonation.
