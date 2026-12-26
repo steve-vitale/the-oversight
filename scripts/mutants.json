@@ -31749,6 +31749,32 @@
    ]
   },
   {
+   "id": "secret-read-by-words",
+   "area": "conversation",
+   "why": "what a secret is about is read from it, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/",
+   "replace": "return (/can't read/",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-old-save-forgotten",
+   "area": "conversation",
+   "why": "a secret saved without its kind is still found",
+   "file": "src/js/conversation.js",
+   "find": "(/can't read/.test(proto.secret || '') ? 'cannot_read' : null)",
+   "replace": "null",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
    "id": "quoted-goodbye",
    "area": "conversation",
    "why": "a goodbye is never quoted as what a talk was about",
