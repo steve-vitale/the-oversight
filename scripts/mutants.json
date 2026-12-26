@@ -34181,7 +34181,7 @@
   {
    "id": "bleed-order-skips-the-tick",
    "area": "combat",
-   "why": "Someone acting on an order does not bleed though the card says they are; scripts/godpath/test-bleed-seen.js must see it.",
+   "why": "Someone who spends their turn on another's wound does not bleed though the card says they are; scripts/godpath/test-bleed-seen.js must see it.",
    "file": "src/js/minds.js",
    "find": "'tbHostileTurn', 'tbVillagerTurn']) {",
    "replace": "'tbHostileTurn']) {",
