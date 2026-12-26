@@ -320,8 +320,8 @@
   // engine-only — the narration staged them but the player had no buttons.
   // Everything built must be reachable.)
   // how long a neighbour waits at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
-  function fireWaits(openDay) {
-    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
+  function fireWaits(openDay, who) {
+    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay, who) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
   }
   function beatsRowHTML() {
     const out = [];
@@ -496,7 +496,7 @@
       }
       const psf = st.pendingSystemFavor;
       if (psf) {
-        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute. <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute.${psf.waitsForAnswer ? fireWaits(psf.heard == null ? null : psf.heard, 'It') : ''} <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
       }
       const aidOut = (st.aidOut || []).concat(st.aidInbound || []);
       if (aidOut.length) {

@@ -75,7 +75,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | havenGrowth | `havenGrowth.js` | play-loop | 2/19 | 1 |
 | havenWork | `havenWork.js` | play-loop | 3/22 | 0 |
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
-| hierarchy | `hierarchy.js` | play-loop | 31/69 | 1 |
+| hierarchy | `hierarchy.js` | play-loop | 31/71 | 1 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
 | journeys | `journeys.js` | play-loop | 19/31 | 1 |
@@ -174,7 +174,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
 | truth | `truth.js` | engine | 0/13 | 0 |
 | ui | `app.js` | classic | 1/7 | 0 |
-| villageAgency | `villageAgency.js` | play-loop | 8/39 | 0 |
+| villageAgency | `villageAgency.js` | play-loop | 8/40 | 0 |
 | villagePressure | `villagePressure.js` | engine | 0/6 | 0 |
 | villager-agency | `villager-agency.js` | engine | 0/10 | 0 |
 | villager-brain | `villager-brain.js` | play-loop | 1/21 | 0 |
@@ -241,17 +241,17 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | KNOWLEDGE EFFECTS | 32467 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32621 | play-loop | 5 | 4 | 68 |
 | THE FEAST BUNDLE | 35551 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38227 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40149 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40207 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40548 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41151 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45937 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46449 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47367 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47662 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48968 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 52857 | play-loop | 8 | 11 | 74 |
+| TURN-BASED GRID COMBAT | 38229 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40151 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40209 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40550 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41153 | play-loop | 6 | 17 | 98 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45939 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46451 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47369 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47664 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48970 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 52859 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

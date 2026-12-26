@@ -36434,6 +36434,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // must not tick on fed days.
       if (v.pantryKcal <= 0 && !_granaryFed) {
         v.hungryDays = (v.hungryDays || 0) + 1;
+        v.fedDays = 0; // fed days in a row (membership.js havenRecovered)
         // GRANARY (haven growth 2026-10-10): sealed reserve bins — the
         // village holds five hungry days, not three. The bins opening is
         // narrated, never silent.
@@ -36459,6 +36460,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (v.hungryDays) this.say('Haven eats again. The hollow look fades.');
         try { if (this.livedHunger) this.livedHunger(v.hungryDays || 0); } catch (e) { console.warn('[game] lived hunger', e); }
         v.hungryDays = 0;
+        v.fedDays = (v.fedDays || 0) + 1;
       }
       // VILLAGER GRIT (Steve 2026-10-09): the village judges contribution
       // (freeloaders get warned, then voted out), and the mentored learn.
