@@ -833,7 +833,9 @@
           s.ambushReady = { mult: Math.max(mult, (s.ambushReady && s.ambushReady.mult) || 0) };
         }
         else p._nextStrikes = { mult, n: 1, label: 'AMBUSH' };
+        const _wind = Game.windupNote(mons);
         for (const m of mons) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
+        if (_wind) Game.say(_wind.trim() + ' (Choose the Terms)');
         let armed = 0;
         for (const a of liveOurs(f)) {
           const allyId = a.kind === 'player' ? Game.villagerId : a.villagerId;
@@ -896,9 +898,10 @@
       // Charge the actual speaker before commanded turns can pass the mantle.
       if (P.grounding) Game.addGrounding(-P.grounding, 'the voice', C.isP ? Game.villagerId : C.vid);
       const rr = P.rallyRounds || 3;
+      const _wind = Game.windupNote(liveMons(f));
       for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
-      line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates. (Speak and Be Heard)`,
-        `${C.name} speaks and every ally hears it at once. Every foe hesitates. (Speak and Be Heard)`);
+      line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates.${_wind} (Speak and Be Heard)`,
+        `${C.name} speaks and every ally hears it at once. Every foe hesitates.${_wind} (Speak and Be Heard)`);
       for (const v of allies) {
         // Commanded turns can settle the fight before the next recipient.
         if (Game.tbfight !== f || f.over) break;

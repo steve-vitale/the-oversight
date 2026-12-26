@@ -33442,7 +33442,7 @@
    "why": "A resident's gut must read held magic (Clean Plate, the iron stomach card) as the bearer's does, not a flat half.",
    "file": "src/js/game.js",
    "area": "food",
-   "find": "gutResist = this.magicTarget ? this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1) : ((_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1);",
+   "find": "gutResist = this.heldMagic(vid, 'food.poison_chance', _purify ? 0.5 : 1, (_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1);",
    "replace": "gutResist = (_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1;",
    "checks": [
     {
@@ -33481,7 +33481,7 @@
    "why": "A resident's stare must carry their magic on intimidation (Fear Itself).",
    "file": "src/js/game.js",
    "area": "combat",
-   "find": "Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget ? this.magicTarget(vid, 'social.intimidate', 0) : 0))",
+   "find": "Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.heldMagic(vid, 'social.intimidate', 0, 0)))",
    "replace": "Math.random() < 0.5",
    "checks": [
     {
@@ -33507,7 +33507,7 @@
    "why": "A resident healer holding Fever's End must end what their hands touch.",
    "file": "src/js/game.js",
    "area": "abilities",
-   "find": "const trueCure = !!this.magicTarget && this.magicTarget(holder, 'healing.true_cure', 0) > 0;",
+   "find": "const trueCure = this.heldMagic(holder, 'healing.true_cure', 0, 0) > 0;",
    "replace": "const trueCure = false;",
    "checks": [
     {
@@ -33902,6 +33902,253 @@
    "checks": [
     {
      "cmd": "scripts/test-death-news.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-p2l-any-ally",
+   "why": "Paid to Leave by Rally Aura + Sweetener pays off only on an EMBOLDENED ally's hit.",
+   "file": "src/js/engine/triggers.js",
+   "area": "abilities",
+   "find": "!!(ctx.actorFighter && (ctx.actorFighter.rallyBuff || 0) > 0) !== !!c.actorEmboldened",
+   "replace": "true !== !!c.actorEmboldened",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-blink-always",
+   "why": "Sand and Knuckles by Blink + Rage needs a blink this round, not any strike.",
+   "file": "src/js/engine/triggers.js",
+   "area": "abilities",
+   "find": "return !!(me && game.tbfight && blinkRound.get(me) === (game.tbfight.round || 0)); }",
+   "replace": "return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-rage-always",
+   "why": "Sand and Knuckles by Blink + Rage needs the bearer raging.",
+   "file": "src/js/engine/triggers.js",
+   "area": "abilities",
+   "find": "return !!(r && (r.rounds || 0) > 0); }",
+   "replace": "return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-sets-unchecked",
+   "why": "Each Sand and Knuckles set pays off only its own way (selfHolds).",
+   "file": "src/js/engine/triggers.js",
+   "area": "abilities",
+   "find": "if (c.selfHolds != null && ![].concat(c.selfHolds)",
+   "replace": "if (false && ![].concat(c.selfHolds)",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-brace-unraised",
+   "why": "A blow the bearer takes on the brace raises onBlocked (brace).",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (_braced && !_sch.braceActive && _pre > 0) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-brace-npc-unraised",
+   "why": "A blow a resident takes on the brace raises onBlocked (brace) as the bearer's does.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "{ actor: t, target: sourceKey || null, amount: pre - final, label: sourceLabel, brace: true }",
+   "replace": "{ actor: t, target: sourceKey || null, amount: pre - final, label: sourceLabel, brace: false }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-blink-unraised",
+   "why": "A blink raises onMove (blink) on the bus.",
+   "file": "src/js/godpath.js",
+   "area": "abilities",
+   "find": "Game.trig('onMove', { actor: p, tiles: dist, blink: true })",
+   "replace": "Game.trig('onMove', { actor: p, tiles: dist, blink: false })",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-fearaura-unsourced",
+   "why": "The bearer's passive fear aura is written through the status engine as the bearer's.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (m.kind === 'monster') this.applyControl(m, 'hesitate', 1, { mode: 'max', by: 'p' });",
+   "replace": "if (m.kind === 'monster') m.hesitate = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-heldmagic-silent",
+   "why": "A missing held-magic reader is reported once, never silently replaced.",
+   "file": "src/js/game.js",
+   "area": "abilities",
+   "find": "console.warn('[villager-magic] missing: held magic not read (' + target + ')');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-windup-silent",
+   "why": "Every hesitate caller says a blow already wound up is still coming (shared helper).",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (!list.length) return '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-bribe-windup",
+   "why": "Bribe says a wound-up blow is still coming.",
+   "file": "src/js/godpath.js",
+   "area": "combat",
+   "find": "and reconsiders its life for ${hes} rounds.${Game.windupNote(m)}${turned}",
+   "replace": "and reconsiders its life for ${hes} rounds.${turned}",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-gravity-windup",
+   "why": "Gravity Well says a wound-up blow is still coming.",
+   "file": "src/js/godpath.js",
+   "area": "combat",
+   "find": "at your feet, staggered` : ''}.${Game.windupNote(staggered)} (Gravity Well)`",
+   "replace": "at your feet, staggered` : ''}. (Gravity Well)`",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-broadcast-windup",
+   "why": "Live Broadcast at its third level says a wound-up blow is still coming.",
+   "file": "src/js/godpath.js",
+   "area": "combat",
+   "find": "if (_wind) Game.say(_wind.trim() + ' (Live Broadcast)');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-table-windup",
+   "why": "A hesitate from the status table (Cowed) says a wound-up blow is still coming.",
+   "file": "src/js/statusEffects.js",
+   "area": "combat",
+   "find": "stacks: stacks }) + ixWind); }",
+   "replace": "stacks: stacks })); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-struck-line",
+   "why": "A foe that hesitates right after its blow lands is told as not following up.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "else if (_struck) this.say(",
+   "replace": "else if (false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "words-census-dread",
+   "why": "A resident's Dread says a wound-up blow is still coming (held by the census).",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "something about the eyes.${this.windupNote(m)} (Dread",
+   "replace": "something about the eyes. (Dread",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-fearaura-resident-missing",
+   "why": "A resident holding fear_aura carries it into the fight as the bearer does (the same push from Paid to Leave).",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (vf.kind !== 'villager' || !vf.villagerId || !vf.alive || !this.npcHasAbility(vf.villagerId, 'fear_aura')) continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "credit-landslide-unsourced",
+   "why": "Landslide's slam stun is credited to whoever threw it, bearer or resident.",
+   "file": "src/js/godpath.js",
+   "area": "combat",
+   "find": "Game.applyStatus(m, 'stun', { turns: 1, source: 'Landslide', by: p.key, silent: true });",
+   "replace": "m.stunned = Math.max(m.stunned || 0, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "evo-reach-skill-lane-offers",
+   "why": "Puppet and Beloved are named unreachable because their only sources are skill-lane; a slotted source must make the named list fail.",
+   "file": "src/data/abilities.json",
+   "area": "abilities",
+   "find": "\"You read souls: one glance tells you who they are.\"\n    },\n    \"lane\": \"skill\",",
+   "replace": "\"You read souls: one glance tells you who they are.\"\n    },\n    \"lane\": \"magic\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-evolution-reach.js"
     }
    ]
   }

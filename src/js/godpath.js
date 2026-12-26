@@ -1249,6 +1249,7 @@
       const mons = liveMons(f).filter(m => cheb(m, p) <= radius && cheb(m, p) > 1).sort((x, y) => cheb(x, p) - cheb(y, p));
       if (!mons.length) { if (C.isP) Game.say('Nothing in reach to pull. (Gravity Well: radius ' + radius + '.)'); return false; }
       let moved = 0, arrived = 0;
+      const staggered = [];
       for (const m of mons) {
         let steps = 0;
         for (let i = 0; i < (a.tiles || 2); i++) {
@@ -1258,10 +1259,10 @@
           m.mx = nx; m.my = ny; steps++;
         }
         if (steps) moved++;
-        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max', by: p.key }); arrived++; }
+        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max', by: p.key }); arrived++; staggered.push(m); }
       }
-      say(C, `You become the low point of the world. ${moved} monster${moved === 1 ? '' : 's'} slide toward you${arrived ? `; ${arrived} land${arrived === 1 ? 's' : ''} at your feet, staggered` : ''}. (Gravity Well)`,
-        `${C.name} becomes the low point of the world: ${moved} monster${moved === 1 ? '' : 's'} slide toward them${arrived ? `, ${arrived} staggered at their feet` : ''}. (Gravity Well)`);
+      say(C, `You become the low point of the world. ${moved} monster${moved === 1 ? '' : 's'} slide toward you${arrived ? `; ${arrived} land${arrived === 1 ? 's' : ''} at your feet, staggered` : ''}.${Game.windupNote(staggered)} (Gravity Well)`,
+        `${C.name} becomes the low point of the world: ${moved} monster${moved === 1 ? '' : 's'} slide toward them${arrived ? `, ${arrived} staggered at their feet` : ''}.${Game.windupNote(staggered)} (Gravity Well)`);
       refresh();
       return moved > 0 || arrived > 0;
     },
@@ -1285,7 +1286,10 @@
           const dmg = rint(slam[0], slam[1]);
           Game.say(`${nm(m)} SLAMS into something that doesn't move. (${dmg}, stunned.)`);
           Game.tbDamage(m.key, dmg, 'landslide', p.key, { quiet: true });
-          m.stunned = Math.max(m.stunned || 0, 1);
+          // Credited to whoever threw it (w13 2026-12-25, the lead: the slam
+          // is the holder's own turn, as Bird Strike is), bearer or resident.
+          try { Game.applyStatus(m, 'stun', { turns: 1, source: 'Landslide', by: p.key, silent: true }); }
+          catch (e) { warn('landslide stun', e); m.stunned = Math.max(m.stunned || 0, 1); }
           slams++;
           if (Game.tbEndCheck && Game.tbEndCheck()) return true;
         }
@@ -1373,6 +1377,8 @@
       p.mx = dest.x; p.my = dest.y;
       syncPos(C);
       if (C.isP) { try { const BA = S.buildarounds; if (BA && BA.onMove) BA.onMove(Game, dist); } catch (e) { warn('onMove', e); } }
+      // A blink is a move on the bus (blink: true), for whoever blinks.
+      try { if (Game.trig) Game.trig('onMove', { actor: p, tiles: dist, blink: true }); } catch (e) { warn('blink onMove', e); }
       say(C, `You are somewhere else: ${dist} tile${dist === 1 ? '' : 's'} away, between one heartbeat and the next. (Blink)`,
         `${C.name} is somewhere else: ${dist} tile${dist === 1 ? '' : 's'} away, between one heartbeat and the next. (Blink)`);
       refresh();
@@ -1416,7 +1422,9 @@
       const rounds = Math.min(5, Math.round(((a.rally || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0)) * mult));
       const allies = alliesOf(f, C);
       for (const v of allies) v.rallyBuff = Math.max(v.rallyBuff || 0, rounds);
+      const _wind = lvlC(C, ab.id) >= 3 ? Game.windupNote(liveMons(f)) : '';
       if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: C.p && C.p.key });
+      if (_wind) Game.say(_wind.trim() + ' (Live Broadcast)');
       if (C.isP) Game.sysSay && Game.sysSay(`📺 "WE'RE LIVE!" +${fans} fans (${s.fans} watching).${allies.length ? ` ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} your voice: emboldened for ${rounds} rounds.` : ''}${mult > 1 ? ` (Crowd Favorite: x${mult.toFixed(1)})` : ''} (Live Broadcast)`);
       else Game.say(`📺 ${C.name} goes LIVE. ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} them: emboldened for ${rounds} rounds. (Live Broadcast)`);
       return true;
@@ -1485,8 +1493,8 @@
           turned = ` And it's on ${C.isP ? 'your' : 'their'} side now: for ${r} rounds it goes for ${nm(other)}. (Sweetener)`;
         }
       }
-      say(C, `You hold out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders its life for ${hes} rounds.${turned} (Bribe)`,
-        `${C.name} holds out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders for ${hes} rounds.${turned} (Bribe)`);
+      say(C, `You hold out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders its life for ${hes} rounds.${Game.windupNote(m)}${turned} (Bribe)`,
+        `${C.name} holds out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders for ${hes} rounds.${Game.windupNote(m)}${turned} (Bribe)`);
       try { Game.tele && Game.tele('godpath_bribe', { monster: (m.mdef || {}).id || m.monsterId, turned: !!turned, who: C.isP ? 'player' : C.vid }); } catch (e) { warn('tele bribe', e); }
       refresh();
       return true;
@@ -1692,7 +1700,7 @@
   function retributionStaggers(hit, level, by) {
     const up = level >= 3 ? hit.filter(m => m.alive && !m.fled) : [];
     for (const m of up) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: by });
-    if (up.length) Game.say(up.length > 1 ? 'They stand there rocking, trying to work out which way is up.' : `${nm(up[0])} stands there rocking, trying to work out which way is up.`);
+    if (up.length) Game.say((up.length > 1 ? 'They stand there rocking, trying to work out which way is up.' : `${nm(up[0])} stands there rocking, trying to work out which way is up.`) + Game.windupNote(up));
     return up.length;
   }
   // leechWard(I): the hurt ally within 2 of the holder that a monster can reach.
@@ -2640,11 +2648,11 @@
           s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           let grown = 0;
           try { for (const it of (game.wornKeepsakes ? game.wornKeepsakes() : [])) { if (game.keepsakeGrow(it, 2, 'last rites')) grown++; } } catch (e) { warn('last rites grow', e); }
-          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max', by: 'p' }); }
+          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) { game.applyControl(k, 'hesitate', 1, { mode: 'max', by: 'p' }); const w = game.windupNote(k); if (w) game.say(w.trim() + ' (Last Rites)'); } }
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between you and the next ${hits} blows.${grown ? ` (${grown} keepsake${grown === 1 ? '' : 's'} +2 bond.)` : ''} (Last Rites)`);
         } else {
           const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;
-          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max', by: v.key }); }
+          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) { game.applyControl(k, 'hesitate', 1, { mode: 'max', by: v.key }); const w = game.windupNote(k); if (w) game.say(w.trim() + ' (Last Rites)'); } }
           v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next ${hits} blows. (Last Rites)`);
         }

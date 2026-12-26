@@ -82,15 +82,17 @@ const K = require('./godpath/lib.js');
     // (A rule that only asked "does anything cause it" would not have caught
     // Paid to Leave, which waited on fear its own parts never cause.)
     const NONE_BY_DESIGN = {
-      // agent decision, for the lead: these sets cause no status in the
-      // bearer's hands; reported, not changed (w13 2026-12-25).
-      'paid_to_leave:rally_aura+sweetener': 'no status from either part',
-      'paid_to_leave:fear_aura+hoarder': 'fear_aura staggers only in a resident\'s hands',
-      'paid_to_leave:crowd_favorite+haggle': 'no status from either part',
-      'sand_and_knuckles:blink+rage': 'no blind from either part',
-      'sand_and_knuckles:turncoat+unbreakable': 'no blind from either part',
-      'sand_and_knuckles:nowhere_man+cornered_rat': 'no blind from either part',
-      'sand_and_knuckles:second_skin+adrenaline_control': 'no blind from either part',
+      // agent decisions with the lead (w13 2026-12-25): these sets cause no
+      // status by an action. Four now pay the pair through a trigger of their
+      // own and one through the fear aura as a fight opens (test-pair-feed);
+      // two are left dead and asked in OPEN-QUESTIONS.
+      'paid_to_leave:rally_aura+sweetener': 'paid by its own trigger: an emboldened ally\'s hit (test-pair-feed)',
+      'paid_to_leave:fear_aura+hoarder': 'fed as the fight opens by the fear aura, bearer or resident (test-pair-feed); no action of its own',
+      'paid_to_leave:crowd_favorite+haggle': 'dead: OPEN-QUESTIONS',
+      'sand_and_knuckles:blink+rage': 'paid by its own trigger: a raging strike after a blink (test-pair-feed)',
+      'sand_and_knuckles:turncoat+unbreakable': 'paid by its own trigger: a blow taken on the brace (test-pair-feed)',
+      'sand_and_knuckles:nowhere_man+cornered_rat': 'paid by its own trigger: a dodge (test-pair-feed; broken-builds list)',
+      'sand_and_knuckles:second_skin+adrenaline_control': 'dead: OPEN-QUESTIONS',
     };
     const caused = [];
     const AS = G.applyStatus;

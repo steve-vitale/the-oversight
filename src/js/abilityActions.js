@@ -1884,6 +1884,11 @@
           if (!best) break;
           m.mx = best.x; m.my = best.y; moved++;
         }
+        // Loom keeps its own field (w13 2026-12-25, agent decision with the
+        // lead): tbMonsterTurn spends m.loomHesitate before status ticks and
+        // before a pending telegraph. The hesitate status is read later, after
+        // a telegraph resolves (where nine foes end their turn), so moving
+        // Loom onto it would weaken it.
         if (moved > 0) { m.loomHesitate = true; backed++; }
         else { m.loomHesitate = false; m.loomCornered = true; cornered++; }
       }
