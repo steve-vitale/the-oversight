@@ -33,7 +33,7 @@ Systems: 184. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | convo-mood | `convo-mood.js` | engine | 0/12 | 0 |
 | convo-scene | `convo-scene.js` | engine | 0/4 | 0 |
 | convo-wants | `convo-wants.js` | engine | 0/28 | 0 |
-| corpses | `corpses.js` | play-loop | 7/18 | 4 |
+| corpses | `corpses.js` | play-loop | 7/22 | 4 |
 | corruption | `corruption.js` | play-loop | 1/9 | 0 |
 | darkPulls | `darkPulls.js` | play-loop | 3/16 | 0 |
 | day-engine | `engine/day.js` | engine | 0/2 | 0 |
@@ -311,6 +311,6 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | table-beats.json | tableBeats | engine | endingKey.js, game.js |
 | table-endings.json | tableEndings | engine | endingKey.js, game.js |
 | titans.json | titans | engine | game.js, overtime.js, titans.js |
-| tracks.json | tracks | engine | endingKey.js, foodStore.js, game.js, ladder.js, rivals.js, skill-teaching.js, tracks.js, villager-build.js |
+| tracks.json | tracks | engine | corpses.js, endingKey.js, foodStore.js, game.js, ladder.js, rivals.js, skill-teaching.js, tracks.js, villager-build.js |
 | villagers.json | villagers | classic | alienPlayers.js, app.js, betrayal.js, carexplore.js, codex-people.js, contestEngine.js, conversation.js, convo-wants.js, corpses.js, encounters.js, endingKey.js, fallen-memorial.js, fieldChoices.js, fieldFights.js, food.js, game.js, journal.js, ledger.js, lifeseed.js, membership.js, memdepth.js, naming-rite.js, nomad-drive.js, nomad-scenes.js, nomad.js, pods.js, progression.js, records.js, relay-ext.js, table-beloved.js, table-witness.js, table.js, villageAgency.js, villager-agency.js, villager-roster.js, wayfarers.js |
 | wave-ledger.json | waveLedger | engine | game.js, waveLedger.js |

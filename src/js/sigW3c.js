@@ -102,7 +102,9 @@
     try { roster = ((game.state || {}).village || {}).roster || []; } catch (e) {}
     var dead = corpses.filter(function (c) { return roster.indexOf(c.villagerId) === -1; });
     var known = dead.filter(function (c) { return c.deathKnown; });
-    var pool = known.length ? known : dead;
+    // Only a death the bearer knows of (w9 2026-12-25): a face they do not
+    // know is dead would tell them before anyone did. None known: a stranger.
+    var pool = known;
     if (!pool.length) return { name: 'a stranger', vid: null, stranger: true, line: null, abilities: [], cause: null };
     var c = pool[Math.floor(Math.random() * pool.length)];
     // A REAL line they said: the village-wide conversation memory

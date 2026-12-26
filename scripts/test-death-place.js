@@ -46,12 +46,17 @@ const J = (o) => JSON.stringify(o);
   const resetGrave = () => { delete Game.progState().crises['first-grave']; Game.state.challengeQueue = (Game.state.challengeQueue || []).filter(q => q.id !== 'first-grave'); };
   const bearerTo = (x, y) => { Game.map.px = x; Game.map.py = y; };
   const out = { x: hav.x + 2, y: hav.y };
+  // STEP 2 (death news, w9 2026-12-25): the first grave now waits until
+  // Haven and the bearer both know (test-death-news.js proves when). This
+  // test is about where the body lies, so both are told at once here.
+  const knowNow = (vid) => { const r = Game.deathNewsOf ? Game.deathNewsOf(vid) : null; if (r && !(r.heard && r.bearer)) { r.heard = true; r.heardAt = Game._dnNow(); Game._dnBearerLearns(r, 'knew'); } };
 
   // 1. Dies at Haven of sickness (hurtVillager, the real lethal path) while the bearer is out.
   bearerTo(out.x, out.y);
   let n0 = said.length;
   Game.hurtVillager(roster[0], 500, 'sickness');
   const c1 = corpseOf(roster[0]);
+  knowNow(roster[0]);
   ok('home death, bearer out: a body', !!c1, J(roster[0]));
   ok('home death, bearer out: the body lies at Haven, not by the bearer', !!c1 && c1.node.x === hav.x && c1.node.y === hav.y, c1 && J(c1.node));
   ok('home death, bearer out: the first grave says the village will dig', /will dig its first grave/.test(since(n0)) && !/out where they fell/.test(since(n0)), since(n0).slice(0, 300));
@@ -64,6 +69,7 @@ const J = (o) => JSON.stringify(o);
   n0 = said.length;
   Game.expedDeath(roster[1], 'a Black Bear', Game.displayName(roster[1]), true, null);
   const c2 = corpseOf(roster[1]);
+  knowNow(roster[1]);
   ok('expedition death: the body lies on their own node', !!c2 && c2.node.x === exp.x && c2.node.y === exp.y, c2 && J(c2.node));
   ok('expedition death: the body is not at the bearer\'s tile', !!c2 && !(c2.node.x === Game.map.px && c2.node.y === Game.map.py), c2 && J(c2.node));
   ok('expedition death: the first grave says they lie out where they fell', /out where they fell/.test(since(n0)), since(n0).slice(0, 300));
@@ -75,6 +81,7 @@ const J = (o) => JSON.stringify(o);
   n0 = said.length;
   Game.hurtVillager(roster[2], 500, 'monster');
   const c3 = corpseOf(roster[2]);
+  knowNow(roster[2]);
   ok('beside you: the body lies on the bearer\'s tile', !!c3 && c3.node.x === out.x && c3.node.y === out.y, c3 && J(c3.node));
   ok('beside you: at their own grid spot', !!c3 && c3.mx === 3 && c3.my === 5, c3 && J([c3.mx, c3.my]));
   ok('beside you: the bearer is told', since(n0).includes(Game.displayName(roster[2]) + ' is dead.'), since(n0).slice(0, 300));
