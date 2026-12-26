@@ -1,0 +1,59 @@
+{
+ "scene": "post",
+ "viewport": "390x736",
+ "root": "D:\\owtmp\\w12\\wt-post",
+ "served": {
+  "/src/js/conversation.js": "40cbce929b8771ea",
+  "/src/js/party.js": "745232bf80c1a9aa",
+  "/src/js/villager-objectives.js": "ed2bd01891445aa1",
+  "/src/js/havenLife.js": "1a95fc98f36246b0",
+  "/src/js/playloop-haven.js": "1d0a764f9ac9cb10"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-post-390x736.png"
+  },
+  {
+   "step": "prepared: a medic at Haven, nobody needing them, the pantry bare; everyone else held in talk",
+   "ok": true,
+   "id": "gen_yh80dh4",
+   "ref": "the person in their 30s",
+   "holder": "gen_yh80dh4",
+   "postRead": {
+    "post": "medic",
+    "hold": false,
+    "why": "free",
+    "low": true,
+    "left": null
+   },
+   "shot": "02-prepared-post-390x736.png"
+  },
+  {
+   "step": "tap through the day at Haven until the medic decides; the line on the phone",
+   "ok": true,
+   "taps": [
+    "Stay and tend Haven",
+    "Around Haven",
+    "Rest",
+    "Rest"
+   ],
+   "state": {
+    "away": true,
+    "left": {
+     "medic": 1,
+     "keeper": 0
+    },
+    "part": 1
+   },
+   "line": "A person, maybe 30s heads out to forage. \"Out for a forage. If I'm late, start without me.\" 🩺 The person in their 30s leaves the sickroom for the day: nobody at Haven needs tending, and the pantry is nearly bare. Back by evening. Iron cold. Even the ticks are shelved.",
+   "shot": "07-post-line-post-390x736.png",
+   "fits": {
+    "scrollH": 736,
+    "innerH": 736
+   }
+  }
+ ],
+ "pageErrors": []
+}
