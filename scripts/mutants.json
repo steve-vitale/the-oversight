@@ -37155,8 +37155,8 @@
    "area": "combat",
    "why": "The gate says the wild goes quiet while the monster is still out there; test-haven-gate-restore.js must see it.",
    "file": "src/js/game.js",
-   "find": "        if (_back) this.say(`🚪 BARRIER CROSSED",
-   "replace": "        if (false) this.say(`🚪 BARRIER CROSSED",
+   "find": "const _gateLine = _back ? `",
+   "replace": "const _gateLine = false ? `",
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-gate-restore.js"
