@@ -43,7 +43,19 @@ const K = require('./godpath/lib'), T = K.reporter('lead day');
   T.ok('failing control: with every part due, the racks four times a day', old.length === 4, JSON.stringify(old));
   reset('wood'); const day = G.assignFeedCand(R);
   T.ok('running the work is their day, as if asked', !!day && day.kind === 'ASSIGN' && day.assignTask === 'wood', JSON.stringify(day));
-  reset('hunt'); G.state.village.workedToday[R] = { day: 10, task: 'hunt' }; G.dayPart = 3; { const b = G.foodBroughtToday(R); G.resolveAssignments(); T.ok('home at night from a hunt of their own: nothing more is paid', G.foodBroughtToday(R) === b); }
+  // The night's hunt is told by the trail it adds to and the day's record: one
+  // night seldom ends in a kill, so the food brought home can't tell. The same
+  // night with no hunt behind them is the control.
+  const night = (own) => {
+    reset('hunt'); const vg = G.state.village; vg.huntStalk = {}; if (own) vg.workedToday[R] = { day: 10, task: own }; G.dayPart = 3;
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') t.wildlife = { cottontail_rabbit: 5 }; }
+    const b = G.foodBroughtToday(R); G.resolveAssignments();
+    return { food: G.foodBroughtToday(R) - b, trip: !!(vg.dutyTrip || {})[R], trail: G.huntTrail(R, 'cottontail_rabbit') };
+  };
+  { const after = night('hunt'), fresh = night(null);
+    T.ok('home at night from a hunt of their own: no second hunt, nothing more is paid', after.food === 0 && !after.trip && after.trail === 0, JSON.stringify(after));
+    T.ok('control: the same night with no hunt behind them is hunted', fresh.trip && (fresh.trail > 0 || fresh.food > 0), JSON.stringify(fresh));
+    for (const k of ['forage', 'fish', 'garden']) { const r = night(k); T.ok('nor after a day of their own at other food work: ' + k, !r.trip && r.food === 0 && r.trail === 0, JSON.stringify(r)); } }
   reset('fish'); T.ok('and the day is remembered as that work, not as one of their own', G.foodDayKind(R) === 'fish', String(G.foodDayKind(R)));
   reset('hunt'); { const vg = G.state.village; vg.taskLeads = {}; vg.challenge = { cid: R, task: 'hunt' }; const r = G.yieldChallenge(R);
     T.ok('yielding makes them the lead, and does not promise work every part', G.state.village.taskLeads.hunt === R && /every day/.test(r.result) && !/every part/.test(r.result), JSON.stringify(r)); }

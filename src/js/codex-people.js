@@ -444,7 +444,10 @@
       const r = _registerDeath.call(this, opts);
       try {
         if (opts && (opts.kind === 'person' || opts.kind === 'villager') && opts.villagerId && opts.villagerId !== this.villagerId) {
-          this.closePersonBook(opts.villagerId, { cause: opts.cause, place: 'out there' });
+          // DEATH NEWS (w9 2026-12-25): the page closes when the bearer knows.
+          const _dn = this.deathNewsOf ? this.deathNewsOf(opts.villagerId) : null;
+          if (_dn && !_dn.bearer) _dn.bookHeld = true;
+          else this.closePersonBook(opts.villagerId, { cause: opts.cause, place: 'out there' });
         }
       } catch (e) {}
       return r;

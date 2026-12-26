@@ -124,6 +124,23 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('bare hands take no deer', (ht.wildlife.white_tailed_deer || 0) === 2 && !/deer/i.test(hunt.what || ''), JSON.stringify(hunt));
   const rabbitKcal = G.data.animals.find(x => x.id === 'cottontail_rabbit').calories;
   ok('meat is the animals taken, not a roll', hunt.kcal === Math.round(rabbitKcal * W.hunt.meatShare) * hunt.takes, JSON.stringify(hunt));
+  // The same hunter by trade, one day short of the same deer: a day's hunting is
+  // worked towards now, so without the trail nobody kills one in a day and the
+  // check above can't tell bare hands from a spear.
+  {
+    const p = G.getPerson(c), eq = p.equipped, spear = (G.data.items.items || G.data.items).find(x => x.id === 'hunting_spear');
+    const deer = armed => {
+      ht.wildlife = { white_tailed_deer: 2 };
+      p.equipped = armed ? { melee: Object.assign(structuredClone(spear), { itemId: 'hunting_spear', units: 1 }) } : {};
+      v.huntStalk = { [c]: { white_tailed_deer: { n: 0.99, day: day() } } };
+      const r = G.takeGameNear(c, hx, hy, 'hunt', 3, 0.5, 1);
+      return { takes: r.takes, left: ht.wildlife.white_tailed_deer || 0, after: r.faced };
+    };
+    const bare = deer(false), spears = deer(true);
+    ok('one day short of a deer, bare hands neither kill it nor go after it', bare.takes === 0 && bare.left === 2 && bare.after.length === 0, JSON.stringify(bare));
+    ok('and the same hunter with a spear brings that deer down', spears.takes === 1 && spears.left === 1, JSON.stringify(spears));
+    p.equipped = eq; v.huntStalk = {};
+  }
   ht.wildlife = {};
   const empty = G.foodTripCatch(c, { nx: hx, ny: hy, role: 'hunt' }, 4, 0.5);
   ok('no game on the ground, no meat: they pick what grows there instead', !(empty.takes > 0) && empty.kind === 'greens' && empty.role === 'gather' && !!empty.none, JSON.stringify(empty));
