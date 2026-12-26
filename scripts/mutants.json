@@ -8172,10 +8172,19 @@
   {
    "id": "instruments-capable-heed-no-home",
    "area": "instruments",
-   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home",
-   "file": "scripts/policies/capable.js",
-   "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
-   "replace": "    void 0;",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home. Two steps bring them home, the walk and then the clearing of a blocked way, which walks too, so taking out the first alone changed nothing (2026-12-26): both go. instruments-capable-heed-clear-unwired takes out the second alone",
+   "edits": [
+    {
+     "file": "scripts/policies/capable.js",
+     "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
+     "replace": "    void 0;"
+    },
+    {
+     "file": "scripts/policies/capable.js",
+     "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+     "replace": "    void 0;"
+    }
+   ],
    "checks": [
     {
      "cmd": "scripts/test-bot-warnings.js"
