@@ -101,12 +101,14 @@ The dice give this walk a first gift (green_whisper), and its sense line ("The g
 
 n-news-fold's arrival check now follows the accepted design. On arrival the news is whole, or folded only because whole it would run the page over. The scene proves the second case: one tap opens every word, and opened, the page has no room for it (the card scrolls inside itself). A second tap folds it again. On the dice this is the case in the longest, beast and large rounds. The smoke round still reads whole.
 
+A new "middle" round (the longest first sight's first six sentences) must read whole on arrival, with no fold allowed. On the dice it fits at both sizes only because the arriving scene gives up height, so it keeps mutant `news-arrival-scene-full-height` killed (on the dice the longest round now folds, so that mutant had survived). r-bodies also checks the body line is never clamped to a line count, so `body-line-cut-to-one-line` is killed whatever the line's length.
+
 ## Results on the final code (pinned dice)
 
 | Run | 736 | 844 |
 |---|---|---|
-| Fix: r-bodies, r-bodies-crowd, n-news-fold | 108 passed, 0 failed | 108 passed, 0 failed |
-| Control: the same scenes on lead/next 293738afa5 | 90 passed, 10 failed | 87 passed, 13 failed |
+| Fix: r-bodies, r-bodies-crowd, n-news-fold | all passed, 0 failed (counts in the hand-off) | all passed, 0 failed |
+| Control: the same scenes (before the middle round) on lead/next 293738afa5 | 90 passed, 10 failed | 87 passed, 13 failed |
 
 Pictures (390x736, final code): `dice-body-736.png` (body line by looks beside the sense line), `dice-beast-more-736.png` (list opened under the folded news; the stay whole).
 

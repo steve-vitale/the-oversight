@@ -40,14 +40,15 @@ const noneCovered = (L) => L.btns.filter(b => b.bottom > 0 && b.top < L.inner).e
 // below"): a row cut to a sliver there said nothing.
 const cutShows = (L) => L.scroll.h <= L.scroll.c + 2 || L.below;
 
-async function round(P, ok, tag) {
+async function round(P, ok, tag, strict) {
   let L = await layout(P);
   ok(`${tag}: the news card is up on arrival`, !!L.news && /Smoke on the horizon/.test(L.news.text), L.news);
   if (!L.news) return;
   // Whole on arrival, or folded to its heading only because whole it would
   // run the page over (the crowded place, accepted 2026-12-26): opened by
   // one tap it says every word, and the page then has no room for it.
-  if (L.news.folded) {
+  if (strict) ok(`${tag}: it fits, so on arrival it reads whole without a tap`, !L.news.folded && !L.news.cut, L.news);
+  else if (L.news.folded) {
     await P.tap('.pl-news');
     const O = await layout(P);
     ok(`${tag}: folded on arrival only for room: one tap opens every word, and whole it runs the page over`, !!O.news && !O.news.folded && O.news.text.length > L.news.text.length && (O.page > O.inner + 1 || O.news.cut), { arrive: L.news, opened: O.news, page: O.page, inner: O.inner });
@@ -106,6 +107,21 @@ SCENES['n-news-fold'] = async (P, ok) => {
     G.state.scholar.animal = null; G.state.strangerNear = null; G.pendingEncounter = null;
   });
   await round(P, ok, 'smoke');
+  // PREPARED: a first sight of middle length (the longest one's first six
+  // sentences). On the pinned dice it fits whole at 736 and 844 only because
+  // the arriving scene gives up height; it must read whole, untapped.
+  const mid = await P.prep((G) => {
+    const e = (G.log || []).find(x => / — \d+ people, \d+ days? in\./.test(G.playLine(x)));
+    if (!e) return null;
+    const vs = Object.values(G.state.villages || {}).concat(G.state.otherVillages || []).filter(v => v && v.name);
+    const name = vs.map(v => v.name).sort((a, b) => b.length - a.length)[0] || 'Somebody Else';
+    const text = "Straight lines. You had forgotten straight lines. Beds, and a scarecrow in somebody's good coat, and smoke behind it. "
+      + `${name} — 23 people, 117 days in. Farmers, by the look of it. They know 14 plants — 9 new to you.`;
+    for (const k of ['text', 'msg', 'message']) if (typeof e[k] === 'string') e[k] = text;
+    return G.playLine(e);
+  });
+  ok('the middle first sight is prepared', !!mid && /9 new to you\.$/.test(mid), mid);
+  await round(P, ok, 'middle', true);
   // PREPARED: the longest first sight the camp voices can say, about the
   // longest-named camp of this world: the longest opening, every fact
   // (plants known, new ones, lean) and the longest closing.

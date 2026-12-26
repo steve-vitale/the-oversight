@@ -50,8 +50,8 @@ SCENES['r-bodies'] = async (P, ok) => {
   if (await P.has('.pl-decision .pl-choice')) { await P.shot('r-bodies-first-grave'); for (let i = 0; i < 3 && await P.has('.pl-decision .pl-choice'); i++) { await P.tap('.pl-decision .pl-choice'); await P.sheets(); } }
   const line = await text(P, '.pl-dead');
   ok('the place says who lies here (by name, or by looks when the name is not known)', !!line && line.indexOf(at.first ? at.first : at.looks) === 0 && / lies here, /.test(line), { line, at });
-  const cut = await P.page.evaluate(() => { const e = document.querySelector('.pl-dead'); return !e || e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1; });
-  ok('who lies here is read whole, not cut', !cut, { line });
+  const cut = await P.page.evaluate(() => { const e = document.querySelector('.pl-dead'); if (!e) return 'none'; const cs = getComputedStyle(e); return e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 ? 'cut' : (cs.webkitLineClamp && cs.webkitLineClamp !== 'none') ? 'clamped to ' + cs.webkitLineClamp + ' line(s)' : ''; });
+  ok('who lies here is read whole, never clamped to a line count (looks run long)', !cut, { line, cut });
   const f1 = await fit(P);
   ok('one phone screen', f1.page <= f1.inner + 1, f1);
   await P.shot('r-bodies-place');
