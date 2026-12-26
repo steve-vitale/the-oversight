@@ -241,17 +241,17 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | KNOWLEDGE EFFECTS | 32369 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32523 | play-loop | 5 | 4 | 68 |
 | THE FEAST BUNDLE | 35453 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38124 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40034 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40092 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40433 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41036 | play-loop | 5 | 17 | 96 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45796 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46308 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47226 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47521 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48827 | play-loop | 2 | 4 | 33 |
-| PHOENIX REWORK | 52636 | play-loop | 8 | 11 | 74 |
+| TURN-BASED GRID COMBAT | 38126 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40036 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40094 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40435 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41038 | play-loop | 5 | 17 | 96 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45798 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46310 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47228 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47523 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48829 | play-loop | 2 | 4 | 33 |
+| PHOENIX REWORK | 52638 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

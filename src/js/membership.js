@@ -20,7 +20,7 @@
 //   - havenDrawWithMore(extra) -> the evening header's draw with the newcomers' need added; the card's nights held and the reserve it keeps are both over it
 //   - applicantDeed(villageId, kind, opts) -> people moved: a deed Haven did to that village (fed, feast, defended, helped, trade; raid, plunder, begRefused, turnedAway) moves each adult's resolve once by migration.json apply.deeds x restless, good toward Haven and bad away (w10 2026-12-25)
 //   - villageShort(ov) -> true when a neighbour not in famine holds under one day's food a head in its own stores (the shortage push, w10 2026-12-25)
-//   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldHostCan(ov), foldOfferStands(pf), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
+//   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), havenRecovered(), foldHostCan(ov), foldOfferStands(pf), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
 //   - villageKnowsHavenByContact(ovId) -> true only when the village met Haven at its fire or swore a bond (lore visit/link), never by hearsay or broadcast
 //   - joinLogNote(app, fields), joinLogRequest(app, via): state.joinLog, one entry per request to join, for the probes only (never read by game code): day, via, arch, cause, trouble, village, stores kcal and nights, pantry days shown, the card's food words, hard season, then answer, answerDay, arriveDay, arriveFailed, rosterId, leftDay, leftHow (w10 2026-12-24, names agreed with w14)
@@ -2116,6 +2116,22 @@
     // foldOfferTick: OR VICE VERSA (Steve 2026-11-18). A neighbour that could
     // carry Haven offers to take it in while Haven is failing. A played
     // offer (state.pendingFold), answered by answerFoldOffer.
+    // havenRecovered(): the way out matches the way in (agent decision
+    // 2026-12-26): failing after hungryDays empty days, recovered only after
+    // as many fed days in a row (v.fedDays, game.js endDay); failing for too
+    // few people, recovered once there are enough. One meal among hungry
+    // days is not a recovery.
+    havenRecovered() {
+      var F = this._migRules().fold || {};
+      var v = this.state.village || {};
+      var bearer = this.villagerId, self = this;
+      var living = (v.roster || []).filter(function (id) {
+        if (!id || id === bearer) return false;
+        try { return !(self.deadMarked && self.deadMarked(id)); } catch (e) { return true; }
+      }).length;
+      if (living <= (F.peopleAtMost | 0)) return false;
+      return (v.hungryDays | 0) === 0 && (v.fedDays | 0) >= (F.hungryDays || 999);
+    },
     // foldHostCan(ov): could this neighbour make the offer, by the test the
     // offer is made on (size, opinion of Haven, not warlike, giving enough).
     foldHostCan(ov) {
@@ -2126,10 +2142,10 @@
       try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] fold character', e && e.message); }
       return !!(ch && ch.giving >= (F.givingAtLeast || 0));
     },
-    // foldOfferStands(pf): the offer's reason is still there: Haven is still
-    // failing and the host could still make it (agent decision 2026-12-26).
+    // foldOfferStands(pf): the offer's reason is still there: Haven has not
+    // recovered and the host could still make it (agent decision 2026-12-26).
     foldOfferStands(pf) {
-      if (!pf || !this.havenFailing()) return false;
+      if (!pf || this.havenRecovered()) return false;
       return this.foldHostCan(this._migVillage(pf.villageId));
     },
     // _foldWithdraw(pf): the reason is gone, so the offer is withdrawn: no
@@ -2142,7 +2158,7 @@
       st.foldDeclinedUntil = (s.day || 0) + (F.declineCooldown || 10); // the declined offer's spacing
       var here = false;
       try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[membership] fold presence', e && e.message); }
-      var why = this.havenFailing() ? `${pf.villageName} can no longer carry you` : `${pf.speaker} hears Haven is finding its feet`;
+      var why = this.havenRecovered() ? `${pf.speaker} hears Haven is finding its feet` : `${pf.villageName} can no longer carry you`;
       if (here) this.say(`Word from ${pf.villageName}: ${why}. The offer to take Haven in is withdrawn, with no hard words.`);
       return 'withdrawn';
     },

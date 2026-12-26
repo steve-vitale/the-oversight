@@ -4,7 +4,8 @@
 // (havenFailing) by a host that could carry it (foldHostCan). Before, it
 // stayed open after both stopped being true, and accepting folded a healthy
 // Haven on an old offer. Now, through the real day path (foldOfferTick):
-//   - Haven no longer failing: the offer is withdrawn, no cost, said once
+//   - Haven recovered (as many fed days in a row as hungry days made it
+//     fail; one meal among hungry days is not enough): withdrawn, no cost, said once
 //     if the player is home, and no new offer for declineCooldown days;
 //   - the host no longer able (here, its opinion of Haven fallen below the
 //     offer's own line): withdrawn the same way;
@@ -25,7 +26,8 @@ const K = require('./godpath/lib'), T = K.reporter('fold-withdrawn');
   const home = yes => { const hx = v.px ?? 4, hy = v.py ?? 4; G.map.px = yes ? hx : (hx >= 4 ? 0 : 8); G.map.py = yes ? hy : (hy >= 4 ? 0 : 8); };
   const offer = () => { st.pendingFold = { villageId: host.id, villageName: host.name, speaker: 'Oren', day: d0 }; st.foldDeclinedUntil = 0; };
   const makeHostAble = () => { host.extinct = false; host.population = Math.max(F.hostMin + 4, host.population | 0); host.opinion = 40; };
-  const failing = yes => { v.hungryDays = yes ? F.hungryDays + 1 : 0; };
+  // failing: empty days past the line; recovered: as many fed days in a row
+  const failing = yes => { if (yes) { v.hungryDays = F.hungryDays + 1; v.fedDays = 0; } else { v.hungryDays = 0; v.fedDays = F.hungryDays; } };
   // PREPARED: the host's character is its history, and none on this seed is
   // giving enough; the first neighbour is given a giving character (0.6)
   // and is not warlike, so the offer test turns on size and opinion here.
@@ -44,12 +46,19 @@ const K = require('./godpath/lib'), T = K.reporter('fold-withdrawn');
   G.foldOfferTick();
   T.ok('still failing, host still able: the offer stands', !!st.pendingFold);
 
+  T.section('one meal among hungry days');
+  makeHostAble(); failing(true); offer(); home(true);
+  v.hungryDays = 0; v.fedDays = 1; // ate once, after empty days
+  setDay(d0 + 1); G.foldOfferTick();
+  T.ok('one fed day is not a recovery: the offer stands', !!st.pendingFold);
+  T.ok('and accepting still works on it (checked, not withdrawn)', G.foldOfferStands(st.pendingFold));
+
   T.section('Haven recovers');
   makeHostAble(); failing(true); offer(); home(true);
   failing(false);
   let says = K.captureSays(G);
   setDay(d0 + 2); G.foldOfferTick();
-  T.ok('no longer failing: the offer is withdrawn', !st.pendingFold);
+  T.ok('two fed days in a row: the offer is withdrawn', !st.pendingFold);
   T.ok('said once, you were home, naming the reason', says.filter(l => /withdrawn/.test(l)).length === 1 && says.some(l => /finding its feet/.test(l)), says.slice(-2));
   T.ok('no new offer for the declined spacing', st.foldDeclinedUntil === d0 + 2 + F.declineCooldown, st.foldDeclinedUntil);
   says.restore();

@@ -37331,6 +37331,19 @@
      "cmd": "scripts/test-silence-answer.js"
     }
    ]
+  },
+  {
+   "id": "fold-one-meal-recovers",
+   "area": "villages",
+   "why": "The way out matches the way in: one meal among hungry days is not a recovery; it takes as many fed days in a row as hungry days made Haven fail.",
+   "file": "src/js/membership.js",
+   "find": "      return (v.hungryDays | 0) === 0 && (v.fedDays | 0) >= (F.hungryDays || 999);",
+   "replace": "      return (v.hungryDays | 0) === 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fold-withdrawn.js"
+    }
+   ]
   }
  ]
 }
