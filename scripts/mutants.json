@@ -2082,13 +2082,13 @@
   {
    "id": "combat-editor-cut-onto-body",
    "area": "combat",
-   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it",
+   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it. test-put-down.js names those squares to the cut; the seeded play of test-fight-choices.js never drew one (2026-12-26)",
    "file": "src/js/sigW5.js",
    "find": "          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {",
    "replace": "          var occ = f.fighters.some(function (o) {",
    "checks": [
     {
-     "cmd": "scripts/test-fight-choices.js"
+     "cmd": "scripts/godpath/test-put-down.js"
     }
    ]
   },
