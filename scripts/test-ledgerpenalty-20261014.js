@@ -28,8 +28,10 @@
 //     T3  genuine drain (4000/day), nobody near: no silent sting.
 //     T3w the same drain, seen in the hall past the allowance: -2, said by the
 //         one who saw it (pantryTakeJudge, through the real take).
-//     T5  boundary 3000.4/day: the thief branch fires (caught: -20).
-//     T5b boundary 2999.4/day: the thief branch stays quiet.
+//     T5  boundary 3000.4/day, thief, nobody near: no sting (since
+//         2026-12-25 the gift is judged by who is in the hall, never the
+//         rate; test-light-fingers.js).
+//     T5b boundary 2999.4/day, thief: no sting either.
 //
 // Usage: node scripts/test-ledgerpenalty-20261014.js
 'use strict';
@@ -154,7 +156,7 @@ async function main() {
   Game.hasAbility = (id) => id === 'thief'; // always caught: Math.random = 0.99
   const t5 = pantryTake(500, 10);
   Game.hasAbility = realHasAbility;
-  ok('T5: 3000.4/day net rate: the thief branch fires (caught -20)', t5 === 0,
+  ok('T5: 3000.4/day net rate, thief, nobody near: no sting', t5 === 10,
     `trust 10 -> ${t5}; rate=${netRate7().toFixed(2)}/day`);
 
   console.log('== T5b (GUARD): boundary — 2999.4/day net, thief ==');
@@ -164,7 +166,7 @@ async function main() {
   Game.hasAbility = (id) => id === 'thief';
   const t5b = pantryTake(500, 10);
   Game.hasAbility = realHasAbility;
-  ok('T5b: 2999.4/day net rate: the thief branch stays quiet', t5b === 10,
+  ok('T5b: 2999.4/day net rate, thief: no sting', t5b === 10,
     `trust 10 -> ${t5b}; rate=${netRate7().toFixed(2)}/day`);
 
   console.log('== T6 (RED+GUARD): contributor netting; take-back guard untouched ==');

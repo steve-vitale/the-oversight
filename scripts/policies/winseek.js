@@ -397,6 +397,19 @@ function diplomacyRoad(Game, ctx) {
           how = subTerms ? 'walk' : 'accept';
           if (how === 'walk') ctx.counterWalked = (ctx.counterWalked || 0) + 1;
         }
+        // FOOD DISCIPLINE (r8), on a counter too (w10 2026-12-25): a counter
+        // that would put Haven under someone is taken only on the terms the
+        // bot's own proposals keep (line ~480): no oath already sworn, and a
+        // pantry that carries the tribute. Seed 11 swore a second master on
+        // day 6 and a third by day 12 through counters.
+        if (how === 'accept' && r8on()) {
+          const c = Game.state.pendingCounter;
+          const subTerms = c && c.asSubordinate && c.kind !== 'covenant' && c.kind !== 'trade';
+          if (subTerms && (r8HasSubLink(Game) || r8Pantry(Game) < r8SubBuffer())) {
+            how = 'walk';
+            ctx.counterWalkedOath = (ctx.counterWalkedOath || 0) + 1;
+          }
+        }
         Game.answerCounter(how);
         if (how === 'accept') ctx.counterAccepted = (ctx.counterAccepted || 0) + 1;
       } catch (e) {}
@@ -959,4 +972,4 @@ const fedseek = Object.assign({}, winseek, {
   },
 });
 
-module.exports = { winseek, accordRoad, fedseek, tableRoad };
+module.exports = { winseek, accordRoad, fedseek, tableRoad, diplomacyRoad };

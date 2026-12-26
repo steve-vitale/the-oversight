@@ -850,6 +850,7 @@
       var GPf = (_g.Scattering || {}).Godpath || null, gpF = null;
       try { if (GPf && GPf.fieldBegin) gpF = GPf.fieldBegin(this, vid, vAbs); } catch (e) { console.warn('[godpath] fieldBegin', e); }
       if (gpF && gpF.armorAdd) varmor += gpF.armorAdd; // chitin_skin's armor.flat, held
+      if (gpF) gpF.beast = mdef.id;
       rec.realArmor = { on: !!realArmorOn, leadArmor: varmor }; // REALARMOR audit (sim-realarmor-b)
       var gpC = function (extra) {
         var c = { round: rec.rounds, vHp: vHp, vHpMax: vHpMax, allyIn: allyIn, allyHp: allyHp, allyMax: allyMax, RR: RR, lroll: lroll, vName: vName, mName: mName, log: rec.log, members: members };
@@ -1017,6 +1018,13 @@
           }
         } catch (e) { console.warn('[fieldAbilities] mod lookup', e); }
         return 0;
+      };
+      // A stare's weight: the card's own, then their held magic on the same
+      // number (social.intimidate: war_cry, Fear Itself), the bearer's way.
+      var ffIntim = function () {
+        var base = ffModAdd('intimidating_presence', 'social.intimidate');
+        try { return Math.max(0, _G.magicTarget ? _G.magicTarget(vid, 'social.intimidate', base) : base); }
+        catch (e) { console.warn('[fieldAbilities] intimidate', e); return base; }
       };
       var ffHasRope = function () {
         try {
@@ -1982,6 +1990,7 @@
       // the per-round deltas sum to damageDealt minus this, stated here so
       // the books balance without re-deriving the volley.
       if (_flOn) rec.flPreRoundDealt = rec.mDealt;
+      if (GPf && GPf.fieldFeud && !rec.outcome) abStun += GPf.fieldFeud(mdef.id, members, rec.log); // a quarrel left over from last time
       for (var round = 1; round <= MAX_ROUNDS && !rec.outcome; round++) {
         rec.rounds = round;
         // FINISHERSIZE (sim-finishersize-a, 2026-11-06): the commit's
@@ -2358,6 +2367,7 @@
                 var absorbed = Math.min(total - 1, Math.round(total * r));
                 total = total - absorbed;
                 rec.log.push(vName + "'s gear absorbs " + absorbed + '.');
+                if (gpF) GPf.fieldArmour(gpF, absorbed);
               }
               // WINFIELD-DMG (2026-11-03): the same curve for the ally.
               // The old code skipped armor entirely on ally hits, so a
@@ -2550,6 +2560,7 @@
                 // fight's allyMax (the ally block below reads allyHp).
                 if (gpOut.allyHp != null && allyIn) allyHp = gpOut.allyHp;
                 if (gpOut.abStun) abStun += gpOut.abStun;
+                if (gpOut.selfHit) { vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; } // Retribution's quarter
                 if (gpOut.dealt) rec.mDealt += gpOut.dealt;
                 if (gpOut.extraAlly && allyIn && allyHp > 0) {
                   for (var _xa = 0; _xa < gpOut.extraAlly && lead.hp > 0; _xa++) {
@@ -2869,7 +2880,7 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2 && ffFeed('intimidating_presence', 'stare_down')) {
               abStared = true;
               ffFired('intimidating_presence');
-              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffIntim()) : null;
               if (_sr) {
                 // A stranger answers by who they are and how hurt (alienPlayers.js).
                 if (_sr.turns) {
@@ -2881,7 +2892,7 @@
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
               } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
-              } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
+              } else if (RR() < Math.min(0.95, 0.5 + ffIntim())) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down)');
                 break;
@@ -4090,6 +4101,7 @@
 
       rec.vHpLeft = Math.max(0, vHp);
       rec.mHpLeft = Math.max(0, members[0].hp);
+      if (gpF) GPf.fieldEnd(gpF, rec, members);
       // wounds persist onto the world entity — part of the world, not RNG
       try { if (m && rec.outcome !== 'vKill') m.hp = rec.mHpLeft; } catch (e) {}
       // VILLAGER XP (Steve 2026-10-09): fighting teaches. Kills teach double.

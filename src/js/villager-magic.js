@@ -125,6 +125,7 @@
     aegis: [2], wall: [2, 3], pull: [2, 3], push: [2, 3], pack: [2, 3], heal: [2, 3], blink: [2, 3], swap: [2], foresee: [2],
     broadcast: [2, 3], command: [2, 3], empower: [2, 3], guard: [2, 3], bribe: [3], feed_camp: [3],
     battlefield_grace: [2, 3], lifeline: [2, 3], last_rites: [2, 3], misdirection: [2], prophecy: [2], ember_heart: [2, 3],
+    cheese_wheel: [2, 3], turncoat: [2, 3], freeze_tag: [2, 3], retribution: [2, 3], trophy_room: [2, 3], nowhere_man: [2, 3],
     back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], cornucopia: [2, 3], // the last three: the beds they work (gardenCultivation.js)
   };
   const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
@@ -298,10 +299,18 @@
             if (mine[work] === (s.day || 0)) continue;
             mine[work] = s.day || 0;
           }
-          this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
-          if (me) this.bearerGiftGrows(own); else this.practiceGift(who, id, 1, kind || 'food');
+          this.giftLesson(who, id, work, kind || 'food');
         }
       } catch (e) { warn('giftWorked', e); }
+    },
+    // One lesson for a gift that changed what came of something, the bearer's
+    // and a villager's alike. Whoever calls has checked that it did.
+    giftLesson(who, id, work, kind) {
+      const me = isPlayer(this, who), s = this.state.scholar || {};
+      const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
+      if (me && !own) return false;
+      this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
+      return me ? this.bearerGiftGrows(own) : this.practiceGift(who, id, 1, kind);
     },
     // The bearer feels it settle. Nothing is counted or named to them; what a
     // gift becomes at its bottom is theirs to choose, as it always was.

@@ -140,7 +140,8 @@ function alignDuty(Game, vid, dutyTask, hx, hy) {
     const huntO = alignDuty(Game, vid, 'hunt', hx, hy);
     check('hunt align: practiceTask hunt', huntO.practiceTask === 'hunt',
       JSON.stringify(huntO));
-    check('hunt align: kind HUNT', huntO.kind === 'HUNT', JSON.stringify(huntO));
+    // (a food trip since 2026-12-25; kind HUNT is the trip back to a fight)
+    check('hunt align: a food trip for game', huntO.kind === 'FORAGE' && huntO.foodRole === 'hunt', JSON.stringify(huntO));
 
     // ASSIGN must not stamp (resolveOneAssignment owns that practice).
     clearCommit(Game, vid);

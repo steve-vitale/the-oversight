@@ -630,7 +630,12 @@
    "id": "string",
    "name": "string",
    "calories": "number",
-   "difficulty": "string",
+   "difficulty": [
+    "easy",
+    "medium",
+    "hard",
+    "deadly"
+   ],
    "knowledgeLevels": "object",
    "description": "string",
    "biomes": "string[]",

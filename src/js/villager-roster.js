@@ -121,7 +121,12 @@
         const s = this.state.scholar || {};
         let ids = [];
         try { ids = this.npcIds ? this.npcIds() : []; } catch (e) { warn('npcIds', e); }
-        const entries = ids.map(id => this.rosterEntryOf(id))
+        // DEATH NEWS (w9 2026-12-25): the dead the bearer does not know of
+        // are listed as they were last known: out (away), not back yet.
+        let unknown = [];
+        try { unknown = this.deathsUnknownToBearer ? this.deathsUnknownToBearer().map(r => r.vid).filter(id => ids.indexOf(id) < 0) : []; } catch (e) { warn('death news', e); }
+        ids = ids.concat(unknown);
+        const entries = ids.map(id => { const e = this.rosterEntryOf(id); if (unknown.indexOf(id) >= 0) { e.away = true; e.health = (this.deathNewsOf(id) || {}).lastHealth != null ? this.deathNewsOf(id).lastHealth : e.health; } return e; })
           .sort((a, b) => String(a.name).localeCompare(String(b.name)));
         const snap = { v: 1, day: s.day || 0, dayPart: s.dayPart || null, reason: reason || 'haven', takenBy: this.villagerId, entries };
         this.state.officeRoster = snap;

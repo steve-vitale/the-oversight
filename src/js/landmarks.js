@@ -11,17 +11,19 @@
 //   - landmarkHereActions()
 //   - landmarkBadgeHTML(x, y)
 //   - landmarkCardText(x, y)
+//   - landmarkRowWords(x, y) -> {say, idle} | null: what the dawn row says of a known landmark, only as the bearer knows it, and whether, as far as they know, it offers nothing today (a den with something else at its mouth when they were last there)
 // rules:
 //   - seeded_by_world: placement, kinds, guardian and hermit are pure functions of the world seed (varietyRand), never Math.random; the map generator's own stream is untouched (code: landmarks.js — ensureLandmarks)
 //   - if_you_dont_know_it_doesnt_show: a landmark shows on the map only once found or told of; the den's guardian is unnamed until roused (code: landmarks.js — landmarkBadgeHTML, landmarkCardText)
 //   - guardian_by_choice: the den's guardian is spawned only by the bearer's Rouse choice, on the bearer's tile, and keeps to its den (no wandering) (code: landmarks.js — landmarkAct 'rouse'; game.js wanderWorldMonsters skips lairOf)
 //   - fixed_reward: each landmark's reward is authored in early-variety.json and paid once (code: landmarks.js — _lmGive)
+//   - den_row_is_what_you_saw: the den's dawn row says only what the bearer has heard or seen ("something lives there" if only heard; what was at its mouth on the day they were last there); a den they last saw taken by something else goes behind places that offer something, and never leaves the list (code: landmarks.js — _lmSeeDen, landmarkRowWords; journeys.js explore)
 //   - hoard_after_guardian: the hoard opens only when no monster bound to that den is alive (code: landmarks.js — landmarkChoices 'claim')
 // consumes:
 //   - state.pois, state.scholar.inventory, state.otherVillages
 //   - Game.map.tiles, Game.map.worldSeed, Game.map.px, Game.map.py
 //   - varietyRand(), wayfarerPerson(), wayfarerJoin(), markSeen(), spawnWorldMonster(), worldMonsters(), monsterAt(), addMaterial(), marketDeliveryEntry(), tickAction(), _evTakePlayerFoodKcal()
-//   - travelTo() (wrapped: arrival discovers the landmark underfoot)
+//   - travelTo() (wrapped: arrival discovers the landmark underfoot, and sees what is at a den's mouth)
 //   - progDaily() (wrapped: landmarks placed on the first evening)
 (function () {
   const S = globalThis.Scattering || {};
@@ -302,6 +304,37 @@
       if (p.kind === 'hermit' && p.person) return `${p.person.name}'s hut.`;
       return this.capFirst ? this.capFirst(k.name || 'a landmark') + '.' : (k.name || '');
     },
+
+    // What the bearer saw at a den on arriving there: something other than
+    // its own sleeper at its mouth (Rouse refused), or the mouth clear. Kept
+    // until they are there again; nobody tells them when it moves on.
+    _lmSeeDen(x, y) {
+      const p = this.landmarkAt(x, y);
+      if (!p || p.kind !== 'lair' || !p.discoveredDay || p.done || p.roused) return;
+      const m = this.monsterAt ? this.monsterAt(x, y) : null;
+      if (m && m.lairOf !== p.id) p.blockSeen = { day: ((this.state.scholar || {}).day) || 1, mon: m.id };
+      else delete p.blockSeen;
+    },
+
+    // landmarkRowWords(x, y): the dawn row's words for a known landmark, as
+    // the bearer knows it ("If you don't know, it doesn't show"), and idle:
+    // true when what they last saw there means it offers nothing today.
+    landmarkRowWords(x, y) {
+      const p = this.landmarkAt(x, y);
+      if (!p || !p.known || p.done) return null;
+      const k = this._lmKind(p.kind) || {};
+      const nm = k.name || 'something you found';
+      if (!p.discoveredDay) return { say: p.kind === 'lair' ? `${nm}, heard of: something lives there` : `${nm}, heard of`, idle: false };
+      if (p.kind !== 'lair') return { say: `${nm}, not yet worked`, idle: false };
+      if (!p.roused && p.blockSeen) {
+        let who = 'something';
+        try { who = this.monsterDisplayName ? this.monsterDisplayName(p.blockSeen.mon) : who; } catch (e) { console.warn('[landmarks] row name', e && e.message); }
+        return { say: `${nm}: ${who} was at its mouth, day ${p.blockSeen.day}`, idle: true };
+      }
+      if (!p.roused) return { say: `${nm}: something big sleeps there`, idle: false };
+      const card = this.landmarkCardText(x, y).replace(/^A den\. /, '').replace(/^Its /, 'its ');
+      return { say: `${nm}: ${card.replace(/\.$/, '')}`, idle: false };
+    },
   };
 
   Object.assign(Game, methods);
@@ -321,7 +354,7 @@
     const _travelTo = Game.travelTo;
     Game.travelTo = function (x, y) {
       const r = _travelTo.apply(this, arguments);
-      try { if (this.map && this.map.px === x && this.map.py === y && !this.over) this.landmarkArrive(x, y); } catch (e) { console.warn('[landmarks] arrive', e && e.message); }
+      try { if (this.map && this.map.px === x && this.map.py === y && !this.over) { this.landmarkArrive(x, y); this._lmSeeDen(x, y); } } catch (e) { console.warn('[landmarks] arrive', e && e.message); }
       return r;
     };
   } catch (e) { console.warn('[landmarks] wrap travelTo', e && e.message); }

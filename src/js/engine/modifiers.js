@@ -413,6 +413,7 @@
   function describeModifier(m, level) {
     if (!m || !m.target) return null;
     var v = scaledValue(m, level || 1);
+    if (m.op === 'add' && v === 0) return null; // nothing at this depth yet
     var T = MOD_NOUNS[m.target];
     if (!T) {
       // cleaned generic fallback — better than "multiply 0.85"
@@ -449,6 +450,7 @@
     'combat.trade_window':     { noun: 'attack when trading blows' },
     'craft.success':           { more: 'crafting success', less: 'crafting success' },
     'drama.resolve_bonus':     { noun: 'resolve when settling village drama' },
+    'healing.true_cure':       { custom: function () { return 'a treated sickness ends, not just eases'; } },
     'fire.heat':               { noun: 'fire heat (each point: fires burn ~25% stronger)' },
     'fire.success':            { noun: 'fire-starting success', chance: true },
     'food.bank_mult':          { custom: function (op, v) { return (op === 'multiply' ? trimNum(v) + 'x calorie bank' : '+' + trimNum(v) + ' calorie bank'); } },
@@ -473,6 +475,7 @@
     'water.rain_catch':        { more: 'rainwater caught', less: 'rainwater caught', noun: 'L rainwater caught' },
     'armor.flat':              { noun: 'armor' },
     // GOD-PATH (2026-10-14): keeper and dealer modifiers.
+    'keepsake.story_bond':     { custom: function () { return 'what you live through sinks deeper into a worn keepsake'; } },
     'keepsake.bond_mult':      { custom: function (op, v) { return (op === 'multiply' ? trimNum(v) + 'x keepsake growth while worn' : '+' + trimNum(v) + ' keepsake bond'); } },
     'trade.price_mult':        { more: 'trader prices', less: 'trader prices' },
     'trade.tariff_mult':       { more: 'trade-route income', less: 'trade-route income' },

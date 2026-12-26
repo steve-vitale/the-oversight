@@ -13,6 +13,17 @@ controller revision, not a Game balance lever. Use this same controller on both
 Game roots; do not compare against the old controller as a Game-only change.
 See test-finale-counter-access and the release-contact2 retained screen.
 
+Play-loop joins (2026-12-25, w10, the lead's joining d): the play-loop bot
+accepts a request to join when the card's answer field says Haven can feed
+them (fed, membership.js foodSupports, which now counts the newcomer's own
+work), and no longer adds its own rule of AFFORD_DAYS (5) nights in the
+pantry. This is a controller revision: measure it as its own arm against the
+same Game root, never mixed with a Game change. A card with no answer field (an older
+game such as the package holdout's base, f6a0b46cdd) gives its answer in its
+words from the same foodSupports(1).ok ("Another mouth the pantry can't
+feed."), and the bot reads those (playloop.js appFed). On a game with the
+field the words are never read, so this changes nothing there.
+
 No way home (w13 2026-12-24, agent/w13-stranded): the play-loop bot reads
 game.js blockCrossing for what the block card offers. On journeyWalk's
 'nohome' it stops pressing and stays put, and away with no journey is no
@@ -137,3 +148,5 @@ job/region cohorts and independent holdouts before viability claims.
    genuinely need a different base — say why in the header.
 3. Document the behavior AND what it measures in the header comment.
 4. One file, deterministic, guarded. Add a row to the table above.
+
+- PL_PETFOOD (w10 2026-12-24, policy revision): the play-loop bot's petition vote reads the stores with the petitioners in. It counts their names on the card and adds a full day's need each to the draw behind today's nights. PL_PETFOOD=old is the vote on today's nights alone. It is a bot fault, so it applies to both arms of the far-days comparison.

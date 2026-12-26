@@ -1096,6 +1096,8 @@
           var kind = 'door', top = -1;
           for (var pk in vt.parts) if (vt.parts[pk] > top) { top = vt.parts[pk]; kind = pk; }
           ov.crisis = { kind: kind === 'door' ? 'monster' : kind, since: _day(this) };
+          // Kept after it clears: its people feel it for a while (membership.js villageTroubleFor).
+          ov.inner.lastCrisis = { kind: ov.crisis.kind, since: ov.crisis.since };
           var nm = ov.name || 'the other fire';
           var LINES = {
             door: 'Riders from ' + nm + ': something\'s at THEIR door now. They can\'t spare anyone — and they wanted Haven to know first.',
@@ -1436,6 +1438,8 @@
     var dead = seen || fallen || !!(person && person.id === id && (person.dead || person.alive === false));
     var departed = !(v.roster || []).includes(id) && (v.exiles || []).some(function (p) { return p.vid === id; });
     if (!dead && !departed) return false;
+    // A death the bearer has not heard of leaves the office held: the line waits for word (w9 death news).
+    if (dead && !departed && game.bearerKnowsDeath && !game.bearerKnowsDeath(id)) return false;
     return game.removeSwitchboard(dead ? 'the holder died' : 'the holder left Haven') === true;
   }
   // Settle at real mutation boundaries. Reading office availability stays pure.

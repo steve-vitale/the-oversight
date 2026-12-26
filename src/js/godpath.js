@@ -1249,6 +1249,7 @@
       const mons = liveMons(f).filter(m => cheb(m, p) <= radius && cheb(m, p) > 1).sort((x, y) => cheb(x, p) - cheb(y, p));
       if (!mons.length) { if (C.isP) Game.say('Nothing in reach to pull. (Gravity Well: radius ' + radius + '.)'); return false; }
       let moved = 0, arrived = 0;
+      const staggered = [];
       for (const m of mons) {
         let steps = 0;
         for (let i = 0; i < (a.tiles || 2); i++) {
@@ -1258,10 +1259,10 @@
           m.mx = nx; m.my = ny; steps++;
         }
         if (steps) moved++;
-        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max' }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max' }); arrived++; }
+        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max', by: p.key }); arrived++; staggered.push(m); }
       }
-      say(C, `You become the low point of the world. ${moved} monster${moved === 1 ? '' : 's'} slide toward you${arrived ? `; ${arrived} land${arrived === 1 ? 's' : ''} at your feet, staggered` : ''}. (Gravity Well)`,
-        `${C.name} becomes the low point of the world: ${moved} monster${moved === 1 ? '' : 's'} slide toward them${arrived ? `, ${arrived} staggered at their feet` : ''}. (Gravity Well)`);
+      say(C, `You become the low point of the world. ${moved} monster${moved === 1 ? '' : 's'} slide toward you${arrived ? `; ${arrived} land${arrived === 1 ? 's' : ''} at your feet, staggered` : ''}.${Game.windupNote(staggered)} (Gravity Well)`,
+        `${C.name} becomes the low point of the world: ${moved} monster${moved === 1 ? '' : 's'} slide toward them${arrived ? `, ${arrived} staggered at their feet` : ''}.${Game.windupNote(staggered)} (Gravity Well)`);
       refresh();
       return moved > 0 || arrived > 0;
     },
@@ -1285,7 +1286,10 @@
           const dmg = rint(slam[0], slam[1]);
           Game.say(`${nm(m)} SLAMS into something that doesn't move. (${dmg}, stunned.)`);
           Game.tbDamage(m.key, dmg, 'landslide', p.key, { quiet: true });
-          m.stunned = Math.max(m.stunned || 0, 1);
+          // Credited to whoever threw it (w13 2026-12-25, the lead: the slam
+          // is the holder's own turn, as Bird Strike is), bearer or resident.
+          try { Game.applyStatus(m, 'stun', { turns: 1, source: 'Landslide', by: p.key, silent: true }); }
+          catch (e) { warn('landslide stun', e); m.stunned = Math.max(m.stunned || 0, 1); }
           slams++;
           if (Game.tbEndCheck && Game.tbEndCheck()) return true;
         }
@@ -1302,8 +1306,8 @@
       const pin = (a.pin || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0);
       const birds = (m._birdStrike || 0) > 0;
       const rounds = birds ? (a.rounds || 3) * 2 : (a.rounds || 3);
-      Game.applyControl(m, 'frozen', pin, { mode: 'max' });
-      m._birdStrike = (m._birdStrike || 0) + rounds;
+      Game.applyControl(m, 'frozen', pin, { mode: 'max', by: p.key });
+      m._birdStrike = (m._birdStrike || 0) + rounds; m._birdStrikeBy = p.key;
       if (ab.id === 'pack_hunt') markApexPack(f, p, m);
       say(C, `You whistle once. They were listening: wings, teeth, claws, all on ${nm(m)}. It's pinned for ${pin} rounds and harried for ${rounds}${birds ? ' (the birds were already on it: twice as long)' : ''}. (Pack Hunt)`,
         `${C.name} whistles once. Wings, teeth, claws, all on ${nm(m)}: pinned ${pin} rounds, harried ${rounds}. (Pack Hunt)`);
@@ -1373,6 +1377,8 @@
       p.mx = dest.x; p.my = dest.y;
       syncPos(C);
       if (C.isP) { try { const BA = S.buildarounds; if (BA && BA.onMove) BA.onMove(Game, dist); } catch (e) { warn('onMove', e); } }
+      // A blink is a move on the bus (blink: true), for whoever blinks.
+      try { if (Game.trig) Game.trig('onMove', { actor: p, tiles: dist, blink: true }); } catch (e) { warn('blink onMove', e); }
       say(C, `You are somewhere else: ${dist} tile${dist === 1 ? '' : 's'} away, between one heartbeat and the next. (Blink)`,
         `${C.name} is somewhere else: ${dist} tile${dist === 1 ? '' : 's'} away, between one heartbeat and the next. (Blink)`);
       refresh();
@@ -1389,7 +1395,7 @@
       syncPos(C);
       const fizzled = !!m.telegraph;
       m.telegraph = null;
-      Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+      Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
       say(C, `Snap: you're where ${nm(m)} was, and it's where you were.${fizzled ? ' Its wind-up was aimed at you. It just hit empty air.' : ''} It hesitates. (Switcheroo)`,
         `Snap: ${C.name} is where ${nm(m)} was, and it's where they were.${fizzled ? ' Its wind-up hits empty air.' : ''} It hesitates. (Switcheroo)`);
       refresh();
@@ -1416,7 +1422,9 @@
       const rounds = Math.min(5, Math.round(((a.rally || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0)) * mult));
       const allies = alliesOf(f, C);
       for (const v of allies) v.rallyBuff = Math.max(v.rallyBuff || 0, rounds);
-      if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+      const _wind = lvlC(C, ab.id) >= 3 ? Game.windupNote(liveMons(f)) : '';
+      if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: C.p && C.p.key });
+      if (_wind) Game.say(_wind.trim() + ' (Live Broadcast)');
       if (C.isP) Game.sysSay && Game.sysSay(`📺 "WE'RE LIVE!" +${fans} fans (${s.fans} watching).${allies.length ? ` ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} your voice: emboldened for ${rounds} rounds.` : ''}${mult > 1 ? ` (Crowd Favorite: x${mult.toFixed(1)})` : ''} (Live Broadcast)`);
       else Game.say(`📺 ${C.name} goes LIVE. ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} them: emboldened for ${rounds} rounds. (Live Broadcast)`);
       return true;
@@ -1468,7 +1476,7 @@
       if (Game.tbUnmoved && Game.tbUnmoved(m)) { if (C.isP) Game.say(`There is no one in ${nm(m)} to pay. (Bribe)`); return false; }
       if (isTitanish(m)) { if (C.isP) Game.say(`${nm(m)} looks at the food and then at you. The big ones don't haggle. (Bribe: not titans.)`); return false; }
       const hes = (a.hesitate || 2) + (lvlC(C, ab.id) >= 3 ? 1 : 0);
-      Game.applyControl(m, 'hesitate', hes, { mode: 'max' });
+      Game.applyControl(m, 'hesitate', hes, { mode: 'max', by: p.key });
       let dx = Math.sign(m.mx - p.mx), dy = Math.sign(m.my - p.my);
       if (!dx && !dy) dx = 1;
       let back = 0;
@@ -1485,8 +1493,8 @@
           turned = ` And it's on ${C.isP ? 'your' : 'their'} side now: for ${r} rounds it goes for ${nm(other)}. (Sweetener)`;
         }
       }
-      say(C, `You hold out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders its life for ${hes} rounds.${turned} (Bribe)`,
-        `${C.name} holds out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders for ${hes} rounds.${turned} (Bribe)`);
+      say(C, `You hold out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders its life for ${hes} rounds.${Game.windupNote(m)}${turned} (Bribe)`,
+        `${C.name} holds out the food. ${nm(m)} takes it, backs off ${back} tile${back === 1 ? '' : 's'}, and reconsiders for ${hes} rounds.${Game.windupNote(m)}${turned} (Bribe)`);
       try { Game.tele && Game.tele('godpath_bribe', { monster: (m.mdef || {}).id || m.monsterId, turned: !!turned, who: C.isP ? 'player' : C.vid }); } catch (e) { warn('tele bribe', e); }
       refresh();
       return true;
@@ -1592,12 +1600,109 @@
     'bird_strike.call': { do: 'kit_birds', plan: (I) => (I.n < 1 && I.strong && !(I.strong._birdStrike > 0) ? 5 : null) },
     'turncoat.persuade': { do: 'kit_turncoat', plan: (I) => (I.n < 1 && I.mons.length >= 2 ? 7 : null) },
     'freeze_tag.tag': { do: 'kit_freeze', plan: (I) => (I.n < 1 && I.near && I.d <= 1 && I.hp < 0.6 ? 5.5 : null) },
-    'retribution.unleash': { do: 'kit_retribution', plan: (I) => (I.n < 1 && (I.v._taken || 0) >= 20 && I.d <= 1 ? 8 : null) },
+    'retribution.unleash': { do: 'kit_retribution', plan: (I) => (I.d <= 1 && S.buildarounds.retributionWise(Game, I.v.villagerId, I.v.hp) ? 8 : null) },
     // LEECH, VILLAGER HALF (2026-12-16, parity): the card's stance, planted
     // when a hurt ally stands near the holder with something in reach of
     // them and the holder can take it. The redirect is villagerLeech below.
     'leech.leech_stance': { do: 'kit_leech', plan: (I) => (I.n < 2 && I.hp > 0.6 && leechWard(I) ? 6.5 : null) },
   };
+  // ---- WHAT THE CARDS PROMISE DEEP DOWN (2026-12-25): one rule each, for the
+  // bearer (abilityActions.js) and a villager (KIT_IMPL) alike.
+  const heavy = (m) => !!(m.mdef && m.mdef.uninterruptible);
+  function breakWindup(m) {
+    if (!m.telegraph || heavy(m)) return false;
+    m.telegraph = null; refresh(); return true;
+  }
+  // Cheese Wheel: deep, the smell stops what it hits for a turn; deeper, a
+  // second wheel goes for the next loudest thing, or the same one again. The
+  // second is the same throw, so it lands as hard: nothing new is rolled.
+  function wheelLands(m, dmg, key, level) {
+    const lands = (t) => {
+      Game.tbDamage(t.key, dmg, 'cheese wheel', key);
+      if (level < 2 || !t.alive || t.fled) return;
+      if (t.elderCalm) { Game.say(`${nm(t)} has smelled worse.`); return; }
+      Game.applyStatus(t, 'stun', { turns: 1, source: 'the smell', silent: true, by: key });
+      t._stunWhy = 'gagging on the smell';
+      breakWindup(t);
+      Game.say(`It has been ageing. ${nm(t)} forgets what it was doing and gags.`);
+    };
+    lands(m);
+    if (level < 3 || !Game.tbfight || Game.tbfight.over) return;
+    const live = liveMons(Game.tbfight).filter(x => x.kind === 'monster');
+    const next = live.filter(x => x !== m).sort((a, b) => (b.hp || 0) - (a.hp || 0))[0] || live[0];
+    if (!next) { Game.say('Somewhere on the way there were two of them. The other one circles, screaming, with nobody left to scream at.'); return; }
+    Game.say(`Somewhere on the way there were two of them. The other one finds ${next === m ? 'the same place' : nm(next)}.`);
+    lands(next);
+  }
+  // Turncoat: two rounds, three once deep; deeper still, the quarrel lasts.
+  function turnThem(a, b, level) {
+    const n = level >= 2 ? 3 : 2;
+    a._turncoatTarget = b.key; a._turncoatRounds = n;
+    b._turncoatTarget = a.key; b._turncoatRounds = n;
+    if (level >= 3 && Game.tbfight) Game.tbfight._feud = [a.key, b.key];
+    return n;
+  }
+  const feudKey = (x, y) => [x, y].sort().join('|');
+  const kindOf = (m) => m.monsterId || (m.mdef && m.mdef.id) || null;
+  function keepFeud(x, y) {
+    const v = Game.state.village;
+    (v.beastFeuds = v.beastFeuds || {})[feudKey(x, y)] = Game.state.scholar.day || 0;
+    try { if (Game.tele) Game.tele('beast_feud', { kept: feudKey(x, y) }); } catch (e) { warn('tele feud', e); }
+  }
+  // feudKept: both walked away from the fight still quarrelling.
+  function feudKept(game, f) {
+    try {
+      const two = (f._feud || []).map(k => f.fighters.find(x => x.key === k)).filter(x => x && x.alive && x.hp > 0);
+      if (two.length < 2 || !kindOf(two[0]) || !kindOf(two[1])) return;
+      keepFeud(kindOf(two[0]), kindOf(two[1]));
+      game.say('They go off snapping at each other, not at you. Neither of them is going to let it lie.');
+    } catch (e) { warn('feudKept', e); }
+  }
+  // feudStirs: the next time those two kinds stand in one fight, they start
+  // with each other. Once, and then it is settled.
+  function feudStirs(game, c) {
+    try {
+      const book = (game.state.village || {}).beastFeuds, f = game.tbfight;
+      if (!book || !f || f._feudMet || !c || c.kind !== 'monster' || !Object.keys(book).length) return;
+      const live = liveMons(f).filter(m => m.kind === 'monster');
+      for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+        const a = live[i], b = live[j], k = feudKey(kindOf(a), kindOf(b));
+        if (book[k] === undefined || a._turncoatRounds > 0 || b._turncoatRounds > 0) continue;
+        delete book[k]; f._feudMet = true;
+        a._turncoatTarget = b.key; b._turncoatTarget = a.key; a._turncoatRounds = b._turncoatRounds = 1;
+        game.say(`${nm(a)} sees ${nm(b)} before it sees anyone else. Whatever was said to them, they remember it.`);
+        try { if (game.tele) game.tele('beast_feud', { met: k }); } catch (e) { warn('tele feud', e); }
+        return;
+      }
+    } catch (e) { warn('feudStirs', e); }
+  }
+  // Freeze Tag: deep, the one tagged cannot wind anything up on its next turn
+  // either (a beast nothing interrupts still can); deeper, everything in reach
+  // of the hand is it. Returns what there is to say about that.
+  function tagThem(p, m, level) {
+    const all = level >= 3 ? [m].concat(liveMons(Game.tbfight).filter(x => x !== m && x.kind === 'monster' && cheb(x, p) <= 1)) : [m];
+    let broke = 0;
+    for (const t of all) {
+      Game.applyControl(t, 'frozen', 2, { mode: 'max', by: p.key });
+      if (level >= 2) { t._hushed = 1; if (breakWindup(t)) broke++; }
+    }
+    return (all.length > 1 ? ' So is everything else within reach. It passes from hide to hide.' : '') +
+      (level < 2 ? '' : broke ? ' Whatever it was about to do, it has lost the thread of it.' : ' No tag-backs. Nothing big is coming from it for a moment.');
+  }
+  // hushTurn: its turn has just ended while hushed.
+  function hushTurn(game, m) {
+    try {
+      m._hushed -= 1;
+      if (m.alive && breakWindup(m)) game.say(`${nm(m)} gathers itself for something, and it will not come. (Freeze Tag)`);
+    } catch (e) { warn('hushTurn', e); }
+  }
+  // Retribution, deepest: what it hits loses its next attack.
+  function retributionStaggers(hit, level, by) {
+    const up = level >= 3 ? hit.filter(m => m.alive && !m.fled) : [];
+    for (const m of up) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: by });
+    if (up.length) Game.say((up.length > 1 ? 'They stand there rocking, trying to work out which way is up.' : `${nm(up[0])} stands there rocking, trying to work out which way is up.`) + Game.windupNote(up));
+    return up.length;
+  }
   // leechWard(I): the hurt ally within 2 of the holder that a monster can reach.
   function leechWard(I) {
     const f = Game.tbfight; if (!f) return null;
@@ -1617,21 +1722,30 @@
       const vd = (Game.state.village.npcCheeseDay = Game.state.village.npcCheeseDay || {});
       vd[v.villagerId] = (Game.state.scholar || {}).day || 0;
       Game.say(`${v.name} hurls a wheel of cheese that SCREAMS the whole way into ${nm(m)}. (Cheese Wheel)`);
-      Game.tbDamage(m.key, d, 'cheese wheel', v.key); return true;
+      wheelLands(m, d, v.key, vLvl(v.villagerId, 'cheese_wheel')); return true;
     },
-    kit_birds(v, I) { I.strong._birdStrike = 3; Game.say(`${v.name} points at the sky. The birds dive on ${nm(I.strong)}. (Bird Strike: 3 rounds)`); return true; },
+    kit_birds(v, I) { I.strong._birdStrike = 3; I.strong._birdStrikeBy = v.key; Game.say(`${v.name} points at the sky. The birds dive on ${nm(I.strong)}. (Bird Strike: 3 rounds)`); return true; },
     kit_turncoat(v, I) {
       const [a, b] = I.mons;
-      a._turncoatTarget = b.key; a._turncoatRounds = 2; b._turncoatTarget = a.key; b._turncoatRounds = 2;
+      turnThem(a, b, vLvl(v.villagerId, 'turncoat'));
       Game.say(`${v.name} explains, very reasonably, why the OTHER one is the problem. ${nm(a)} and ${nm(b)} turn on each other. (Turncoat)`); return true;
     },
-    kit_freeze(v, I) { Game.applyControl(I.near, 'frozen', 2, { mode: 'max' }); Game.say(`${v.name} touches ${nm(I.near)}: "YOU'RE IT!" It's rooted. (Freeze Tag)`); return true; },
+    kit_freeze(v, I) { const told = tagThem(v, I.near, vLvl(v.villagerId, 'freeze_tag')); Game.say(`${v.name} touches ${nm(I.near)}: "YOU'RE IT!" It's rooted.${told} (Freeze Tag)`); return true; },
     kit_retribution(v, I) {
-      const f = Game.tbfight; let hit = 0;
-      const d = Math.round(Math.max(8, (v._taken || 0) * 0.5) * villagerPowerMult(Game, v.villagerId));
-      for (const m of liveMons(f)) if (cheb(m, v) <= 1) { Game.tbDamage(m.key, d, 'retribution', v.key); hit++; if (Game.tbEndCheck && Game.tbEndCheck()) break; }
-      Game.say(`The System returns ${v.name}'s pain as force: ${d} into ${hit} adjacent. (Retribution)`);
-      return hit > 0;
+      const f = Game.tbfight, BA = S.buildarounds, who = { id: v.villagerId, isPlayer: false, fighter: v };
+      const held = BA.retributionWise(Game, v.villagerId, v.hp), near = liveMons(f).filter(m => cheb(m, v) <= 1);
+      if (!held || !near.length) return false;
+      const d = Math.round(held.stored * villagerPowerMult(Game, v.villagerId));
+      BA.retributionSpend(Game, who);
+      v.hp -= held.self;
+      Game.say(`The System returns ${v.name}'s pain as force: ${d} into ${near.length} adjacent${held.self ? `, and ${held.self} stays with them` : ''}. (Retribution)`);
+      for (const m of near) {
+        Game.tbDamage(m.key, d, 'retribution', v.key);
+        if (Game.tbEndCheck && Game.tbEndCheck()) break;
+      }
+      retributionStaggers(near, vLvl(v.villagerId, 'retribution'), v.key);
+      try { if (Game.tele) Game.tele('retribution_let_go', { who: v.villagerId, dealt: d * near.length, self: held.self }); } catch (e) { warn('tele retribution', e); }
+      return true;
     },
     kit_leech(v, I) {
       const w = leechWard(I); if (!w) return false;
@@ -1954,7 +2068,17 @@
       // combat.dodge_chance held (adrenaline_surge +15%)
       if (t.villagerId) {
         const dg = modSum((game.state.village.npcAbilities || {})[t.villagerId] || [], 'combat.dodge_chance', t.villagerId);
-        if (dg && Math.random() < Math.min(0.5, dg)) { game.say(`${t.name} is already moving: it misses.`); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
+        // Nowhere Man: the steps they have taken unhurt, on the same roll. It
+        // learns when the steps' share of that roll is what made it miss.
+        const BA = S.buildarounds, me = { id: t.villagerId, isPlayer: false, fighter: t }, nw = BA ? BA.nowhereDodge(game, me) : 0;
+        const plain = Math.min(0.5, dg || 0), p = Math.min(0.85, plain + nw), roll = p > 0 ? Math.random() : 1;
+        if (roll < p) {
+          game.say(roll >= plain ? `It goes through where ${t.name} was. ${t.name} was never quite there.` : `${t.name} is already moving: it misses.`);
+          if (roll >= plain) BA.learnedInFight(game, me, 'nowhere_man');
+          if (game.missCounter) game.missCounter(t, sourceKey);
+          return 0;
+        }
+        if (nw) BA.nowhereHit(game, me);
       }
       const ab = t._absorb;
       if (!ab || !(ab.hits > 0)) return final;
@@ -2000,7 +2124,7 @@
   // dread, turncoat, retribution, second wind, and the data modifiers:
   // adrenaline_control strikes x1.3, adrenaline_surge +15% dodge,
   // chitin_skin +30 armor). Same numbers as the player's cards.
-  const FIELD_KIT = ['rage', 'pocket_sand', 'fear_aura', 'static_toss', 'cheese_wheel', 'bird_strike', 'turncoat', 'retribution', 'second_wind', 'molt'];
+  const FIELD_KIT = ['rage', 'pocket_sand', 'fear_aura', 'static_toss', 'cheese_wheel', 'bird_strike', 'turncoat', 'retribution', 'second_wind', 'molt', 'trophy_room'];
   function modSum(ids, target, vid) {
     try {
       const M = S.modifiers;
@@ -2014,7 +2138,7 @@
     } catch (e) { warn('modSum', e); return null; }
   }
   // A modifier at the level this villager has deepened its gift to.
-  function deep(m, vid, id) { return m.scale === 'level' && vid ? { ...m, value: S.modifiers.scaledValue(m, vLvl(vid, id)) } : m; }
+  function deep(m, vid, id) { return (m.scale === 'level' || m.at) && vid ? { ...m, value: S.modifiers.scaledValue(m, vLvl(vid, id)) } : m; }
   function fieldBegin(game, vid, vAbs) {
     try {
       const held = {};
@@ -2140,20 +2264,38 @@
         out.consumed = true; return out;
       }
       const pw = G.power || 1;
+      // Retribution keeps half of the pain since the last look (fieldKept).
+      fieldKept(G, c.taken);
       const dmgAct = (id, act, range, label, line) => {
         if (!h[id] || u(id) || c.lead.hp <= 0 || !fieldPay(G, id, act)) return false;
         const d = Math.round(c.lroll(range) * pw);
         c.lead.hp -= d; out.dealt = (out.dealt || 0) + d; if (c.lead.hp <= 0) c.lead.alive = false;
         L.push('R' + c.round + ': ' + c.vName + ' ' + line + ' — ' + d + ' (' + Math.max(0, c.lead.hp) + ' left). (' + label + ')');
-        out.consumed = true; return true;
+        out.last = d; out.consumed = true; return true;
       };
-      if (c.lead.hp > 12 && dmgAct('cheese_wheel', 'hurl', [25, 35], 'Cheese Wheel', 'hurls a homing wheel of cheese at the ' + c.mName)) return out;
+      if (c.lead.hp > 12 && dmgAct('cheese_wheel', 'hurl', [25, 35], 'Cheese Wheel', 'hurls a homing wheel of cheese at the ' + c.mName)) {
+        if (L3('cheese_wheel')) {
+          const up = (c.members || []).filter(x => x.hp > 0), next = up.filter(x => x !== c.lead).sort((a, b) => b.hp - a.hp)[0] || up[0];
+          if (next) {
+            next.hp -= out.last; out.dealt += out.last; if (next.hp <= 0) next.alive = false;
+            L.push('R' + c.round + ': somewhere on the way there were two of them. The other finds ' + (next === c.lead ? 'the same place' : 'the one behind it') + ' — ' + out.last + '. (Cheese Wheel)');
+          }
+        }
+        if (L2('cheese_wheel') && c.lead.hp > 0) { out.abStun = 1; L.push('R' + c.round + ': it has been ageing. The ' + c.mName + ' gags on the smell. (Cheese Wheel)'); }
+        return out;
+      }
       if (c.lead.hp > 12 && dmgAct('static_toss', 'toss', [20, 30], 'Static Toss', 'hurls a crackling ball of static at the ' + c.mName)) return out;
       // Worth the turn when it returns more than a strike would, or ends it.
-      if (h.retribution && !u('retribution') && ((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp)) && fieldPay(G, 'retribution', 'unleash')) {
-        const d = Math.round(Math.max(8, (c.taken || 0) * 0.5) * pw);
+      // Not if the quarter that stays with them would drop them.
+      const held = h.retribution ? S.buildarounds.retributionWise(Game, G.vid, c.vHp) : null;
+      if (held && (held.stored >= 25 || held.stored * pw >= c.lead.hp) && fieldPay(G, 'retribution', 'unleash')) {
+        const d = Math.round(held.stored * pw);
+        S.buildarounds.retributionSpend(Game, { id: G.vid, isPlayer: false, fighter: null });
+        out.selfHit = held.self; G.painSeen += held.self; // their own quarter does not feed it again
+        if (L3('retribution')) out.abStun = 1;
         c.lead.hp -= d; out.dealt = (out.dealt || 0) + d; if (c.lead.hp <= 0) c.lead.alive = false;
-        L.push('R' + c.round + ': the System returns ' + c.vName + '\'s pain as force — ' + d + ' into the ' + c.mName + '. (Retribution)');
+        L.push('R' + c.round + ': the System returns ' + c.vName + '\'s pain as force — ' + d + ' into the ' + c.mName + (held.self ? ', and ' + held.self + ' stays with them' : '') + '.' + (out.abStun ? ' It stands there rocking.' : '') + ' (Retribution)');
+        try { if (Game.tele) Game.tele('retribution_let_go', { who: G.vid, dealt: d, self: held.self, field: true }); } catch (e) { warn('tele retribution', e); }
         out.consumed = true; return out;
       }
       if (h.rage && !u('rage') && !G.nextN && c.lead.hp > c.lead.maxHp * 0.4 && fieldPay(G, 'rage', 'unleash_rage')) {
@@ -2177,7 +2319,8 @@
         out.consumed = true; return out;
       }
       if (h.turncoat && !u('turncoat') && packN >= 2 && fieldPay(G, 'turncoat', 'persuade')) {
-        out.abStun = 2;
+        out.abStun = L2('turncoat') ? 3 : 2;
+        if (L3('turncoat')) G.feud = true;
         L.push('R' + c.round + ': ' + c.vName + ' whispers to the pack — two of them turn on each other. (Turncoat)');
         out.consumed = true; return out;
       }
@@ -2250,6 +2393,34 @@
       return out;
     } catch (e) { warn('fieldAct', e); return out; }
   }
+  // fieldKept(G, taken): the pain since the last look feeds Retribution.
+  function fieldKept(G, taken) {
+    if (!G.held.retribution) return;
+    const got = (taken || 0) - (G.painSeen || 0);
+    G.painSeen = taken || 0;
+    S.buildarounds.retributionPain(Game, { id: G.vid, isPlayer: false, fighter: null }, got);
+  }
+  // fieldArmour(G, n): what their gear took of a blow feeds it whole.
+  function fieldArmour(G, n) { if (G && G.held.retribution) S.buildarounds.retributionStore(Game, { id: G.vid, isPlayer: false, fighter: null }, n); }
+  // fieldFeud(kind, members): two of a kind that quarrelled last time start
+  // with each other: the rounds of their attack that costs.
+  function fieldFeud(kind, members, log) {
+    const book = (Game.state.village || {}).beastFeuds, k = feudKey(kind, kind);
+    if (!book || book[k] === undefined || members.filter(m => m.hp > 0).length < 2) return 0;
+    delete book[k];
+    log.push('Two of them see each other before they see anyone else. Whatever was said to them, they remember it.');
+    try { if (Game.tele) Game.tele('beast_feud', { met: k, field: true }); } catch (e) { warn('tele feud', e); }
+    return 1;
+  }
+  // fieldEnd(G, rec, members): the fight is over; what each gift keeps of it.
+  function fieldEnd(G, rec, members) {
+    try {
+      if (!G) return;
+      fieldKept(G, rec.vTaken);
+      if (rec.outcome === 'vKill' && S.buildarounds) S.buildarounds.trophyKill(Game, { id: G.vid, isPlayer: false, fighter: null }, { monsterId: G.beast });
+      if (G.feud && members.filter(m => m.hp > 0).length >= 2) keepFeud(G.beast, G.beast);
+    } catch (e) { warn('fieldEnd', e); }
+  }
   // fieldEvade(G, evade): the awareness roll (seen in time, gave it room)
   // after held detection modifiers.
   function fieldEvade(G, evade) {
@@ -2263,6 +2434,9 @@
     try {
       if (!G) return vd;
       let m = (G.strikeMult || 1) * (G.power || 1);
+      const hunter = { id: G.vid, isPlayer: false, fighter: null };
+      let tm = 1;
+      if (G.held.trophy_room) m *= tm = S.buildarounds.trophyMult(Game, { monsterId: G.beast }, hunter);
       if (G.pairs) {
         const foes = (c.members || []).filter(x => x.hp > 0).length;
         m *= Game.magicFight(G.vid, { foes, allies: c.allyIn && c.allyHp > 0 ? 1 : 0, first: c.round <= 1 }).strike;
@@ -2272,7 +2446,9 @@
       if (G.held.misdirection && c.mStunned) m *= vLvl(G.vid, 'misdirection') >= 2 ? 1.75 : 1.5;
       if (G.harry > 0 && c.lead && c.lead.hp > 0) { G.harry--; const hd = c.lroll([2, 4]); c.lead.hp -= hd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the pack harries it for ' + hd + '.'); }
       if (G.birds > 0 && c.lead && c.lead.hp > 0) { G.birds--; const bd = c.lroll([8, 12]); c.lead.hp -= bd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the birds tear at it for ' + bd + '.'); }
-      return Math.round(vd * m);
+      const dealt = Math.round(vd * m);
+      if (tm > 1) S.buildarounds.trophyLanded(Game, hunter, tm, dealt, G);
+      return dealt;
     } catch (e) { warn('fieldStrike', e); return vd; }
   }
   // fieldIncoming(G, total, c): a blow on the villager after held effects.
@@ -2353,11 +2529,14 @@
     if (c.emberAvailable && has('ember_heart') && vCanPay(vid, burn * 0.6)) {
       vPay(vid, burn); hp = Math.max(1, Math.ceil(c.maxHp * (ember >= 2 ? 0.3 : 0.2))); ability = 'ember_heart';
     } else if (has('molt') && (uses.moltWeek === week ? uses.moltUses || 1 : 0) < max) {
+      if ((uses.moltWeek === week ? uses.moltUses || 1 : 0) >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: vid, what: 'molt' });
       uses.moltUses = (uses.moltWeek === week ? uses.moltUses || 1 : 0) + 1; uses.moltWeek = week;
       shedNpcGear(person); hp = c.maxHp; ability = 'molt'; shedGear = true; saveSurvivalUses(vid, uses);
     } else if (has('second_wind') && (uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) < max) {
+      if ((uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: vid, what: 'second_wind' });
       uses.secondWindUses = (uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) + 1; uses.secondWindDay = day;
       hp = syn('undying_fury') && c.raging ? c.maxHp : 1; ability = 'second_wind';
+      if (hp > 1) game.tele('pair_payoff', { id: 'undying_fury', who: vid, what: 'full' });
       if (!c.nonviolent && !['starvation', 'hunger', 'disease', 'sickness'].includes(c.cause)) {
         const needs = game.npcNeeds(vid); needs.hunger = Math.min(needs.hunger || 0, 80);
       }
@@ -2469,11 +2648,11 @@
           s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           let grown = 0;
           try { for (const it of (game.wornKeepsakes ? game.wornKeepsakes() : [])) { if (game.keepsakeGrow(it, 2, 'last rites')) grown++; } } catch (e) { warn('last rites grow', e); }
-          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
+          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) { game.applyControl(k, 'hesitate', 1, { mode: 'max', by: 'p' }); const w = game.windupNote(k); if (w) game.say(w.trim() + ' (Last Rites)'); } }
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between you and the next ${hits} blows.${grown ? ` (${grown} keepsake${grown === 1 ? '' : 's'} +2 bond.)` : ''} (Last Rites)`);
         } else {
           const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;
-          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
+          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) { game.applyControl(k, 'hesitate', 1, { mode: 'max', by: v.key }); const w = game.windupNote(k); if (w) game.say(w.trim() + ' (Last Rites)'); } }
           v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next ${hits} blows. (Last Rites)`);
         }
@@ -2715,6 +2894,7 @@
     npcDeathRefusal, villagerFeedCamp, villagerLeech, villagerDive, allyWouldFall, onAllyFell, absorbPlayerHit, aegisRedirect, damageMult, dodgeBonus,
     villagerCast, villagerCastPlan, villagerStrikeMult, absorbVillagerHit,
     fieldBegin, fieldAct, fieldStrike, fieldIncoming, fieldAllyShare, fieldCheatDeath, fieldAllyDown, fieldEvade, villagerPowerMult,
+    wheelLands, turnThem, tagThem, hushTurn, feudKept, feudStirs, retributionStaggers, fieldArmour, fieldFeud, fieldEnd,
   };
   // VILLAGERS CAST (parity 2026-10-14): after the hand-written villager
   // abilities (tbVillagerAbility, pantry-tier gated in foodPower.js) find
