@@ -16,7 +16,12 @@
 //   - apChooseTarget(m) -> the fighter this persona goes for
 //   - apKitTurn(m, t) -> {consumed, t} : the persona uses its kit this turn (free steps, then at most one scored move)
 //   - apStrikeMod(m, t, base) -> {base, skip, line}: kit passives and persona restraint on the melee strike
-//   - apAfterStrike(m, t, landed) -> persona beats after a strike (savoring)
+//   - apAfterStrike(m, t, landed) -> what the blow leaves (slow, bleed) and persona beats after a strike (savoring)
+//   - apHasGear(m, id), apGearLands(m), apGearShows(m, t), apGearNotes(m) -> what the strangers' gear does, shown one turn and landing the next (encounters.js tbAlienTurn)
+//   - tbHoldTurn(v) -> true when they spent the turn stopping a bleed that would finish one of their side, themself included
+//   - apHoldFeet(o, why), tbStepsOf(v) -> feet held a turn, hands free; the steps a friend really has (held, slowed)
+//   - apStrideOf(m, t), apThrowBack(m, o), apMayClose(m, x, y), apStampMarks, apStampLands, apUnfile() -> the read stride, the scream's throw, the closed square and its guards
+//   - apBeamKept(m, t) -> '' or the line that shows they are holding the beam back; apShown(m) -> what they visibly prepare (fight screen)
 //   - vaCharacter(v) -> {bold, proud, giving, from}: who a foreign village is (its people's temperaments, else a stable hash)
 //   - vaFamineChoice(v, linked) -> 'beg' | 'raid' | 'endure': a hungry village's scored choice (villageAgency.js _vaFamineAct)
 //   - contenderPresses(id, score) -> boolean: a would-be leader presses their claim today (villager-agency.js agencyLeadershipTick)
@@ -70,6 +75,7 @@
   const hpFrac = (o) => (o.hp || 0) / Math.max(1, o.maxHp || 1);
   const isOurs = (o) => o.kind === 'player' || o.kind === 'villager' || o.kind === 'ally';
   const C = () => (globalThis.Scattering || {}).combat;
+  function foesOf(g, m) { const R = g.combatRead(m); return (R && R.foes) || []; }
   function dist(a, b) {
     try { return C().distanceToBody(a.mx, a.my, b); }
     catch (e) { return Math.max(Math.abs((a.mx || 0) - (b.mx || 0)), Math.abs((a.my || 0) - (b.my || 0))); }
@@ -144,7 +150,7 @@
       let wounded = null;
       for (const a of allies) if (hpFrac(a) < WOUNDED_LINE && (!wounded || hpFrac(a) < hpFrac(wounded))) wounded = a;
       let danger = null;
-      try { danger = this.tbDangerCells ? this.tbDangerCells() : null; } catch (e) { warn('danger cells', e); }
+      try { danger = this.tbDangerCells ? this.tbDangerCells(null, v) : null; } catch (e) { warn('danger cells', e); }
       return { foes, allies, hp: hpFrac(v), wounded, danger };
     },
 
@@ -359,7 +365,7 @@
         const p = this.apPersona ? this.apPersona(pid) : null;
         const m = (p && p.mind) || {};
         return { target: m.target || DEFAULT_MIND.target, kit: m.kit || {}, spares: m.spares || 0, prolong: m.prolong || 0,
-          savor: m.savor || 0, distract: m.distract || 0, boredAfter: m.boredAfter || 0, shy: m.shy || 0, holdsBack: m.holdsBack || 0 };
+          savor: m.savor || 0, distract: m.distract || 0, boredAfter: m.boredAfter || 0, shy: m.shy || 0, holdsBack: m.holdsBack || 0, beam: m.beam || '' };
       } catch (e) { warn('apMind', e); return { target: DEFAULT_MIND.target, kit: {} }; }
     },
 
@@ -573,9 +579,330 @@
       } catch (e) { warn('apStrikeMod', e); return out; }
     },
 
+    // ============ THE GEAR DOES WHAT IS WRITTEN ON IT (2026-12-24) ============
+    // Twelve of the seventeen pieces the strangers carry were read by nothing.
+    // Six now act, each in its own way on where people stand, and each shown
+    // a turn ahead (a mark on the ground, or a name read aloud):
+    //   phase_net       walk away from its wearer and it hums over the ground
+    //                   around you; still on it next turn, your feet are held
+    //   warrant_scroll, ledger_manacles
+    //                   one person named aloud; within reach when it ends,
+    //                   they are cuffed for a turn. Once each in a fight
+    //   rubber_stamp, ledger_stylus
+    //                   a square by you is marked, then closed to your side
+    //                   until the one who filed it is down or gone
+    //   specimen_scanner the heavy strike is marked where your last steps lead
+    //   scream_amp      the heavy strike throws whoever it finds back a square
+    //   nerve_mapper, shatter_knife
+    //                   the blow slows, the blow bleeds
+    //   trophy_scope    not caught unaware (alienPlayers.js apStartEncounter)
+    // Held feet are held, not hands: the same for the bearer and for friends.
+    // Whoever is held is not also aimed at in the same breath.
+    apHasGear(m, id) {
+      return !!(m && !this.apMindsOff && (m.alienTech || []).some(x => { const i = x && (x.id || x); return i === id || i === id + '_plus'; }));
+    },
+    // The feet are held for their next turn; the hands still work.
+    apHoldFeet(o, why) {
+      if (!o || !o.alive || o.fled) return false;
+      if (o.kind === 'player') { o.stunned = Math.max(o.stunned || 0, 1); o._heldWhy = why || ''; }
+      else o.heldFeet = Math.max(o.heldFeet || 0, 1);
+      return true;
+    },
+    // Steps a friend has this turn: none with held feet, fewer when slowed.
+    tbStepsOf(v) {
+      if (!v || (v.heldFeet || 0) > 0) return 0;
+      const base = v.speed || 0;
+      return Math.max(0, Math.floor(base * (this.seMoveMod ? this.seMoveMod(v) : 1)));
+    },
+    // A FRIEND'S HANDS (2026-12-24): somebody of ours will bleed out. Whoever
+    // can get there on this turn's steps, without walking into a blow, stops it,
+    // for the turn. Who they are decides: a hot head goes on swinging with their
+    // own wound open, and nobody kneels for someone they are set against.
+    tbHoldTurn(v) {
+      const f = this.tbfight;
+      if (!f || f.over || !v || !v.alive || v.fled || (v.stunned || 0) > 0 || v._gpCommanded || !this.bleedOf) return false; // a command is not theirs to weigh
+      const cheb = (a, x, y) => Math.max(Math.abs(a.mx - x), Math.abs(a.my - y));
+      const would = (o) => {
+        if (o === v) return !(v.villagerId && this.lureTemper && this.lureTemper(v.villagerId) === 'hot');
+        if (!v.villagerId) return true;
+        if (o.kind === 'player') { // below what anybody arrives with, they have been given a reason
+          const t = (this.state.village.trust || {})[v.villagerId];
+          return t == null || t >= 5;
+        }
+        return !o.villagerId || !this.pairAffinity || this.pairAffinity(v.villagerId, o.villagerId) >= 0;
+      };
+      // whoever fights beside them: yours for yours, theirs for theirs
+      const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
+      // Across the line too, for somebody they hold dear (game.js tbSpared); their own come first.
+      const dear = (o) => {
+        const pair = v.kind === 'hostile' ? ['player', 'villager'].includes(o.kind) : o.kind === 'hostile' && !o.alienPid;
+        if (!pair || !v.villagerId || (this.lureTemper && this.lureTemper(v.villagerId) === 'hot')) return false;
+        if (o.kind === 'player') return (((this.state.village.trust || {})[v.villagerId]) || 0) >= 40;
+        return !!o.villagerId && !!this.pairAffinity && this.pairAffinity(v.villagerId, o.villagerId) >= 25;
+      };
+      const need = f.fighters.filter(o => o.alive && !o.fled && (this.bleedOf(o) || {}).ends && (side(o) ? would(o) : dear(o)))
+        .sort((a, b) => (side(b) - side(a)) || (a.hp - b.hp) || (cheb(a, v.mx, v.my) - cheb(b, v.mx, v.my)));
+      if (!need.length) return false;
+      const danger = this.tbDangerCells(null, v), blocked = (x, y) => !this.tbCanOccupy(v, x, y);
+      for (const o of need) {
+        const way = []; let x = v.mx, y = v.my;
+        for (let i = this.tbStepsOf(v); i > 0 && cheb(o, x, y) > 1; i--) {
+          const to = S.combat.stepToward(x, y, o.mx, o.my, blocked, danger, this.tbGridMax());
+          if (!to || (danger && danger.has(to.x + ',' + to.y))) break;
+          x = to.x; y = to.y; way.push(to);
+        }
+        if (cheb(o, x, y) > 1) continue;
+        if (way.length) { v.mx = x; v.my = y; if (v.kind === 'villager') this.tbVillagerSyncPos(v); }
+        if (this.holdWound(v, o)) return true;
+      }
+      return false;
+    },
+    // Before anything else on their turn: what was shown last turn lands, and
+    // who has walked out of their reach since.
+    apGearLands(m) {
+      const f = this.tbfight;
+      if (!f || !m) return null;
+      const nm = m.name || 'The stranger', tg = m.telegraph;
+      const you = (o, a, b) => (o.kind === 'player' ? a : b);
+      m._apHeld = null;
+      if (this.apHasGear(m, 'phase_net')) {
+        const near = m._apNear || {};
+        m._apGone = f.fighters.filter(o => o.alive && !o.fled && near[o.key] && dist(m, o) > 1)
+          .sort((a, b) => (b.kind === 'player') - (a.kind === 'player')).map(o => o.key)[0] || null;
+      }
+      if (tg && tg.kind === 'apNet') {
+        m.telegraph = null;
+        const on = new Set(tg.cells.map(c => c.cx + ',' + c.cy));
+        const caught = foesOf(this, m).filter(o => on.has(o.mx + ',' + o.my));
+        for (const o of caught) { this.apHoldFeet(o, 'The net has your feet. Your hands are free.'); (m._apHeld = m._apHeld || {})[o.key] = true; }
+        this.say(caught.length
+          ? `The hum closes. ${caught.map(o => you(o, 'You', o.name)).join(', ')} cannot lift a foot. (The net holds for a turn. Hands still work.)`
+          : 'The net snaps shut on empty ground.');
+        return caught;
+      }
+      if (tg && tg.kind === 'apWarrant') {
+        m.telegraph = null;
+        const o = f.fighters.find(x => x.key === tg.only);
+        if (!o || !o.alive || o.fled) return null;
+        if (dist(m, o) > tg.reach) {
+          this.say(`${nm} finishes reading to nobody, and rolls the paper up again.`);
+          return [];
+        }
+        (m._apServed = m._apServed || {})[o.key] = true;
+        this.apHoldFeet(o, 'Cuffed at the ankles. Your hands are free.');
+        (m._apHeld = m._apHeld || {})[o.key] = true;
+        this.say(`"So read." The cuffs are on ${you(o, 'your', o.name + "'s")} ankles, as if they always had been. (A turn without a step. Hands still work.)`);
+        return [o];
+      }
+      if (m._apStamp) this.apStampLands(m);
+      return null;
+    },
+    // The beam, kept for its moment (alienPlayers.json mind.beam). '' when
+    // they would raise it; else the line that shows they are not.
+    //   hurt    not until the prey is hurt (the share a beam from full spares)
+    //   afraid  not at someone already afraid: they come and use their hands
+    //   alive   not at someone it would finish
+    apBeamKept(m, t) {
+      const way = (this.apMind(m.alienPid) || {}).beam;
+      if (!way || this.apMindsOff || !t) return '';
+      const nm = m.name || 'The stranger', p = t.kind === 'player';
+      const whole = hpFrac(t) >= 0.9; // alienPlayers.js apBeamHit, BEAM_FLOOR
+      if (way === 'hurt' && whole) return `${nm} touches the weapon at their side and leaves it there. "Too fresh. Not yet."`;
+      if (way === 'afraid' && this.hasStatus && this.hasStatus(t, 'fear')) return `${nm} sees ${p ? 'your' : t.name + "'s"} hands shake, and puts the weapon away. They come on with their own hands instead.`;
+      if (way === 'alive' && !whole && this.apBeamMost(t) >= (t.hp || 0)) return `${nm} weighs ${p ? 'you' : t.name} up and does not raise the weapon. "No. That would be the end of it." The blade comes out.`;
+      return '';
+    },
+    // After they have moved: does their gear show something this turn? True
+    // when it took the place of a wind-up (the plain blow is still theirs).
+    apGearShows(m, t) {
+      const f = this.tbfight;
+      if (!f || f.over || !m || !t || !t.alive || m.telegraph) return false;
+      const nm = m.name || 'The stranger';
+      if (this.apHasGear(m, 'rubber_stamp')) this.apStampMarks(m, t);
+      const o = m._apGone ? f.fighters.find(q => q.key === m._apGone) : null;
+      m._apGone = null;
+      if (o && o.alive && !o.fled) {
+        const gmax = this.tbGridMax();
+        const cells = [];
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const x = o.mx + dx, y = o.my + dy;
+          if (x >= 0 && y >= 0 && x <= gmax && y <= gmax) cells.push({ cx: x, cy: y });
+        }
+        m.telegraph = { kind: 'apNet', cells, aim: { x: o.mx, y: o.my }, aimKey: o.key, attackName: 'the humming ground', turnsLeft: 1, seen: true,
+          tell: o.kind === 'player' ? 'The ground around you is humming. Be off it, or it takes your feet.' : `The ground around ${o.name} is humming.` };
+        this.say(`⚠ ${o.kind === 'player' ? 'You step' : o.name + ' steps'} away, and the shawl on ${nm}'s shoulders begins to hum. The marked ground around ${o.kind === 'player' ? 'you' : 'them'} hums back. (Be off it before their next turn, or it takes your feet.)`);
+        this.warnCells(cells, 1);
+        return true;
+      }
+      if (this.apHasGear(m, 'warrant_scroll') && !(m._apServed || {})[t.key] && !(m.apSpent > 0)) {
+        const reach = 3; // the heavy strike's own reach (encounters.js tbAlienTurn)
+        if (dist(m, t) <= reach) {
+          const gmax = this.tbGridMax(), cells = [];
+          for (let x = 0; x <= gmax; x++) for (let y = 0; y <= gmax; y++) {
+            if ((x !== m.mx || y !== m.my) && Math.max(Math.abs(x - m.mx), Math.abs(y - m.my)) <= reach) cells.push({ cx: x, cy: y });
+          }
+          // Only the one who is named has anything to run from (tbDangerCells).
+          m.telegraph = { kind: 'apWarrant', cells, aim: { x: t.mx, y: t.my }, aimKey: t.key, only: t.key, reach, attackName: "the reading's reach", turnsLeft: 1, seen: true,
+            tell: `They are reading ${t.kind === 'player' ? 'your name' : t.name + "'s name"} aloud. Be more than ${reach} squares off when it ends.` };
+          this.say(`⚠ ${nm} unrolls a paper and begins to read ${t.kind === 'player' ? 'your name' : t.name + "'s name"} off it, aloud. (Be more than ${reach} squares away when the reading ends.)`);
+          this.warnCells(cells, 1);
+          return true;
+        }
+      }
+      return false;
+    },
+    // Who stands where at the end of their turn: whom the net will miss, and
+    // which way each was walking.
+    apGearNotes(m) {
+      const f = this.tbfight;
+      if (!f || !m) return;
+      m._apNear = {}; m._apSaw = {};
+      for (const o of foesOf(this, m)) {
+        if (dist(m, o) <= 1) m._apNear[o.key] = true;
+        m._apSaw[o.key] = { x: o.mx, y: o.my };
+      }
+    },
+    // The next square of their walk since the scanner last looked, or null.
+    apStrideOf(m, t) {
+      const was = m && m._apSaw && t && m._apSaw[t.key];
+      if (!was || !this.apHasGear(m, 'specimen_scanner')) return null;
+      const dx = Math.sign(t.mx - was.x), dy = Math.sign(t.my - was.y);
+      if (!dx && !dy) return null;
+      const x = t.mx + dx, y = t.my + dy, gmax = this.tbGridMax();
+      return x < 0 || y < 0 || x > gmax || y > gmax ? null : { x, y };
+    },
+    // Thrown one square straight away from the scream. A wall, a person, the
+    // edge or closed ground stops it. Never onto a mark that cannot be seen.
+    apThrowBack(m, o) {
+      const f = this.tbfight;
+      if (!f || !o || !o.alive || o.fled) return false;
+      const x = o.mx + Math.sign(o.mx - m.mx), y = o.my + Math.sign(o.my - m.my);
+      if ((x === o.mx && y === o.my) || !this.tbCanOccupy(o, x, y)) return false;
+      const hidden = f.fighters.some(q => q !== o && q.alive && !q.fled && q.telegraph && !q.telegraph.seen && q.key !== m.key &&
+        !(this.encTelegraphKnown && this.encTelegraphKnown(q)) && (q.telegraph.cells || []).some(c => c.cx === x && c.cy === y));
+      if (hidden) return false;
+      o.mx = x; o.my = y;
+      if (o.kind === 'player') { this.state.scholar.mx = x; this.state.scholar.my = y; }
+      else if (o.kind === 'villager') this.tbVillagerSyncPos(o);
+      return true;
+    },
+    // ---- what the adjuster files ----
+    // May (x, y) be closed to our side? Nobody on it, and everyone of ours
+    // keeps a step to take, and keeps the way to the one who files and to the
+    // edge of the ground if they had them.
+    apMayClose(m, x, y) {
+      const f = this.tbfight, gmax = this.tbGridMax();
+      if (x < 0 || y < 0 || x > gmax || y > gmax || this.tbTerrainAt(x, y)) return false;
+      if (f.fighters.some(o => o.alive && !o.fled && this.fighterTiles(o).some(([a, b]) => a === x && b === y))) return false;
+      const detail = this.genDetail(this.map.px, this.map.py);
+      const cell = detail[y] && detail[y][x];
+      if (cell === 'door' || this.cellProps(cell).blocks) return false;
+      const solid = (a, b) => a < 0 || b < 0 || a > gmax || b > gmax || this.cellProps(detail[b] && detail[b][a]).blocks || this.tbShutGround(a, b);
+      const walk = (o, shut) => {
+        const seen = new Set([o.mx + ',' + o.my]), q = [[o.mx, o.my]];
+        let edge = false, filer = false;
+        while (q.length) {
+          const [a, b] = q.shift();
+          if (a === 0 || b === 0 || a === gmax || b === gmax) edge = true;
+          if (Math.max(Math.abs(a - m.mx), Math.abs(b - m.my)) <= 1) filer = true;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = a + dx, ny = b + dy, k = nx + ',' + ny;
+            if ((!dx && !dy) || seen.has(k) || solid(nx, ny) || (shut && nx === x && ny === y)) continue;
+            // no corner is cut (game.js findPath)
+            if (dx && dy && (this.cellProps(detail[b] && detail[b][nx]).blocks || this.cellProps(detail[ny] && detail[ny][a]).blocks)) continue;
+            seen.add(k); q.push([nx, ny]);
+          }
+        }
+        let steps = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = o.mx + dx, ny = o.my + dy;
+          if ((dx || dy) && !(shut && nx === x && ny === y) && this.tbCanOccupy(o, nx, ny) && !this.tbShutGround(nx, ny)) steps++;
+        }
+        return { edge, filer, steps };
+      };
+      for (const o of foesOf(this, m)) {
+        const now = walk(o, false), then = walk(o, true);
+        if (now.steps > 0 && then.steps < 1) return false;
+        if ((now.edge && !then.edge) || (now.filer && !then.filer)) return false;
+      }
+      return true;
+    },
+    // Mark the open square beside t that is farthest from the one who files:
+    // the way they would leave by.
+    apStampMarks(m, t) {
+      const f = this.tbfight;
+      if (m._apStamp) return;
+      let best = null;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = t.mx + dx, y = t.my + dy;
+        if ((!dx && !dy) || !this.apMayClose(m, x, y)) continue;
+        const d = (x - m.mx) * (x - m.mx) + (y - m.my) * (y - m.my);
+        if (!best || d > best.d) best = { x, y, d };
+      }
+      if (!best) return;
+      m._apStamp = { x: best.x, y: best.y };
+      f.terraform = f.terraform || {};
+      f.terraform[best.x + ',' + best.y] = 'filed_mark';
+      this.say(`${m.name || 'The stranger'} inks a stamp and holds it over the square ${this.apSquareBy(t, best)}. (Next turn that ground is closed, unless somebody is standing on it.)`);
+    },
+    apStampLands(m) {
+      const f = this.tbfight, s = m._apStamp, k = s.x + ',' + s.y;
+      m._apStamp = null;
+      if (f.terraform && f.terraform[k] === 'filed_mark') delete f.terraform[k];
+      if (!this.apMayClose(m, s.x, s.y)) {
+        this.say(`The stamp stops short of the page. "Occupied. My apologies." ${m.name || 'The stranger'} puts it away.`);
+        return false;
+      }
+      f.terraform = f.terraform || {};
+      f.terraform[k] = 'filed_wall';
+      (f._filed = f._filed || []).push({ by: m.key, k });
+      const p = this.tbFighter('p');
+      this.say(`DENIED. The ground ${p && p.alive ? this.apSquareBy(p, s) : 'there'} is closed: air you cannot walk into. (It holds while whoever stamped it stands here.)`);
+      return true;
+    },
+    // What a stranger is visibly about to do, for the fight screen's one line
+    // (fightChoices.js scene): their mark's own words, or the stamp held up.
+    apShown(m) {
+      if (!m || m.kind !== 'hostile') return null;
+      if (m.telegraph) return m.telegraph.tell || null;
+      const p = this.tbFighter('p');
+      return m._apStamp && p && p.alive ? `They hold a stamp over the square ${this.apSquareBy(p, m._apStamp)}. It closes next.` : null;
+    },
+    // Where a square is, in words, from someone's feet.
+    apSquareBy(o, s) {
+      const dx = s.x - o.mx, dy = s.y - o.my;
+      const way = [dy < 0 ? 'north' : dy > 0 ? 'south' : '', dx < 0 ? 'west' : dx > 0 ? 'east' : ''].filter(Boolean).join('-');
+      const who = o.kind === 'player' ? 'you' : o.name;
+      const n = Math.max(Math.abs(dx), Math.abs(dy));
+      return n <= 1 ? `just ${way} of ${who}` : `${n} squares ${way} of ${who}`;
+    },
+    // What is filed stays filed only while the one who filed it is here.
+    apUnfile() {
+      const f = this.tbfight;
+      if (!f) return;
+      for (const m of f.fighters) {
+        if (m._apStamp && (!m.alive || m.fled)) {
+          const k = m._apStamp.x + ',' + m._apStamp.y;
+          if (f.terraform && f.terraform[k] === 'filed_mark') delete f.terraform[k];
+          m._apStamp = null;
+        }
+      }
+      if (!f._filed || !f._filed.length) return;
+      const gone = f._filed.filter(w => { const m = f.fighters.find(o => o.key === w.by); return !m || !m.alive || m.fled; });
+      if (!gone.length) return;
+      for (const w of gone) if (f.terraform && f.terraform[w.k] === 'filed_wall') delete f.terraform[w.k];
+      f._filed = f._filed.filter(w => gone.indexOf(w) < 0);
+      if (!f.over) this.say('The closed ground opens again. The paperwork left with its author.');
+    },
+
     apAfterStrike(m, t, landed) {
       try {
         if (this.apMindsOff || !m) return;
+        if ((landed || 0) > 0 && t && t.alive && this.applyStatus) {
+          const whose = m.name || 'the stranger';
+          if (this.apHasGear(m, 'nerve_mapper')) this.applyStatus(t, 'slow', { source: `${whose}'s cut, placed where it hurts`, by: m.key });
+          if (this.apHasGear(m, 'shatter_knife')) this.applyStatus(t, 'bleed', { source: `${whose}'s screaming knife`, by: m.key });
+        }
         const mind = this.apMind(m.alienPid);
         if (mind.savor > 0 && (landed || 0) >= 12 && this.mindRoll(fightKey(this, m, 'savor:' + (m.apTurns || 0))) < mind.savor) {
           (m._apKit = m._apKit || {}).savor = 1;
@@ -660,6 +987,48 @@
   });
 
   Object.assign(Game, methods);
+
+  // Somebody who came at you loses to a wound, a stun, a falter or a rope what
+  // anything else would (2026-12-24), in the order a beast's turn reads them.
+  // Nothing read any of it: a knife's wound took nothing, and a helm that made
+  // them falter cost them no turn and never wore off. They may stop a wound as
+  // yours do. A stranger from outside reads the same in tbAlienTurn.
+  const _personTurn = Game.tbHostileTurn;
+  if (typeof _personTurn === 'function') {
+    Game.tbHostileTurn = function (h) {
+      if (h && h.alive && !h.fled && !h.alienPid) {
+        h._rooted = (h._frozen || 0) > 0 || (h._bound || 0) > 0;
+        if (this.seSpend(h, '_frozen') && !h._frozen) this.say(`${h.name} can lift their feet again.`);
+        if (this.seSpend(h, '_bound')) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
+        if (this.seSpend(h, 'stunned')) { this.say(`${h.name} reels, and loses the turn.`); this.tbEndCheck(); return; }
+        if (this.seFizzle(h)) { this.tbEndCheck(); return; }
+        if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }
+        if (this.tbHoldTurn(h)) return;
+      }
+      return _personTurn.apply(this, arguments);
+    };
+  }
+
+  // A friend whose feet are held says so and spends the hold with the turn,
+  // whichever way the turn is taken (an order, a role, their own read).
+  const _turnHeld = Game.tbVillagerTurn;
+  if (typeof _turnHeld === 'function') {
+    Game.tbVillagerTurn = function (v) {
+      const held = v && (v.heldFeet || 0) > 0;
+      if (held && v.alive && !v.fled) this.say(`${v.name} cannot lift a foot. Their hands are free.`);
+      try { return this.tbHoldTurn(v) ? undefined : _turnHeld.apply(this, arguments); }
+      finally { if (held) v.heldFeet = Math.max(0, v.heldFeet - 1); }
+    };
+  }
+
+  // ONE RULE FOR A WOUND (2026-12-24): it bleeds on every turn its owner has,
+  // one lost to a stun as well, an ordered one as well; beast, stranger,
+  // attacker or friend. The bearer's lost turn does the same (tbBeginTurn).
+  for (const k of ['tbMonsterTurn', 'tbAlienTurn', 'tbHostileTurn', 'tbVillagerTurn']) {
+    const _turn = Game[k];
+    if (typeof _turn !== 'function') { console.warn('[minds] no ' + k); continue; }
+    Game[k] = function (f) { return this.seOwnTurn(f, () => _turn.apply(this, arguments)); };
+  }
 
   // WHO HURT THEM LAST: a persona remembers whose blow just landed (the
   // raging one turns on it; the honourable one answers it). Read-through

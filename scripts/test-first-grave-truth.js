@@ -31,14 +31,18 @@ const BURIED = /hole is dug|fill the grave|filled|lay (them|her|him) in|into the
   const Game = await K.load({ seed: 64061 });
   K.newRun(Game);
   const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
-  ok('scene: residents to lose', roster.length >= 3, J(roster));
+  ok('scene: residents to lose', roster.length >= 4, J(roster));
   const hav = Game.havenNodeXY();
   const card = () => (Game.state.challengeQueue || []).find(q => q.kind === 'crisis' && q.id === 'first-grave');
   const words = (c) => [c.text].concat((c.choices || []).map(x => [x.label, x.sub, (x.do || {}).note].join(' '))).join(' ');
   // What the bearer is told: every line said, as the log draws it.
   const said = []; const say0 = Game.say; Game.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
   const lineSince = (n) => said.slice(n).join(' ');
-  const die = (vid, node) => Game.registerDeath({ kind: 'villager', villagerId: vid, name: Game.displayName(vid), cause: 'a Black Bear', node, mx: 5, my: 4 });
+  // A witness at Haven carries the word, and the bearer is at the fire, so
+  // both know by the next part (death news, w9 2026-12-25: the first grave
+  // waits for word; this test changed on purpose to bring it).
+  const W = roster[3];
+  const die = (vid, node) => { const c = Game.registerDeath({ kind: 'villager', villagerId: vid, name: Game.displayName(vid), cause: 'a Black Bear', node, mx: 5, my: 4, witnesses: W ? [W] : [] }); if (Game.deathNewsTick) Game.deathNewsTick(); return c; };
 
   // 1. Away from Haven.
   const away = { x: hav.x + 1, y: hav.y };

@@ -573,7 +573,7 @@
             if ((this.state.scholar.health || 0) > 0) { this.addHealth(3); this.say('💛 After, something warm from the old habit. It helps more than it should. (hearth: +3 health)'); }
           } else {
             const h = (this.state.village.health = this.state.village.health || {});
-            if ((h[who] == null ? 100 : h[who]) > 0) h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);
+            if ((h[who] == null ? 100 : h[who]) > 0) h[who] = Math.max(h[who] == null ? 100 : h[who], Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));
           }
           try { this.tele('keepsake_passive', { who: player ? 'player' : who, lane: 'hearth' }); } catch (e) { warn('tele hearth: ' + e.message); }
         }

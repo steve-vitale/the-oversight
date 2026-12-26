@@ -448,7 +448,7 @@
         try { this.seedGossip('cannibalism_rumor', { honest: -20, generous: -15 }, []); } catch (e) {}
         // normalization: the village's line moves a fraction
         v.normShift = (v.normShift || 0) + 1;
-      } catch (e) {}
+      } catch (e) { console.warn('[corruption] npc feeding', e && e.message); }
     },
     // discoverNpcCannibalism: the player examines a desecrated corpse and
     // puts it together. Retroactive detonation.

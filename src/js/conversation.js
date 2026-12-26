@@ -6866,13 +6866,15 @@
       // on at least one real exchange.
       // (was: this.gainAbilityXP('diplomat', 1); — removed, see endConvo)
       // LANGUAGE: the barrier is discovered in conversation, never listed.
+      c.bridge = null;
       const comm = this.commLevel(vid);
+      if (comm.via) this.tongueCarried(vid, c, comm.via);
       const firstMet = !(v.met || {})[vid];
       v.met = v.met || {}; v.met[vid] = true;
       if (firstMet && comm.level !== 'full') {
         const langName = ((this.data.characterGen || {}).languages || []).find(l => l.id === comm.lang);
         const label = langName ? `${langName.icon} ${langName.name}` : comm.lang;
-        this.say(`...and then it lands: ${this.displayName(vid)} speaks ${label}. ${comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You share no language at all.'}`);
+        this.say(`...and then it lands: ${this.displayName(vid)} speaks ${label}. ${comm.via ? 'You have none of it.' : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You share no language at all.'}`);
       }
       // NAMES ARE EARNED SOCIALLY — but only with enough shared language.
       if (firstMet && !this.state.systemArrived && comm.level !== 'none') this.revealName(vid, 'intro');
@@ -10105,12 +10107,79 @@
         const ol = this.levelsOf(this.npcLangs(oid));
         if ((ol[targetLang] || 0) < 1) continue;
         let comm = null;
-        try { comm = this.commLevel(oid); } catch (e) {}
+        try { comm = this.ownComm(oid); } catch (e) {}
         if (!comm || comm.level === 'none') continue;
         if ((trust[oid] || 10) < 10) continue;
         return oid;
       }
       return null;
+    },
+
+    // THE TRANSLATOR IN A VILLAGER'S HANDS (2026-12-25). By the bearer's rule:
+    // a memory aid, not a shortcut. They pick a tongue up by hearing it, twice
+    // as fast as anybody would without it, and only deep down (depth 2) is a
+    // tongue they never heard no trouble. tongueBridge(vid) -> who here can
+    // carry a talk between you and somebody you share no words with, or null.
+    tongueBridge(vid) {
+      try {
+        const v = this.state.village || {}, c = (v.conv || {})[vid];
+        const alive = h => (v.roster || []).includes(h) && !(this.vpOf(h) || {}).dead;
+        if (c && c.active && c.bridge && alive(c.bridge)) return c.bridge; // they stay till the talk is done
+        const here = this.npcsOnNode();
+        if (!here.includes(vid)) return null;
+        const theirs = this.levelsOf(this.npcLangs(vid));
+        return [vid].concat(here).find(h => {
+          if (!alive(h) || !this.giftOn('translator', h)) return false;
+          const deep = this.npcAbilityLevel(h, 'translator') >= 2;
+          if (h === vid) return deep; // they understand you themselves
+          if (this.ownComm(h).level === 'none') return false;
+          const has = this.levelsOf(this.npcLangs(h));
+          return deep || Object.keys(theirs).some(l => (theirs[l] || 0) >= 1 && (has[l] || 0) >= 1);
+        }) || null;
+      } catch (e) { console.warn('[tongues] bridge', e); return null; }
+    },
+    // A talk that would have stalled goes ahead: they are seen doing it, and it teaches them.
+    tongueCarried(vid, c, via) {
+      c.bridge = via;
+      if (via !== vid) this.setEngaged(via, 2);
+      this.villagerAbilityEffect(via, 'translator', { with: vid });
+      this.giftTaught(via, 'translator', 'talk', 'table');
+      const who = this.displayName(via), them = this.displayName(vid);
+      this.say(via === vid ? `${them} answers you before you've finished. You don't have a word in common, and they didn't miss one.`
+        : `${who} comes and stands between you and ${them}. You say it, ${who} says it again in a tongue you don't have, and the answer comes back the same way.`);
+    },
+    // tonguesDay(): once a day, whoever holds the gift has heard the people on
+    // their ground talk. One hearing a day of each tongue, and the gift makes it
+    // two, as it does for the bearer (langExposureGain); at the bearer's own 25
+    // they get by in it.
+    tonguesDay() {
+      try {
+        const v = this.state.village || {}, me = this.villagerId;
+        const at = id => id === me ? { nx: this.map.px, ny: this.map.py } : this.npcNode(id);
+        const people = (v.roster || []).filter(id => !(this.vpOf(id) || {}).dead);
+        for (const id of people) {
+          if (id === me || !this.giftOn('translator', id)) continue;
+          const has = this.levelsOf(this.npcLangs(id)), spot = at(id), heard = {};
+          for (const o of people) {
+            const n = o === id ? null : at(o);
+            if (!n || n.nx !== spot.nx || n.ny !== spot.ny) continue;
+            const lv = o === me ? this.levelsOf((this.state.scholar || {}).languages, (this.state.scholar || {}).englishLevel) : this.levelsOf(this.npcLangs(o));
+            for (const l of Object.keys(lv)) if (lv[l] >= 2 && !(has[l] >= 1) && !heard[l]) heard[l] = o;
+          }
+          const all = v.npcTongues = v.npcTongues || {}, ear = all[id] = all[id] || {};
+          for (const l of Object.keys(heard)) {
+            ear[l] = (ear[l] || 0) + 2;
+            if (ear[l] < 25) continue;
+            delete ear[l];
+            const got = v.npcLearned = v.npcLearned || {}; (got[id] = got[id] || {})[l] = 1;
+            this.tele('villager_tongue', { who: id, lang: l });
+            if (spot.nx === this.map.px && spot.ny === this.map.py) {
+              const from = heard[l] === me ? 'you' : this.displayName(heard[l]);
+              this.say(`${this.displayName(id)} answers ${from} in ${this.langDef(l).name}. Four words, badly. ${from === 'you' ? 'You laugh' : from + ' laughs'}, then ${from === 'you' ? 'say' : 'says'} it again slower.`);
+            }
+          }
+        }
+      } catch (e) { console.warn('[tongues] day', e); }
     },
 
     // nvOpen: the rewritten no-shared-language opening. The barrier is

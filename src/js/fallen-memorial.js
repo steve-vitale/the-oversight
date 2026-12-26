@@ -77,6 +77,8 @@
     memorialRoll() {
       let list = [];
       try { list = ((this.state.village || {}).fallen || []).slice(); } catch (e) {}
+      // DEATH NEWS (w9 2026-12-25): the roll lists the dead the bearer knows of.
+      try { if (this.bearerKnowsDeath) list = list.filter(f => this.bearerKnowsDeath(f && (f.villagerId || f.id))); } catch (e) { console.warn('[fallen] death news', e && e.message); }
       const out = list.map(function (f) {
         const vid = (f && (f.villagerId || f.id)) || null;
         let name = f && f.name;

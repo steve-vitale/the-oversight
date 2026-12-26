@@ -705,6 +705,12 @@
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
+  "killCarry": {
+   "status": "partial",
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen: a carcass too big for a pack lies where it fell, one weight rule for the bearer and villagers, and people who know of the meat judge whether to fetch it. The bearer cuts and takes, tells Haven or leaves it on the play loop's field card (fieldChoices.js; test-kill-carry.js)."
+  },
   "foodStore": {
    "status": "partial",
    "work": "C14",
@@ -1500,6 +1506,12 @@
    "work": "C2",
    "disposition": "keep",
    "why": "Built for the play loop: draws the live contest, show or summons in the place scene's fight form and names the arena for the fight screen; every choice runs contestChoose."
+  },
+  "whole-action": {
+   "status": "engine",
+   "work": "C11",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   }
  },
  "lost": {

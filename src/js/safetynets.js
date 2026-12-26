@@ -1254,6 +1254,7 @@
         return 'gave';
       }
       // refuse
+      try { if (this.applicantDeed) this.applicantDeed(beg.villageId, 'begRefused'); } catch (e) { console.warn('[safetynets] deed', e && e.message); }
       var debt = (led.receivedKcal || 0) > (led.givenKcal || 0);
       if (link) {
         var hit = debt ? 10 : 5;

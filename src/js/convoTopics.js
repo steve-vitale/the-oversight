@@ -649,8 +649,8 @@
           const _isPerson = (typeof this.corpseIsPerson === 'function')
             ? (c) => { try { return this.corpseIsPerson(c); } catch (e) { return false; } }
             : (c) => c && (c.kind === 'person' || c.kind === 'villager');
-          const _fresh = corpses.filter(c => c && _isPerson(c) &&
-            (_mday - (c.dayDied || 0)) >= 0 && (_mday - (c.dayDied || 0)) <= 3);
+          // Mourned from the day Haven heard (corpses.js deathMournDay; w9 2026-12-25).
+          const _fresh = corpses.filter(c => { if (!c || !_isPerson(c)) return false; const md = this.deathMournDay ? this.deathMournDay(c) : (c.dayDied || 0); return md != null && (_mday - md) >= 0 && (_mday - md) <= 3; });
           // MOURNING NAME (journey crisis r8 2026-10-12): firstRef, never
           // split(' ')[0] — the split truncated stranger descriptors
           // ("A person, maybe 40s, with a scarred cheek") to the bare "A"

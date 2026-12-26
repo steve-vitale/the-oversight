@@ -159,33 +159,39 @@ async function main() {
       ok(trustOf(Game) === 15, `GREEN: trust untouched at 15 (got ${trustOf(Game)})`);
     }
 
-    console.log('PART 3 — CONTROL: genuine theft still trips the thief branch (post-fix)');
+    // 2026-12-25 (w9, Light Fingers without a coin, OPEN-QUESTIONS.md): the
+    // gift is no longer a 50% coin on the 7-day rate. Past the day's
+    // allowance a lift is seen by the sharpest one in the hall when what was
+    // lifted past it that day is more than they let by; nobody there, never.
+    // PREPARED: the day's allowance already spent, the take made in the hall,
+    // who is in the hall set (the gift's own test: test-light-fingers.js).
+    console.log('PART 3 — CONTROL: a lift past the allowance under sharp eyes is caught (post-fix)');
     {
       const { Game, lines } = await fixture(8803, true);
-      const vid = Game.state.scholar.villagerId;
-      Game.recordTakeHist(vid, 22000); // a genuine hoard: netRate7 ~3142 >= 3000
-      const realRandom = Math.random;
-      Math.random = () => 0.9; // force the "caught" coin
-      try { await quietLog(() => Game.takeFromPantry(0)); }
-      finally { Math.random = realRandom; }
+      const v = Game.state.village, day = Game.state.scholar.day || 0;
+      const eye = (v.roster || []).find(id => id !== Game.state.scholar.villagerId);
+      Game.havenStoresAccess = () => 'inside';
+      Game.witnesses = () => [eye];
+      const t0 = Game.npcTemper; Game.npcTemper = function (id) { return id === eye ? 'cautious' : t0.apply(this, arguments); };
+      v.takeDay = { day, taken: 2000, allow: 0, past: true };
+      await quietLog(() => Game.takeFromPantry(0));
       const caught = countCaught(lines);
-      console.log(`    caught-coin: caught=${caught} trust=${trustOf(Game)}`);
-      ok(caught === 1, 'CONTROL: the thief branch still fires on a genuine over-share take (caught line voiced)');
+      console.log(`    sharp eyes: caught=${caught} trust=${trustOf(Game)}`);
+      ok(caught === 1, 'CONTROL: the gift is caught by a sharp watcher on a lift past the allowance (caught line voiced)');
       ok(trustOf(Game) === 0, 'CONTROL: caught theft still costs -20 trust (15 -> 0)');
     }
     {
       const { Game, lines } = await fixture(8804, true);
-      const vid = Game.state.scholar.villagerId;
-      Game.recordTakeHist(vid, 22000);
-      const realRandom = Math.random;
-      Math.random = () => 0.1; // force the "clean palm" coin
-      try { await quietLog(() => Game.takeFromPantry(0)); }
-      finally { Math.random = realRandom; }
+      const v = Game.state.village, day = Game.state.scholar.day || 0;
+      Game.havenStoresAccess = () => 'inside';
+      Game.witnesses = () => [];
+      v.takeDay = { day, taken: 2000, allow: 0, past: true };
+      await quietLog(() => Game.takeFromPantry(0));
       const palm = lines.filter(l => /palm the food cleanly/.test(l)).length;
-      console.log(`    clean-coin: palm=${palm} trust=${trustOf(Game)}`);
-      ok(palm === 1, 'CONTROL: the clean-palm beat still fires (Light Fingers 50% evasion intact)');
+      console.log(`    empty hall: palm=${palm} trust=${trustOf(Game)}`);
+      ok(palm === 1, 'CONTROL: with nobody in the hall the lift is palmed cleanly');
       ok(trustOf(Game) === 15, 'CONTROL: a clean steal costs no trust (the ability still works)');
-      ok(countCaught(lines) === 0, 'CONTROL: no caught line on the clean coin');
+      ok(countCaught(lines) === 0, 'CONTROL: no caught line when nobody is there');
     }
   }
 

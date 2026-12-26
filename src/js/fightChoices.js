@@ -18,6 +18,8 @@
 //     side    - sideways off the line between you and it (left or right)
 //     behind  - beside it, on the far side from where it is aiming
 //     together- beside an ally
+//   An act that could take several (whom, what to say, where) is one choice
+//   per aim, sharing a fold: the screen draws them as one row that asks.
 //   Asks (free): one of the party gets somebody clear, draws it off, stands
 //   fast or gets behind it (party-formal.js orderOffers), at most two.
 //   Actions: strike/shoot each target in reach, swap weapon (free), the
@@ -25,9 +27,9 @@
 //   rally, war cry), food-priced abilities, signature counters, hold, end
 //   turn, and the priced escape.
 // provides:
-//   - Game.fightChoices() -> {mine, fight, round, moveLeft, acted, blocked:{move?, strike?}, choices:[{id, group, label, promise, risky, steps, dest, cost, check, counter?}], scene}
+//   - Game.fightChoices() -> {mine, fight, round, moveLeft, acted, blocked:{move?, strike?}, choices:[{id, group, label, promise, risky, steps, dest, cost, check, counter?, fold?, who?, about?, head?}], ground:[the same: every other spot a leap could end on], scene}
 //   - Game.fightChoose(id) -> {ok, why}: runs the choice through the engine's own verb
-//   - Game.fightScene() -> {foes:[...], allies:[...], you, signs:[text]}: what the place scene draws (the tell: phase, line, sound; the signature's pinned signs)
+//   - Game.fightScene() -> {bleeding:[{key, ends, text}], foes:[...], allies:[...], you, signs:[text]}: what the place scene draws (the tell: phase, line, sound; the signature's pinned signs)
 //   - Game.fightClearSquare(m, tg, x, y, path) -> true | false | null: would this square be out of tg if it lands before your next turn (null: not dodgeable by moving)
 //   - Game.fightEscapePlan(mode) -> {ok, why, mode, blows, caught, lost, outrun, take, clear}: the priced escape, no side effects
 //   - Game.fightEscape(mode) -> {ok, clear, caught}: runs it
@@ -39,10 +41,13 @@
 //   - shown_before_commit: each choice states its promise (steps, where it ends, what it costs) before it is pressed
 //   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
 //   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
+//   - bleeding_shown: who of yours is bleeding stays on the card while it lasts, and says when it is all they have; within reach the wound can be held (game.js tbHoldWound), and 'Beside X' goes to them first
 //   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again in that fight
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
 //   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
+//   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
+//   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
 //   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
@@ -71,8 +76,9 @@
     // and row that names them (havenLife.js tellApart). Nobody else changes.
     const named = allies.filter(x => x.villagerId), dup = named.filter(x => named.some(o => o !== x && o.name === x.name));
     if (dup.length && G.tellApart) { const nm = G.tellApart(dup.map(x => x.villagerId)); for (const x of dup) x.name = nm[x.villagerId] || x.name; }
-    return { f, p, foes, allies };
+    return { f, p, foes, allies, ground: [] };
   }
+  // Inside a sentence: a beast's name goes small, a person's stays theirs.
   function nameOf(m) {
     try {
       const mid = m.mdef ? m.mdef.id : m.monsterId;
@@ -89,6 +95,33 @@
   function weapon() {
     try { return G.equippedWeapon() || { range: 1, name: 'your hands' }; } catch (e) { warn('weapon', e); return { range: 1, name: 'your hands' }; }
   }
+  // WHO AND WHERE (2026-12-25). A choice that can be aimed at several things
+  // is one row on the phone and opens as "which?" (playloop-fight.js); each
+  // aim is still its own choice here, and carries what that panel says:
+  //   fold {key, label, promise, title}: the row they share and its question
+  //   who / about / head: the aim's own name, what shows of it, its heading
+  // Every aim the engine allows is a choice: nothing is cut off the end.
+  // Where it stands is told in steps from you, the one thing no two share.
+  function whereFrom(p, x, y) {
+    const dx = x - p.mx, dy = y - p.my;
+    return [dy && `${Math.abs(dy)} ${dy < 0 ? 'north' : 'south'}`, dx && `${Math.abs(dx)} ${dx < 0 ? 'west' : 'east'}`].filter(Boolean).join(', ') || 'where you stand';
+  }
+  function person(R, key) { return R.allies.find(a => a.key === key) || R.foes.find(m => m.key === key) || (key === 'p' ? R.p : null); }
+  function callOf(R, x) { return x === R.p ? 'yourself' : x.kind === 'monster' || x.kind === 'hostile' ? nameOf(x) : x.name; }
+  // Two of one name in this fight cannot be told apart by it: the name then
+  // says where that one stands.
+  function pointAt(R, x) {
+    const n = callOf(R, x), twin = R.foes.concat(R.allies).some(o => o !== x && callOf(R, o) === n);
+    return twin ? `${n} (${whereFrom(R.p, x.mx, x.my)})` : n;
+  }
+  // In the middle of a line: a beast's name goes small, a person's stays a name.
+  function inLine(R, x) { const n = pointAt(R, x); return x.kind === 'monster' ? n.toLowerCase() : n; }
+  function aboutOf(R, x) {
+    const look = `Looks ${lookOf(frac(x))}.`;
+    return x === R.p ? look : `${cap(whereFrom(R.p, x.mx, x.my))}. ${look}`;
+  }
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  function aim(R, x, fold) { return { fold, who: cap(callOf(R, x)), about: aboutOf(R, x) }; }
   function canStrikeWith(w) {
     try { return !(w && w.ammo && G.ammoCount && G.ammoCount(w.ammo) < 1); } catch (e) { warn('ammo', e); return true; }
   }
@@ -135,7 +168,7 @@
       const solid = (x, y) => {
         if (x < 0 || y < 0 || x > gmax || y > gmax) return true;
         try { if (G.cellProps(detail[y] && detail[y][x]).blocks) return true; } catch (e) { warn('route props', e); return true; }
-        try { if (G.tbTerrainAt && G.tbTerrainAt(x, y) === 'eviction_wall') return true; } catch (e) { warn('route wall', e); }
+        try { if (G.tbShutGround && G.tbShutGround(x, y)) return true; } catch (e) { warn('route wall', e); }
         return false;
       };
       const taken = new Set();
@@ -219,6 +252,12 @@
         return true;
       }
       if (tg.kind === 'direct') return null;
+      // A stranger's marked ground stays where it was marked, whoever it was
+      // meant for (minds.js); a name read aloud is only that person's.
+      if (tg.seen && /^ap(Net|Warrant|Heavy)$/.test(tg.kind || '')) {
+        if (tg.only && tg.only !== 'p') return true;
+        return !(tg.cells || []).some(c => c.cx === x && c.cy === y);
+      }
       const aimed = tg.aimKey || 'p';
       if (aimed !== 'p' && tg.kind !== 'squares' && tg.kind !== 'line') return null;
       // The mirror stag loses you when it cannot see you at the charge.
@@ -233,7 +272,8 @@
         if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {
           // Re-aimed at the nearest of you at the resolve: with allies near,
           // that may not be you, so nothing is promised.
-          if (allies.length) return null;
+          // A burst spreads from its own body, whoever it is meant for.
+          if (allies.length && ptype !== 'burst') return null;
           cells = G.tbPatternCells(m, pat, x, y);
         }
       }
@@ -299,12 +339,14 @@
       }
     }
     const m0 = primaryFoe(R);
-    // CLOSE: into your weapon's reach of each foe (the nearest three).
-    const near = foes.slice().sort((a, b) => G.fighterDistTo(a, p.mx, p.my) - G.fighterDistTo(b, p.mx, p.my)).slice(0, 3);
+    // CLOSE: into your weapon's reach of each foe, the nearest first.
+    const near = foes.slice().sort((a, b) => G.fighterDistTo(a, p.mx, p.my) - G.fighterDistTo(b, p.mx, p.my));
+    const closer = { key: 'move:close', label: 'Close in on one of them', promise: 'You choose which.', title: 'Close in on which?' };
     for (const m of near) {
       if (G.fighterDistTo(m, p.mx, p.my) <= range) continue;
       const ok = sq.filter(c => distTo(m, c) <= range);
-      const nm = foes.length > 1 ? ' ' + nameOf(m).toLowerCase() : '';
+      const nm = foes.length > 1 ? ' ' + inLine(R, m) : '';
+      const n0 = out.length;
       if (ok.length) {
         const c = fewest(ok);
         out.push({ id: 'move:close:' + m.key, group: 'move', label: `Close in${nm ? ' on' + nm : ''}`, promise: `${wantLabel(c.steps)}. Ends within your reach of it.`,
@@ -332,6 +374,8 @@
             steps: c.steps, dest: [c.x, c.y], check: { kind: 'dist', key: m.key, d: distTo(m, c) } });
         }
       }
+      const last = out[n0];
+      if (last) Object.assign(last, aim(R, m, closer), { about: `${cap(whereFrom(p, m.mx, m.my))}. ${last.promise}` });
     }
     // BACK: as far as the steps allow from the nearest of them.
     const here = minDist({ x: p.mx, y: p.my });
@@ -364,13 +408,15 @@
     }
     // TOGETHER: beside the most hurt ally.
     if (allies.length) {
-      const a = allies.slice().sort((x, y) => (x.hp / (x.maxHp || 1)) - (y.hp / (y.maxHp || 1)))[0];
+      // Whoever is bleeding their last comes first: beside them it can be held.
+      const last = o => { const b = G.bleedOf ? G.bleedOf(o) : null; return b && b.ends ? 1 : 0; };
+      const a = allies.slice().sort((x, y) => (last(y) - last(x)) || (x.hp / (x.maxHp || 1)) - (y.hp / (y.maxHp || 1)))[0];
       if (cheb(a.mx, a.my, p.mx, p.my) > 1) {
         const ok = sq.filter(c => cheb(c.x, c.y, a.mx, a.my) <= 1);
         if (ok.length) {
           const c = fewest(ok);
           out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends right next to them.`,
-            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key } });
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key, bleeds: !!last(a) } });
         }
       }
     }
@@ -448,6 +494,7 @@
     // STRIKE / SHOOT every foe in reach.
     if (!p.acted) {
       const ready = canStrikeWith(w);
+      const swing = { key: 'act:strike', label: 'Strike another', promise: 'You choose which.', title: 'Strike which?' };
       for (const m of foes) {
         const d = G.fighterDistTo(m, p.mx, p.my);
         if (d > (w.range || 1)) continue;
@@ -459,8 +506,9 @@
         try { cover = G.tbShotCover ? G.tbShotCover(p, m, w) : null; } catch (e) { warn('cover', e); }
         const ranged = (w.type === 'ranged') && d > 1;
         const ammo = w.ammo ? ` · ${G.ammoCount(w.ammo)} ${w.ammo} left` : '';
-        out.push({ id: 'act:strike:' + m.key, group: 'act', label: `${ranged ? 'Shoot' : 'Strike'} ${foes.length > 1 ? nameOf(m).toLowerCase() : 'it'}`,
-          promise: `With ${String(w.name || 'your hands').toLowerCase()}${ammo}.${cover === 'covered' ? ' Cover is in the way.' : ''}`, risky: false, target: m.key });
+        out.push({ id: 'act:strike:' + m.key, group: 'act', label: `${ranged ? 'Shoot' : 'Strike'} ${foes.length > 1 ? inLine(R, m) : m.kind === 'hostile' ? 'them' : 'it'}`,
+          promise: `With ${String(w.name || 'your hands').toLowerCase()}${ammo}.${cover === 'covered' ? ' Cover is in the way.' : ''}`, risky: false, target: m.key,
+          ...aim(R, m, swing), about: `${aboutOf(R, m)}${cover === 'covered' ? ' Cover is in the way.' : ''}` });
       }
     }
     // SWAP: free, costs neither step nor action.
@@ -508,10 +556,20 @@
         const price = a.kcal ? ` · ${a.kcal} kcal` : '';
         if (a.needsTarget) {
           const tc = G.abilityTargetChoices ? G.abilityTargetChoices(a.aid, a.act) : { choices: [] };
-          for (const t of (tc.choices || []).slice(0, 3)) {
-            const look = a.act === 'stare_down' ? stareNote(t.key, foes, a.kcal) : { ok: true, text: '' };
+          const many = (tc.choices || []).length > 1, fold = { key: `act:ability:${a.aid}.${a.act}`, label: a.name, promise: `Ability${price}. You choose ${tc.type === 'tile' ? 'where' : 'who'}.`, title: `${a.name}: ${tc.type === 'tile' ? 'where to' : 'who'}?` };
+          const row = (t, look, more) => Object.assign({ id: `${fold.key}:${t.key}`, group: 'act', label: a.name, promise: `Ability${price}.${look}`, cost: { kcal: a.kcal || 0 } }, more);
+          if (tc.type === 'tile') {
+            const spots = groundOf(R, tc.choices || []);
+            for (const c of spots) (c.named ? out : R.ground).push(row(c, ' ' + c.about, { label: `${a.name} · ${c.named || c.who}`, fold, who: c.named || cap(c.who), about: c.about, head: c.named ? '' : 'Any other spot' }));
+            continue;
+          }
+          for (const t of tc.choices || []) {
+            const stare = a.act === 'stare_down', look = stare ? stareNote(t.key, foes, a.kcal) : { ok: true };
             if (!look.ok) continue;
-            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: look.promise ? look.promise : `Ability${price}.${look.text}`, known: look.fails, cost: { kcal: a.kcal || 0 } });
+            const x = person(R, t.key), of = x ? aim(R, x, fold) : { fold, who: t.label || t.key, about: '' };
+            // What differs from one to the next is said of each; the price is on the row that asks.
+            if (look.promise) of.about += ` ${stareNote(t.key, foes, 0).promise}`;
+            out.push(row(t, '', Object.assign(of, { label: `${a.name}${many ? ' · ' + (x ? pointAt(R, x) : of.who) : ''}`, known: look.fails }, look.promise && { promise: look.promise })));
           }
         } else {
           const talk = a.act === 'walk_in' ? walkInNote(foes, a.kcal) : null;
@@ -523,10 +581,11 @@
     const s = G.state.scholar || {};
     const adj1 = foes.filter(m => G.fighterDistTo(m, p.mx, p.my) <= 1 && (G.fighterSize(m) || 1) <= 1);
     const ctl = adj1.filter(isControlled);
-    if (ctl.length && G.hasAbility && G.hasAbility('shoulder_check')) for (const m of ctl.slice(0, 2)) out.push({ id: 'act:ability:shoulder_check.shove:' + m.key, group: 'act', label: 'Shove it', promise: 'Ability · 30 kcal. Two squares away from you.', cost: { kcal: 30 } });
-    if (ctl.length && G.hasAbility && G.hasAbility('hogtie') && G.hasItem && G.hasItem('rope_50ft')) for (const m of ctl.slice(0, 2)) out.push({ id: 'act:ability:hogtie.bind:' + m.key, group: 'act', label: 'Bind it', promise: 'Ability · 40 kcal and a rope. Rooted, no wind-ups.', cost: { kcal: 40 } });
+    const it = (l, m) => (l.length > 1 ? inLine(R, m) : 'it');
+    if (ctl.length && G.hasAbility && G.hasAbility('shoulder_check')) for (const m of ctl) out.push({ id: 'act:ability:shoulder_check.shove:' + m.key, group: 'act', label: 'Shove ' + it(ctl, m), promise: SHOVE.promise, cost: { kcal: 30 }, ...aim(R, m, SHOVE) });
+    if (ctl.length && G.hasAbility && G.hasAbility('hogtie') && G.hasItem && G.hasItem('rope_50ft')) for (const m of ctl) out.push({ id: 'act:ability:hogtie.bind:' + m.key, group: 'act', label: 'Bind ' + it(ctl, m), promise: BIND.promise, cost: { kcal: 40 }, ...aim(R, m, BIND) });
     const goad = foes.filter(m => (m.blind || 0) > 0 && G.fighterDistTo(m, p.mx, p.my) <= 3);
-    if (goad.length && G.hasAbility && G.hasAbility('come_get_some')) out.push({ id: 'act:ability:come_get_some.goad:' + goad[0].key, group: 'act', label: 'Goad it', promise: 'Ability · 20 kcal. It lurches toward the noise.', cost: { kcal: 20 } });
+    if (goad.length && G.hasAbility && G.hasAbility('come_get_some')) for (const m of goad) out.push({ id: 'act:ability:come_get_some.goad:' + m.key, group: 'act', label: 'Goad ' + it(goad, m), promise: GOAD.promise, cost: { kcal: 20 }, ...aim(R, m, GOAD) });
     if (G.hasAbility && G.hasAbility('scream_cheese') && s.screamDay !== s.day) out.push({ id: 'act:ability:scream_cheese.scream', group: 'act', label: 'Scream', promise: 'Ability. Once a day.' });
     if (foes.some(m => G.turtleIs && G.turtleIs(m) && G.fighterDistTo(m, p.mx, p.my) <= 1)) {
       const t = foes.find(m => G.turtleIs(m) && G.fighterDistTo(m, p.mx, p.my) <= 1);
@@ -536,14 +595,61 @@
     if ((f.shouts || 0) < 2) out.push({ id: 'act:shout', group: 'act', label: 'Shout', promise: `Noise scatters what fears it. ${2 - (f.shouts || 0)} left this fight.` });
     if (foes.some(m => G.lockpickIs && G.lockpickIs(m)) && (s.inventory || []).some(i => (i.units || 0) > 0 && (i.kcalEach || 0) > 0)) out.push({ id: 'act:offer', group: 'act', label: 'Offer it food', promise: 'From your pack.' });
     if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
-      const h = foes.find(m => m.kind === 'hostile');
-      for (const t of (G.tbTalkTactics() || []).slice(0, 3)) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: 'Words, instead of a blow.' });
+      // Whom, and what to say: everything you could say, to each who would hear it.
+      const hear = foes.filter(m => m.kind === 'hostile');
+      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.',
+        fold: TALK, who: t.label, about: '', head: hear.length > 1 ? `${cap(callOf(R, h))} · ${aboutOf(R, h)}` : '' });
     }
     if (allies.length && !f.rallyUsed) out.push({ id: 'act:rally', group: 'act', label: 'Rally them', promise: 'Your people regroup on you and take your target. Once a fight.' });
     if (allies.length && !f.warCryUsed) out.push({ id: 'act:warcry', group: 'act', label: 'War cry', promise: 'Staggers them, steadies yours. Once a fight.' });
+    if (G.bleedOf) for (const o of [p].concat(allies)) {
+      const b = G.bleedOf(o);
+      if (!b || cheb(o.mx, o.my, p.mx, p.my) > 1) continue;
+      out.push({ id: 'act:hold:' + o.key, group: 'act', label: o === p ? 'Hold your wound' : `Hold ${o.name}'s wound`, promise: `${b.ends ? 'It would finish ' + (o === p ? 'you' : 'them') + '. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'hold', key: o.key, ends: b.ends } });
+    }
+    // A person who came at you can be spared: their wound is within reach too.
+    if (G.bleedOf) for (const o of foes) {
+      const b = o.kind === 'hostile' && o.villagerId && !o.alienPid && G.bleedOf(o);
+      if (b && cheb(o.mx, o.my, p.mx, p.my) <= 1) out.push({ id: 'act:hold:' + o.key, group: 'act', label: `Hold ${o.name}'s wound`, promise: `${b.ends ? 'They will bleed to death without it. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'spare', key: o.key, ends: b.ends } });
+    }
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
+  }
+
+  // The rows the engine's own verbs share when more than one can take them.
+  const SHOVE = { key: 'act:ability:shoulder_check.shove', label: 'Shove one', promise: 'Ability · 30 kcal. Two squares away from you.', title: 'Shove which?' };
+  const BIND = { key: 'act:ability:hogtie.bind', label: 'Bind one', promise: 'Ability · 40 kcal and a rope. Rooted, no wind-ups.', title: 'Bind which?' };
+  const GOAD = { key: 'act:ability:come_get_some.goad', label: 'Goad one', promise: 'Ability · 20 kcal. It lurches toward the noise.', title: 'Goad which?' };
+  const TALK = { key: 'act:talk', label: 'Talk', promise: 'Words, instead of a blow.', title: 'What do you say?' };
+
+  // The ground a leap can end on (Blink). First the few spots worth a name,
+  // read the way the steps are read (moveChoices): out of what is coming, out
+  // of sight, far off, beside each of them and of yours. Then every other
+  // spot, north to south, each by its steps from you.
+  function groundOf(R, tiles) {
+    const { p, foes, allies } = R;
+    const at = tiles.map(t => ({ key: t.key, x: t.cx, y: t.cy, far: cheb(t.cx, t.cy, p.mx, p.my) })).sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    const off = (m, c) => G.fighterDistTo(m, c.x, c.y), near = (c) => Math.min(...foes.map(m => off(m, c)));
+    const sees = (m, c) => { try { return G.canSee(m.mx, m.my, c.x, c.y); } catch (e) { warn('ground sight', e); return true; } };
+    const hid = (c) => foes.every(m => !sees(m, c));
+    const pick = (list, score) => list.slice().sort((a, b) => (score ? score(a) - score(b) : 0) || (a.far - b.far))[0];
+    for (const c of at) {
+      c.who = whereFrom(p, c.x, c.y);
+      c.about = foes.length ? `${near(c)} pace${near(c) === 1 ? '' : 's'} from ${foes.length > 1 ? 'the nearest' : 'it'}.${hid(c) ? (foes.length > 1 ? ' None of them can see you there.' : ' It cannot see you there.') : ''}` : '';
+    }
+    const name = (c, n) => { if (c && !c.named) { c.named = n; c.about = `${cap(c.who)}. ${c.about}`; c.at = seq++; } };
+    let seq = 0;
+    if (foes.length) {
+      const due = foes.filter(m => landsNext(m) && known(m));
+      const misses = (c) => due.every(m => clearSquare(m, m.telegraph, c.x, c.y, []) === true);
+      if (due.length && due.some(m => clearSquare(m, m.telegraph, p.mx, p.my, []) === false)) name(pick(at.filter(misses)), 'Out of what is coming');
+      name(pick(at.filter(hid)), 'Out of sight');
+      name(pick(at, c => -near(c)), 'Far off');
+      for (const m of foes) name(pick(at.filter(c => off(m, c) <= 1)), 'Beside ' + pointAt(R, m));
+    }
+    for (const a of allies) name(pick(at.filter(c => cheb(c.x, c.y, a.mx, a.my) <= 1)), 'Beside ' + pointAt(R, a));
+    return at.filter(c => c.named).sort((a, b) => a.at - b.at).concat(at.filter(c => !c.named));
   }
 
   // Odds out of 100, in words. What becomes of a foe that leaves (tbEnd): a
@@ -778,10 +884,12 @@
           here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
         };
       }
+      let shown = null;
+      try { shown = G.apShown ? G.apShown(m) : null; } catch (e) { warn('scene shown', e); }
       let seesYou = true;
       try { seesYou = G.canSee(m.mx, m.my, p.mx, p.my); } catch (e) { warn('scene sight', e); }
       return {
-        key: m.key, id: (m.mdef || {}).id || m.monsterId, name: nameOf(m), size: (G.fighterSize && G.fighterSize(m)) || 1,
+        shown, key: m.key, id: (m.mdef || {}).id || m.monsterId, name: nameOf(m), size: (G.fighterSize && G.fighterSize(m)) || 1,
         dist: G.fighterDistTo(m, p.mx, p.my), dx: m.mx - p.mx, dy: m.my - p.my,
         // Its health: the bar once you have survived what it does (known),
         // before that only how it looks (coordinator's call from canon,
@@ -795,7 +903,14 @@
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
-    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
+    // Who is bleeding, for as long as they are; and when it is all they have.
+    const bleeding = [];
+    if (G.bleedOf) for (const o of [p].concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))) {
+      const b = G.bleedOf(o);
+      if (b) bleeding.push({ key: o.key, ends: b.ends, harder: b.cuts > 1, text: `${o === p ? 'You ' : o.name + ' '}${b.cuts > 1 ? 'took another cut and ' : ''}${o === p ? 'are' : 'is'} bleeding${b.cuts > 1 ? ' harder' : ''}${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
+    }
+    bleeding.sort((a, b) => b.ends - a.ends);
+    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
   }
 
   // ---------- what you know works ----------
@@ -880,14 +995,14 @@
     else if (p.moveLeft > 0) list.push({ id: 'end:done', group: 'end', label: 'Stay here', promise: 'End your turn where you stand.' });
     try { list = list.concat(escapeChoices(R)); } catch (e) { warn('escape', e); }
     try { markCounters(R, list); } catch (e) { warn('counters', e); }
-    return { mine: true, fight: R.f.id || null, round: R.f.round || 0, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, scene: scene() };
+    return { mine: true, fight: R.f.id || null, round: R.f.round || 0, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, ground: R.ground, scene: scene() };
   }
 
   function choose(id) {
     const R = read();
     if (!R) return { ok: false, why: 'No fight.' };
     if (!G.tbIsPlayerTurn()) return { ok: false, why: 'Not your turn.' };
-    const all = choices().choices;
+    const now = choices(), all = now.choices.concat(now.ground || []);
     const c = all.find(x => x.id === id) || all.reduce((o, x) => o || (x.options || []).find(y => y.id === id), null);
     if (!c) return { ok: false, why: 'That choice is not open now.' };
     if (c.ok === false) return { ok: false, why: c.promise, choice: c };
@@ -940,6 +1055,7 @@
       if (parts[1] === 'talk') return { ok: !!G.tbPlayerTalk(parts[2], parts[3]), choice: c };
       if (parts[1] === 'rally') return { ok: !!G.tbPlayerRally(), choice: c };
       if (parts[1] === 'warcry') return { ok: !!G.tbPlayerWarCry(), choice: c };
+      if (parts[1] === 'hold') return { ok: !!G.tbHoldWound(parts[2]), choice: c };
       if (parts[1] === 'eat') return { ok: !!G.tbEatRations(), choice: c };
       if (parts[1] === 'study') return { ok: G.tbPlayerStudy() !== false, choice: c };
     } catch (e) { warn('choose ' + id, e); return { ok: false, why: String(e && e.message) }; }

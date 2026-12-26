@@ -131,7 +131,11 @@
           if (asked.length < maxQ) for (const q of qs) if (asked.indexOf(q[0]) < 0) choices.push(ch('q:' + q[0], q[1]));
           choices.push(ch('moot', 'Call a moot'), ch('vote:reject', 'Turn them away at the fire'));
         }
-        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
+        // What taking them in means for the stores (villageAgency.js
+        // petitionFoodWords, the join card's count). Advice only.
+        let food = '';
+        try { food = G.petitionFoodWords ? ' ' + G.petitionFoodWords(p).text : ''; } catch (e) { console.warn('[havenLife] petition food', e && e.message); }
+        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${food}${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
       },
       answer: (G, p, c) => {
         const [a, b] = String(c).split(':');
@@ -272,10 +276,12 @@
     { kind: 'app', many: G => { try { return ((G.mshipState ? G.mshipState() : {}).applications || []); } catch (e) { return []; } },
       key: a => a.id,
       ask: (G, a) => {
-        let why = '';
-        try { why = (G.judgeApplication(a).reasons || []).join(' '); } catch (e) { console.warn('[havenLife] judge', e && e.message); }
+        let why = '', fed = null;
+        try { const j = G.judgeApplication(a); why = (j.reasons || []).join(' '); fed = j.fed == null ? null : !!j.fed; } catch (e) { console.warn('[havenLife] judge', e && e.message); }
+        // fed: whether Haven can carry them (membership.js foodSupports), the
+        // card's answer field, which a bot reads instead of the words.
         return { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
-          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')] };
+          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')], fed };
       },
       answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
     // The realm's links: what each link is waiting on (the Haven panel's link rows).
@@ -471,7 +477,7 @@
             const a = A.ask(this, it);
             if (!a || !a.choices || !a.choices.length) continue;
             const id = A.kind + (A.many ? ':' + A.key(it) : '');
-            out.push({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later });
+            out.push(Object.assign({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later }, a.fed != null ? { fed: a.fed } : {}));
           }
         } catch (e) { console.warn('[havenLife] ask ' + A.kind, e && e.message); }
       }
@@ -589,16 +595,22 @@
         try { holdNow = standing && G.havenYardHold ? G.havenYardHold(vid, standing.task) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); }
         // One line at 390px: the short form; the reason is on the choice.
         const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (holdNow ? ' (' + holdNow.short + ')' : '') : keeps ? 'Keeps the garden' : '';
-        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '',
+        // What the work is likely to bring is said before you ask (w5
+        // 2026-12-24, foodStore.js askFoodRead), beside a day of their own.
+        const own = G.ownDayRead ? G.ownDayRead(vid) : null;
+        const note = own ? (own.kcal < 50 ? `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home next to nothing.` : `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home about ${G.foodAbout(own.kcal)} kcal a day, counting days they bring nothing.`) : '';
+        // A hunt that can hurt them says so here, before you ask (the lead 2026-12-25).
+        const brings = tid => { const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null, risk = tid === 'hunt' && G.huntRiskRead ? G.huntRiskRead(vid) : null; return [r && r.words, risk && risk.words].filter(Boolean).join('. '); };
+        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '', note,
           // THE TASK THEY ALREADY DO (w13 r4, lead 2026-12-18 after the
           // busy-work audit: 35% of forage asks re-asked a standing task and
           // changed nothing): its choice is the honest state, "Doing it each
           // day", not a press (now: true; playloop-haven.js draws it as text).
           // Any other yard ask a muster holds is blocked with its reason (w11 r7).
           opts: Object.entries(tasks).map(([tid, t]) => {
-            if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label: `"${phr[tid] || t.name}"`, sub: 'Doing it each day', ok: false, now: true, why: '' };
+            if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label: `"${phr[tid] || t.name}"`, sub: ['Doing it each day', brings(tid)].filter(Boolean).join('. '), ok: false, now: true, why: '' };
             const h = hold(tid);
-            return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() };
+            return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : [c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : '', brings(tid)].filter(Boolean).join('. '); } catch (e) { return ''; } })() };
           }) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
       if (comm.level !== 'none' && free) {

@@ -2160,6 +2160,13 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
 - **Never trust 8 seeds.**
 
 ## 3. Known issues (small, logged)
+- Out at a place with no animal or monster, `areaPrepare` (journeys.js) sets the bearer
+  straight beside a patch with no path check, even when no walkable way leads there
+  from where they stood. Counted in six 120-day playloop replays: 7 of 348 such
+  patches, about 0.4% of that branch's food, all on two tiles (seed 77223's grove
+  at (5,4) and seed 77225's creek at (5,4)). Left as it is; the next change to that
+  code should fold it into the same reach question as the walked branch. Table in
+  `evidence/2026-12-25/patch-reach-16/README.md`. (w9 2026-12-25)
 - Asked to carry somebody badly hurt, a helper only ever hauls them away from the
   nearest foe (`orderHaul`, party-formal.js). Somebody lying in a long marked lane
   is not pulled out of it sideways; the helper goes and binds the wound there. (w14

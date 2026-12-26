@@ -666,6 +666,8 @@
       // Brink (undying) load a multiplier for the next N strikes (godpath.js).
       if (s._nextStrikes && s._nextStrikes.n > 0) {
         d = Math.round(d * s._nextStrikes.mult);
+        var _brink = (_g.Scattering || {}).buildarounds;
+        if (s._nextStrikes.back && _brink && _brink.swung) _brink.swung(this, { id: this.villagerId, isPlayer: true, fighter: p }, 'back_from_the_brink', s._nextStrikes.mult / s._nextStrikes.back);
         s._nextStrikes.n--;
         this.say(s._nextStrikes.label + ': ×' + s._nextStrikes.mult + (s._nextStrikes.n > 0 ? ' (' + s._nextStrikes.n + ' left).' : '.'));
         if (s._nextStrikes.n <= 0) delete s._nextStrikes;
@@ -768,7 +770,7 @@
       if (hasAb('dowsing')) out.push({
         abilityId: 'dowsing', actionId: null, id: 'dowsing',
         target: 'none', name: 'Dowse',
-        desc: 'A forked stick twitches toward water. 70% accurate.', available: true
+        desc: 'A forked stick pulls toward the nearest water you haven\'t found, if it is within a walk.', available: true
       });
       if (hasAb('echo_location')) out.push({
         abilityId: 'echo_location', actionId: null, id: 'echo_location',
@@ -819,12 +821,12 @@
         });
       }
       if (hasAb('compost_king')) {
-        var food = (s.inventory || []).find(function (i) { return (i.kcalEach || 0) > 0; });
+        var rot = self.rotToBury() >= 0, fed = !!self.playerTile().compost;
         out.push({
           abilityId: 'compost_king', actionId: null, id: 'compost_king',
-          target: 'none', name: 'Bury Food',
-          desc: 'Bury food as fertilizer: +10% forage on this tile.',
-          available: !!food, why: food ? null : 'No food to bury.'
+          target: 'none', name: 'Bury Spoiled Food',
+          desc: 'Bury food that has gone bad. From now on, this ground gives 10% more when you gather here.',
+          available: rot && !fed, why: !rot ? 'You carry nothing that has gone bad.' : fed ? 'This ground is already fed.' : null
         });
       }
       // RED HUNGER (Steve 2026-10-09): pipeline shortcut, not a free lunch.
@@ -1729,7 +1731,7 @@
             // nothing read. applyStatus bridges to m.stunned, which
             // tbMonsterTurn consumes.
             try {
-              if (game.applyStatus) game.applyStatus(m, 'stun', { turns: 1, source: 'War Cry' });
+              if (game.applyStatus) game.applyStatus(m, 'stun', { turns: 1, source: 'War Cry', by: 'p' });
               else m.stunned = (m.stunned || 0) + 1;
             } catch (e) { try { m.stunned = (m.stunned || 0) + 1; } catch (e2) {} }
             affected++;
@@ -1884,6 +1886,11 @@
           if (!best) break;
           m.mx = best.x; m.my = best.y; moved++;
         }
+        // Loom keeps its own field (w13 2026-12-25, agent decision with the
+        // lead): tbMonsterTurn spends m.loomHesitate before status ticks and
+        // before a pending telegraph. The hesitate status is read later, after
+        // a telegraph resolves (where nine foes end their turn), so moving
+        // Loom onto it would weaken it.
         if (moved > 0) { m.loomHesitate = true; backed++; }
         else { m.loomHesitate = false; m.loomCornered = true; cornered++; }
       }
@@ -2033,6 +2040,7 @@
     // LIGHT FINGERS (wired 2026-10-08, break-it): the data action existed but
     // had no implementation — the button said "isn't wired up yet". Effect per
     // data: steal from the pantry, 50% clean (no trust loss), caught = -20 trust.
+    // (2026-12-25: the 50% is gone; who is in the hall decides, below.)
     // Theft is allowed; it's socially punished. A lift, not a haul: 2 units max.
     'thief.steal_pantry': function (game, target) {
       var s = game.state.scholar, v = game.state.village;
@@ -2076,23 +2084,15 @@
       var existing = inv.find(function (it) { return game.stacksMatch(it, takenStack); });
       if (existing) { game.mergeHarvestShares(existing, takenStack, take); existing.units += take; }
       else inv.push(takenStack);
-      var caught = Math.random() < 0.5;
-      if (caught) {
-        var vid = s.villagerId;
-        // CAUGHT-LIFT FIX (sim-caughtlift-fix-b 2026-10-28): the -20 used
-        // to be written directly onto v.trust, bypassing bumpTrust, so no
-        // tele('trust') event, reason, or milestone check ever fired, and
-        // the observe() call below was a no-op (no table entry). Route
-        // through bumpTrust: losses land whole, so 50 -> 30 exactly, and
-        // an unset villager still floors at 0 (bumpTrust default 10 vs
-        // the old || 15: max(0, 10-20) == max(0, 15-20) == 0 — no reachable
-        // value changes). Narration line unchanged, verbatim.
-        try { game.bumpTrust(vid, -20, 'caught stealing from the pantry'); } catch (e) {}
-        try { game.observe('caught_you_stealing'); } catch (e) {}
-        game.say('A hand closes on your wrist. "Really?" -20 trust. The pantry remembers. (Light Fingers — caught.)');
-      } else {
-        game.say('The food disappears. Magic. (It\'s not magic. Nobody saw. Light Fingers.)');
-      }
+      // NO COIN (w9 2026-12-25, agent decision, OPEN-QUESTIONS.md): the lift
+      // is seen as any take by the gift is (foodStore.js lightFingersTake):
+      // within the day's allowance it is no theft at all; past it, the
+      // sharpest one in the hall sees it when what was lifted past it today
+      // is more than they let by; nobody there, nobody sees. Caught still
+      // costs -20 through bumpTrust (sim-caughtlift-fix-b 2026-10-28).
+      var lf = null;
+      try { lf = game.lightFingersTake ? game.lightFingersTake(take * (item.kcalEach || 0)) : null; } catch (e) { console.warn('[thief] lift', e); }
+      if (lf && lf.within) game.say('Within your share today: nobody would call it stealing. (Light Fingers)');
       return true;
     },
 
@@ -2116,6 +2116,7 @@
         game.say('The new skin isn\'t ready yet — you already molted this week. (Molt: once per week' + (max > 1 ? ', twice with Refuses Death' : '') + '.)');
         return false;
       }
+      if (uses >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: 'player', what: 'molt' });
       s.moltWeek = week; s.moltUses = uses + 1;
       var had = s.equipped && Object.keys(s.equipped).length;
       s.equipped = {};
@@ -2155,7 +2156,7 @@
         if (d < bestD) { bestD = d; best = m; }
       }
       if (!best) { game.say('Nothing left to throw sand at.'); return false; }
-      game.applyControl(best, 'blind', 2);
+      game.applyControl(best, 'blind', 2, { by: 'p' });
       var label = game.encSubject ? game.encSubject(best) : (best.name || 'it');
       game.say('You fling a handful of grit into ' + label + '\'s eyes. It reels, clawing at its face — half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)');
       return true;
@@ -2254,7 +2255,7 @@
     'tripwire.string': function (game, target) {
       var f = game.tbfight;
       if (f._tripwireSet) { game.say('The wire is already strung. (Tripwire: one at a time.)'); return false; }
-      f._tripwireSet = true;
+      f._tripwireSet = true; f._tripwireBy = 'p';
       game.say('You string a wire at ankle height, almost invisible. The next monster that moves eats dirt. (Tripwire: set.)');
       return true;
     },
@@ -2509,7 +2510,7 @@
       else {
         game.say(`RETRIBUTION: ${stored} damage erupts outward — ${hit} ${hit === 1 ? 'enemy' : 'enemies'} caught in it.`);
         game.tbFlushDeathLines();
-        _g.Scattering.Godpath.retributionStaggers(struck, game.abilityLevel('retribution'));
+        _g.Scattering.Godpath.retributionStaggers(struck, game.abilityLevel('retribution'), 'p');
       }
       try { game.audioEvent('buildaround', { path: 'shieldbearer', id: 'retribution' }); } catch (e) {}
       return true;

@@ -299,6 +299,9 @@ function turn(P, st) {
     if (e) return press(e);
   }
   if (!v.acted) {
+    // Somebody in reach is bleeding their last, and the card says so: hold it.
+    const hold = C.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
+    if (hold) return press(hold);
     // The monster's own counter, when the card offers one (not every turn
     // the same: a verb pressed last turn waits a turn).
     const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];

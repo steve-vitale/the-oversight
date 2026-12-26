@@ -345,7 +345,7 @@
           // the kick is LOUD — a full-force landing can deafen. The line
           // doesn't care that you can't hear it. That's the point.
           if (isP && dmult === 1 && !deaf && Math.random() < 0.25) {
-            try { game.applyStatus(p, 'deaf', { turns: 3, source: 'the downbeat kick' }); } catch (err) {}
+            try { game.applyStatus(p, 'deaf', { turns: 3, source: 'the downbeat kick', by: m.key }); } catch (err) {}
             game.say('Your ears ring, then go cotton-quiet. (DEAFENED — the beat count is gone, but the beat isn\u2019t.)');
           }
         }

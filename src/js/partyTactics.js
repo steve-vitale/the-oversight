@@ -411,7 +411,7 @@
             for (var dx = -r; dx <= r && !placed; dx++) {
               var nx = o.mx + dx, ny = o.my + dy;
               if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
-              if (this.tbTerrainAt(nx, ny) === 'eviction_wall') continue;
+              if (this.tbShutGround(nx, ny)) continue;
               if (this.tbBlockedFor(o, nx, ny)) continue;
               o.mx = nx; o.my = ny; placed = true;
             }
@@ -508,7 +508,8 @@
       var danger = null;
       try { danger = this.tbDangerCells(); } catch (e) {}
       var moved = 0;
-      for (var i = 0; i < (v.speed || 3); i++) {
+      var steps = v.speed != null ? this.tbStepsOf(v) : 3;
+      for (var i = 0; i < steps; i++) {
         if (cheb(v.mx, v.my, src.mx, src.my) <= 1) break;
         var s = this.tbStepToward(v, src.mx, src.my, blocked, danger);
         if (!s) break;

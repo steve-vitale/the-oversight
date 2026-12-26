@@ -1,0 +1,272 @@
+
+## capable (16 paired seeds)
+| metric | base | cand | diff | 95% interval | bad side | verdict |
+| residentDays (deciding) | 1203.63 | 1209.06 | +5.44 | [-27.88, +37.31] | lower |  |
+| havenLost (deciding) | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+| won | 0.06 | 0.19 | +0.13 | [+0.00, +0.31] | - |  |
+| humanDeaths | 1.56 | 1.31 | -0.25 | [-0.81, +0.13] | higher |  |
+| hungry | 134.81 | 142.94 | +8.13 | [-3.63, +24.44] | higher |  |
+| maxHungryDays | 0.00 | 0.06 | +0.06 | [+0.00, +0.19] | higher |  |
+| lowPantryDays | 0.00 | 0.06 | +0.06 | [+0.00, +0.19] | higher |  |
+| fightsWon | 19.88 | 20.00 | +0.13 | [-0.63, +1.00] | - |  |
+| obsErrs | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+
+## playloop (16 paired seeds)
+| metric | base | cand | diff | 95% interval | bad side | verdict |
+| residentDays (deciding) | 1073.38 | 1151.81 | +78.44 | [-60.50, +260.81] | lower |  |
+| havenLost (deciding) | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+| won | 0.81 | 0.88 | +0.06 | [+0.00, +0.19] | - |  |
+| humanDeaths | 3.94 | 4.06 | +0.13 | [-0.25, +0.50] | higher |  |
+| hungry | 237.69 | 269.81 | +32.13 | [-15.00, +102.06] | higher |  |
+| maxHungryDays | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+| lowPantryDays | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+| fightsWon | 15.19 | 15.13 | -0.06 | [-1.13, +1.19] | - |  |
+| obsErrs | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+
+## maker (16 paired seeds)
+| metric | base | cand | diff | 95% interval | bad side | verdict |
+| residentDays (deciding) | 1254.19 | 1252.44 | -1.75 | [-5.25, +0.00] | lower |  |
+| havenLost (deciding) | 0.06 | 0.06 | +0.00 | [+0.00, +0.00] | higher |  |
+| won | 0.13 | 0.13 | +0.00 | [+0.00, +0.00] | - |  |
+| humanDeaths | 1.19 | 1.19 | +0.00 | [+0.00, +0.00] | higher |  |
+| hungry | 192.63 | 192.50 | -0.13 | [-0.56, +0.19] | higher |  |
+| maxHungryDays | 0.25 | 0.25 | +0.00 | [+0.00, +0.00] | higher |  |
+| lowPantryDays | 0.13 | 0.13 | +0.00 | [+0.00, +0.00] | higher |  |
+| fightsWon | 6.75 | 6.44 | -0.31 | [-0.94, +0.00] | - |  |
+| obsErrs | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+
+## caregiver (16 paired seeds)
+| metric | base | cand | diff | 95% interval | bad side | verdict |
+| residentDays (deciding) | 1238.25 | 1246.13 | +7.88 | [-24.63, +53.69] | lower |  |
+| havenLost (deciding) | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+| won | 0.31 | 0.19 | -0.13 | [-0.31, +0.00] | - |  |
+| humanDeaths | 1.13 | 1.06 | -0.06 | [-0.19, +0.00] | higher |  |
+| hungry | 110.94 | 101.63 | -9.31 | [-25.69, +1.19] | higher |  |
+| maxHungryDays | 0.06 | 0.06 | +0.00 | [+0.00, +0.00] | higher |  |
+| lowPantryDays | 0.06 | 0.06 | +0.00 | [+0.00, +0.00] | higher |  |
+| fightsWon | 5.81 | 6.06 | +0.25 | [-0.31, +1.13] | - |  |
+| obsErrs | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] | higher |  |
+
+clear-harm trips: {}
+
+### pair held-days, bearer (base -> cand, keys that differ: 4)
+capable stand_together: 137 -> 22
+caregiver stand_together: 193 -> 235
+playloop fevers_end: 4 -> 0
+playloop stand_together: 106 -> 259
+
+### pair held-days, residents (base -> cand, keys that differ: 7)
+capable fevers_end: 7331 -> 7468
+capable sand_and_knuckles: 46 -> 31
+caregiver fevers_end: 7273 -> 7448
+maker fevers_end: 8735 -> 8701
+maker paid_to_leave: 82 -> 96
+playloop fevers_end: 6774 -> 7507
+playloop stand_together: 152 -> 258
+
+### pair_payoff tele (base -> cand, keys that differ: 2)
+capable R:fevers_end|cure: 0 -> 1
+caregiver R:fevers_end|cure: 0 -> 2
+
+### trigger fires (base -> cand, keys that differ: 22)
+capable evolution:system_strange__method_madness: 15 -> 17
+capable synergy:blood_rage: 9 -> 14
+capable synergy:called_shot: 31 -> 29
+capable synergy:cornered_fury: 1 -> 3
+capable synergy:ember_harvest: 2 -> 4
+capable synergy:master_of_flame: 18 -> 30
+capable synergy:sand_and_knuckles: 0 -> 4
+capable synergy:thorn_purse: 2 -> 0
+caregiver synergy:called_shot: 5 -> 28
+caregiver synergy:cornered_fury: 1 -> 0
+caregiver synergy:ember_harvest: 5 -> 3
+caregiver synergy:master_of_flame: 8 -> 9
+caregiver synergy:mourners_chorus: 1 -> 0
+caregiver synergy:trade_of_blows: 3 -> 1
+maker synergy:master_of_flame: 21 -> 29
+playloop evolution:system_strange__method_madness: 4 -> 13
+playloop synergy:blood_rage: 13 -> 31
+playloop synergy:called_shot: 45 -> 52
+playloop synergy:ember_harvest: 6 -> 4
+playloop synergy:hammer_and_anvil: 0 -> 1
+playloop synergy:master_of_flame: 22 -> 29
+playloop synergy:mourners_chorus: 24 -> 19
+
+### most fires in one fight (base -> cand, keys that differ: 22)
+capable evolution:system_strange__method_madness: 14 -> 16
+capable synergy:blood_rage: 7 -> 9
+capable synergy:called_shot: 11 -> 9
+capable synergy:cornered_fury: 1 -> 3
+capable synergy:ember_harvest: 2 -> 3
+capable synergy:master_of_flame: 7 -> 12
+capable synergy:sand_and_knuckles: 0 -> 2
+capable synergy:thorn_purse: 2 -> 0
+caregiver synergy:called_shot: 3 -> 10
+caregiver synergy:cornered_fury: 1 -> 0
+caregiver synergy:ember_harvest: 4 -> 3
+caregiver synergy:master_of_flame: 5 -> 3
+caregiver synergy:mourners_chorus: 1 -> 0
+caregiver synergy:trade_of_blows: 2 -> 1
+maker synergy:master_of_flame: 11 -> 15
+playloop evolution:system_strange__method_madness: 2 -> 5
+playloop synergy:blood_rage: 10 -> 11
+playloop synergy:called_shot: 31 -> 35
+playloop synergy:ember_harvest: 5 -> 4
+playloop synergy:hammer_and_anvil: 0 -> 1
+playloop synergy:master_of_flame: 8 -> 14
+playloop synergy:mourners_chorus: 13 -> 9
+
+### status-tick kills (base -> cand, keys that differ: 0)
+
+### bird strike damage (base -> cand, keys that differ: 8)
+capable p: 1737 -> 0
+capable v: 0 -> 2300
+caregiver p: 1647 -> 99
+caregiver v: 0 -> 1474
+maker p: 1049 -> 0
+maker v: 0 -> 710
+playloop p: 3327 -> 255
+playloop v: 0 -> 2720
+
+### bird strike kills (base -> cand, keys that differ: 8)
+capable p: 4 -> 0
+capable v: 0 -> 2
+caregiver p: 11 -> 2
+caregiver v: 0 -> 8
+maker p: 3 -> 0
+maker v: 0 -> 1
+playloop p: 13 -> 1
+playloop v: 0 -> 12
+
+### death refusals (base -> cand, keys that differ: 0)
+
+### Walk In (pTry/pEnd/vTry/vEnd) (base -> cand, keys that differ: 10)
+capable pEnd: 140 -> 139
+capable pTry: 199 -> 203
+capable vEnd: 1 -> 2
+caregiver pEnd: 22 -> 18
+caregiver pTry: 54 -> 41
+caregiver vTry: 1 -> 2
+maker pEnd: 87 -> 89
+maker pTry: 103 -> 105
+playloop pEnd: 43 -> 45
+playloop pTry: 61 -> 62
+
+### deeds, residents (base -> cand, keys that differ: 66)
+capable contest: 43 -> 45
+capable contest_survived: 18 -> 22
+capable contest_won: 106 -> 113
+capable conversation: 5424 -> 5365
+capable cooking: 4650 -> 4592
+capable crafting: 172 -> 173
+capable death_in_family: 173 -> 135
+capable discovery: 8801 -> 8502
+capable fight_survived: 693 -> 737
+capable fight_won: 1801 -> 1830
+capable fishing: 846 -> 910
+capable foraging: 7521 -> 7950
+capable gardening: 647 -> 661
+capable healing: 253 -> 280
+capable hunting: 572 -> 571
+capable preserving: 2365 -> 2159
+capable teaching: 3145 -> 3190
+caregiver alien_fight: 10 -> 5
+caregiver contest: 41 -> 45
+caregiver contest_won: 136 -> 126
+caregiver conversation: 5839 -> 5921
+caregiver cooking: 4724 -> 4831
+caregiver crafting: 152 -> 154
+caregiver death_in_family: 154 -> 152
+caregiver discovery: 11575 -> 10854
+caregiver fight_survived: 819 -> 752
+caregiver fight_won: 918 -> 913
+caregiver fishing: 741 -> 782
+caregiver foraging: 7842 -> 8077
+caregiver gardening: 679 -> 667
+caregiver healing: 252 -> 221
+caregiver hunting: 503 -> 474
+caregiver preserving: 2465 -> 2515
+caregiver teaching: 3170 -> 3085
+maker alien_fight: 22 -> 17
+maker contest: 46 -> 45
+maker contest_won: 121 -> 120
+maker conversation: 5680 -> 5698
+maker cooking: 4720 -> 4672
+maker crafting: 155 -> 156
+maker death_in_family: 146 -> 159
+maker discovery: 9992 -> 10031
+maker fight_survived: 707 -> 701
+maker fight_won: 1043 -> 1023
+maker fishing: 1061 -> 1059
+maker foraging: 8237 -> 8239
+maker healing: 332 -> 337
+maker preserving: 2528 -> 2535
+maker teaching: 3347 -> 3355
+playloop alien_fight: 200 -> 214
+playloop contest_survived: 13 -> 17
+playloop contest_won: 123 -> 129
+playloop conversation: 3702 -> 3838
+playloop cooking: 3359 -> 3651
+playloop crafting: 106 -> 102
+playloop death_in_family: 375 -> 387
+playloop discovery: 7052 -> 7037
+playloop fight_survived: 718 -> 732
+playloop fight_won: 1242 -> 1261
+playloop fishing: 986 -> 1002
+playloop foraging: 8117 -> 8929
+playloop gardening: 1179 -> 1218
+playloop healing: 231 -> 247
+playloop hunting: 358 -> 396
+playloop preserving: 2481 -> 2665
+playloop teaching: 3645 -> 3837
+
+### deeds, bearer (base -> cand, keys that differ: 49)
+capable audience_trial: 107 -> 101
+capable contest_survived: 159 -> 153
+capable conversation: 4974 -> 4923
+capable crafting: 16 -> 18
+capable death_in_family: 12 -> 9
+capable discovery: 474 -> 495
+capable fight_survived: 58 -> 62
+capable fight_won: 318 -> 320
+capable foraging: 822 -> 826
+capable gardening: 92 -> 87
+capable healing: 253 -> 266
+capable mantle: 7 -> 6
+capable teaching: 10 -> 12
+caregiver alien_fight: 2 -> 1
+caregiver contest_survived: 173 -> 172
+caregiver conversation: 5461 -> 5545
+caregiver cooking: 6 -> 29
+caregiver discovery: 298 -> 306
+caregiver fight_survived: 39 -> 29
+caregiver fight_won: 93 -> 97
+caregiver foraging: 868 -> 862
+caregiver gardening: 109 -> 144
+caregiver healing: 537 -> 448
+maker alien_fight: 5 -> 4
+maker audience_trial: 104 -> 102
+maker contest_survived: 163 -> 161
+maker conversation: 5266 -> 5285
+maker discovery: 497 -> 501
+maker fight_won: 108 -> 103
+maker healing: 354 -> 350
+maker mantle: 1 -> 2
+maker trade: 146 -> 139
+playloop alien_fight: 46 -> 48
+playloop audience_trial: 117 -> 114
+playloop contest_survived: 182 -> 194
+playloop conversation: 3141 -> 3296
+playloop cooking: 148 -> 163
+playloop crafting: 18 -> 20
+playloop death_in_family: 30 -> 32
+playloop discovery: 540 -> 555
+playloop fight_survived: 34 -> 35
+playloop fight_won: 243 -> 242
+playloop foraging: 1933 -> 1978
+playloop gardening: 316 -> 268
+playloop healing: 505 -> 472
+playloop hunting: 89 -> 88
+playloop mantle: 2 -> 1
+playloop preserving: 60 -> 61
+playloop teaching: 25 -> 22

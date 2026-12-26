@@ -138,6 +138,26 @@
     // godpath.js KIT_TB and fieldFights.js (Freeze Tag); buildarounds.js, held
     // by either (Trophy Room, Nowhere Man)
     'freeze_tag', 'trophy_room', 'nowhere_man',
+    // buildarounds.js payoffs that fire in a villager's hands too, and
+    // fieldFights.js (Echo Location, away at night)
+    'battlefield_grace', 'blood_frenzy', 'feast_engine', 'echo_location',
+    // party.js eyesBehind, on the road with the bearer; fieldFights.js, away
+    'eyes_in_back',
+    // game.js dowserHome: water felt on the way, told when they are home
+    'dowsing',
+    // conversation.js tongueBridge, tonguesDay
+    'translator',
+  ];
+  // THE EMPTY ONES: magic a villager can hold and nothing they do ever reads.
+  // It is still offered and still counts toward a class or a synergy, but it
+  // eats nothing in their hands (villager-magic.js magicPrice): food is paid
+  // for what a gift does. Every magic gift must be wired, read or listed here,
+  // and never two of them (test-villager-build-usable.js), so a gift leaves
+  // this list, and starts to cost, in the change that makes it work.
+  const NPC_EMPTY = [
+    'beard_moss', 'blood_magic', 'cannibal_frenzy', 'cartographers_eye', 'cornered_rat', 'crowd_favorite',
+    'haggle', 'harvest_table', 'hive_mind', 'hoarder', 'keepers_oath',
+    'loud_chewer', 'night_eyes', 'pact', 'taste_vision', 'time_skip',
   ];
   // Modifier targets the villager fight engines sum over a villager's
   // abilities (godpath.js field kit: strike, dodge, armor).
@@ -155,6 +175,10 @@
     'fire.heat',
     // keepsakes.js: what they wear and grieve over
     'keepsake.bond_mult',
+    // godpath.js fieldBegin: what they see coming, and what does not see them
+    'monster.detect_chance', 'animal.notice_mult',
+    // villagerMaxHealth
+    'health.max_add',
   ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }
@@ -349,7 +373,8 @@
         const ownedSet = new Set(owned);
         // The card's daily food price, read like the rest of the card: 1 off
         // for each 1000 kcal a day (extra_stomach's 2200 is a second mouth).
-        let sc = 1 - (f.price || 0) / 1000;
+        // A gift that does nothing in a villager's hands eats nothing there.
+        let sc = 1 - (!isPlayerWho(this, who) && this.villagerGiftEmpty(id) ? 0 : (f.price || 0)) / 1000;
         if (f.role === 'payoff') sc += 1; else if (f.role === 'enabler') sc += 0.5;
         if (f.combatAction) sc += 1; // "It should be a fight." Fights decide runs
         // same track: a build that keeps to its lane
@@ -465,6 +490,8 @@
       try { const f = features(this)[id]; return f ? (f.npcUse || null) : null; }
       catch (e) { warn('villagerAbilityUsable', e); return null; }
     },
+    // villagerGiftEmpty(id): magic no villager gets anything from yet.
+    villagerGiftEmpty(id) { return NPC_EMPTY.indexOf(id) !== -1; },
 
     // villagerTargetBuild(vid): up to 6 magic abilities they're building
     // toward, chosen from what they KNOW (L2+) and hold. Re-planned at most

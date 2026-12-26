@@ -616,6 +616,8 @@
       const pg = this.progState(), ov = (this.state.otherVillages || []).find(v => v && v.id === villageId);
       pg.fedVillages = pg.fedVillages || {};
       pg.fedVillages[villageId] = (pg.fedVillages[villageId] || 0) + Math.round(kcal);
+      // Their people ate it: a deed seen at their fire (membership.js applicantDeed).
+      try { if (this.applicantDeed) this.applicantDeed(villageId, 'fed'); } catch (e) { console.warn('[ledger] deed', e && e.message); }
       this.shareFood(kcal, ov && ov.name);
       // A beat about food given that was waiting for some to arrive.
       const L = this.ledger(), fired = this._beatsFired(), q = this._beatQueue();
@@ -1077,6 +1079,16 @@
         try { this.state.runEnd = { reason: 'village-lost', why: 'last-bearer', day: s.day || 0, name: oldName, cause: cause || 'the wild' }; } catch (e) { console.warn('[ledger] runEnd last-bearer', e); }
         this.over = true; this.villageLost = true; this.won = false;
         this.say('No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.');
+        // DEATH NEWS (w9 2026-12-25): the end reads the truth; if the bearer
+        // still thought some of them were only out, say what had happened.
+        try {
+          const un = this.deathsUnknownToBearer ? this.deathsUnknownToBearer() : [];
+          if (un.length) {
+            const nm = un.map(r => String(r.name || 'someone'));
+            const who = nm.length === 1 ? nm[0] : nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length - 1];
+            this.say(`${who} ${nm.length === 1 ? 'was' : 'were'} not out. ${nm.length === 1 ? 'They had' : 'They had all'} died away from Haven, and no word had come home.`);
+          }
+        } catch (e) { console.warn('[ledger] unheard dead at the end', e && e.message); }
         this.recordLegend({ outcome: 'village-lost' });
         // DEAD RUNS ARE WIPED (break-it persistence 2026-10-08): without this,
         // the last autosave survived a village-lost death — Continue resurrected

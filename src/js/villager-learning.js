@@ -205,7 +205,9 @@
     trapCatchChance(vid) {
       try {
         if (this._knowIsPlayer && this._knowIsPlayer(vid)) return Math.min(0.95, this.modTarget('hunt.trap_catch', 0.4));
-        return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));
+        // then their held magic, the bearer's modTarget way (a pair such as The Long Con)
+        const lane = this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid));
+        return Math.min(0.95, this.magicTarget ? this.magicTarget(vid, 'hunt.trap_catch', lane) : lane);
       } catch (e) { warn('trapCatchChance', e); return 0.4; }
     },
     // snareLaneSkills: the bait skills that move a trapper's catch (scarecrow,

@@ -97,6 +97,7 @@ scripts/test-brawler-escape-news-20261009.js
 scripts/test-brawler-farm-bounds-20261009.js
 scripts/test-brawler-flee-truth-20261008.js
 scripts/test-brawler-hostile-r7-20261009.js
+scripts/test-journey-landing-r148-moderator-mute-20261119.js quick  # the bot reads the moderator mute and steps out of its field
 scripts/test-brawler-kiting-r7-20261009.js
 scripts/test-brawler-pierce-20261010.js
 scripts/test-brawler-proof-20261010.js
@@ -170,6 +171,9 @@ scripts/test-break-persistence6-20261009.js
 scripts/test-break-persistence7-20261009.js
 scripts/test-break-persistence8-20261010.js
 scripts/test-break-persistence9-20261010.js
+scripts/test-break-persistence2-20261008.js
+scripts/test-break-persistence4-20261009.js
+scripts/godpath/test-ended-run-is-gone.js quick
 scripts/test-break-regional-r3-20261011.js
 scripts/test-break-social-20261010.js
 scripts/test-break-social-r1-20261010.js
@@ -757,7 +761,7 @@ scripts/test-titan-variety.js quick
 scripts/test-titan-pin.js quick
 scripts/test-topic-title-leak-20261014.js
 scripts/test-trader-pool-growth-20261012.js
-scripts/test-trap-balance-20261010.js
+scripts/test-trap-balance-20261010.js quick
 scripts/test-trapline-20261011.js
 scripts/test-trapline-20261013.js
 scripts/test-trapline-set-20261012.js
@@ -1032,6 +1036,10 @@ scripts/test-buildseek.js quick
 scripts/godpath/test-leaver-lands.js quick
 scripts/godpath/test-trip-falls.js quick
 scripts/godpath/test-hunt-reads.js quick
+scripts/godpath/test-hunt-ground.js quick
+scripts/godpath/test-hunt-hardness.js quick
+scripts/godpath/test-hunt-rate.js quick
+scripts/godpath/test-hunt-finds-nothing.js quick
 scripts/godpath/test-stage-pacing.js quick
 scripts/godpath/test-long-table-pot.js quick
 scripts/godpath/test-god-keeps-kit.js quick
@@ -1175,13 +1183,13 @@ scripts/test-thirdsupply-b.js slow
 scripts/test-speak-it-back.js quick
 scripts/godpath/test-dry-shot.js quick
 scripts/godpath/test-earlier-save.js quick limit:600  # measured 138s on a busy machine, 2026-12-25
-scripts/godpath/test-far-copy.js quick
 scripts/godpath/test-unsaved-note.js quick
 scripts/godpath/test-continue-enemy-turn.js quick
 scripts/godpath/test-ammo-stock.js quick
 scripts/godpath/test-loot-sources.js quick
 scripts/test-garden-glaze-build.js quick
 scripts/godpath/test-phone-attackers.js quick
+scripts/godpath/test-whole-action.js quick
 scripts/godpath/test-fight-loops-quick.js quick
 scripts/godpath/test-fight-loops-agree.js
 scripts/godpath/test-contest-place.js
@@ -1199,13 +1207,29 @@ scripts/godpath/test-ember-anywhere.js quick
 scripts/godpath/test-gift-deepens.js quick
 scripts/godpath/test-deep-gifts-1.js quick
 scripts/godpath/test-gift-lessons.js quick
+scripts/godpath/test-gift-roads-food.js quick
+scripts/godpath/test-gift-roads-rescue.js quick
+scripts/godpath/test-gift-roads-fight.js quick
+scripts/godpath/test-villager-eyes.js quick
+scripts/godpath/test-compost-rot.js quick
+scripts/godpath/test-card-words.js quick
+scripts/godpath/test-dowsing.js quick
+scripts/godpath/test-villager-translator.js quick
 scripts/godpath/test-passive-gifts.js quick
 scripts/godpath/test-villager-turns.js quick
 scripts/godpath/test-same-price.js quick
 scripts/godpath/test-gifts-eat.js quick
 scripts/godpath/test-near-miss.js quick
+scripts/godpath/test-stranger-gear.js quick
+scripts/godpath/test-bled-out-still.js quick
 scripts/test-goals-bands.js quick
 scripts/test-nofood-arm.js quick
+scripts/test-asked-forage.js quick
+scripts/test-asked-hunt.js quick
+scripts/test-asked-day.js quick
+scripts/test-ask-says-food.js quick
+scripts/test-lead-day.js quick
+scripts/test-knowledge-early-flow.js quick
 scripts/godpath/test-well-fed.js quick
 scripts/test-honest-draw.js quick
 scripts/test-env-arms.js quick
@@ -1215,6 +1239,9 @@ scripts/test-village-fire.js quick
 scripts/test-competent-haven-take.js quick
 scripts/godpath/test-one-name.js quick
 scripts/godpath/test-one-square.js quick
+scripts/godpath/test-bleed-seen.js quick
+scripts/godpath/test-people-falter.js quick
+scripts/godpath/test-people-bleed.js quick
 scripts/test-full-pack-haven-meal.js quick
 scripts/test-competent-haven-putdown.js quick
 scripts/test-playloop-fall-ground.js quick
@@ -1226,7 +1253,9 @@ scripts/godpath/test-board-size.js quick
 scripts/godpath/test-muster-walk-in.js quick
 scripts/godpath/test-flank.js quick
 scripts/godpath/test-fight-promise-lines.js
+scripts/godpath/test-fight-every-aim.js quick
 scripts/godpath/test-party-orders.js quick
+scripts/godpath/test-taught-answers.js quick
 scripts/godpath/test-walk-in-words.js quick
 scripts/godpath/test-ambusher-comes-closer.js quick
 scripts/proof-drifter-20261010.js
@@ -1252,9 +1281,14 @@ scripts/godpath/test-bot-people.js quick
 # minutes on a busy machine. Run them when the panel tool or its cache changes.
 scripts/godpath/test-occupation-panels.js slow
 scripts/godpath/test-measurement-cache-flags.js slow
+scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # measured 152s on a busy machine, 2026-12-25
 # Quick runs the short form, godpath/test-living-garden-deed-attainment.js.
 scripts/test-living-garden-16-loads.js slow
 scripts/test-risk-reasons.js quick
+scripts/test-hierarchy.js quick
+scripts/test-succession-snap-20261010.js quick
+scripts/test-hierarchy-break-20261010.js quick
+scripts/test-corruptfirst-a.js
 scripts/test-bodies-playloop.js quick
 scripts/godpath/test-choices-wait.js quick
 scripts/godpath/test-network-end.js quick
@@ -1269,12 +1303,15 @@ scripts/test-death-place.js quick
 scripts/test-feed-where-body-lies.js quick
 scripts/godpath/test-warned-ground.js quick
 scripts/godpath/test-finale-got-away.js quick
-scripts/test-journey-landing-r148-moderator-mute-20261119.js quick  # the bot reads the moderator mute and steps out of its field
-scripts/test-break-persistence2-20261008.js
-scripts/test-break-persistence4-20261009.js
-scripts/godpath/test-ended-run-is-gone.js quick
-scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # measured 152s on a busy machine, 2026-12-25
-scripts/test-hierarchy.js quick
-scripts/test-succession-snap-20261010.js quick
-scripts/test-hierarchy-break-20261010.js quick
-scripts/test-corruptfirst-a.js
+scripts/test-death-news.js quick
+scripts/test-patch-reach.js quick
+scripts/test-den-row.js quick
+scripts/test-dawn-pick.js quick
+scripts/test-status-source.js quick
+scripts/test-pair-faults.js quick
+scripts/test-pair-feed.js quick
+scripts/test-evolution-reach.js quick
+scripts/test-seed-words.js quick
+scripts/godpath/test-today-line.js quick
+scripts/godpath/test-scene-dice.js quick
+scripts/godpath/test-far-copy.js quick
