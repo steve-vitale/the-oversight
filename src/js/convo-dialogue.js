@@ -338,7 +338,7 @@
         // the thread. Successful performances keep the current behavior
         // (they are thread content); only the blocked line opts out of
         // becoming the thread's last beat / resume memory.
-        this.sayLine(vid, line, { diegeticAct: true, noBeat: !result.ok });
+        this.sayLine(vid, line, { diegeticAct: true, noBeat: !result.ok, aside: true });
         if (result.ok && !result.incomplete && c.want) { c.want.stage = 3; c.want.resolution = result.promiseMissed ? 'broken' : 'fulfilled'; }
         if (result.ok && result.close) c.windingDown = true;
         c.replyMenu = null;
@@ -370,7 +370,7 @@
           '"Yeah? What\'s up?"',
           '"Of course. Ask."',
         ]) || '"Sure — what\'s on your mind?"';
-        this.sayLine(vid, line, { tag: 'prompt' });
+        this.sayLine(vid, line, { tag: 'prompt', aside: true });
         return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
       }
 
@@ -431,7 +431,8 @@
           // closer (34015 re-run). Never hand a blocked beat to sayLine:
           // convoWouldBlock is the pure predicate (r19 opener pattern).
           const beatBlocked = (typeof this.convoWouldBlock === 'function') ? this.convoWouldBlock(vid, composed) : false;
-          const said = !beatBlocked ? this.sayLine(vid, composed) : null;
+          const out = !!(c.thread === 'want' && c.want && c.want.newsExhausted); // "that's everything I've got"
+          const said = !beatBlocked ? this.sayLine(vid, composed, { aside: out }) : null;
           if (said && !c._sayFellBack) {
             c.threadDryFor = null; // thread is alive — clear any stale dry marker
             // Beat composition: the beat acknowledges what was just said.
@@ -465,7 +466,7 @@
         // Structural skips the run-ledger block; the pool still cycles
         // per villager (pickCycle keep=2) and the line still lands in
         // the per-villager ledgers.
-        this.sayLine(vid, line, { tag: 'endtopic', structural: true });
+        this.sayLine(vid, line, { tag: 'endtopic', structural: true, aside: true });
         return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
       }
 
@@ -545,7 +546,7 @@
         // — exempt from the run ledger like the mood-silence and exit
         // beats, or a second villager's dead thread stalls instead of
         // shrugging. The per-villager cycle still spaces repeats.
-        this.sayLine(vid, line, { structural: true });
+        this.sayLine(vid, line, { structural: true, aside: true });
         return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
       }
 
@@ -589,7 +590,7 @@
         // structural grammar (per-villager cycle spaces repeats)
         // rather than drying to train-of-thought at the exact
         // moment the player comforted them (r349 Emma/Tariq).
-        this.sayLine(vid, line, { tag: 'comfort', structural: !!(line && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, line)) });
+        this.sayLine(vid, line, { tag: 'comfort', aside: true, structural: !!(line && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, line)) });
         // GRIEF WINDDOWN (journey-landing r42 2026-10-23): the grief thread
         // is a two-beat exchange (opener + comfort) with no follow-up
         // machinery. Its only winddown was the dlg:more -> dry-admission
@@ -621,7 +622,7 @@
           '"Someday I\'ll tell it right. Not tonight."',
         ]) || '"Long story. ...Maybe another time."';
         const composed = this.convoComposeDlg(vid, raw, choiceId);
-        this.sayLine(vid, composed);
+        this.sayLine(vid, composed, { aside: !beat });
         // SCENE (Phase 2): through the resolver.
         try { this.resolveConsequence(vid, { trust: 1, temper: 'kind', name: 'dlg:askwhy' }); } catch (e) {}
         // THREAD-COHERENT ENGAGEMENT (gap-closure 2026-10-17): "what
@@ -670,7 +671,7 @@
           const line = sh
             ? `"It's already handled — ${sh}. Thank you for asking."`
             : '"It\'s already handled. Thank you for asking."';
-          this.sayLine(vid, line, { structural: true });
+          this.sayLine(vid, line, { structural: true, aside: true });
           // HELP SPEND-OUT (journey-social r35 2026-10-20): a settled favor's
           // help topic is exhausted after one honest answer — the menu kept
           // re-offering "How can I help?" every turn and the NPC parroted
@@ -695,7 +696,7 @@
             '"Still the same thing I asked. It hasn\'t changed."',
           ]) || '"Like I said -- I could use the help."';
           const composedR = this.convoComposeDlg(vid, restated, choiceId);
-          this.sayLine(vid, composedR);
+          this.sayLine(vid, composedR, { aside: true });
           return { line: composedR, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
         }
         let favorLine = null;
@@ -715,6 +716,7 @@
         // repeatedly (r349 5 hits, r356 4/5), drying the answer to
         // "How can I help?" Five lines + convoPickCycle ledger-skip
         // + structural-when-wholly-blocked below.
+        let nothing = !favorLine;
         if (!favorLine) favorLine = this.convoPickCycle(vid, 'dlg:help:nowant', [
           '"Honestly? I\'m alright right now. Just good to talk."',
           '"Nothing I can name. Company\'s enough."',
@@ -738,7 +740,7 @@
             '"I\'m carrying what I can carry. Sit a while, if you like."',
             '"Nothing pressing. That\'s rarer than it sounds."',
           ]) || '"Honestly? I\'m alright right now."';
-          composed = this.convoComposeDlg(vid, fallback, choiceId);
+          composed = this.convoComposeDlg(vid, fallback, choiceId); nothing = true;
         }
         // DRY-OTHER (journey-succession r356): if the composed line
         // is still ledger-blocked here, the whole nowant pool is in
@@ -747,7 +749,7 @@
         // grammar instead of the dry line; a favor line reaching
         // here blocked means the F4c fallback also blocked, same
         // honest stock answer. Per-villager cycle spaces repeats.
-        const said = this.sayLine(vid, composed, { tag: (c.want && c.want.id === 'ask_favor') ? 'favor' : undefined, structural: !!(composed && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, composed)) });
+        const said = this.sayLine(vid, composed, { tag: (c.want && c.want.id === 'ask_favor') ? 'favor' : undefined, aside: nothing, structural: !!(composed && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, composed)) });
         // BLOCKED REPEAT (dialog-ui-fix 2026-10-11, defect 6; cycling
         // journey-social 2026-10-12): if sayLine's ledger blocked the line,
         // do NOT return it as if spoken -- that desyncs the UI into "options
@@ -757,7 +759,7 @@
         // the claimed line from the transcript.
         if (!said) {
           const dup = this.convoSelfRepeatLine(vid) || '"I just said — did you miss it?"';
-          const spoken = this.sayLine(vid, dup, { fallback: dup }) || dup;
+          const spoken = this.sayLine(vid, dup, { fallback: dup, aside: true }) || dup;
           this.convoWantEngage(vid, 'engage');
           return { line: spoken, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
         }
@@ -818,7 +820,7 @@
         const wantLive = !!(w && w.def && (w.stage || 0) < 3);
         if (!wantLive) {
           const line = '"I know — you already said. I\'m counting on it."';
-          this.sayLine(vid, line);
+          this.sayLine(vid, line, { aside: true });
           return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
         }
         let beat = null;
@@ -874,7 +876,7 @@
         // never becomes thread content a resume opener could quote as the
         // favor's memory. A real commitment's thank-you beat keeps the
         // current behavior: noBeat is false, the beat still notes.)
-        this.sayLine(vid, beat, { diegeticAct: true, noBeat: !committed });
+        this.sayLine(vid, beat, { diegeticAct: true, noBeat: !committed, aside: true });
         // 'commit' ONLY when a real commitment was made. A blocked favor
         // commit is heard ('stated' via defaultResolution), never 'promised'
         // — 'engaged'/'promised' without an obligation would be the
@@ -899,7 +901,7 @@
         const line = renounced
           ? '"...I see. Well — thanks for telling me straight, at least."'
           : '"It\'s alright. Forget I mentioned it."';
-        this.sayLine(vid, line);
+        this.sayLine(vid, line, { aside: true });
         try { this.resolveConsequence(vid, { mood: -1, temper: 'neutral', name: 'dlg:renounce' }); } catch (e) {}
         // The obligation broke: the want resolves as declined/deflected.
         this.convoWantEngage(vid, 'deflect');
@@ -1077,13 +1079,13 @@
         let line;
         if (stays >= 4) {
           line = pickStay('dlg:stay:deepen', stayDeepenPool, 'dlg:stay:lines', stayGenericPool);
-          this.sayLine(vid, line, { tag: 'comfort', fallback: () => this.convoSelfRepeatLine(vid) });
+          this.sayLine(vid, line, { tag: 'comfort', aside: true, fallback: () => this.convoSelfRepeatLine(vid) });
           // seek_comfort resolves as 'comforted' — the want's own closeLine
           // ("Thanks for... you know. Just listening.") carries the goodbye.
           this.convoWantEngage(vid, 'commit');
         } else {
           line = pickStay('dlg:stay:lines', stayGenericPool, 'dlg:stay:deepen', stayDeepenPool);
-          this.sayLine(vid, line, { tag: 'small', fallback: () => this.convoSelfRepeatLine(vid) });
+          this.sayLine(vid, line, { tag: 'small', aside: true, fallback: () => this.convoSelfRepeatLine(vid) });
           this.convoWantEngage(vid, 'engage');
         }
         return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
@@ -1157,7 +1159,7 @@
             '"It\'s... complicated. But thank you for asking."',
             '"I don\'t have the words for all of it. But thank you for asking."',
           ]) || '"It\'s... complicated. But thank you for asking."';
-          this.sayLine(vid, fb, { structural: true });
+          this.sayLine(vid, fb, { structural: true, aside: true });
           try { this.resolveConsequence(vid, { trust: 1, temper: 'kind', name: 'dlg:details' }); } catch (e) {}
           if (c.want?.id === 'ask_favor') c.want.favorExplained = true;
           this.convoWantEngage(vid, 'engage');
@@ -1172,7 +1174,7 @@
           // hardcoded line parroted verbatim here — this was the fourth
           // call site the r5 fix missed. Same cycling pool as everywhere else.
           const dup = this.convoSelfRepeatLine(vid);
-          this.sayLine(vid, dup);
+          this.sayLine(vid, dup, { aside: true });
           return { line: dup, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
         }
         // WARN-HEED (journey landing r150): the warning was delivered
@@ -1234,7 +1236,7 @@
           '"Oh. ...No, I get it. Thanks for being straight with me."',
           '"No — it\'s fine. I shouldn\'t have asked."',
         ]) || '"Oh. ...No, I get it. Thanks for being straight with me."';
-        this.sayLine(vid, line, { structural: wantLive });
+        this.sayLine(vid, line, { structural: wantLive, aside: true });
         // (r225: the arc advances only for a LIVE want — a stage-0 want
         // the player never heard is not refused by this pick; it stays
         // stage 0 and the need persists for a proper ask next sitting.

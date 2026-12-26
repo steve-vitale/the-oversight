@@ -1221,7 +1221,7 @@
       // inside the Haven hall...'"). Opt-in only (opts.noBeat); the
       // transcript, ledger, and voice are untouched — the line is still
       // spoken and heard, it just never becomes thread content.
-      try { if (!fellBack && !(opts && opts.noBeat)) for (const chunk of useChunks) this.convoNoteSpokenBeat(vid, chunk); } catch (e) {}
+      try { if (!fellBack && !(opts && opts.noBeat)) for (const chunk of useChunks) this.convoNoteSpokenBeat(vid, chunk, opts && opts.aside); } catch (e) {}
       // VOICED DIALOGUE (Steve 2026-10-11): speak each NPC beat in the
       // villager's own deterministic voice (voice-piper.js). Fire-and-forget;
       // mute/unlock/setting/foreign gates live inside convoSpeakLine.
@@ -2207,7 +2207,7 @@
             // had substance earlier quotes the substance, not the filler.
             // A thread with no substantive beat at all yields null, and the
             // plant-time gate treats it as the ghost it is.
-            if (this.convoSnippetIsRealBeat(log[i].snippet) && !this.convoSnippetIsFavorAsk(vid, log[i].snippet)) {
+            if (!log[i].aside && this.convoSnippetIsRealBeat(log[i].snippet) && !this.convoSnippetIsFavorAsk(vid, log[i].snippet)) {
               return clipSnippet(log[i].snippet, 110);
             }
           }
@@ -2403,7 +2403,11 @@
     // detects subject changes: leaving a live substantive thread for
     // another plants the old one as open. Consecutive duplicates (the same
     // line noted twice via sayLine + turn tail) collapse.
-    convoNoteBeat(vid, thread, line) {
+    // aside: the line answers what you just did (thanks, a refusal, a nod, a
+    // goodbye) or tells what somebody does. It is part of the talk but never what
+    // the talk was about, so it is never quoted back. Who speaks the line says so;
+    // its words are searched only for what older talks left (convoSnippetIsRealBeat).
+    convoNoteBeat(vid, thread, line, aside) {
       if (!thread || thread === 'nonverbal') return;
       try {
         const c = this.convoGet(vid);
@@ -2415,7 +2419,7 @@
         c.threadLog = c.threadLog || [];
         const last = c.threadLog[c.threadLog.length - 1];
         if (clean && (!last || last.thread !== thread || last.snippet !== clean)) {
-          c.threadLog.push({ thread, snippet: clean, ex: c.exchanges || 0 });
+          c.threadLog.push(aside ? { thread, snippet: clean, ex: c.exchanges || 0, aside: true } : { thread, snippet: clean, ex: c.exchanges || 0 });
           if (c.threadLog.length > 12) c.threadLog.shift();
         }
         // SUBJECT CHANGE: the old thread was live and we moved on. The plant
@@ -2450,11 +2454,11 @@
     // convoNoteSpokenBeat: the sayLine hook. The dialogue layer speaks its
     // beats through sayLine, so this sees dlg: turns that never reach
     // methods.convoTurn. Guarded: only live conversations record.
-    convoNoteSpokenBeat(vid, line) {
+    convoNoteSpokenBeat(vid, line, aside) {
       try {
         const c = this.convoGet(vid);
         if (!c.active || !c.thread) return;
-        this.convoNoteBeat(vid, c.thread, line);
+        this.convoNoteBeat(vid, c.thread, line, aside);
       } catch (e) {}
     },
 
@@ -3159,7 +3163,7 @@
         const log = (c.threadLog || []).filter(e => e && e.thread === lc.tid);
         let shared = false;
         for (const e of log) {
-          try { if (e.snippet && this.convoSnippetIsRealBeat(e.snippet)) { shared = true; break; } } catch (err) {}
+          try { if (e.snippet && !e.aside && this.convoSnippetIsRealBeat(e.snippet)) { shared = true; break; } } catch (err) {}
         }
         if (!shared) { L.lastClosed = null; return null; }
         // FAVOR-WANT GATE (journey-crisis r201 2026-11-14): the `want`
@@ -7282,8 +7286,8 @@
               const bpool = bd >= 2 ? (bcg.bondBeatWarm || []) : (bcg.bondBeatCold || []);
               const beat = this.convoPickCycle(vid, 'bondbeat', bpool);
               if (beat && !this.convoWouldBlock(vid, beat)) {
-                if (openerOwnsReply || inviteBeat) c.heldBeats.push({ text: beat });
-                else this.sayLine(vid, beat);
+                if (openerOwnsReply || inviteBeat) c.heldBeats.push({ text: beat, aside: true });
+                else this.sayLine(vid, beat, { aside: true });
                 c.bondBeatDay = today;
               }
             }
@@ -7689,6 +7693,7 @@
       // as a second beat in the same turn (rq_personal -> real question).
       // extraLine: a follow-up beat after an answer — Q -> A -> follow-up,
       // so answering doesn't dead-end the moment.
+      let aside = /^(gq:|nv:|(agree|joke|silence|leave|invite_party)$)/.test(choiceId || ''); // an answer to your move, unless it brings news
       let answeredReactive = false, answeredGeneric = false, extraQ = null, extraLine = null, linePlant = null;
 
       if (choiceId === 'leave') {
@@ -7820,10 +7825,11 @@
               goonText = (typeof this.convoUnfinishedEngageLine === 'function')
                 ? this.convoUnfinishedEngageLine(vid)
                 : '"Still on that. Right — where was I."';
-              goonOpts = { structural: true, fallback: goonText };
+              goonOpts = { structural: true, fallback: goonText, aside: true };
             }
             }
           }
+          if (hb.aside || hb.winddown || hb.moodBeat || hb.stageDirection || hb.genericFollowup) goonOpts.aside = true;
           const goonSaid = this.sayLine(vid, goonText, goonOpts);
           queueTraderIntro(c);
           done(goonSaid || goonText, gl);
@@ -7978,6 +7984,7 @@
             memory: { type: 'you_said', note: rid + '=honest_pass' },
             name: 'react:honest_pass',
           });
+          aside = true;
           done('"Fair enough. I shouldn\'t have pressed."', '"I\'d rather not say."');
         } else if (ad && ad.action === 'look_treeline') {
           // "Let's go look. Together." — the contextual show, not burdock.
@@ -8547,6 +8554,7 @@
               ? `"About ${label} — that was ${predT}'s thread. We never did get back to that."`
               : `"About ${label} — yeah, we never did get back to that."`);
             structuralTurn = !beat;
+            aside = !beat;
             gqTrust = 1;
           } else {
             // STORY OFFER (want): "Have you heard?" answered either way is
@@ -8556,6 +8564,7 @@
             if (wasGq && wasGq.storyWant && w && w.id === wasGq.storyWant && (w.stage || 0) < 3 &&
                 w.def && typeof w.def.engageBeat === 'function') {
               resp = w.def.engageBeat.call(this, vid) || null;
+              aside = !resp;
               // Yes means "I already have": they say so, in their own
               // temper, before telling it their way. No and "I don't know"
               // need no lead-in — the opener already expects them.
@@ -9307,7 +9316,7 @@
       // the origin side's plantTeachOutcome is kept as the same value so
       // both sides' exemption reads survive — behavior is the union.)
       const plantTeachOutcome = choiceId === 'teach';
-      line = this.sayLine(vid, line, { fallback: () => this.convoSelfRepeatLine(vid), structural: structuralTurn || answeredGeneric, diegeticAct: inviteOutcome || lessonOutcome || secretOutcome || plantTeachOutcome }) || line;
+      line = this.sayLine(vid, line, { fallback: () => this.convoSelfRepeatLine(vid), aside, structural: structuralTurn || answeredGeneric, diegeticAct: inviteOutcome || lessonOutcome || secretOutcome || plantTeachOutcome }) || line;
       // WANT ARC (convo rebuild 2026-10-11): answering their question engages
       // the want; rudely changing the subject deflects it. The core flow
       // advances the want — no wrapper needed.
@@ -9403,7 +9412,7 @@
             c.reactiveQ.followedUp = true;
             c.heldBeats.push({ text: rqf.followUp });
           } else {
-            if (rqf.lapse) c.heldBeats.push({ text: rqf.lapse });
+            if (rqf.lapse) c.heldBeats.push({ text: rqf.lapse, aside: true });
             c.reactiveQ = null;
           }
         } else if (gqf) {
@@ -9415,7 +9424,7 @@
             gqf.followedUp = true;
             c.heldBeats.push({ text: fup, genericFollowup: true });
           } else {
-            c.heldBeats.push({ text: GQ_LAPSE });
+            c.heldBeats.push({ text: GQ_LAPSE, aside: true });
             c.genericQ = null;
           }
         } else if (!droveThread && !justAnswered && !c.windingDown && !(c.heldAskDodges > 0) && (forceQ || ((c.qCount || 0) < 2 && Math.random() < 0.3))) {
@@ -9457,7 +9466,7 @@
                 'A pause. When they speak again, it\'s about something else entirely.',
                 'They glance away, then back. Different subject, same worry:',
               ]);
-              c.heldBeats.push({ text: bridge });
+              c.heldBeats.push({ text: bridge, aside: true });
             }
             // Asked is asked — but only when it's actually asked: pendingQ,
             // qCount, and askedQs land when the continuer reveals the
@@ -9508,7 +9517,7 @@
       // R17 (journey-social 2026-10-15): a no-repeat-blocked turn spoke a
       // fallback (or nothing) — the unspoken primary must not be ledgered
       // as a beat. c._sayFellBack is set by sayLine above.
-      try { if (!c._sayFellBack) this.convoNoteBeat(vid, c.thread, line); } catch (e) {}
+      try { if (!c._sayFellBack) this.convoNoteBeat(vid, c.thread, line, aside); } catch (e) {}
       return { line, choices: this.convoChoices(vid), ended: false, transcript: c.transcript.slice() };
     },
 
@@ -10564,7 +10573,7 @@
           try { c.transcript.push({ who: 'you', text: '(shake your head)' }); } catch (e) {}
         }
         try {
-          line = this.sayLine(vid, line, { diegeticAct: true }) || line;
+          line = this.sayLine(vid, line, { diegeticAct: true, aside: true }) || line;
           c.exchanges = (c.exchanges || 0) + 1;
         } catch (e) {}
         try {

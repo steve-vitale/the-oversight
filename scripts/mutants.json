@@ -39063,41 +39063,80 @@
    ]
   },
   {
-   "id": "means-what-by-word",
+   "id": "kept-line-aside-forgotten",
    "area": "conversation",
-   "why": "A word inside another word is not a mystery.",
-   "file": "src/js/convo-beats.js",
-   "find": "return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;",
-   "replace": "return /system|monster|strange|weird|don't understand|why/.test(said.toLowerCase()) ? 'situation' : null;",
+   "why": "What a talk was about is never the thanks at the end of it.",
+   "file": "src/js/conversation.js",
+   "find": "if (!log[i].aside && this.convoSnippetIsRealBeat",
+   "replace": "if (this.convoSnippetIsRealBeat",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-means-what.js"
+     "cmd": "scripts/godpath/test-kept-lines.js"
     }
    ]
   },
   {
-   "id": "means-what-any-topic",
+   "id": "kept-line-answers",
    "area": "conversation",
-   "why": "Asked what something means, they answer about that.",
+   "why": "An answer to your move is an aside.",
    "file": "src/js/conversation.js",
-   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
-   "replace": "const topic = left[0] || 'situation';",
+   "find": "let aside = /^(gq:|nv:|(agree|joke|silence|leave|invite_party)$)/.test(choiceId || '');",
+   "replace": "let aside = false;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-means-what.js"
+     "cmd": "scripts/godpath/test-kept-lines.js"
     }
    ]
   },
   {
-   "id": "means-what-system-early",
+   "id": "kept-line-mood",
    "area": "conversation",
-   "why": "Nobody explains the System before it has come.",
+   "why": "A change of mood is an aside.",
    "file": "src/js/conversation.js",
-   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
-   "replace": "const topic = about || left[0] || 'situation';",
+   "find": "if (hb.aside || hb.winddown || hb.moodBeat || hb.stageDirection || hb.genericFollowup) goonOpts.aside = true;",
+   "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-means-what.js"
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-outing",
+   "area": "conversation",
+   "why": "An outing is told, not said.",
+   "file": "src/js/betrayal.js",
+   "find": "aside: act !== 'askheard' }, sopts)",
+   "replace": "}, sopts)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-news-out",
+   "area": "conversation",
+   "why": "The end of the news is taken for the news: next time they come back to having nothing more to say.",
+   "file": "src/js/convo-dialogue.js",
+   "find": "this.sayLine(vid, composed, { aside: out })",
+   "replace": "this.sayLine(vid, composed)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-nothing",
+   "area": "conversation",
+   "why": "What they go on to tell you is kept.",
+   "file": "src/js/conversation.js",
+   "find": "c.threadLog.push(aside ?",
+   "replace": "c.threadLog.push(true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
     }
    ]
   },
@@ -39640,6 +39679,58 @@
    ]
   },
   {
+   "id": "raise-opener-taken-for-green",
+   "area": "conversation",
+   "why": "A sitting opened by a villager's link idea (the talk-request opener) is not green talk, so courting words never change what a sitting says next.",
+   "file": "src/js/conversation.js",
+   "find": "(c.thread === 'goal' && this.npcGoal(vid) === 'feed');",
+   "replace": "(c.thread === 'goal' && this.npcGoal(vid) === 'feed') || c.thread === 'request';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-by-word",
+   "area": "conversation",
+   "why": "A word inside another word is not a mystery.",
+   "file": "src/js/convo-beats.js",
+   "find": "return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;",
+   "replace": "return /system|monster|strange|weird|don't understand|why/.test(said.toLowerCase()) ? 'situation' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-any-topic",
+   "area": "conversation",
+   "why": "Asked what something means, they answer about that.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-system-early",
+   "area": "conversation",
+   "why": "Nobody explains the System before it has come.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = about || left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
    "id": "remembered-question-by-words",
    "area": "conversation",
    "why": "A person who asks about something you told them can be answered.",
@@ -39675,19 +39766,6 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-remembered-questions.js"
-    }
-   ]
-  },
-  {
-   "id": "raise-opener-taken-for-green",
-   "area": "conversation",
-   "why": "A sitting opened by a villager's link idea (the talk-request opener) is not green talk, so courting words never change what a sitting says next.",
-   "file": "src/js/conversation.js",
-   "find": "(c.thread === 'goal' && this.npcGoal(vid) === 'feed');",
-   "replace": "(c.thread === 'goal' && this.npcGoal(vid) === 'feed') || c.thread === 'request';",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-link-two-ways.js"
     }
    ]
   },
