@@ -18,6 +18,7 @@
 //   - generatePossessions(vid)
 //   - payRespects(cid)
 //   - codexDeathSync()
+//   - deathPlaceOf(vid) -> {x, y, mx, my, how} | null: where a person really was when they died (the bearer's tile, with the bearer, or their own map node); null when nothing places them (w9 2026-12-25)
 //   - recoverBearer(): overnight, the village recovers the dead bearer's body to the fire and digs the grave; burial stays the successor's act (journey-succession r9 2026-10-12)
 // rules:
 //   - the_village_brings_its_bearer_home: the death beat's "somebody else starts digging" is real — one day after the bearer's death the village recovers the body to the fire and digs the grave (v.pendingBurials, fired from endDay). The death pack rides home on the corpse; the filling of the grave is the successor's (code: recoverBearer, Steve's loot-as-action law untouched)
@@ -26,6 +27,8 @@
 //   - hide_handling_teaches: taking an animal hide (corpse loot per-item or batch, butchering a carcass, taking rawhide from the stash) teaches hide_armor L1 — handling the material teaches the shape, breaking the hide_armor circular dependency (code: noteHideHandled, 2026-10-13; predicate + butcher/stash wiring 2026-10-16)
 //   - ash_pile: a phoenix victim's corpse is flagged ash -- no body, no decay, no disease, no trauma (ashes aren't gross); carried gear ONLY (never stashed) as the lootable pack; pocketing it fires loot_ash (amplified theft; worse still when the bearer takes their own victim's gear); the ash description states the village norm (code: phoenixAshDeath/phoenixAshGearPack in game.js, Steve 2026-10-09)
 //   - kill_xp_once: registerDeath calls harvestKill (tracks.js) once per death, after the double-death guard, so a person killed by a person pays the killer once (code: registerDeath, Steve 2026-12-18)
+//   - a_body_lies_where_they_fell: a person's corpse lies where they really were when they died: the bearer's own tile, the bearer's tile for anyone travelling with them, otherwise their own map node (village.nodePos; Haven when they never left). A death site that knows better passes opts.node (raids at another fire, the arena under the bearer). Nothing places them: warned, then laid at the bearer's tile as before (code: deathPlaceOf, registerDeath; the lead's call 2026-12-25)
+//   - those_beside_you_tell_you: a death among the people travelling with the bearer (party and followers), or seen by one of them, is told to the bearer at once and known; villager-kind dead count (code: partyDeathNotify, corpseIsPerson)
 // consumes:
 //   - state.corpses
 /* CORPSE SYSTEM
@@ -125,6 +128,29 @@
     },
 
     // ---------- death registration ----------
+
+    // DEATH PLACE (w9 2026-12-25, the lead's call): a body lies where the
+    // person was, not where the bearer happens to stand. The bearer and
+    // anyone travelling with them (party, followers: placePartyAtPlayer
+    // moves their grid spot, never their nodePos) are on the bearer's tile;
+    // everyone else on their own node (expeditions and errands move it;
+    // nobody moved means Haven, as npcNode says). Read-only: never writes
+    // nodePos. null: nothing places them (not one of Haven's own).
+    deathPlaceOf(vid) {
+      if (!vid) return null;
+      const map = this.map || {}, s = (this.state && this.state.scholar) || {};
+      const v = (this.state && this.state.village) || {};
+      if (vid === this.villagerId) return { x: map.px, y: map.py, mx: s.mx, my: s.my, how: 'bearer' };
+      let withYou = [];
+      try { withYou = this.travelingWith ? (this.travelingWith() || []) : []; } catch (e) { console.warn('[corpses] death place, with you', e && e.message); }
+      const pos = (v.positions || {})[vid] || null;
+      if (withYou.includes(vid)) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };
+      const own = (v.nodePos || {})[vid] || null;
+      if (!own && !(v.roster || []).includes(vid)) return null;
+      const nx = own ? own.nx : (v.px != null ? v.px : 4), ny = own ? own.ny : (v.py != null ? v.py : 4);
+      const here = nx === map.px && ny === map.py;
+      return { x: nx, y: ny, mx: here && pos ? pos.mx : 4, my: here && pos ? pos.my : 4, how: 'own' };
+    },
 
     // fightWitnesses: who's alive and present when someone dies in combat.
     // Villagers in the fight + the player (you saw it happen).
@@ -249,6 +275,20 @@
         this.tele('death', { kind: opts.kind || '?', who: opts.villagerId || opts.monsterId || opts.name || '?', cause: opts.cause || '?', wave: wave, player: !!opts.player });
       } catch (e) {}
       const s = this.state.scholar;
+      // WHERE THEY FELL (w9 2026-12-25): a person's body lies where they
+      // were (deathPlaceOf), unless the death site knows better (opts.node).
+      let _node = opts.node || null, _mx = opts.mx, _my = opts.my;
+      if (!_node && opts.villagerId && (opts.kind === 'person' || opts.kind === 'villager' || !opts.kind)) {
+        let pl = null;
+        try { pl = this.deathPlaceOf(opts.villagerId); } catch (e) { console.warn('[corpses] death place', e && e.message); }
+        if (pl) {
+          _node = { x: pl.x, y: pl.y };
+          if (_mx == null) _mx = pl.mx;
+          if (_my == null) _my = pl.my;
+        } else {
+          console.warn('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\'s tile');
+        }
+      }
       const corpse = {
         id: 'corpse_' + (s.day || 0) + '_' + Math.random().toString(36).slice(2, 8),
         kind: opts.kind || 'person',
@@ -259,11 +299,11 @@
         // NODE OVERRIDE (break-it 2026-10-09): deaths off the player's tile
         // (villager-vs-monster field fights) register where they happened,
         // not where the player stands — corpses are node-scoped (corpseAt).
-        node: opts.node || { x: this.map.px, y: this.map.py },
+        node: _node || { x: this.map.px, y: this.map.py },
         // R52 FIX (journey-deepening r52, same falsy-0 class as r51):
         // a scholar at edge 0 spawned the corpse at the center (4,4).
-        mx: opts.mx != null ? opts.mx : (s.mx ?? 4),
-        my: opts.my != null ? opts.my : (s.my ?? 4),
+        mx: _mx != null ? _mx : (s.mx ?? 4),
+        my: _my != null ? _my : (s.my ?? 4),
         dayDied: s.day || 0,
         cause: opts.cause || 'combat',
         killerId: opts.killerId || null,
@@ -328,7 +368,10 @@
       try {
         if ((corpse.kind === 'person' || corpse.kind === 'villager') && corpse.villagerId && corpse.villagerId !== this.villagerId && this.fireCrisis) {
           const nm = (() => { try { return this.displayName(corpse.villagerId); } catch (e) { return corpse.name || 'Someone'; } })();
-          this.fireCrisis('first-grave', { name: nm });
+          // Where the body lies: at Haven's fire, or out where they fell.
+          let away = false;
+          try { const h = this.havenNodeXY ? this.havenNodeXY() : null; away = !!(h && corpse.node && (corpse.node.x !== h.x || corpse.node.y !== h.y)); } catch (e) { console.warn('[corpses] first grave where', e && e.message); }
+          this.fireCrisis('first-grave', { name: nm, away });
         }
       } catch (e) {}
       // REARM (sim-rearm-b, finding #2717): a witness who needs the cells
@@ -1025,17 +1068,21 @@
     },
 
     // partyDeathNotify: your people tell you immediately. No codex needed.
+    // BESIDE YOU (w9 2026-12-25): the people travelling with you (party and
+    // followers) count, and so do villager-kind dead -- the bare 'person'
+    // gate missed every villager death (same class as the funeral gates).
     partyDeathNotify(corpse) {
       let members = [];
-      try { members = this.partyMembers ? this.partyMembers() : []; } catch (e) {}
-      if (corpse.kind === 'person' && members.includes(corpse.villagerId)) {
+      try { members = this.travelingWith ? this.travelingWith() : (this.partyMembers ? this.partyMembers() : []); } catch (e) { console.warn('[corpses] party death notify', e && e.message); }
+      const person = this.corpseIsPerson(corpse);
+      if (person && members.includes(corpse.villagerId)) {
         const who = this.displayName ? this.displayName(corpse.villagerId) : corpse.name;
         this.say(`💔 ${who} is dead.`);
         corpse.deathKnown = true;
         return true;
       }
       // a party member saw it happen — they'd tell you
-      if (corpse.witnesses.some(w => members.includes(w)) && corpse.kind === 'person') {
+      if (corpse.witnesses.some(w => members.includes(w)) && person) {
         const who = this.displayName ? this.displayName(corpse.villagerId) : corpse.name;
         this.say(`Someone in your party saw it happen. ${who} is dead. They tell you straight.`);
         corpse.deathKnown = true;

@@ -10,12 +10,14 @@
 //   - keepsakeLevelText(item) -> short honest line for the item card
 //   - keepsakeIsWorn(item) -> boolean (in acc1-acc4)
 //   - wornKeepsakes(holderId?) -> own keepsakes worn in accessory slots (the bearer's items, or read-only views of a villager's)
+//   - keepsakesSpent() -> {actionId: uses}, every action used up (a fight saved before its marks were kept)
 //   - keepsakePassive(lane, holderId?) -> boolean (a worn L1+ keepsake of that lane)
 //   - keepsakeEvolved(item) -> boolean (its lane evolution is chosen, or a villager's is at L3)
 //   - keepsakeSlotValue(item, opts?) / keepsakeKeepValue(def) -> what a keepsake is worth against gear
 //   - equipAccessory(idx, slot?) -> wear a keepsake or accessory (def.slot 'acc') in a free acc slot
 //   - keepsakeGrow(r, gain, why) -> bond gain (worn only) + level beats + L3 offer
 //   - keepsakeGrowVillager(vid, itemId, gain, why) -> a villager's worn keepsake grows
+//   - keepsakeStoryBond(vid?) -> what a story moment is worth to a worn keepsake; keepsakeStoryVillager(vid, why) -> a won fight taken to heart by a villager with Mourner's Bond; keepsakeStoryFelt() -> the bearer notices, once a day
 //   - keepsakeDeed(who, tag) -> deed bond for worn keepsakes on a matching lane
 //   - keepsakeLegacy() / keepsakeInherit(legacy, oldName) -> bond that passes with the mantle
 //   - relicOfferThresholds(r) -> [L3] for keepsakes, [10, 25, 50] for other relics
@@ -456,7 +458,9 @@
         const before = this.keepsakeLevel(r);
         // MOURNER'S BOND (caregiver/keeper, god-path 2026-10-14): grief is
         // attention — keepsake.bond_mult scales the growth.
+        const plain = gain;
         try { gain = Math.max(1, Math.round(this.modTarget('keepsake.bond_mult', gain, {}))); } catch (e) { warn('bond_mult: ' + e.message); }
+        this.keepsakeTaught('player', plain);
         r.bond = (r.bond || 0) + gain;
         const after = this.keepsakeLevel(r);
         try { if (this.checkKeepsakeReveal) this.checkKeepsakeReveal(r); } catch (e) { warn('reveal: ' + e.message); }
@@ -467,6 +471,33 @@
         this.keepsakeMaybeOffer(r);
         return gain;
       } catch (e) { warn('keepsakeGrow: ' + e.message); return 0; }
+    },
+    // keepsakeTaught(who, plain): the gift that made a keepsake grow more than
+    // it would have alone learns from it, once a day (villager-magic.js).
+    keepsakeTaught(who, plain) {
+      if (this.giftWorked) this.giftWorked(who, 'keepsake', [['keepsake.bond_mult', plain, x => Math.max(1, Math.round(x))]]);
+    },
+    // keepsakeStoryBond(vid?): what a story moment (a fight won, a contest)
+    // is worth to a worn keepsake: 3, and more in the hands of someone whose
+    // Mourner's Bond has grown deep (the card's keepsake.story_bond).
+    keepsakeStoryBond(vid) {
+      return Math.round(vid ? this.magicTarget(vid, 'keepsake.story_bond', 3) : this.modTarget('keepsake.story_bond', 3, {}));
+    },
+    // Told once a day, and only to a bearer whose bond has grown deep.
+    keepsakeStoryFelt() {
+      const s = this.state.scholar, worn = this.wornKeepsakes();
+      if (!worn.length || s._storyFeltDay === s.day || this.keepsakeStoryBond() <= 3) return;
+      s._storyFeltDay = s.day;
+      this.say(this.abilityLevel('mourners_bond') >= 3 ? `The ${worn[0].name} is warm before you touch it.`
+        : `It takes you longer than it should to let go of the ${worn[0].name}. It seems to need longer too.`);
+    },
+    // keepsakeStoryVillager(vid, why): a villager who holds Mourner's Bond
+    // takes a won fight to heart, as the bearer does.
+    keepsakeStoryVillager(vid, why) {
+      if (!this.magicBy(vid, 'keepsake.bond_mult').length) return 0;
+      let n = 0;
+      for (const view of this._ksVillagerWorn(vid)) n += this.keepsakeGrowVillager(vid, view.itemId, this.keepsakeStoryBond(vid), why);
+      return n;
     },
     // keepsakeGrowVillager(vid, itemId, gain, why): the same growth for a
     // villager's worn keepsake. Bond lives on person.ksBond (absent on old
@@ -480,6 +511,9 @@
         const view = this._ksVillagerWorn(vid).find(x => x.itemId === itemId);
         if (!view) return 0;
         const before = this.keepsakeLevel(view);
+        const plain = gain;
+        gain = Math.max(1, Math.round(this.magicTarget(vid, 'keepsake.bond_mult', gain))); // Mourner's Bond, as for the bearer
+        this.keepsakeTaught(vid, plain);
         p.ksBond = p.ksBond || {};
         p.ksBond[itemId] = (p.ksBond[itemId] || 0) + gain;
         view.bond = p.ksBond[itemId];
@@ -518,6 +552,7 @@
         const worn = this.wornKeepsakes(player ? null : who);
         if (!worn.length) return 0;
         const person = player ? null : this.getPerson(who);
+        if (!player && tag === 'fight_won') this.keepsakeStoryVillager(who, 'victory');
         for (const it of worn) {
           const lane = this.keepsakeLaneDef(it);
           if (!lane || (lane.deeds || []).indexOf(tag) === -1) continue;
@@ -538,7 +573,7 @@
             if ((this.state.scholar.health || 0) > 0) { this.addHealth(3); this.say('💛 After, something warm from the old habit. It helps more than it should. (hearth: +3 health)'); }
           } else {
             const h = (this.state.village.health = this.state.village.health || {});
-            if ((h[who] == null ? 100 : h[who]) > 0) h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);
+            if ((h[who] == null ? 100 : h[who]) > 0) h[who] = Math.max(h[who] == null ? 100 : h[who], Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));
           }
           try { this.tele('keepsake_passive', { who: player ? 'player' : who, lane: 'hearth' }); } catch (e) { warn('tele hearth: ' + e.message); }
         }
@@ -972,6 +1007,7 @@
       const max = (it && a && a.evo && this.keepsakeEvolved(it)) ? (a.evo.uses || 1) : 1;
       return { used, max, item: it };
     },
+    keepsakesSpent() { return Object.fromEntries(Object.keys(ACT).map(id => [id, 9])); }, // every action, more often than any fight allows
     _ksMark(actor, actionId) {
       const f = this.tbfight;
       if (isPlayerFighter(actor)) { f.ksUsed = f.ksUsed || {}; f.ksUsed[actionId] = (f.ksUsed[actionId] === true ? 1 : (f.ksUsed[actionId] || 0)) + 1; }

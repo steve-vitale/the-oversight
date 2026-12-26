@@ -89,6 +89,23 @@ Proof: `test-unsaved-note.js`, a fresh process for the reload; the `unsaved-*`
 scenes of `screen-truth-check.js` with a full store, and
 `saved-between-turns` for the fight.
 
+## A save during a fight
+
+The 30-second save and the save on leaving can land between any two moves of an
+enemy phase. Continue restarts the turns where they stopped: a turn that was
+said and not done is done by that same enemy, and one that was done is not
+repeated. `tbSignatureState` keeps everything the fight object holds, so a new
+field on it needs no naming in the save; leave out only what has its own place
+there or says that a timer or a call is running now. Keep such fields plain:
+a `Set` or a `Map` comes back empty. The test below fails when a
+field holds one, or a function, a loop or a live object of the game's. A fight
+saved before 2026-12-25 has its once-a-fight things taken as used
+(`tbMarksUnknown`).
+
+Proof: `test-continue-enemy-turn.js` closes the game at every timer step of 13
+kinds of fight and compares with the same phase left alone; the
+`left-on-enemy-turn-*` scenes do it in a real browser.
+
 The shared-kit tests run automatically in quick/full:
 
 - `test-time-save-settlement.js`: real pre/post-core writes, direct/part/clock/

@@ -243,6 +243,7 @@ const ASSETS = [
   "./src/data/monsters.json?v=d8eaf1dea-20261219-112428",
   "./src/data/nameCultures.json?v=d8eaf1dea-20261219-112428",
   "./src/data/originPicker.json?v=d8eaf1dea-20261219-112428",
+  "./src/data/party-orders.json?v=d8eaf1dea-20261219-112428",
   "./src/data/pellet-boost.json?v=d8eaf1dea-20261219-112428",
   "./src/data/place-lore.json?v=d8eaf1dea-20261219-112428",
   "./src/data/plants.json?v=d8eaf1dea-20261219-112428",

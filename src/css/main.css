@@ -120,6 +120,9 @@ body:has(.journal-reader) { height:100dvh; min-height:0; overflow:hidden; }
 .journal-reader-head { display:flex; flex:none; align-items:center; justify-content:space-between; gap:12px; padding-bottom:8px; }
 .journal-reader-head .title { font-size:20px; margin:0; }
 .journal-reader-head .btn { width:auto; min-height:44px; padding:8px 12px; margin:0; }
+.journal-reader-jump { display:flex; flex:none; gap:6px; overflow-x:auto; touch-action:pan-x; scrollbar-width:none; padding-bottom:8px; }
+.journal-reader-jump[hidden] { display:none; }
+.journal-reader-jump .btn { flex:none; width:auto; min-height:44px; padding:8px 12px; margin:0; font-size:14px; }
 .journal-reader-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; }
 .hidden { display: none !important; }
 
