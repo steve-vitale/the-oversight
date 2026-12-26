@@ -615,6 +615,8 @@
       const pg = this.progState(), ov = (this.state.otherVillages || []).find(v => v && v.id === villageId);
       pg.fedVillages = pg.fedVillages || {};
       pg.fedVillages[villageId] = (pg.fedVillages[villageId] || 0) + Math.round(kcal);
+      // Their people ate it: a deed seen at their fire (membership.js applicantDeed).
+      try { if (this.applicantDeed) this.applicantDeed(villageId, 'fed'); } catch (e) { console.warn('[ledger] deed', e && e.message); }
       this.shareFood(kcal, ov && ov.name);
       // A beat about food given that was waiting for some to arrive.
       const L = this.ledger(), fired = this._beatsFired(), q = this._beatQueue();

@@ -7,6 +7,8 @@
 //   - encAnimalLevel(id)     (codex depth 0-4; deep vectors gate on it)
 //   - encWeaponMethod()      (bow > spear > hands — spear is a real method)
 //   - encMethodToolReady(m, animal), encMethodToolName(m), encTrapKnown(animal): what a hunt method needs and whether you have it (a trap: a recipe you learned that works where the animal lives, or one in hand)
+//   - encWouldBolt(a, beh, before, after, bold) (would an animal this wary be gone)
+//   - encCalmTaught(a)       (Beast Calm learns from a strike at an animal that would have gone)
 //   - encHuntWeapon()        (the weapon a hunt really uses: a ranged weapon with no ammo is hands, .dry names it)
 //   - encDescribeAnimal(adef)
 //   - encIdentifyAnimal(id)
@@ -409,6 +411,23 @@
   // doing the hunting; the snake and the snapper stand their ground.
   G.encNeverBolt = function (beh) {
     return !!({ unbothered: 1, quilled: 1, territorial: 1, stalker: 1, defensive: 1, aggressive: 1, charger: 1, sentinel: 1, armored: 1, bedding: 1, sentinel_mob: 1 }[beh]);
+  };
+  // encWouldBolt(a, beh, before, after, bold): an animal this wary when its
+  // turn began, and this wary at the end of it, is gone (the branches of
+  // animalTurn; water prey hides at the same point). Pure.
+  G.encWouldBolt = function (a, beh, before, after, bold) {
+    if (beh === 'wary' && before >= 0.7 + bold) return true;
+    if (beh === 'sentinel' && before >= 0.7) return true;
+    if (beh === 'camouflaged' && before >= 0.75) return true;
+    if (this.encWaterPrey(a.id) && after >= 1) return true;
+    return !this.encNeverBolt(beh) && after >= (beh === 'skittish' ? 0.75 : 1) + bold;
+  };
+  // encCalmTaught(a): you got to strike an animal that would have gone
+  // before now if it weren't easy around you. One lesson a day, however many
+  // times you walk up to it.
+  G.encCalmTaught = function (a) {
+    if (!a.calm || !a.calm.gone || a.boltedOnce || (a.pstate !== 'graze' && a.pstate !== 'wary') || a.aware < a.calm.at || !this.giftTaught) return false;
+    return this.giftTaught('player', 'beast_calm', 'hunt', 'food');
   };
   // knownCue coaching, Highbeam-Deer style: once you've learned the animal
   // (3 encounters or a kill), the game tells you its trick up front.
@@ -1861,7 +1880,18 @@
       if (this.isNight && this.isNight() && this.skillKnown && this.skillKnown('night_hunting', 2)) rate *= 0.7;
     } catch (e) {}
     // The beasts are easy around some people (beast_calm, animal.notice_mult).
+    var bareRate = rate;
     try { rate *= this.modTarget('animal.notice_mult', 1); } catch (e) { console.warn('[encounters] beast calm', e); }
+    // How much warier it would be by now without Beast Calm. What it forgets,
+    // it forgets of that too. Read when you strike (encCalmTaught).
+    try {
+      if (this.withoutGift && this.hasAbility('beast_calm')) {
+        bareRate *= this.withoutGift('player', 'beast_calm', 'animal.notice_mult', 1);
+        var had = a.calm && a.aware >= a.calm.at ? a.calm : { spared: 0, gone: false };
+        var bare = Math.min(1, a.aware + had.spared), after = Math.min(1, bare + bareRate);
+        a.calm = { spared: Math.max(0, after - Math.min(1, a.aware + rate)), at: Math.min(1, a.aware + rate), gone: had.gone || this.encWouldBolt(a, beh, bare, after, boldBonus) };
+      }
+    } catch (e) { console.warn('[encounters] beast calm spared', e); }
     var wasWary = a.aware >= 0.5;
     a.aware = Math.min(1, a.aware + rate);
     if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {
@@ -2370,7 +2400,9 @@
     // the strike's moment of truth — behavior pre-check, then the framework
     // reaction (food.js preyReaction), then behavior post-bolt. One fiction.
     // A swing is a swing — practice accrues even when it bolts or flops.
+    var calmed = a.calm ? Object.assign({}, a) : null; // as it stood before the strike startled it
     if (this.encStrikeReact(a)) { this.encHuntPracticed('strike'); return true; } // it bolted (or flopped)
+    if (calmed) this.encCalmTaught(calmed);
     var base = animal.difficulty === 'easy' ? 0.7 : animal.difficulty === 'medium' ? 0.4 : 0.15;
     var plainBase = base;
     try { base = this.modTarget('hunt.find_chance', base); } catch (e) {}
@@ -2392,13 +2424,13 @@
       var S_ = _g.Scattering || {};
       if (S_.modifiers) relicHunt = S_.modifiers.resolve(0, 'hunt.success', S_.modifiers.collectModifiers(s, this.data.abilities, this.data.synergies), {});
     } catch (e) {}
-    var nightHuntBonus = 0;
+    var nightHuntBonus = 0, nightEyes = 0;
     try {
       if (this.isNight && this.isNight()) {
         // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
         // hunt.night_bonus), same numbers as the old hard-coded ladder.
         nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
-        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += nightEyes = 0.1;
       }
     } catch (e) {}
     var luck = 1;
@@ -2610,6 +2642,7 @@
         var c = aimed(b, l);
         return roll < (faced ? Math.max(0.05, c * faced[0] / chance0 - 0.25) * chance / faced[1] : c * chance / chance0);
       };
+      if (nightEyes && this.giftTaught && !had(base - nightEyes, luck)) this.giftTaught('player', 'night_eyes', 'hunt', 'food');
       if (this.giftWorked) this.giftWorked('player', 'hunt', [['hunt.find_chance', plainBase, function (x) { return had(x, luck); }], ['luck.global', 1, function (x) { return had(base, x); }]]);
       s.animal = null;
       this.encHuntPracticed('kill'); // a clean kill teaches double

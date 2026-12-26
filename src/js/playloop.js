@@ -734,7 +734,18 @@
     // Another village sighted is news, not a clause in the arrival text.
     const recent = ui.msg ? [] : recentLines();
     const sight = recent.find(l => / — \d+ people, \d+ days? in\./.test(l.text)); // campVoices.js campFirstSight
-    const news = sight ? `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(showLines([sight], 'place').replace(/^You see smoke on the horizon\.\s*/, ''))}</p></div>` : '';
+    // With "More here" open the card folds to its heading (whose smoke, how
+    // many), so the opened list has the room: under a full card it was two
+    // rows tall and the stay sat past its edge (w9 2026-12-25). A tap on the
+    // heading opens the news again; arriving, it is read whole.
+    const newsText = sight ? showLines([sight], 'place').replace(/^You see smoke on the horizon\.\s*/, '') : '';
+    const newsWho = sight ? (/([^.!?]+?) — (\d+) people,/.exec(newsText) || []) : [];
+    const newsHead = newsWho[1] ? `${newsWho[1].trim()}, ${newsWho[2]} people` : '';
+    const newsFold = !!sight && ui.more && !ui.newsOpen && !!newsHead;
+    const news = !sight ? ''
+      : newsFold ? `<button type="button" class="pl-card pl-news fold" data-pl="news" aria-expanded="false"><span class="pl-eyebrow">Smoke on the horizon</span><span class="pl-news-head">${esc(newsHead)}</span></button>`
+      : ui.more ? `<button type="button" class="pl-card pl-news" data-pl="news" aria-expanded="true"><span class="pl-eyebrow">Smoke on the horizon</span><p>${esc(newsText)}</p></button>`
+      : `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(newsText)}</p></div>`;
     // A news card takes a row: two choices under it keep one phone screen.
     const nMain = news ? 2 : 3;
     let lmRows = [];
@@ -797,6 +808,14 @@
     // A body's line takes a row's room, as a news card does (one phone screen).
     const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);
+    // Opened, the place's stay and its first patch come straight after the
+    // leading rows, so a phone shows them whole without a swipe however many
+    // rows wait below (w9 2026-12-25: the stay sat past the list's edge).
+    const firstOf = (re) => rest.find(r => re.test(r));
+    const lift = main.some(r => /data-pl-fc="patch:/.test(r)) ? [] : [firstOf(/data-pl-fc="patch:/)];
+    if (!main.some(r => /data-pl-fc="work:/.test(r))) lift.push(firstOf(/data-pl-fc="work:/));
+    const lifted = lift.filter(Boolean);
+    const opened = main.concat(lifted, rest.filter(r => !lifted.includes(r)));
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
     const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
@@ -839,7 +858,7 @@
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
         ${bodyLine && !pending && !sense ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
-        ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
+        ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
             : (enc && !g.journeyAtHome()) ? `<button type="button" class="pl-go${goRisky}" data-pl-sd="home"${goDis}><span>Head home${goWhy}</span>${chevron()}</button>` : ''}</div>`}
         ${selfBar(st, { noTitan: true })}
@@ -1477,7 +1496,7 @@
     try { courted = listOpen || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
     // At a camp on the road the night is spent in the open (sleepPreview).
     let meat = '';
-    try { meat = listOpen || !g.sleepPreview ? '' : g.sleepPreview().meatWarn || ''; } catch (e) { console.warn('[playloop] meat', e); }
+    try { const sp = listOpen || !g.sleepPreview ? {} : g.sleepPreview(); meat = [sp.meatWarn, sp.eyesWarn].filter(Boolean).join(' '); } catch (e) { console.warn('[playloop] meat', e); }
     // The raw-meat warning and the courted allies share one heading.
     const warnSec = courted.length || meat ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${meat ? `<p class="pl-line">${esc(meat)}</p>` : ''}${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     // The list gives way, never the buttons (lead 2026-12-24, after a night
@@ -1539,7 +1558,7 @@
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
-    ui.block = null; ui.more = false; ui.msg = null; markLog(); ui.mark.quiet = true;
+    ui.block = null; ui.more = false; ui.newsOpen = false; ui.msg = null; markLog(); ui.mark.quiet = true;
     // One leg at a time. Heading home keeps walking until home or trouble.
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
@@ -1551,6 +1570,12 @@
   function wire(root) {
     const g = G();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
+    // An opened list at a place says when more of it is below its edge: a
+    // row cut to a sliver there did not (w9 2026-12-25).
+    root.querySelectorAll('.pl-place .pl-choices.scroll').forEach(el => {
+      const below = () => el.classList.toggle('below', el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+      el.onscroll = below; below();
+    });
     // A line cut short says so ("more", blind study 1: cut with "..." and
     // never known to open), and its words stay unread for the night's
     // "You may have missed" until it is opened.
@@ -1637,7 +1662,8 @@
     on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); settled(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
-    on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });
+    on('[data-pl="more"]', () => { ui.more = !ui.more; ui.newsOpen = false; rerender(); });
+    on('[data-pl="news"]', () => { ui.newsOpen = !ui.newsOpen; rerender(); });
     // An opened line is read in its own scroll (w11 phone fixes, 2026-12-23):
     // unclamped with no cap it ran the evening to 790/736 and 854/844 and put
     // 'Go to the fire' below the phone screen. The line gives back exactly
@@ -1662,7 +1688,7 @@
     // stops when it notices you more, and you choose again from there.
     on('[data-pl-sd]', el => {
       const k = el.dataset.plSd;
-      ui.msg = null; ui.more = false; markLog();
+      ui.msg = null; ui.more = false; ui.newsOpen = false; markLog();
       try {
         if (k === 'strike') g.standoffStrike();
         else if (k === 'go' || k === 'home') {

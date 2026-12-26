@@ -1102,6 +1102,14 @@
         var behaviorMod = { ambush: -0.15, pack: -0.10, swarm: -0.05, snake: -0.05,
           territorial: 0.05, curious: 0.05, drifter: 0.10 }[mBehavior];
         if (behaviorMod === undefined) behaviorMod = 0;
+        // EYES IN THE BACK, theirs or somebody's beside them: what lies in wait
+        // gets nothing for hiding, and deeper on, neither does anything that
+        // comes quietly. It is no easier to see than a thing that never hid.
+        var _hid = 0, _eyes = null;
+        if (behaviorMod < 0) {
+          _eyes = [vid].concat(opts.allyVids || []).find(id => this.giftOn('eyes_in_back', id) && (mBehavior === 'ambush' || this.npcAbilityLevel(id, 'eyes_in_back') >= 2)) || null;
+          if (_eyes) { _hid = behaviorMod; behaviorMod = 0; }
+        }
         var mNotice = (mdef.encounter && mdef.encounter.noticeRange) || 5;
         var mSize = mdef.size || 1;
         var evade = 0.35 + Math.min(0.30, tracking * 0.01) + behaviorMod
@@ -1115,7 +1123,10 @@
         // DETECTION, HELD (godpath-buff 2026-10-14): the monster.detect_chance
         // modifiers a villager holds (bird_whisperer, third_eye, beast_calm)
         // read here the way they read for the player: seen first, given room.
-        if (gpF) { try { evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
+        var _bareEvade = evade, _hidEvade = evade + _hid;
+        if (gpF && _eyes) { try { _hidEvade = GPf.fieldEvade(gpF, _hidEvade); } catch (e) { console.warn('[godpath] fieldEvade hid', e); } }
+        _hidEvade = clamp(_hidEvade, 0.05, 0.90);
+        if (gpF) { try { _bareEvade = clamp(GPf.fieldEvade(gpF, evade, true), 0.05, 0.90); evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
         evade = clamp(evade, 0.05, 0.90);
         // WHO SEES WHOM FIRST (Steve 2026-12-17: "ver few things in this
         // should be 'dice3 driven"): the villager's attention against the
@@ -1132,6 +1143,14 @@
             if (!_ag.wary) _ag.wary = {};
             var _w = (_ag.wary[vid] == null ? 0.5 : Number(_ag.wary[vid]) || 0) + evade;
             _seenFirst = _w >= 1;
+            if (_seenFirst && gpF) GPf.fieldSeenFirst(gpF, _w - evade, _bareEvade);
+            // without those eyes, would it have been on them first?
+            if (_seenFirst && _eyes && _w - evade + _hidEvade < 1) {
+              (rec.ffFired || (rec.ffFired = [])).push('eyes_in_back');
+              this.villagerAbilityEffect(_eyes, 'eyes_in_back', { field: true });
+              this.giftTaught(_eyes, 'eyes_in_back', 'road', 'guard');
+              rec.log.push((_eyes === vid ? vName : this.displayName(_eyes)) + ' turned round before there was anything to hear.');
+            }
             _ag.wary[vid] = _seenFirst ? _w - 1 : _w;
           }
         } catch (e) { console.warn('[field] wariness', e); }
@@ -1611,6 +1630,7 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       if (day >= 7) holdBonus += 0.08;                       // post-System desperation
       if (gpF && gpF.holdBonus) holdBonus += gpF.holdBonus;  // RALLY AURA held (godpath.js)
+      var _bareBreak = clamp(vBreak - holdBonus + ((gpF && gpF.holdBonus) || 0), 0.05, 0.6); // where they'd break without it
       vBreak = clamp(vBreak - holdBonus, 0.05, 0.6);
       // PARTY-UP (Steve 2026-10-09): when the trajectory turns hopeless and
       // help is near, they shout instead of scattering. One ally answers per
@@ -3910,6 +3930,12 @@
               break;
             }
           }
+        }
+        // RALLY AURA learns when they stand where they would have run without
+        // it: past the line they'd have had, everyone runs. No draw.
+        if (gpF && vHp > 0 && (vHp / vHpMax) >= fleeAt && !(this.contestFleeSealed ? this.contestFleeSealed({ noFlee: !!opts.noFlee }) : opts.noFlee)) {
+          var _bareLine = fleeAt === vBreak ? _bareBreak : fleeAt === Math.max(0.05, vBreak - 0.15) ? Math.max(0.05, _bareBreak - 0.15) : 0;
+          GPf.fieldHeld(gpF, vHp / vHpMax, _bareLine);
         }
         if ((vHp / vHpMax) < fleeAt) {
           // ABILITY — SCREAM CHEESE (scream): once per fight, hurting, the

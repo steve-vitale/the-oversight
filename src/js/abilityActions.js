@@ -666,6 +666,8 @@
       // Brink (undying) load a multiplier for the next N strikes (godpath.js).
       if (s._nextStrikes && s._nextStrikes.n > 0) {
         d = Math.round(d * s._nextStrikes.mult);
+        var _brink = (_g.Scattering || {}).buildarounds;
+        if (s._nextStrikes.back && _brink && _brink.swung) _brink.swung(this, { id: this.villagerId, isPlayer: true, fighter: p }, 'back_from_the_brink', s._nextStrikes.mult / s._nextStrikes.back);
         s._nextStrikes.n--;
         this.say(s._nextStrikes.label + ': ×' + s._nextStrikes.mult + (s._nextStrikes.n > 0 ? ' (' + s._nextStrikes.n + ' left).' : '.'));
         if (s._nextStrikes.n <= 0) delete s._nextStrikes;
@@ -768,7 +770,7 @@
       if (hasAb('dowsing')) out.push({
         abilityId: 'dowsing', actionId: null, id: 'dowsing',
         target: 'none', name: 'Dowse',
-        desc: 'A forked stick twitches toward water. 70% accurate.', available: true
+        desc: 'A forked stick pulls toward the nearest water you haven\'t found, if it is within a walk.', available: true
       });
       if (hasAb('echo_location')) out.push({
         abilityId: 'echo_location', actionId: null, id: 'echo_location',
@@ -819,12 +821,12 @@
         });
       }
       if (hasAb('compost_king')) {
-        var food = (s.inventory || []).find(function (i) { return (i.kcalEach || 0) > 0; });
+        var rot = self.rotToBury() >= 0, fed = !!self.playerTile().compost;
         out.push({
           abilityId: 'compost_king', actionId: null, id: 'compost_king',
-          target: 'none', name: 'Bury Food',
-          desc: 'Bury food as fertilizer: +10% forage on this tile.',
-          available: !!food, why: food ? null : 'No food to bury.'
+          target: 'none', name: 'Bury Spoiled Food',
+          desc: 'Bury food that has gone bad. From now on, this ground gives 10% more when you gather here.',
+          available: rot && !fed, why: !rot ? 'You carry nothing that has gone bad.' : fed ? 'This ground is already fed.' : null
         });
       }
       // RED HUNGER (Steve 2026-10-09): pipeline shortcut, not a free lunch.
@@ -1884,6 +1886,11 @@
           if (!best) break;
           m.mx = best.x; m.my = best.y; moved++;
         }
+        // Loom keeps its own field (w13 2026-12-25, agent decision with the
+        // lead): tbMonsterTurn spends m.loomHesitate before status ticks and
+        // before a pending telegraph. The hesitate status is read later, after
+        // a telegraph resolves (where nine foes end their turn), so moving
+        // Loom onto it would weaken it.
         if (moved > 0) { m.loomHesitate = true; backed++; }
         else { m.loomHesitate = false; m.loomCornered = true; cornered++; }
       }

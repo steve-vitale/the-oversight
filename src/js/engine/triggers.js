@@ -311,7 +311,17 @@
   const movedRound = new WeakMap();
   on('onMove', function (game, ctx) {
     if (ctx.actorFighter && game.tbfight) movedRound.set(ctx.actorFighter, game.tbfight.round || 0);
+    if (ctx.blink && ctx.actorFighter && game.tbfight) blinkRound.set(ctx.actorFighter, game.tbfight.round || 0);
   });
+  // Who blinked, and in which round (a blink raises onMove with blink: true).
+  const blinkRound = new WeakMap();
+  function blinked(game, me) { return !!(me && game.tbfight && blinkRound.get(me) === (game.tbfight.round || 0)); }
+  // Raging: the bearer's rage (scholar.rageActive), a villager's (_vRageRounds).
+  function raging(game, L, me) {
+    if (L && L.isPlayer) { const r = ((game.state || {}).scholar || {}).rageActive; return !!(r && (r.rounds || 0) > 0); }
+    return !!(me && (me._vRageRounds || 0) > 0);
+  }
+  const FRIEND = { player: 1, villager: 1, ally: 1 };
   function bodyDist(game, of, from) {
     return game.fighterDistTo ? game.fighterDistTo(of, from.mx, from.my) : cheb(of, from);
   }
@@ -378,6 +388,17 @@
     // Stood their ground: no step since their own latest turn began.
     if (c.selfUnmoved != null && unmoved(game, me) !== !!c.selfUnmoved) return false;
     if (c.inCombat != null && !!(game.tbfight && !game.tbfight.over) !== !!c.inCombat) return false;
+    // The one who acted is on the holder's side (and not the holder).
+    if (c.actorFriend != null && !!(ctx.actorFighter && ctx.actorFighter !== me && FRIEND[ctx.actorFighter.kind]) !== !!c.actorFriend) return false;
+    // ...and is emboldened (rallyBuff: Rally Aura, War Cry, Live Broadcast).
+    if (c.actorEmboldened != null && !!(ctx.actorFighter && (ctx.actorFighter.rallyBuff || 0) > 0) !== !!c.actorEmboldened) return false;
+    if (c.selfRaging != null && raging(game, L, me) !== !!c.selfRaging) return false;
+    if (c.selfBlinked != null && blinked(game, me) !== !!c.selfBlinked) return false;
+    // The holder holds these gifts now (a pair that pays off by one of its
+    // part sets names that set here).
+    if (c.selfHolds != null && ![].concat(c.selfHolds).every(id => L.isPlayer ? !!(game.hasAbility && game.hasAbility(id)) : !!(game.npcHasAbility && game.npcHasAbility(L.id, id)))) return false;
+    // A blow taken on a brace (onBlocked raised by the brace, not by armor).
+    if (c.brace != null && !!ctx.brace !== !!c.brace) return false;
     if (c.feasted != null && !!(game.feastedActive && game.feastedActive()) !== !!c.feasted) return false;
     // Gates last, so a failed condition never spends one.
     const st = (c.every != null || c.oncePerFight || c.oncePerTurn || c.oncePerDay) ? gateState(game, key) : null;
@@ -435,7 +456,10 @@
         const o = { source: d.source || entry.name, by: L.fighter ? L.fighter.key : null };
         if (d.chance != null) o.chance = d.chance;
         if (d.turns != null) o.turns = d.turns;
+        const wind = d.id === 'hesitate' && game.windupNote ? game.windupNote(t) : '';
         for (let i = 0; i < (d.stacks || 1); i++) game.applyStatus(t, d.id, o);
+        // Words only: a hesitate does not stop a blow already wound up.
+        if (wind) game.say(wind.trim() + ' (' + entry.name + ')');
       }
     },
     cure(game, d, ctx, L, entry) {

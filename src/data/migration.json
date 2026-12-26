@@ -113,12 +113,24 @@
     "threshold": 1,
     "fade": 0.1,
     "famine": 0.2,
-    "trouble": 0.067,
+    "shortage": 0.1,
+    "trouble": 0.15,
     "partner": 0.15,
-    "tie": 0.01,
-    "name": 0.02,
+    "tie": 0.05,
+    "tieMax": 1,
+    "name": 0.15,
     "hateBelow": -30,
-    "heardAtView": 40,
+    "deeds": {
+      "fed": 0.3,
+      "feast": 0.3,
+      "defended": 0.4,
+      "helped": 0.3,
+      "trade": 0.2,
+      "raid": -0.6,
+      "plunder": -0.6,
+      "begRefused": -0.3,
+      "turnedAway": -0.3
+    },
     "restlessDefault": 0.4,
     "restless": {
       "reckless": 1,
@@ -133,7 +145,7 @@
       "cautious": 0.2
     }
   },
-  "_apply": "PEOPLE DECIDE TO LEAVE (sense review 2026-12-17: about 59 applications a run off a daily notability roll; Steve: \"People are finite. They must come from another village.\", \"New Villagers can also be nomads or people looking for their family\" and \"ver few things in this should be 'dice3 driven\"). Each adult in a neighbour village carries a resolve to leave (roster p.leaveResolve) that grows every day by what is true for them, per day: famine at home (famine), a home in disorder or feud (trouble), their partner already at Haven (partner, not scaled), tie per resident of Haven who came from their village, and Haven's name as their village knows it (name x opinion/100, only if their village knows Haven: lore, a tie, or Haven's broadcast viewership at heardAtView or more). All but partner are scaled by how restless they are (restless by temperament, restlessDefault otherwise). Resolve is a leaky stock: each day resolve x (1 - fade) + push, so it settles at push / fade; a mild steady pull alone (Haven's name, one tie) never sends anyone, while hunger, a partner gone ahead or several causes together do. A village that thinks Haven at hateBelow or worse sends only the hungry and the lovers. Past threshold, and while Haven draws (draw), the one most set on going sends word; accepted, that person leaves that village (takeMigrant faceId). Rates are agent decisions 2026-12-17: settled resolve is famine 2.0, disorder 0.67, partner 1.5, 0.1 per tie and at most 0.2 from Haven's name, each x restless (partner not); the resulting rate (about 4-7 applications a run on the playloop bot, was 59) is measured in evidence/2026-12-17/raid-sources. genApplicant() with no pick names the one most minded to go today, and only if something real pushes them. Nomads and family seekers come by their own roads (wayfarers, familyArrivalTick); a dying village by collapseMergeTick.",
+  "_apply": "PEOPLE DECIDE TO LEAVE (sense review 2026-12-17: about 59 applications a run off a daily notability roll; Steve: \"People are finite. They must come from another village.\", \"New Villagers can also be nomads or people looking for their family\" and \"ver few things in this should be 'dice3 driven\"). Each adult in a neighbour village carries a resolve to leave (roster p.leaveResolve) that grows every day by what is true for them, per day: famine at home (famine), or short of famine a real shortage at home, its own stores under a day's food a head (shortage, half the famine rate; membership.js villageShort, w10 2026-12-25 with the lead's approval), trouble at home as it touches them (membership.js villageTroubleFor, w10 2026-12-24: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winner and bystanders do not; a crisis counts while it holds and for roads.json plunder.disarrayDays from its start), their partner already at Haven (partner, not scaled), tie for their own people at Haven, counted once per village however many there are (tieMax 1, w10 2026-12-25 on the lead's ruling, as the gate counts it), and Haven's name as their village knows it (name x opinion/100, only if their village met Haven at its fire or swore a bond: lore visit or link; hearsay, a tie or a broadcast is not contact, the lead 2026-12-24). All but partner are scaled by how restless they are (restless by temperament, restlessDefault otherwise). Resolve is a leaky stock: each day resolve x (1 - fade) + push, so it settles at push / fade; a mild steady pull alone (Haven's name, one tie) never sends anyone, while hunger, a partner gone ahead or several causes together do. A village that thinks Haven at hateBelow or worse sends only the hungry and the lovers. Past threshold, and while Haven draws (draw), the one most set on going sends word; accepted, that person leaves that village (takeMigrant faceId). Rates are agent decisions (2026-12-17, resized w10 2026-12-24 with the lead's approval, docs/OPEN-QUESTIONS.md): settled resolve is famine 2.0, trouble 1.5, partner 1.5, 0.5 from their own people at Haven (once per village; was 0.5 a tie to at most 1.5) and at most 1.5 from Haven's name, each x restless (partner not). Trouble alone, over the 30 days of disorder, reaches 1 for the reckless (day 11), curious (13), bold (17) and hotheaded (29); the anxious and calmer need a second cause. The 2026-12-17 rates (famine 0.2, trouble 0.067, tie 0.01, name 0.02) are measured in evidence/2026-12-17/raid-sources. DEEDS (w10 2026-12-25, the lead's joining a: \"Only what people of that village actually saw or were told, and each deed pushes once. Bad deeds ... should push the other way through the same path.\"; sizes are agent decisions): what Haven did to the village as a whole moves each adult's resolve once, by deeds[kind] x restless, through membership.js applicantDeed: Haven's food reaching their pot (fed, ledger.js fedVillage, every road food leaves Haven by), the feast that sealed an understanding with them (feast, membership.js proposeAlliance), Haven's people at their treeline when their war-pact called (defended, hierarchy answerDefenseCall), Haven's hands sent when their trade route asked (helped, answerTradeCall), a trade charter sworn with them (trade, _formPeerLink), Haven's war party at their fire (raid, plunder), one of theirs begging turned away (begRefused) and their hungry petitioners turned away (turnedAway). One deed is not enough to send anyone (0.3 for the reckless, leaking 10% a day); two or three close together, or a deed and another cause, are. A bad deed can leave resolve below nothing, and it leaks back. Not yet deeds, because the game keeps no record of them at a village: one of their own thriving at Haven, a broken promise to a village (promises are kept person to person), a fair trade at their fire (the road's barter is with the nomad road's own villages). genApplicant() with no pick names the one most minded to go today, and only if something real pushes them. Nomads and family seekers come by their own roads (wayfarers, familyArrivalTick); a dying village by collapseMergeTick.",
   "war": {
     "boldAtLeast": 0.6,
     "givingBelow": 0.6

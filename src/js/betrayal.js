@@ -1565,6 +1565,8 @@
       }
     } catch (e) {}
     const v = this.state.village;
+    // The probes' join log (membership.js joinLogNote): when one who joined leaves, and how. Observation only.
+    try { for (const e of (this.state.joinLog || [])) if (e && e.rosterId === vid && e.leftDay == null) { e.leftDay = (this.state.scholar || {}).day || 0; e.leftHow = how || null; } } catch (e) { console.warn('[removeVillager] join log', e && e.message); }
     try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }
     // MENTORSHIP (Steve 2026-10-09): they were learning at your side, and they
     // died on your watch. That's a real social consequence — the village

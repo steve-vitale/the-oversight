@@ -525,6 +525,10 @@
     },
     gardenHarvestTaken(plot, harvestedDay) {
       const profile = this.gardenCropProfile(plot);
+      const corn = plot.magicCorn;
+      if (corn && corn.yield === plot.magicYield && this.giftTaught && this.gardenHarvestUnits(plot) > this.gardenHarvestUnits({ ...plot, magicYield: corn.bare }))
+        this.giftTaught(corn.who, 'cornucopia', 'garden');
+      delete plot.magicCorn;
       plot.lastHarvest = harvestedDay;
       plot.magicGrowth = 0; plot.magicYield = 1;
       if (profile.version === 2) { plot.pickedUnits = 0; plot.growDays = 0; plot.dryDays = 0; plot.ripeOn = 0; plot.weeds = 0; plot.lastTend = harvestedDay; plot.weedOwed = 0; plot.wildDays = 0; }
@@ -865,7 +869,7 @@
       const cost=this.abilityActionDef(source,'cultivate')?.action?.cost?.kcal;
       if(!Number.isFinite(cost)||cost<=0)return null;
       return {source,costKcal:cost,growth:magic.growthByLevel[Math.max(thumb,whisper)] + (thumb && whisper ? magic.whisperSynergyByLevel[whisper] : 0),
-        yield:magic.thumbYieldByLevel[thumb] * magic.cornucopiaYieldByLevel[corn]};
+        yield:magic.thumbYieldByLevel[thumb] * magic.cornucopiaYieldByLevel[corn], bareYield:magic.thumbYieldByLevel[thumb]};
     },
     gardenMagicGate(vid = this.villagerId) {
       if (vid === this.villagerId) { const gate=this.gardenWorkGate(); if(!gate.ok)return{ok:false,why:gate.reason}; }
@@ -901,7 +905,10 @@
       let n=0;
       for(const plot of this.gardenPlots()){
         if(!this.gardenMagicTakes(plot))continue;
-        plot.magicGrowth=(plot.magicGrowth||0)+plan.growth;plot.magicYield=Math.max(plot.magicYield||1,plan.yield);
+        const had=plot.magicYield||1,bare=Math.max(had,plan.bareYield);
+        plot.magicGrowth=(plot.magicGrowth||0)+plan.growth;plot.magicYield=Math.max(had,plan.yield);
+        // Whose Cornucopia made this bed heavier, and what it would give without.
+        if(plot.magicYield>bare)plot.magicCorn={who:vid,bare,yield:plot.magicYield};else if(plot.magicYield!==had)delete plot.magicCorn;
         plot.magicDay=day();plot.magicOwner=vid;plot.lastTend=day();plot.weeds=0;n++;
       }
       // A bed coaxed on is a day's gardening on the field track, whoever did it.
