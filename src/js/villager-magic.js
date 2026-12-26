@@ -15,6 +15,7 @@
 //   - giftTaught(who, id, work, kind) -> the day's one lesson from one kind of work, for a gift the caller saw change the result (Cornucopia, Iron Stomach, Harvest Table)
 //   - withoutGift(who, id, target, base, ctx) -> what their gifts come to with that one left out; pure
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
+//   - giftsToFeed(who) -> the gifts food could still deepen for a villager, most used first; feedGift(who, id) -> one deepened a step by food
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
 //   - giftEvolution(who, id) -> the evolution a villager's gift has taken, or null; villagerTurned(flag) in a fight -> the villagers up and fighting whose evolution carries that flag
@@ -265,14 +266,33 @@
         return (((v.npcGifts || {})[who] || {})[id] || {}).level || 1;
       } catch (e) { warn('npcAbilityLevel', e); return 1; }
     },
+    giftRecord(who, held) {
+      if (typeof held === 'object') return held;
+      const v = this.state.village, all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
+      return mine[held] = mine[held] || { level: 1, xp: 0 };
+    },
+    // giftsToFeed(who): the gifts of theirs food could still deepen, the most
+    // used first. Pure read. feedGift(who, id): a whole step at once, for the
+    // food Feed it has already taken (foodStore.js), as the bearer's is.
+    giftsToFeed(who) {
+      const v = this.state.village || {}, mine = (v.npcGifts || {})[who] || {};
+      return ((v.npcAbilities || {})[who] || []).filter(e => e && !(this.isSkillLane && this.isSkillLane(e.id || e))).map(e => {
+        const id = e.evolvedFrom || e.id || e, rec = typeof e === 'object' ? e : mine[e] || {};
+        const c = (this.data.abilities || []).find(a => a.id === id);
+        return { id, name: (c && c.name) || id, level: rec.level || 1, used: Object.values(rec.how || {}).reduce((n, x) => n + x, 0) };
+      }).filter(g => g.level < 3).sort((a, b) => (b.used - a.used) || (a.id < b.id ? -1 : 1));
+    },
+    feedGift(who, id) {
+      const held = (((this.state.village || {}).npcAbilities || {})[who] || []).find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
+      return !!held && this.giftGrows(who, id, this.giftRecord(who, held), Infinity);
+    },
     practiceGift(who, id, amount, kind) {
       try {
         const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
         if (!who || isPlayer(this, who)) return false;
         const held = own.find(e => e === id || (e && typeof e === 'object' && (e.id === id || e.evolvedFrom === id)));
         if (!held || (this.isSkillLane && this.isSkillLane(id))) return false; // a skill deepens as a skill (villager-learning.js)
-        const all = v.npcGifts = v.npcGifts || {}, mine = all[who] = all[who] || {};
-        const rec = typeof held === 'object' ? held : (mine[id] = mine[id] || { level: 1, xp: 0 });
+        const rec = this.giftRecord(who, held);
         const day = (this.state.scholar || {}).day || 0;
         if (rec.day !== day) { rec.day = day; rec.uses = 0; }
         rec.uses++;

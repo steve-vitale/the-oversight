@@ -658,9 +658,11 @@
       return steps[String(target.level || 1)] || Infinity;
     },
     // feedOptions(who): what this person could deepen tonight. The bearer:
-    // held System abilities and human skills under level 3. A villager: the
-    // track their build needs (their human growth: skills and System sheets
-    // come from its levels; villagers hold abilities without levels).
+    // held System abilities and human skills under level 3. A villager: their
+    // gifts under level 3 at the same prices, and the track their build needs
+    // (their human growth: skills and System sheets come from its levels). In
+    // the order they would want it: the gift they have leaned on most, their
+    // trade, then a gift they have never yet used.
     feedOptions(who) {
       const out = [];
       try {
@@ -686,7 +688,9 @@
             track = (T.tracks || ['field']).filter(k => k !== 'strange').sort((a, b) => (x[b] || 0) - (x[a] || 0))[0] || 'field';
           }
           const t = { kind: 'track', id: track, name: track, level: 0 };
-          t.kcal = this.feedPrice(who, t); out.push(t);
+          t.kcal = this.feedPrice(who, t);
+          const gifts = (this.giftsToFeed ? this.giftsToFeed(who) : []).map(g => Object.assign({ kind: 'ability', kcal: this.feedPrice(who, { kind: 'ability', level: g.level }) }, g));
+          out.push(...gifts.filter(g => g.used > 0), t, ...gifts.filter(g => !(g.used > 0)));
         }
       } catch (e) { warn('feedOptions', e); }
       return out;
@@ -760,7 +764,8 @@
         if (paid < t.kcal * 0.9) return { ok: false, reason: 'not enough to spare', kcal: paid };
         v.fedDay[player ? 'player' : who] = dayOf(this);
         let done = false;
-        if (t.kind === 'ability') {
+        if (t.kind === 'ability' && !player) done = this.feedGift(who, t.id);
+        else if (t.kind === 'ability') {
           const s = this.state.scholar;
           const ab = (s.abilities || []).find(a => a && a.id === t.id);
           if (ab && (ab.level || 1) < 3) {
@@ -810,8 +815,8 @@
           const g = this.feedGate(id);
           if (!g.ok) continue;
           if (g.from === 'pantry' && fromPantry >= perNight) continue;
-          const opt = this.feedOptions(id)[0];
-          if (!opt || opt.kcal > g.room) continue;
+          const opt = this.feedOptions(id).find(o => o.kcal <= g.room);
+          if (!opt) continue;
           const r = this.feedIt(id, opt.id);
           if (r && r.ok) { n++; if (r.from === 'pantry') fromPantry++; }
         }
