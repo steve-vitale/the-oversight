@@ -32672,6 +32672,19 @@
    ]
   },
   {
+   "id": "rally-drags-held-feet",
+   "area": "combat",
+   "why": "A call to come together moves somebody whose feet are held; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/game.js",
+   "find": "let i = this.orderSteps ? this.orderSteps(a) : (a.speed || 3); i > 0",
+   "replace": "let i = a.speed || 3; i > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
    "id": "wound-beside-eats-the-word",
    "area": "combat",
    "why": "A word given is lost when the helper stops a wound first; scripts/godpath/test-party-orders.js must see it.",

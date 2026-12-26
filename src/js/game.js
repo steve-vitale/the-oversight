@@ -46959,9 +46959,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((a.stunned || 0) > 0) a.stunned = 0;
         a.rallied = 3;
         try {
-          const danger = this.tbDangerCells();
+          const danger = this.tbDangerCells(null, a);
           const blocked = (x, y) => !this.tbCanOccupy(a, x, y);
-          for (let i = 0; i < (a.speed || 3); i++) {
+          for (let i = this.orderSteps ? this.orderSteps(a) : (a.speed || 3); i > 0; i--) { // held feet stay, slowed ones come less far
             const s = SC.combat.stepToward(a.mx, a.my, p.mx, p.my, blocked, danger, this.tbGridMax());
             if (!s) break;
             a.mx = s.x; a.my = s.y; gathered++;

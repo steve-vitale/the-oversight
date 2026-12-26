@@ -189,6 +189,11 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (contro
   S.v[1].statuses = []; turn(S.v[0]);
   T.ok('and is done on the turn after', S.v[0].order === null && S.m.threatQueue[0] === S.v[0].key, String(S.m.threatQueue));
 
+  T.section('called together with their feet held, or slowed');
+  const rally = q => { S = setup([[7, 7, 1, q]], { mx: 0, my: 0 }, [2, 7]); S.f.turnIdx = 0; const mine = G.tbIsPlayerTurn, after = G.tbAfterPlayerAction; G.tbIsPlayerTurn = () => true; G.tbAfterPlayerAction = () => {}; try { G.tbPlayerRally(); } finally { G.tbIsPlayerTurn = mine; G.tbAfterPlayerAction = after; } return 7 - S.v[0].mx; };
+  const came = [rally({}), rally({ speed: 1 }), rally({ heldFeet: 1 })];
+  T.ok('they come as far as their legs carry them, held feet not at all', came.join() === '3,1,0' && S.v[0].rallied === 3, came.join());
+
   T.section('at most two, for different people');
   S = setup([[2, 5], [3, 3], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 4], 0.4); target = S.p;
   const two = offers(); T.ok('never more than two', two.length === 2 && new Set(two.map(x => x.id.split(':').slice(3).join(':'))).size === 2, kinds());
