@@ -5,7 +5,7 @@ Branch `agent/w9-haven-putdown`, cut from `agent/w9-capable-eat`, with
 
 - Code: ead09d70d5, then f69625d041 (the fix after the pilot, below).
 - Measured commit: f69625d041.
-- Status: not yet accepted.
+- Status: accepted; merged into lead/next as b03ee266ee.
 
 This is a fix to the classic-game bots (scripts/policies/competent.js
 `competentEat`, which about 60 competent-derived bots share). It does not

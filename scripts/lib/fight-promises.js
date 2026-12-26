@@ -38,6 +38,7 @@ function lines(text, px) {
   }
   return n;
 }
+const TALK = ['peacemaker', 'intimidating_presence'];
 const long = (list) => String((list || []).slice().sort((a, b) => b.length - a.length)[0] || '');
 function collect(G, only) {
   const got = new Map(); let from = '';
@@ -72,7 +73,7 @@ function collect(G, only) {
       try { FB.drive(G, st); } finally { G.tbIsPlayerTurn = wait; }
       G.tbfight = null;
     }
-    // Walk In, which only its holder has: every way it says who goes and how likely.
+    // Walk In and Stare Down, which only their holders have: every way they say who goes and how likely.
     const mod = G.modTarget, had = G.hasAbility;
     if (!only) for (const way of ['pair', 'lone', 'lingers', 'elder', 'one of two', 'march']) for (const bonus of [0, 5, 60]) {
       from = 'walk in, ' + way;
@@ -82,9 +83,9 @@ function collect(G, only) {
       if (way === 'pair' || way === 'one of two') { const m = Object.assign({}, beasts[0], { key: 'm_9' }); f.fighters.push(m); f.order.push('m_9'); }
       if (way === 'lingers') f.worldOrigin = { id: beasts[0].monsterId, lingering: true };
       if (way === 'elder' || way === 'one of two') beasts[0].elderCalm = true;
-      G.state.scholar.abilities = (have || []).filter(x => (x.id || x) !== 'peacemaker').concat([{ id: 'peacemaker', level: 1 }]);
-      G.hasAbility = function (id) { return id === 'peacemaker' || had.apply(this, arguments); };
-      G.modTarget = function (k) { return k === 'drama.resolve_bonus' ? bonus : mod.apply(this, arguments); };
+      G.state.scholar.abilities = (have || []).filter(x => !TALK.includes(x.id || x)).concat(TALK.map(id => ({ id, level: 1 })));
+      G.hasAbility = function (id) { return TALK.includes(id) || had.apply(this, arguments); };
+      G.modTarget = function (k) { return k === 'drama.resolve_bonus' ? bonus : k === 'social.intimidate' ? [0, 0.1, 0.45][[0, 5, 60].indexOf(bonus)] : mod.apply(this, arguments); };
       const p = G.tbFighter('p'); p.acted = false; f.turnIdx = f.order.indexOf('p');
       try { G.fightChoices(); } finally { G.modTarget = mod; G.hasAbility = had; G.state.scholar.abilities = have; G.tbfight = null; }
     }

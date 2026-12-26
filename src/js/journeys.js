@@ -17,6 +17,7 @@
 //   - journeyNoWayHome() -> null | the line naming what stands between the bearer and home (blockCrossing's walls, seen blocks only)
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
+//   - journeyPlanPick(kind, x, y) -> {plan} | {why} | null: a known place picked on the dawn map, planned as journeyPlanTo plans an offered way (same route, reach and costs); why says what stops it; null for ground you do not know
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
 //   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, say, who, darkUnknown}: say is the reason in a few words, as the one who heard it knows it ("the Jaguar that killed Gina"), for the dawn row and the place title; learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
@@ -617,7 +618,11 @@
               // there may cross ground you don't know yet.
               const p = route(from, { x: lm.x, y: lm.y }, false) || route(from, { x: lm.x, y: lm.y }, true);
               const kd = G._lmKind ? G._lmKind(lm.kind) : null;
-              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay }, p));
+              // The row says what the bearer knows of it (landmarkRowWords); a den
+              // they last saw taken by something else offers nothing today.
+              let rw = null;
+              try { rw = G.landmarkRowWords ? G.landmarkRowWords(lm.x, lm.y) : null; } catch (e) { console.warn('[journeys] spot words', e); }
+              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay, spotSay: rw ? rw.say : '', spotIdle: !!(rw && rw.idle) }, p));
             }
           } catch (e) { console.warn('[journeys] spots', e); }
           spots.sort((a, b) => a.legs - b.legs);
@@ -630,7 +635,14 @@
             const p = route(from, { x, y }, true);
             if (p && p.length <= MAX_REACH) plans.push(plan('explore', { x, y }, p));
           }
-          plans.sort((a, b) => (b.target.landmark ? 1 : 0) - (a.target.landmark ? 1 : 0) || a.legs - b.legs);
+          // Found spots that offer something first, then new ground, then a
+          // spot the bearer last saw offering nothing (a den with something
+          // else at its mouth): behind the rest, but kept within the three
+          // shown, so it never leaves the list (the lead, 2026-12-25).
+          const rank = t => t.landmark ? (t.spotIdle ? 0 : 2) : 1;
+          plans.sort((a, b) => rank(b.target) - rank(a.target) || a.legs - b.legs);
+          const idle = plans.filter(q => q.target.spotIdle);
+          if (idle.length && plans.slice(3).some(q => q.target.spotIdle)) { const rest = plans.filter(q => !q.target.spotIdle); plans.length = 0; plans.push(...rest.slice(0, Math.max(1, 3 - idle.length)), ...idle); }
         } else {
           const scored = [];
           for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
@@ -685,6 +697,37 @@
       // Someone who knows the way is walking with you (nightWord.js): ground you have not seen is no wall.
       const p = route(from, target, false) || route(from, target, true) || (target.outing ? route(from, target, true, true) : null);
       return p && p.length && p.length <= MAX_REACH ? plan(kind, target, p) : null;
+    },
+
+    // A known place picked on the dawn map (the lead, 2026-12-25): the same
+    // planner, reach and costs as an offered way, for the kind already
+    // chosen. {plan} when it can be walked today, {why} when not, null for a
+    // square you do not know (nothing is said of it).
+    journeyPlanPick(kind, x, y) {
+      if (!known(x, y)) return null; // ground you do not know: nothing is said of it
+      const from = { x: G.map.px, y: G.map.py };
+      if (x === from.x && y === from.y) return { why: 'You are standing there.' };
+      let target = { x, y };
+      if (kind === 'forage' || kind === 'hunt') {
+        const verb = kind === 'forage' ? 'gather' : 'hunt';
+        if (G.isSafeTile && G.isSafeTile(x, y)) return { why: `Haven's own ground: nothing to ${verb} there.` };
+        if (scoreTarget(kind, x, y, 0) < 0) return { why: kind === 'forage' ? 'Nothing grows there to gather.' : 'No game lives on that ground.' };
+      } else if (kind === 'visit') {
+        const v = (G.state.otherVillages || []).find(q => q.x === x && q.y === y);
+        if (!v) return { why: 'No fire there to visit.' };
+        target = { x, y, village: v.id, name: v.name };
+      } else if (kind === 'explore') {
+        const lm = G.landmarkAt ? G.landmarkAt(x, y) : null;
+        if (lm && lm.known && !lm.done) {
+          const kd = G._lmKind ? G._lmKind(lm.kind) : null;
+          target = { x, y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay };
+        }
+      } else return null;
+      const pl = this.journeyPlanTo(kind, target);
+      if (pl) return { plan: pl };
+      const p = route(from, target, false) || route(from, target, true);
+      if (!p || !p.length) return { why: 'No way you know of goes there.' };
+      return { why: `Too far for a day out: ${p.length} legs, and a day reaches ${MAX_REACH}.` };
     },
 
     journeyStart(p) {
