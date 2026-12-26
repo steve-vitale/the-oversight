@@ -38359,6 +38359,32 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "reunion-forgets-the-pack",
+   "why": "w14 2026-12-26: the mirror's entry hid the pack's; the Reunion must run down whoever stands apart",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"preTurnHooks\": [\"packTactics\", \"sigReunion\"]",
+   "replace": "\"preTurnHooks\": [\"sigReunion\"]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-forgets-the-mirror",
+   "why": "w14 2026-12-26: and the pack must not cost it the mirror",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"preTurnHooks\": [\"packTactics\", \"sigReunion\"]",
+   "replace": "\"preTurnHooks\": [\"packTactics\"]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
   }
  ]
 }
