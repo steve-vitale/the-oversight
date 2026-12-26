@@ -20867,8 +20867,8 @@
    "area": "table",
    "why": "the speaker points at a kind that is not the one missing",
    "file": "src/js/tableTalk.js",
-   "find": "waves.includes(def.wave || 1) && ",
-   "replace": "",
+   "find": "return !!def && waves.includes(def.wave || 1);",
+   "replace": "return !!def;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-talk.js"
@@ -39610,6 +39610,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-points-at-faced",
+   "area": "table",
+   "why": "The Table talk points only at a first kind Haven has not yet stood in front of; one already faced counts for nothing again, so it is never offered.",
+   "file": "src/js/tableTalk.js",
+   "find": "if (!mid || faced[mid]) return false;",
+   "replace": "if (!mid) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-first-ones-gone",
+   "area": "table",
+   "why": "The first kinds still walk; the talk says so and that meeting them matters, never that they are gone.",
+   "file": "src/js/tableTalk.js",
+   "find": "'\"The first ones are still out there,\" {n} says, \"the ones from when we got here, thinner on the ground now. Some of them we only ever heard. If anyone ever asks what Haven has stood in front of, I want to say all of them.\"'",
+   "replace": "'\"You don\\'t see the first ones any more,\" {n} says. \"The ones from when we got here. There were some we only ever heard.\"'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-ignores-known-ground",
+   "area": "table",
+   "why": "Ground Haven knows an unmet first kind keeps (heldKnown) is where the talk points when nobody at Haven remembers fighting one.",
+   "file": "src/js/tableTalk.js",
+   "find": "if (mk.state !== 'held') continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
     }
    ]
   }

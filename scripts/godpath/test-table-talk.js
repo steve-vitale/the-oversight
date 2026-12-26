@@ -66,6 +66,33 @@ const T = K.reporter('test-table-talk');
   G.objNoteMonsterSighting(who, w1.id, home.x, home.y - 9);
   s.day += 9; const met = G.tableTalkTonight();
   T.ok('somebody fought one and remembers: that is where', /fought one, out to the north\./.test(met.text), met.text);
+  // The first ones still walk: the line says so, and that meeting them
+  // matters, never that they are gone (w10 2026-12-26).
+  T.ok('the first ones are said to be still out there, not gone', /still out there/.test(met.text) && !/any more|anymore|gone/.test(met.text), met.text);
+  T.ok('and meeting them matters if anyone asks what Haven is', /asks what Haven has stood in front of/.test(met.text), met.text);
+  // A kind Haven has already stood in front of counts for nothing again: the
+  // speaker never points at it (the old metOne did; control below).
+  G.recordDeedFight(w1.id);
+  s.day += 9; const again = G.tableTalkTonight();
+  T.ok('once that kind is faced, nobody points at it any more', again && again.id === 'gap:early' && !/fought one/.test(again.text), again && again.text);
+  // Ground Haven knows a missing kind keeps: that is where. PREPARED: the
+  // place's intel (as a scout would leave it) and a holder of an early wave.
+  const places = (G.heldEnsure() || []).filter(p => p.holder && [1, 2].includes(((G.data.monsters.find(m => m.id === p.holder.id)) || {}).wave || 1) && (p.x !== home.x || p.y !== home.y));
+  T.ok('fixture: an early kind holds a place in this world', places.length > 0, places.length);
+  const hp = places[0], faced = G.deedState().wavesFaced;
+  delete faced[hp.holder.id];
+  G.state.held.intel[hp.id] = { state: 'held', mid: hp.holder.id, how: 'scouted', who: 'you', day: s.day, x: hp.x, y: hp.y };
+  s.day += 9; const held = G.tableTalkTonight();
+  T.ok('a known place an unmet early kind keeps: that is where', /keeps to its own ground out to the (north|south)?(east|west)?\. Nobody here has stood in front of it yet\./.test(held.text), held.text);
+  G.recordDeedFight(hp.holder.id);
+  s.day += 9; const held2 = G.tableTalkTonight();
+  T.ok('control: once Haven has faced that kind, the place is not offered', !/keeps to its own ground/.test(held2.text), held2.text);
+  // Another first kind, unmet and remembered, so the next control asks only
+  // about the wave (the kinds above are faced by now).
+  const faced2 = G.deedState().wavesFaced, w1b = G.data.monsters.find(m => (m.wave || 1) === 1 && !faced2[m.id] && m.id !== hp.holder.id);
+  G.objNoteMonsterSighting(who, w1b.id, home.x + 9, home.y);
+  s.day += 9; seat({ w1: 3 });
+  T.ok('fixture: a second unmet first kind is pointed at', /fought one, out to the east\./.test(G.tableTalkTonight().text));
   s.day += 9; seat({ w3: 2 });
   T.ok('control: an early one is no answer about the later kinds', !/fought one/.test(G.tableTalkTonight().text));
   s.day += 9; seat({ w1: 0, contestsN: 0, crisesN: 0, rank: 'village', stage: 0 });

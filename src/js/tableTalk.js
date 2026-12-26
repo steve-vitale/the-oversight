@@ -9,10 +9,10 @@
 //   - could_know: people wonder and guess; nobody knows of anything being arranged (code: BEATS, BOAST)
 //   - no_spoilers: Steve 2026-10-14 (commit 410818dcd1), "Not just greyed out before 90, nonexistent. Don't spoil the game for them." No line here says "table" or implies a known place or event; no number, no list (code: BEATS, BOAST, GAPS)
 //   - gaps_are_about_the_world: from day 35, with three things or fewer missing, one topic at a time, nine days apart; a topic comes round again only after the others (code: tableTalkMissing, tableTalkTonight)
-//   - where_if_known: for the kinds nobody has faced, the speaker says where one was met only if somebody at Haven fought one there and remembers it (code: metOne)
+//   - where_if_known: only for a kind Haven has not yet stood in front of (deedState().wavesFaced), the speaker says where one is: somebody at Haven who fought one there and remembers it, or ground Haven knows a resident of that kind keeps (heldKnown). A kind already faced is never pointed at, since meeting it again counts for nothing (code: metOne)
 //   - one_voice: somebody at Haven that evening who you can hear, someone whose name you know when there is one; no dice, the day and their id choose (code: voice)
 // consumes:
-//   - tableSeat (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
+//   - tableSeat (table.js), progState, deedState (progression.js), heldMapMarks and heldKnown (heldPlaces.js), village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -44,7 +44,11 @@
   };
   // The lesser seat's bars (table.js tableSeat), as somebody would notice them.
   const GAPS = {
-    early: { short: d => (d.w1 | 0) < 4 || (d.w2 | 0) < 4, text: '"You don\'t see the first ones any more," {n} says. "The ones from when we got here. There were some we only ever heard."', waves: d => [(d.w1 | 0) < 4 ? 1 : 0, (d.w2 | 0) < 4 ? 2 : 0] },
+    // The first kinds still walk (old waves never leave the wild), only fewer
+    // among the new; the line says so, and that having met them matters if
+    // anyone ever asks what Haven is (w10 2026-12-26: the old line said they
+    // were gone, and pointed at kinds already met).
+    early: { short: d => (d.w1 | 0) < 4 || (d.w2 | 0) < 4, text: '"The first ones are still out there," {n} says, "the ones from when we got here, thinner on the ground now. Some of them we only ever heard. If anyone ever asks what Haven has stood in front of, I want to say all of them."', waves: d => [(d.w1 | 0) < 4 ? 1 : 0, (d.w2 | 0) < 4 ? 2 : 0] },
     late: { short: d => (d.w3 | 0) < 3 || (d.w4 | 0) < 2 || (d.w5 | 0) < 1, text: '"There are things out there by now," {n} says, "that we\'ve only got other people\'s word for."', waves: d => [(d.w3 | 0) < 3 ? 3 : 0, (d.w4 | 0) < 2 ? 4 : 0, (d.w5 | 0) < 1 ? 5 : 0] },
     contests: { short: d => (d.contestsN | 0) < 3, text: '"They\'ve not had us up in front of everybody much," {n} says. "I sleep in my shoes."' },
     crises: { short: d => (d.crisesN | 0) < 2, text: '"It\'s been a lucky sort of run," {n} says, and touches wood. "One more real scare and I\'d know what we are."' },
@@ -54,23 +58,38 @@
     standing: { short: d => (d.ladderPeakStage | 0) < 1, text: '"We get by," {n} says. "Getting by isn\'t the same as standing for something."' },
   };
 
-  // Where one was met, if somebody at Haven fought it and remembers (their own
-  // memory: state.village.monsterSightings). '' when nobody really knows.
+  // Where one of the missing kinds is, if Haven knows: a kind of these waves
+  // nobody here has stood in front of yet (a kind already faced counts for
+  // nothing again), that somebody at Haven fought and remembers (their own
+  // memory: state.village.monsterSightings), or that keeps to ground Haven
+  // knows of (heldKnown: seen, scouted or told). '' when nobody really knows.
   function metOne(waves) {
     const v = G.state.village || {}, home = G.favorHomePoint && G.favorHomePoint(), store = v.monsterSightings || {};
     if (!home) return '';
+    let faced = {};
+    try { faced = (G.deedState && G.deedState().wavesFaced) || {}; } catch (e) { console.warn('[table-talk] faced', e); }
+    const missing = mid => { if (!mid || faced[mid]) return false; const def = (G.data.monsters || []).find(x => x.id === mid); return !!def && waves.includes(def.wave || 1); };
     let best = null;
     for (const vid of (v.roster || [])) {
       const p = G.getPerson && G.getPerson(vid);
       if (!p || p.dead) continue;
       for (const m of (store[vid] || [])) {
-        const def = (G.data.monsters || []).find(x => x.id === m.mid);
-        if (def && waves.includes(def.wave || 1) && (!best || m.day > best.day)) best = { vid, day: m.day, dx: m.tx - home.x, dy: m.ty - home.y };
+        if (missing(m.mid) && (!best || m.day > best.day)) best = { vid, day: m.day, dx: m.tx - home.x, dy: m.ty - home.y };
       }
+    }
+    if (!best) {
+      try {
+        for (const mk of (G.heldMapMarks ? G.heldMapMarks() : [])) {
+          if (mk.state !== 'held') continue;
+          const k = G.heldKnown(mk.x, mk.y);
+          if (k && missing(k.mid) && (!best || (k.day || 0) > best.day)) best = { vid: null, day: k.day || 0, dx: mk.x - home.x, dy: mk.y - home.y };
+        }
+      } catch (e) { console.warn('[table-talk] held', e); }
     }
     if (!best || (!best.dx && !best.dy)) return '';
     const ax = Math.abs(best.dx), ay = Math.abs(best.dy);
     const way = (ay * 2 >= ax ? (best.dy < 0 ? 'north' : 'south') : '') + (ax * 2 >= ay ? (best.dx < 0 ? 'west' : 'east') : '');
+    if (!best.vid) return ` One of them keeps to its own ground out to the ${way}. Nobody here has stood in front of it yet.`;
     return ` ${say(best.vid, '{n}')} fought one, out to the ${way}. It may be there yet.`;
   }
   function voice() {
