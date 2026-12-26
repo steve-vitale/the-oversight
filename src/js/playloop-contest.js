@@ -297,11 +297,11 @@
       .pl-cx .pl-pad{min-height:0}
       .pl-cx .pl-title,.pl-cx .pl-choices,.pl-cx .pl-fc-sign{flex:none}
       .pl-cx.long .pl-fc-art{height:120px;min-height:120px}
-      .pl-cx .pl-cx-body{flex:1 1 auto;min-height:66px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:21px;color:var(--pl-body)}
+      .pl-cx .pl-cx-body{flex:1 1 auto;min-height:66px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;font-size:calc(15px * var(--plk, 1));line-height:calc(21px * var(--plk, 1));color:var(--pl-body)}
       .pl-cx .pl-cx-body p{flex:none}
       .pl-cx .pl-cx-body.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
       .pl-cx .pl-cx-did{color:var(--pl-text)}
-      .pl-cx .pl-cx-booth{font-size:13px;line-height:18px;padding-left:10px;border-left:2px solid var(--pl-amber)}
+      .pl-cx .pl-cx-booth{font-size:calc(13px * var(--plk, 1));line-height:calc(18px * var(--plk, 1));padding-left:10px;border-left:2px solid var(--pl-amber)}
       .pl-cx .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 16px}
       .pl-cx .pl-choice small{text-align:left;max-width:none}
       /* the guest's name card sits on the scene, never on a choice */
