@@ -5,7 +5,7 @@
 // when only heard of; what was at its mouth, and the day, when they last saw
 // it taken. A den so seen goes behind the other ways and stays on the list.
 const { SCENES } = require('../screen-truth-check');
-const meta = (P) => P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-route span')].find(x => x.getClientRects().length && !x.classList.contains('pl-why')); if (!e) return null; const r = e.getBoundingClientRect(); return { text: e.textContent.replace(/\s+/g, ' ').trim(), sw: e.scrollWidth, cw: e.clientWidth, right: r.right, page: document.documentElement.scrollHeight, inner: innerHeight, other: (document.querySelector('[data-pl="other"]') || {}).textContent || '' }; });
+const meta = (P) => P.page.evaluate(() => { const vis = (sel) => [...document.querySelectorAll(sel)].find(x => x.getClientRects().length && !x.classList.contains('pl-why')); const e = vis('.pl-route span'), sp = vis('.pl-route .pl-spot'); if (!e) return null; const r = e.getBoundingClientRect(), q = sp ? sp.getBoundingClientRect() : null; return { text: e.textContent.replace(/\s+/g, ' ').trim() + (sp ? ' · ' + sp.textContent.replace(/\s+/g, ' ').trim() : ''), sw: Math.max(e.scrollWidth - e.clientWidth, sp ? sp.scrollWidth - sp.clientWidth : 0), cw: 0, right: Math.max(r.right, q ? q.right : 0), page: document.documentElement.scrollHeight, inner: innerHeight, other: (document.querySelector('[data-pl="other"]') || {}).textContent || '' }; });
 SCENES['r-den-row'] = async (P, ok) => {
   ok('first light is up', await P.has('[data-pl="setout"]'));
   // PREPARED: Ana tells of the den (landmarkReveal, as a wayfarer's word does),

@@ -563,11 +563,18 @@
       else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
       // A spot you found and haven't worked yet (journeys offers it first).
       if (plan && plan.outing) gives = plan.withName === 'them' ? ' · They walk with you' : ` · ${plan.withName} beside you`;
-      else if (plan && plan.target && plan.target.spotSay) gives = ` · ${cap(plan.target.spotSay)}`;
+      // A known landmark's own words (landmarkRowWords) go on their own line
+      // under the route (spotLine): a den's "what was at its mouth, day N"
+      // does not fit the route's one line on a phone.
+      else if (plan && plan.target && plan.target.spotSay) gives = '';
       else if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
     } catch (e) { console.warn('[playloop] route lore', e); }
     // The seen blocks on the way and what each takes (journeys crossings,
     // game.js blockCrossing): a known cost is on the plan, not met on arrival.
+    const spotLine = plan && !plan.outing && plan.target && plan.target.spotSay ? `<p class="pl-who pl-spot">${esc(cap(plan.target.spotSay))}</p>` : '';
+    // The map gives up the room the lines under the route take (--who, as
+    // for the company lines): a spot's line is one row, or two when long.
+    const spotRows = spotLine ? (String(plan.target.spotSay).length > 44 ? 2 : 1) : 0;
     const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
     // The walk, in words that stay true whatever is done there (journeys
     // backBy). Night and the next day in the words people use for a trip's
@@ -579,6 +586,7 @@
     try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
       else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
     const meta = pick && pick.why ? `<span class="pl-pick-why">${esc(pick.why)}</span>` : plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    const whoPx = company.length * 21 + (spotRows ? 4 + spotRows * 17 : 0);
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -606,13 +614,13 @@
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
     const castList = castOpen ? nightList(word, morning) : '';
-    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${company.length ? ` style="--who:${company.length * 21}px"` : ''}>
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${whoPx ? ` style="--who:${whoPx}px"` : ''}>
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan, dark ? undefined : (ui.tap ? { x: ui.tap.x, y: ui.tap.y } : null))}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${spotLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
