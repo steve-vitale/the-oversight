@@ -29222,8 +29222,8 @@
    "id": "passive-gift-bearer-unwired",
    "why": "The bearer's gifts must learn by the same rule as a villager's.",
    "file": "src/js/villager-magic.js",
-   "find": "return me ? this.bearerGiftGrows(own) :",
-   "replace": "return me ? false :",
+   "find": "return this.bearerGiftGrows(own); }",
+   "replace": "return false; }",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
@@ -41476,6 +41476,45 @@
    "checks": [
     {
      "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-how-lesson",
+   "area": "abilities",
+   "why": "A bearer gift lesson keeps its kind on the gift, as a villager record keeps it (noteGiftHow). test-bearer-gift-how must see the tally.",
+   "file": "src/js/villager-magic.js",
+   "find": "      if (me) { this.noteGiftHow(own, kind || this.giftUseKind('player', id)); return this.bearerGiftGrows(own); }",
+   "replace": "      if (me) return this.bearerGiftGrows(own);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bearer-gift-how.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-how-press",
+   "area": "abilities",
+   "why": "A pressed bearer gift keeps what it was used for, strike or guard, as a villager use does. test-bearer-gift-how must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (ab && this.noteGiftHow) this.noteGiftHow(ab, this.giftUseKind ? this.giftUseKind('player', abilityId) : 'strike');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bearer-gift-how.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-how-guard-kind",
+   "area": "abilities",
+   "why": "In a fight the bearer is found by kind (no villagerId), so a use with one of ours at half is a guard for the bearer too. test-bearer-gift-how must see the guard.",
+   "file": "src/js/villager-magic.js",
+   "find": "x.villagerId === who || (isPlayer(this, who) && x.kind === 'player')",
+   "replace": "x.villagerId === who",
+   "checks": [
+    {
+     "cmd": "scripts/test-bearer-gift-how.js"
     }
    ]
   }
