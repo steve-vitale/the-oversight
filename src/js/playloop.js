@@ -19,9 +19,10 @@
 //   - real_engine: every action runs the game's own function (journeyLeg, the area's cellActions through app.js doContextAction, contestChoose, startCombat, sleep)
 //   - doesnt_show: risk and plants show only what the player could know; growth is felt at night (intuitions.js), never named or counted (Steve 2026-12-14)
 //   - one_place: a monster on the place is met in the place screen, its distance and attention drawn in the scene and the moves (standoff.js) offered as choices; the grid comes back only for the fight itself, from where you stood (Steve 2026-12-15: "not two games glued together")
+//   - dawn_pick: at dawn (not dusk) a touch on the map picks the nearest lit square within a fingertip (PICK_REACH) and outlines it; it is planned for the kind already chosen by journeyPlanPick, the offered ways' own planner, reach and costs; what stops it is said on the card and Set out is not offered; a touch away from every lit square does nothing; the bots never touch the map (the lead, 2026-12-25)
 //   - classic_reachable: everything the play loop does not draw yet (fights, conversations, Haven's full panel) opens in the classic view; nothing is dropped
 // consumes:
-//   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
+//   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/journeyPlanPick/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
 //   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
 //   - Scattering.PlayLoopRoads.nightSec, Game.villagerRoadsTonight, Game.havenFireLines (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
 //   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
@@ -39,6 +40,7 @@
     classic: false,          // the player opened the classic view
     pick: 'forage',          // the journey kind chosen at dawn
     plan: 0,                 // which of its routes
+    tap: null,               // {day, kind, x, y}: a known place picked on the dawn map (journeyPlanPick)
     night: false,            // the night screen is up
     duskPick: null,          // the day whose dusk reopened the choice of a day out (C4)
     up: null,                // the day you were up and about on: its waking line is dealt with
@@ -165,7 +167,7 @@
       const SP = S.Sprites;
       if (m && mood !== 'lurking' && SP) {
         const titan = g.isTitan && g.isTitan(m.id) && SP.titanSprite ? SP.titanSprite(m.id) : null;
-        const svg = titan || SP.monsterSprite(m.id, mood === 'coming' || mood === 'warning');
+        const svg = titan || SP.monsterSprite(g.worldPieceLook ? g.worldPieceLook(m) : m.id, mood === 'coming' || mood === 'warning');
         const mdef = (g.data.monsters || []).find(d => d.id === m.id) || {};
         if (svg) return placed({ svg, size: mdef.size || 1, key: 'm_' + m.id });
         if (mdef.emoji) return placed({ emoji: mdef.emoji, size: mdef.size || 1 });
@@ -320,6 +322,8 @@
   }
 
   // ---------- the map ----------
+  // How far (CSS px) a touch may land outside a lit square and still pick it.
+  const PICK_REACH = 12;
   const TILE_COL = {
     forest_floor: '#33432F', grove: '#46582F', thicket: '#2A3524', meadow: '#6B7648', trail_edge: '#5A5440',
     creek: '#335B6C', wetland: '#3E6058', ruin: '#5A504A', building: '#5A504A', street: '#4A4844', plaza: '#55524B', cache: '#3E4A35',
@@ -329,7 +333,7 @@
     const t = g.tileAt(x, y);
     return !!(t && (t.revealed || (g.mapSeen && g.mapSeen(x, y))));
   }
-  function mapSVG(plan) {
+  function mapSVG(plan, picked) {
     const g = G();
     const tiles = g.map.tiles;
     const n = tiles.length;
@@ -357,6 +361,8 @@
       parts.push(`<polyline points="${pts}" fill="none" stroke="#F5A524" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
       for (const p of plan.path) parts.push(`<circle cx="${p.x * 36 + 16}" cy="${p.y * 36 + 16}" r="5.5" fill="#0D0E0C" stroke="#F5A524" stroke-width="2.5"/>`);
     }
+    // The square picked by touch is outlined (dawn pick).
+    if (picked) parts.push(`<rect class="pl-picked" x="${picked.x * 36 - 2}" y="${picked.y * 36 - 2}" width="36" height="36" rx="9" fill="none" stroke="#F3F1EA" stroke-width="2.5"/>`);
     const px = g.map.px * 36 + 16, py = g.map.py * 36 + 16;
     parts.push(`<circle cx="${px}" cy="${py}" r="7" fill="#F5A524"/><circle cx="${px}" cy="${py}" r="12" fill="none" stroke="#F5A524" stroke-opacity="0.35" stroke-width="2"/>`);
     // Frame what you know (plus a ring of fog), at least 5 tiles across, so
@@ -377,7 +383,7 @@
     // is outside the map and was cut off ("Stonebridge", w11 2026-12-23):
     // there it sits below the ring.
     for (const l of names) parts.push(`<text x="${l.X}" y="${l.row === vy ? l.Y + 22 : l.Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(l.name)}</text>`);
-    return `<svg class="pl-map-svg" viewBox="${vb}" role="img" aria-label="The map around Haven. Lit squares are ground you know; dots are fog.">${parts.join('')}</svg>`;
+    return `<svg class="pl-map-svg" viewBox="${vb}"${picked !== undefined ? ' data-pick="1"' : ''} role="img" aria-label="The map around Haven. Lit squares are ground you know; dots are fog.">${parts.join('')}</svg>`;
   }
 
   // ---------- shared bits ----------
@@ -508,7 +514,15 @@
     const kind = kinds.find(k => k.id === ui.pick) || kinds[0];
     const plans = (kind && kind.id === 'forage' && meet ? [meet] : []).concat(kind ? kind.plans : []);
     if (ui.plan >= plans.length) ui.plan = 0;
-    const plan = plans[ui.plan] || null;
+    // A known place picked on the map (journeyPlanPick, the lead
+    // 2026-12-25): dawn only, for the kind already chosen; the same planner
+    // as the offered ways. Unreachable: the card says why, no Set out.
+    let pick = null;
+    if (!dark && ui.tap && ui.tap.day === st.day && kind && ui.tap.kind === kind.id) {
+      try { pick = g.journeyPlanPick ? g.journeyPlanPick(kind.id, ui.tap.x, ui.tap.y) : null; } catch (e) { console.warn('[playloop] map pick', e); }
+    }
+    if (!pick) ui.tap = null;
+    const plan = pick ? (pick.plan || null) : (plans[ui.plan] || null);
     // The season shows only as well as you know it ("If you don't know, it
     // doesn't show"): placeKnown 2 names it, 1 is a guess, 0 shows nothing.
     let season = '';
@@ -518,7 +532,7 @@
       if (pk && se && se.id && pk.season >= 1) season = cap(se.id) + (pk.season >= 2 ? '' : '?');
     } catch (e) { console.warn('[playloop] season', e); }
     const head = `${season ? esc(season) + ' · ' : ''}${esc(partLabel(g, st))}`;
-    const routeTxt = plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
+    const routeTxt = pick && pick.why ? esc(cap(g.journeyPlaceName(ui.tap.x, ui.tap.y))) : plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
     // Its reason, in the few words the one who heard it knows (placeRisk
@@ -550,21 +564,30 @@
       else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
       // A spot you found and haven't worked yet (journeys offers it first).
       if (plan && plan.outing) gives = plan.withName === 'them' ? ' · They walk with you' : ` · ${plan.withName} beside you`;
+      // A known landmark's own words (landmarkRowWords) go on their own line
+      // under the route (spotLine): a den's "what was at its mouth, day N"
+      // does not fit the route's one line on a phone.
+      else if (plan && plan.target && plan.target.spotSay) gives = '';
       else if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
     } catch (e) { console.warn('[playloop] route lore', e); }
     // The seen blocks on the way and what each takes (journeys crossings,
     // game.js blockCrossing): a known cost is on the plan, not met on arrival.
+    const spotLine = plan && !plan.outing && plan.target && plan.target.spotSay ? `<p class="pl-who pl-spot">${esc(cap(plan.target.spotSay))}</p>` : '';
+    // The map gives up the room the lines under the route take (--who, as
+    // for the company lines): a spot's line is one row, or two when long.
+    const spotRows = spotLine ? (String(plan.target.spotSay).length > 44 ? 2 : 1) : 0;
     const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
     // The walk, in words that stay true whatever is done there (journeys
     // backBy). Night and the next day in the words people use for a trip's
     // end when they leave (villager-objectives tripBackWord: late tonight).
     const backTxt = { 'after dark': 'home late tonight', 'not tonight': 'not home until tomorrow' }[plan && plan.backBy] || (plan && plan.backBy);
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
     // Whoever walks out with you: will they stand, as far as you know them.
     // A hunt: everyone who goes with you, those who run first.
     let outWord = '', company = [];
     try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
       else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
+    const meta = pick && pick.why ? `<span class="pl-pick-why">${esc(pick.why)}</span>` : plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
+    const whoPx = company.length * 21 + (spotRows ? 4 + spotRows * 17 : 0);
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -573,7 +596,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_ICON[id]}</svg>
         <span><b>${esc(k ? k.label : id)}</b><small>${sub}</small></span></button>`;
     }).join('');
-    const other = plans.length > 1 ? `<button type="button" class="pl-text" data-pl="other">Another way (${ui.plan + 1}/${plans.length})</button>` : '';
+    const other = pick ? `<button type="button" class="pl-text" data-pl="other">Back to the ways offered</button>` : plans.length > 1 ? `<button type="button" class="pl-text" data-pl="other">Another way (${ui.plan + 1}/${plans.length})</button>` : '';
     const pending = decisionCard() || troubleCard();
     // First light on the broadcast: the best line said overnight; the rest
     // open as a list in place of the map (systemFeed.js). Taken once a day.
@@ -592,13 +615,13 @@
     const castOpen = !!ui.dawnCastOpen && dawnCount(word, morning) > 0;
     const strip = nightStrip(word, morning, castOpen);
     const castList = castOpen ? nightList(word, morning) : '';
-    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${company.length ? ` style="--who:${company.length * 21}px"` : ''}>
+    return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}"${whoPx ? ` style="--who:${whoPx}px"` : ''}>
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
-      <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
+      <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan, dark ? undefined : (ui.tap ? { x: ui.tap.x, y: ui.tap.y } : null))}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${spotLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
@@ -1533,8 +1556,33 @@
       el.classList.toggle('cut', cut);
       if (cut && g.playCut) { try { g.playCut(ui.topItems || []); } catch (e) { console.warn('[playloop] cut', e); } }
     });
-    on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; rerender(); });
-    on('[data-pl="other"]', () => { ui.plan++; rerender(); });
+    on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; ui.tap = null; rerender(); });
+    on('[data-pl="other"]', () => { if (ui.tap) ui.tap = null; else ui.plan++; rerender(); });
+    // Dawn pick: the nearest lit square within a fingertip of the touch is
+    // picked and outlined; a touch farther from every lit square does nothing.
+    const pickSvg = root.querySelector('.pl-map-svg[data-pick]');
+    if (pickSvg) pickSvg.onclick = (ev) => {
+      try {
+        const m = pickSvg.getScreenCTM();
+        if (!m) return;
+        const pt = pickSvg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+        const q = pt.matrixTransform(m.inverse());
+        const scale = Math.hypot(m.a, m.b) || 1;
+        const tiles = g.map.tiles;
+        let best = null;
+        for (let y = 0; y < tiles.length; y++) for (let x = 0; x < tiles[y].length; x++) {
+          if (!known(x, y)) continue;
+          const cx = x * 36 + 16, cy = y * 36 + 16;
+          const out = Math.hypot(Math.max(0, Math.abs(q.x - cx) - 16), Math.max(0, Math.abs(q.y - cy) - 16)) * scale;
+          const mid = Math.hypot(q.x - cx, q.y - cy);
+          if (out <= PICK_REACH && (!best || out < best.out || (out === best.out && mid < best.mid))) best = { x, y, out, mid };
+        }
+        if (!best) return;
+        ev.preventDefault();
+        ui.tap = { day: g.state.scholar.day, kind: ui.pick, x: best.x, y: best.y };
+        rerender();
+      } catch (e) { console.warn('[playloop] map pick tap', e); }
+    };
     // Out with whoever is at the door: they come to you, and the walk is
     // aimed at the ground they named (nightWord.js goWithThem).
     const goMeet = (vid) => {
@@ -1561,6 +1609,17 @@
     on('[data-pl="setout"]', () => {
       ui.dawnCastOpen = false;
       const k = g.journeyKinds().find(kk => kk.id === ui.pick);
+      // A place picked on the map goes out by the same plan its card showed.
+      if (ui.tap && ui.tap.day === g.state.scholar.day && ui.tap.kind === ui.pick && (g.dayPart || 0) < 2) {
+        const pk = g.journeyPlanPick ? g.journeyPlanPick(ui.pick, ui.tap.x, ui.tap.y) : null;
+        ui.tap = null;
+        if (!pk || !pk.plan) { rerender(); return; }
+        ensureSnap(g.status());
+        ui.duskPick = null;
+        g.journeyStart(pk.plan);
+        walkOn(false);
+        return;
+      }
       const mt = ui.pick === 'forage' && (g.dayPart || 0) < 2 && g.dawnMeetingPlan ? g.dawnMeetingPlan() : null;
       if (mt && ui.plan === 0) { goMeet(mt.outing); return; }
       const p = k && k.plans[ui.plan - (mt ? 1 : 0)];
@@ -1571,7 +1630,7 @@
       if (!p.path.length) { rerender(); return; }
       walkOn(false);
     });
-    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); settled(); rerender(); });
+    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; ui.tap = null; g.journeyStay(); settled(); rerender(); });
     on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); settled(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));

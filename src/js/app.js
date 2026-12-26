@@ -17890,6 +17890,16 @@
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
       <div class="inline-body">${bodyHtml}</div>
       <p class="small pantry-leaves" id="ps-leaves" style="margin:6px 10px 0" hidden></p>
+      ${(() => {
+        // LIGHT FINGERS (foodStore.js lightFingersWatch, w9 2026-12-25): with the
+        // gift, who is in the hall and how watchful each is, in words, as far
+        // as the bearer knows them, before anything is packed. No numbers.
+        let w = null;
+        try { w = Game.lightFingersWatch ? Game.lightFingersWatch() : null; } catch (e) { console.warn('[pantry] watch', e); }
+        if (!w) return '';
+        const txt = w.length ? 'In the hall: ' + w.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.';
+        return `<p class="small pantry-watch" id="ps-watch" style="margin:4px 10px 0;opacity:.85">${esc(txt)}</p>`;
+      })()}
       <div class="inline-btns"><button class="btn sm" data-act="pack" id="pack-btn" disabled>Pack it</button></div>
     </div>`;
     wireInlineX(slot);
@@ -20524,7 +20534,7 @@
             el.ineligible.map(e => `<p class="small" style="opacity:.8">🚫 <b>${esc(e.name)}</b> — <i>${esc(e.reason || 'not castable')}</i></p>`).join('')
           : '');
     }
-    return head + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
+    return head.replace('<h1 ', '<h1 data-bare ') + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
   }
 
   // VILLAGE MAP (Steve 2026-10-06): the codex keeps the VILLAGE's
@@ -20587,6 +20597,23 @@
       }).join('');
   }
 
+  // JUMP ROW (the lead 2026-12-25): the sections of the page, in its own order,
+  // so plants aren't several screens under everybody's file. Read from the
+  // headings that are there. A section with nothing of the player's in it yet
+  // (data-bare) is left out: its name alone would tell of something unmet.
+  function codexJumps() {
+    const nav = screen.querySelector('.journal-reader-jump'), body = screen.querySelector('.journal-reader-body');
+    const heads = [...body.querySelectorAll('h1.title:not([data-bare])')];
+    if (heads.length < 2) return;
+    for (const h of heads) {
+      const b = document.createElement('button'), t = h.textContent.replace(/[^A-Za-z ]/g, '').trim();
+      b.className = 'btn ghost'; b.textContent = t[0] + t.slice(1).toLowerCase();
+      b.onclick = () => { body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top; };
+      nav.appendChild(b);
+    }
+    nav.hidden = false;
+  }
+
   function codexScreen() {
     const entries = Game.codexEntries();
     const inprog = Game.codexInProgress();
@@ -20604,12 +20631,13 @@
       <section class="journal-reader">
       <header class="journal-reader-head"><h1 class="title">${esc(Game.journalName())}</h1>
         <button class="btn ghost" id="b-back">Back</button></header>
+      <nav class="journal-reader-jump" aria-label="Jump to" hidden></nav>
       <div class="journal-reader-body" tabindex="0" aria-label="Journal entries">
       <p class="small">${Game.journalName() === 'Codex' ? '<i>the village keeps what you write. the System is watching.</i>' : '<span class="journal-hand">field journal — your handwriting. what you learned, so far just yours.</span>'}</p>
       ${peopleSection()}
       ${(() => { try { const jo = Game.journalOpening ? Game.journalOpening() : null; return jo && jo.line ? `<p class="hand note">${esc(jo.line)}</p>` : ''; } catch (e) { console.warn('[codex] journalOpening', e && e.message); return ''; } })()}
       ${villageMapSection()}
-      ${entries.length ? entries.map(e => `
+      ${entries.length ? '<h1 class="title" style="font-size:18px">PLANTS</h1>' + entries.map(e => `
         <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || LVL[1]}]</span></h3>
         ${e.contested ? `<p class="small" style="color:#e8a13c"><b>⚠ Disputed:</b> ${esc(e.contested.byName)} insists this is <b>${esc(e.contested.claim)}</b> — you know it's ${esc(e.name)}.${e.contested.deliberate ? ' (You think they knew better.)' : ''}</p>` : ''}
         ${e.wrongAs ? `<p class="small" style="color:#e8a13c"><b>⚠ Taught wrong:</b> ${esc(e.taughtByName || 'someone')} taught you this as <b>${esc(e.wrongAs)}</b>. You haven't verified it yourself.</p>` : ''}
@@ -20630,7 +20658,7 @@
       ${Game.codexDeeds && Game.codexDeeds().length ? '<h1 class="title" style="font-size:18px">DEEDS</h1><p class="small"><i>the village remembers who did what. synced to the book.</i></p>' + Game.codexDeeds().slice(0, 12).map(d => `
         <div class="card codex"><h3>${esc(Game.displayName ? Game.displayName(d.vid) : 'Someone')} <span class="small" style="opacity:.8">· day ${d.day}</span></h3><p class="small">${esc(d.text)}</p></div>`).join('') : ''}
       ${(() => { try { return Game.fallenMemorialHTML ? Game.fallenMemorialHTML() : ''; } catch (e) { console.warn('[codex] fallen memorial', e && e.message); return ''; } })()}
-      ${Game.villagerBoard ? '<h1 class="title" style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
+      ${Game.villagerBoard ? '<h1 class="title"' + (Game.villagerBoard().some(r => r.score) ? '' : ' data-bare') + ' style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
         <p class="small">${i + 1}. <b>${esc(r.name)}</b> — ${r.score}${r.you ? ' (you)' : ''}${r.trend ? ' ' + r.trend : ''}</p>`).join('') : ''}
       ${oversightPanel()}
       ${inprog.length ? '<h1 class="title" style="font-size:18px">UNIDENTIFIED</h1><p class="small"><i>seen, not named. keep looking.</i></p>' + inprog.map(u => `
@@ -20687,6 +20715,7 @@
       }).join('') : ''}
       ${codexAliensSection(Game.state.codex.aliens || {})}
       </div></section>`;
+    codexJumps();
     // THE FALLEN (rogue P0-3 2026-10-22): tapping a name with a journal
     // epitaph toggles their last line.
     screen.querySelectorAll('[data-fallen-epitaph]').forEach(btn => {

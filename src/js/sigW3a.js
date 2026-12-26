@@ -589,8 +589,7 @@
       var atk = sigStrikeAttacker(game, sourceLabel);
       var gc = (t.sigG || {}).facing;
       if (atk && gc && (gc.x || gc.y)) {
-        var dot = (atk.mx - t.mx) * gc.x + (atk.my - t.my) * gc.y;
-        if (dot > 0) {
+        if (_g.Scattering.combat.sideOfBody(t, atk.mx, atk.my, gc.x, gc.y) === 'front') {
           out = Math.max(1, Math.round(out * 0.35));
           say(game, 'The sound-block swings forward — the strike rings off it. (Frontal — flank it.)');
         }
@@ -767,7 +766,7 @@
         html += '<div class="sig-strip">⚖️ TRIAL: &ldquo;' + escHtml(String(tr.crime).slice(0, 70)) + '&rdquo; — verdict next round.</div>';
         if (!p.acted) {
           html += '<button class="self-btn" data-sig-act="gavel-object"' + (tr.objected ? ' disabled' : '') +
-            ' title="Cite precedent — objection sustained, verdict softened. Costs 3 viewership (fame).">⚖️ Object</button>';
+            ' title="Sustained: a softer verdict. Costs 3 viewership (fame).">⚖️ Object</button>';
           html += '<button class="self-btn" data-sig-act="gavel-recess"' + (tr.recessUsed ? ' disabled' : '') +
             ' title="Demand a recess — the verdict waits one more round.">⏳ Recess</button>';
           html += '<button class="self-btn" data-sig-act="gavel-confess"' +
@@ -783,7 +782,7 @@
           (lead.sigFG.marked ? ' · MARKED: ' + escHtml(String(lead.sigFG.marked).toUpperCase()) : '') +
           (sigKnown(this, lead) && !lead.sigFG.neverBored ? ' · BORED: ' + (lead.sigFG.bored || 0) + '/3 (three boring rounds and they leave)' : '') + '</div>';
         if (!p.acted && !p.sigDodging) {
-          html += '<button class="self-btn" data-sig-act="dodge" title="Dodge — focus on evasion: +35% dodge until your next turn. The ratings may change the math.">🌀 Dodge</button>';
+          html += '<button class="self-btn" data-sig-act="dodge" title="+35% dodge until your next turn. The ratings may change that.">🌀 Dodge</button>';
         }
       }
       // REDACTOR pointing.
