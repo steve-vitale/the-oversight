@@ -131,7 +131,11 @@
           if (asked.length < maxQ) for (const q of qs) if (asked.indexOf(q[0]) < 0) choices.push(ch('q:' + q[0], q[1]));
           choices.push(ch('moot', 'Call a moot'), ch('vote:reject', 'Turn them away at the fire'));
         }
-        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
+        // What taking them in means for the stores (villageAgency.js
+        // petitionFoodWords, the join card's count). Advice only.
+        let food = '';
+        try { food = G.petitionFoodWords ? ' ' + G.petitionFoodWords(p).text : ''; } catch (e) { console.warn('[havenLife] petition food', e && e.message); }
+        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${food}${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
       },
       answer: (G, p, c) => {
         const [a, b] = String(c).split(':');
@@ -272,10 +276,12 @@
     { kind: 'app', many: G => { try { return ((G.mshipState ? G.mshipState() : {}).applications || []); } catch (e) { return []; } },
       key: a => a.id,
       ask: (G, a) => {
-        let why = '';
-        try { why = (G.judgeApplication(a).reasons || []).join(' '); } catch (e) { console.warn('[havenLife] judge', e && e.message); }
+        let why = '', fed = null;
+        try { const j = G.judgeApplication(a); why = (j.reasons || []).join(' '); fed = j.fed == null ? null : !!j.fed; } catch (e) { console.warn('[havenLife] judge', e && e.message); }
+        // fed: whether Haven can carry them (membership.js foodSupports), the
+        // card's answer field, which a bot reads instead of the words.
         return { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
-          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')] };
+          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')], fed };
       },
       answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
     // The realm's links: what each link is waiting on (the Haven panel's link rows).
@@ -471,7 +477,7 @@
             const a = A.ask(this, it);
             if (!a || !a.choices || !a.choices.length) continue;
             const id = A.kind + (A.many ? ':' + A.key(it) : '');
-            out.push({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later });
+            out.push(Object.assign({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later }, a.fed != null ? { fed: a.fed } : {}));
           }
         } catch (e) { console.warn('[havenLife] ask ' + A.kind, e && e.message); }
       }
