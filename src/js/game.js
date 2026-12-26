@@ -14,6 +14,7 @@
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
+//   - dropUnreadHistory(village): an older save's unread histories go as it is opened (w16 2026-12-25)
 //   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
@@ -10535,6 +10536,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[promises] migrateDeadPromises', e); }
       return released;
     },
+    // dropUnreadHistory(village): saves from before 2026-12-25 carry histories
+    // nothing reads: every line each person ever said to you, the scores behind
+    // the last 200 ties, and the last 400 decisions of which only each person's
+    // latest is asked for. The next save is written without them.
+    dropUnreadHistory(v) {
+      if (!v) return;
+      for (const c of Object.values(v.conv || {})) if (c) delete c.saidLines;
+      delete v.bondScoreLog;
+      if (this.vbrainLogs) this.vbrainLogs(true);
+    },
     load(key) {
       const s = S.state.load(key);
       // SCHOLAR GUARD (break-it persistence 2026-10-09): a save without a
@@ -10548,6 +10559,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // expedition either.
       if (!s || !s.run || !s.scholar || !s.run.map) return false;
       this.state = s;
+      this.dropUnreadHistory(s.village);
       this.tbfight = null; // a fight of the game being left is not this one's; its own opens below
       // Remove only the legacy phantom recipient, never real resident standing.
       if (s.village && s.village.trust) delete s.village.trust.null;

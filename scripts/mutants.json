@@ -40171,6 +40171,71 @@
      "cmd": "scripts/screen-truth-check.js --only lt-stand-or-run --height 736"
     }
    ]
+  },
+  {
+   "id": "unread-decisions-saved",
+   "area": "saves",
+   "why": "a save holds each person's latest decision, not the last 400",
+   "file": "src/js/villager-brain.js",
+   "find": "    keepLatest(v.vbrain.logs);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unread-history.js"
+    }
+   ]
+  },
+  {
+   "id": "unread-decisions-lose-the-latest",
+   "area": "saves",
+   "why": "the decision kept is each person's latest",
+   "file": "src/js/villager-brain.js",
+   "find": "if (e) { last.delete(e.vid); last.set(e.vid, e); }",
+   "replace": "if (e && !last.has(e.vid)) last.set(e.vid, e);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unread-history.js"
+    }
+   ]
+  },
+  {
+   "id": "unread-ties-saved",
+   "area": "saves",
+   "why": "tie scores are for sims, never in a save",
+   "file": "src/js/bond-initiation.js",
+   "find": "value: v.bondScoreLog || [], enumerable: false",
+   "replace": "value: v.bondScoreLog || [], enumerable: true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unread-history.js"
+    }
+   ]
+  },
+  {
+   "id": "unread-lines-stay-in-old-saves",
+   "area": "saves",
+   "why": "an older save loses its unread lines as it is opened",
+   "file": "src/js/game.js",
+   "find": "if (c) delete c.saidLines;",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unread-history.js"
+    }
+   ]
+  },
+  {
+   "id": "unread-ties-stay-in-old-saves",
+   "area": "saves",
+   "why": "an older save loses its tie scores as it is opened",
+   "file": "src/js/game.js",
+   "find": "      delete v.bondScoreLog;\n      if (this.vbrainLogs)",
+   "replace": "      if (this.vbrainLogs)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unread-history.js"
+    }
+   ]
   }
  ]
 }

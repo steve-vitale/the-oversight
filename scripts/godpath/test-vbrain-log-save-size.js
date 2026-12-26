@@ -25,11 +25,14 @@ const K = require('./lib'), T = K.reporter('vbrain-log-save-size');
   const savedLogs = saved.village.vbrain.logs;
   T.ok('the saved log carries no candidate detail', savedLogs.every(l => !('candidates' in l)));
   const keep = ['vid', 'pick', 'override', 'mode', 'scorer', 'committed', 'winPlanAction', 'pickSrc'];
-  T.ok('every field the game acts on round-trips', savedLogs.length === logs.length &&
-    savedLogs.every((l, i) => keep.every(k => JSON.stringify(l[k]) === JSON.stringify(logs[i][k]))));
-  const withDetail = JSON.stringify(logs.map(l => Object.assign({}, l, { candidates: l.candidates }))).length;
+  // A save keeps each person's latest pick only: nothing reads the older ones (evidence/2026-12-26).
+  const latest = logs.filter((l, i) => !logs.slice(i + 1).some(o => o.vid === l.vid));
+  T.ok('a save keeps the latest pick of everyone who made one', latest.length === new Set(logs.map(l => l.vid)).size && latest.length >= 2 && logs.length > latest.length);
+  T.ok('every field the game acts on round-trips', savedLogs.length === latest.length &&
+    savedLogs.every((l, i) => keep.every(k => JSON.stringify(l[k]) === JSON.stringify(latest[i][k]))));
+  const withDetail = JSON.stringify(latest.map(l => Object.assign({}, l, { candidates: l.candidates }))).length;
   const without = JSON.stringify(savedLogs).length;
-  T.ok('the saved log is a fraction of the full detail', without * 3 < withDetail, without + ' vs ' + withDetail);
+  T.ok('the saved picks are a fraction of the same picks in full', without * 3 < withDetail, without + ' vs ' + withDetail);
   // The live reader that acts on the log still works on a restored log.
   const last = ids.find(id => G.vbrainLastLog(id));
   const before = G.vbrainLastLog(last);
