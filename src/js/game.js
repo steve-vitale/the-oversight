@@ -29035,6 +29035,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ABILITY LANES (2026-10-14): a skill-lane ability deepens its SKILL
       // (learnSkill at the same 6/12 thresholds), never a slot entry.
       if (!ab && this.isSkillLane(abilityId)) { this.gainSkillLaneXP(abilityId, amount); return; }
+      // What it was used for, as a villager's gift keeps it (villager-magic.js noteGiftHow).
+      if (ab && this.noteGiftHow) this.noteGiftHow(ab, this.giftUseKind ? this.giftUseKind('player', abilityId) : 'strike');
       if (!ab || ab.level >= 3) return;
       if (this.advanceAbilityPractice(ab, amount)) {
         try {
