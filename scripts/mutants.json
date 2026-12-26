@@ -38359,6 +38359,19 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "bond-accepted-pair-asks-again",
+   "area": "conversation",
+   "why": "A pair that has already accepted a bond is never asked again (bondPairBlocked), so the daily pair tick proposes only undecided pairs.",
+   "file": "src/js/bond-initiation.js",
+   "find": "    if (rec && rec.outcome === 'accepted') return 'already-bonded';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bond-initiation-20261105.js"
+    }
+   ]
   }
  ]
 }
