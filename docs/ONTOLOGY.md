@@ -397,7 +397,7 @@ Alien TV contests and shows that interrupt village life. Contests are FEARED hig
 ### conversation (`conversation.js`)
 Real back-and-forth dialogue. Player always has response choices.
 
-**Provides:** startConvo(), convoMenuPage(vid, choices), convoNextMenu(vid), convoChoices(vid), convoBeatOf(choiceId, thread), convoFollowups(vid, topic), convoSpeakBackChoice(vid, suppressPivot), convoUI() -> {active, transcript, choices}, convoTopicLedger(vid), convoNoteTopic(vid, tid, label), convoNoteBeat(vid, thread, line), convoNoteSpokenBeat(vid, line), convoThreadOpen(vid, tid, label, why, snippet), convoThreadResolve(vid, tid), convoOpenThreads(vid), convoResumeOpener(vid), convoTopicLabel(vid, tid), convoPlantOpenThread(vid, how), convoRecapLine(vid), convoRecapChoice(vid), convoDrift(vid), convoComputeDrift(vid), convoDriftedTemper(vid), convoSpeechDNA(vid), convoSpeechMarkers(vid), convoSkillOriginLine(vid, skill), convoVoiceState(name), convoSaidFacts(vid), convoSaidFact(vid, key, value), convoFactRecalled(vid, key), convoFactConflict(vid, key, value), convoVoiceSig(vid), convoDriftNote(vid), convoThreadAbout(vid, tid, label), convoCloseLine(vid), convoLapseLine(vid), convoPendingQDodge(vid) -> lapse line | null, convoHeldAskDodge(vid)
+**Provides:** startConvo(), convoMenuPage(vid, choices), convoNextMenu(vid), convoChoices(vid), convoBeatOf(choiceId, thread), convoFollowups(vid, topic), convoSpeakBackChoice(vid, suppressPivot), convoUI() -> {active, transcript, choices}, convoTopicLedger(vid), convoNoteTopic(vid, tid, label), convoNoteBeat(vid, thread, line), convoNoteSpokenBeat(vid, line), convoThreadOpen(vid, tid, label, why, snippet), convoThreadResolve(vid, tid), convoOpenThreads(vid), convoResumeOpener(vid), convoTopicLabel(vid, tid), convoPlantOpenThread(vid, how), convoRecapLine(vid), convoRecapChoice(vid), convoDrift(vid), convoComputeDrift(vid), convoDriftedTemper(vid), convoSpeechDNA(vid), convoSpeechMarkers(vid), convoSkillOriginLine(vid, skill), convoVoiceState(name), convoSaidFacts(vid), convoSaidFact(vid, key, value), convoFactRecalled(vid, key), convoFactConflict(vid, key, value), convoVoiceSig(vid), convoDriftNote(vid), convoPastNote(vid), convoPastShown(vid, line), convoPastGoodbye(vid, line), convoIsGoodbyeLine(text), convoSpokenOnly(line), convoThreadAbout(vid, tid, label), convoCloseLine(vid), convoLapseLine(vid), convoPendingQDodge(vid) -> lapse line | null, convoHeldAskDodge(vid)
 
 **Rules:**
 - compare_maps: choiceId 'compare_maps' merges their visited tiles into your shared map knowledge (code: convoTurn, via Game.compareMaps)
@@ -1503,10 +1503,11 @@ The Leadership Vector. No single ending — ending is sum of leadership choices.
 ### lifeseed (`lifeseed.js`)
 Procedural foundation. Procedural depth before more systems.
 
-**Provides:** genCharacter(opts), genLifeseed(), genPersonalPool(vid), lifeseedKin(vid), lifeseedText(vid), lifeseedFateSentence(fate), lifeseedKinCall(person), resolveKeepsakeText(item), recordLifeseedEvent(vid, kind)
+**Provides:** genCharacter(opts), genLifeseed(), genPersonalPool(vid), lifeseedKin(vid), lifeseedText(vid), lifeseedFateSentence(fate), lifeseedKinCall(person), resolveKeepsakeText(item), recordLifeseedEvent(vid, kind, about), livedDeath(corpse), livedGrievance(by, against, kind), livedMemory(vid, type, extra), livedHunger(nights)
 
 **Rules:**
 - (none documented)
+- lived_only_by_those_there: a death nobody but the killer saw is written for nobody; hunger only for those at Haven (code: livedDeath, livedHunger, w16 2026-12-26)
 - lived_events_written: true (code: lifeseed.js — recordLifeseedEvent writes vp.lifeseed.lived; convoDrift reads it)
 
 **Consumes:** state.seed

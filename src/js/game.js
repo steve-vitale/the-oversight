@@ -20592,6 +20592,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const entry = { t: type, day: this.state.scholar.day, note: note || '' };
       if (extra && typeof extra === 'object') Object.assign(entry, extra);
       v.memory[rid].push(entry);
+      try { if (this.livedMemory) this.livedMemory(rid, type, extra); } catch (e) { console.warn('[game] lived memory', e); }
       while (v.memory[rid].length > 20) {
         const i = v.memory[rid].findIndex(m => !m.sticky);
         if (i < 0) break;
@@ -36435,6 +36436,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } else {
         if (v.hungryDays) this.say('Haven eats again. The hollow look fades.');
+        try { if (this.livedHunger) this.livedHunger(v.hungryDays || 0); } catch (e) { console.warn('[game] lived hunger', e); }
         v.hungryDays = 0;
       }
       // VILLAGER GRIT (Steve 2026-10-09): the village judges contribution
