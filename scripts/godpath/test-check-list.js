@@ -16,7 +16,8 @@ try {
   test('godpath/validate.js'); test('godpath/ladder.js');
   test('godpath/test-once.js'); test('godpath/test-twice.js'); test('godpath/test-long.js'); test('godpath/test-parked.js');
   test('test-plain.js'); test('test-fast.js'); test('test-bad.js', "console.log('why it broke');process.exit(1);"); test('test-out.js');
-  put('scripts/green-list.txt', ['scripts/godpath/test-twice.js quick', 'scripts/godpath/test-long.js slow', 'scripts/test-bad.js quick', 'scripts/test-plain.js', 'scripts/test-fast.js quick', 'scripts/test-fast.js', 'scripts/test-out.js quick'].join('\n') + '\n');
+  test('test-patient.js', 'setTimeout(() => {}, 2500);'); test('test-hung.js', 'setTimeout(() => {}, 2500);');
+  put('scripts/green-list.txt', ['scripts/godpath/test-twice.js quick', 'scripts/godpath/test-long.js slow', 'scripts/test-bad.js quick', 'scripts/test-plain.js', 'scripts/test-fast.js quick', 'scripts/test-fast.js', 'scripts/test-out.js quick', 'scripts/test-patient.js limit:30  # measured 2.5s', 'scripts/test-hung.js'].join('\n') + '\n');
   put('scripts/green-list-quarantine.txt', 'scripts/test-out.js  # parked\n');
   const has = (r, n) => r.ran.filter(x => x === n).length;
 
@@ -27,7 +28,7 @@ try {
   T.ok('quick: a godpath test marked slow is left to the full run', has(quick, 'godpath/test-long.js') === 0 && has(quick, 'test-plain.js') === 0);
   T.ok('quarantined tests stay out', has(quick, 'test-out.js') === 0);
   const full = runs();
-  const all = ['godpath/validate.js', 'godpath/ladder.js', 'godpath/test-once.js', 'godpath/test-twice.js', 'godpath/test-long.js', 'godpath/test-parked.js', 'test-plain.js', 'test-fast.js', 'test-bad.js'];
+  const all = ['godpath/validate.js', 'godpath/ladder.js', 'godpath/test-once.js', 'godpath/test-twice.js', 'godpath/test-long.js', 'godpath/test-parked.js', 'test-plain.js', 'test-fast.js', 'test-bad.js', 'test-patient.js', 'test-hung.js'];
   T.ok('full: every test, each once', full.ran.slice().sort().join() === all.slice().sort().join(), full.ran.join(' '));
 
   // named while the rest still runs: before the dots of what follows it
@@ -36,6 +37,9 @@ try {
   T.ok('and the end still shows what it printed, and fails the run', /  FAIL scripts\/test-bad\.js \(exit 1/.test(quick.out) && quick.code === 1);
   const listed = check('--quick', '--list').lines.map(l => l.split(' ')[0]).sort().join();
   T.ok('--list names just what quick runs', listed === quick.ran.map(x => 'scripts/' + x).sort().join(), listed);
+
+  const short = check('--only', 'scripts/test-', '--timeout', '1').out;
+  T.ok('a test with its own limit gets that long; one without is stopped, and that fails', !/test-patient/.test(short) && /FAIL scripts\/test-hung\.js/.test(short), short.slice(0, 500));
 
   // control: without the step that joins them, both are run twice
   const old = real.replace('jobs = [...byFile.values()];', '');
