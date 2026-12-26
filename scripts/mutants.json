@@ -32670,6 +32670,19 @@
      "cmd": "scripts/test-status-source.js"
     }
    ]
+  },
+  {
+   "id": "wound-beside-eats-the-word",
+   "area": "combat",
+   "why": "A word given is lost when the helper stops a wound first; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "        if (this.holdWound(v, o)) return true;",
+   "replace": "        if (this.holdWound(v, o)) { v.order = null; return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
   }
  ]
 }

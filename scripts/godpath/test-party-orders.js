@@ -181,6 +181,14 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (contro
     T.ok(order + ': the wound costs its one tick, and it is done', S.v[0].hp === mine - tick && did(), `${mine} to ${S.v[0].hp}, tick ${tick}`);
   }
 
+  T.section('asked while somebody beside them is bleeding out');
+  S = setup([[2, 4], [2, 3, 0.05]], { mx: 4, my: 4 }, [1, 7]); target = S.v[1]; S.m.threatQueue = [S.v[1].key];
+  for (let i = 0; i < 4; i++) G.applyStatus(S.v[1], 'bleed', { source: 'a test', by: 'x', silent: true });
+  const ends = (G.bleedOf(S.v[1]) || {}).ends; G.orderMember(S.v[0].villagerId, 'distract'); said.length = 0; turn(S.v[0]);
+  T.ok('the wound comes first, and the word waits', !!ends && S.v[0].order === 'distract' && S.m.threatQueue[0] === S.v[1].key && !(G.bleedOf(S.v[1]) || {}).ends, S.v[0].order + ' | ' + said.join(' | '));
+  S.v[1].statuses = []; turn(S.v[0]);
+  T.ok('and is done on the turn after', S.v[0].order === null && S.m.threatQueue[0] === S.v[0].key, String(S.m.threatQueue));
+
   T.section('at most two, for different people');
   S = setup([[2, 5], [3, 3], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 4], 0.4); target = S.p;
   const two = offers(); T.ok('never more than two', two.length === 2 && new Set(two.map(x => x.id.split(':').slice(3).join(':'))).size === 2, kinds());
