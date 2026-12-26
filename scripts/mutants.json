@@ -37265,6 +37265,32 @@
      "cmd": "scripts/godpath/test-evolution-behaviours.js"
     }
    ]
+  },
+  {
+   "id": "paid-to-leave-words-blocked",
+   "why": "A push stopped by what stands behind is not told as two steps.",
+   "file": "src/js/engine/triggers.js",
+   "area": "combat",
+   "find": "if (!n) return 'wants to go, and has nowhere to';",
+   "replace": "if (!n) return 'backs two steps out of the fight';",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-words-after",
+   "why": "A line that names a push is said after the push, from what happened.",
+   "file": "src/js/engine/triggers.js",
+   "area": "combat",
+   "find": "    if (!after) speak();",
+   "replace": "    speak();",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
   }
  ]
 }

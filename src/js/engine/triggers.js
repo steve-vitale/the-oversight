@@ -497,12 +497,15 @@
         if (!t.alive || (game.fighterSize && game.fighterSize(t) > 1)) continue;
         let dx = Math.sign(t.mx - me.mx), dy = Math.sign(t.my - me.my);
         if (!dx && !dy) dx = 1;
+        let moved = 0;
         for (let i = 0; i < (d.tiles || 1); i++) {
           const nx = t.mx + dx, ny = t.my + dy;
           if (!game.tbCanOccupy(t, nx, ny)) break;
           if (game.tbfight.fighters.some(o => o !== t && o.alive && !o.fled && game.fighterTiles(o).some(c => c[0] === nx && c[1] === ny))) break;
-          t.mx = nx; t.my = ny;
+          t.mx = nx; t.my = ny; moved++;
         }
+        // what really happened, for a say that names it ({pushed})
+        if (t === ctx.targetFighter || ctx._pushed == null) ctx._pushed = { moved, want: d.tiles || 1 };
       }
     },
     // Tempo: hand the holder steps back (never more than a full turn's worth).
@@ -536,7 +539,15 @@
     let tn = 'it';
     try { if (t) tn = t.kind === 'player' ? 'you' : ((t.kind === 'monster' && S.Game && S.Game.encSubject) ? S.Game.encSubject(t) : (t.name || 'it')); }
     catch (e) { fail('fill', e); }
-    return String(text).split('{name}').join(entry.name).split('{self}').join(who).split('{target}').join(tn).split('{n}').join(String(ctx.amount || 0));
+    return String(text).split('{name}').join(entry.name).split('{self}').join(who).split('{target}').join(tn).split('{n}').join(String(ctx.amount || 0))
+      .split('{pushed}').join(pushedWords(ctx._pushed));
+  }
+  // {pushed}: the steps a push really made (a square behind may stop it).
+  function pushedWords(p) {
+    const n = p ? p.moved : 0, want = p ? p.want : 0;
+    if (!n) return 'wants to go, and has nowhere to';
+    const steps = n === 1 ? 'a step' : n === 2 ? 'two steps' : n + ' steps';
+    return n < want ? `backs ${steps} out of the fight, and something behind it stops the rest` : `backs ${steps} out of the fight`;
   }
 
   function fire(game, event, ctx, L, entry, trig, i) {
@@ -549,14 +560,21 @@
       try { game.challengeRevealGear([entry.itemId], 'trigger:' + event); } catch (e) { fail('gear reveal', e); }
     }
     const say = trig.say || null;
-    if (say && (L.isPlayer || trig.sayAll)) game.say(fill(say, ctx, L, entry));
-    else if (say && L.fighter) game.say(fill(trig.sayOther || say, ctx, L, entry));
+    const speak = () => {
+      if (say && (L.isPlayer || trig.sayAll)) game.say(fill(say, ctx, L, entry));
+      else if (say && L.fighter) game.say(fill(trig.sayOther || say, ctx, L, entry));
+    };
+    // A line that names what a push did is said after it happens.
+    const after = !!(say && /\{pushed\}/.test(say + (trig.sayOther || '')));
+    if (!after) speak();
     const list = Array.isArray(trig.do) ? trig.do : (trig.do ? [trig.do] : []);
+    if (after) ctx._pushed = null;
     for (const d of list) {
       const op = ops[d.op];
       if (!op) { fail('unknown op ' + d.op + ' on ' + entry.id, null); continue; }
       try { op(game, d, ctx, L, entry); } catch (e) { fail('op ' + d.op + ' on ' + entry.id, e); }
     }
+    if (after) speak();
     try { if (game.tele) game.tele('trigger', { id: entry.id, kind: entry.kind, on: event, who: L.id }); } catch (e) { fail('tele', e); }
     return true;
   }
