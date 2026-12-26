@@ -30909,6 +30909,19 @@
      "cmd": "scripts/godpath/test-finale-got-away.js"
     }
    ]
+  },
+  {
+   "id": "combat-fight-choices-counter-line-dropped",
+   "area": "combat",
+   "why": "A trick you know is marked but never said on the button, so a player who learned it is not reminded; scripts/test-fight-choice-rules.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "      c.known = `You know this works: ${String(ctr.trick || 'this').replace(/\\.$/, '')}.`;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
   }
  ]
 }
