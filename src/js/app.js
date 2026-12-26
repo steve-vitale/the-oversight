@@ -847,7 +847,14 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    renderSaves(document.getElementById('saves')); // always: a damaged save must be said even when none is left
+    // Always: a damaged save must be said even when none is left. Its earlier
+    // copy may lie in the phone's larger store, which has to be asked first.
+    const saves = document.getElementById('saves'), list = () => { if (saves.isConnected) renderSaves(saves); };
+    if (!Game.copiesWaiting()) list();
+    else {
+      saves.innerHTML = '<p class="small" style="margin:18px 0 6px;opacity:.8">Looking for your saved expedition\u2026</p>';
+      Game.recallCopies().then(list);
+    }
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');

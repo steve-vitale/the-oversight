@@ -30024,8 +30024,8 @@
    "area": "saves",
    "why": "the save before the last one is kept",
    "file": "src/js/engine/state.js",
-   "find": "    try { localStorage.setItem(copyKey(key), raw); }",
-   "replace": "    try { }",
+   "find": "const near = () => { try { localStorage.setItem(copyKey(key), raw); }",
+   "replace": "const near = () => { try { }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -30050,8 +30050,8 @@
    "area": "saves",
    "why": "an ended run's earlier copy no longer loads, even if its bytes are still there",
    "file": "src/js/engine/state.js",
-   "find": "      if (isTombstoned(key)) return null;\n      const s = parseSave(localStorage.getItem(copyKey(key)));",
-   "replace": "      const s = parseSave(localStorage.getItem(copyKey(key)));",
+   "find": "      if (isTombstoned(key)) return null;\n      const near = localStorage.getItem(copyKey(key))",
+   "replace": "      const near = localStorage.getItem(copyKey(key))",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -30063,7 +30063,7 @@
    "area": "saves",
    "why": "the end of a run removes its earlier copy",
    "file": "src/js/engine/state.js",
-   "find": "      localStorage.removeItem(copyKey(k)); // an ended run",
+   "find": "      dropCopy(copyKey(k)); // an ended run",
    "replace": "      // an ended run",
    "checks": [
     {
@@ -30102,7 +30102,7 @@
    "area": "saves",
    "why": "wiping every save takes the copies",
    "file": "src/js/engine/state.js",
-   "find": "    for (const k of copyKeys()) localStorage.removeItem(k);\n    const hadLegacy",
+   "find": "    for (const k of copyKeys()) dropCopy(k);\n    const hadLegacy",
    "replace": "    const hadLegacy",
    "checks": [
     {
@@ -30206,8 +30206,8 @@
    "area": "saves",
    "why": "a new run never removes the copy that is all that is left of another",
    "file": "src/js/engine/state.js",
-   "find": "if (isSpare(k)) localStorage.removeItem(k);",
-   "replace": "localStorage.removeItem(k);",
+   "find": "if (isSpare(k)) dropCopy(k);",
+   "replace": "dropCopy(k);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -30414,8 +30414,8 @@
    "area": "saves",
    "why": "a damaged copy is not offered",
    "file": "src/js/engine/state.js",
-   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // The copy",
-   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // The copy",
+   "find": "      return isWhole(s) ? s : null;\n    } catch (e) { return null; }\n  }\n  // Where there is",
+   "replace": "      return s || {};\n    } catch (e) { return null; }\n  }\n  // Where there is",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -30427,7 +30427,7 @@
    "area": "saves",
    "why": "an older tab cannot write over a run whose newer copy is known",
    "file": "src/js/engine/state.js",
-   "find": "((copy || was) || {}).saveSeq || 0;",
+   "find": "((copy || was || ticketOf(localStorage.getItem(copyKey(key)))) || {}).saveSeq || 0;",
    "replace": "(was || {}).saveSeq || 0;",
    "checks": [
     {
@@ -40234,6 +40234,175 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-unread-history.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-ticket-first",
+   "area": "saves",
+   "why": "the ticket replaces the near copy only after the far one is stored whole",
+   "file": "src/js/engine/state.js",
+   "find": "    const trying = S().farCopy.keep(",
+   "replace": "    localStorage.setItem(copyKey(key), JSON.stringify({ far })); const trying = S().farCopy.keep(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-refusal-loses-it",
+   "area": "saves",
+   "why": "a store that refuses costs nothing: the copy is kept as before",
+   "file": "src/js/engine/state.js",
+   "find": "      if (!kept) return near();",
+   "replace": "      if (!kept) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-missing-loses-it",
+   "area": "saves",
+   "why": "without IndexedDB the copy is kept as before",
+   "file": "src/js/engine/state.js",
+   "find": "    if (!trying) near();\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-outlives-the-run",
+   "area": "saves",
+   "why": "the end of a run removes its far copy",
+   "file": "src/js/engine/state.js",
+   "find": "    S().farCopy.forget(copy.slice(COPY_PREFIX.length));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-late-write-counts",
+   "area": "saves",
+   "why": "a copy still being written when the run ends does not outlive it",
+   "file": "src/js/engine/farCopy.js",
+   "find": "      if ((over.get(key) || 0) !== n) { if (kept) remove(key); return; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-asked-when-readable",
+   "area": "saves",
+   "why": "the far store is read only when the save cannot be",
+   "file": "src/js/engine/state.js",
+   "find": "isDamaged(glance(key, localStorage.getItem(key))) && S()",
+   "replace": "S()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-unasked-is-a-spare",
+   "area": "saves",
+   "why": "a copy not looked at yet is not thrown away by a new run",
+   "file": "src/js/engine/state.js",
+   "find": "return !isWaiting(key) && !standIn(key);",
+   "replace": "return !standIn(key);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-full-gives-up-ticket",
+   "area": "saves",
+   "why": "a ticket is not given up for room it does not take",
+   "file": "src/js/engine/state.js",
+   "find": " || ticketOf(held)) continue;",
+   "replace": ") continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-silence-is-waited-on",
+   "area": "saves",
+   "why": "a store that never answers falls back to the near copy",
+   "file": "src/js/engine/farCopy.js",
+   "find": "no(Error('no answer'));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-refusal-forgotten",
+   "area": "saves",
+   "why": "a store that refused is not asked at every save",
+   "file": "src/js/engine/farCopy.js",
+   "find": "      refused = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "far-copy-older-tab",
+   "area": "saves",
+   "why": "an older tab cannot write over a run whose newer copy is known, wherever it lies",
+   "file": "src/js/engine/state.js",
+   "find": "((copy || was || ticketOf(localStorage.getItem(copyKey(key)))) || {}).saveSeq",
+   "replace": "((copy || was) || {}).saveSeq",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "save-letters-not-plain",
+   "area": "saves",
+   "why": "a save is written in plain letters",
+   "file": "src/js/engine/state.js",
+   "find": "plain(JSON.stringify(state))",
+   "replace": "JSON.stringify(state)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "save-letters-read-back-wrong",
+   "area": "saves",
+   "why": "what a save writes in plain letters reads back as it was",
+   "file": "src/js/engine/state.js",
+   "find": ".toString(16).padStart(4, '0'))",
+   "replace": ".toString(16))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
     }
    ]
   }

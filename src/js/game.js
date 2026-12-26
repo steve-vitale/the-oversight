@@ -10479,6 +10479,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // QUARANTINE (break-it persistence r7 2026-10-09): corrupt saves are set
     // aside, never destroyed — the title screen toasts the one-shot notice,
     // the debug panel lists snapshots and restores them.
+    copiesWaiting() { return S.state.copiesWaiting(); },
+    recallCopies() { return S.state.recallCopies(); },
     unsavedNote() { return S.state.unsavedNote(); },
     takeQuarantineNotice() { try { return S.state.takeQuarantineNotice(); } catch (e) { return null; } },
     listQuarantines() { try { return S.state.listQuarantines(); } catch (e) { return []; } },
