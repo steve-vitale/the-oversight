@@ -345,7 +345,7 @@
           // the kick is LOUD — a full-force landing can deafen. The line
           // doesn't care that you can't hear it. That's the point.
           if (isP && dmult === 1 && !deaf && Math.random() < 0.25) {
-            try { game.applyStatus(p, 'deaf', { turns: 3, source: 'the downbeat kick' }); } catch (err) {}
+            try { game.applyStatus(p, 'deaf', { turns: 3, source: 'the downbeat kick', by: m.key }); } catch (err) {}
             game.say('Your ears ring, then go cotton-quiet. (DEAFENED — the beat count is gone, but the beat isn\u2019t.)');
           }
         }
@@ -854,6 +854,11 @@
       return total;
     },
   });
+  // How far the spool's own turn can hurt you: it never walks and has no blow of
+  // its own. A swing of yours on the tape finds you anywhere; else nothing does.
+  G.spoolReach = function (m) {
+    return ((m && m.spRec) || []).some(function (e) { return e && e.kind === 'strike'; }) ? Infinity : 0;
+  };
   // CATCH 2b/cold-start (r15): capture baselines at fight start. spBasePhp
   // lets the spool's retroactive first-turn record detect a turn-1 HEAL
   // (heals were misfiled as WAIT). bufBasePos seeds the buffering's heading

@@ -177,6 +177,18 @@
   //        player discovered the stand_together capstone synergy.
   // 0.5 — someone walks the path: a villager or the player holds 2+.
   // 0   — no shieldbearer. The village fights as individuals.
+  // standTogether: someone holds Stand Together now, both its gifts awake:
+  // the bearer's active pairs (hasSynergy, not a pair once found), or a
+  // living villager's (npcSynergies, the resident read).
+  function standTogether() {
+    try {
+      var g = global.Game;
+      if (g.hasSynergy && g.hasSynergy('stand_together')) return true;
+      var ns = (g.state.village || {}).npcSynergies || {};
+      for (var vid in ns) if (livingVid(vid) && (ns[vid] || []).indexOf('stand_together') >= 0) return true;
+    } catch (e) { console.warn('[party-bond] stand together', e); }
+    return false;
+  }
   function pathAnchor() {
     try {
       var g = global.Game;
@@ -188,7 +200,7 @@
         : (sch.abilities || []).map(function (a) { return (a && (a.evolvedFrom || a.id)) || a; });
       var pCount = pathAbilityCount(pAbs);
       if (pCount >= 4) return 1;
-      if ((sch.synergies || []).indexOf('stand_together') >= 0) return 1;
+      if (standTogether()) return 1;
       var npcAbs = (g.state.village || {}).npcAbilities || {};
       var walking = pCount >= 2;
       for (var vid in npcAbs) {
@@ -289,7 +301,7 @@
   function villageBondGrowth() {
     try {
       var sch = (global.Game.state || {}).scholar || {};
-      if ((sch.synergies || []).indexOf('stand_together') >= 0) return 4;
+      if (standTogether()) return 4;
     } catch (e) {}
     return 2;
   }

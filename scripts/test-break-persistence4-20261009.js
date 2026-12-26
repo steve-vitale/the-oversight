@@ -114,22 +114,7 @@ Math.random = function () { return rng(); };
 function reseed(s) { rng = mulberry32(s); }
 
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
-  'src/js/convo-beats.js', 'src/js/convo-scene.js', 'src/js/examine.js', 'src/js/equipment.js',
-  'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
-  'src/js/contests.js', 'src/js/alienPlayers.js', 'src/js/storage.js', 'src/js/perceive.js',
-  'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js',
-  'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
-  'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
-  'src/js/villager-agency.js', 'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
-  'src/js/debug-scenarios.js', 'src/js/build.js'];
-for (const f of FILES) {
-  try { eval(srcOf(f)); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
+require('./lib/whole-game')();
 delete global.window;
 const Game = globalThis.Scattering.Game;
 const S = globalThis.Scattering;
@@ -248,11 +233,22 @@ const SNAP_F = path.join(TMP, 'bp4-snapA.json');
 
 async function parentMain() {
   buildRich();
+  // The hand-built run is in the shape of 2026-10-09; today's load fills in
+  // what the game has grown since (npc stores, prog, equipment). So it is saved
+  // and opened once here, and what is compared across the restart is a run in
+  // today's shape, field for field. That the first opening lost or changed
+  // nothing it was given is its own check (T1.0b).
+  Game.save();
+  const handBuilt = JSON.parse(JSON.stringify(Game.state));
+  const key0 = store._keys().find(k => k.startsWith('scattering-save-v1-'));
+  Game.load(key0);
+  const lostOnFirst = deepDiff(handBuilt, JSON.parse(JSON.stringify(Game.state))).filter(d => !d.endsWith('(missing in A)'));
   const ret = Game.save();
   fs.writeFileSync(STORE_F, JSON.stringify(store._dump()));
   fs.writeFileSync(SNAP_F, JSON.stringify({
     game: snapGame(),
     stateJSON: store._dump()[store._keys().find(k => k.startsWith('scattering-save-v1-'))],
+    lostOnFirst,
     saveReturn: (typeof ret === 'undefined' ? 'undefined' : ret),
     villagerIds: (Game.data.villagers || []).map(v => v.id).sort(),
     logLen: Game.log.length,
@@ -293,6 +289,9 @@ function deepDiff(a, b, p, out) {
   return out;
 }
 
+// A kept log line is its text, or {text, surface, t} (since 2026-10-11).
+const logText = (l) => String(l && typeof l === 'object' && 'text' in l ? l.text : l);
+
 async function childMain() {
   // FRESH BOOT: this process eval'd the modules minutes ago in a pristine
   // state — exactly like a PWA restart. Game has only boot-time fields.
@@ -303,8 +302,14 @@ async function childMain() {
   const key = keys[0];
 
   // ---- T1: full-state round-trip honesty ----
+  check('T1.0b opening an older-shaped save keeps every value it held', snapA.lostOnFirst.length === 0, snapA.lostOnFirst.slice(0, 8).join('; ') || 'only additions');
   const ok = Game.load(key);
   check('T1.1 Game.load returns true on rich save', ok === true);
+  // Left out of the field comparison below because opening a save makes it again.
+  const seenCaps = Game._bodyCapsSeen || {};
+  check('T1.1b body limits are read again from the loaded body',
+    seenCaps.sch === Game.state.scholar && seenCaps.mh === Game.maxHealth() && seenCaps.cap === Game.kcalCap(),
+    JSON.stringify([seenCaps.sch === Game.state.scholar, seenCaps.mh, Game.maxHealth(), seenCaps.cap, Game.kcalCap()]));
   // state must round-trip bit-identically (load must not re-deal state)
   const stateJSON_B = JSON.stringify(Game.state);
   const stateDiffs = deepDiff(JSON.parse(snapA.stateJSON), JSON.parse(stateJSON_B));
@@ -315,12 +320,20 @@ async function childMain() {
   // ...and the recompute must be deterministic: a second load replays it identically
   const stateJSON_B2 = JSON.stringify(Game.state);
   Game.load(key);
+  const again = deepDiff(JSON.parse(stateJSON_B2), JSON.parse(JSON.stringify(Game.state)));
   check('T1.2b synergy recompute is deterministic across loads',
-    JSON.stringify(Game.state) === stateJSON_B2);
+    JSON.stringify(Game.state) === stateJSON_B2, again.slice(0, 8).join('; '));
+  // The save just opened over a fight that was still live: this body's limits
+  // must be read all the same (that fight was the game being left).
+  check('T1.2c opened over a live fight, the body limits are this body\'s',
+    !!Game.tbfight && !Game.tbfight.over && (Game._bodyCapsSeen || {}).sch === Game.state.scholar);
   // Game-level props: everything must survive except documented transforms
   const gB = snapGame();
   const gA = snapA.game;
-  const SKIP = new Set(['log']); // log is truncated to last 40 by design
+  // log is truncated to last 40 by design. The other two belong to the open
+  // game, not the run: the authored cast read from the data file (this fixture
+  // puts its two people there), and the body limits last looked at.
+  const SKIP = new Set(['log', '_personTemplates', '_bodyCapsSeen']);
   const propDiffs = [];
   for (const k of new Set([...Object.keys(gA), ...Object.keys(gB)])) {
     if (SKIP.has(k)) continue;
@@ -329,10 +342,17 @@ async function childMain() {
   }
   check('T1.3 Game props identical after load (excl. log)', propDiffs.length === 0,
     propDiffs.length ? propDiffs.slice(0, 10).join(' | ') : 'all survive');
+  // The authored cast, left out above, is the data file's again, and everyone
+  // in the village is still themselves (the body limits: T1.1b).
+  const authored = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/villagers.json'), 'utf8')).filter(p => !(p.id || '').startsWith('gen_'));
+  const people = JSON.parse(snapA.stateJSON).village;
+  const changed = people.roster.filter(id => deepDiff(people.rosterChars[id], JSON.parse(JSON.stringify(Game.getPerson(id) || null))).length);
+  check('T1.3c the authored cast is the data file, and everyone in the village is who they were',
+    deepDiff(authored, Game._personTemplates).length === 0 && people.roster.length === 2 && !changed.length, `authored=${authored.length} changed=${changed.join(',')}`);
   check('T1.4 log truncated to last 40 by design, order kept',
     // ONE TEXT STREAM (2026-10-11): log lines are String objects with a
     // surface tag — String() recovers the text for strict comparison.
-    gB.log.length === 40 && String(gB.log[0]) === 'log line 10' && String(gB.log[39]) === 'log line 49',
+    gB.log.length === 40 && logText(gB.log[0]) === 'log line 10' && logText(gB.log[39]) === 'log line 49',
     'len=' + gB.log.length);
   // mid-fight specifics
   const f = Game.tbfight;
@@ -466,7 +486,9 @@ async function childMain() {
   const loadEnd = gameSrc.indexOf('\n    wipe() {', loadStart);
   const loadBody = gameSrc.slice(loadStart, loadEnd);
   // r.* keys read by load()
-  const read = new Set([...loadBody.matchAll(/\br\.(\w+)/g)].map(m => m[1]));
+  // (one line in it names a recipe r too: const r = ...recipes...find)
+  const runReads = loadBody.replace(/const r = \(this\.data\.recipes[^\n]*\n[^\n]*\n/g, '');
+  const read = new Set([...runReads.matchAll(/\br\.(\w+)/g)].map(m => m[1]));
   const readNotWritten = [...read].filter(k => !written.has(k));
   const writtenNotRead = [...written].filter(k => !read.has(k));
   check('T4.1 load() reads no state.run key syncRun never writes',

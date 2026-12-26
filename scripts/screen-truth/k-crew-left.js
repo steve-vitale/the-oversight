@@ -29,7 +29,8 @@ const seen = (P, sel, re) => P.page.evaluate(([q, r]) => {
 }, [sel, re]);
 SCENES['crew-left'] = async (P, ok) => {
   await P.prep(setUp); await P.sheets();
-  await P.tap('*', 'Strike first'); await P.sheets();
+  // The row reads 'Strike first' or 'Fight' by whether it has seen you; this scene is about the way out.
+  await P.tap('[data-pl-sd="strike"]'); await P.sheets();
   await P.page.waitForFunction(() => Scattering.Game.tbfight && Scattering.Game.tbIsPlayerTurn(), null, { timeout: 60000 });
   await P.prep(inFight); await P.page.waitForTimeout(1500); await P.sheets();
   const out = await seen(P, '[data-pl-fc^="escape:"]', '.');

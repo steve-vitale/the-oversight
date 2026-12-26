@@ -92,7 +92,7 @@ const K = require('./lib'), T = K.reporter('villager-spatial-sense');
     T.ok('control: seam off gives the old flat 200-600 for both', G.vbrainForageYield(a, { nx: hx + 1, ny: hy }, 0.5) === 400 && G.vbrainForageYield(b, { nx: hx - 1, ny: hy }, 0.5) === 400);
     G.vbrainDisableSpatial = false;
   } finally { G.plantsKnownBy = known; G.vbrainDisableSpatial = false; }
-  T.ok('the away-forage return asks the brain', /vbrainForageYield\(rid, away, _fRoll\)/.test(K.readSrc('src/js/game.js')));
+  T.ok('the away-forage return asks the brain', /this\.foodTripHaul\(rid, away, .*_fRoll\)/.test(K.readSrc('src/js/game.js')) && /this\.vbrainForageYield\(vid, away, roll\)/.test(K.readSrc('src/js/foodStore.js')));
 
   T.section('what an expedition meets follows what they can track');
   const pool = G.monsterWavePool ? G.monsterWavePool() : G.data.monsters;
@@ -121,7 +121,7 @@ const K = require('./lib'), T = K.reporter('villager-spatial-sense');
   G.state.codex.animals = { rabbit: { level: 3, learnedDay: 0, via: 'test' } };
   const note = (vid) => { const h = (G.dutyFeedCands(vid) || []).find(x => x.dutyTask === 'hunt'); return h ? (h.considerations.find(k => k.id === 'believed_need') || {}).note : null; };
   T.ok('the scholar\'s Codex alone does not tell a villager where prey is', note(a) === 'pantry_protein', String(note(a)));
-  setTile(hx, hy + 1, 'meadow', { wildlife: { rabbit: 2 } });
+  setTile(hx, hy + 1, 'meadow', { wildlife: { cottontail_rabbit: 2 } });
   G.vbrainNotePlace(a, hx, hy + 1);
   T.ok('game they saw with their own eyes does', note(a) === 'known_prey', String(note(a)));
   G.state.codex.animals = {};
@@ -141,12 +141,45 @@ const K = require('./lib'), T = K.reporter('villager-spatial-sense');
     ag.lessons[b] = [];
   } finally { G.plantsKnownBy = kb; for (const id of ids) G.npcSetNode(id, hx, hy); delete G._resourceBeliefForceStale[a]; }
 
+  T.section('a duty and an asked hunt go where that person\'s own spatial sense says');
+  // The behaviour the source check below can't prove (lead 2026-12-25): the
+  // real pick, the real align, two places in this person's memory in turn. The
+  // errand must follow the memory. Cut the call and it no longer does.
+  {
+    const spots = [[1, 0], [-1, 0]];
+    const errand = (kind, task, at) => {
+      blank(a); v.monsterSightings = {}; delete (v.assignments || {})[a]; delete (br().commit || {})[a];
+      v.away = {};
+      // One place really noted, then the whole map known alike but for it (a
+      // memory holds fewer places than the map has, so noting all would drop some).
+      const tx = hx + at[0], ty = hy + at[1];
+      const seen = Object.assign({}, G.vbrainNotePlace(a, tx, ty), { terrain: 'forest_floor', src: 'seen', lastVisitDay: G.state.scholar.day, forage: 0, game: 0 });
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (x !== hx || y !== hy) br().places[a][x + ',' + y] = Object.assign({}, seen);
+      Object.assign(br().places[a][tx + ',' + ty], task === 'hunt' ? { game: 8 } : { forage: 900 });
+      const cand = Object.assign({ kind, w: 50, vbrainSrc: kind.toLowerCase(), considerations: [] }, kind === 'ASSIGN' ? { assignTask: task } : { dutyTask: task });
+      G.vbrainScorePick(a, [{ kind: 'HAVEN_CHORE', w: 0.01, chore: 'fire' }, cand], { rng: () => 0 });
+      const o = { kind: 'HAVEN_CHORE', purpose: 'chore', indoor: true, state: 'indoor', chore: 'fire', tx: hx, ty: hy, tightness: 0, partsLeft: 2 };
+      G.vbrainAlignObjective(a, o, hx, hy);
+      return o;
+    };
+    const follows = (kind, task) => spots.every(at => { const o = errand(kind, task, at); return !o.indoor && o.tx === hx + at[0] && o.ty === hy + at[1]; });
+    const real = G.vbrainSpatialTarget;
+    for (const [kind, task, say] of [['ASSIGN', 'hunt', 'an asked hunt goes to the ground where they saw game'], ['DUTY', 'hunt', 'a hunt taken on as a duty does too'], ['DUTY', 'forage', 'a foraging duty goes to the ground that fed them']]) {
+      const o = errand(kind, task, spots[0]);
+      T.ok(say + ', whichever ground that was', follows(kind, task), JSON.stringify({ tx: o.tx - hx, ty: o.ty - hy, where: o.where, kind: o.kind, indoor: o.indoor }));
+      G.vbrainSpatialTarget = () => null;
+      try { T.ok('control: with the call cut, ' + kind + ' ' + task + ' no longer follows their memory', !follows(kind, task) && !errand(kind, task, spots[0]).indoor); }
+      finally { G.vbrainSpatialTarget = real; }
+    }
+    delete (br().commit || {})[a];
+  }
+
   T.section('no Math.random in the departure path');
   const brainSrc = K.readSrc('src/js/villager-brain.js').replace(/\/\/.*$/gm, '');
   T.ok('villager-brain.js contains no Math.random', !/Math\.random/.test(brainSrc));
   const wp = K.readSrc('src/js/win-plan.js');
   const launch = wp.slice(wp.indexOf('winPlanLaunchParty(vid,'), wp.indexOf("// Departure gate for agencyTick. Returns 'hold'"));
   T.ok('the shared party launcher contains no Math.random', launch.length > 500 && !/Math\.random/.test(launch.replace(/\/\/.*$/gm, '')), 'len=' + launch.length);
-  T.ok('objPick, the duty align and the expedition launch all ask for a spatial target', /vbrainSpatialTarget\(vid, o\.purpose === 'traps'/.test(K.readSrc('src/js/villager-objectives.js')) && /this\.vbrainSpatialTarget\(vid, purpose, hx, hy, reach\)/.test(K.readSrc('src/js/villager-brain.js')) && /vbrainSpatialTarget\(vid, 'expedition'/.test(K.readSrc('src/js/villager-agency.js')));
+  T.ok('objPick, the duty align and the expedition launch all ask for a spatial target', /vbrainSpatialTarget\(vid, o\.purpose === 'traps'/.test(K.readSrc('src/js/villager-objectives.js')) && /this\.vbrainSpatialTarget\(vid, lookFor \|\| purpose, hx, hy, reach\)/.test(K.readSrc('src/js/villager-brain.js')) && /vbrainSpatialTarget\(vid, 'expedition'/.test(K.readSrc('src/js/villager-agency.js')));
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

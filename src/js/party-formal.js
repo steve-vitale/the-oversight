@@ -360,6 +360,8 @@
       v.order = null; // one round. the moment passes.
       const nm = v.name;
       const role = this.roleOf(v.villagerId);
+      // Held feet and slowed ones count for an order as for anything else.
+      const steps = this.orderSteps(v);
       const S_combat = (globalThis.Scattering.combat || {});
       const blocked = (x, y) => this.tbBlocked(x, y) && !(x === v.mx && y === v.my);
       const foes = f.fighters.filter(o => o.alive && !o.fled && o.key !== v.key && S_combat.isFoe && S_combat.isFoe(v, o));
@@ -370,9 +372,9 @@
       if (order === 'distract') {
         // close distance, make noise. the queue notices noise.
         // Loud from clear ground: off what they know will be hit, and not onto it.
-        const danger = this.tbDangerCells();
+        const danger = this.tbDangerCells(null, v);
         let moves = this.orderStepOffMarked(v);
-        while (moves < (v.speed || 3)) {
+        while (moves < steps) {
           const d = Math.max(Math.abs(nearest.mx - v.mx), Math.abs(nearest.my - v.my));
           if (d <= 2) break;
           const nx = v.mx + Math.sign(nearest.mx - v.mx);
@@ -407,15 +409,18 @@
           this.sayOncePerFight(`${nm} looks for a way round behind it. There isn't one.`);
           return false; // and fights from where they are
         }
+        // Held feet: the word is kept for when they can walk, and they fight from
+        // where they are.
+        if (path.length && !steps) { v.flankKey = foe.key; v.flanking = false; return false; }
         // It turns as the bearer moves: a walk that gets no shorter is a chase,
         // not a way round. They give it up and fight.
-        if (path.length && v.flankKey && v.flankLeft != null && path.length > (v.speed || 3) && path.length >= v.flankLeft) {
+        if (path.length && v.flankKey && v.flankLeft != null && path.length > steps && path.length > v.flankLeft) {
           v.flankKey = null; v.flankLeft = null; v.flankQuit = true;
           this.sayOncePerFight(`${nm} gives up circling. It keeps turning. "Straight at it, then."`);
           return false;
         }
         v.flankKey = foe.key;
-        const walk = path.slice(0, v.speed || 3), there = walk.length === path.length;
+        const walk = path.slice(0, steps), there = walk.length === path.length;
         v.flankLeft = path.length - walk.length;
         if (walk.length) {
           [v.mx, v.my] = walk[walk.length - 1];
@@ -458,11 +463,17 @@
       return false;
     },
 
+    // The steps they really have for it (minds.js tbStepsOf): none with held
+    // feet, fewer when slowed. Every order and every offer of one counts these.
+    orderSteps(v) {
+      return this.tbStepsOf(v.speed != null ? v : Object.assign({}, v, { speed: 3 }));
+    },
+
     // Off ground they know will be hit, by the shortest way, before anything they
     // do standing still: the steps it took. Who stays put: someone rallied or
     // braced by nature (villagerDecide), or with no way off before it lands.
     orderStepOffMarked(v) {
-      const C = globalThis.Scattering.combat, danger = this.tbDangerCells(), here = v.mx + ',' + v.my, speed = v.speed || 3;
+      const C = globalThis.Scattering.combat, danger = this.tbDangerCells(null, v), here = v.mx + ',' + v.my, speed = this.orderSteps(v);
       if (!danger.has(here) || v.noDodge || (v.rallied || 0) > 0) return 0;
       const way = C.pathTo(v.mx, v.my, (x, y) => !danger.has(x + ',' + y), (x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());
       if (!way || way.length > speed * Math.max(1, danger.turns.get(here) || 1)) return 0;
@@ -512,6 +523,29 @@
       return f.fighters.filter(m => m.alive && !m.fled && C.isFoe(v, m) && m.telegraph && m.telegraph.kind === 'direct' && m.telegraph.targetKey === v.key &&
         (m.telegraph.turnsLeft || 0) <= 1 && this.encTelegraphKnown(m) && theirs < turnsTo(m.key));
     },
+    // Would this blow land on them if they stood on x,y? One question for the
+    // asks and their words. true, false, or null: it aims again as it lands,
+    // so nobody can say. A direct one finds them wherever they are.
+    orderBlowLandsAt(m, o, x, y) {
+      const t = m.telegraph, type = (t.pattern || {}).type;
+      if (t.kind === 'direct') return t.targetKey === o.key;
+      if (t.only && t.only !== o.key) return false;
+      if ((t.pattern || {}).sweep || t.unavoidable || type === 'lockon') return null;
+      if (t.kind === 'squares' && type !== 'beam' && type !== 'line' && !t.commitCells && !((this.encConfig && this.encConfig(m)) || {}).commitCharge) return null;
+      return (t.cells || []).some(c => c.cx === x && c.cy === y);
+    },
+    // What a carry does about the known blows coming at the one carried: 'lands'
+    // when one still finds them where they end (or before v gets to them),
+    // 'clear' when it takes them out of the way of all there are, else null.
+    orderCarryVsBlows(v, o, to, f) {
+      const C = globalThis.Scattering.combat, n = f.order.length;
+      const turnsTo = key => { const i = f.order.indexOf(key); return i < 0 ? 1e9 : (i - f.turnIdx + n) % n; };
+      const soon = m => (m.telegraph.turnsLeft || 0) <= 1 && turnsTo(m.key) < turnsTo(v.key);
+      const at = f.fighters.filter(m => m.alive && !m.fled && m.telegraph && C.isFoe(o, m) && this.encTelegraphKnown(m))
+        .map(m => ({ now: this.orderBlowLandsAt(m, o, o.mx, o.my), then: this.orderBlowLandsAt(m, o, ...(soon(m) ? [o.mx, o.my] : to)) }));
+      if (at.some(b => b.then === true)) return 'lands';
+      return at.some(b => b.now === true) && at.every(b => b.then === false) ? 'clear' : null;
+    },
     // Told once to stand fast, is this blow worth it? Standing costs them their
     // strike. Not when that strike would finish it; always when the blow could
     // finish them; not when nobody else is there to do the hitting; and else
@@ -519,7 +553,7 @@
     orderWorthStanding(v, f) {
       const C = globalThis.Scattering.combat, blows = this.orderBlows(v, f);
       const worst = blows.reduce((n, m) => n + Math.max(0, ...[].concat(m.telegraph.dmg || 0).map(Number).filter(Number.isFinite)), 0);
-      const own = C.villagerDecide(v, f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(), null, this.tbGridMax()).action;
+      const own = C.villagerDecide(Object.assign({}, v, { speed: this.orderSteps(v) }), f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(null, v), null, this.tbGridMax()).action;
       const it = own.type === 'strike' ? this.tbFighter(own.target) : null;
       if (it && it.hp <= 4 + Math.round((v.wbonus || 0) / 2) - (it.armor || 0) && blows.every(m => m === it)) return { stand: false, why: 'finish' };
       if (worst >= v.hp) return { stand: true, why: 'fatal' };
@@ -543,9 +577,9 @@
     orderWayBehind(v, f) {
       const C = globalThis.Scattering.combat, foe = this.orderNearestFoe(v, f);
       if (!foe || v.hp / (v.maxHp || 100) < 0.5) return null;
-      const round = this.flankPath(v, foe);
-      if (!round || !round.length || round.length > (v.speed || 3)) return null;
-      const decide = at => C.villagerDecide(at, f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(), foe.key, this.tbGridMax());
+      const round = this.flankPath(v, foe), speed = this.orderSteps(v);
+      if (!round || !round.length || round.length > speed) return null;
+      const decide = at => C.villagerDecide(Object.assign({}, at, { speed }), f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(null, v), foe.key, this.tbGridMax());
       const strikes = d => d.action.type === 'strike' && d.action.target === foe.key;
       const [mx, my] = round[round.length - 1], there = decide(Object.assign({}, v, { mx, my }));
       if (there.moves.length || !strikes(there)) return null;
@@ -566,10 +600,10 @@
     // {at, to, gain}: where each ends and how much further off; null: no way.
     orderHaul(v, to, f) {
       const C = globalThis.Scattering.combat, max = this.tbGridMax(), foe = this.orderNearestFoe(to, f);
-      const reach = (v.speed || 3) + (this.roleOf(v.villagerId) === 'carrier' ? 1 : 0);
+      const own = this.orderSteps(v), reach = own ? own + (this.roleOf(v.villagerId) === 'carrier' ? 1 : 0) : 0;
       const off = (x, y) => (foe ? C.distanceToBody(x, y, foe) : 0);
       const free = (x, y) => this.tbCanOccupy(v, x, y) || (x === to.mx && y === to.my);
-      const danger = this.tbDangerCells(), marked = p => (danger.has(p[0] + ',' + p[1]) ? 1 : 0);
+      const danger = this.tbDangerCells(null, v), marked = p => (danger.has(p[0] + ',' + p[1]) ? 1 : 0);
       let best = null;
       const consider = plan => {
         plan.bad = 2 * marked(plan.to) + marked(plan.at);
@@ -583,7 +617,7 @@
         consider({ at: [ax, ay], to: [to.mx, to.my], gain: 0, steps: way.length });
         for (const avoid of danger.size ? [null, danger] : [null]) {
           let at = [ax, ay], left = [to.mx, to.my];
-          for (let s = 0; foe && s < 2; s++) {
+          for (let s = 0; foe && own && s < 2; s++) {
             const n = C.stepAway(at[0], at[1], Math.max(foe.mx, Math.min(at[0], foe.mx + this.fighterSize(foe) - 1)), Math.max(foe.my, Math.min(at[1], foe.my + this.fighterSize(foe) - 1)),
               (x, y) => !free(x, y) || (x === left[0] && y === left[1]), avoid, max);
             if (!n || off(n.x, n.y) <= off(at[0], at[1])) break;
@@ -603,6 +637,9 @@
     // WHAT YOU COULD ASK OF THEM NOW: at most two, the most pressing first,
     // each only if it would do something on their coming turn and is not what
     // they would do unasked. Saying it costs you nothing; it is their turn.
+    // With a blow on its way to somebody, one of the two is an answer to it:
+    // their own standing fast, or a carry that takes them out of its way. The
+    // rest wait their turn: once one is asked, the next comes up.
     orderOffers() {
       const f = this.tbfight, C = globalThis.Scattering.combat;
       if (!f || f.over || !this.inParty) return [];
@@ -625,31 +662,38 @@
         // Told once, they do it unasked. Standing fast can be asked again for a
         // blow they would sooner fight through: for that one, the word stands.
         const again = order => !!(v.told && v.told[order]);
-        const add = (order, rank, label, promise) => { if (order !== own && !underway[order] && (!again(order) || order === 'hold')) asks[order].push(Object.assign({ order, vid: v.villagerId, name: nm, rank, label, promise }, again(order) && { again: true })); };
+        const add = (order, rank, label, promise, answers) => { if (order !== own && !underway[order] && (!again(order) || order === 'hold')) asks[order].push(Object.assign({ order, vid: v.villagerId, name: nm, rank, label, promise }, again(order) && { again: true }, answers != null && { answers })); };
         const hurt = this.orderWounded(v, f), haul = hurt && this.orderHaul(v, hurt, f);
         if (haul) {
-          const heal = role === 'healer' ? 12 : 6, who = called(hurt);
-          if (haul.gain > 0) add('carry', haul.steps - heal, `Ask ${nm} to get ${who} clear`, `${spent} ${haul.gain} square${haul.gain === 1 ? '' : 's'} further off, and ${heal} health.`);
-          else add('carry', haul.steps - heal, `Ask ${nm} to see to ${who === 'you' ? 'your wound' : who}`, `${spent} Binds the wound: ${heal} health.`);
+          const heal = role === 'healer' ? 12 : 6, who = called(hurt), vs = this.orderCarryVsBlows(v, hurt, haul.to, f);
+          // What the blow does comes first: the button holds three short lines.
+          const saves = vs === 'clear' ? left(hurt) : null, off = `${haul.gain} square${haul.gain === 1 ? '' : 's'}`;
+          const blow = vs === 'lands' ? 'The blow still lands.' : vs === 'clear' ? "Out of the blow's way." : '';
+          if (haul.gain > 0) add('carry', haul.steps - heal, `Ask ${nm} to get ${who} clear`, blow ? `${blow} ${off} off, ${heal} health, their turn.` : `${spent} ${off} further off, and ${heal} health.`, saves);
+          else add('carry', haul.steps - heal, `Ask ${nm} to see to ${who === 'you' ? 'your wound' : who}`, blow ? `${blow} Binds the wound: ${heal} health, their turn.` : `${spent} Binds the wound: ${heal} health.`, saves);
         }
         const after = this.encUsesFifo && this.encUsesFifo(foe) ? this.encCurrentTarget(foe) : null;
         if (after && after.key !== v.key && left(after) < 0.5 && left(v) >= 0.5) add('distract', -left(v), `Ask ${nm} to draw it off`, `Costs their turn. It goes for ${nm} next, not ${called(after)}.`);
-        if (this.orderBlowComing(v, f)) add('hold', left(v) + (again('hold') ? 1 : 0), `Ask ${nm} to stand fast`, again('hold') ? 'They would sooner fight on. Two fifths off the blow, for their turn.' : `${spent} The blow coming lands two fifths lighter.`);
+        if (this.orderBlowComing(v, f)) add('hold', left(v) + (again('hold') ? 1 : 0), `Ask ${nm} to stand fast`, again('hold') ? 'They would sooner fight on. Two fifths off the blow, for their turn.' : `${spent} The blow coming lands two fifths lighter.`, left(v) + (again('hold') ? 1 : 0));
         const round = this.orderWayBehind(v, f);
         if (round) add('flank', round.length, `Ask ${nm} to get behind it`, `Free to you. ${round.length} step${round.length === 1 ? '' : 's'} round, then a blow half as hard again.`);
       }
-      const out = [];
-      for (const order of ['carry', 'distract', 'hold', 'flank']) {
-        const one = asks[order].filter(a => !out.some(o => o.vid === a.vid)).sort((a, b) => a.rank - b.rank)[0];
+      const ORDERS = ['carry', 'distract', 'hold', 'flank'];
+      const answer = asks.carry.concat(asks.hold).filter(a => a.answers != null).sort((a, b) => a.answers - b.answers)[0];
+      const out = answer ? [answer] : [];
+      // One each; but whoever the blow is coming at may be the only one who
+      // could do the other thing, and then that is yours to choose.
+      for (const same of answer ? [false, true] : [false]) for (const order of ORDERS) {
+        const one = asks[order].filter(a => !out.some(o => o.order === order || (!same && o.vid === a.vid))).sort((a, b) => a.rank - b.rank)[0];
         if (one && out.length < 2) out.push(one);
       }
-      return out;
+      return out.sort((a, b) => ORDERS.indexOf(a.order) - ORDERS.indexOf(b.order));
     },
     // The walk round behind it from where they stand: [] there, null no way.
     flankPath(v, foe) {
       const C = globalThis.Scattering.combat;
       return C.pathTo(v.mx, v.my, (x, y) => C.distanceToBody(x, y, foe) === 1 && this.tbIsBehind(foe, x, y),
-        (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());
+        (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells(null, v) : null, this.tbGridMax());
     },
 
     // role-driven defaults: no manual order? the role decides.
@@ -666,7 +710,7 @@
           const foe = f.fighters.find(o => o.kind === 'monster' && o.alive && !o.fled);
           if (foe && this.encUsesFifo && this.encUsesFifo(foe)) {
             const cur = this.encCurrentTarget(foe);
-            if (cur && cur.key !== v.key && (!v.flankQuit || (this.flankPath(v, foe) || { length: 1e9 }).length <= (v.speed || 3))) return 'flank';
+            if (cur && cur.key !== v.key && (!v.flankQuit || (this.flankPath(v, foe) || { length: 1e9 }).length <= this.orderSteps(v))) return 'flank';
           }
         } catch (e) {}
       }

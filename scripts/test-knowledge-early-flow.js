@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // test-knowledge-early-flow.js — proof for knowledge acquisition repair (Steve 2026-10-09).
-// Asserts the four early-knowledge flows on a fixed seed:
-//   A. a curious forager examines unknowns within 2 days (fieldNotes grow)
+// Asserts the four early-knowledge flows (any seed):
+//   A. a curious forager on the asked forage looks at a plant nobody knows, and
+//      the third look names it for them and for Haven
 //   B. 3 examinations + testCautiously (taste) -> L1, source 'fieldwork', no teaching event
 //   C. days 1-5: every fireside teaches when something is learnable
 //   D. one plant rumor spreads village-wide within 4 days (16 day-parts)
@@ -25,34 +26,35 @@ async function main() {
   console.log(`seed=${SEED} roster=${roster.length} day=${Game.state.scholar.day}`);
 
   // ---------- A. curious forager examines ----------
+  // Prepared scene (labelled): one resident, and one plant nobody at Haven
+  // knows, so a look can only be at that plant. It used to call the duty up to
+  // 47 times over every unknown plant and hope the picks fell right, which
+  // failed on most seeds and named no cause (w5 2026-12-24).
   console.log('A. curious forager field notes');
-  const forager = roster[0];
-  try {
-    const person = Game.getPerson(forager);
-    person.personality = person.personality || {};
-    person.personality.curiosity = 'curious';
-  } catch (e) {}
-  v.fieldNotes = {};
-  // 6 forage resolutions ~= 2 days of assigned foraging
-  for (let i = 0; i < 6; i++) {
-    try { Game.resolveOneAssignment(forager, { task: 'forage' }); } catch (e) {}
-  }
-  const fn = (v.fieldNotes || {})[forager] || {};
-  const totalLooks = Object.values(fn).reduce((a, b) => a + b, 0);
-  ok('fieldNotes non-empty after 6 forage resolutions', totalLooks > 0, `${totalLooks} looks`);
-  // 3rd-look transition: pre-seed 2 looks, one more resolution completes
-  const pidA = (Game.data.plants || []).map(p => p.id).find(id =>
-    !((v.taught[forager] || []).includes(id)) && !((v.sharedKnowledge || {})[id]) && !((Game.state.codex.plants || {})[id]));
-  v.fieldNotes[forager] = { [pidA]: 2 };
-  const sharedBefore = Object.keys(v.sharedKnowledge || {}).length;
-  try { Game.resolveOneAssignment(forager, { task: 'forage' }); } catch (e) {}
-  // force the pre-seeded plant to be the pick: run until it completes or 40 tries
-  let completed = !!((v.sharedKnowledge || {})[pidA]);
-  for (let i = 0; i < 40 && !completed; i++) {
-    try { Game.resolveOneAssignment(forager, { task: 'forage' }); } catch (e) {}
-    completed = !!((v.sharedKnowledge || {})[pidA]);
-  }
-  ok('3rd look identifies (sharedKnowledge grows)', completed, pidA);
+  const forager = roster.find(id => { const p = Game.getPerson(id); return p && !p.dead && Game.getPerson(id) === p; });
+  const person = Game.getPerson(forager);
+  const temper = q => { person.personality = Object.assign({}, person.personality, { curiosity: q }); };
+  const pidA = (Game.data.plants || []).map(p => p.id).find(id => !Game.plantKnownBy(forager, id, v) && !((Game.state.codex.plants || {})[id]));
+  const sharedWas = v.sharedKnowledge || {};
+  const known = {};
+  for (const p of Game.data.plants) if (p.id !== pidA) known[p.id] = { discoveredBy: roster[1], day: 1, level: 1 };
+  // Each call is a new morning's foraging: an asked forager works three parts
+  // a day and is then home (foodStore.js dutyFood, w5 2026-12-24).
+  const forageDay = () => { v.dutyTrip = {}; Game.resolveOneAssignment(forager, { task: 'forage' }); };
+  const looks = () => ((v.fieldNotes || {})[forager] || {})[pidA] || 0;
+  v.fieldNotes = {}; v.sharedKnowledge = Object.assign({}, known);
+  temper('incurious'); forageDay();
+  ok('control: someone with no curiosity works the ground and takes no notes', looks() === 0, `${looks()} looks`);
+  temper('curious'); forageDay();
+  ok('a curious forager looks at the plant they do not know', looks() === 1, `${looks()} looks at ${pidA}`);
+  forageDay();
+  ok('control: two looks do not name it', looks() === 2 && !v.sharedKnowledge[pidA] && !Game.plantKnownBy(forager, pidA, v), `${looks()} looks`);
+  forageDay();
+  const found = v.sharedKnowledge[pidA];
+  ok('3rd look identifies it, for them and for Haven', !!found && found.discoveredBy === forager && Game.plantKnownBy(forager, pidA, v) && !!(v.plantRumors || {})[pidA], JSON.stringify(found || null));
+  const other = roster.find(id => id !== forager && Game.getPerson(id) && !((v.taught[id] || []).includes(pidA)));
+  ok('control: the others have still to hear it', !!other && !(v.taught[other] || []).includes(pidA), String(other));
+  v.sharedKnowledge = sharedWas;
 
   // ---------- B. fieldwork self-ID: 3 examines + taste -> L1 ----------
   console.log('B. fieldwork self-identification');
@@ -93,7 +95,10 @@ async function main() {
 
   // ---------- D. village-wide spread within 4 days ----------
   console.log('D. rumor spreads village-wide in <=4 days');
-  const pidD = (Game.data.plants || []).map(p => p.id).find(id => !((v.taught[roster[0]] || []).includes(id)));
+  // A plant nobody knows from any store: someone who brought it from home
+  // needs no teaching, and reading taught[] alone counted them as left out.
+  const knowsD = (rid, id) => Game.plantKnownBy(rid, id, v);
+  const pidD = (Game.data.plants || []).map(p => p.id).find(id => !roster.some(rid => knowsD(rid, id)));
   v.plantRumors = { [pidD]: { day: Game.state.scholar.day } };
   // one knower, everyone else must learn
   const knower = roster[0];
@@ -103,12 +108,12 @@ async function main() {
     if (rid === knower) continue;
     v.taught[rid] = (v.taught[rid] || []).filter(id => id !== pidD);
   }
-  const learners0 = roster.filter(rid => !(v.taught[rid] || []).includes(pidD)).length;
+  const learners0 = roster.filter(rid => !knowsD(rid, pidD)).length;
   for (let part = 0; part < 16; part++) { // 4 days x 4 parts
     try { Game.spreadPlantKnowledge(); } catch (e) {}
   }
-  const learners1 = roster.filter(rid => !(v.taught[rid] || []).includes(pidD)).length;
-  ok('full village knows within 16 parts', learners1 === 0, `${learners0} -> ${learners1} learners left`);
+  const learners1 = roster.filter(rid => !knowsD(rid, pidD)).length;
+  ok('full village knows within 16 parts', learners0 === roster.length - 1 && learners1 === 0, `${learners0} -> ${learners1} learners left`);
 
   console.log(`\nRESULT seed=${SEED}: ${pass} pass, ${fail} fail`);
   process.exit(fail ? 1 : 0);

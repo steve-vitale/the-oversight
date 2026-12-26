@@ -180,11 +180,13 @@
         if ((ov.population | 0) <= 0) { ov.extinct = true; ov.emptiedDay = day; }
       }
       try { this._nudgeOpinion(pr.target, P.opinion | 0, 'plunder'); } catch (e) { console.warn('[roads] plunder opinion', e && e.message); }
+      try { if (this.applicantDeed) this.applicantDeed(pr.target, 'plunder'); } catch (e) { console.warn('[roads] plunder deed', e && e.message); }
       var caps = [];
       try { if (this.takeCaptives && ov && !ov.extinct) caps = this.takeCaptives(pr.target) || []; } catch (e) { console.warn('[roads] plunder captives', e && e.message); }
       var loot = ov ? Math.max(0, meet.loot | 0) : 0;
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
+        if (loot > 0 && this.tallySource) this.tallySource('tribute', 'plunder', loot);
         if (loot > 0) this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
       } catch (e) { console.warn('[roads] plunder loot', e && e.message); }
       this._roadsChaosDeed('plunder', pr.target);

@@ -30,11 +30,11 @@ const K=require('./lib'),T=K.reporter('cornucopia-wired');
  fresh();gather();BA.onDayTick(G);T.ok('dawn breaks the plant chain',BA.forageMult(G)===1);
  gather();G.startCombat('hushwolf');T.ok('a combat interruption breaks the plant chain',BA.forageMult(G)===1);G.tbfight=null;
  // Real duty: record its existing ecology result rather than replace it.
- fresh(false);v.npcAbilities[npc]=['cornucopia'];const depletion=G.villagerDepleteTiles;let dep;
- G.villagerDepleteTiles=function(...args){dep=depletion.apply(this,args);return dep;};
- try{fixed(()=>G.resolveOneAssignment(npc,{task:'forage'}));}finally{G.villagerDepleteTiles=depletion;}
- const raw=450*G.villagerCompetence(npc,'forage')*G.trustTaskMult(npc)*(dep.depleted>0?G.vigorYieldMult(dep.avgVigor):0.3);
- T.ok('NPC duty generates the same15percent actual pantry bonus',G.pantryKcal()===Math.round(raw*1.15)&&BA.forageMult(G,npc)===1.15,JSON.stringify({pantry:G.pantryKcal(),raw}));
+ fresh(false);v.npcAbilities[npc]=['cornucopia'];const duty=G.dutyFood;let trip;
+ G.dutyFood=function(...args){trip=duty.apply(this,args);return trip;};
+ try{fixed(()=>G.resolveOneAssignment(npc,{task:'forage'}));}finally{G.dutyFood=duty;}
+ const raw=trip?trip.kcal:0;
+ T.ok('NPC duty generates the same15percent actual pantry bonus',raw>0&&G.pantryKcal()===Math.round(raw*1.15)&&BA.forageMult(G,npc)===1.15,JSON.stringify({pantry:G.pantryKcal(),raw}));
  T.ok('NPC duty bonus retains its own harvest source',v.pantry.every(i=>i.harvestShares?.[npc]===1));
  fixed(()=>G.resolveOneAssignment(npc,{task:'wood'}));T.ok('an NPCs other duty breaks their own chain',BA.forageMult(G,npc)===1);
  T.ok('NPC work does not grant a payoff or streak to the player',!G.hasAbility('cornucopia')&&BA.forageMult(G)===1);

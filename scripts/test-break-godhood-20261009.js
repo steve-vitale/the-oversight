@@ -128,6 +128,7 @@ async function main() {
       `G2a: second_wind WITHOUT active rage heals to 1 HP (got ${s.health}, seed ${seed})`);
     // Now genuinely raging: full heal.
     s.secondWindDay = s.day - 1; s.secondWindUses = 0;
+    Game.state.village.godpathSurvival = {}; // the kept record of uses is the one the game reads (43498d1b93)
     s.rageActive = { rounds: 2, dmgMult: 2.0 };
     s.health = 0; s.hp = 0;
     Game.maybeCheatDeath();
@@ -148,13 +149,15 @@ async function main() {
       bearer: null, victim: vids[0], beats: 1, deadline: s.day + 1,
     };
     s.moltWeek = -1; s.moltUses = 0;
-    s.secondWindDay = s.day - 1; s.secondWindUses = 0;
+    s.secondWindDay = s.day - 1; s.secondWindUses = 1; // spent yesterday, free today
+    Game.state.village.godpathSurvival = {}; // the kept record of uses is the one the game reads (43498d1b93)
     s.health = 0; s.hp = 0;
     const held = Game.maybeCheatDeath();
     assert(held === true, `G3a: death held by the link (seed ${seed})`);
-    assert((s.moltUses || 0) === 0 && s.moltWeek === -1,
+    // A use is written with its day or its week, so those say whether one went.
+    assert(s.moltWeek === -1,
       `G3b: molt NOT consumed while link holds (seed ${seed})`);
-    assert((s.secondWindUses || 0) === 0,
+    assert(s.secondWindDay === s.day - 1,
       `G3c: second_wind NOT consumed while link holds (seed ${seed})`);
     assert(s.health === 0, `G3d: health untouched by cheats (seed ${seed})`);
     Game.state.phoenixLink = null;

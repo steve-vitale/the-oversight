@@ -149,7 +149,7 @@ function nearestTile(pred) {
   }
   return best;
 }
-const inField = (m, x, y) => !!(m && m.modFieldSet && m.modFieldSet.has(x + ',' + y));
+const inField = (m, x, y) => !!(m && (m.modField || []).includes(x + ',' + y));
 
 async function freshRun() {
   Game.genDetail = () => Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => 'grass'));

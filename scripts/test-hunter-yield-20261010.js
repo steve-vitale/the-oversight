@@ -72,7 +72,12 @@ function withForcedRandom(value, fn) {
     const restoreTheft = K.noSnareTheft(Game);
     withForcedRandom(0, () => Game.checkTraps());
     restoreTheft();
-    const carcass = S().inventory.slice(before).find(i => i.foodState === 'carcass');
+    // A deer is more than a pack holds beside its load: it lies at the trap,
+    // or goes to the counter on Haven's own ground, which is where this
+    // fixture stands (killCarry.js, 2026-12-25). Measure it where it is.
+    const box = [S().inventory.slice(before), Game.prepStash(), ...(Game.state.corpses || []).map(c => c.items || [])]
+      .find(b => b.some(i => i.foodState === 'carcass')) || [];
+    const carcass = box.find(i => i.foodState === 'carcass');
     ok(!!carcass, 'forced trap catch yields a carcass');
     ok(carcass && carcass.hiddenKcal === deer.calories,
       'carcass gross is the species gross (' + deer.calories + '), not skill-inflated',
@@ -80,9 +85,9 @@ function withForcedRandom(value, fn) {
     // end-to-end: clean it, total food can never exceed the gross
     S().inventory.push({ itemId: 'stone_knife', name: 'Stone knife' });
     try { Game.learnTechnique('clean', 'trial'); Game.learnTechnique('clean', 'trial'); } catch (e) {}
-    const idx = S().inventory.indexOf(carcass);
-    Game.cleanCarcass(idx);
-    const meat = S().inventory.filter(i => i.foodKind === 'meat' && i.foodState === 'cleaned');
+    const idx = box.indexOf(carcass);
+    Game.cleanCarcass(idx, box, { blade: true });
+    const meat = box.filter(i => i.foodKind === 'meat' && i.foodState === 'cleaned');
     const total = meat.reduce((n, i) => n + (i.kcalEach || 0) * (i.units || 1), 0);
     ok(total <= deer.calories, 'cleaned total never exceeds the animal\'s chemical energy', 'total=' + total);
     const yfrac = typeof Game.butcherYieldFrac === 'function' ? Game.butcherYieldFrac('trapped') : 0.40;
@@ -101,9 +106,12 @@ function withForcedRandom(value, fn) {
     t.type = 'creek';
     t.wildlife = { bluegill: 5, creek_chub: 5 };
     S().inventory.push({ itemId: 'fishing_line', name: 'Fishing line' });
-    const before = S().inventory.length;
+    // The pack and the counter: a full pack sends a catch to the counter here.
+    const caught = () => S().inventory.concat(Game.prepStash()).filter(i => i.foodState === 'carcass');
+    const before = new Set(caught());
     withForcedRandom(0, () => Game.fish());
-    const catches = S().inventory.slice(before).filter(i => i.foodState === 'carcass');
+    const catches = caught().filter(i => !before.has(i));
+
     ok(catches.length >= 1, 'forced line catch yields a carcass');
     const bad = catches.filter(c => (c.hiddenKcal || 0) > 200);
     ok(bad.length === 0, 'no catch exceeds its species gross (no tackle/skill inflation)',
@@ -116,9 +124,10 @@ function withForcedRandom(value, fn) {
     const t = Game.playerTile();
     t.wildlife = { rohu: 5 }; // South Asian stock is not woodland fish.
     ok(!Game.regionFish().includes('rohu'), 'control species is outside the regional fish pool');
-    const before = S().inventory.filter(i => i.foodState === 'carcass').length;
+    const lying = () => S().inventory.concat(Game.prepStash()).filter(i => i.foodState === 'carcass').length;
+    const before = lying();
     withForcedRandom(0, () => Game.fish());
-    ok(S().inventory.filter(i => i.foodState === 'carcass').length === before,
+    ok(lying() === before,
       'forced roll yields no fish outside the regional pool');
     ok(t.wildlife.rohu === 5, 'non-native stock remains untouched');
   }

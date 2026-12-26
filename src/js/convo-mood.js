@@ -347,8 +347,7 @@
         const isPerson = (typeof this.corpseIsPerson === 'function')
           ? (c) => { try { return this.corpseIsPerson(c); } catch (e) { return false; } }
           : (c) => c && (c.kind === 'person' || c.kind === 'villager');
-        griefLive = corpses.some(c => c && isPerson(c) &&
-          (day - (c.dayDied || 0)) >= 0 && (day - (c.dayDied || 0)) <= 3);
+        griefLive = corpses.some(c => { if (!c || !isPerson(c)) return false; const md = this.deathMournDay ? this.deathMournDay(c) : (c.dayDied || 0); return md != null && (day - md) >= 0 && (day - md) <= 3; });
       } catch (e) {}
     }
     return griefLive;

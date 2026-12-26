@@ -3,28 +3,10 @@
 // representative-earned negotiation, tribute in real food, primary demands,
 // proving worth via deeds, the vassal's gambit, bidding for primacy,
 // succession crises on leader death (mantle-path), the earned subordinate ending.
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/journal.js',
- 'src/js/party.js', 'src/js/truth.js', 'src/js/storage.js', 'src/js/perceive.js',
- 'src/js/food.js', 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
- 'src/js/betrayal.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-globalThis.Scattering.Game.progState = function () {
-  const s = this.state.scholar; s.prog = s.prog || {};
-  s.prog.moments = s.prog || []; return s.prog;
-};
-globalThis.Scattering.Game.recordMoment = function () {};
-globalThis.Scattering.Game.broadcastLine = function () {};
-eval(fs.readFileSync(path.join(ROOT, 'src/js/membership.js'), 'utf8'));
-// recordDeed stub BEFORE hierarchy.js so the proveWorth wrap applies
-globalThis.Scattering.Game.recordDeed = function (vid, type, text, magnitude) { return { vid: vid, mag: magnitude }; };
-eval(fs.readFileSync(path.join(ROOT, 'src/js/hierarchy.js'), 'utf8'));
-const Game = globalThis.Scattering.Game;
+// The whole game in index.html order, through the shared loader (w16 2026-12-25;
+// the list written out here had fallen behind the game and no longer loaded it).
+const { loadGame } = require('./sim-harness');
+let Game;
 
 let pass = 0, fail = 0;
 function ok(name, cond) {
@@ -59,7 +41,9 @@ function makeLink(asSub) {
 }
 
 (async () => {
-  await Game.init();
+  const loaded = await loadGame({ seed: 11, mode: 'hierarchy', narration: true });
+  Game = loaded.Game;
+  if (loaded.loadFails.length) throw Error('did not load: ' + loaded.loadFails.join('; '));
 
   // 1. module + representative (earned, not appointed)
   freshGame();
@@ -97,6 +81,8 @@ function makeLink(asSub) {
   freshGame();
   link = makeLink(true);
   link.tributePaidWeek = -5;
+  // A link made mid-week owes nothing for that week (2026-10-10): this one stood all of it.
+  link.day = 7;
   var trustBefore = link.trust;
   Game.mshipState().lastLinkWeek = -99;
   Game.state.scholar.day = 14; // new week

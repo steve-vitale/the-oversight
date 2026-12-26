@@ -171,9 +171,15 @@
         const e = mine[id].evo && game.giftEvolution && game.giftEvolution(L.id, id), def = e && ix.evolutions.get(e.id);
         if (def) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
       }
+      // a skill of theirs at its top (villager-magic.js npcSkillTopsOut)
+      const sk = ((game.state.village || {}).npcSkillEvo || {})[L.id] || {};
+      for (const fam of Object.keys(sk)) {
+        const def = sk[fam] && ix.evolutions.get(sk[fam].evo);
+        if (def && !out.some(o => o.id === def.id)) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
+      }
       return out;
     }
-    for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+    for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])) {
       const evo = ab && ab.evolution;
       const def = evo && ix.evolutions.get(evo.id);
       if (def) out.push({ id: def.id, name: def.name || def.id, kind: 'evolution', triggers: def.triggers });
@@ -311,7 +317,17 @@
   const movedRound = new WeakMap();
   on('onMove', function (game, ctx) {
     if (ctx.actorFighter && game.tbfight) movedRound.set(ctx.actorFighter, game.tbfight.round || 0);
+    if (ctx.blink && ctx.actorFighter && game.tbfight) blinkRound.set(ctx.actorFighter, game.tbfight.round || 0);
   });
+  // Who blinked, and in which round (a blink raises onMove with blink: true).
+  const blinkRound = new WeakMap();
+  function blinked(game, me) { return !!(me && game.tbfight && blinkRound.get(me) === (game.tbfight.round || 0)); }
+  // Raging: the bearer's rage (scholar.rageActive), a villager's (_vRageRounds).
+  function raging(game, L, me) {
+    if (L && L.isPlayer) { const r = ((game.state || {}).scholar || {}).rageActive; return !!(r && (r.rounds || 0) > 0); }
+    return !!(me && (me._vRageRounds || 0) > 0);
+  }
+  const FRIEND = { player: 1, villager: 1, ally: 1 };
   function bodyDist(game, of, from) {
     return game.fighterDistTo ? game.fighterDistTo(of, from.mx, from.my) : cheb(of, from);
   }
@@ -378,7 +394,21 @@
     // Stood their ground: no step since their own latest turn began.
     if (c.selfUnmoved != null && unmoved(game, me) !== !!c.selfUnmoved) return false;
     if (c.inCombat != null && !!(game.tbfight && !game.tbfight.over) !== !!c.inCombat) return false;
+    // The one who acted is on the holder's side (and not the holder).
+    if (c.actorFriend != null && !!(ctx.actorFighter && ctx.actorFighter !== me && FRIEND[ctx.actorFighter.kind]) !== !!c.actorFriend) return false;
+    // ...and is emboldened (rallyBuff: Rally Aura, War Cry, Live Broadcast).
+    if (c.actorEmboldened != null && !!(ctx.actorFighter && (ctx.actorFighter.rallyBuff || 0) > 0) !== !!c.actorEmboldened) return false;
+    if (c.selfRaging != null && raging(game, L, me) !== !!c.selfRaging) return false;
+    if (c.selfBlinked != null && blinked(game, me) !== !!c.selfBlinked) return false;
+    // The holder holds these gifts now (a pair that pays off by one of its
+    // part sets names that set here).
+    if (c.selfHolds != null && ![].concat(c.selfHolds).every(id => L.isPlayer ? !!(game.hasAbility && game.hasAbility(id)) : !!(game.npcHasAbility && game.npcHasAbility(L.id, id)))) return false;
+    // A blow taken on a brace (onBlocked raised by the brace, not by armor).
+    if (c.brace != null && !!ctx.brace !== !!c.brace) return false;
     if (c.feasted != null && !!(game.feastedActive && game.feastedActive()) !== !!c.feasted) return false;
+    // The holder was really with a living herd animal the day before: a hunt,
+    // an encounter, one on their own ground (game.js herdMetOn). A cause, no draw.
+    if (c.metHerd != null && !!(game.herdMetOn && game.herdMetOn(L.isPlayer ? 'p' : L.id, ((((game.state || {}).scholar) || {}).day || 0) - 1)) !== !!c.metHerd) return false;
     // Gates last, so a failed condition never spends one.
     const st = (c.every != null || c.oncePerFight || c.oncePerTurn || c.oncePerDay) ? gateState(game, key) : null;
     if (c.oncePerFight || c.oncePerDay) { if (st.used) return false; }
@@ -435,7 +465,10 @@
         const o = { source: d.source || entry.name, by: L.fighter ? L.fighter.key : null };
         if (d.chance != null) o.chance = d.chance;
         if (d.turns != null) o.turns = d.turns;
+        const wind = d.id === 'hesitate' && game.windupNote ? game.windupNote(t) : '';
         for (let i = 0; i < (d.stacks || 1); i++) game.applyStatus(t, d.id, o);
+        // Words only: a hesitate does not stop a blow already wound up.
+        if (wind) game.say(wind.trim() + ' (' + entry.name + ')');
       }
     },
     cure(game, d, ctx, L, entry) {
@@ -464,12 +497,15 @@
         if (!t.alive || (game.fighterSize && game.fighterSize(t) > 1)) continue;
         let dx = Math.sign(t.mx - me.mx), dy = Math.sign(t.my - me.my);
         if (!dx && !dy) dx = 1;
+        let moved = 0;
         for (let i = 0; i < (d.tiles || 1); i++) {
           const nx = t.mx + dx, ny = t.my + dy;
           if (!game.tbCanOccupy(t, nx, ny)) break;
           if (game.tbfight.fighters.some(o => o !== t && o.alive && !o.fled && game.fighterTiles(o).some(c => c[0] === nx && c[1] === ny))) break;
-          t.mx = nx; t.my = ny;
+          t.mx = nx; t.my = ny; moved++;
         }
+        // what really happened, for a say that names it ({pushed})
+        if (t === ctx.targetFighter || ctx._pushed == null) ctx._pushed = { moved, want: d.tiles || 1 };
       }
     },
     // Tempo: hand the holder steps back (never more than a full turn's worth).
@@ -503,7 +539,15 @@
     let tn = 'it';
     try { if (t) tn = t.kind === 'player' ? 'you' : ((t.kind === 'monster' && S.Game && S.Game.encSubject) ? S.Game.encSubject(t) : (t.name || 'it')); }
     catch (e) { fail('fill', e); }
-    return String(text).split('{name}').join(entry.name).split('{self}').join(who).split('{target}').join(tn).split('{n}').join(String(ctx.amount || 0));
+    return String(text).split('{name}').join(entry.name).split('{self}').join(who).split('{target}').join(tn).split('{n}').join(String(ctx.amount || 0))
+      .split('{pushed}').join(pushedWords(ctx._pushed));
+  }
+  // {pushed}: the steps a push really made (a square behind may stop it).
+  function pushedWords(p) {
+    const n = p ? p.moved : 0, want = p ? p.want : 0;
+    if (!n) return 'wants to go, and has nowhere to';
+    const steps = n === 1 ? 'a step' : n === 2 ? 'two steps' : n + ' steps';
+    return n < want ? `backs ${steps} out of the fight, and something behind it stops the rest` : `backs ${steps} out of the fight`;
   }
 
   function fire(game, event, ctx, L, entry, trig, i) {
@@ -516,14 +560,21 @@
       try { game.challengeRevealGear([entry.itemId], 'trigger:' + event); } catch (e) { fail('gear reveal', e); }
     }
     const say = trig.say || null;
-    if (say && (L.isPlayer || trig.sayAll)) game.say(fill(say, ctx, L, entry));
-    else if (say && L.fighter) game.say(fill(trig.sayOther || say, ctx, L, entry));
+    const speak = () => {
+      if (say && (L.isPlayer || trig.sayAll)) game.say(fill(say, ctx, L, entry));
+      else if (say && L.fighter) game.say(fill(trig.sayOther || say, ctx, L, entry));
+    };
+    // A line that names what a push did is said after it happens.
+    const after = !!(say && /\{pushed\}/.test(say + (trig.sayOther || '')));
+    if (!after) speak();
     const list = Array.isArray(trig.do) ? trig.do : (trig.do ? [trig.do] : []);
+    if (after) ctx._pushed = null;
     for (const d of list) {
       const op = ops[d.op];
       if (!op) { fail('unknown op ' + d.op + ' on ' + entry.id, null); continue; }
       try { op(game, d, ctx, L, entry); } catch (e) { fail('op ' + d.op + ' on ' + entry.id, e); }
     }
+    if (after) speak();
     try { if (game.tele) game.tele('trigger', { id: entry.id, kind: entry.kind, on: event, who: L.id }); } catch (e) { fail('tele', e); }
     return true;
   }

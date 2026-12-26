@@ -27,6 +27,9 @@
 //   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - groundOf(id) -> the ground somebody stands on; whoever travels with you is where you are
+//   - nobodyNear(who), eyesAwake(who), eyesNight() -> a night alone with Eyes in the Back, the bearer's and a villager's
+//   - eyesBehind() -> 'player' | villager id | null: who here can't be walked up on; eyesSaw(who) -> their warning on record, and what it taught them
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 //   - meatScent() -> 0-2: how strongly you smell of raw meat, carried or lying dead here
 //   - meatDraw(mdef) -> what that is worth to this monster: all of it to a nose, 1 to a hungry or pack hunter, 0 to the rest
@@ -87,6 +90,10 @@
   const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
   // After this many noes a plotter stops asking you out (lead 2026-12-24).
   const LURE_NOS = 3;
+  // Eyes in the Back, a night with nobody near (agent decision, 2026-12-25):
+  // the rest it costs, the bearer's and a villager's alike, out of 100; and
+  // what it adds to a villager's need for company (two day parts' worth).
+  const EYES_REST = 15, EYES_LONELY = 12;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -94,6 +101,7 @@
   let partyPanelOpen = false;
 
   const methods = {
+    EYES_REST,
 
     // ---------- STATE ----------
 
@@ -136,6 +144,48 @@
     },
 
     // everyone traveling with you, formal or informal
+    // eyesBehind(): who here can't be walked up on (Eyes in the Back): the
+    // bearer, or somebody on the road beside you, on the same ground. The beast
+    // is already here when this is asked; it only decides whether it comes as a
+    // surprise. -> 'player', a villager's id, or null.
+    eyesBehind() {
+      if (this.giftOn('eyes_in_back')) return 'player';
+      return this.travelingWith().find(id => { const n = this.groundOf(id); return n.nx === this.map.px && n.ny === this.map.py && this.giftOn('eyes_in_back', id); }) || null;
+    },
+    // They saw it for the group: on record, and a lesson when nothing else
+    // would have warned you.
+    eyesSaw(who) {
+      if (who !== 'player') this.villagerAbilityEffect(who, 'eyes_in_back', { warned: true });
+      if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught) this.giftTaught(who, 'eyes_in_back', 'road', 'guard');
+    },
+    // groundOf(id): the ground somebody stands on. Whoever travels with you is
+    // where you are; the map keeps them at Haven (npcNode), because nothing
+    // moves a companion's place on it when you walk.
+    groundOf(id) {
+      const away = ((this.state.village || {}).away || {})[id];
+      return id === this.villagerId || (!away && this.travelingWith().includes(id)) ? { nx: this.map.px, ny: this.map.py } : this.npcNode(id);
+    },
+    // nobodyNear(who): are they alone on their ground? The same question for the
+    // bearer and a villager: no other living person on the same map tile.
+    nobodyNear(who) {
+      const v = this.state.village || {}, me = this.villagerId, id = who === 'player' ? me : who;
+      const at = x => this.groundOf(x), a = at(id);
+      return !(v.roster || []).some(x => { if (x === id || (this.vpOf(x) || {}).dead) return false; const b = at(x); return b.nx === a.nx && b.ny === a.ny; });
+    },
+    // eyesAwake(who): a night alone with Eyes in the Back: they never close.
+    eyesAwake(who) { return this.giftOn('eyes_in_back', who) && this.nobodyNear(who); },
+    // eyesNight(): at dawn, what such a night took from a villager: as much rest
+    // as it takes from the bearer (sleep, game.js), and they feel the lack of
+    // company, which is the need the bearer has no number for.
+    eyesNight() {
+      const v = this.state.village || {};
+      for (const id of (v.roster || [])) {
+        if (id === this.villagerId || (this.vpOf(id) || {}).dead || !this.eyesAwake(id)) continue;
+        const n = this.npcNeeds(id), was = n.energy || 0;
+        n.energy = Math.max(0, was - EYES_REST); n.social = Math.min(100, (n.social || 0) + EYES_LONELY);
+        this.tele('eyes_alone', { who: id, lost: was - n.energy });
+      }
+    },
     travelingWith() {
       const v = this.partyState();
       const set = new Set([...this.partyMembers(), ...(v.followers || [])]);
@@ -854,8 +904,7 @@
       // the uprising, which froze the sim's day clock).
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
-        else this.tbAdvance();
+        this.tbGo();
       }
       return this.tbfight;
     },
@@ -1263,7 +1312,7 @@
         return;
       }
       // FLEE: losing badly? run. (existing)
-      if (hpFrac < 0.3 && Math.random() < 0.4) {
+      if (!h._rooted && hpFrac < 0.3 && Math.random() < 0.4) {
         h.fled = true;
         this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
         const v = this.state.village;
@@ -1274,7 +1323,7 @@
       }
       // DESPERATE FIGHT: they don't want this. Nobody does. But they're here.
       let moves = 0;
-      while (moves < (h.speed || 3)) {
+      while (moves < (h._rooted ? 0 : this.seSteps(h))) {
         const d = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
         if (d <= 1) break;
         const nx = h.mx + Math.sign(foe.mx - h.mx);
@@ -1460,6 +1509,9 @@
       for (const c of ((this.corpses ? this.corpses() : this.state.corpses) || [])) {
         if (c && c.node && c.node.x === this.map.px && c.node.y === this.map.py) kg += (c.items || []).reduce((n, it) => n + kgOf(it), 0);
       }
+      // and what the people with you carry of a kill (killCarry.js)
+      const mates = (this.state.village || {}).killShares || [];
+      if (mates.length) { const w = this.travelingWith(); kg += mates.reduce((n, q) => n + (w.includes(q.vid) ? kgOf(q.item) : 0), 0); }
       return kg >= 4 ? 2 : kg >= 0.5 ? 1 : 0;
     },
     // What that is worth to this one: a nose takes all of it, a hungry or
@@ -1621,14 +1673,17 @@
         if (!best || score > best.score) best = { m, mdef, dx: Math.sign(dx), dy: Math.sign(dy), score };
       }
       if (!best) return null;
-      let sight = 0;
+      let sight = 0, eyes = 0;
       try {
         sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
-        if (night) sight += (this.giftOn && this.giftOn('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+        if (night && this.giftOn && this.giftOn('night_eyes')) sight += eyes = 0.3;
+        if (night) sight += this.modTarget('monster.night_detect', 0);
       } catch (e) { console.warn('[party] coming sight', e); }
       const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
       const st = STEALTH[String(best.mdef.behavior || '')];
-      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);
+      const reads = x => x > 0 && x >= (st == null ? 0.2 : st);
+      best.seen = reads(sight);
+      if (best.seen && eyes && !reads(sight - eyes)) best.by = 'night_eyes'; // they are why you saw it first
       return best;
     },
 
@@ -2093,43 +2148,6 @@
       }
     } catch (e) {}
     return r;
-  };
-
-  // tbAdvance routes non-player, non-villager fighters to tbMonsterTurn —
-  // which crashes on hostiles (reads m.mdef.fleeAt of undefined). Route
-  // hostiles to the human betrayer AI instead.
-  const origTbAdvance = Game.tbAdvance;
-  Game.tbAdvance = function () {
-    const f = this.tbfight;
-    if (!f || f.over) return origTbAdvance.call(this);
-    if (!f.fighters.some(x => x.kind === 'hostile' && x.alive && !x.fled)) {
-      return origTbAdvance.call(this);
-    }
-    // Betrayal fight: custom advancement with hostile routing.
-    let guard = 0;
-    while (guard++ < 60) {
-      f.turnIdx++;
-      if (f.turnIdx >= f.order.length) {
-        f.turnIdx = 0; f.round++;
-        // ROUND WRAP (journey-crisis r154, 2026-11-07): the old code
-        // inlined the ROUND announcement here and never called
-        // tbRoundWrap — so in ANY fight with a living hostile human
-        // (betrayal, uprising, justice) the whiff-forever guard, the
-        // order re-sort, the belltoad chorus and the eviction-wall
-        // expiry never ran. A betrayal stall spun 26,001+ rounds with
-        // nobody landing a hit (r150 seed 13402). tbRoundWrap already
-        // says ROUND N! and plays the round sound — call it, exactly
-        // like the sync tbAdvance does, and stop if the guard ended
-        // the fight inside the wrap.
-        this.tbRoundWrap(f);
-        if (!this.tbfight || this.tbfight.over) return;
-      }
-      const c = this.tbFighter(f.order[f.turnIdx]);
-      if (!c || !c.alive || c.fled) continue;
-      if (c.kind === 'player') { this.tbBeginTurn(); return; }
-      this.tbTakeTurn(c);
-      if (this.tbEndCheck()) return;
-    }
   };
 
 })();

@@ -1014,11 +1014,10 @@
       const chunks = this.convoSplitBeats(t);
       // NO-REPEAT INVARIANT: per-conversation ledger of emitted NPC lines.
       // Checked on the final rendered string — what the player sees is what
-      // must not repeat. saidLines survives the transcript cap (old entries
-      // shift off the transcript but stay in the ledger). The first chunk
+      // must not repeat. saidLinesConvo survives the transcript cap (old entries
+      // shift off the transcript but stay in the sitting's ledger). The first chunk
       // identifies the line: a repeat blocks the whole line.
       const key = chunks[0].trim();
-      c.saidLines = c.saidLines || [];
       // RUN-WIDE LEDGER (dialog-ui-fix 2026-10-11, defect 7): the no-repeat
       // choke point spans NPCs within a run — Lena and David must not speak
       // the same line verbatim. Per-conversation saidLines can't catch that.
@@ -1061,12 +1060,13 @@
       // structural grammar does: exempt from the self/run blocks and
       // never fed into the run ledger (r279: the identical sentence
       // re-crossing in a later sitting run-blocked and dried). It IS
-      // still fed into the per-sitting ledgers (saidLines /
-      // saidLinesConvo), so a stage direction never repeats inside one
+      // still fed into the per-sitting ledger
+      // (saidLinesConvo), so a stage direction never repeats inside one
       // sitting.
       const stageDirection = !!(opts && opts.stageDirection);
       // PER-SITTING SELF-BLOCK (journey-social r24 2026-10-18): the old
-      // check read the flat c.saidLines, which persists across sittings —
+      // check read a flat c.saidLines, which persisted across sittings
+      // (no longer kept: nothing read it, w16 2026-12-25) —
       // so a goodbye / silence / subject-change line said three days ago
       // blocked its own repeat forever and fell back to a deflection dry
       // line ("...Sorry, lost my train of thought." AS the goodbye —
@@ -1150,7 +1150,6 @@
         }
         // generic fallback: never ledgered, never blocked
       } else {
-        c.saidLines.push(key);
         c.saidLinesConvo = c.saidLinesConvo || [];
         c.saidLinesConvo.push(key);
         if (!structural && !stageDirection) {
@@ -1667,7 +1666,7 @@
       v.conv = v.conv || {};
       if (!v.conv[vid]) v.conv[vid] = {
         active: false, exchanges: 0, budget: 4, thread: null, depth: 0,
-        said: {}, saidKeyOrder: [], saidLines: [], transcript: [], pendingQ: null, askedQs: [],
+        said: {}, saidKeyOrder: [], transcript: [], pendingQ: null, askedQs: [],
         answered: {}, recalled: {}, lastDay: -1, count: 0, over: false,
         offeredHelp: false, askedTopics: [], qCount: 0,
         theorized: [], heldBeats: [], heldAsk: false,
@@ -1675,7 +1674,6 @@
       const c = v.conv[vid];
       // Normalize older convo states (saves/scenarios predate the fields).
       if (!c.heldBeats) c.heldBeats = [];
-      if (!c.saidLines) c.saidLines = [];
       if (!c.saidKeyOrder) c.saidKeyOrder = [];
       if (typeof c.heldAsk === 'undefined') c.heldAsk = false;
       if (typeof c.winddownQueued === 'undefined') c.winddownQueued = false;
@@ -2029,6 +2027,8 @@
         // crisis, settled" — pilot 228101-104, 10 leak lines). The honest
         // label names what they lived: that raid.
         crisis: 'that raid',
+        // LEFT LAID UP (2026-12-25): the day their medic went out.
+        laidup: 'that day laid up',
       };
       if (base[tid]) return base[tid];
       // T2 SPEECH LABELS (journey-social r13 2026-10-14): t2 ask-labels are
@@ -4144,6 +4144,34 @@
               }
             }
           } catch (e) { console.warn('[convo] crisis voice', e); }
+          // LEFT LAID UP (agent decision 2026-12-25): a medic who went out
+          // for food while this person was still hurt (objPostLeft stamps
+          // 'medic_left' on the one left behind). They remember it and can
+          // bring it up, once, within a week. Talk only: no trust change.
+          try {
+            const day = (this.state.scholar || {}).day || 0;
+            const mem = ((v.memory || {})[vid]) || [];
+            const lm = mem.filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&
+              (day - (m.day || 0)) >= 0 && (day - (m.day || 0)) <= 7)
+              .sort((a, b) => (b.day || 0) - (a.day || 0))[0];
+            if (lm) {
+              let who = 'the medic';
+              try { if (lm.medic) who = this.firstRef ? this.firstRef(lm.medic) : this.displayName(lm.medic).split(' ')[0]; } catch (e) { console.warn('[convo] left name', e); }
+              const pool = [
+                `"${who} went out for food the day I was laid up. I know the pantry was bare. I still counted the hours."`,
+                `"I was hurt and ${who} left the sickroom. Somebody had to find food, I suppose."`,
+                `"When ${who} went out that day, I was still hurting. I'm not saying it was wrong. I'm saying I remember."`,
+              ];
+              const l = this.convoPick(vid, 'laidup', pool, true);
+              if (l) {
+                const vline = this.voiceLine(vid, l);
+                if (!this.convoWouldBlock(vid, vline)) {
+                  lm.leftVoiced = true;
+                  return { line: vline, thread: 'laidup' };
+                }
+              }
+            }
+          } catch (e) { console.warn('[convo] laid-up voice', e); }
         }
       }
 
@@ -6800,7 +6828,7 @@
       c.pendingPartyNames = null;
       c.pendingPartyRole = false;
       // PER-SITTING said-lines (journey-social r16 2026-10-15): the
-      // no-repeat ledger (c.saidLines) persists across sittings by design
+      // no-repeat ledger (c.saidLines, dropped 2026-12-25) persisted across sittings
       // (pool draws rely on it), but the "I just said" fallback is only
       // honest within one sitting — reset the sitting ledger here.
       c.saidLinesConvo = [];
@@ -6953,13 +6981,15 @@
       // on at least one real exchange.
       // (was: this.gainAbilityXP('diplomat', 1); — removed, see endConvo)
       // LANGUAGE: the barrier is discovered in conversation, never listed.
+      c.bridge = null;
       const comm = this.commLevel(vid);
+      if (comm.via) this.tongueCarried(vid, c, comm.via);
       const firstMet = !(v.met || {})[vid];
       v.met = v.met || {}; v.met[vid] = true;
       if (firstMet && comm.level !== 'full') {
         const langName = ((this.data.characterGen || {}).languages || []).find(l => l.id === comm.lang);
         const label = langName ? `${langName.icon} ${langName.name}` : comm.lang;
-        this.say(`...and then it lands: ${this.displayName(vid)} speaks ${label}. ${comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You share no language at all.'}`);
+        this.say(`...and then it lands: ${this.displayName(vid)} speaks ${label}. ${comm.via ? 'You have none of it.' : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You share no language at all.'}`);
       }
       // NAMES ARE EARNED SOCIALLY — but only with enough shared language.
       if (firstMet && !this.state.systemArrived && comm.level !== 'none') this.revealName(vid, 'intro');
@@ -10196,12 +10226,79 @@
         const ol = this.levelsOf(this.npcLangs(oid));
         if ((ol[targetLang] || 0) < 1) continue;
         let comm = null;
-        try { comm = this.commLevel(oid); } catch (e) {}
+        try { comm = this.ownComm(oid); } catch (e) {}
         if (!comm || comm.level === 'none') continue;
         if ((trust[oid] || 10) < 10) continue;
         return oid;
       }
       return null;
+    },
+
+    // THE TRANSLATOR IN A VILLAGER'S HANDS (2026-12-25). By the bearer's rule:
+    // a memory aid, not a shortcut. They pick a tongue up by hearing it, twice
+    // as fast as anybody would without it, and only deep down (depth 2) is a
+    // tongue they never heard no trouble. tongueBridge(vid) -> who here can
+    // carry a talk between you and somebody you share no words with, or null.
+    tongueBridge(vid) {
+      try {
+        const v = this.state.village || {}, c = (v.conv || {})[vid];
+        const alive = h => (v.roster || []).includes(h) && !(this.vpOf(h) || {}).dead;
+        if (c && c.active && c.bridge && alive(c.bridge)) return c.bridge; // they stay till the talk is done
+        const here = this.npcsOnNode();
+        if (!here.includes(vid)) return null;
+        const theirs = this.levelsOf(this.npcLangs(vid));
+        return [vid].concat(here).find(h => {
+          if (!alive(h) || !this.giftOn('translator', h)) return false;
+          const deep = this.npcAbilityLevel(h, 'translator') >= 2;
+          if (h === vid) return deep; // they understand you themselves
+          if (this.ownComm(h).level === 'none') return false;
+          const has = this.levelsOf(this.npcLangs(h));
+          return deep || Object.keys(theirs).some(l => (theirs[l] || 0) >= 1 && (has[l] || 0) >= 1);
+        }) || null;
+      } catch (e) { console.warn('[tongues] bridge', e); return null; }
+    },
+    // A talk that would have stalled goes ahead: they are seen doing it, and it teaches them.
+    tongueCarried(vid, c, via) {
+      c.bridge = via;
+      if (via !== vid) this.setEngaged(via, 2);
+      this.villagerAbilityEffect(via, 'translator', { with: vid });
+      this.giftTaught(via, 'translator', 'talk', 'table');
+      const who = this.displayName(via), them = this.displayName(vid);
+      this.say(via === vid ? `${them} answers you before you've finished. You don't have a word in common, and they didn't miss one.`
+        : `${who} comes and stands between you and ${them}. You say it, ${who} says it again in a tongue you don't have, and the answer comes back the same way.`);
+    },
+    // tonguesDay(): once a day, whoever holds the gift has heard the people on
+    // their ground talk. One hearing a day of each tongue, and the gift makes it
+    // two, as it does for the bearer (langExposureGain); at the bearer's own 25
+    // they get by in it.
+    tonguesDay() {
+      try {
+        const v = this.state.village || {}, me = this.villagerId;
+        const at = id => id === me ? { nx: this.map.px, ny: this.map.py } : this.npcNode(id);
+        const people = (v.roster || []).filter(id => !(this.vpOf(id) || {}).dead);
+        for (const id of people) {
+          if (id === me || !this.giftOn('translator', id)) continue;
+          const has = this.levelsOf(this.npcLangs(id)), spot = at(id), heard = {};
+          for (const o of people) {
+            const n = o === id ? null : at(o);
+            if (!n || n.nx !== spot.nx || n.ny !== spot.ny) continue;
+            const lv = o === me ? this.levelsOf((this.state.scholar || {}).languages, (this.state.scholar || {}).englishLevel) : this.levelsOf(this.npcLangs(o));
+            for (const l of Object.keys(lv)) if (lv[l] >= 2 && !(has[l] >= 1) && !heard[l]) heard[l] = o;
+          }
+          const all = v.npcTongues = v.npcTongues || {}, ear = all[id] = all[id] || {};
+          for (const l of Object.keys(heard)) {
+            ear[l] = (ear[l] || 0) + 2;
+            if (ear[l] < 25) continue;
+            delete ear[l];
+            const got = v.npcLearned = v.npcLearned || {}; (got[id] = got[id] || {})[l] = 1;
+            this.tele('villager_tongue', { who: id, lang: l });
+            if (spot.nx === this.map.px && spot.ny === this.map.py) {
+              const from = heard[l] === me ? 'you' : this.displayName(heard[l]);
+              this.say(`${this.displayName(id)} answers ${from} in ${this.langDef(l).name}. Four words, badly. ${from === 'you' ? 'You laugh' : from + ' laughs'}, then ${from === 'you' ? 'say' : 'says'} it again slower.`);
+            }
+          }
+        }
+      } catch (e) { console.warn('[tongues] day', e); }
     },
 
     // nvOpen: the rewritten no-shared-language opening. The barrier is
@@ -10568,13 +10665,6 @@
       const line = r.line || this.nvEndLine(vid);
       const tr = (r.transcript || []).slice();
       if (tr.length) tr[tr.length - 1] = { who: 'them', text: line, foreign: c.nativeLang || undefined };
-      // LEDGER SYNC (convo rebuild 2026-10-11): the transcript's last entry
-      // was swapped for the gesture line — the no-repeat ledger follows it,
-      // so the verbal exit it replaced can't leak back in as a "fresh" beat.
-      try {
-        const sl = c.saidLines || [];
-        if (sl.length) sl[sl.length - 1] = String(line).trim();
-      } catch (e) {}
       r.line = line;
       r.transcript = tr;
     }

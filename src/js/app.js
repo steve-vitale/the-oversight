@@ -319,6 +319,10 @@
   // its honest answer buttons. (parity 2026-10-10: these beats were
   // engine-only — the narration staged them but the player had no buttons.
   // Everything built must be reachable.)
+  // how long a neighbour waits at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
+  function fireWaits(openDay, who) {
+    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay, who) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
+  }
   function beatsRowHTML() {
     const out = [];
     try {
@@ -358,7 +362,7 @@
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal).${fireWaits(pb.day)} <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
       }
       // THE LONG WAY HOME (2026-10-15): a foreign village on the road holds
       // its mood-gated actions open as a beat — trade / rest / fight / walk
@@ -394,7 +398,9 @@
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
         const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
-        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
+        let food = '';
+        try { food = Game.petitionFoodWords ? ' ' + Game.petitionFoodWords(pp).text : ''; } catch (e) { console.warn('[app] petition food', e && e.message); }
+        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.${esc(food)}<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
       let ac = null;
       try { ac = Game.aidCrisis ? Game.aidCrisis() : null; } catch (e) {}
@@ -480,17 +486,17 @@
       if (pao) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pao.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute). <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
+        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute).${fireWaits(pao.offerDay)} <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
       }
       const pab = st.pendingAidBeg;
       if (pab) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pab.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal). <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal).${fireWaits(pab.begDay)} <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
       }
       const psf = st.pendingSystemFavor;
       if (psf) {
-        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute. <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute.${psf.waitsForAnswer ? fireWaits(psf.heard == null ? null : psf.heard, 'It') : ''} <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
       }
       const aidOut = (st.aidOut || []).concat(st.aidInbound || []);
       if (aidOut.length) {
@@ -841,7 +847,14 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    renderSaves(document.getElementById('saves')); // always: a damaged save must be said even when none is left
+    // Always: a damaged save must be said even when none is left. Its earlier
+    // copy may lie in the phone's larger store, which has to be asked first.
+    const saves = document.getElementById('saves'), list = () => { if (saves.isConnected) renderSaves(saves); };
+    if (!Game.copiesWaiting()) list();
+    else {
+      saves.innerHTML = '<p class="small" style="margin:18px 0 6px;opacity:.8">Looking for your saved expedition\u2026</p>';
+      Game.recallCopies().then(list);
+    }
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
@@ -13708,6 +13721,7 @@
       // PRE-SYSTEM: observed info only. No names unless earned, no health
       // bars, no stats. You're just a person meeting strangers.
       const commNote = comm.level === 'none' ? 'You share no words.'
+        : comm.via ? (comm.via === villagerId ? 'You share no words, and they understand you anyway.' : `You share no words. ${Game.displayName(comm.via)} can carry them between you.`)
         : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You can talk.';
       const rough = health < 40 ? " They look rough — hurt or sick, you can't tell which." : '';
       infoHtml = `<p class="small">${esc(Game.personActivityLine(villagerId))}${rough}</p>
@@ -15138,6 +15152,7 @@
   function unsavedLine(n) {
     if (n.why === 'stale') return 'Not saving: another tab has a newer save.';
     if (n.why === 'tombstoned') return 'Not saving: this run ended in another tab.';
+    if (n.why === 'blocked') return 'This browser won\u2019t let the game save. ' + (n.savedBefore ? 'New play isn\u2019t kept.' : 'Nothing is saved yet.');
     const kept = n.saved == null ? 'Nothing is saved yet.' : `Last save: day ${n.saved}.`;
     return n.why === 'settlement_failed' ? `Not saving: reload the page. ${kept}` : `Can\u2019t save: storage may be full. ${kept}`;
   }
@@ -15150,7 +15165,7 @@
   let askedToKeep = false;
   Game.onSave = (n, saved) => {
     if (saved === 'deferred') return; // time is still settling; its own save follows
-    showUnsaved(n);
+    showUnsaved(n); Game.unsavedWhy = n && n.why;
     // LASTING STORAGE: ask the browser not to clear this run when the phone is
     // short of space. A no, or a browser that can't, changes nothing.
     if (askedToKeep) return;
@@ -15735,7 +15750,7 @@
     if(Game.state===state&&!Game.over&&(ate||gifted||acted)){
       const saved=Game.save();
       const action=gifted?'transfer':ate?'meal':'action';
-      if(saved===false)saveNote=`The ${action} finished, but could not be saved. Storage may be full.`;
+      if(saved===false)saveNote=`The ${action} finished, but could not be saved. ${Game.unsavedWhy==='blocked'?'This browser won\u2019t let the game save.':'Storage may be full.'}`;
       else if(saved==='stale')saveNote=`Another tab has a newer save. This ${action} was not saved over it.`;
       else if(saved==='tombstoned')saveNote=`This expedition’s save ended elsewhere. This ${action} was not saved.`;
       else if(saved==='settlement_failed')saveNote='Time could not finish safely. Reload and Continue from the last saved checkpoint.';
@@ -16498,7 +16513,8 @@
 
   function evolutionOffer() {
     const scholar=Game.state?.scholar;if(!scholar)return null;
-    const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
+    // a skill at its top waits here too (Game.skillTopsOut), before a gift of the same root
+    const ability=(scholar.skillEvolutions||[]).concat(scholar.abilities||[],scholar.backgroundAbilities||[])
       .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
     const choices=scholar.evolutionChoices;
     const others=Game.evolutionsWaiting?Game.evolutionsWaiting().filter(a=>a!==ability).map(a=>a.name||a.id):[];
@@ -16508,11 +16524,12 @@
 
   function renderEvolutionOffer() {
     const offer=evolutionOffer();if(!offer)return '';
-    return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
-      <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+    const felt=!!offer.ability.laneFamily; // a skill's turning: felt, not named
+    return `<section class="evolution-offer"><h3>${felt?'💭':'🌀 Evolve'} ${esc(offer.ability.name||offer.ability.id)}</h3>
+      <p class="small">${felt?'This has settled into you. It could go one of two ways.':'Choose what this power becomes. The choice replaces its current form.'}</p>
       ${offer.behind?`<p class="small">${esc(offer.behind)}</p>`:''}
       ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
-        <p class="small">${esc(c.verb||c.choiceText||'')}</p>
+        <p class="small">${esc(felt?(c.choiceText||c.verb||''):(c.verb||c.choiceText||''))}</p>
         ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
         <button class="btn" data-evolution-choice="${esc(c.id)}">Choose ${esc(c.name)}</button></section>`).join('')}
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
@@ -16528,16 +16545,18 @@
     if (!offer || sheetQueued('offer-evolution')) return;
     const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
     const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
-    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+    const felt = !!offer.ability.laneFamily; // a skill's turning: felt, not named
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">${felt ? '\u{1F4AD}' : '\u{1F300}'}</span>` +
       `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      (felt ? `<span class="lu-desc">${esc(c.choiceText || c.verb || '')}</span>` :
       `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
-      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '')) +
       (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
     openSheet({
       id: 'offer-evolution',
-      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      title: felt ? `\u{1F4AD} ${esc(offer.ability.name || offer.ability.id)}` : `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
       cls: 'sheet-levelup sheet-evolve',
-      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
+      html: `<div class="lu-wrap"><p class="lu-intro">${felt ? 'This has settled into you. It could go one of two ways.' : 'Choose what this power becomes. The choice replaces its current form.'}${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
       buttons: offer.choices.map(c => ({
         label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
         onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
@@ -17890,6 +17909,16 @@
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
       <div class="inline-body">${bodyHtml}</div>
       <p class="small pantry-leaves" id="ps-leaves" style="margin:6px 10px 0" hidden></p>
+      ${(() => {
+        // LIGHT FINGERS (foodStore.js lightFingersWatch, w9 2026-12-25): with the
+        // gift, who is in the hall and how watchful each is, in words, as far
+        // as the bearer knows them, before anything is packed. No numbers.
+        let w = null;
+        try { w = Game.lightFingersWatch ? Game.lightFingersWatch() : null; } catch (e) { console.warn('[pantry] watch', e); }
+        if (!w) return '';
+        const txt = w.length ? 'In the hall: ' + w.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.';
+        return `<p class="small pantry-watch" id="ps-watch" style="margin:4px 10px 0;opacity:.85">${esc(txt)}</p>`;
+      })()}
       <div class="inline-btns"><button class="btn sm" data-act="pack" id="pack-btn" disabled>Pack it</button></div>
     </div>`;
     wireInlineX(slot);

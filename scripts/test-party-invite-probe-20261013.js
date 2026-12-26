@@ -46,14 +46,21 @@ async function main() {
     const trusts = roster.slice(0, 4).map(id => { try { return Game.displayName(id) + ':' + (((Game.state.village || {}).trust || {})[id]); } catch (e) { return id + ':?'; } });
     console.log('sample trusts: ' + trusts.join(' '));
   } catch (e) {}
-  const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
-  // machinery probe: boost one villager's trust past the effTrust>=20 gate
+  // Whoever joined during the ten days has no invite left to accept.
+  const joined = Game.partyMembers ? Game.partyMembers() : [];
+  const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId && !joined.includes(id));
+  // A full party rightly offers no invite, so a place is freed the game's own way.
+  if (joined.length && Game.partyFull && Game.partyFull()) {
+    Game.dismissFromParty(joined[0]);
+    console.log(`party was full: ${Game.displayName(joined[0])} sent home; now ${Game.partyMembers().length}/${Game.partyCap()}`);
+  }
+  // machinery probe: boost their trust past the effTrust>=20 gate
   // (the gate itself is by design; here we test invite -> acceptance)
   try {
-    const v0 = roster[0];
     Game.state.village.trust = Game.state.village.trust || {};
-    Game.state.village.trust[v0] = 60;
-    console.log(`boosted trust for ${Game.displayName(v0)} to 60`);
+    // Everyone the loop may ask: the first may share no words with you.
+    for (const id of roster) Game.state.village.trust[id] = 60;
+    console.log(`boosted trust for ${roster.length} to 60`);
   } catch (e) {}
   let invited = null, resultLine = null;
   for (const vid of roster) {
