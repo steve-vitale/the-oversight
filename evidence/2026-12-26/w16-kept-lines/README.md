@@ -13,7 +13,7 @@ Now whoever speaks a line that only answers your move (thanks, a refusal, a nod,
 | ...of those, an answer with nothing in it | 445 | 6 |
 | ...of those, the teller's words | 47 | 0 |
 
-Seeds 727201-727204, capable and playloop, 90 days asked. "Before" is the facts branch as it stood that morning (agent/w16-facts, before its evidence commits) and "after" is 70d0272e83, so the runs differ in other ways too and the row totals are not a matched pair. The two last rows come from one fixed list of lines (`keptcount.js`), so they are a floor: an earlier count by eye found at least 529 before, about 66 of them the teller's.
+Seeds 727201-727204, capable and playloop, 90 days asked. "Before" is the facts branch as it stood that morning (agent/w16-facts, 0cb6ac3784) and "after" is 70d0272e83, so the runs differ in other ways too and the row totals are not a matched pair. The two last rows come from one fixed list of lines (`keptcount.js`), so they are a floor: an earlier count by eye found at least 529 before, about 66 of them the teller's.
 
 The 6 left were all "That's everything I've got. You know as much as I do now." That is marked now as well, after these runs (test and mutant `kept-line-news-out`).
 
