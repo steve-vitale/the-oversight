@@ -1,0 +1,20 @@
+// depthsum.js ARM A B : the four causes, per README terms (evidence/2026-12-26/depth-count)
+const fs=require('fs');const [,,arm,a,b]=process.argv;const J=f=>JSON.parse(fs.readFileSync(f,'utf8'));
+const med=v=>{v=v.slice().sort((x,y)=>x-y);return v.length?v[v.length>>1]:'-'};const T={},ends=[];let errs=0,miss=[];
+const GIFT=new Set(((z)=>Array.isArray(z)?z:z.abilities)(J('C:/ow/w6dc/src/data/abilities.json')).map(x=>x.id)),art={};const add=(o,k,n=1)=>o[k]=(o[k]||0)+n;
+for(const p of ['capable','playloop'])for(let s=+a;s<=+b;s++){const f=`raw/${arm}/${p}-none-${s}.json.dp`;if(!fs.existsSync(f)){miss.push(p+s);continue}const e=J(f);errs+=e.errs;ends.push([p,s,e.end]);
+ for(const k in e.r){const x=e.r[k];if(x.lane==='skill')continue;const [w,id]=k.split('|');const side=w.startsWith('p:')?'bearer':'villager';if(!GIFT.has(id)){art[id]=(art[id]||0)+1;continue}const t=T[side+' '+id]=T[side+' '+id]||{n:0,born:0,d2:[],d3:[],c80:{2:0,3:0},src:{},why2:{},why3:{},use:0,away:0,board:0,offered:0,asked:0};
+  t.n++;for(const q of ['use','away','board','offered','asked'])t[q]+=x[q]||0;for(const q in x.src)add(t.src,q,x.src[q]);
+  const held=x.last-x.from+1;if(x.at[2]&&x.xp<6&&x.at[2]>x.from+1)t.f2=(t.f2||0)+1;if(x.at[2]&&x.at[2]<=x.from+1)t.s2=(t.s2||0)+1;if(x.at[3]&&x.xp<18&&x.at[3]>x.from+1)t.f3=(t.f3||0)+1;const at2=x.at[2],at3=x.at[3];if(at2){t.d2.push(at2);if(at2<=80)t.c80[2]++}if(at3){t.d3.push(at3);if(at3<=80)t.c80[3]++}
+  if(at3)continue;const lv=at2?2:1,need=lv===1?6:12;const done=lv===1?x.xp:Math.max(0,x.xp-6);const h=lv===1?held:x.last-at2+1;const rate=held?x.cr/held:0,pts=held?x.xp/held:0;const chance=(x.away||0)+(x.board||0)+(x.offered||0)+(x.asked||0);
+  let w2;if(x.out==='died')w2='died';else if(x.out==='gone')w2='left Haven';else if(x.out)w2=side==='villager'&&e.r['p:'+w+'|'+id]&&Math.abs(e.r['p:'+w+'|'+id].from-x.outDay)<=1?'became bearer':'swapped';else if(h>=20&&rate<0.1)w2=x.cr?'rare':chance?'rare:no lesson':'rare:no chance';else if(h<20||(pts>0&&(need-done)/pts<=30))w2='short';else w2='far';
+  add(lv===1?t.why2:t.why3,w2)}}
+const over=d=>['capable','playloop'].map(p=>p+' '+ends.filter(x=>x[0]===p&&x[2]>=d).length).join(', ');
+console.log('runs',ends.length,'missing',miss.join(' ')||'none','counter errors',errs,'| still going day 80:',over(80),'| 100:',over(100),'| 120:',over(119));
+for(const side of ['bearer','villager']){const ks=Object.keys(T).filter(k=>k.startsWith(side)).sort((x,y)=>T[y].n-T[x].n);const tot={n:0,d2:0,d3:0,a:0,b:0},W2={},W3={};
+ console.log(`\n${side}: gift | held | d2 by 80 / by end (day) | d3 by 80 / by end (day) | 2nd bought with food / came deep / 3rd bought | lessons by source | why not 2nd | why not 3rd | board/away/offered/asked/use`);
+ for(const k of ks){const t=T[k];tot.n+=t.n;for(const q of ['f2','s2','f3'])tot[q]=(tot[q]||0)+(t[q]||0);tot.d2+=t.d2.length;tot.d3+=t.d3.length;tot.a+=t.c80[2];tot.b+=t.c80[3];for(const q in t.why2)add(W2,q,t.why2[q]);for(const q in t.why3)add(W3,q,t.why3[q]);
+ const s=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]).map(x=>x.join(' ')).join(', ')||'-';console.log(`${k.split(' ')[1]} | ${t.n} | ${t.c80[2]}/${t.d2.length} (${med(t.d2)}) | ${t.c80[3]}/${t.d3.length} (${med(t.d3)}) | ${t.f2||0}/${t.s2||0}/${t.f3||0} | ${s(t.src)} | ${s(t.why2)} | ${s(t.why3)} | ${t.board}/${t.away}/${t.offered}/${t.asked}/${t.use}`)}
+ console.log('ALL',JSON.stringify(tot),'why2',JSON.stringify(W2),'why3',JSON.stringify(W3))}
+
+console.log('not gifts of their own (evolved names the counter met), left out:',JSON.stringify(art));

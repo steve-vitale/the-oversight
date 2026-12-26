@@ -8,6 +8,8 @@
 //   - awayMembers()
 //   - acceptApplication(app)
 //   - refuseApplication(app)
+//   - lettersWaitOut(day) -> a letter asking to join waits fireWaitDays from the evening the player could first have read it at Haven (heard), then the silence is taken as a refusal at a refusal's cost, through refuseApplication with its words muted, one line said only if the player is at Haven; an applicant dead or whose village is gone costs nothing (agent decision, the lead's, 2026-12-26)
+//   - letterGone(app) -> 'here'|'unknown'|null: the applicant is at Haven already, or dead or their village gone (which Haven has no word of), or neither
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - applicationFoodWords(fs) -> the card's food line from the real stores (foodSupports(1)): whether the day carries one more and the nights the stores hold with them in; "can't feed" on every no (w10 2026-12-24)
@@ -1085,6 +1087,68 @@
       this.say(`Accepted. ${app.name} is walking. They'll reach Haven in a few days — membership starts when they arrive, but the village already counts them.`);
       try { if (this.journalNote) this.journalNote('village', 'application', 'Accepted ' + app.name + '. Arrives ~day ' + app.arriveDay + '.'); } catch (e) {}
       return true;
+    },
+
+    // letterGone(app): the applicant came to Haven by another road ('here':
+    // closes at once, at no cost, saying nothing), or is dead or their
+    // village is gone ('unknown': no word of it reaches Haven, so the letter
+    // simply runs out as unanswered, at no cost, in the same words as any
+    // other), or neither (null).
+    letterGone(app) {
+      if (!app) return null;
+      var ov = null;
+      try { ov = app.fromVillage && this._otherVillage ? this._otherVillage(app.fromVillage) : null; } catch (e) { console.warn('[membership] letter village', e && e.message); }
+      if (ov && app.faceId && (ov.goneToHaven || {})[app.faceId]) return 'here';
+      if (!app.fromVillage) return null;
+      if (!ov || ov.extinct) return 'unknown';
+      if (app.faceId && Array.isArray(ov.roster)) {
+        var f = ov.roster.find(function (p) { return p && p.id === app.faceId; });
+        if (!f || f.alive === false) return 'unknown';
+      }
+      return null;
+    },
+
+    // lettersWaitOut(day): JOIN LETTERS WAIT (agent decision, the lead's,
+    // 2026-12-26; silence is an answer, hierarchy.js silenceWaitOut). A
+    // letter has no clock until the evening the player could first have read
+    // it at Haven (heard: older saves' letters too); then it waits
+    // fireWaitDays like any card, and the silence is a refusal at exactly a
+    // refusal's cost (refuseApplication itself, its words muted), taken once.
+    // The inbox frees with it.
+    lettersWaitOut(day) {
+      var m = null;
+      try { m = this.mshipState(); } catch (e) { return; }
+      var apps = (m && m.applications) || [];
+      if (!apps.length) return;
+      var here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[membership] letters presence', e && e.message); }
+      var self = this;
+      apps.slice().forEach(function (app) {
+        try {
+          var gone = self.letterGone(app);
+          if (gone === 'here') {
+            var i0 = m.applications.indexOf(app); if (i0 >= 0) m.applications.splice(i0, 1);
+            self.joinLogNote(app, { answer: 'came', answerDay: day });
+            return;
+          }
+          if (app.heard == null) {
+            if (here) app.heard = Math.max(app.day != null ? app.day : day - 1, day - 1);
+            return;
+          }
+          if (!self.fireWaitOver(app.heard, day)) return;
+          if (gone === 'unknown') {
+            var i1 = m.applications.indexOf(app); if (i1 >= 0) m.applications.splice(i1, 1);
+            self.joinLogNote(app, { answer: 'lapsed', answerDay: day });
+          } else {
+            var said = [], realSay = self.say;
+            self.say = function (t) { said.push(t); };
+            try { self.refuseApplication(app.id); } finally { self.say = realSay; }
+            self.joinLogNote(app, { answer: 'silence', answerDay: day });
+          }
+          if (here) self.say(`📨 ${app.name}${app.fromVillageName ? ' of ' + app.fromVillageName : ''} waited ${self.fireWaitWords(self.fireWaitDays())} for an answer to their letter and heard nothing. The chance has passed.`);
+          try { self.tele('silence_answer', { kind: 'app', here: here }); } catch (e) { console.warn('[membership] letters tele', e && e.message); }
+        } catch (e) { console.warn('[membership] letter wait', e && e.message); }
+      });
     },
 
     refuseApplication(appId) {

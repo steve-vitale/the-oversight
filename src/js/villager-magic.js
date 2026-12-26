@@ -16,6 +16,7 @@
 //   - withoutGift(who, id, target, base, ctx) -> what their gifts come to with that one left out; pure
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
+//   - noteGiftHow(ab, kind) -> the bearer's gift keeps what it was used for (ab.how), as a villager's record does (rec.how)
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
 //   - giftEvolution(who, id) -> the evolution a villager's gift has taken, or null; villagerTurned(flag) in a fight -> the villagers up and fighting whose evolution carries that flag
 //   - giftTurnsSeen(who) -> the change in them, felt when the bearer is there to see it (a gift's turning or a skill's)
@@ -339,7 +340,8 @@
       const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
       if (me && !own) return false;
       this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
-      return me ? this.bearerGiftGrows(own) : this.practiceGift(who, id, 1, kind);
+      if (me) { this.noteGiftHow(own, kind || this.giftUseKind('player', id)); return this.bearerGiftGrows(own); }
+      return this.practiceGift(who, id, 1, kind);
     },
     // The bearer feels it settle. Nothing is counted or named to them; what a
     // gift becomes at its bottom is theirs to choose, as it always was.
@@ -391,8 +393,17 @@
       if (sees(this, who) && this.giftDepthGives(id, rec.level, who)) this.say(lines[name.length % lines.length](name));
       return true;
     },
+    // noteGiftHow(ab, kind): what the bearer used a gift for, kept on the
+    // gift as a villager's record keeps it (practiceGift's rec.how): the
+    // same tally, read by the same leans when it turns. Villagers and
+    // players are treated the same (lead 2026-12-26).
+    noteGiftHow(ab, kind) {
+      if (!ab || typeof ab !== 'object' || !kind) return;
+      const how = ab.how = ab.how || {};
+      how[kind] = (how[kind] || 0) + 1;
+    },
     giftUseKind(who, id) {
-      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who);
+      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who || (isPlayer(this, who) && x.kind === 'player'));
       if (!me) return 'strike';
       const low = x => x && x.alive && !x.fled && (x.hp || 0) <= (x.maxHp || 100) / 2;
       return f.fighters.some(x => (x.kind === 'player' || x.kind === 'villager' || x.kind === 'ally') && low(x)) ? 'guard' : 'strike';

@@ -237,6 +237,12 @@
     // Put food by (pressure D, 2026-12-18): the bearer reads the land's turn
     // at dawn; Haven puts food by for a season still ahead only once told
     // (foodStore.js havenKnowsLean).
+    // BURIAL (burial.js, w9 2026-12-26): someone means to go and bury their
+    // dead where they lie. Not a request: they go unless they choose to wait.
+    { kind: 'bury', when: G => (G.burialAsk ? G.burialAsk() : null),
+      ask: (G, b) => ({ eyebrow: 'Their dead', text: b.text,
+        choices: [ch('with', 'Go with them', 'At first light, to where they lie'), ch('wait', 'Ask them to wait', 'They may go anyway'), ch('say', 'Say nothing', 'They go at first light')] }),
+      answer: (G, b, c) => G.burialAnswer(c) },
     { kind: 'putby', when: G => (G.putByAskDue ? G.putByAskDue() : null),
       ask: (G, p) => ({ eyebrow: 'The season turns', text: `The land turns lean in ${p.inDays === 1 ? 'a day' : p.inDays + ' days'}, and little is put by. Haven's people do not know it is coming.`,
         choices: [ch('putby', 'Put food by', 'Cooks dry food; fewer hands to wood, water, stone'), ch('later', 'Hands to other work', 'Nothing put by before the lean weeks')] }),
@@ -284,8 +290,12 @@
         try { const j = G.judgeApplication(a); why = (j.reasons || []).join(' '); fed = j.fed == null ? null : !!j.fed; } catch (e) { console.warn('[havenLife] judge', e && e.message); }
         // fed: whether Haven can carry them (membership.js foodSupports), the
         // card's answer field, which a bot reads instead of the words.
-        return { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
+        const o = { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
           choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')], fed };
+        // how long the letter waits (membership.js lettersWaitOut), from the
+        // evening it was first read at Haven
+        o.text += waits(G, a.heard == null ? null : a.heard, 'They');
+        return o;
       },
       answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
     // The realm's links: what each link is waiting on (the Haven panel's link rows).
