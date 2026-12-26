@@ -36967,6 +36967,58 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "patch-reach-nearest-side-only",
+   "area": "journeys",
+   "why": "With an animal on the place, the patch's nearest open side is the only one tried; behind trees it has no path, and the bearer never reaches lush ground whose far side is open (seed 77223's grove). scripts/test-patch-reach.js must see the long way round taken.",
+   "file": "src/js/journeys.js",
+   "find": "          const path = G.findPath(px, py, x, y);",
+   "replace": "          if (x !== best.x || y !== best.y) continue; const path = G.findPath(px, py, x, y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "patch-reach-no-way-unrecorded",
+   "area": "journeys",
+   "why": "A patch with no way to it from the side the bearer came in leaves nothing in their own place record, so the dawn keeps ranking the ground first and they keep going back to it.",
+   "file": "src/js/journeys.js",
+   "find": "    rec(x, y).noWay = { day: G.state.scholar.day || 0, from: cameFrom(), cx, cy };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "patch-reach-ranking-ignores-no-way",
+   "area": "journeys",
+   "why": "The no-way record is kept but the dawn ranking never reads it: the same ground stays first on the same side.",
+   "file": "src/js/journeys.js",
+   "find": "            if (p && noWaySide(c.x, c.y, p, from)) { c.s *= NOWAY_OFF; c.noWay = true; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "patch-reach-no-way-line-dropped",
+   "area": "journeys",
+   "why": "The stay found no way through but says nothing of why; scripts/test-patch-reach.js must see the true line.",
+   "file": "src/js/fieldChoices.js",
+   "find": "    else if (stop === 'noway') why = ' No way through to the green from this side.';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
   }
  ]
 }

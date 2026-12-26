@@ -78,7 +78,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | hierarchy | `hierarchy.js` | play-loop | 31/69 | 1 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
-| journeys | `journeys.js` | play-loop | 19/30 | 1 |
+| journeys | `journeys.js` | play-loop | 19/31 | 1 |
 | justice | `justice.js` | engine | 0/8 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 4/29 | 2 |
 | killCarry | `killCarry.js` | play-loop | 1/12 | 0 |
