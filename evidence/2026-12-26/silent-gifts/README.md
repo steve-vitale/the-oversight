@@ -23,3 +23,18 @@ kept as strict as it was.
 - **Also:** food per resident-day, deaths, wins.
 - Read once after the last run. A crash is retried once, then its pair is
   dropped and named.
+
+## Added before the first run, at the lead's request
+
+Because the hearth's saving now grows with depth, everything it could move is a
+row of its own:
+
+- logs burned at the hearth and logs cut, a day;
+- person-days spent cutting wood, and the food those people ate on those days;
+- nights the hearth went out, nights the cold hurt people, deaths from cold (the
+  game caps that hurt at 1 health, so cold alone should kill nobody; it weakens);
+- food eaten per resident-day, nights with short stores, meals under 95%.
+
+The arms use the same bot files. `sg1` is 5f7e2fc2af; this note changes no code.
+Before it is reported, the branch is joined with the then lead/next and quick
+runs there.
