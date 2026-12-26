@@ -1897,6 +1897,7 @@ const capable = Object.assign({}, BASE, {
     putByForWinter(Game, ctx);
     buildBins(Game, ctx);
     feedIt(Game, ctx);
+    sendHomeWhenOffered(Game, ctx);
     // Before the night: the warnings again (the night burns what is left).
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
   },
@@ -1912,6 +1913,31 @@ const capable = Object.assign({}, BASE, {
   },
   contest: capableContest,
 });
+
+// sendHomeWhenOffered(Game, ctx) (w12 2026-12-26, send-home rebuild): at
+// the evening, someone travelling with you whose card shows "Send them home
+// to help" (it shows only when their work really goes undone, party.js
+// partyCostLine) is sent home from that card, if the stores read under 3
+// days (the evening header's figure, pantryDaysEstimate). A game without the
+// row presses nothing: sendHomeNoChoice counts the evenings someone was
+// with you while the stores read low.
+function sendHomeWhenOffered(Game, ctx) {
+  try {
+    if (Game.over || (Game.tbfight && !Game.tbfight.over)) return;
+    const pd = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : 0;
+    if (pd >= 3) return;
+    const v = Game.state.village || {};
+    const withYou = [...new Set([...(v.party || []), ...(v.followers || [])])];
+    if (!withYou.length) return;
+    if (typeof Game.havenPersonActs !== 'function' || typeof Game.sendHome !== 'function') { bump(ctx, 'sendHomeNoChoice'); return; }
+    for (const vid of withYou) {
+      const row = (Game.havenPersonActs(vid) || []).find(a => a.id === 'sendhome');
+      if (!row) continue;
+      const r = Game.havenPersonDo(vid, 'sendhome');
+      bump(ctx, r && r.ok ? 'sendHomeDone' : 'sendHomeFailed');
+    }
+  } catch (e) { note(ctx, 'sendHome: ' + e.message); }
+}
 
 // buildBins(Game, ctx) (2026-12-17): a capable player sets Haven to build
 // bigger bins when the pantry sits near its cap, the same door the Haven
@@ -2114,4 +2140,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, sendHomeWhenOffered, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

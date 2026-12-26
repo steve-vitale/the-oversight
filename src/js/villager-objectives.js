@@ -2367,6 +2367,8 @@
         obj.tx = _dt.ground.x; obj.ty = _dt.ground.y;
       }
       this.npcSetNode(vid, obj.tx, obj.ty);
+      // The work they last went out to do (party.js partyWorkUndone names it).
+      if (/^(FORAGE|HUNT|TRAPS|FISH|WATER|HAUL)$/.test(obj.kind || '')) { v.lastWork = v.lastWork || {}; v.lastWork[vid] = { kind: obj.kind, day: s.day || 0 }; try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); } }
       try { this.npcSetInside(vid, false); } catch (e) {}
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
       // daylight left (dawn: dawn, midday and dusk) and home by night, not a
@@ -2506,7 +2508,8 @@
     // ---------- 3. THE DEPARTURE DECISION (replaces the dice triggers) ----------
     // Called from npcNodeTravel for each villager at haven, once per day-part.
     objMaybeDepart(rid, node, atHaven, hx, hy) {
-      if (!atHaven) return;
+      // away from Haven with the player at dawn: a day of their own lost (party.js partyNoteMissedDawn)
+      if (!atHaven) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }
       var v = this.state.village;
       // expeditions (agency) own their departures; don't double-book
       try {

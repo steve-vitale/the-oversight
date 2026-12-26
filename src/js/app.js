@@ -14337,6 +14337,10 @@
       const r = Game.dismissFromParty(vid);
       view.result = r ? r.msg : null;
     }
+    else if (act === 'sendHome') {
+      const r = Game.sendHome(vid);
+      view.result = r ? r.msg : null;
+    }
     else if (act === 'stealFrom') {
       const r = Game.stealFrom(vid);
       view.result = r === 'caught' ? 'Caught. Hands in the pack. No deniability.'
