@@ -75,6 +75,14 @@
    "classicOnly": 0
   },
   {
+   "system": "burial",
+   "file": "burial.js",
+   "reach": "play-loop",
+   "functions": 13,
+   "playLoop": 3,
+   "classicOnly": 0
+  },
+  {
    "system": "calorie-engine",
    "file": "engine/calories.js",
    "reach": "engine",
@@ -2738,6 +2746,7 @@
    ],
    "reach": "engine",
    "readers": [
+    "burial.js",
     "corpses.js",
     "endingKey.js",
     "foodStore.js",
