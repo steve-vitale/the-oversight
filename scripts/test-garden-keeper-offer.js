@@ -46,8 +46,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('the resident whose hands make plants grow asks the keeper for the beds, aloud', lines.length === 1 && lines[0].includes(G.displayName(holder)) && lines[0].includes(G.displayName(keeper)), JSON.stringify(lines));
   ok('a steady, fair keeper hands them over', v.gardenKeeper === holder && /hands them over/.test(lines[0] || ''), JSON.stringify({ keeper: v.gardenKeeper, lines }));
   ok('the handover is kept for the next dawn screen, in the same words', dawn(/hands them over/, G.displayName(holder)), JSON.stringify(G.state.nightWord));
-  const bare = (lines[0] || '').split(G.displayName(holder)).join('').split(G.displayName(keeper)).join('');
+  const knB = G.displayName(keeper), kmB = /^(A|An|The) /.test(knB) ? knB.charAt(0).toLowerCase() + knB.slice(1) : knB;
+  const bare = (lines[0] || '').split(G.displayName(holder)).join('').split(knB).join('').split(kmB).join('');
   ok('the words name no rule (no "magic", no numbers)', !/magic|harvest|\d/i.test(bare), bare);
+  // A description mid-sentence takes a small letter: "asks a woman, maybe 50s",
+  // not "asks A woman" (w8 2026-12-26, seen on the phone).
+  { const kn = G.displayName(keeper), km = /^(A|An|The) /.test(kn) ? kn.charAt(0).toLowerCase() + kn.slice(1) : kn;
+    ok('the keeper named mid-sentence has no capital in the middle of the line', !/ asks (A|An|The) /.test(lines[0] || '') && (lines[0] || '').includes(' asks ' + km + ' for the garden'), JSON.stringify({ line: lines[0], kn })); }
   // It never goes back: the next days nobody asks, and the beds stay with the holder.
   next(); lines = await turn(); next(); const lines2 = await turn();
   ok('it does not flip back: the next days nobody asks and the new keeper stays', v.gardenKeeper === holder && !lines.length && !lines2.length, JSON.stringify({ keeper: v.gardenKeeper, lines, lines2 }));

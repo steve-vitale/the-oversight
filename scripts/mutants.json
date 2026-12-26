@@ -38526,7 +38526,7 @@
    "id": "garden-keeper-silent-swap",
    "why": "the beds change hands with nobody asking and nobody answering",
    "file": "src/js/gardenCultivation.js",
-   "find": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;\n      tell(`🌱 ${H} asks ${Kn} for the garden: \"Let me take the beds. I can make them pay.\" ${Kn} hands them over: \"Then they're yours. I'll help where I can.\"`);",
+   "find": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;\n      tell(`🌱 ${H} asks ${Km} for the garden: \"Let me take the beds. I can make them pay.\" ${Kn} hands them over: \"Then they're yours. I'll help where I can.\"`);",
    "replace": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;"
   },
   {
@@ -38630,6 +38630,19 @@
    "checks": [
     {
      "cmd": "scripts/test-garden-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-line-capital",
+   "area": "gardens",
+   "why": "the keeper described mid-sentence keeps its capital: \"asks A woman, maybe 50s\"",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const Km=/^(A|An|The) /.test(Kn)?Kn.charAt(0).toLowerCase()+Kn.slice(1):Kn;",
+   "replace": "const Km=Kn;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
     }
    ]
   }

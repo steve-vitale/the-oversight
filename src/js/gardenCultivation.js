@@ -957,16 +957,19 @@
       const keeps=(K.temperaments||[]).includes(kp.temperament)||(K.sharing||[]).includes(kp.sharing);
       v.gardenOffers[keeper+'>'+holder]={day:d,gave:!keeps};
       const H=this.displayName(holder),Kn=this.displayName(keeper);
+      // Mid-sentence a description takes a small letter ("asks a woman, maybe
+      // 50s"); at the start of a sentence it keeps its capital.
+      const Km=/^(A|An|The) /.test(Kn)?Kn.charAt(0).toLowerCase()+Kn.slice(1):Kn;
       // Said aloud, and kept for the dawn screen (nightNote): the play loop
       // does not read the log, so a line only said there changes hands in
       // silence on the phone.
       const tell=line=>{this.say(line);try{if(this.nightNote)this.nightNote('garden',line.replace(/^🌱 /,''));}catch(eN){console.warn('[garden] keeper word',eN);}};
       if(keeps){
-        tell(`🌱 ${H} asks ${Kn} for the garden: "Let me take the beds. I can make them pay." ${Kn} keeps them: "I dug them. They stay mine."`);
+        tell(`🌱 ${H} asks ${Km} for the garden: "Let me take the beds. I can make them pay." ${Kn} keeps them: "I dug them. They stay mine."`);
         return {holder,keeper,gave:false};
       }
       v.gardenKeeper=holder;v.gardenKeeperNamed=false;
-      tell(`🌱 ${H} asks ${Kn} for the garden: "Let me take the beds. I can make them pay." ${Kn} hands them over: "Then they're yours. I'll help where I can."`);
+      tell(`🌱 ${H} asks ${Km} for the garden: "Let me take the beds. I can make them pay." ${Kn} hands them over: "Then they're yours. I'll help where I can."`);
       return {holder,keeper,gave:true};
     },
     // Residents at Haven who can cast on the beds today, strongest first.
