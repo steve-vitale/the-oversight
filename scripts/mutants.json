@@ -20898,8 +20898,8 @@
    "area": "table",
    "why": "the speaker points at a kind that is not the one missing",
    "file": "src/js/tableTalk.js",
-   "find": "waves.includes(def.wave || 1) && ",
-   "replace": "",
+   "find": "return !!def && waves.includes(def.wave || 1);",
+   "replace": "return !!def;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-talk.js"
@@ -40888,6 +40888,110 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-off",
+   "area": "table",
+   "why": "Later kinds faced beyond their own bars stand in for missing wave-1 and wave-2 kinds at the lesser seat; without it 727101 stays short of one wave-2 kind from day 88.",
+   "file": "src/js/table.js",
+   "find": "return { early: lack > spare, late, lack, spare };",
+   "replace": "return { early: w(1) < 4 || w(2) < 4, late, lack, spare };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-eases-late",
+   "area": "table",
+   "why": "The lesser seat's wave-3 and wave-4 bars never ease (Steve 2026-11-16: \"Early sitting should probably be harder\"); only the first waves may be met by later kinds.",
+   "file": "src/js/table.js",
+   "find": "const late = w(3) < 3 || w(4) < 2 || w(5) < 1;",
+   "replace": "const late = w(5) < 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-first-for-first",
+   "area": "table",
+   "why": "Extra wave-1 kinds never stand in for a missing wave-2 kind: only kinds of wave 3 or higher stand in.",
+   "file": "src/js/table.js",
+   "find": "const spare = Math.max(0, w(3) - 3)",
+   "replace": "const spare = Math.max(0, w(1) - 4) + Math.max(0, w(3) - 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-talk-old-rule",
+   "area": "table",
+   "why": "The night's talk misses the first ones only when they still stand short under the seat's own rule.",
+   "file": "src/js/tableTalk.js",
+   "find": "early: { short: d => G.lesserWaveGaps(d).early,",
+   "replace": "early: { short: d => (d.w1 | 0) < 4 || (d.w2 | 0) < 4,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-bars-old-rule",
+   "area": "table",
+   "why": "The withdrawal and holding lines name wave-blood unpaid only when the seat's own rule says so.",
+   "file": "src/js/table.js",
+   "find": "if (wg.early || w3 < 3)",
+   "replace": "if (w1 < 4 || w2 < 4 || w3 < 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-points-at-faced",
+   "area": "table",
+   "why": "The Table talk points only at a first kind Haven has not yet stood in front of; one already faced counts for nothing again, so it is never offered.",
+   "file": "src/js/tableTalk.js",
+   "find": "if (!mid || faced[mid]) return false;",
+   "replace": "if (!mid) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-first-ones-gone",
+   "area": "table",
+   "why": "The first kinds still walk; the talk says so and that meeting them matters, never that they are gone.",
+   "file": "src/js/tableTalk.js",
+   "find": "'\"The first ones are still out there,\" {n} says, \"the ones from when we got here, thinner on the ground now. Some of them we only ever heard. If anyone ever asks what Haven has stood in front of, I want to say all of them.\"'",
+   "replace": "'\"You don\\'t see the first ones any more,\" {n} says. \"The ones from when we got here. There were some we only ever heard.\"'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-ignores-known-ground",
+   "area": "table",
+   "why": "Ground Haven knows an unmet first kind keeps (heldKnown) is where the talk points when nobody at Haven remembers fighting one.",
+   "file": "src/js/tableTalk.js",
+   "find": "if (mk.state !== 'held') continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
     }
    ]
   }
