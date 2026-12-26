@@ -96,3 +96,14 @@ Decided row by row from the job itself. "None" for the kind of work means a liar
 Kind of work, 18 differ: delivery driver (medical, now service), engineer (medical, now mechanical), fisher (medical, now outdoors), fishmonger (medical, now food), housekeeper (medical, now service), jeweler (medical, now craft), logger (medical, now outdoors), manager (medical, now office), park ranger (medical, now outdoors), potter (medical, now craft), researcher (medical, now knowledge), retail clerk (medical, now service), server (medical, now service), soldier (medical, now uniformed), teacher (medical, now knowledge), therapist (medical, now care), weaver (medical, now craft), writer (medical, now knowledge).
 
 Fumble, 5 differ: engineer (none, now machine), fisher (animal, now none), fishmonger (animal, now none), machinist (none, now machine), surgeon (none, now wound).
+
+## The 16: terms, written and committed before the first run
+
+- **Before:** 90dc509774 (agent/w16-quoted-words). **After:** 3e6da04b94 (this branch). Same lean recipe for both: `git archive <hash> src scripts index.html sw.js`, without scripts/test-*, analyze*, journey*, probe*, diag* and .visual-baselines.
+- **What changes in play:** which cover somebody lying about their work picks; what faking that work is seen to fumble; hearing a story again adds nothing; a doubt is answered only with the lie it is about; your own note is never said aloud. The secrets change nothing: the same one secret is read as before.
+- **Runs:** seeds 727301-727316 (the lead's), bots capable and playloop, 90 days, one run at a time: 64 runs. `collect.js` reads one run and changes nothing; `readout.js` pairs by seed.
+- **Clear harm:** a paired 95% interval wholly on the bad side in shared-window resident-days or lost Havens, for either bot. That stops the merge.
+- **Shared window:** the earlier end of the two runs cuts both; a fallen Haven counts nobody after its fall. This is the corrected readout of the 16 before this one, unchanged but for the seeds.
+- Everything else is reported and is neither pass nor fail. A clear move there, wins included, is looked into before the merge.
+- An empty or failed run is rerun and named, never dropped.
+- **Exposure first:** `expose.js` plays the code before the change on seeds 727205-727208 and counts where each change would have acted. It is read and sent before any outcome is opened.
