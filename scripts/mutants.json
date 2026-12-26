@@ -39115,6 +39115,19 @@
    ]
   },
   {
+   "id": "kept-line-news-out",
+   "area": "conversation",
+   "why": "The end of the news is taken for the news: next time they come back to having nothing more to say.",
+   "file": "src/js/convo-dialogue.js",
+   "find": "this.sayLine(vid, composed, { aside: out })",
+   "replace": "this.sayLine(vid, composed)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
    "id": "kept-line-nothing",
    "area": "conversation",
    "why": "What they go on to tell you is kept.",

@@ -431,7 +431,8 @@
           // closer (34015 re-run). Never hand a blocked beat to sayLine:
           // convoWouldBlock is the pure predicate (r19 opener pattern).
           const beatBlocked = (typeof this.convoWouldBlock === 'function') ? this.convoWouldBlock(vid, composed) : false;
-          const said = !beatBlocked ? this.sayLine(vid, composed) : null;
+          const out = !!(c.thread === 'want' && c.want && c.want.newsExhausted); // "that's everything I've got"
+          const said = !beatBlocked ? this.sayLine(vid, composed, { aside: out }) : null;
           if (said && !c._sayFellBack) {
             c.threadDryFor = null; // thread is alive — clear any stale dry marker
             // Beat composition: the beat acknowledges what was just said.

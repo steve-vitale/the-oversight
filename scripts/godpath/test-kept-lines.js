@@ -26,6 +26,10 @@ const K = require('./lib'), T = K.reporter('kept lines');
   const c1 = sit('recall'); c1.heldBeats = [{ text: 'The warmth pulls back a notch. They\'re weighing something.', moodBeat: true }]; c1.genericQ = null; G.convoTurn(vid, 'goon');
   T.ok('nor is a change of mood somebody can see', /warmth pulls back/.test(last(c1)) && /full night/.test(kept(c1) || ''), kept(c1));
 
+  const c5 = sit('want'); c5.want = { id: 'share_news', stage: 1 }; const beat = G.convoThreadBeat; G.convoThreadBeat = function (v) { this.convoGet(v).want.newsExhausted = true; return '"That\'s everything I\'ve got. You know as much as I do now."'; };
+  try { G.convoTurn(vid, 'dlg:more'); } finally { G.convoThreadBeat = beat; }
+  T.ok('nor is having no more news', /as much as I do/.test(last(c5)) && /full night/.test(kept(c5) || ''), last(c5) + ' | ' + kept(c5));
+
   T.section('2. What they do tell you is kept');
   const c2 = sit('recall'); c2.genericQ = null; c2.heldBeats = [{ text: '"The east spring ran brown for a week before the first of us fell sick."' }]; G.convoTurn(vid, 'goon');
   T.ok('a thing they go on to say is what is remembered', /east spring/.test(kept(c2) || ''), kept(c2));
