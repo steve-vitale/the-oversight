@@ -6,6 +6,7 @@
 //   - abilityActionDef(abilityId, actionId)
 //   - activatableAbilities()
 //   - walkInChance() -> out of 100: the talk check Walk In is drawn at, and the button speaks from
+//   - stareChance() -> 0 to 1: the same for Stare Down, against anything that can be frightened
 //   - payActionCost(cost)
 //   - actionContextValid(action)
 // rules:
@@ -145,6 +146,13 @@
       var bonus = 0;
       try { bonus = Math.round(this.modTarget('drama.resolve_bonus', 0)); } catch (e) { console.warn('[abilities] resolve bonus', e); }
       return Math.min(90, 35 + bonus * 2);
+    },
+
+    // stareChance: the odds of intimidating_presence.stare_down, the same way.
+    stareChance: function () {
+      var menace = 0;
+      try { menace = this.modTarget('social.intimidate', 0, {}); } catch (e) { console.warn('[abilities] menace', e); }
+      return Math.min(0.95, 0.5 + menace);
     },
 
     // abilityActionDef: look up an action definition from abilities.json.
@@ -1957,10 +1965,7 @@
         game.say('You lock eyes. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. It\'s still coming. (Stare Down — truly fearless.)');
         return true; // Action worked (you tried), effect failed honestly
       }
-      var intim = 0;
-      try { intim = game.modTarget('social.intimidate', 0, {}); } catch (e) {}
-      var backOff = Math.min(0.95, 0.5 + intim);
-      if (Math.random() < backOff) {
+      if (Math.random() < game.stareChance()) {
         game.say('You lock eyes and don\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down.)');
         // DISENGAGE (Steve 2026-10-07): was m.disengaging, which nothing
         // read. m.fled is the engine's real disengage (cf. lockpick raccoon).

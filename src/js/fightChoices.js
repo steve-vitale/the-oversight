@@ -509,9 +509,9 @@
         if (a.needsTarget) {
           const tc = G.abilityTargetChoices ? G.abilityTargetChoices(a.aid, a.act) : { choices: [] };
           for (const t of (tc.choices || []).slice(0, 3)) {
-            const look = a.act === 'stare_down' ? stareNote(t.key) : { ok: true, text: '' };
+            const look = a.act === 'stare_down' ? stareNote(t.key, foes, a.kcal) : { ok: true, text: '' };
             if (!look.ok) continue;
-            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: `Ability${price}.${look.text}`, cost: { kcal: a.kcal || 0 } });
+            out.push({ id: `act:ability:${a.aid}.${a.act}:${t.key}`, group: 'act', label: `${a.name}${(tc.choices || []).length > 1 ? ' · ' + (t.label || t.name || t.key) : ''}`, promise: look.promise ? look.promise : `Ability${price}.${look.text}`, known: look.fails, cost: { kcal: a.kcal || 0 } });
           }
         } else {
           const talk = a.act === 'walk_in' ? walkInNote(foes, a.kcal) : null;
@@ -546,29 +546,43 @@
     return out;
   }
 
+  // Odds out of 100, in words. What becomes of a foe that leaves (tbEnd): a
+  // one of the Finale's crew is faced again, a raider that hung about is gone, others stay about.
+  function oddsSaid(n) { return n >= 80 ? 'Very likely' : n >= 60 ? 'Likely' : n >= 45 ? 'An even chance' : 'A poor chance'; }
+  function wayBack() {
+    const o = (G.tbfight || {}).worldOrigin;
+    return (G.state || {}).arenaContest ? 'none' : ((G.state.titans || {})._fight || {}).campaign === 'finale_crew' ? 'march' : o && o.lingering ? 'gone' : 'about';
+  }
+
   // Walk In said plainly: who leaves, as hurt as they are, and whether they come
   // back; how likely, in words, from the odds the talk itself is drawn at
   // (Game.walkInChance); and, under its name, what a failed one costs.
   function walkInNote(all, kcal) {
     const foes = all.filter(m => m.kind === 'monster'), hears = foes.filter(m => !m.elderCalm), fails = 'If it fails: your action is gone, and no dodging until your next turn.';
     if (!hears.length) return { promise: 'It has heard it all before. It will not go.', fails };
-    const n = G.walkInChance(), odds = n >= 80 ? 'Very likely' : n >= 60 ? 'Likely' : n >= 45 ? 'An even chance' : 'A poor chance';
-    const o = (G.tbfight || {}).worldOrigin, march = ((G.state.titans || {})._fight || {}).campaign;
+    const odds = oddsSaid(G.walkInChance());
     const one = all.length === 1, go = foes.length < all.length ? 'the beasts go' : hears.length < foes.length ? 'all but the Elder go' : one ? 'it goes' : 'they go';
-    const back = (G.state || {}).arenaContest ? '' : march ? (one ? ', and comes back as it is' : ', and come back as they are')
-      : o && o.lingering ? ', for good' : hears.length < foes.length ? ', and may be back' : one ? ', as hurt as it is, and may be back' : ', as hurt as they are, and may be back';
+    const w = wayBack(), back = w === 'none' ? '' : w === 'march' ? (one ? ', and comes back as it is' : ', and come back as they are')
+      : w === 'gone' ? ', for good' : hears.length < foes.length ? ', and may be back' : one ? ', as hurt as it is, and may be back' : ', as hurt as they are, and may be back';
     return { promise: `${kcal ? kcal + ' kcal. ' : ''}${odds} ${go}${back}.`, fails };
   }
 
   // What a look would meet, before you try it: a stranger's bearing, seen
   // (alienPlayers.js apBearing). ok false: it would do nothing now.
-  function stareNote(key) {
+  function stareNote(key, foes, kcal) {
     try {
       const m = G.tbFighter(key);
-      if (!m || !m.alienPid || !G.apBearing) return { ok: true, text: '' };
+      const fee = kcal ? kcal + ' kcal. ' : '';
+      if (m && !m.alienPid) {
+        if (m.fearless || (m.mdef && m.mdef.fearless)) return { ok: true, promise: `${fee}It does not know fear. It will not go.`, fails: 'Costs your action.' };
+        const w = wayBack(), more = (foes || []).length > 1;
+        const back = w === 'march' ? ' and comes back as it is' : w === 'gone' ? ' for good' : w === 'none' ? '' : more ? ' and may be back' : ', as hurt as it is, and may be back';
+        return { ok: true, promise: `${fee}${oddsSaid(Math.round(G.stareChance() * 100))} it backs off${back}.${more ? ' The others stay.' : ''}`, fails: 'If it holds: your action is gone.' };
+      }
+      if (!m || !G.apBearing) return { ok: true, text: '' };
       const menace = G.apMenace();
       const plan = G.apStarePlan(m, 'p', menace).does;
-      return { ok: plan !== 'nothing', text: ` They look ${G.apBearing(m, menace)}.` };
+      return { ok: plan !== 'nothing', promise: `${fee}They look ${G.apBearing(m, menace)}. Costs your action.` };
     } catch (e) { warn('stare', e); return { ok: true, text: '' }; }
   }
 
