@@ -360,6 +360,8 @@
       v.order = null; // one round. the moment passes.
       const nm = v.name;
       const role = this.roleOf(v.villagerId);
+      // Held feet and slowed ones count for an order as for anything else.
+      const steps = this.orderSteps(v);
       const S_combat = (globalThis.Scattering.combat || {});
       const blocked = (x, y) => this.tbBlocked(x, y) && !(x === v.mx && y === v.my);
       const foes = f.fighters.filter(o => o.alive && !o.fled && o.key !== v.key && S_combat.isFoe && S_combat.isFoe(v, o));
@@ -370,9 +372,9 @@
       if (order === 'distract') {
         // close distance, make noise. the queue notices noise.
         // Loud from clear ground: off what they know will be hit, and not onto it.
-        const danger = this.tbDangerCells();
+        const danger = this.tbDangerCells(null, v);
         let moves = this.orderStepOffMarked(v);
-        while (moves < (v.speed || 3)) {
+        while (moves < steps) {
           const d = Math.max(Math.abs(nearest.mx - v.mx), Math.abs(nearest.my - v.my));
           if (d <= 2) break;
           const nx = v.mx + Math.sign(nearest.mx - v.mx);
@@ -407,15 +409,18 @@
           this.sayOncePerFight(`${nm} looks for a way round behind it. There isn't one.`);
           return false; // and fights from where they are
         }
+        // Held feet: the word is kept for when they can walk, and they fight from
+        // where they are.
+        if (path.length && !steps) { v.flankKey = foe.key; v.flanking = false; return false; }
         // It turns as the bearer moves: a walk that gets no shorter is a chase,
         // not a way round. They give it up and fight.
-        if (path.length && v.flankKey && v.flankLeft != null && path.length > (v.speed || 3) && path.length >= v.flankLeft) {
+        if (path.length && v.flankKey && v.flankLeft != null && path.length > steps && path.length > v.flankLeft) {
           v.flankKey = null; v.flankLeft = null; v.flankQuit = true;
           this.sayOncePerFight(`${nm} gives up circling. It keeps turning. "Straight at it, then."`);
           return false;
         }
         v.flankKey = foe.key;
-        const walk = path.slice(0, v.speed || 3), there = walk.length === path.length;
+        const walk = path.slice(0, steps), there = walk.length === path.length;
         v.flankLeft = path.length - walk.length;
         if (walk.length) {
           [v.mx, v.my] = walk[walk.length - 1];
@@ -458,11 +463,17 @@
       return false;
     },
 
+    // The steps they really have for it (minds.js tbStepsOf): none with held
+    // feet, fewer when slowed. Every order and every offer of one counts these.
+    orderSteps(v) {
+      return this.tbStepsOf(v.speed != null ? v : Object.assign({}, v, { speed: 3 }));
+    },
+
     // Off ground they know will be hit, by the shortest way, before anything they
     // do standing still: the steps it took. Who stays put: someone rallied or
     // braced by nature (villagerDecide), or with no way off before it lands.
     orderStepOffMarked(v) {
-      const C = globalThis.Scattering.combat, danger = this.tbDangerCells(), here = v.mx + ',' + v.my, speed = v.speed || 3;
+      const C = globalThis.Scattering.combat, danger = this.tbDangerCells(null, v), here = v.mx + ',' + v.my, speed = this.orderSteps(v);
       if (!danger.has(here) || v.noDodge || (v.rallied || 0) > 0) return 0;
       const way = C.pathTo(v.mx, v.my, (x, y) => !danger.has(x + ',' + y), (x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());
       if (!way || way.length > speed * Math.max(1, danger.turns.get(here) || 1)) return 0;
@@ -519,7 +530,7 @@
     orderWorthStanding(v, f) {
       const C = globalThis.Scattering.combat, blows = this.orderBlows(v, f);
       const worst = blows.reduce((n, m) => n + Math.max(0, ...[].concat(m.telegraph.dmg || 0).map(Number).filter(Number.isFinite)), 0);
-      const own = C.villagerDecide(v, f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(), null, this.tbGridMax()).action;
+      const own = C.villagerDecide(Object.assign({}, v, { speed: this.orderSteps(v) }), f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(null, v), null, this.tbGridMax()).action;
       const it = own.type === 'strike' ? this.tbFighter(own.target) : null;
       if (it && it.hp <= 4 + Math.round((v.wbonus || 0) / 2) - (it.armor || 0) && blows.every(m => m === it)) return { stand: false, why: 'finish' };
       if (worst >= v.hp) return { stand: true, why: 'fatal' };
@@ -543,9 +554,9 @@
     orderWayBehind(v, f) {
       const C = globalThis.Scattering.combat, foe = this.orderNearestFoe(v, f);
       if (!foe || v.hp / (v.maxHp || 100) < 0.5) return null;
-      const round = this.flankPath(v, foe);
-      if (!round || !round.length || round.length > (v.speed || 3)) return null;
-      const decide = at => C.villagerDecide(at, f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(), foe.key, this.tbGridMax());
+      const round = this.flankPath(v, foe), speed = this.orderSteps(v);
+      if (!round || !round.length || round.length > speed) return null;
+      const decide = at => C.villagerDecide(Object.assign({}, at, { speed }), f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(null, v), foe.key, this.tbGridMax());
       const strikes = d => d.action.type === 'strike' && d.action.target === foe.key;
       const [mx, my] = round[round.length - 1], there = decide(Object.assign({}, v, { mx, my }));
       if (there.moves.length || !strikes(there)) return null;
@@ -566,10 +577,10 @@
     // {at, to, gain}: where each ends and how much further off; null: no way.
     orderHaul(v, to, f) {
       const C = globalThis.Scattering.combat, max = this.tbGridMax(), foe = this.orderNearestFoe(to, f);
-      const reach = (v.speed || 3) + (this.roleOf(v.villagerId) === 'carrier' ? 1 : 0);
+      const own = this.orderSteps(v), reach = own ? own + (this.roleOf(v.villagerId) === 'carrier' ? 1 : 0) : 0;
       const off = (x, y) => (foe ? C.distanceToBody(x, y, foe) : 0);
       const free = (x, y) => this.tbCanOccupy(v, x, y) || (x === to.mx && y === to.my);
-      const danger = this.tbDangerCells(), marked = p => (danger.has(p[0] + ',' + p[1]) ? 1 : 0);
+      const danger = this.tbDangerCells(null, v), marked = p => (danger.has(p[0] + ',' + p[1]) ? 1 : 0);
       let best = null;
       const consider = plan => {
         plan.bad = 2 * marked(plan.to) + marked(plan.at);
@@ -583,7 +594,7 @@
         consider({ at: [ax, ay], to: [to.mx, to.my], gain: 0, steps: way.length });
         for (const avoid of danger.size ? [null, danger] : [null]) {
           let at = [ax, ay], left = [to.mx, to.my];
-          for (let s = 0; foe && s < 2; s++) {
+          for (let s = 0; foe && own && s < 2; s++) {
             const n = C.stepAway(at[0], at[1], Math.max(foe.mx, Math.min(at[0], foe.mx + this.fighterSize(foe) - 1)), Math.max(foe.my, Math.min(at[1], foe.my + this.fighterSize(foe) - 1)),
               (x, y) => !free(x, y) || (x === left[0] && y === left[1]), avoid, max);
             if (!n || off(n.x, n.y) <= off(at[0], at[1])) break;
@@ -649,7 +660,7 @@
     flankPath(v, foe) {
       const C = globalThis.Scattering.combat;
       return C.pathTo(v.mx, v.my, (x, y) => C.distanceToBody(x, y, foe) === 1 && this.tbIsBehind(foe, x, y),
-        (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());
+        (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells(null, v) : null, this.tbGridMax());
     },
 
     // role-driven defaults: no manual order? the role decides.
@@ -666,7 +677,7 @@
           const foe = f.fighters.find(o => o.kind === 'monster' && o.alive && !o.fled);
           if (foe && this.encUsesFifo && this.encUsesFifo(foe)) {
             const cur = this.encCurrentTarget(foe);
-            if (cur && cur.key !== v.key && (!v.flankQuit || (this.flankPath(v, foe) || { length: 1e9 }).length <= (v.speed || 3))) return 'flank';
+            if (cur && cur.key !== v.key && (!v.flankQuit || (this.flankPath(v, foe) || { length: 1e9 }).length <= this.orderSteps(v))) return 'flank';
           }
         } catch (e) {}
       }

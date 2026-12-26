@@ -199,6 +199,7 @@ const ASSETS = [
   "./src/js/playloop-pack.js?v=d8eaf1dea-20261219-112428",
   "./src/js/app.js?v=d8eaf1dea-20261219-112428",
   "./src/js/feel-audio.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/wholeAction.js?v=d8eaf1dea-20261219-112428",
   "./manifest.json?v=d8eaf1dea-20261219-112428",
   "./assets/icons/icon-192.png",
   "./src/css/main.css?v=d8eaf1dea-20261219-112428",

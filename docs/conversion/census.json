@@ -670,7 +670,7 @@
    "system": "minds",
    "file": "minds.js",
    "reach": "engine",
-   "functions": 18,
+   "functions": 23,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -1150,7 +1150,7 @@
    "system": "statusEffects",
    "file": "statusEffects.js",
    "reach": "classic",
-   "functions": 24,
+   "functions": 26,
    "playLoop": 0,
    "classicOnly": 4
   },
@@ -1465,6 +1465,14 @@
    "functions": 4,
    "playLoop": 1,
    "classicOnly": 1
+  },
+  {
+   "system": "whole-action",
+   "file": "wholeAction.js",
+   "reach": "engine",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
   },
   {
    "system": "win-plan",
@@ -1822,7 +1830,7 @@
   },
   {
    "area": "earned knowledge",
-   "line": 40020,
+   "line": 40014,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1830,7 +1838,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 40078,
+   "line": 40072,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 1,
@@ -1838,7 +1846,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 40419,
+   "line": 40413,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1846,15 +1854,15 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 41022,
+   "line": 41016,
    "reach": "play-loop",
-   "methods": 85,
+   "methods": 96,
    "playLoop": 5,
    "classicOnly": 17
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 45734,
+   "line": 45776,
    "reach": "classic",
    "methods": 31,
    "playLoop": 0,
@@ -1862,7 +1870,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 46246,
+   "line": 46288,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1870,7 +1878,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 47164,
+   "line": 47206,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1878,7 +1886,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 47459,
+   "line": 47501,
    "reach": "classic",
    "methods": 15,
    "playLoop": 0,
@@ -1886,7 +1894,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 48767,
+   "line": 48807,
    "reach": "play-loop",
    "methods": 33,
    "playLoop": 2,
@@ -1894,7 +1902,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 52576,
+   "line": 52616,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 8,

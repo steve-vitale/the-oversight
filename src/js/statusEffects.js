@@ -11,6 +11,8 @@
 //   - seMoveMod(f)
 //   - seSteps(f)
 //   - seFizzle(f)
+//   - seOwnTurn(f, take) -> a fighter's turn: bleed and the rest tick first, lost turn or not, then take()
+//   - seSpend(f, field) -> true when a turn is owed to 'stunned' or 'hesitate', and one is paid
 //   -- STATUS CURRENCY (build engine phase 2, 2026-11-14) --
 //   - applyControl(target, id, turns, opts)
 //   - seSyncControl(target)
@@ -35,6 +37,7 @@
 //   - diagnosis_gated: the true name unlocks only via diagnoseDisease — medical ability, herb lore, or stethoscope (code: diagnoseDisease)
 //   - two_pools: EVERY disease def carries pool 'mundane' (earthly vectors: water/food/wounds/ticks/mosquitoes) or 'alien' (monster bites, monster meat). The pools NEVER mix — seIsDisease admits mundane only; contractDisease refuses alien; cureStatus/diagnoseDisease/easeDisease refuse alien (mundane medicine never touches alien biology); alien diseases keep their own effects and transformations. (code: seIsDisease, contractDisease, cureStatus, diagnoseDisease, easeDisease)
 //   - bridge: stun-family writes legacy stunned/stunFull fields; poison/disease mirror s.poisons/s.diseases (code: applyStatus)
+//   - first_tick_spares: a bleed's first tick never finishes anyone, friend, stranger or beast (def.firstTickSpares); a cut that deepens a wound already ticking is not a new one
 //   - legacy_countdown: stun-family turn countdown stays with existing consumption sites; engine tracks parallel turnsLeft (code: seTickFighter)
 //   - resistible: resistMod is read via modTarget as an apply-chance multiplier (code: applyStatus)
 //   - control_plumbing: the control states (frozen/bound/blind/hesitate) are statuses whose legacy fighter field stays authoritative — every write goes through applyControl, the old readers and countdowns are untouched, and the engine entry is dropped when the field runs out (code: applyControl, seSyncControl)
@@ -555,6 +558,8 @@
         if (!def) { self.seRemove(target, st); return; }
         // CONTROL PLUMBING: the legacy field is the clock; nothing to tick.
         if (def.bridge && def.bridge.control) return;
+        // A stun still owed has not worn off: the turn it costs comes first.
+        if (!isScholar && def.bridge && def.bridge.legacyField && (target[def.bridge.legacyField] || 0) > 0) return;
         var want = (scope === 'dayPart') ? 'dayPart' : 'turn';
         var eased = !!(st.easedUntil && pIdx < st.easedUntil);
         if (def.tick && def.tick.per === want) {
@@ -583,6 +588,13 @@
                 self.say(self.seFill(def.spasm.text || '{name} {verb} seizing. (-{n} HP)', target, { n: sd }));
               }
             } else if (target && typeof target === 'object') {
+              // A NEW WOUND IS NOT A DEATH YET (first_tick_spares): whoever it
+              // is, its first tick stops short, so their side has had a turn.
+              if (def.firstTickSpares && !st.ticked && target.hp > 0 && n >= target.hp) {
+                n = target.hp - 1;
+                if (def.nearText) self.say(self.seFill(def.nearText, target, {}));
+              }
+              st.ticked = true;
               if (n > 0) {
                 if (target.kind === 'player' || target.kind === 'villager') {
                   n = self.wornDamage(target.kind === 'player' ? self.villagerId : target.villagerId, n, { scene: 'status', body: target });
@@ -604,6 +616,7 @@
                   var byPerson = null;
                   try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }
                   if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;
+                  if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
                   // TRIGGER BUS: a status tick dropped them — credit whoever applied it.
                   try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }
                   catch (e4) { console.warn('[status] tick onKill', e4); }
@@ -682,12 +695,13 @@
 
     // Combat tick for one fighter at turn start. Returns true if the fight ended.
     seTickFighter: function (f) {
-      if (!f || !f.alive) return false;
+      if (!f || !f.alive || f._ticked) return false; // _ticked: this turn's is done (seOwnTurn)
       f._slowSteps = 0; // a new turn: the slowed step budget starts over
       this.tickStatuses(f, 'combat');
       try {
         if ((f.hp || 0) <= 0 && this.tbEndCheck && this.tbEndCheck()) return true;
       } catch (e) {}
+      if (f.alive === false) return true; // finished by it: whoever they were, the turn is not theirs
       return false;
     },
 
@@ -762,6 +776,26 @@
     seSteps: function (f) {
       var base = (f && f.speed) || 3;
       return Math.max(1, Math.floor(base * this.seMoveMod(f)));
+    },
+
+    // seOwnTurn: what they carry comes first, whoever they are and however the
+    // turn then goes. It was read at a different place in each kind of turn, so
+    // a stunned beast, stranger or attacker stopped bleeding and a friend did not.
+    seOwnTurn: function (f, take) {
+      if (!f || !f.alive || f.fled || f._ticked) return take();
+      if (this.seTickFighter(f)) return undefined;
+      f._ticked = true;
+      try { return take(); } finally { delete f._ticked; this.seSyncControl(f); } // a root or a rope spent this turn is off them now, not a turn on
+    },
+
+    // seSpend: the one reader of a turn lost to a stun or a falter. True once
+    // for each turn owed, and it is paid. Monsters, strangers, people who come
+    // at you and your own all read it here; the bearer's stun takes their feet
+    // and leaves their hands (game.js tbAdvance), as it always has.
+    seSpend: function (f, field) {
+      if (!f || !((f[field] || 0) > 0)) return false;
+      f[field] -= 1;
+      return true;
     },
 
     // Fear: roll fizzleChance — the fighter is too afraid to act. Narrates.

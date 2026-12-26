@@ -253,9 +253,30 @@ The fighter `apBuildFighter` builds (alienPlayers.js):
   line, toy crown; Old Tam: deliberately none — he fights fair). Tech is what makes
   them scary: the stasis field prevents fleeing, the dread projector
   makes fear hit harder, and the beam is the signature — see below.
+- What the gear does (minds.js, 2026-12-24; `test-stranger-gear.js`).
+  Each is shown a turn ahead, except the two blades, which are said when
+  they land:
+  - Phase-net: walk away from its wearer and the ground around you hums;
+    still on it next turn, your feet are held for a turn, hands free.
+  - Trophy scope: not caught unaware. Glass glints when they are first seen.
+  - Nerve mapper: the blow slows. Shatter knife: the blow bleeds.
+  - Warrant scroll and manacles: one person named aloud; within three
+    squares when it ends, cuffed for a turn. Once each in a fight.
+  - Rubber stamp and stylus: a square by you is marked, then closed to your
+    side until whoever stamped it is down or gone. Never on somebody, never
+    the last step, never the only way through.
+  - Specimen scanner: the heavy strike is marked where your steps lead.
+  - Scream amplifier: the heavy strike throws whoever it finds one square.
+  What holds or slows you holds a friend the same way, and nobody held is
+  aimed at in the same breath. Bibi's card and crown still do nothing.
 - Their own turn logic (`tbAlienTurn`): windup, heavy burst, recovery,
   with telegraphed grid highlights — not the monster turn, not the
   villager-betrayal turn.
+
+**The beam is kept for its moment** (`mind.beam`, lead 2026-12-24): Vex
+raises it once the prey is hurt, Sable not at someone already afraid, Rax
+not at someone it would finish. Each shows that they are holding it.
+Howl raises it at anyone.
 
 **Beams.** Alien beam damage bypasses normal armor entirely — only
 beam-resistant gear helps. With no resistant pieces a beam is nearly

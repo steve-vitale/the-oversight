@@ -2,14 +2,16 @@
 // Asking one of the party in a fight: offered on the choices list only when it
 // would do something on their coming turn, at most two, saying who and what;
 // free to say; and what it said is what then happens.
-//   --control  every order offered to everybody, whether or not it does anything: must fail
+//   --control       every order offered to everybody, whether or not it does anything: must fail
+//   --control-held  an order gives held feet their steps back: must fail
 const K = require('./lib'), F = require('../lib/fight-fixture');
-const CONTROL = process.argv.includes('--control');
-const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
+const CONTROL = process.argv.includes('--control'), HELD = process.argv.includes('--control-held');
+const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (control: held)' : ''));
 
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) }), C = globalThis.Scattering.combat;
   if (CONTROL) G.orderOffers = function () { return this.tbfight.fighters.filter(o => o.kind === 'villager').flatMap(o => ['carry', 'distract', 'hold', 'flank'].map(order => ({ order, vid: o.villagerId, name: o.name, label: order, promise: '' }))); };
+  if (HELD) G.orderSteps = v => v.speed || 3;
   const said = [], say = G.say; G.say = function (t) { said.push(String(t)); return say.apply(this, arguments); };
   G.applyFighterState = () => null; // their nature as each case sets it
   const roles = {}; G.roleOf = id => roles[id] || null;
@@ -133,6 +135,9 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
   S = setup([[2, 6], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 7]); target = S.v[1]; mark([[2, 6], [3, 5]]); S.m.threatQueue = [S.v[1].key]; G.orderMember(S.v[0].villagerId, 'distract'); turn(S.v[0]);
   T.ok('they draw it off from clear ground', !marked(S.v[0]) && S.m.threatQueue[0] === S.v[0].key, at(S.v[0]));
 
+  S = setup([[2, 6], [2, 7]], { mx: 4, my: 4 }, [1, 7]); mark([[2, 6], [2, 7]]); S.m.telegraph.only = S.v[0].key; S.v.forEach(v => G.orderMember(v.villagerId, 'hold')); was = at(S.v[1]); turn(S.v[0]); turn(S.v[1]);
+  T.ok('a blow meant for one by name moves that one, and nobody else', at(S.v[0]) !== '2,6' && at(S.v[1]) === was && G.tbDangerCells(null, S.v[1]).turns.size === 0 && G.tbDangerCells(null, S.v[0]).turns.size === 2, at(S.v[0]) + ' ' + at(S.v[1]));
+
   T.section('who would run runs');
   S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); G.orderMember(S.v[0].villagerId, 'carry'); const wr = G.tbVillagerWouldRun; G.tbVillagerWouldRun = v => v === S.v[0];
   T.ok('and is not asked', !offers().some(x => x.id.endsWith(S.v[0].villagerId)));
@@ -140,6 +145,54 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
   T.ok('nor held by a word already given', S.v[0].fled && S.v[1].hp === hp, String(S.v[0].fled));
   S = setup([[2, 5, 1, { stunned: 1 }], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); T.ok('nor is somebody stunned asked', !offers().some(x => x.id.endsWith(S.v[0].villagerId)));
   G.orderMember(S.v[0].villagerId, 'carry'); hp = S.v[1].hp; turn(S.v[0]); T.ok('and they lose the turn, word or no word', S.v[1].hp === hp && S.v[0].stunned === 0);
+
+  // Held feet (a net, a cuff): no step whatever they are asked, and the hands free.
+  T.section('asked while their feet are held');
+  const heldTurn = order => { S.v[0].heldFeet = 1; G.orderMember(S.v[0].villagerId, order); said.length = 0; was = at(S.v[0]); turn(S.v[0]); return at(S.v[0]) === was; };
+  S = setup([[1, 7], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 5]); target = S.v[1]; S.m.threatQueue = [S.v[1].key];
+  T.ok('drawing it off is a shout from where they stand', heldTurn('distract') && S.m.threatQueue[0] === S.v[0].key, at(S.v[0]) + ' ' + S.m.threatQueue);
+  S = setup([[2, 6]], { mx: 4, my: 4 }, [1, 7]); mark([[2, 6]]); S.m.threatQueue = [];
+  T.ok('marked ground or not', heldTurn('distract') && S.m.threatQueue[0] === S.v[0].key, at(S.v[0]));
+  G.orderMember(S.v[0].villagerId, 'distract'); turn(S.v[0]); T.ok('and free again next turn, they step off it', !marked(S.v[0]), at(S.v[0]));
+  S = setup([[3, 3]], { mx: 4, my: 4 }, [1, 4]); hp = S.m.hp;
+  T.ok('nobody walks round behind: they strike from where they are', heldTurn('flank') && S.m.hp < hp && !said.some(x => /behind it|circling/.test(x)), at(S.v[0]) + ' ' + said.join(' | '));
+  turn(S.v[0]); T.ok('and go round when they can', G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my), at(S.v[0]));
+  S = setup([[2, 6], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); hp = S.v[1].hp;
+  T.ok('nobody out of reach is got to', heldTurn('carry') && S.v[1].hp === hp && at(S.v[1]) === '2,3', at(S.v[0]) + ' ' + at(S.v[1]) + ' ' + S.v[1].hp);
+  S = setup([[2, 4], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); hp = S.v[1].hp; plain = G.orderHaul(S.v[0], S.v[1], S.f);
+  T.ok('one beside them is seen to, and pulled nowhere', plain.gain > 0 && heldTurn('carry') && S.v[1].hp === hp + 6 && at(S.v[1]) === '2,3', at(S.v[0]) + ' ' + at(S.v[1]) + ' ' + S.v[1].hp);
+  S = setup([[2, 4], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); S.v[0].heldFeet = 1; c = offers().find(x => /:carry:/.test(x.id) && x.id.endsWith(S.v[0].villagerId));
+  T.ok('and that is all that is offered', !!c && /see to/.test(c.label) && !/further/.test(c.promise), JSON.stringify(offers().map(x => x.label)));
+  S = setup([[3, 3]], { mx: 4, my: 4 }, [1, 4]); S.v[0].heldFeet = 1; T.ok('nor is a way round offered', !/flank/.test(kinds()), kinds());
+  S = setup([[2, 5, 0.1]], { mx: 4, my: 4 }, [1, 4]); const hopeless = G.tbVillagerHopeless; G.tbVillagerHopeless = () => true;
+  const runs = G.tbVillagerWouldRun(S.v[0]); S.v[0].heldFeet = 1;
+  T.ok('who would run cannot, and is not said to', runs && !G.tbVillagerWouldRun(S.v[0])); turn(S.v[0]);
+  T.ok('nor do they that turn', !S.v[0].fled && S.v[0].heldFeet === 0); S.v[0]._warCried = true; turn(S.v[0]); T.ok('and do the next', S.v[0].fled); G.tbVillagerHopeless = hopeless;
+
+  T.section('a long way round, at a slow walk');
+  S = setup([[2, 4, 1, { speed: 1 }]], { mx: 4, my: 4 }, [1, 4]); const long = G.flankPath(S.v[0], S.m).length; G.orderMember(S.v[0].villagerId, 'flank');
+  for (let i = 0; i < long; i++) turn(S.v[0]);
+  T.ok('is walked to its end while the beast stands still', long >= 3 && G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my), `${long} steps, ends ${at(S.v[0])}: ${said.join(' | ')}`);
+
+  T.section('asked while they bleed');
+  for (const [order, did] of [['distract', () => S.m.threatQueue[0] === S.v[0].key], ['flank', () => G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my)], ['carry', () => S.v[1].hp > hp]]) {
+    S = setup([[3, 3], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 7]); target = S.v[1]; S.m.threatQueue = [S.v[1].key]; hp = S.v[1].hp;
+    G.applyStatus(S.v[0], 'bleed', { source: 'a test', by: 'x', silent: true }); const mine = S.v[0].hp, tick = G.seDef('bleed').tick.hp; G.orderMember(S.v[0].villagerId, order); turn(S.v[0]);
+    T.ok(order + ': the wound costs its one tick, and it is done', S.v[0].hp === mine - tick && did(), `${mine} to ${S.v[0].hp}, tick ${tick}`);
+  }
+
+  T.section('asked while somebody beside them is bleeding out');
+  S = setup([[2, 4], [2, 3, 0.05]], { mx: 4, my: 4 }, [1, 7]); target = S.v[1]; S.m.threatQueue = [S.v[1].key];
+  for (let i = 0; i < 4; i++) G.applyStatus(S.v[1], 'bleed', { source: 'a test', by: 'x', silent: true });
+  const ends = (G.bleedOf(S.v[1]) || {}).ends; G.orderMember(S.v[0].villagerId, 'distract'); said.length = 0; turn(S.v[0]);
+  T.ok('the wound comes first, and the word waits', !!ends && S.v[0].order === 'distract' && S.m.threatQueue[0] === S.v[1].key && !(G.bleedOf(S.v[1]) || {}).ends, S.v[0].order + ' | ' + said.join(' | '));
+  S.v[1].statuses = []; turn(S.v[0]);
+  T.ok('and is done on the turn after', S.v[0].order === null && S.m.threatQueue[0] === S.v[0].key, String(S.m.threatQueue));
+
+  T.section('called together with their feet held, or slowed');
+  const rally = q => { S = setup([[7, 7, 1, q]], { mx: 0, my: 0 }, [2, 7]); S.f.turnIdx = 0; const mine = G.tbIsPlayerTurn, after = G.tbAfterPlayerAction; G.tbIsPlayerTurn = () => true; G.tbAfterPlayerAction = () => {}; try { G.tbPlayerRally(); } finally { G.tbIsPlayerTurn = mine; G.tbAfterPlayerAction = after; } return 7 - S.v[0].mx; };
+  const came = [rally({}), rally({ speed: 1 }), rally({ heldFeet: 1 })];
+  T.ok('they come as far as their legs carry them, held feet not at all', came.join() === '3,1,0' && S.v[0].rallied === 3, came.join());
 
   T.section('at most two, for different people');
   S = setup([[2, 5], [3, 3], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 4], 0.4); target = S.p;

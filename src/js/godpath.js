@@ -2856,7 +2856,9 @@
         for (const h of (f ? sideHolders(this, f, 'rally_aura', null).filter(h => this.giftOn('rally_aura', h.isP ? null : h.f.villagerId)) : [])) {
           const L = h.isP ? this.abilityLevel('rally_aura') : vLvl(h.f.villagerId, 'rally_aura');
           const rad = L >= 3 ? 5 : 3;
-          const rounds = L >= 2 ? 3 : 2;
+          // Each spends one as their own turn begins, and nobody has had a turn
+          // yet: one more, so that the rounds it promises are fought in.
+          const rounds = L >= 2 ? 4 : 3;
           const near = this.tbOtherAllies(h.f).filter(v => cheb(v, h.f) <= rad);
           for (const v of near) { if (rounds > (v.rallyBuff || 0)) v._aura = { id: h.isP ? this.villagerId : h.f.villagerId, isPlayer: !!h.isP, n: rounds }; v.rallyBuff = Math.max(v.rallyBuff || 0, rounds); v.rallied = Math.max(v.rallied || 0, rounds); }
           if (near.length) this.say(`People stand straighter near ${h.isP ? 'you' : h.f.name}: ${near.length} all${near.length === 1 ? 'y starts' : 'ies start'} this fight emboldened. (Rally Aura)`);

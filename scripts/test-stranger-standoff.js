@@ -72,8 +72,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   };
 
   // ---- the raise, then the fire ----
+  // Howl here, not Vex: since 2026-12-24 Vex keeps the beam until the prey is
+  // hurt (minds.js apBeamKept, test-stranger-gear.js), and Howl raises it at anyone.
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     const raised = hush(() => G.apMaybeBeamAttack(aF));
     ok('the cruel raise the beam at you when there is a line', raised === true && aF.telegraph && aF.telegraph.kind === 'apBeam' && aF.telegraph.aimKey === 'p', JSON.stringify(aF.telegraph));
     ok('the raise alone hurts no one', pF.hp === 100);
@@ -81,7 +83,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('still in its lane on the next turn, the beam finds you', pF.hp < 100, String(pF.hp));
   }
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     pF.mx = col.x + 1; pF.my = col.y + 2; // one step out of the lane
     const r = hush(() => G.apFireBeam(aF));
@@ -89,7 +91,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   }
   {
     // Out of its sight before it fires: canSee breaks the lane.
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     const rs = G.canSee;
     G.canSee = function (ax, ay, bx, by) { return !(by >= col.y + 2) && rs.apply(this, arguments); };
@@ -123,7 +125,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
 
   // ---- from full, alive ----
   {
-    const { pF, aF } = fight('vex_marlowe', [col.x, col.y + 1], [col.x, col.y]);
+    const { pF, aF } = fight('howl', [col.x, col.y + 1], [col.x, col.y]);
     hush(() => G.apMaybeBeamAttack(aF));
     const r0 = Math.random; Math.random = () => 0.99; // the heaviest beam: 109% of max
     hush(() => G.apFireBeam(aF));
@@ -143,10 +145,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
 
   // ---- the choice screen offers a way out of the raised beam ----
   {
-    const { aF } = fight('vex_marlowe', [col.x, col.y + 3], [col.x, col.y]);
+    const { aF } = fight('howl', [col.x, col.y + 3], [col.x, col.y]);
     G.tbfight = null;
     // A real fight, then the raise on its alien.
-    hush(() => G.apStartEncounter('vex_marlowe', { at: { mx: col.x, my: col.y }, met: true }));
+    hush(() => G.apStartEncounter('howl', { at: { mx: col.x, my: col.y }, met: true }));
     const real = G.tbfight && G.tbfight.fighters.find(f => f.alienPid);
     const p = G.tbFighter('p');
     if (real && p) {

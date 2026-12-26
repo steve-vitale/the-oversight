@@ -35,7 +35,7 @@ const FILES = [
   'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js', 'src/js/truth.js',
   'src/js/contests.js', 'src/js/contestEngine.js', 'src/js/alienPlayers.js', 'src/js/storage.js',
   'src/js/perceive.js', 'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js',
-  'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js',
+  'src/js/betrayal.js', 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/tracks.js', 'src/js/progression.js',
   'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js',
   'src/js/statusEffects.js', 'src/js/villager-agency.js', 'src/js/fieldFights.js',
   'src/js/villager-objectives.js', 'src/js/codex-people.js', 'src/js/membership.js',
