@@ -993,6 +993,12 @@
     const p = R.p;
     if (!p.acted) list.push({ id: 'end:hold', group: 'end', label: 'Hold still', promise: 'Spend the rest of the turn watching.' });
     else if (p.moveLeft > 0) list.push({ id: 'end:done', group: 'end', label: 'Stay here', promise: 'End your turn where you stand.' });
+    // Somebody has said they are going back: a word keeps them (ofUse.js).
+    try {
+      const going = G.ofUseLeaving ? G.ofUseLeaving() : [];
+      if (going.length) list.push({ id: 'free:stay', group: 'free', label: `Ask ${String(going[0].name).replace(/^(A|An|The) /, w => w.toLowerCase())}${going.length > 1 ? ` and ${going.length - 1} more` : ''} to stay`,
+        promise: `They are going back: ${going[0].leaving.why}${going.length > 1 ? ', or the like' : ''}. Free: costs no step and no act.` });
+    } catch (e) { warn('leaving', e); }
     try { list = list.concat(escapeChoices(R)); } catch (e) { warn('escape', e); }
     try { markCounters(R, list); } catch (e) { warn('counters', e); }
     return { mine: true, fight: R.f.id || null, round: R.f.round || 0, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, ground: R.ground, scene: scene() };
@@ -1016,6 +1022,7 @@
         return { ok: !!r && (!q || q.mx !== bx || q.my !== by || !G.tbfight || G.tbfight.over), choice: c };
       }
       if (parts[0] === 'free' && parts[1] === 'order') return { ok: !!G.orderMember(parts.slice(3).join(':'), parts[2]).ok, choice: c };
+      if (id === 'free:stay') return { ok: !!G.ofUseStay(), choice: c };
       if (parts[0] === 'free' && parts[1] === 'swap') return { ok: !!G.tbSwapWeapon(parts.slice(2).join(':')), choice: c };
       if (parts[0] === 'escape') return Object.assign(runEscape(parts[1]), { choice: c });
       if (id === 'end:hold') return { ok: !!G.tbPlayerWait(), choice: c };

@@ -43587,6 +43587,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // winded x1.5, voice-mimic reveal x1.5, flyer grounded x1.5) apply
       // here, AFTER tbPlayerStrike composed its "You STRIKE for D" line.
       if (!t || !t.alive) return 0;
+      if (t.leaving && dmg > 0 && sourceKey) t.leaving.hit = true; // attacked: they think again (ofUse.js)
       // Aegis changes the recipient before worn avoidance/armor/history.
       // The linked person's defenses cannot reduce the protector's wound.
       if (['player', 'villager', 'ally'].includes(t.kind) && dmg > 0 && this.tbfight) {
@@ -45623,6 +45624,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`${v.name} sees how this ends — and runs while running still works.`);
         return;
       }
+      // They said they are going, and nothing has changed for them since (ofUse.js).
+      if (v.leaving && this.ofUseGo && this.ofUseGo(v)) return;
+      // Someone they care about, about to die within their reach (ofUse.js).
+      if (this.ofUseFirst && this.ofUseFirst(v)) return;
       const danger = this.tbDangerCells(null, v); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
       // body, not just the top-left tile — a 2x2 stepping E/S/SE used to be
@@ -45645,6 +45650,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let dec;
       try { dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax()); }
       finally { v.speed = own; }
+      const foeWas = (S.combat.nearestEnemy(f.fighters, v) || {}).d;
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
       if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(this, { id: v.villagerId, isPlayer: false, fighter: v }, dec.moves.length);
       // kind 'ally' never syncs village positions: titan fights happen far
@@ -45812,6 +45818,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // and the wording rotates, so three villagers waiting in a row
         // never read the same line twice (r144 counted 547 identical
         // "holds and watches" on one seed). (Canon: no silent actions.)
+        // Before that: what use are they from where they stand? (ofUse.js)
+        if (this.ofUseNext && this.ofUseNext(v, foeWas)) return;
         this.say(this.tbVillagerWaitLine(v));
       }
     },
