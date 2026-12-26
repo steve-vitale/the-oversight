@@ -140,7 +140,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | shelter | `shelter.js` | play-loop | 8/17 | 0 |
 | sig-w3b | `sigW3b.js` | classic | 0/12 | 2 |
 | sig-w3c | `sigW3c.js` | classic | 0/12 | 2 |
-| sig-w4 | `sigW4.js` | classic | 0/26 | 2 |
+| sig-w4 | `sigW4.js` | classic | 0/28 | 2 |
 | sig-w5 | `sigW5.js` | classic | 0/27 | 7 |
 | signature-wave3a | `sigW3a.js` | classic | 0/11 | 2 |
 | skill-teaching | `skill-teaching.js` | engine | 0/14 | 0 |
@@ -298,7 +298,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | party-orders.json | partyOrders | engine | game.js |
 | pellet-boost.json | pelletBoost | engine | feastBuff.js, game.js |
 | place-lore.json | placeLore | play-loop | game.js, heldPlaces.js, placeLore.js |
-| plants.json | plants | classic | app.js, betrayal.js, contests.js, conversation.js, convo-wants.js, examine.js, fieldChoices.js, food.js, game.js, gardenCultivation.js, heldPlaces.js, journal.js, nightWord.js, nomad-wild.js, perceive.js, rivals.js, spawn-knack.js, sprites.js, table.js, villager-agency.js, villager-build.js, villager-magic.js |
+| plants.json | plants | classic | app.js, betrayal.js, contests.js, conversation.js, convo-wants.js, examine.js, fieldChoices.js, food.js, game.js, gardenCultivation.js, heldPlaces.js, journal.js, nightWord.js, nomad-wild.js, perceive.js, rivals.js, sigW4.js, spawn-knack.js, sprites.js, table.js, villager-agency.js, villager-build.js, villager-magic.js |
 | presentation.json | presentation | classic | app.js, game.js, presentation.js |
 | recipes.json | recipes | play-loop | app.js, encounters.js, fieldChoices.js, fieldStores.js, game.js, journeys.js, nightWord.js, playloop-pack.js, skill-teaching.js, villager-build.js, villager-objectives.js |
 | regions.json | regions | engine | game.js, lifeseed.js, nomad-drive.js, whereAreWe.js, world.js |

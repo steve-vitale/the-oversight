@@ -25,6 +25,8 @@
 //   - Game.tbEulogyRewrite()
 //   - Game.tbAlgoTank()
 //   - Game.tbEaterPoison()
+//   - Game.tbFindRichestFood()
+//   - Game.tbEaterMeals()
 //   - Game.sigW4CombatButtons()
 //   - Game.sigW4WireCombat()
 //   - Game.sigW4FieldMonster()
@@ -644,6 +646,56 @@
     if (!m.sigEater) m.sigEater = { eaten: 0, growth: 0, poisoned: 0 };
     return m.sigEater;
   }
+  // Has the bearer learned that it can be fed something bad? The village has
+  // pieced it together, or a carcass has been read.
+  function knowsEaterMeal(game) {
+    var e = (((game.state || {}).codex || {}).monsters || {}).eater;
+    return !!((e && e.stage === 'slain') || (game.villageKnowsTrick && game.villageKnowsTrick('eater')));
+  }
+  // The meals in the pack that would turn its belly: food gone bad, or food
+  // the bearer has tested and found to be no food at all. Never a guess:
+  // untested food is not offered as poison.
+  function badMeals(game) {
+    var codex = game.state.codex || {}, plants = codex.plants || {}, beasts = codex.monsters || {};
+    return ((game.state.scholar || {}).inventory || []).filter(function (it) {
+      if (!it || it.bonded || !((it.units == null ? 1 : it.units) > 0)) return false;
+      var id = it.itemId || it.id;
+      if (id === 'poison' || id === 'tainted_meat') return true;
+      if ((it.kcalEach || 0) > 0 && game.isSpoiled(it)) return true;
+      var pid = String(it.plantId || '');
+      if (pid.indexOf('meat_') === 0) return (beasts[pid.slice(5)] || {}).foodTested === 'poison';
+      return !!pid && (plants[pid] || {}).tested === 'avoid';
+    });
+  }
+  // What grows on the board, square by square: the same yield the bearer
+  // would pick there, at the plant's own calories.
+  function boardFood(game) {
+    var t = game.tileAt(game.map.px, game.map.py), d = game.genDetail(game.map.px, game.map.py), out = [];
+    if (!t || t.type === 'haven' || !t.secrets) return out;
+    for (var y = 0; y < d.length; y++) for (var x = 0; x < d[y].length; x++) {
+      var c = d[y][x], sec = t.secrets[x + ',' + y];
+      if (!sec || !((sec.yield || 0) > 0) || ['plant', 'bush', 'tree', 'bigtree'].indexOf(c) < 0) continue;
+      var pid = game.cellPlantSpecies(t, x, y, c), pl = pid && (game.data.plants || []).find(function (q) { return q.id === pid; });
+      var kcal = pl ? sec.yield * (pl.caloriesPerUnit || 0) : 0;
+      if (kcal > 0) out.push({ x: x, y: y, cell: c, kcal: kcal, secret: sec, tile: t, detail: d });
+    }
+    return out;
+  }
+  // tbFindRichestFood: the richest square on the board, or nothing.
+  function tbFindRichestFood() {
+    return boardFood(this).reduce(function (a, b) { return b.kcal > a.kcal ? b : a; }, { kcal: 0, label: null });
+  }
+  // What it eats is gone from the land: the plant or the bush to the root,
+  // the nuts off the tree.
+  function eatSquare(food) {
+    food.secret.yield = 0;
+    if (food.cell === 'plant' || food.cell === 'bush') {
+      food.detail[food.y][food.x] = 'dirt';
+      var k = food.x + ',' + food.y, t = food.tile;
+      ['secrets', 'modifiers', 'plantSpecies', 'bushSpecies'].forEach(function (g) { if (t[g]) delete t[g][k]; });
+      if (t.stock > 0) t.stock--;
+    }
+  }
   function sigEaterHook(game, m) {
     var f = null;
     try { f = game.tbfight; } catch (e) {}
@@ -656,16 +708,14 @@
       return true;
     }
     // Eat the richest food on the grid.
-    var meal = 0, what = null;
-    try {
-      if (game.tbFindRichestFood) { var found = game.tbFindRichestFood(); meal = found.kcal || 0; what = found.label || 'scraps'; }
-      else { meal = 300; what = 'forage'; } // fallback: it finds something
-    } catch (e3) { meal = 300; what = 'forage'; }
+    var found = game.tbFindRichestFood(), meal = found.kcal, what = meal > 0 ? { plant: 'a green patch', bush: 'a bush, branch and all', tree: 'the nuts off a tree', bigtree: 'the nuts off a great tree' }[found.cell] : null;
+    if (meal > 0) eatSquare(found);
+    var hint = knowsEaterMeal(game) ? ' Poison the meal, starve the field, or end it.' : '';
     if (meal > 0) {
       E.eaten += meal;
       var gain = Math.floor(meal / 1000) * 15;
       E.growth += gain;
-      say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (+' + gain + ' damage growth. Total eaten: ' + E.eaten + ' kcal. Poison the meal, starve the field, or end it.)');
+      say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (+' + gain + ' damage growth. Total eaten: ' + E.eaten + ' kcal.' + hint + ')');
       try { game.audioEvent('eaterGorge'); } catch (e4) {}
     } else {
       say(game, '👄 It smacks at empty dirt — nothing left to eat. The belly rumbles, angry. (Starved: no growth this round.)');
@@ -688,14 +738,13 @@
   function tbEaterPoison() {
     var m = liveMonsters(G, 'eater')[0];
     if (!m) return false;
-    var hasPoison = false;
-    try { hasPoison = G.hasItem('poison') || G.hasItem('tainted_meat') || (G.state && G.state.scholar && (G.state.scholar.knowledgeLevels || {}).poison >= 2); } catch (e) {}
-    if (!hasPoison) { say(G, 'Nothing poisonous to offer. (You need poison, tainted meat, or real poison-knowledge.)'); return false; }
+    var meals = knowsEaterMeal(G) ? badMeals(G) : [], meal = meals[0];
+    if (!meal) { say(G, 'You have nothing it would choke on.'); return false; }
     if (!spendPlayerTurn(G)) return false;
-    var E = eaterState(m);
+    var E = eaterState(m), inv = G.state.scholar.inventory;
     E.poisoned = 2;
-    try { if (G.hasItem('poison')) G.consumeItem('poison'); else if (G.hasItem('tainted_meat')) G.consumeItem('tainted_meat'); } catch (e2) {}
-    say(G, '☠️ You offer the meal — rich, steaming, wrong. It SMACKS it down whole. Then the belly sloshes wrong. (Poisoned: 2 rounds vomiting, 20 damage/round. The knownCue was honest: "it can\'t tell.")');
+    if ((meal.units || 1) > 1) meal.units--; else inv.splice(inv.indexOf(meal), 1);
+    say(G, '☠️ You offer the ' + String(meal.name || 'meal').toLowerCase() + ' — rich, steaming, wrong. It SMACKS it down whole. Then the belly sloshes wrong. (Poisoned: 2 rounds vomiting, 20 damage/round. It can\'t tell good food from bad.)');
     endPlayerTurn(G);
     return true;
   }
@@ -808,6 +857,8 @@
     tbEulogyRewrite: tbEulogyRewrite,
     tbAlgoTank: tbAlgoTank,
     tbEaterPoison: tbEaterPoison,
+    tbFindRichestFood: tbFindRichestFood,
+    tbEaterMeals: function () { return badMeals(this); },
 
     sigW4CombatButtons: function () {
       var f = null;
@@ -853,8 +904,9 @@
       if (liveMonsters(this, 'algorithm').length && !p.acted) {
         btn('tbAlgoTank', '🖱️ Tank', 'Feed it bad data: its predictions go soft for 2 rounds.');
       }
-      if (liveMonsters(this, 'eater').length && !p.acted) {
-        btn('tbEaterPoison', '☠️ Poison meal', 'Vomiting, 2 rounds. Needs poison, tainted meat or the know-how.');
+      if (liveMonsters(this, 'eater').length && !p.acted && knowsEaterMeal(this) && !(eaterState(liveMonsters(this, 'eater')[0]).poisoned > 0)) { // not while it still heaves: it can't swallow
+        var bad = badMeals(this), n = bad.reduce(function (a, it) { return a + (it.units || 1); }, 0);
+        if (n) btn('tbEaterPoison', '☠️ Poison meal', 'Feed it the ' + String(bad[0].name || 'bad meal').toLowerCase() + '. It vomits for 2 rounds. ' + (n > 1 ? 'You have ' + n + '.' : 'You have one.'));
       }
       return out.join('');
     },

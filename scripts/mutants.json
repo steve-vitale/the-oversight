@@ -34129,6 +34129,45 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "eater-poison-costs-nothing",
+   "area": "combat",
+   "why": "The poisoned meal stays in the pack, so one bad meal stops the Eater for ever.",
+   "file": "src/js/sigW4.js",
+   "find": "if ((meal.units || 1) > 1) meal.units--; else inv.splice(inv.indexOf(meal), 1);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-answer-shown-unlearned",
+   "area": "combat",
+   "why": "The poison is offered to somebody who has never learned the answer.",
+   "file": "src/js/sigW4.js",
+   "find": "return !!((e && e.stage === 'slain') || (game.villageKnowsTrick && game.villageKnowsTrick('eater')));",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-meal-grows-back",
+   "area": "combat",
+   "why": "What the Eater eats stays on the land, so the field can never be starved.",
+   "file": "src/js/sigW4.js",
+   "find": "    if (meal > 0) eatSquare(found);\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
   }
  ]
 }
