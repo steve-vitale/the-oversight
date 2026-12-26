@@ -37127,10 +37127,36 @@
   {
    "id": "fire-wait-three-days",
    "area": "villages",
-   "why": "One waiting rule: two days at your fire, then they walk.",
+   "why": "One waiting rule: two days at your fire, then they walk; the card says two days.",
    "file": "src/js/villageAgency.js",
-   "find": "      return day - (openDay || 0) >= 2;",
-   "replace": "      return day - (openDay || 0) >= 3;",
+   "find": "    fireWaitDays() { return 2; },",
+   "replace": "    fireWaitDays() { return 3; },",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-wait-words-apart",
+   "area": "villages",
+   "why": "The card's wait and the rule that closes it are one number (fireWaitDays): a rule with its own literal can drift from the words.",
+   "file": "src/js/villageAgency.js",
+   "find": "      return day - (openDay || 0) >= this.fireWaitDays();",
+   "replace": "      return day - (openDay || 0) >= 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-card-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-offer-card-no-wait",
+   "area": "villages",
+   "why": "The aid offer card says how long they'll wait before it costs you.",
+   "file": "src/js/havenLife.js",
+   "find": "no tribute).${waits(G, p.offerDay)}`,",
+   "replace": "no tribute).`,",
    "checks": [
     {
      "cmd": "scripts/test-aid-card-wait.js"

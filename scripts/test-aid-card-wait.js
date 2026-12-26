@@ -110,6 +110,31 @@ function tick(G, d) {
     G.state.pendingAidOffer = null;
   }
 
+  T.section('the card says the wait, by the rule\'s own number');
+  {
+    neighbour(G); home(G, true);
+    const st = G.state;
+    const cardText = (kind) => { const c = (G.havenAsks() || []).find(x => x.kind === kind); return c ? c.text : ''; };
+    st.pendingBeg = { villageId: ov.id, speaker: 'Oren', amount: 1500, day: d0 };
+    st.pendingAidOffer = { villageId: ov.id, kind: 'food', amount: 2000, face: 'Mara', offerDay: d0, waitsAtFire: true };
+    st.pendingAidBeg = { villageId: ov.id, kind: 'food', amount: 1500, face: 'Mara', begDay: d0, waitsAtFire: true };
+    setDay(G, d0);
+    for (const k of ['beg', 'aidoffer', 'aidbeg']) T.ok(`${k}: the day it opens, "They'll wait two days for an answer."`, /They'll wait two days for an answer\./.test(cardText(k)), cardText(k));
+    setDay(G, d0 + 1);
+    for (const k of ['beg', 'aidoffer', 'aidbeg']) T.ok(`${k}: the next day, "They'll wait a day for an answer."`, /They'll wait a day for an answer\./.test(cardText(k)), cardText(k));
+    // the words and the rule are one number: three days said means three days kept
+    const real = G.fireWaitDays; G.fireWaitDays = () => 3;
+    try {
+      setDay(G, d0);
+      T.ok('with the wait made three days, the card says three days', /They'll wait three days/.test(cardText('aidoffer')), cardText('aidoffer'));
+      tick(G, d0 + 2);
+      T.ok('and the offer is still open after two', !!st.pendingAidOffer);
+      tick(G, d0 + 3);
+      T.ok('and gone after three', !st.pendingAidOffer);
+    } finally { G.fireWaitDays = real; }
+    st.pendingBeg = null; st.pendingAidOffer = null; st.pendingAidBeg = null;
+  }
+
   T.section('new cards carry the rule');
   {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'js', 'safetynets.js'), 'utf8');

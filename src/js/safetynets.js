@@ -1207,12 +1207,12 @@
       var of = st.pendingAidOffer;
       if (of && (this.fireWaitOver(of.offerDay, day) || !of.waitsAtFire)) {
         st.pendingAidOffer = null;
-        walk(of, (of.face || 'Their runner') + ' waits two days at your fire with the mules loaded. Nobody answers. They lead them back to ' + _vname(this, of.villageId) + ', grain and all. They\'ll remember the silence.');
+        walk(of, (of.face || 'Their runner') + ' waits ' + this.fireWaitWords(this.fireWaitDays()) + ' at your fire with the mules loaded. Nobody answers. They lead them back to ' + _vname(this, of.villageId) + ', grain and all. They\'ll remember the silence.');
       }
       var beg = st.pendingAidBeg;
       if (beg && (this.fireWaitOver(beg.begDay, day) || !beg.waitsAtFire)) {
         st.pendingAidBeg = null;
-        walk(beg, (beg.face || 'Their runner') + ' waits two days at your fire, getting thinner. Nobody answers. They walk back to ' + _vname(this, beg.villageId) + ' with nothing. They\'ll remember the silence.');
+        walk(beg, (beg.face || 'Their runner') + ' waits ' + this.fireWaitWords(this.fireWaitDays()) + ' at your fire, getting thinner. Nobody answers. They walk back to ' + _vname(this, beg.villageId) + ' with nothing. They\'ll remember the silence.');
       }
     },
 

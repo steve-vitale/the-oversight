@@ -3,6 +3,7 @@
 // description: Foreign villages as players — inner life (famine, succession, schism), splinter events, petition-to-join beats, rumor-carried internal events.
 // provides:
 //   - villageAgencyDaily()
+//   - fireWaitDays() -> 2: how long someone waits at your fire for an answer; fireWaitWords(n) -> 'two days'; fireWaitSays(openDay) -> the card's line, "They'll wait two days for an answer.", from the same number, so words and rule cannot differ
 //   - fireWaitOver(openDay, day) -> bool: someone waiting at your fire for an answer has waited two days and walks home; the begging speaker's rule, shared by the aid offer and the aid beg (safetynets.js aidCardsWaitOut)
 //   - ensureFaces(v)
 //   - havenRoom()
@@ -179,8 +180,20 @@
     // answer waits two days, then walks home. One waiting rule for every
     // card a neighbour brings in person (the begging speaker here, the aid
     // offer and the aid beg in safetynets.js). No roll.
+    fireWaitDays() { return 2; },
+    fireWaitWords(n) {
+      return ({ 1: 'a day', 2: 'two days', 3: 'three days', 4: 'four days' })[n] || (n + ' days');
+    },
     fireWaitOver(openDay, day) {
-      return day - (openDay || 0) >= 2;
+      return day - (openDay || 0) >= this.fireWaitDays();
+    },
+    // fireWaitSays(openDay): what the card says while they wait, the days
+    // left by the same count fireWaitOver closes on.
+    fireWaitSays(openDay) {
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[villageAgency] wait day', e); }
+      var left = this.fireWaitDays() - (day - (openDay || 0));
+      return left > 0 ? 'They\'ll wait ' + this.fireWaitWords(left) + ' for an answer.' : '';
     },
 
     villageAgencyDaily() {
@@ -204,7 +217,7 @@
         if (pb && this.fireWaitOver(pb.day, day)) {
           this.state.pendingBeg = null;
           var bv = this._otherVillage(pb.villageId);
-          this.say(`${pb.speaker} waits two days at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
+          this.say(`${pb.speaker} waits ${this.fireWaitWords(this.fireWaitDays())} at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
           try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, -4); } catch (e) {}
         }
       } catch (e) {}
