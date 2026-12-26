@@ -38606,6 +38606,32 @@
      "cmd": "scripts/test-garden-sow.js"
     }
    ]
+  },
+  {
+   "id": "garden-keeper-word-not-kept",
+   "area": "gardens",
+   "why": "the keeper's answer (hands over or keeps the beds) is said only into the log, which no play-loop screen reads, so on the phone the beds change hands in silence",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(this.nightNote)this.nightNote('garden',line",
+   "replace": "if(false)this.nightNote('garden',line",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-word-not-kept",
+   "area": "gardens",
+   "why": "a resident's sowing is said only into the log, so the dawn screen never tells the player a bed was sown or where its seed came from",
+   "file": "src/js/game.js",
+   "find": "if (sown && bits.length) { try { if (this.nightNote)",
+   "replace": "if (false) { try { if (this.nightNote)",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ]
   }
  ]
 }

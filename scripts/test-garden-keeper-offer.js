@@ -34,6 +34,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const say = []; const say0 = G.say; G.say = function (t) { say.push(String(t)); return say0.apply(this, arguments); };
   const turn = async () => { const n = say.length; v.gardenKeeperDay = -1; await quietLog(() => G.gardenKeeperTurn()); return say.slice(n).filter(t => /asks .* for the garden/.test(t)); };
   const next = () => { s.day = (s.day || 0) + 1; };
+  // The dawn screen reads nightWord, not the log: the line must be kept there
+  // for the next dawn (w8 2026-12-26: the play loop never showed it).
+  const dawn = (re, who) => { const n = G.state.nightWord; return !!n && n.day === (s.day || 0) + 1 && (n.items || []).some(i => i.kind === 'garden' && re.test(i.text) && (!who || i.text.includes(who))); };
   const reset = (k, named) => { v.gardenKeeper = k; v.gardenKeeperNamed = !!named; v.gardenKeeperDeclined = false; v.gardenOffers = {}; v.gardenOfferDay = -1; };
 
   // 1. A keeper who took the beds up themselves and cannot sow; a warm,
@@ -42,6 +45,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   let lines = await turn();
   ok('the resident whose hands make plants grow asks the keeper for the beds, aloud', lines.length === 1 && lines[0].includes(G.displayName(holder)) && lines[0].includes(G.displayName(keeper)), JSON.stringify(lines));
   ok('a steady, fair keeper hands them over', v.gardenKeeper === holder && /hands them over/.test(lines[0] || ''), JSON.stringify({ keeper: v.gardenKeeper, lines }));
+  ok('the handover is kept for the next dawn screen, in the same words', dawn(/hands them over/, G.displayName(holder)), JSON.stringify(G.state.nightWord));
   const bare = (lines[0] || '').split(G.displayName(holder)).join('').split(G.displayName(keeper)).join('');
   ok('the words name no rule (no "magic", no numbers)', !/magic|harvest|\d/i.test(bare), bare);
   // It never goes back: the next days nobody asks, and the beds stay with the holder.
@@ -52,6 +56,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   kind(keeper, 'prickly', 'fair'); reset(keeper, false); next();
   lines = await turn();
   ok('a prickly keeper keeps the beds, and says so', v.gardenKeeper === keeper && lines.length === 1 && /keeps them/.test(lines[0]), JSON.stringify({ keeper: v.gardenKeeper, lines }));
+  ok('the refusal is kept for the next dawn screen too', dawn(/keeps them/), JSON.stringify(G.state.nightWord));
   next(); lines = await turn();
   ok('and the same person does not ask again the next day', v.gardenKeeper === keeper && !lines.length, JSON.stringify(lines));
   // A hoarding keeper keeps them too (the way they share).

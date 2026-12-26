@@ -7789,6 +7789,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.noteFoodWork) this.noteFoodWork(vid, 'garden', kcal);
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
         if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
+        // A bed a resident sowed is kept for the dawn screen too (nightNote):
+        // the play loop does not read the log (w8 2026-12-26).
+        if (sown && bits.length) { try { if (this.nightNote) this.nightNote('garden', bits.join(' ')); } catch (eN) { console.warn('[garden] sow word', eN); } }
         if (n || sown || tended || cleared || glazed) {
           try { this.creditDeed && this.creditDeed(vid, 'gardening'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the garden');

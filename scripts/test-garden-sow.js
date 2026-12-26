@@ -158,6 +158,8 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const n0 = say.length; G.gardenLastSeedWork = 0;
     await quietLog(() => G.resolveOneAssignment(plain, { task: 'garden' }));
     ok('a real garden day sows the bed from gathered seed', beds()[0].pid === wild.id, JSON.stringify(beds()[0]));
+    // The dawn screen reads nightWord, not the log (w8 2026-12-26).
+    { const nw = G.state.nightWord; ok('the sowing is kept for the next dawn screen, with where the seed came from', !!nw && nw.day === (s.day || 0) + 1 && (nw.items || []).some(i => i.kind === 'garden' && /sowed/.test(i.text) && /seed gathered from the wild/.test(i.text)), JSON.stringify(nw)); }
     ok('and charges the gathering as that day\'s labour', Math.abs((G.gardenLastSeedWork || 0) - sd.labourDays) < 1e-9 && sd.labourDays > 0, String(G.gardenLastSeedWork));
     ok('gathered seed takes nothing from the pantry or the sower\'s store', G.pantryKcal() === p0 && G.ownStoreKcal(plain) === own0, JSON.stringify({ p0, p1: G.pantryKcal() }));
   }
