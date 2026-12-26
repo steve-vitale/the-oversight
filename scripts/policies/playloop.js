@@ -41,6 +41,7 @@ const { counterPlay, workWater, releaseAsks, havenTakeKcal, foodAskGain, readsAs
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const KS = require('./knack-sheet');
+const { answerDepth } = require('./depth-choice');
 const AMMO = require('./ammo-stock');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -73,6 +74,9 @@ const SURFACE = [
   'takeFromPantryBulk',
   // The first-knack sheet (app.js knackSheet, opened when Game.knackDue).
   'knackDue', 'liveKnackChoices', 'chooseKnack',
+  // The depth choice: the evolve sheet's cards and the You page's (app.js
+  // evolutionOffer, evolveSheet).
+  'chooseEvolution',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -1450,6 +1454,11 @@ function answerKnack(P, ctx) {
   P.chooseKnack(c.id);
   if (P.st().scholar.knackChosen) bump(ctx, 'plKnackChosen');
 }
+// The depth choice, by what the cards say and what the days have been
+// (depth-choice.js). The fight-averse arm takes the quieter card.
+function answerGrowth(P, ctx) {
+  answerDepth({ state: P.st(), status: P.status, inCombat: P.inCombat, chooseEvolution: P.chooseEvolution }, ctx, averse(ctx) ? 'fightaverse' : 'playloop');
+}
 function answerOffer(Game, P, ctx) {
   const ch = P.st().scholar.abilityChoices;
   if (!ch || !ch.length) return;
@@ -2701,6 +2710,7 @@ const playloop = {
       if (P.over() || P.inCombat()) return;
       answerKnack(P, ctx);
       answerOffer(Game, P, ctx);
+      answerGrowth(P, ctx);
       eatIfHungry(P, ctx);
       if (!shownMonster(P)) water(P, ctx);
       if (ctx.plToday) { continueDay(P, ctx); return; }
@@ -2723,7 +2733,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerKnack(P, ctx); answerOffer(Game, P, ctx); }
+      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerKnack(P, ctx); answerOffer(Game, P, ctx); answerGrowth(P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
       else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {

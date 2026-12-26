@@ -39516,6 +39516,76 @@
      "cmd": "scripts/test-bond-initiation-20261105.js"
     }
    ]
+  },
+  {
+   "id": "bot-never-chooses-a-depth",
+   "area": "instruments",
+   "why": "The play-loop bot stops answering the depth choice: no measured run holds a chosen depth again.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  answerDepth({ state: P.st(), status: P.status, inCombat: P.inCombat, chooseEvolution: P.chooseEvolution }, ctx, averse(ctx) ? 'fightaverse' : 'playloop');\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-ignores-its-days",
+   "area": "instruments",
+   "why": "What the days have been stops counting, so a player who leans nowhere only ever splits by the seed.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "(days ? (seen[n] || 0) / days : 0)",
+   "replace": "0",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-one-side-only",
+   "area": "instruments",
+   "why": "A level reading always takes the first card: the other half of every pair is never seen in a run.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "level[seed % level.length]",
+   "replace": "level[0]",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-no-kinds",
+   "area": "instruments",
+   "why": "Every bot chooses alike: the kind of player no longer matters.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "const lean = STYLES[style] || {}",
+   "replace": "const lean = {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-sums",
+   "area": "instruments",
+   "why": "A card that speaks to more things wins by saying more: every kind of player takes the same one.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "score / (needs.length || 1)",
+   "replace": "score",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }
