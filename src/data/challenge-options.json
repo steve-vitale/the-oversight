@@ -465,6 +465,7 @@
         { "label": "Send everyone back to work", "sub": "the living still have to eat", "do": { "fracture": 1, "trust": -2, "pantry": 400, "note": "You cut it short and send them to the fields. The work gets done. Somebody stays at the grave anyway, and looks at you as you leave." } }
       ] },
     "breach": { "title": "◈ THE BREACH", "text": "The thing is gone and the wall is still standing, which is worse, because now everyone knows the wall was never the reason.\n\nNobody is going to sleep tonight unless someone gives them a reason to.",
+      "outside": { "text": "The thing is not gone. It is out there past the gate, and everyone heard it at the door. The gate held this time, and nobody is sure the wall ever was the reason.\n\nNobody is going to sleep tonight unless someone gives them a reason to." },
       "choices": [
         { "label": "Walk the wall all night", "sub": "where they can hear your feet", "do": { "kcal": -300, "dmg": [4, 10], "trust": 3, "note": "You walk the line until dawn. Twice something moves out there. Twice you are standing where it was looking." } },
         { "label": "Double the watch", "sub": "tired people, safer door", "do": { "kcal": -150, "trauma": 2, "unity": 1, "note": "You write the roster and put your own name on it first. They grumble. They show up." } },
