@@ -14,3 +14,12 @@ nothing reads the bearer's tally yet (the bearer chooses by hand).
 - **Runs.** 120 days, `SIM_LANDING=varied`; `run.sh`.
 - **Pass.** Every run's whole probe output identical between the arms. Any
   difference is read before the branch is called ready.
+
+## Results (read 2026-12-26)
+
+All 8 runs rc 0. Whole probe output IDENTICAL between the arms on all four
+seeds (capable 79721, 79722; playloop 79723, 79724). The change is
+exercised, not idle: a 40-day capable run on the candidate (`peek.js`,
+seed 79721) ends with the bearer's Hearth keeping {food 45, strike 3} and
+fear_aura {guard 2}; nothing in the game reads the bearer's tally yet, so
+no outcome moves.
