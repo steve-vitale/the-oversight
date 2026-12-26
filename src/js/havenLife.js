@@ -284,8 +284,12 @@
         try { const j = G.judgeApplication(a); why = (j.reasons || []).join(' '); fed = j.fed == null ? null : !!j.fed; } catch (e) { console.warn('[havenLife] judge', e && e.message); }
         // fed: whether Haven can carry them (membership.js foodSupports), the
         // card's answer field, which a bot reads instead of the words.
-        return { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
+        const o = { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
           choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')], fed };
+        // how long the letter waits (membership.js lettersWaitOut), from the
+        // evening it was first read at Haven
+        o.text += waits(G, a.heard == null ? null : a.heard, 'They');
+        return o;
       },
       answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
     // The realm's links: what each link is waiting on (the Haven panel's link rows).

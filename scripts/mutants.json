@@ -40716,6 +40716,123 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "letters-unhooked",
+   "area": "villages",
+   "why": "A letter waits out only because the day tick runs lettersWaitOut.",
+   "file": "src/js/safetynets.js",
+   "find": "      try { if (this.lettersWaitOut) this.lettersWaitOut(day); } catch (e) { console.warn('[safetynets] letters', e); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-heard-away",
+   "area": "villages",
+   "why": "A letter's wait starts only once the player could read it at Haven.",
+   "file": "src/js/membership.js",
+   "find": "            if (here) app.heard = Math.max(",
+   "replace": "            app.heard = Math.max(",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-free",
+   "area": "villages",
+   "why": "Silence on a letter costs what refusing it costs.",
+   "file": "src/js/membership.js",
+   "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
+   "replace": "            try { var ix = m.applications.indexOf(app); if (ix >= 0) m.applications.splice(ix, 1); } finally { self.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-cost-twice",
+   "area": "villages",
+   "why": "A letter's silence cost is taken once.",
+   "file": "src/js/membership.js",
+   "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
+   "replace": "            try { self.refuseApplication(app.id); self.seedGossip('refused_' + app.id + '_again', { generous: -4 }, []); } finally { self.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-inbox-stays",
+   "area": "villages",
+   "why": "The inbox frees when a letter runs out.",
+   "file": "src/js/membership.js",
+   "find": "            self.joinLogNote(app, { answer: 'silence', answerDay: day });",
+   "replace": "            self.joinLogNote(app, { answer: 'silence', answerDay: day }); m.applications.push(app);",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-dead-costs",
+   "area": "villages",
+   "why": "A dead applicant's letter runs out at no cost.",
+   "file": "src/js/membership.js",
+   "find": "          if (gone === 'unknown') {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-dead-told",
+   "area": "villages",
+   "why": "A death or a lost village Haven has no word of does not close the letter early.",
+   "file": "src/js/membership.js",
+   "find": "          if (gone === 'here') {",
+   "replace": "          if (gone) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-said-away",
+   "area": "villages",
+   "why": "The letter's silence line is said only at Haven.",
+   "file": "src/js/membership.js",
+   "find": "          if (here) self.say(`📨 ${app.name}",
+   "replace": "          self.say(`📨 ${app.name}",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letter-card-no-wait",
+   "area": "villages",
+   "why": "The letter card says how long it waits.",
+   "file": "src/js/havenLife.js",
+   "find": "        o.text += waits(G, a.heard == null ? null : a.heard, 'They');",
+   "replace": "        ",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
   }
  ]
 }
