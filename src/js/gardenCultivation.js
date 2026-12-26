@@ -66,6 +66,7 @@
 //   - gardenGlassCap()
 //   - gardenLights()
 //   - gardenUnderGlass(plot)
+//   - gardenSowSeasonGate(vid)
 //   - gardenMagicTakes(plot, day)
 //   - gardenGlazeMaterials(vid) -> {use, work, wood}|null
 //   - gardenGlazeGate(vid) -> {ok, short, reason, mat}
@@ -78,6 +79,7 @@
 //   - gardenForageWords(kcal, forageDay)
 //   - gardenMagicWho(known)
 //   - gardenOutlook() -> {say, cold, lights, magic}
+//   - gardenKnows() -> {magic, glass}: the garden magic (gardenMagicKnown) and whether glass (a light at Haven, or one the player can build) are known to the player; the card's line and the sow refusal both read it
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
 //   - care_not_chores: weeds cost yield, never a crop within days: a bed weeded within care.weedGraceDays loses nothing, each weedy growing day after takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTickBeds)
@@ -94,6 +96,7 @@
 //   - honest_sowing: the sow choice says the day a crop ripens and, for a known plant, what a harvest gives and how often (code: gardenSowValue)
 //   - wild_takes: each day a crop stands in an open bed the wild takes wild.takePerDay of it, so a crop that grows for weeks keeps little and one garden magic brings on in days keeps most; Steve: "Growing things without garden magic should be basically pointless." (code: gardenWildFactor, gardenTickBeds, gardenBedKcal, gardenSowValue)
 //   - winter_needs_glass: in a cold or frozen season garden magic takes only on a bed under a glazed light, and nothing grows there without magic; a bed under a light takes no frost; Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter." (code: gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds)
+//   - winter_sowing_needs_magic_and_glass: on a cold or frozen day nobody sows a bed unless it is under a glazed light and garden magic is to hand (a resident: their own or a caster at Haven; the player: magic they know of), the one rule for residents and the player, with the reason said and nothing taken; beds already in the ground are left as they are; Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter." (code: gardenSowSeasonGate, gardenSowChoice; game.js gardenGate sow, sowPlot)
 //   - greenhouse_is_work: a light is built by days of a person's work and Haven's wood and glazing (rawhide, oiled cloth, or fiber woven on the spot), up to what Haven's size and people can roof; the keeper builds one only on a day the beds need nothing and someone at Haven works garden magic (code: gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue, gardenWorkDue; game.js resolveOneAssignment garden, gardenChoices glaze)
 //   - glaze_one_decision: the player's light is one decision, not presses (Steve 2026-12-18: "Make sure there's no busy work"): offered only where the player knows someone at Haven works garden magic (the keeper's own rule, as the player knows it: gardenMagicKnown), one press gives the player's day and whoever keeps the garden finishes the rest on their own garden days; while they are on it there is nothing to press, and with nobody to finish it the choice says so (code: gardenGlazeHand, gardenGlazeOffer; game.js gardenChoices, gardenGate glaze)
 //   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
@@ -297,6 +300,37 @@
     gardenUnderGlass(plot) {
       const i = this.gardenPlots().indexOf(plot);
       return i >= 0 && i < this.gardenLights();
+    },
+    // SOWING IN THE COLD (w8 2026-12-26, the lead's decision; Steve: "Garden
+    // magic is the only way to cultivate in winter.", "Greenhouse needed to
+    // grow in winter."): on a cold or frozen day a bed is sown only if the bed
+    // it goes in (the first empty one) is under a glazed light and garden
+    // magic is to hand: for a resident their own or a caster at Haven, for the
+    // player magic they know of (gardenMagicKnown: "If you don't know, it
+    // doesn't show"). One rule for residents and the player. It looks at the
+    // sowing day only: a bed sown before the cold, or already in the ground,
+    // is left to the seasons (gardenTickBeds). -> {ok, why}
+    gardenSowSeasonGate(vid = this.villagerId) {
+      if (!this.gardenColdDay()) return { ok: true, why: '' };
+      const lights = this.gardenLights(), bed = this.gardenPlots().findIndex(p => !p.pid && !p.dead), glass = bed >= 0 && bed < lights;
+      const player = vid === this.villagerId, knows = player ? this.gardenKnows() : null;
+      const magic = player ? knows.magic.length > 0 : !!(this.gardenMagicPlan(vid) || this.gardenMagicAtHaven());
+      if (glass && magic) return { ok: true, why: '' };
+      if (!player) return { ok: false, why: glass ? 'The cold has come: a bed under glass still needs garden magic to grow. Nothing is sown.'
+        : magic ? 'The cold has come: nothing takes outside glass. Sow under a glazed light.'
+        : 'The cold has come: nothing grows now without garden magic, and that only under glass. Nothing is sown.' };
+      // The player is told only what they know of ("If you don't know, it
+      // doesn't show."): garden magic once they know some, glass once Haven
+      // has a light or they can build one (gardenKnows, as the card's line);
+      // else what a gardener would see.
+      const glassKnown = knows.glass;
+      let why;
+      if (!magic) why = glassKnown ? 'It is too cold for anything to grow now, under glass or out. Nothing is sown.'
+        : 'It is too cold for anything to grow now. Nothing is sown.';
+      else if (!glassKnown) why = 'The cold has come: even garden magic grows nothing in the open now. Nothing is sown.';
+      else if (!lights) why = 'The cold has come: garden magic grows a bed now only under glass. Glaze a light first. Nothing is sown.';
+      else why = 'The cold has come: nothing takes outside glass, and every bed under glass is sown. Nothing is sown.';
+      return { ok: false, why };
     },
     // Garden magic takes on a growing bed, except in the cold outside glass.
     gardenMagicTakes(plot, d = day()) {
@@ -517,15 +551,24 @@
     },
     // The garden in one honest line for the card: what a bed is worth with
     // the magic, glass and season the player knows of.
+    // What the player knows of, for their words: the garden magic they know
+    // (own or witnessed) and glass (a light at Haven, or one they can build,
+    // which gardenGlazeOffer shows only to someone who knows garden magic).
+    gardenKnows() {
+      const magic = this.gardenMagicKnown();
+      return { magic, glass: this.gardenLights() > 0 || !this.gardenGlazeOffer().hidden };
+    },
     gardenOutlook() {
-      const known = this.gardenMagicKnown(), cold = this.gardenColdDay(), lights = this.gardenLights();
+      const knows = this.gardenKnows(), known = knows.magic, cold = this.gardenColdDay(), lights = this.gardenLights();
       const who = this.gardenMagicWho(known[0]), Who = who.charAt(0).toUpperCase() + who.slice(1);
       let say;
+      // "If you don't know, it doesn't show.": garden magic and glass are
+      // named only once known (gardenKnows, as the sow refusal).
       if (cold) {
-        if (!known.length) say = 'The cold has come: nothing grows now without garden magic, and that only under glass.';
-        else if (!lights) say = `The cold has come: ${who} garden magic grows a bed only under glass. Glaze a light first.`;
+        if (!known.length) say = knows.glass ? 'It is too cold for anything to grow now, under glass or out.' : 'It is too cold for anything to grow now.';
+        else if (!lights) say = knows.glass ? `The cold has come: ${who} garden magic grows a bed only under glass. Glaze a light first.` : `The cold has come: even ${who} garden magic grows nothing in the open now.`;
         else say = `The cold has come: only ${lights === 1 ? 'the bed under glass grows' : 'the ' + lights + ' beds under glass grow'}, by ${who} garden magic.`;
-      } else if (!known.length) say = 'Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.';
+      } else if (!known.length) say = 'A bed gives little: the wild takes most of a crop that grows for weeks.';
       else say = `${Who} garden magic brings a bed on in days, before the wild takes it.`;
       return { say, cold, lights, magic: known[0] || null };
     },
@@ -750,6 +793,7 @@
     // sow; others weed and harvest.
     gardenSowChoice(vid) {
       if (!this.gardenMaySow(vid)) return null;
+      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing
       const known = this.villagerKnowsPlants ? (this.villagerKnowsPlants(vid) || []) : [];
       const magicHere = this.gardenMagicAtHaven();
       const forageDay = (((this.data.characterGen || {}).workFood || {}).kcalPerPart || 0) * 3;
