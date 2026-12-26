@@ -8,7 +8,13 @@
 const { SCENES } = require('../screen-truth-check');
 const watch = P => P.page.evaluate(() => {
   const G = Scattering.Game; window.acted = [];
-  for (const k of ['tbTakeTurn', 'tbVillagerTurn']) { const f = G[k]; let deep = false; G[k] = function (c) { if (!deep) acted.push(this.tbfight.round + ' ' + c.key); const was = deep; deep = true; try { return f.apply(this, arguments); } finally { deep = was; } }; }
+  // Every loop hands a turn out through tbTakeTurn, which sends a villager on to
+  // tbVillagerTurn: the turn is written down once, where it is handed out, and
+  // a villager acting a second time inside it is written down as well.
+  let turn = 0, inner = null;
+  const T = G.tbTakeTurn, V = G.tbVillagerTurn;
+  G.tbTakeTurn = function (c) { const was = inner; if (!turn) acted.push(this.tbfight.round + ' ' + c.key); turn++; inner = null; try { return T.apply(this, arguments); } finally { turn--; inner = was; } };
+  G.tbVillagerTurn = function (c) { if (!turn || inner === c.key) acted.push(this.tbfight.round + ' ' + c.key); inner = c.key; return V.apply(this, arguments); };
 });
 const now = P => P.page.evaluate(() => { const G = Scattering.Game, f = G.tbfight; return { acted: acted.slice(), pending: f && f.pendingTurnKey, round: f && f.round, turn: f && f.order[f.turnIdx], order: f && f.order.slice(), dead: f && f.fighters.filter(x => !x.alive || x.fled).map(x => x.key), health: Math.round(G.state.scholar.health), mine: !!(f && !f.over && G.tbIsPlayerTurn()) }; });
 for (const [name, told] of [['said', true], ['done', false]]) SCENES['left-on-enemy-turn-' + name] = async (P, t) => {
