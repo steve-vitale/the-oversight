@@ -22643,8 +22643,8 @@
    "area": "combat",
    "why": "Whether a look will turn them has to show before you spend the turn on it; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "text: ` They look ${G.apBearing(m, menace)}.`",
-   "replace": "text: ''",
+   "find": "promise: `${fee}They look ${G.apBearing(m, menace)}. Costs your action.`",
+   "replace": "promise: 'Costs your action.'",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -31487,6 +31487,32 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "area": "words",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "stare-down-says-nothing",
+   "why": "the Stare Down button says only that it is an ability: not how likely, nor what a failed one costs",
+   "file": "src/js/fightChoices.js",
+   "find": "promise: look.promise ? look.promise :",
+   "replace": "promise: false ? look.promise :"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-walk-in-words.js"
+    }
+   ],
+   "id": "stare-odds-said-are-not-drawn",
+   "why": "the stare is drawn at other odds than its button speaks from",
+   "file": "src/js/abilityActions.js",
+   "find": "if (Math.random() < game.stareChance()) {",
+   "replace": "if (Math.random() < 0.5) {"
   }
  ]
 }
