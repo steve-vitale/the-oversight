@@ -46,8 +46,13 @@ output equals measure12's but the new fields, checked on 74905, and the
 four replays reproduce the 16's runs exactly), the pantry at the answer was:
 74905 4 and 3 days, 74907 2 days, 74908 17 days, 74916 18 days.
 
-The cause is not the play loop's linkAnswer at all. Those answers were
-given in capable's held conversations (the play loop holds its evening
+The cause is not, in the main, the play loop's linkAnswer. A second replay
+with the bot's choices logged (74905, 74907, 74908) shows who answered each
+offer: capable's held conversation at 74905 d44, 74907 d54 and 74908 d49;
+the play loop's linkAnswer at 74905 d63 (pantry 3 days, short of its 5).
+74916 d68 was not replayed with the log: that capable answered it is
+inferred, not shown. Four of five, then, were given in capable's held
+conversations (the play loop holds its evening
 talk through capable), where competent.js talkChoiceScore ranks "Bind them
 to Haven" at 100 and has no rank for "Meet them as equals". So equals was
 never going to be picked there, fed or not. The play loop's linkAnswer
