@@ -40664,6 +40664,45 @@
      "cmd": "scripts/test-skill-evolutions.js"
     }
    ]
+  },
+  {
+   "id": "fever-once-eatone",
+   "area": "food",
+   "why": "A risky raw bite that brings fever says \"Fever by nightfall\" once, in the fever's own line. Putting the words back on the single Eat's bite line says it twice; test-fever-once.js must see it.",
+   "file": "src/js/game.js",
+   "find": "\r\n        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${it.diseaseRisk.dmg} health)`);",
+   "replace": "\r\n        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "fever-once-eat",
+   "area": "food",
+   "why": "The same for Eat (the whole meal): the words come once, from the fever. test-fever-once.js must see a second.",
+   "file": "src/js/game.js",
+   "find": "          this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${it.diseaseRisk.dmg} health)`);",
+   "replace": "          this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "fever-once-counter-no-promise",
+   "area": "food",
+   "why": "The counter bite catches no fever, so it must not promise one. test-fever-once.js must see the words where no fever comes.",
+   "file": "src/js/food.js",
+   "find": "was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "replace": "was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
   }
  ]
 }

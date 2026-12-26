@@ -3188,7 +3188,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-it.diseaseRisk.dmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${damage} health)`);
+        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);
       }
       // TRICHINOSIS / POISON (break-it food r4): the old counter bite rolled
       // diseaseRisk ONLY — eating raw bear meat off the prep counter skipped

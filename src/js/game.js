@@ -31558,7 +31558,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
-          this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
+          this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${it.diseaseRisk.dmg} health)`);
         }
         // TRICHINOSIS (disease rework 2026-10-09): bear/boar meat not cooked
         // through. Only a real cooking (foodState 'cooked') kills it.
@@ -31801,7 +31801,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
         this._biteHarm = it; // the first bite's words know this bite made them ill
-        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
+        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${it.diseaseRisk.dmg} health)`);
       }
       // TRICHINOSIS (disease rework 2026-10-09): bear/boar meat not cooked
       // through. Only a real cooking (foodState 'cooked') kills it.
