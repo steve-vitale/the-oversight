@@ -40994,6 +40994,178 @@
      "cmd": "scripts/godpath/test-table-talk.js"
     }
    ]
+  },
+  {
+   "id": "winter-sow-any-day",
+   "area": "gardens",
+   "why": "beds are sown in the cold without glass or garden magic",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenColdDay()) return { ok: true, why: '' };\n      const lights",
+   "replace": "      return { ok: true, why: '' };\n      const lights",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-glass-ignored",
+   "area": "gardens",
+   "why": "garden magic alone lets a bed be sown in the cold outside glass",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (glass && magic) return { ok: true, why: '' };",
+   "replace": "if (magic) return { ok: true, why: '' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-magic-ignored",
+   "area": "gardens",
+   "why": "glass alone lets a bed be sown in the cold with no garden magic",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (glass && magic) return { ok: true, why: '' };",
+   "replace": "if (glass) return { ok: true, why: '' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-button-silent",
+   "area": "gardens",
+   "why": "the sow button opens in the cold and never says why sowing fails",
+   "file": "src/js/game.js",
+   "find": "        if (!cold.ok) return { ok: false, short: 'the cold', reason: cold.why };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sowplot-ungated",
+   "area": "gardens",
+   "why": "a direct sow (as bots call it) sows in the cold, past the button",
+   "file": "src/js/game.js",
+   "find": "      if (!cold.ok) { this.say(cold.why); return null; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-resident-sows",
+   "area": "gardens",
+   "why": "a resident with green hands sows in the cold without glass and magic",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-names-unknown-magic",
+   "area": "gardens",
+   "why": "the cold refusal names garden magic to a player who knows of none (If you don't know, it doesn't show)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!player) return { ok: false, why: glass ?",
+   "replace": "      if (true) return { ok: false, why: glass ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-names-unknown-glass",
+   "area": "gardens",
+   "why": "the cold refusal names glass to a player who has no light and cannot build one",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const glassKnown = knows.glass;",
+   "replace": "      const glassKnown = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-best-over-refusal",
+   "area": "gardens",
+   "why": "a refused sow still shows 'Best: ...' above the refusal, read as advice to sow",
+   "file": "src/js/game.js",
+   "find": "if (c.id === 'sow' && best && c.ok !== false) c.note",
+   "replace": "if (c.id === 'sow' && best) c.note",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-outlook-cold-names-unknown-magic",
+   "area": "gardens",
+   "why": "the card's cold line names garden magic to a player who knows of none (If you don't know, it doesn't show)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!known.length) say = knows.glass ? 'It is too cold for anything to grow now, under glass or out.' : 'It is too cold for anything to grow now.';",
+   "replace": "        if (!known.length) say = 'The cold has come: nothing grows now without garden magic, and that only under glass.';",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-outlook-mild-names-unknown-magic",
+   "area": "gardens",
+   "why": "the card's growing-season line names garden magic to a player who knows of none",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      } else if (!known.length) say = 'A bed gives little: the wild takes most of a crop that grows for weeks.';",
+   "replace": "      } else if (!known.length) say = 'Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-newbed-note-names-unknown-magic",
+   "area": "gardens",
+   "why": "New bed's note names garden magic to a player who knows of none",
+   "file": "src/js/game.js",
+   "find": "if (c.id === 'make' && !outlook.magic) c.note = 'A bed gives little';",
+   "replace": "if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-outlook-own-glass-check",
+   "area": "gardens",
+   "why": "the card's line and the sow refusal stop reading one knowledge check, so the card names glass the refusal hides",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        else if (!lights) say = knows.glass ?",
+   "replace": "        else if (!lights) say = true ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
   }
  ]
 }

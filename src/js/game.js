@@ -25231,6 +25231,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const plots = this.gardenPlots();
       const plot = plots.find(p => !p.pid && !p.dead);
       if (!plot) { this.say('No empty plot — make a new one first.'); return null; }
+      // The cold: the residents' rule (gardenSowSeasonGate), before any seed is taken.
+      const cold = this.gardenSowSeasonGate();
+      if (!cold.ok) { this.say(cold.why); return null; }
       const opt = this.sowOptions().find(o => o.pid === plantId);
       if (!opt) { this.say("You can't sow that — you need 2+ units of a KNOWN gardenable plant (shoots, berries, roots). Forage it, learn it, save seed."); return null; }
       // consume 2 units of seed stock from the pack
@@ -25520,6 +25523,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!empty.length)
           return { ok: false, short: 'no empty plot',
                    reason: 'No empty plot — make a new one first.' };
+        // THE COLD (gardenSowSeasonGate): the residents' rule, said first.
+        const cold = this.gardenSowSeasonGate();
+        if (!cold.ok) return { ok: false, short: 'the cold', reason: cold.why };
         let opts = [];
         try { opts = this.sowOptions() || []; } catch (e) {}
         if (!opts.length) {
@@ -25651,9 +25657,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         const who = this.gardenMagicWho(outlook.magic);
         for (const c of choices.flatMap(x => [x].concat(x.options || []))) {
-          if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
-          if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
-          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
+          if (c.id === 'sow' && best && c.ok !== false) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
+          if (c.id === 'make' && !outlook.magic) c.note = 'A bed gives little';
+          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'A light alone grows nothing in the cold';
         }
         // A build step with one thing to build reads as that thing.
         for (const c of choices) if (c.id === 'build' && c.options.length === 1 && c.options[0].note) c.note = c.options[0].note;
