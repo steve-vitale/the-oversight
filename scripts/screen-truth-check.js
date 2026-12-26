@@ -30,6 +30,25 @@ function serve() {
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
 }
 
+// THE RUN'S DICE (w6 2026-12-26). In a browser nothing seeds Math.random, so a
+// scene seeds it here to get the same run each time. The music's tick and the
+// drawing on each frame draw from Math.random as well, as often as the machine
+// lets them, and the run's own seed is drawn after the music starts. On one
+// stream a busy machine gave another run. Whatever a repeating timer or a frame
+// wakes, and whatever that sets for later, draws from a stream of its own.
+// window.__draws counts both. Runs in the page: page.addInitScript(runDice, seed).
+function runDice(seed) {
+  const stream = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const run = stream(seed), other = stream(seed + 1), n = window.__draws = { run: 0, timer: 0 };
+  let onTimer = false;
+  const woken = (cb) => typeof cb !== 'function' ? cb : function () { const was = onTimer; onTimer = true; try { return cb.apply(this, arguments); } finally { onTimer = was; } };
+  const every = window.setInterval.bind(window), frame = window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window);
+  window.setInterval = (cb, ...a) => every(woken(cb), ...a);
+  window.requestAnimationFrame = (cb) => frame(woken(cb));
+  window.setTimeout = (cb, ...a) => later(onTimer ? woken(cb) : cb, ...a);
+  Math.random = () => onTimer ? (n.timer++, other()) : (n.run++, run());
+}
+
 async function phone(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   // --unsaved: every scene again with the "Can't save" line standing on top, to
@@ -42,8 +61,8 @@ async function phone(browser, base) {
   }, 30));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
+  await page.addInitScript(runDice, 20261224);
   await page.addInitScript(() => {
-    let a = 20261224; Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     localStorage.setItem('oversight.playloop', 'on');
   });
   const cdp = await ctx.newCDPSession(page);
@@ -139,7 +158,7 @@ async function newRun(P) {
 }
 
 const SCENES = {};
-module.exports = { SCENES, phone, newRun, ok };
+module.exports = { SCENES, phone, newRun, ok, runDice };
 
 if (require.main === module) (async () => {
   for (const f of fs.readdirSync(path.join(__dirname, 'screen-truth'))) if (/\.js$/.test(f)) require(path.join(__dirname, 'screen-truth', f));

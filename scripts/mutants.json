@@ -37111,6 +37111,32 @@
     }
    ],
    "mustKill": "Steve: \"One mobile screen.\""
+  },
+  {
+   "id": "scene-dice-shared-with-timers",
+   "area": "instruments",
+   "why": "A browser scene seeds the run's dice; the music's tick and the frames draw from a stream of their own, or a busy machine gives another run. test-scene-dice.js must see them share it.",
+   "file": "scripts/screen-truth-check.js",
+   "find": "  Math.random = () => onTimer ? (n.timer++, other()) : (n.run++, run());",
+   "replace": "  Math.random = () => onTimer ? (n.timer++, run()) : (n.run++, run());",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-scene-dice.js"
+    }
+   ]
+  },
+  {
+   "id": "scene-dice-later-from-a-timer",
+   "area": "instruments",
+   "why": "What a timer sets for later is still the timer's. test-scene-dice.js must see it drawing from the run.",
+   "file": "scripts/screen-truth-check.js",
+   "find": "later(onTimer ? woken(cb) : cb, ...a)",
+   "replace": "later(cb, ...a)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-scene-dice.js"
+    }
+   ]
   }
  ]
 }
