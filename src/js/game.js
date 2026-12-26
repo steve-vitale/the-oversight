@@ -14,6 +14,7 @@
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
+//   - dropUnreadHistory(village): an older save's unread histories go as it is opened (w16 2026-12-25)
 //   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
@@ -7776,7 +7777,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try { msg = this.villagerSowPlot(vid); } catch (e) { console.warn('[garden] sow', e); }
           if (!msg || plots.filter(p => p.pid).length === before) break;
           bits.push(msg); sown++;
-          budget -= this.gardenLabour(this.gardenLastSown, 'sow');
+          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);
         }
         let tended = 0;
         if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
@@ -7789,6 +7790,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.noteFoodWork) this.noteFoodWork(vid, 'garden', kcal);
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
         if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
+        // A bed a resident sowed is kept for the dawn screen too (nightNote):
+        // the play loop does not read the log (w8 2026-12-26).
+        if (sown && bits.length) { try { if (this.nightNote) this.nightNote('garden', bits.join(' ')); } catch (eN) { console.warn('[garden] sow word', eN); } }
         if (n || sown || tended || cleared || glazed) {
           try { this.creditDeed && this.creditDeed(vid, 'gardening'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the garden');
@@ -10475,6 +10479,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // QUARANTINE (break-it persistence r7 2026-10-09): corrupt saves are set
     // aside, never destroyed — the title screen toasts the one-shot notice,
     // the debug panel lists snapshots and restores them.
+    copiesWaiting() { return S.state.copiesWaiting(); },
+    recallCopies() { return S.state.recallCopies(); },
     unsavedNote() { return S.state.unsavedNote(); },
     takeQuarantineNotice() { try { return S.state.takeQuarantineNotice(); } catch (e) { return null; } },
     listQuarantines() { try { return S.state.listQuarantines(); } catch (e) { return []; } },
@@ -10532,6 +10538,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[promises] migrateDeadPromises', e); }
       return released;
     },
+    // dropUnreadHistory(village): saves from before 2026-12-25 carry histories
+    // nothing reads: every line each person ever said to you, the scores behind
+    // the last 200 ties, and the last 400 decisions of which only each person's
+    // latest is asked for. The next save is written without them.
+    dropUnreadHistory(v) {
+      if (!v) return;
+      for (const c of Object.values(v.conv || {})) if (c) delete c.saidLines;
+      delete v.bondScoreLog;
+      if (this.vbrainLogs) this.vbrainLogs(true);
+    },
     load(key) {
       const s = S.state.load(key);
       // SCHOLAR GUARD (break-it persistence 2026-10-09): a save without a
@@ -10545,6 +10561,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // expedition either.
       if (!s || !s.run || !s.scholar || !s.run.map) return false;
       this.state = s;
+      this.dropUnreadHistory(s.village);
       this.tbfight = null; // a fight of the game being left is not this one's; its own opens below
       // Remove only the legacy phantom recipient, never real resident standing.
       if (s.village && s.village.trust) delete s.village.trust.null;
@@ -21842,9 +21859,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         via: via || 'discovery',
       };
       const journalWord = this.state.systemArrived ? 'Codex' : 'Journal';
-      this.say(`📖 LEARNED: ${k.name}. ${k.levels[String(newLevel)] || ''}`);
+      // SKILL-TOP EVOLUTION: the top of a human skill is the evolution's
+      // moment; it is the one told (skillTopsOut), the learning line stays quiet.
+      let evoTold = false;
+      if (curLevel < 3 && newLevel >= 3) { try { evoTold = this.skillTopsOut(skillId); } catch (e) { console.warn('[evolution] skillTopsOut', e); } }
+      const s0 = this.state.scholar;
+      if (!evoTold) this.say(`📖 LEARNED: ${k.name}. ${k.levels[String(newLevel)] || ''}`);
       // DRAMA (Steve 2026-10-07, Round D2): learning should FEEL like learning.
-      try { this.drama('skillGained', this.map.px, this.map.py, k.name); } catch (e) {}
+      // One loud moment a day: not on a day an evolution was told.
+      if (s0.evoLoudDay !== s0.day) try { this.drama('skillGained', this.map.px, this.map.py, k.name); } catch (e) {}
       // KNOWLEDGE REVEAL AUDIO (Round 2 wiring, Steve 2026-10-07): skill level-up.
       // learnSkill is the one path for every source (practice, books, background,
       // codex study, jackpots), so the hook fires exactly once per genuine gain.
@@ -25208,6 +25231,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const plots = this.gardenPlots();
       const plot = plots.find(p => !p.pid && !p.dead);
       if (!plot) { this.say('No empty plot — make a new one first.'); return null; }
+      // The cold: the residents' rule (gardenSowSeasonGate), before any seed is taken.
+      const cold = this.gardenSowSeasonGate();
+      if (!cold.ok) { this.say(cold.why); return null; }
       const opt = this.sowOptions().find(o => o.pid === plantId);
       if (!opt) { this.say("You can't sow that — you need 2+ units of a KNOWN gardenable plant (shoots, berries, roots). Forage it, learn it, save seed."); return null; }
       // consume 2 units of seed stock from the pack
@@ -25250,11 +25276,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // villagerSowPlot(vid): a villager on garden duty sows an empty plot.
     // Knowledge-gated honestly: only plants THEY know (background knowledge —
-    // a gardener knows their plants), only gardenable forms. The seed is
-    // gathered as part of the duty — a gardener sent to the garden finds seed;
-    // that's the work. No pantry stock required (the pantry never holds seed).
-    // Farmers/gardeners sow; anyone else on the duty just tends. Returns a
-    // narration fragment or null when there's nothing to sow.
+    // a gardener knows their plants), only gardenable forms. The seed is real
+    // (w8 2026-12-25, gardenSeedFor): gathered from the wild here in season,
+    // its gathering charged as labour (gardenLastSeedWork), or taken from
+    // their own store or the pantry. Who sows is gardenMaySow; anyone else on
+    // the duty just tends. Returns a narration fragment or null when there's
+    // nothing to sow.
     villagerSowPlot(vid) {
       const v = this.state.village || {};
       const plots = this.gardenPlots();
@@ -25262,10 +25289,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!plot) return null;
       // Green hands only, a crop they know that the seasons ahead let ripen
       // (gardenSowChoice); sown with their own spacing and seed.
+      this.gardenLastSeedWork = 0;
       const choice = this.gardenSowChoice(vid);
       if (!choice) return null;
       const best = { pid: choice.pid, name: choice.plant.name };
       const day = (this.state.scholar || {}).day || 0;
+      const seed = choice.seed || null;
+      if (seed && seed.how !== 'gathered' && this.gardenTakeSeed(vid, best.pid, seed) < seed.units) return null;
+      this.gardenLastSeedWork = (seed && seed.labourDays) || 0;
       this.gardenPlant(plot, best.pid, day, vid);
       this.gardenLastSown = plot;
       const first = this.displayName(vid);
@@ -25275,7 +25306,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // believed name (wrongAs) or the honest descriptor until you've learned
       // it ("if you don't know, it doesn't show").
       const shown = this.plantCalledName ? this.plantCalledName(best.pid) : best.name;
-      return `${first} sowed ${shown} in the empty plot — seed gathered during garden duty.`;
+      const from = !seed || seed.how === 'gathered' ? 'seed gathered from the wild' : seed.how === 'carried' ? 'seed from their own store' : 'seed from the pantry';
+      return `${first} sowed ${shown} in the empty plot, ${from}.`;
     },
 
     // Species units and actual food value; planted legacy crops keep old yields.
@@ -25491,6 +25523,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!empty.length)
           return { ok: false, short: 'no empty plot',
                    reason: 'No empty plot — make a new one first.' };
+        // THE COLD (gardenSowSeasonGate): the residents' rule, said first.
+        const cold = this.gardenSowSeasonGate();
+        if (!cold.ok) return { ok: false, short: 'the cold', reason: cold.why };
         let opts = [];
         try { opts = this.sowOptions() || []; } catch (e) {}
         if (!opts.length) {
@@ -25622,9 +25657,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         const who = this.gardenMagicWho(outlook.magic);
         for (const c of choices.flatMap(x => [x].concat(x.options || []))) {
-          if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
-          if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
-          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
+          if (c.id === 'sow' && best && c.ok !== false) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
+          if (c.id === 'make' && !outlook.magic) c.note = 'A bed gives little';
+          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'A light alone grows nothing in the cold';
         }
         // A build step with one thing to build reads as that thing.
         for (const c of choices) if (c.id === 'build' && c.options.length === 1 && c.options[0].note) c.note = c.options[0].note;
@@ -29035,6 +29070,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ABILITY LANES (2026-10-14): a skill-lane ability deepens its SKILL
       // (learnSkill at the same 6/12 thresholds), never a slot entry.
       if (!ab && this.isSkillLane(abilityId)) { this.gainSkillLaneXP(abilityId, amount); return; }
+      // What it was used for, as a villager's gift keeps it (villager-magic.js noteGiftHow).
+      if (ab && this.noteGiftHow) this.noteGiftHow(ab, this.giftUseKind ? this.giftUseKind('player', abilityId) : 'strike');
       if (!ab || ab.level >= 3) return;
       if (this.advanceAbilityPractice(ab, amount)) {
         try {
@@ -29046,7 +29083,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (ab.level >= 3 && !ab.evolution && this.evolutionChoicesFor(ab.id).length) this.stageEvolution(ab);
         else this.giftFelt(ab, 'reached'); // felt, not named (villager-magic.js)
         // DRAMA (Steve 2026-10-07, Round C2): golden burst — the ability deepens visibly.
-        const gives = this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
+        // One loud moment a day: on a day an evolution was told, the growth is quiet.
+        const gives = s.evoLoudDay !== s.day && this.giftDepthGives(abilityId, ab.level); // a depth that changes nothing is not cheered
         if (gives) try { this.drama('levelUp', s.mx, s.my); } catch (e) {}
         // The System finds your growing comprehension entertaining. The gamblers agree.
         const insights = [
@@ -29069,6 +29107,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     evolutionFamilyFor(abilityId) {
       const def = (this.data.abilities || []).find(a => a.id === abilityId);
       if (!def) return 'system_utility';
+      // A gift's own evolutionFamily wins (crowd_favorite: a magic gift in
+      // the social pool follows its lane; Steve: "let's not confuse human
+      // skills and alien abilities").
+      if (def.evolutionFamily) return def.evolutionFamily;
       const pool = def.pool || 'system';
       if (pool !== 'system') return pool;
       const tier = def.tier || '';
@@ -29081,7 +29123,94 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     evolutionChoicesFor(abilityId) {
       const fam = this.evolutionFamilyFor(abilityId);
       const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
-      return all.filter(e => e.family === fam);
+      // alsoEvolves: a gift can open more than its family (abilities.json).
+      const def = (this.data.abilities || []).find(a => a.id === abilityId) || {};
+      const also = Array.isArray(def.alsoEvolves) ? def.alsoEvolves : [];
+      return all.filter(e => e.family === fam || also.includes(e.id));
+    },
+    // choicesForEntry(ab): what a waiting record can become: a skill's own
+    // record carries the ones it was offered (skillTopsOut), a gift asks
+    // its family.
+    choicesForEntry(ab) {
+      if (ab && Array.isArray(ab.choiceIds)) {
+        const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
+        return ab.choiceIds.map(id => all.find(e => e.id === id)).filter(Boolean);
+      }
+      return this.evolutionChoicesFor(ab && ab.id);
+    },
+    // ---- SKILL-TOP EVOLUTION (w13 2026-12-26, lead's rulings) ----
+    // A human skill at its top opens its family's evolution, through the same
+    // sheet as a gift. One per family per person. Two to choose from: the
+    // sheet, felt words. One left: it simply comes, as a feeling (it costs
+    // nothing; an evolution adds and never replaces). Human families only
+    // (lane 'human'); latent_knack stays the gifts' human-deep middle.
+    skillEvoFamilies(sid) {
+      this.abilityDef('');
+      const fams = (this.data.evolutions && this.data.evolutions.families) || {};
+      const out = [];
+      for (const a of (this._abSkillLane || [])) {
+        if ((a.skillId || a.id) !== sid) continue;
+        const fam = this.evolutionFamilyFor(a.id);
+        if (!fams[fam] || fams[fam].lane !== 'human') continue;
+        if (!out.some(x => x.family === fam)) out.push({ family: fam, root: a.id });
+      }
+      return out;
+    },
+    // HERD MET (w13 2026-12-26, lead's ruling): a day a person was really
+    // with a living herd animal (animals.json herd): a hunt, an encounter, or
+    // one on their own ground. A tile where one was once seen does not count.
+    // who: 'p' for the bearer, else the villager id. Herd Dream reads it.
+    noteHerdMet(who, animalId) {
+      const a = (this.data.animals || []).find(x => x && x.id === animalId);
+      if (!a || !a.herd || !who) return false;
+      const m = this.state.herdMet = this.state.herdMet || {};
+      m[who] = ((this.state.scholar || {}).day) || 0;
+      // Beast Calm's use route (lead 2026-12-26): a day its holder meets a
+      // herd is a day they used it, the bearer and a villager alike. One
+      // lesson a day, the same as every gift's work (villager-magic.js
+      // giftTaught); it does nothing for someone who does not hold it.
+      try { if (this.giftTaught) this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food'); } catch (e) { console.warn('[herd] beast_calm lesson', e); }
+      return true;
+    },
+    herdMetOn(who, day) { return ((this.state.herdMet || {})[who]) === day; },
+    heldEvolutionIds() {
+      const s = this.state.scholar || {};
+      return (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])
+        .map(a => a && a.evolution && a.evolution.id).filter(Boolean);
+    },
+    // skillTopsOut(sid): the bearer's skill just reached its top. Returns true
+    // when an evolution moment was told (learnSkill then keeps its own line quiet).
+    skillTopsOut(sid) {
+      const s = this.state.scholar;
+      if (!s) return false;
+      const k = (this.data.knowledge || []).find(x => x.id === sid) || {};
+      const all = (this.data.evolutions && this.data.evolutions.evolutions) || [];
+      const list = s.skillEvolutions = s.skillEvolutions || [];
+      let told = false;
+      for (const { family, root } of this.skillEvoFamilies(sid)) {
+        if (list.some(r => r.laneFamily === family)) continue;
+        const held = this.heldEvolutionIds();
+        const choiceIds = all.filter(e => e.family === family && !held.includes(e.id)).map(e => e.id);
+        if (!choiceIds.length) continue;
+        const rec = { id: root, name: k.name || sid, level: 3, xp: 0, lane: 'skill', laneFamily: family, fromSkill: sid, choiceIds };
+        list.push(rec);
+        if (choiceIds.length === 1) {
+          const def = all.find(e => e.id === choiceIds[0]);
+          this.evolveAbility(rec, def.id);
+          try { this.tele('ability_evolved', { from: root, to: def.id, who: 'player', route: 'skill', skill: sid }); } catch (e) { console.warn('[evolution] tele', e); }
+          if (def.choiceText) this.say('\u{1F4AD} ' + def.choiceText);
+          try { this.recomputeActiveSynergies(); } catch (e) { console.warn('[evolution] synergy recompute', e); }
+        } else {
+          rec.ripe = s.ripeCount = (s.ripeCount || 0) + 1;
+          const open = this.evolutionsWaiting().find(a => a !== rec && a.id === s.pendingEvolution);
+          if (!open) { this.openEvolution(rec); s.evolutionDeferred = false; }
+          this.say(`\u{1F4AD} ${k.name || sid} has stopped being something you do. It is something you are now, and it could settle one of two ways.`);
+          this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : '(Under You, when you know which.)');
+        }
+        s.evoLoudDay = s.day;
+        told = true;
+      }
+      return told;
     },
     stageEvolution(ab) {
       const s = this.state.scholar;
@@ -29108,20 +29237,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`💭 ${aname} has become second nature. Now it's becoming FIRST nature — something no one taught you. Choose what it becomes.`);
       }
       this.say(open ? `(It waits its turn behind ${open.name || open.id}. Both are under You.)` : `(Evolution awaits — choose one. Your power becomes something new.)`);
+      s.evoLoudDay = s.day;
     },
     // evolutionsWaiting(): the bearer's gifts at their bottom with the choice
     // still to make, oldest first. Read off the gifts themselves, so none can
     // be forgotten; one from before they were counted is the oldest.
     evolutionsWaiting() {
       const s = (this.state || {}).scholar || {};
-      return (s.abilities || []).concat(s.backgroundAbilities || [])
-        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.evolutionChoicesFor(a.id).length)
+      return (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])
+        .filter(a => a && a.id && a.level >= 3 && !a.evolution && !a.evolvedFrom && this.choicesForEntry(a).length)
         .map((a, i) => [a, i]).sort((x, y) => (x[0].ripe || 0) - (y[0].ripe || 0) || x[1] - y[1]).map(x => x[0]);
     },
     openEvolution(ab) {
       const s = this.state.scholar;
       s.pendingEvolution = ab.id;
-      s.evolutionChoices = this.evolutionChoicesFor(ab.id).map(c => ({
+      s.evolutionChoices = this.choicesForEntry(ab).map(c => ({
         id: c.id, name: c.name, choiceText: c.choiceText, flavor: c.flavor,
         verb: c.verb, lane: c.lane, family: c.family,
       }));
@@ -29150,17 +29280,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       const choice = (s.evolutionChoices || []).find(c => c.id === evoId);
       if (!choice) return null;
-      const all = (s.abilities || []).concat(s.backgroundAbilities || []);
-      const ab = all.find(a => (a.id || a) === s.pendingEvolution);
+      // the waiting record (a skill's own record before a gift of the same root)
+      const all = this.evolutionsWaiting().concat(s.abilities || [], s.backgroundAbilities || []);
+      const ab = all.find(a => (a.id || a) === s.pendingEvolution && !a.evolution);
       if (!ab) return null;
       const rootId = s.pendingEvolution;
       this.evolveAbility(ab, evoId);
       s.evolutionChoices = null;
       s.pendingEvolution = null;
       s.evolutionDeferred = false;
-      try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player' }); } catch (e) {}
-      this.say(`🌀 ${choice.name}. ${choice.verb}`);
-      if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
+      try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player', route: ab.laneFamily ? 'skill' : 'gift' }); } catch (e) {}
+      // A skill's turning is felt, not named (growth-felt-not-named).
+      if (ab.laneFamily) this.say('\u{1F4AD} ' + (choice.choiceText || choice.verb));
+      else {
+        this.say(`🌀 ${choice.name}. ${choice.verb}`);
+        if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
+      }
       this.recomputeActiveSynergies();
       // The next one is told, not thrown up: a second tap in the same place
       // would choose it for good.
@@ -29206,7 +29341,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!s) return 0;
       const defs = ((this.data || {}).evolutions || {}).evolutions || [];
       let n = 0;
-      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [])) {
+      for (const ab of (s.abilities || []).concat(s.backgroundAbilities || [], s.skillEvolutions || [])) {
         const evo = (ab && typeof ab === 'object') ? ab.evolution : null;
         if (!evo || !evo.id) continue;
         const def = defs.find(e => e.id === evo.id);
@@ -31429,6 +31564,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (it.diseaseRisk && !shellgut && !this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(it, gutP);
         else if (it.diseaseRisk && !shellgut) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
+          if (this.noteRawHarm) this.noteRawHarm(it);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
           this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
@@ -31671,6 +31807,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (declared above, at the safety checks: the unsafe roll needs it early)
       if (it.diseaseRisk && !shellgut1 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
         this.addHealth(-it.diseaseRisk.dmg);
+        if (this.noteRawHarm) this.noteRawHarm(it);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
         this._biteHarm = it; // the first bite's words know this bite made them ill
@@ -36425,6 +36562,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // must not tick on fed days.
       if (v.pantryKcal <= 0 && !_granaryFed) {
         v.hungryDays = (v.hungryDays || 0) + 1;
+        v.fedDays = 0; // fed days in a row (membership.js havenRecovered)
         // GRANARY (haven growth 2026-10-10): sealed reserve bins — the
         // village holds five hungry days, not three. The bins opening is
         // narrated, never silent.
@@ -36450,6 +36588,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (v.hungryDays) this.say('Haven eats again. The hollow look fades.');
         try { if (this.livedHunger) this.livedHunger(v.hungryDays || 0); } catch (e) { console.warn('[game] lived hunger', e); }
         v.hungryDays = 0;
+        v.fedDays = (v.fedDays || 0) + 1;
       }
       // VILLAGER GRIT (Steve 2026-10-09): the village judges contribution
       // (freeloaders get warned, then voted out), and the mentored learn.

@@ -101,8 +101,21 @@
     if (!v.vbrain.commit) v.vbrain.commit = {};
     if (!v.vbrain.perception) v.vbrain.perception = {};
     if (!v.vbrain.logs) v.vbrain.logs = [];
+    keepLatest(v.vbrain.logs);
     if (!v.vbrain.stats) v.vbrain.stats = { picks: 0, gates: 0, expeditions: 0, winPlan: 0 };
     return v.vbrain;
+  }
+  // The pick log is read back for one thing, a person's own latest entry
+  // (vbrainLastLog). The rest is for sims and probes, which read it live. So it
+  // is whole while the game is open, and a save takes each person's latest only
+  // (it was about 165,000 characters of a late save).
+  function keepLatest(logs) {
+    if (logs.toJSON) return;
+    Object.defineProperty(logs, 'toJSON', { enumerable: false, configurable: true, value: function () {
+      var last = new Map();
+      for (var i = 0; i < this.length; i++) { var e = this[i]; if (e) { last.delete(e.vid); last.set(e.vid, e); } }
+      return Array.from(last.values());
+    } });
   }
   function clearPerception(br, vid) {
     if (!br || !br.perception) return;

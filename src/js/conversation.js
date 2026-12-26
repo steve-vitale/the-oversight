@@ -39,6 +39,7 @@
 //   - convoPastShown(vid, line)
 //   - convoPastGoodbye(vid, line)
 //   - convoIsGoodbyeLine(text)
+//   - convoSecretKind(prototype)
 //   - convoSpokenOnly(line)
 //   - convoThreadAbout(vid, tid, label)
 //   - convoCloseLine(vid)
@@ -1013,11 +1014,10 @@
       const chunks = this.convoSplitBeats(t);
       // NO-REPEAT INVARIANT: per-conversation ledger of emitted NPC lines.
       // Checked on the final rendered string — what the player sees is what
-      // must not repeat. saidLines survives the transcript cap (old entries
-      // shift off the transcript but stay in the ledger). The first chunk
+      // must not repeat. saidLinesConvo survives the transcript cap (old entries
+      // shift off the transcript but stay in the sitting's ledger). The first chunk
       // identifies the line: a repeat blocks the whole line.
       const key = chunks[0].trim();
-      c.saidLines = c.saidLines || [];
       // RUN-WIDE LEDGER (dialog-ui-fix 2026-10-11, defect 7): the no-repeat
       // choke point spans NPCs within a run — Lena and David must not speak
       // the same line verbatim. Per-conversation saidLines can't catch that.
@@ -1060,12 +1060,13 @@
       // structural grammar does: exempt from the self/run blocks and
       // never fed into the run ledger (r279: the identical sentence
       // re-crossing in a later sitting run-blocked and dried). It IS
-      // still fed into the per-sitting ledgers (saidLines /
-      // saidLinesConvo), so a stage direction never repeats inside one
+      // still fed into the per-sitting ledger
+      // (saidLinesConvo), so a stage direction never repeats inside one
       // sitting.
       const stageDirection = !!(opts && opts.stageDirection);
       // PER-SITTING SELF-BLOCK (journey-social r24 2026-10-18): the old
-      // check read the flat c.saidLines, which persists across sittings —
+      // check read a flat c.saidLines, which persisted across sittings
+      // (no longer kept: nothing read it, w16 2026-12-25) —
       // so a goodbye / silence / subject-change line said three days ago
       // blocked its own repeat forever and fell back to a deflection dry
       // line ("...Sorry, lost my train of thought." AS the goodbye —
@@ -1149,7 +1150,6 @@
         }
         // generic fallback: never ledgered, never blocked
       } else {
-        c.saidLines.push(key);
         c.saidLinesConvo = c.saidLinesConvo || [];
         c.saidLinesConvo.push(key);
         if (!structural && !stageDirection) {
@@ -1666,7 +1666,7 @@
       v.conv = v.conv || {};
       if (!v.conv[vid]) v.conv[vid] = {
         active: false, exchanges: 0, budget: 4, thread: null, depth: 0,
-        said: {}, saidKeyOrder: [], saidLines: [], transcript: [], pendingQ: null, askedQs: [],
+        said: {}, saidKeyOrder: [], transcript: [], pendingQ: null, askedQs: [],
         answered: {}, recalled: {}, lastDay: -1, count: 0, over: false,
         offeredHelp: false, askedTopics: [], qCount: 0,
         theorized: [], heldBeats: [], heldAsk: false,
@@ -1674,7 +1674,6 @@
       const c = v.conv[vid];
       // Normalize older convo states (saves/scenarios predate the fields).
       if (!c.heldBeats) c.heldBeats = [];
-      if (!c.saidLines) c.saidLines = [];
       if (!c.saidKeyOrder) c.saidKeyOrder = [];
       if (typeof c.heldAsk === 'undefined') c.heldAsk = false;
       if (typeof c.winddownQueued === 'undefined') c.winddownQueued = false;
@@ -3517,13 +3516,15 @@
       // don't share (the duplicate opener bug: 2-item pool meant collisions).
       // First-person: confessed as "Can I tell you something? I..." — their
       // own voice, never third-person narration (Steve 2026-10-06).
+      // Each carries what it is about, so nothing has to search its words later.
+      const one = (before, after, list) => { const [kind, words] = list[Math.floor(Math.random() * list.length)]; return { kind, text: before + words + after }; };
       const secrets = [
-        `I've been ${['skimming extra food', 'sneaking out at night', 'hiding an injury', 'writing letters I\'ll never send'][Math.floor(Math.random() * 4)]}. I'm ashamed and I can't stop.`,
-        `Before the scattering, I ${['froze when it mattered', 'said something cruel', 'ran when I should have stayed', 'stole from someone who trusted me'][Math.floor(Math.random() * 4)]}. I think about it every day.`,
-        `I'm ${['keeping a photo of someone I left behind', 'saving a candy bar for when things get better', 'practicing what I would say if I ever saw my family again'][Math.floor(Math.random() * 3)]}. I haven't told anyone.`,
-        `I ${['don\'t actually know how to swim and I\'m terrified someone will find out', 'have been lying about my age — I\'m younger than I look', 'can\'t read, and I\'m scared it matters now'][Math.floor(Math.random() * 3)]}.`,
-        `At night I ${['cry quietly so no one hears', 'talk to someone who isn\'t there anymore', 'count the stars and name them after people'][Math.floor(Math.random() * 3)]}.`,
-        `I ${['stole medicine from the stash once and never confessed', 'know who took the extra rations but won\'t say', 'saw something in the woods I\'m not telling anyone about'][Math.floor(Math.random() * 3)]}.`,
+        one("I've been ", ". I'm ashamed and I can't stop.", [['skimming', 'skimming extra food'], ['sneaking_out', 'sneaking out at night'], ['injury', 'hiding an injury'], ['letters', "writing letters I'll never send"]]),
+        one('Before the scattering, I ', '. I think about it every day.', [['froze', 'froze when it mattered'], ['cruel_words', 'said something cruel'], ['ran', 'ran when I should have stayed'], ['betrayed_trust', 'stole from someone who trusted me']]),
+        one("I'm ", ". I haven't told anyone.", [['photo', 'keeping a photo of someone I left behind'], ['candy_bar', 'saving a candy bar for when things get better'], ['family_speech', 'practicing what I would say if I ever saw my family again']]),
+        one('I ', '.', [['cannot_swim', "don't actually know how to swim and I'm terrified someone will find out"], ['age', "have been lying about my age — I'm younger than I look"], ['cannot_read', "can't read, and I'm scared it matters now"]]),
+        one('At night I ', '.', [['cries', 'cry quietly so no one hears'], ['talks_to_absent', "talk to someone who isn't there anymore"], ['names_stars', 'count the stars and name them after people']]),
+        one('I ', '.', [['stole_medicine', 'stole medicine from the stash once and never confessed'], ['knows_ration_thief', "know who took the extra rations but won't say"], ['saw_in_woods', "saw something in the woods I'm not telling anyone about"]]),
       ];
       const secret = secrets[Math.floor(Math.random() * secrets.length)];
 
@@ -3536,12 +3537,12 @@
         let w2 = want, s2 = secret, guard = 0;
         while (_us.has('w:' + w2) && guard++ < 8) w2 = wants[Math.floor(Math.random() * wants.length)];
         guard = 0;
-        while (_us.has('s:' + s2) && guard++ < 8) s2 = secrets[Math.floor(Math.random() * secrets.length)];
-        _us.add('w:' + w2); _us.add('s:' + s2);
-        return { want: w2, know, feel, secret: s2, relationships: [] };
+        while (_us.has('s:' + s2.text) && guard++ < 8) s2 = secrets[Math.floor(Math.random() * secrets.length)];
+        _us.add('w:' + w2); _us.add('s:' + s2.text);
+        return { want: w2, know, feel, secret: s2.text, secretKind: s2.kind, relationships: [] };
       } catch (e) { /* fall through */ }
 
-      return { want, know, feel, secret, relationships: [] };
+      return { want, know, feel, secret: secret.text, secretKind: secret.kind, relationships: [] };
     },
 
     // convoGoalLines: the era-appropriate lines for a villager's goal.
@@ -6827,7 +6828,7 @@
       c.pendingPartyNames = null;
       c.pendingPartyRole = false;
       // PER-SITTING said-lines (journey-social r16 2026-10-15): the
-      // no-repeat ledger (c.saidLines) persists across sittings by design
+      // no-repeat ledger (c.saidLines, dropped 2026-12-25) persisted across sittings
       // (pool draws rely on it), but the "I just said" fallback is only
       // honest within one sitting — reset the sitting ledger here.
       c.saidLinesConvo = [];
@@ -7582,6 +7583,13 @@
       return null;
     },
 
+    // convoSecretKind(prototype): what a secret is about. A secret saved
+    // before 2026-12-26 has only its words; the one act that turned on them
+    // (asking to be taught to read) still finds them there.
+    convoSecretKind(proto) {
+      if (!proto) return null;
+      return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);
+    },
     // convoSecretFollowupLine(secretText): POST-SECRET FOLLOW-UP
     // (journey-deepening r122 2026-11-09) — one line that returns to
     // the confidence after it was answered, keyed to which of the six
@@ -8026,7 +8034,7 @@
         const sKind = choiceId.split(':')[1];
         const proto = (this.data.villagers || []).find(x => x.id === vid);
         const secretText = (proto && proto.prototype && proto.prototype.secret) || '';
-        const isLiteracy = secretText.indexOf("can't read") !== -1;
+        const isLiteracy = this.convoSecretKind(proto && proto.prototype) === 'cannot_read';
         c.secretAnswered = true;
         // POST-SECRET FOLLOW-UP (journey-deepening r122 2026-11-09):
         // the confession was answered, but the sitting then dried out
@@ -10657,13 +10665,6 @@
       const line = r.line || this.nvEndLine(vid);
       const tr = (r.transcript || []).slice();
       if (tr.length) tr[tr.length - 1] = { who: 'them', text: line, foreign: c.nativeLang || undefined };
-      // LEDGER SYNC (convo rebuild 2026-10-11): the transcript's last entry
-      // was swapped for the gesture line — the no-repeat ledger follows it,
-      // so the verbal exit it replaced can't leak back in as a "fresh" beat.
-      try {
-        const sl = c.saidLines || [];
-        if (sl.length) sl[sl.length - 1] = String(line).trim();
-      } catch (e) {}
       r.line = line;
       r.transcript = tr;
     }

@@ -909,6 +909,24 @@
       // takes the HAUL objective directly. mapmemHaulCandidate still
       // enforces feasibility, range, and the no-dogpile cap; objDanger
       // still gates the actual departure.
+      // BURIAL (w9 2026-12-26, the lead's call): someone close to a person who
+      // died out on the land, who knows where the body lies, goes to bury
+      // them (burial.js burialPick: they weigh grief, the danger as they know
+      // it and, when asked to wait, their trust). A walk beside the bearer
+      // holds them at the door.
+      var _bury = null;
+      try { _bury = this.burialPick ? this.burialPick(vid, hx, hy) : null; } catch (eB) { console.warn('[objectives] burial pick', eB && eB.message); }
+      if (_bury && _bury.hold) {
+        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 1; o.chore = 'fire';
+        o.targetVid = null; o.companion = null;
+        return o;
+      }
+      if (_bury) {
+        for (var _bk in _bury) o[_bk] = _bury[_bk];
+        try { if (typeof this.vbrainLogGate === 'function') this.vbrainLogGate(vid, 'BURY', 'grief', { dead: _bury.buryDead }); } catch (e) {}
+        return o;
+      }
       var freshHaul = null;
       try { freshHaul = this.mapmemHaulCandidate ? this.mapmemHaulCandidate(vid, hx, hy) : null; } catch (e) {}
       if (freshHaul && this.objFreshKillUnrevealed(freshHaul.ref)) {
@@ -2496,6 +2514,8 @@
         // the beast the way the village knows it (monsterDisplayName:
         // descriptor or village name, never the true name pre-System).
         medsupply: 'heads for the old ruin they know — fever in the hall and the pharmacy bare. "If there\'s medicine left out there, I\'ll find it."',
+        // BURIAL (burial.js): the dead named the way this person calls them.
+        bury: 'takes a spade and goes to bury ' + (function () { try { return this.callName ? this.callName(obj.buryDead) : 'the dead'; } catch (e) { return 'the dead'; } }.call(this)) + ' where they fell.',
         hunt: 'sets out to hunt ' + (function () { try { var _mn = this.monsterDisplayName ? this.monsterDisplayName(obj.huntMid) : 'the beast'; return this.articlePhrase ? this.articlePhrase(_mn) : _mn; } catch (e) { return 'the beast'; } }.call(this)) + '. "It was there. Going back for it."',
       }[obj.purpose] || 'heads out.';
       }
@@ -2630,6 +2650,12 @@
           return;
         }
       } catch (e) { console.warn('[objectives] garden keeper stays', e && e.message); }
+      // BURIAL: they weighed the ground themselves (burialWeigh), as they
+      // know it; the heal gate in objDepart still sits the hurt out.
+      if (o.kind === 'BURY') {
+        if (this.objDepart(rid, o, hx, hy, playerAtHaven)) { try { if (this._burialDeparted) this._burialDeparted(rid, o); } catch (eB) { console.warn('[objectives] burial depart', eB && eB.message); } }
+        return;
+      }
       var dg = this.objDanger(rid, o.tx, o.ty, hx, hy);
       if (dg.verdict === 'go') {
         // RALLY-GUARD (win-drives 2026-11-03, Drive 1): the danger check
@@ -3184,6 +3210,10 @@
       // objective to returning (meat carried as objective state).
       if (o && o.state === 'out' && o.kind === 'HAUL' && nx === o.tx && ny === o.ty) {
         try { this.mapmemHaulAt(rid); } catch (e) { o.state = 'returning'; }
+      }
+      // BURY arrival: at the body, they bury it where it lies (burial.js).
+      if (o && o.state === 'out' && o.kind === 'BURY' && nx === o.tx && ny === o.ty) {
+        try { this.burialDigAt(rid); } catch (e) { console.warn('[objectives] burial dig', e && e.message); o.state = 'returning'; }
       }
       // MEDSUPPLY arrival: at their known ruin — search the cupboards
       // for medicine, then head home with whatever there was.

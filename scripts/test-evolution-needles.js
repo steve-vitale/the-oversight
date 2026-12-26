@@ -57,6 +57,7 @@ async function main() {
     investigation: 'lie_detector', latent_knack: 'bloodhound',
     system_utility: 'green_thumb', system_strange: 'lucky_rock',
     system_combat: 'rage', system_social: 'scream_cheese', system_dark: 'blood_magic',
+    herd_dream: 'beast_calm', // opened by beast_calm (alsoEvolves)
   };
 
   function freshWith(abilityId) {
