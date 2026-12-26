@@ -78,11 +78,11 @@ Systems: 183. Reached from the play loop: 85. Classic screens only: 30. Engine o
 | hierarchy | `hierarchy.js` | play-loop | 31/69 | 1 |
 | intuitions | `intuitions.js` | play-loop | 2/4 | 0 |
 | journal | `journal.js` | classic | 0/37 | 4 |
-| journeys | `journeys.js` | play-loop | 18/29 | 1 |
+| journeys | `journeys.js` | play-loop | 19/30 | 1 |
 | justice | `justice.js` | engine | 0/8 | 0 |
 | keepsakes | `keepsakes.js` | play-loop | 4/29 | 2 |
 | ladder | `ladder.js` | play-loop | 4/14 | 0 |
-| landmarks | `landmarks.js` | play-loop | 3/9 | 2 |
+| landmarks | `landmarks.js` | play-loop | 5/10 | 2 |
 | leadership | `ledger.js` | classic | 0/20 | 1 |
 | lifeseed | `lifeseed.js` | engine | 0/9 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
