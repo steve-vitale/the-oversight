@@ -287,3 +287,16 @@ base-E, TF merges with both tables shown.
   - capable-answers deaths next to kcal paid plus taken;
   - deaths, wins, master nights and famine days, and settles by branch,
     as before.
+
+### Seeds amended to 82801–82816 (before any run on them)
+
+- 82701–82716 were already the seeds of the seed/winter 16
+  (evidence/2026-12-26/seed-winter-16), which ran on them. My "checked
+  unused" note dated from before that run claimed them, so they are not
+  fresh. The lead's call: move to 82801–82816. Those numbers appear
+  nowhere in lead/next's scripts or docs, or in w8's job files.
+- **Excluded:** 6 runs already made on the old seeds. They are TF,
+  playloop, FORCE=hungry, seeds 82701–82706, in D:/owtmp/w8/t64/out-e.
+  They stay on D: and are not read. No base-E run was made on the old
+  seeds.
+- Everything else in these terms is unchanged.
