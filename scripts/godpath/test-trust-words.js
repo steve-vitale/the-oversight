@@ -62,6 +62,10 @@ const ROOT = path.resolve(__dirname, '..', '..');
   const no = heard.find(t => /asks a lot/.test(t)) || '';
   T.ok('a neighbour who trusts Haven too little stays home, and says so', ans === 'refused' && !!no, JSON.stringify({ ans, heard: heard.slice(-3) }));
   T.ok('the bond is named in its word, no number in the line', no.includes('trust between us is ' + G.trustWord(22) + ',') && !digit(no), no);
+  G.linkWith(far.id).arrears = 5000;
+  const row = (G.havenGatherings() || []).find(x => x.id === 'forgive:lT');
+  T.ok('forgiving an old debt is offered at the fire', !!row, JSON.stringify((G.havenGatherings() || []).map(x => x.id)));
+  T.ok('what it does to their trust is said in words, no number', !!row && /trust/i.test(row.sub) && !digit(row.sub), row && row.sub);
 
   T.section('3. no number left in the screen forms');
   const src = f => fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8');
