@@ -1827,13 +1827,13 @@
   {
    "id": "combat-fight-choices-no-escape",
    "area": "combat",
-   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight, and fight-parity.js must report a family losing strategy against the grid player",
+   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight. Its check was fight-parity.js, which fails without the mutant too (waves 4 and 5) and so proved nothing; test-haven-not-sealed presses the escape and passes clean (w15 2026-12-26)",
    "file": "src/js/fightChoices.js",
    "find": "    for (const mode of ['haul', 'drop']) {",
    "replace": "    for (const mode of []) {",
    "checks": [
     {
-     "cmd": "scripts/fight-parity.js --seeds 2"
+     "cmd": "scripts/test-haven-not-sealed.js"
     }
    ]
   },
