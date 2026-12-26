@@ -327,3 +327,27 @@ working in play. Their tests are the only proof.
   settle a small one, and this file will say so if the interval is wide.
 - It is not a condition of merging. Nothing is tuned on it. Read once, after the
   last run. The counter is proved to change nothing before the first.
+
+## Is capable slower to the Table? The answer (read once, after all 32 runs)
+
+No sign of it. 16 pairs, no crash.
+
+| | before | after |
+|---|---|---|
+| Table announced | 16 of 16 | 16 of 16 |
+| seat taken | 15 | 15 |
+| won | 9 | 7 |
+| Haven lost | 1 | 1 |
+
+- **Day it is announced:** 0.9 days later with the gifts, 95% interval 5.5 earlier
+  to 7.2 later, over all 16 pairs. A delay of more than about a week is ruled out.
+  A delay of a few days isn't.
+- **Day the seat is taken:** 4.5 days earlier, from 13.3 earlier to 4.3 later, 14
+  pairs.
+- **Day it is won:** only 4 pairs won in both arms, too few to say anything
+  (19.8 days earlier, from 43.1 earlier to 3.6 later).
+- **Wins** went 9 to 7, with five seeds won only before and three only after. That
+  is well inside chance for 16 pairs. Nothing here says the gifts cost wins, and
+  nothing rules out a small cost.
+- Capable's lost Havens were 1 and 1 here. With the 64 that makes 2 before and 4
+  after over 80 pairs. It stays a watch item.
