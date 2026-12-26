@@ -28813,8 +28813,8 @@
    "id": "villager-turn-unseen",
    "why": "a changed person is never seen to have changed",
    "file": "src/js/villager-magic.js",
-   "find": "if (e && e.felt) this.say(",
-   "replace": "if (false) this.say(",
+   "find": "const e = turned(this, who, id);",
+   "replace": "const e = null;",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
