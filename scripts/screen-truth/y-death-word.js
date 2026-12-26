@@ -38,9 +38,13 @@ SCENES['y-death-word'] = async (P, ok) => {
   for (let i = 0; i < 6; i++) {
     const home = await P.prep((G) => G.map.px === (G.state.village.px ?? 4) && G.map.py === (G.state.village.py ?? 4));
     if (home) break;
-    await P.page.waitForSelector('[data-pl="home"]', { timeout: 6000 }).catch(() => {});
-    if (!(await P.has('[data-pl="home"]'))) break;
-    await P.tap('[data-pl="home"]'); await P.sheets();
+    // Something met on the way: the same Head home row, as an encounter's
+    // (data-pl-sd), is what a player taps then (posts3 2026-12-26: a world
+    // drawn differently met a toad at the first place).
+    await P.page.waitForSelector('[data-pl="home"], [data-pl-sd="home"]', { timeout: 6000 }).catch(() => {});
+    const homeSel = (await P.has('[data-pl="home"]')) ? '[data-pl="home"]' : (await P.has('[data-pl-sd="home"]')) ? '[data-pl-sd="home"]' : null;
+    if (!homeSel) break;
+    await P.tap(homeSel); await P.sheets();
     await P.page.waitForTimeout(400);
   }
   const mid = await P.prep((G) => { const { A } = globalThis.__yDeath; return { heard: G.havenKnowsDeath(A), bearer: G.bearerKnowsDeath(A) }; });
