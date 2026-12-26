@@ -37917,6 +37917,71 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "always-says-you",
+   "why": "With company the blow goes for whoever is nearest, not always the bearer.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "{ o = near(); closest = true; }",
+   "replace": "{ o = R.p; closest = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "held-blow-names-the-nearest",
+   "why": "A blow held on one person names that person.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (tg.kind === 'direct') o = G.tbFighter(tg.targetKey);",
+   "replace": "if (tg.kind === 'direct') o = near();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "names-before-you-know",
+   "why": "A blow not yet known names nobody.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "!R.allies.length || !known(m) || sweeping(tg)",
+   "replace": "!R.allies.length || sweeping(tg)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "sweep-names-somebody",
+   "why": "A sweeping beam with company makes no claim.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "!known(m) || sweeping(tg) || tg.unavoidable) return null;\n    const type = (tg.pattern || {}).type, near",
+   "replace": "!known(m) || tg.unavoidable) return null;\n    const type = 'single', near",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "nearest-said-as-settled",
+   "why": "The nearest can change with a step: the line says just now.",
+   "file": "src/js/playloop-fight.js",
+   "area": "combat",
+   "find": "` for whoever is closest: ${t.goes.who}, just now`",
+   "replace": "` for whoever is closest: ${t.goes.who}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
   }
  ]
 }

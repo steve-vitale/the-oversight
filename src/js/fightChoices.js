@@ -283,6 +283,25 @@
     } catch (e) { warn('clearSquare', e); return null; }
   }
 
+  // WHOM IT GOES FOR (w14 2026-12-26), when somebody is beside you: a known blow
+  // held on one person, or one that takes whoever is nearest as it lands. By the
+  // engine's own rule (tbMonsterTurn's resolve, combat.nearestEnemy) on the board
+  // as it is now, so it follows every step. null: it marked its ground, rings
+  // itself, sweeps, or is not yet known: nothing is claimed about anybody.
+  function goesFor(R, m) {
+    const tg = m.telegraph;
+    if (!tg || tg.seen || !R.allies.length || !known(m) || sweeping(tg) || tg.unavoidable) return null;
+    const type = (tg.pattern || {}).type, near = () => (S.combat.nearestEnemy(R.f.fighters, m) || {}).f;
+    let o = null, closest = false;
+    if (tg.kind === 'direct') o = G.tbFighter(tg.targetKey);
+    else if (tg.kind === 'squares' && type === 'lockon') { o = G.tbFighter(tg.aimKey); if (!o || !o.alive || o.fled) o = near(); }
+    else if (tg.kind === 'squares' && type === 'single' && !tg.commitCells && !((G.encConfig && G.encConfig(m)) || {}).commitCharge) { o = near(); closest = true; }
+    if (!o || !o.alive || o.fled) return null;
+    const short = x => { const n = String(x.name || ''); return /^(A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1).split(',')[0] : n.split(' ')[0]; };
+    const twin = R.allies.some(x => x !== o && short(x) === short(o));
+    return { key: o.key, closest, who: o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '') };
+  }
+
   // ---------- movement intents ----------
   function wantLabel(n) { return n === 1 ? '1 step' : n + ' steps'; }
   function sideOf(m, p, c) {
@@ -881,6 +900,7 @@
           name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
           beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
           angle: typeof tg.angle === 'number' ? tg.angle : null,
+          goes: goesFor(R, m), // {key, who, closest}: the one it is held on, or whoever is nearest just now
           here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
         };
       }

@@ -65,7 +65,9 @@
     if (!f.known) return `${who} gathers itself for something${t.landsNext ? ' — it comes before your turn' : ''}. ${f.feel ? cap(f.feel) + '.' : ''}`;
     // An earned name is the attack's own ("Redact"); without one, "its attack".
     const what = nm && !/^attack$/i.test(nm) ? (/^[A-Z]/.test(nm) ? nm : 'its ' + nm) : 'its attack';
-    return `${who} winds up ${what}${t.here ? ' at where you stand' : ''}${t.landsNext ? ' — it lands before your turn' : ''}.`;
+    // With company: whom it goes for. The nearest can change with a step, so it is "just now".
+    const at = t.here ? ' at where you stand' : !t.goes ? '' : t.goes.closest ? ` for whoever is closest: ${t.goes.who}, just now` : ` for ${t.goes.who}`;
+    return `${who} winds up ${what}${at}${t.landsNext ? ' — it lands before your turn' : ''}.`;
   }
   // What happened since your last press: the log's new lines.
   function newLines(g, foes) {
@@ -261,7 +263,7 @@
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
           ${open || (v.mine && st8.more) ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
-          <p class="pl-line pl-fc-tell${tells.length > 1 ? ' two' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
+          <p class="pl-line pl-fc-tell${tells.length > 1 || tells.join('').length > 88 ? ' two' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
@@ -330,7 +332,7 @@
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}
       .pl-fc .pl-fc-turn.on{background:#F5A524;color:#1A1408}
       .pl-fc .pl-fc-tell{margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-      /* two of them about to do something: both warnings whole, and what was said last gives up a line */
+      /* two of them about to do something, or a long name to say: both warnings whole, and what was said last gives up a line */
       .pl-fc .pl-fc-tell.two{-webkit-line-clamp:4}
       .pl-fc .pl-fc-tell.two~.pl-fc-log:not(:has(.pl-fc-sign)){-webkit-line-clamp:1}
       .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
