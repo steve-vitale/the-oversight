@@ -17,6 +17,7 @@ const ROOT = path.resolve(arg('root', path.join(__dirname, '..')));
 const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'fight-more-browser')));
 const CONTROL = process.argv.includes('--control');
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_get_some', 'pocket_sand', 'war_cry', 'haymaker', 'intimidating_presence'];
@@ -37,6 +38,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
     for (const h of [736, 844]) for (const kind of ['algorithm', 'eater', 'full']) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       const p = await ctx.newPage(), errs = [], cdp = await ctx.newCDPSession(p);
+      await p.addInitScript(runDice, 4242);
       p.on('pageerror', e => errs.push(e.message));
       await p.goto('http://127.0.0.1:' + srv.address().port + '/');
       await p.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters, null, { timeout: 90000 });
@@ -73,6 +75,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
           const box = (q) => { const e = document.querySelector(q); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), cut: e.scrollHeight > e.clientHeight + 1 }; };
           const l = document.querySelector('.pl-fc-list'), se = document.scrollingElement;
           return { page: se.scrollHeight, inner: innerHeight, y: Math.round(scrollY), art: box('.pl-fc-art'), threat: box('.pl-threat'), tell: box('[data-pl="tell"]'), sign: (() => { const e = document.querySelector('[data-pl="signs"]'), b = e && box('.pl-fc-log'); return b && Object.assign(b, { cut: Math.round(e.getBoundingClientRect().bottom) > b.b + 1 }); })(), row: box('.pl-fc-row'), more: box('[data-pl-fcmore]'),
+            first: (() => { const b = l.querySelector('[data-pl-fc]'), q = b.getBoundingClientRect(), f = l.getBoundingClientRect(); return { name: b.querySelector('span').textContent, whole: q.top >= f.top - 1 && q.bottom <= f.bottom - (l.classList.contains('pl-fc-longer') ? 28 : 0) }; })(),
             list: { h: l.clientHeight, all: l.scrollHeight, n: l.querySelectorAll('[data-pl-fc]').length, left: Math.round(l.scrollHeight - l.clientHeight - l.scrollTop) },
             cut: [...l.querySelectorAll('[data-pl-fc]')].filter(b => [b, ...b.querySelectorAll('small')].some(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)).map(b => b.innerText),
             said: ((document.querySelector('[data-pl="below"]') || {}).textContent || '') };
@@ -101,6 +104,7 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         ok(on(v.art) && on(v.threat) && on(v.tell) && !v.tell.cut, `${T}: the scene, who it is and the coming blow stay in view, whole`, v);
         ok((!front.sign && kind !== 'algorithm') || (on(v.sign) && !v.sign.cut), `${T}: what is pinned stays in view, whole`, v);
         ok(on(v.row) && on(v.more), `${T}: ending the turn, running and closing the list are whole on the screen`, v);
+        ok(v.first.whole, `${T}: the first row is whole in view before any scrolling (${v.first.name})`, v);
         ok(v.list.h >= 84 && !v.cut.length, `${T}: every row is read whole`, v);
         ok((v.list.left > 8) === /further down/.test(v.said), `${T}: ${v.list.left > 8 ? 'more than fits, and it says so' : 'all of it in view'}`, v);
         const bx = await p.locator('.pl-fc-list').boundingBox();
