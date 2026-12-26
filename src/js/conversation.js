@@ -548,10 +548,6 @@
     c.tradeIntroDeferred = false;
   }
 
-  // floraWords: the green world coming up in conversation. Teaching later
-  // can connect to it (Rule 2: show/teach relates to what's discussed).
-  const FLORA_WORDS = /(forag|plant|herb|\broot\b|berr|mushroom|\bgreen\b|grow|\bseed\b|garden|\beat\b|food|cook|meal|dandelion|burdock|nettle|ramp|acorn|walnut)/i;
-
   const methods = {
 
     talkTo(vid) {
@@ -3695,26 +3691,18 @@
     },
 
     // convoNoteFlora: the green world came up in this conversation. Later
-    // teaching can connect to it — Rule 2: show/teach relates to what's
-    // being discussed. Tracks a specific named plant when one appears.
-    convoNoteFlora(vid, text) {
-      if (!text) return;
-      const c = this.convoGet(vid);
-      const t = String(text).toLowerCase();
-      // Fresh read per line: only the latest NPC line counts as "what's
-      // being discussed". A stale mention from three turns ago is not a
-      // connection — that's what the teach bridge is for.
-      c.floraMentioned = null;
-      try {
-        for (const p of (this.data.plants || [])) {
-          const nm = (p.name || '').toLowerCase();
-          if (nm && nm.length > 3 && t.indexOf(nm) !== -1) {
-            c.floraMentioned = { pid: p.id, name: p.name };
-            return;
-          }
-        }
-      } catch (e) {}
-      if (FLORA_WORDS.test(t)) c.floraMentioned = { pid: null, name: null };
+    // teaching can connect to it (Rule 2: show/teach relates to what's being
+    // discussed). Read from what the line is, never from its wording: a plant
+    // the line is about, or a talk about plants and food. A word such as "food"
+    // in a line about the neighbours used to count (w10, w16 2026-12-26).
+    convoNoteFlora(vid, pid) {
+      const c = this.convoGet(vid), p = pid ? (this.data.plants || []).find(x => x.id === pid) : null;
+      // Fresh each line: only the latest counts as what's being discussed.
+      if (p) { c.floraMentioned = { pid: p.id, name: p.name }; return; }
+      const favor = (c.want && c.want.favor) || (this.convoGetFavor && this.convoGetFavor(vid)) || {};
+      const green = (c.thread === 'want' && c.want && ['ask_favor', 'repay'].includes(c.want.id) && ['forage_help', 'food_share'].includes(favor.kind)) ||
+        (c.thread === 'goal' && this.npcGoal(vid) === 'feed') || c.thread === 'taughtref';
+      c.floraMentioned = green ? { pid: null, name: null } : null;
     },
 
     convoBudget(vid) {
@@ -4378,7 +4366,7 @@
         const tr = this.convoPick(vid, 'taughtref', refs, true);
         if (tr) {
           c.taughtMentioned = true;
-          return { line: this.voiceLine(vid, tr), thread: 'taughtref' };
+          return { line: this.voiceLine(vid, tr), thread: 'taughtref', plant: pid };
         }
       }
 
@@ -7075,7 +7063,7 @@
           c.genericQ.storyWant = c.want.id;
         }
       }
-      this.convoNoteFlora(vid, opLine);
+      this.convoNoteFlora(vid, op && op.plant);
       // SPOKEN LURE (journey landing 2026-10-12): a pending invite used to
       // surface ONLY as betrayal:accept/decline menu choices — the NPC never
       // spoke the invitation, so the player was asked to accept or decline
@@ -7661,7 +7649,7 @@
       // as a second beat in the same turn (rq_personal -> real question).
       // extraLine: a follow-up beat after an answer — Q -> A -> follow-up,
       // so answering doesn't dead-end the moment.
-      let answeredReactive = false, answeredGeneric = false, extraQ = null, extraLine = null;
+      let answeredReactive = false, answeredGeneric = false, extraQ = null, extraLine = null, linePlant = null;
 
       if (choiceId === 'leave') {
         return this.endConvo(vid, 'left');
@@ -8697,7 +8685,7 @@
               ? `"${pname} — I know it deep. 300 kcal of food and it's yours."`
               : `"${pname}. Deep knowledge. ...What do YOU know that's worth it?"`;
           c.thread = 'trade'; c.depth = 1;
-          c.pendingTrade = { pid, price };
+          c.pendingTrade = { pid, price }; linePlant = pid;
           this.tradeCoolStamp(c, 'trade'); // TRADECOOL: terms laid out; decline/abandon cools down, success clears
           done(`"Ah. A fellow collector." ${priceLine}`, '"You know things. I know things. Shall we trade?"');
         }
@@ -8835,8 +8823,8 @@
               '"Different subject, but this can\'t wait — let me show you something."',
             ]) || '"Let me show you something."';
           }
-          // (generic flora words matched: the green world IS the topic —
-          // teaching any plant connects without a bridge.)
+          // (the talk is about plants or food: teaching any plant connects
+          // without a bridge.)
           // TEACHING-EVENT WRITE (convo rebuild 2026-10-11): the lesson lands
           // in BOTH stores — v.taught (in-run knowledge, via the primitive so
           // plantKnowledge stays synced) and v.taughtByPlayer (the player
@@ -8868,6 +8856,7 @@
           this.resolveConsequence(vid, { trust: 2, talk: false, temper: 'kind', name: 'teach' });
           try { this.socialTick(vid); } catch (e) {}
           try { this.convoDeepTick(vid); } catch (e) {}
+          linePlant = pid;
           done(respLine || (`You show them ${pname} — where it grows, how to tell it apart. ` + (this.convoPickCycle(vid, 'teachreact', [
             'Their eyes widen. "I never knew that."',
             '"Huh." They turn it over in their mind. "I\'ll remember that one."',
@@ -9159,7 +9148,7 @@
       // thread the 2026-10-06 fix had just un-dangled. (socialite playtest
       // 2026-10-06)
       const rumorPrompt = c.thread === 'spread_rumor' && !c.rumorDone;
-      if (line) this.convoNoteFlora(vid, line);
+      if (line) this.convoNoteFlora(vid, linePlant);
       if (line && !answeredGeneric && !answeredReactive && !extraQ && !rumorPrompt) this.convoGenericQ(vid, line);
 
       if (youSaid) c.transcript.push(youActual ? { who: 'you', text: youSaid, actual: true } : { who: 'you', text: youSaid });

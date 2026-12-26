@@ -31710,6 +31710,45 @@
    ]
   },
   {
+   "id": "green-talk-by-words",
+   "area": "conversation",
+   "why": "a word in a line never makes it talk about plants",
+   "file": "src/js/conversation.js",
+   "find": "      this.convoNoteFlora(vid, op && op.plant);\n",
+   "replace": "      this.convoNoteFlora(vid, op && op.plant);\n      if (/food|plant/.test(opLine)) c.floraMentioned = { pid: null, name: null };\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-green-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "green-talk-any-favour",
+   "area": "conversation",
+   "why": "only a favour about foraging or food is green talk",
+   "file": "src/js/conversation.js",
+   "find": "['forage_help', 'food_share'].includes(favor.kind)",
+   "replace": "favor.kind",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-green-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "green-talk-stale",
+   "area": "conversation",
+   "why": "green talk does not outlast the line",
+   "file": "src/js/conversation.js",
+   "find": "c.floraMentioned = green ? { pid: null, name: null } : null;",
+   "replace": "if (green) c.floraMentioned = { pid: null, name: null };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-green-talk.js"
+    }
+   ]
+  },
+  {
    "id": "quoted-goodbye",
    "area": "conversation",
    "why": "a goodbye is never quoted as what a talk was about",
