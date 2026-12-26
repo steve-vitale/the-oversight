@@ -37097,6 +37097,19 @@
      "cmd": "scripts/godpath/test-scene-dice.js"
     }
    ]
+  },
+  {
+   "id": "scene-sound-at-the-cards-own-rate",
+   "area": "instruments",
+   "why": "The first sound effect fills two seconds of noise from the run's dice. At the sound card's own rate another machine plays another run; test-scene-dice.js must see it.",
+   "file": "scripts/screen-truth-check.js",
+   "find": "Object.assign({}, o, { sampleRate: 48000 })",
+   "replace": "Object.assign({}, o)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-scene-dice.js"
+    }
+   ]
   }
  ]
 }

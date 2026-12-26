@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const i = process.argv.indexOf('--out');
 const OUT = path.resolve(i >= 0 ? process.argv[i + 1] : path.join(os.tmpdir(), 'party-orders-browser'));
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 (async () => {
@@ -30,7 +31,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       const h = vh + ' ' + mid, tag = mid + '-' + vh;
       const ctx = await browser.newContext({ viewport: { width: 390, height: vh }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
-      await p.addInitScript(() => { let a = 4242; Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
+      await p.addInitScript(runDice, 4242);
       await p.goto('http://127.0.0.1:' + srv.address().port + '/');
       await p.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters);
       await p.getByText('New Expedition').first().waitFor(); // the title is drawn after the data: before it, it would draw over the fight
