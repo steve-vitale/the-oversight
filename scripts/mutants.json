@@ -31513,6 +31513,19 @@
    "file": "src/js/abilityActions.js",
    "find": "if (Math.random() < game.stareChance()) {",
    "replace": "if (Math.random() < 0.5) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hearth-field-settlement.js"
+    }
+   ],
+   "id": "hearth-heal-capped-at-100",
+   "why": "the after-fight heal cuts somebody over 100 back to 100, and the fight's wound is refused",
+   "file": "src/js/keepsakes.js",
+   "find": "Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));",
+   "replace": "0), h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);"
   }
  ]
 }
