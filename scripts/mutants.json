@@ -37347,7 +37347,7 @@
   },
   {
    "id": "letters-unhooked",
-   "area": "membership",
+   "area": "villages",
    "why": "A letter waits out only because the day tick runs lettersWaitOut.",
    "file": "src/js/safetynets.js",
    "find": "      try { if (this.lettersWaitOut) this.lettersWaitOut(day); } catch (e) { console.warn('[safetynets] letters', e); }",
@@ -37360,7 +37360,7 @@
   },
   {
    "id": "letters-heard-away",
-   "area": "membership",
+   "area": "villages",
    "why": "A letter's wait starts only once the player could read it at Haven.",
    "file": "src/js/membership.js",
    "find": "            if (here) app.heard = Math.max(",
@@ -37373,7 +37373,7 @@
   },
   {
    "id": "letters-free",
-   "area": "membership",
+   "area": "villages",
    "why": "Silence on a letter costs what refusing it costs.",
    "file": "src/js/membership.js",
    "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
@@ -37386,7 +37386,7 @@
   },
   {
    "id": "letters-cost-twice",
-   "area": "membership",
+   "area": "villages",
    "why": "A letter's silence cost is taken once.",
    "file": "src/js/membership.js",
    "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
@@ -37399,7 +37399,7 @@
   },
   {
    "id": "letters-inbox-stays",
-   "area": "membership",
+   "area": "villages",
    "why": "The inbox frees when a letter runs out.",
    "file": "src/js/membership.js",
    "find": "            self.joinLogNote(app, { answer: 'silence', answerDay: day });",
@@ -37412,7 +37412,7 @@
   },
   {
    "id": "letters-dead-costs",
-   "area": "membership",
+   "area": "villages",
    "why": "A dead applicant's letter runs out at no cost.",
    "file": "src/js/membership.js",
    "find": "          if (gone === 'unknown') {",
@@ -37425,7 +37425,7 @@
   },
   {
    "id": "letters-dead-told",
-   "area": "membership",
+   "area": "villages",
    "why": "A death or a lost village Haven has no word of does not close the letter early.",
    "file": "src/js/membership.js",
    "find": "          if (gone === 'here') {",
@@ -37438,7 +37438,7 @@
   },
   {
    "id": "letters-said-away",
-   "area": "membership",
+   "area": "villages",
    "why": "The letter's silence line is said only at Haven.",
    "file": "src/js/membership.js",
    "find": "          if (here) self.say(`📨 ${app.name}",
@@ -37451,7 +37451,7 @@
   },
   {
    "id": "letter-card-no-wait",
-   "area": "membership",
+   "area": "villages",
    "why": "The letter card says how long it waits.",
    "file": "src/js/havenLife.js",
    "find": "        o.text += waits(G, a.heard == null ? null : a.heard, 'They');",
@@ -37464,7 +37464,7 @@
   },
   {
    "id": "petition-moot-day-unset",
-   "area": "villageAgency",
+   "area": "villages",
    "why": "The real moot stamps the day it asks for the player's vote, so the wait can end.",
    "file": "src/js/villageAgency.js",
    "find": "        pet.mootDay = (this.state.scholar || {}).day || 0; pet.waitsAtFire = true;",
