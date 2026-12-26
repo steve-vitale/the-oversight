@@ -12,7 +12,7 @@
 //   - where_if_known: for the kinds nobody has faced, the speaker says where one was met only if somebody at Haven fought one there and remembers it (code: metOne)
 //   - one_voice: somebody at Haven that evening who you can hear, someone whose name you know when there is one; no dice, the day and their id choose (code: voice)
 // consumes:
-//   - tableSeat and lesserWaveGaps (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
+//   - tableSeat (table.js), lesserWaveGaps (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
 (function () {
   'use strict';
   const S = globalThis.Scattering;

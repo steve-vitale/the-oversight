@@ -49,6 +49,11 @@ only:
 No capable run changes. The wider top-down rule, now dropped, would also
 have opened capable 75510 and 75516 earlier (99 -> 92, 98 -> 92).
 
+75515 is the case the rule is for: it opened on day 179 only because it sat
+short of one wave-2 kind from about day 100, with every other bar met. No run
+that was not stuck on a wave bar opens earlier under the rule (the lead's
+reading, 2026-12-26).
+
 ## Terms (committed before the measurement)
 
 - **Arms.**
@@ -81,3 +86,43 @@ have opened capable 75510 and 75516 earlier (99 -> 92, 98 -> 92).
     counted as an effect.
 - **No tuning.** No number is tuned on these seeds, and the rule is not
   changed after seeing them.
+
+## Results (seeds 75701-75716, 180 days, read after the terms above)
+
+All 32 run pairs are identical day by day in both arms: the seat detail,
+the seat and the end. No run on these seeds was ever short of first-wave
+kinds alone while the wave-3, -4 and -5 bars were met, so the rule had
+nothing to act on. No run opens earlier, no win moves, and there is no
+divergence to explain.
+
+| policy | wins old / new | win days (both arms) | median | 80-120 | after 120 | before 80 |
+|---|---|---|---|---|---|---|
+| playloop | 15 / 15 | 82 91 93 94 103 104 106 107 113 114 119 120 145 151 161 | 107 | 12 | 3 | 0 |
+| capable | 10 / 10 | 104 108 110 115 120 122 125 125 126 126 | 121 | 5 | 5 | 0 |
+
+The seat-open days are the same in both arms:
+
+- playloop: 112 102 none 103 103 92 144 94 160 111 87 85 81 90 96 106
+- capable: 116 100 88 100 100 102 93 96 78 106 94 80 85 92 93 79
+
+The one playloop run that never sat, 75703, ends with 9/6/2/6/3 kinds faced.
+It is short on the wave-3 bar, which the rule never eases. Every other bar
+was met.
+
+Capable's six never-won runs all had a seat by day 78-106 and ended on day 125
+without a win. Five of its wins also end on day 125-126. Day 125 is the
+bot's hold for the full seat (capable.js holdsForFullSeat,
+CAPABLE_HOLD_LASTDAY; see docs/FUN-LAWS.md). Whether those losses come from
+the bot or the Table is traced separately.
+
+Read with the 43896740df observation panel above:
+
+- The rule acts only on the stuck runs it was written for.
+- Those were 3 of 16 playloop runs there, and 0 of 16 here.
+- No unstuck run moves.
+
+Files:
+
+- summary.json.gz: per run, both arms' seat day and end, whether the daily
+  records are identical, and the last day's detail.
+- tblobs.js: the observer used; its sha256 is in the summary.
