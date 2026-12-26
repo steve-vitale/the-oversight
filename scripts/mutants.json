@@ -33054,7 +33054,7 @@
    "area": "abilities",
    "why": "a press that began on one answer takes another the list slid under the finger",
    "file": "src/js/playloop-fight.js",
-   "find": "if (open && ev.detail && down != null && down !== btn.dataset.plFc) return;",
+   "find": "if ((open || longer) && ev.detail && down != null && down !== btn.dataset.plFc) return;",
    "replace": "",
    "checks": [
     {
@@ -37825,6 +37825,20 @@
      "cmd": "scripts/godpath/test-scene-dice.js"
     }
    ]
+  },
+  {
+   "id": "fight-more-runs-off-the-screen",
+   "area": "abilities",
+   "why": "More choices takes all the height it wants and the page runs past the phone's screen",
+   "file": "src/js/playloop-fight.js",
+   "find": "if (over > 0) longer.style.maxHeight",
+   "replace": "if (false) longer.style.maxHeight",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve: \"One mobile screen.\""
   }
  ]
 }
