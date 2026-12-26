@@ -505,6 +505,9 @@
     }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
+    // A run in through Haven's gate (edgeRun): the gate's line, not the one
+    // from before the fight; a beat it brought (the breach) is answered first.
+    if (ui.gateSaid && ui.gateSaid.day === st.day) word = [{ kind: 'gate', text: ui.gateSaid.line }].concat(word);
     // A beat answered this morning (the System's trial): how it went leads the strip.
     if (ui.beatSaid && ui.beatSaid.day === st.day) word = [{ kind: 'beat', text: ui.beatSaid.line }].concat(word);
     if (!kinds.find(k => k.id === ui.pick && (k.plans.length || (k.id === 'forage' && meet)))) {
@@ -745,10 +748,16 @@
     const newsText = sight ? showLines([sight], 'place').replace(/^You see smoke on the horizon\.\s*/, '') : '';
     const newsWho = sight ? (/([^.!?]+?) — (\d+) people,/.exec(newsText) || []) : [];
     const newsHead = newsWho[1] ? `${newsWho[1].trim()}, ${newsWho[2]} people` : '';
-    const newsFold = !!sight && ui.more && !ui.newsOpen && !!newsHead;
+    // A place crowded past one phone screen (a body, a beast and the news on
+    // one ground, r-bodies w9 2026-12-26) folds the news the same way: the
+    // beast and the way out stay on the screen, the news is one tap away,
+    // and its words stay unread until opened (wire: newsSqueeze).
+    ui.newsItem = sight || null;
+    const newsFold = !!sight && (ui.more || ui.newsSqueeze) && !ui.newsOpen && !!newsHead;
+    ui.newsText = newsText;
     const news = !sight ? ''
       : newsFold ? `<button type="button" class="pl-card pl-news fold" data-pl="news" aria-expanded="false"><span class="pl-eyebrow">Smoke on the horizon</span><span class="pl-news-head">${esc(newsHead)}</span></button>`
-      : ui.more ? `<button type="button" class="pl-card pl-news" data-pl="news" aria-expanded="true"><span class="pl-eyebrow">Smoke on the horizon</span><p>${esc(newsText)}</p></button>`
+      : (ui.more || ui.newsSqueeze) ? `<button type="button" class="pl-card pl-news" data-pl="news" aria-expanded="true"><span class="pl-eyebrow">Smoke on the horizon</span><p>${esc(newsText)}</p></button>`
       : `<div class="pl-card pl-news"><div class="pl-eyebrow">Smoke on the horizon</div><p>${esc(newsText)}</p></div>`;
     // A news card takes a row: two choices under it keep one phone screen.
     const nMain = news ? 2 : 3;
@@ -841,8 +850,10 @@
     if (sense) taught = [];
     // A body here is said in a line of its own, in the lesson's room: who,
     // as far as the bearer knows them, and since when.
+    // It stands beside a gift's sense line, never behind it: on a walk with
+    // a gift the dead went unsaid (w6's pinned dice, 2026-12-26).
     const b0 = bodies[0];
-    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
+    const bodyLine = b0 ? `${b0.ash ? (b0.who ? cap(String(b0.who).split(' ')[0]) + "'s ashes lie" : 'Ashes lie') : (b0.who ? cap(b0.who) + ' lies' : b0.looks ? cap(b0.looks) + ', lies' : 'Someone you don\'t recognize lies')} here, ${b0.when}.${bodies.length > 1 ? ` ${bodies.length - 1} more dead with them.` : ''}` : '';
     if (bodyLine) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
@@ -860,7 +871,7 @@
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
-        ${bodyLine && !pending && !sense ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
+        ${bodyLine && !pending ? `<p class="pl-taught pl-dead">${esc(bodyLine)}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? opened : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
@@ -1562,7 +1573,7 @@
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
-    ui.block = null; ui.more = false; ui.newsOpen = false; ui.msg = null; markLog(); ui.mark.quiet = true;
+    ui.block = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; ui.msg = null; markLog(); ui.mark.quiet = true;
     // One leg at a time. Heading home keeps walking until home or trouble.
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
@@ -1580,6 +1591,42 @@
       const below = () => el.classList.toggle('below', el.scrollTop + el.clientHeight < el.scrollHeight - 2);
       el.onscroll = below; below();
     });
+    // The news, read whole when it fits; when the place runs past one phone
+    // screen with it, it folds to its heading (unread until opened). Opened
+    // again there, it gives back what the page runs over and scrolls inside
+    // itself, as the place's line does.
+    const card = root.querySelector('.pl-place .pl-news');
+    // Folded for room, it opens again by itself once the room is back (the
+    // beast gone, a shorter line): its last full height is known.
+    if (card && card.classList.contains('fold') && ui.newsSqueeze && !ui.more && !ui.newsOpen) {
+      // The place fills the screen; its free room is the slack between its
+      // rows (the foot is pushed down), plus any left under the page.
+      const pad = card.closest('.pl-pad'), gap = pad ? parseFloat(getComputedStyle(pad).rowGap) || 0 : 0;
+      const kids = pad ? [...pad.children].filter(k => k.getClientRects().length).map(k => k.getBoundingClientRect()) : [];
+      let room = Math.max(0, window.innerHeight - document.documentElement.scrollHeight);
+      for (let i = 1; i < kids.length; i++) room += Math.max(0, kids[i].top - kids[i - 1].bottom - gap);
+      // Its whole height now, measured in place (no paint between).
+      const h0 = card.getBoundingClientRect().height, head = card.querySelector('.pl-news-head');
+      const full = document.createElement('p'); full.textContent = ui.newsText || '';
+      card.classList.remove('fold'); if (head) head.style.display = 'none'; card.appendChild(full);
+      const h1 = card.getBoundingClientRect().height;
+      full.remove(); if (head) head.style.display = ''; card.classList.add('fold');
+      if (room >= h1 - h0) { ui.newsSqueeze = false; rerender(); return; }
+    }
+    if (card && !card.classList.contains('fold') && !ui.more) {
+      const over = document.documentElement.scrollHeight - window.innerHeight;
+      if (over > 1 && !ui.newsSqueeze && !ui.newsOpen) {
+        ui.newsSqueeze = true;
+        try { if (g.playCut && ui.newsItem) g.playCut([ui.newsItem]); } catch (e) { console.warn('[playloop] news cut', e); }
+        rerender(); return;
+      }
+      const p = card.querySelector('p');
+      if (over > 1 && p) {
+        p.style.maxHeight = Math.max(42, Math.floor(p.getBoundingClientRect().height - over)) + 'px'; p.style.overflowY = 'auto';
+        const below = () => p.classList.toggle('below', p.scrollTop + p.clientHeight < p.scrollHeight - 2);
+        p.onscroll = below; below();
+      }
+    }
     // A line cut short says so ("more", blind study 1: cut with "..." and
     // never known to open), and its words stay unread for the night's
     // "You may have missed" until it is opened.
@@ -1667,7 +1714,12 @@
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
     on('[data-pl="more"]', () => { ui.more = !ui.more; ui.newsOpen = false; rerender(); });
-    on('[data-pl="news"]', () => { ui.newsOpen = !ui.newsOpen; rerender(); });
+    on('[data-pl="news"]', () => {
+      ui.newsOpen = !ui.newsOpen;
+      try { if (ui.newsOpen && g.playShow && ui.newsItem) g.playShow([ui.newsItem], 'opened'); } catch (e) { console.warn('[playloop] news opened', e); }
+      settled();
+      rerender();
+    });
     // An opened line is read in its own scroll (w11 phone fixes, 2026-12-23):
     // unclamped with no cap it ran the evening to 790/736 and 854/844 and put
     // 'Go to the fire' below the phone screen. The line gives back exactly
@@ -1692,7 +1744,7 @@
     // stops when it notices you more, and you choose again from there.
     on('[data-pl-sd]', el => {
       const k = el.dataset.plSd;
-      ui.msg = null; ui.more = false; ui.newsOpen = false; markLog();
+      ui.msg = null; ui.more = false; ui.newsOpen = false; ui.newsSqueeze = false; markLog();
       try {
         if (k === 'strike') g.standoffStrike();
         else if (k === 'go' || k === 'home') {
@@ -1927,18 +1979,31 @@
     if (!row || !row.parentElement) return null;
     const wrap = document.createElement('div');
     wrap.className = 'pl-run';
-    // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
-    let haven = '';
-    try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
+    // At Haven, say what leaving costs before the tap (Game.havenLeaveNote,
+    // by edge: a run that ends inside Haven gets you in, and it stays out).
+    const haven = (dx, dy) => {
+      try { return g.havenLeaveNote ? g.havenLeaveNote(f, dx, dy) : ''; } catch (e) { console.warn('[playloop] haven note', e); return ''; }
+    };
+    const inside = (dx, dy) => {
+      try { return !!(g.tbExitIntoHaven && g.tbExitIntoHaven(dx, dy)); } catch (e) { console.warn('[playloop] into haven', e); return false; }
+    };
     // Against a titan, an edge it will not follow you over ends the assault.
     const assault = (dx, dy) => {
       try { return g.assaultLeaveNote && g.tbExitEnds(dx, dy) ? g.assaultLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] assault note', e); return ''; }
     };
-    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || 'It may follow.'}${haven ? ' ' + haven : ''}</small></button>`; }).join('');
+    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy), into = inside(dx, dy), note = haven(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || (into ? '' : 'It may follow.')}${note ? (end || !into ? ' ' : '') + note : ''}</small></button>`; }).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
-        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();
+        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }
+        // Into Haven: the screen you land on leads with the gate's line, whole
+        // (the opened list), not the line from before the fight.
+        try {
+          const day = (g.state.scholar || {}).day, gs = f.over && f.gateLine && g.gateSaidFresh ? g.gateSaidFresh(day) : null;
+          // An answer given before the run is older news: the gate's line leads.
+          if (gs) { ui.gateSaid = { day, line: gs.line }; ui.beatSaid = null; ui.dawnCastOpen = true; }
+        } catch (e) { console.warn('[playloop] gate line', e); }
+        settled();
         rerender();
       };
     });
