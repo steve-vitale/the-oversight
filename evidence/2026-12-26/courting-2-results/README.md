@@ -42,6 +42,14 @@ understanding holds ("ally+over" at the end, 7).
 
 **Courting costs tribute.** Bound villages paid A's Haven 1.76 million kcal
 over the 16 runs and B's 0.55 million. An understanding pays no tribute.
+That 1.2 million kcal is a cost the courting player pays, not a defect: each
+understanding is a village that will never send Haven food. The game says so
+before the choice. The equals answer reads "A feast, 1,500 kcal. No one bows,
+and no tribute.", beside bind's "They bow and pay Haven tribute.", and the
+understanding row at Haven's fire says the same. Checked in
+test-link-two-ways and the link-two-ways scene at 390x844 and 390x736;
+mutants link-equals-no-tribute-said and understanding-row-no-tribute-said
+were killed.
 
 ## The verdict by the standard rule
 
@@ -61,9 +69,23 @@ lean the good side, so the extension (75317-75332) is not needed.
   is never offered equals. Its link ideas and its bind answers on days 6
   and 10 are the same in both arms, yet by day 19 the next idea differs
   (75301: day 19 in A, day 112 in B). Its games differ in 15 of 16 seeds.
-  The cause was not found. B changes the raise's words, the reply list
-  (a longer "not now") and the ladder's link reward. Reported, not read
-  as a verdict.
+  Reported, not read as a verdict.
+- **The capable cause, found later.** It was a wording leak. B's regard
+  line on the link idea said "Share food at their fire". conversation.js
+  convoNoteFlora matches the opener against FLORA_WORDS, and "food" is one
+  of those words. So B noted a flora mention, the next teach turn skipped
+  its 'teachbridge' convoPickCycle draw, and every later draw shifted. The
+  first draw count differs on day 6 on 75301 (1374 against 1394) and on
+  day 12 on 75307. The ladder's link reward is not the cause; it first
+  differs on day 33 and 38, after the shift. The line now reads "Feed them
+  at their fire, learn their ways, keep coming back." (9394c73e94).
+  test-link-two-ways checks every raise tail is not taken as flora talk,
+  with the old line as the failing control; mutant link-raise-flora-word
+  was killed. After the fix, capable on 75301-75304 plays the same game as
+  A to the last record. The only difference is the new `ways` field on each
+  offered link, which A does not have. So capable's 3 to 1 above came from
+  that leak, not from courting. Courter's numbers above were made with the
+  leak too.
 
 ## Food for trust: when is it ever real?
 

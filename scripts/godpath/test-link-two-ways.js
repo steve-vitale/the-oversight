@@ -89,6 +89,11 @@ async function streamProbe(mode) {
   const notNow = c => (c.find(x => x.id === 'link:decline') || {}).label || '';
   T.ok('not now says they can still be won over and met as equals later', /Not them\. Not now\./.test(notNow(ch)) && /We can still win them over and meet as equals later\./.test(notNow(ch)), notNow(ch));
   T.ok('equals says the feast in kcal, and no one bows', /as equals/.test(eq.label) && /1,500 kcal/.test(eq.label) && /No one bows/.test(eq.label), eq.label);
+  // Choosing equals over binding costs the tribute a bound village pays
+  // (the courting 16: 1.76M against 0.55M kcal), so the answer says it.
+  T.ok('equals says it pays no tribute, beside bind saying it does', /no tribute/.test(eq.label) && /pay Haven tribute/.test(bind.label), { eq: eq.label, bind: bind.label });
+  const urow = (G.havenGatherings() || []).find(r => r.id === 'understanding:' + ov.id);
+  T.ok('the understanding at Haven\'s fire says the feast and no tribute', !!urow && /1,500 kcal/.test(urow.sub || '') && /no tribute/.test(urow.sub || ''), urow);
 
   T.section('2. a shut way is said before the pick');
   ov.opinion = 12; fill(4000);

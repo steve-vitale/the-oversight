@@ -1564,7 +1564,7 @@
         // is not offered; the raiser has said why.
         var ways = linkRaiseWays(vid, pendingLinkRaise(vid));
         out.push({ id: 'link:accept', label: '"Bind them to Haven." (' + (ways.bind ? 'They bow and pay Haven tribute.' : 'They\'d likely refuse.') + (ways.allied ? '' : ' Never equals after.') + ')' });
-        if (ways.equals) out.push({ id: 'link:equals', label: '"Meet them as equals." (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows.)' });
+        if (ways.equals) out.push({ id: 'link:equals', label: '"Meet them as equals." (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows, and no tribute.)' });
         out.push({ id: 'link:decline', label: '"Not them. Not now."' + (ways.allied ? '' : ' (We can still win them over and meet as equals later.)') });
       }
     } catch (e) { bondWarn('bondChoices', e); }

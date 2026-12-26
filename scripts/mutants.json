@@ -34999,6 +34999,32 @@
      "cmd": "scripts/godpath/test-link-two-ways.js"
     }
    ]
+  },
+  {
+   "id": "link-equals-no-tribute-said",
+   "area": "words",
+   "why": "Meeting as equals costs the tribute a bound neighbour would pay (courting 16: 1.76M against 0.55M kcal), so the equals answer says no tribute before the pick.",
+   "file": "src/js/bond-initiation.js",
+   "find": " kcal. No one bows, and no tribute.)' });",
+   "replace": " kcal. No one bows.)' });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "understanding-row-no-tribute-said",
+   "area": "words",
+   "why": "The understanding at Haven's fire says its feast and that it brings no tribute before the player chooses it.",
+   "file": "src/js/havenLife.js",
+   "find": "sub: 'A feast, 1,500 kcal. No one bows, and no tribute.'",
+   "replace": "sub: ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
   }
  ]
 }

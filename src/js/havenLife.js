@@ -922,7 +922,7 @@
             // feast, the row shows shut with the refusal's own words.
             let blk = null;
             try { blk = G.allianceBlock ? G.allianceBlock(v.id) : null; } catch (e) { console.warn('[havenLife] allianceBlock', e && e.message); }
-            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: '', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
+            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: 'A feast, 1,500 kcal. No one bows, and no tribute.', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
           }
           // SOW A FEUD (roads.js): two neighbours against each other.
           if (G.feudPairs && canPledge) {

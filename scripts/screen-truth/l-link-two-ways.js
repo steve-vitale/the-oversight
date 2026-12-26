@@ -49,7 +49,7 @@ SCENES['link-two-ways'] = async (P, ok) => {
   ok('three answers on the first page: bind, equals, not now', ['link:accept', 'link:equals', 'link:decline'].every(x => ids.includes(x)), ids);
   const bind = card.replies.find(r => r.id === 'link:accept') || {}, eq = card.replies.find(r => r.id === 'link:equals') || {};
   ok('bind reads: they bow and pay tribute, never equals after', /Bind them to Haven/.test(bind.text) && /pay Haven tribute/.test(bind.text) && /Never equals after/.test(bind.text), bind.text);
-  ok('equals reads: a feast, 1,500 kcal, no one bows', /Meet them as equals/.test(eq.text) && /1,500 kcal/.test(eq.text) && /No one bows/.test(eq.text), eq.text);
+  ok('equals reads: a feast, 1,500 kcal, no one bows, and no tribute', /Meet them as equals/.test(eq.text) && /1,500 kcal/.test(eq.text) && /No one bows/.test(eq.text) && /no tribute/.test(eq.text), eq.text);
   const no = card.replies.find(r => r.id === 'link:decline') || {};
   ok('not now reads: they can still be won over and met as equals later', /Not them\. Not now\./.test(no.text) && /We can still win them over and meet as equals later\./.test(no.text), no.text);
   ok('every answer is on the screen without scrolling', card.replies.every(r => r.top >= 0 && r.bottom <= P.page.viewportSize().height), card.replies);
