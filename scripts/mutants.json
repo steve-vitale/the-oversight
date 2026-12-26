@@ -36969,6 +36969,97 @@
    ]
   },
   {
+   "id": "patch-reach-nearest-side-only",
+   "area": "journeys",
+   "why": "With an animal on the place, the patch's nearest open side is the only one tried; behind trees it has no path, and the bearer never reaches lush ground whose far side is open (seed 77223's grove). scripts/test-patch-reach.js must see the long way round taken.",
+   "file": "src/js/journeys.js",
+   "find": "          const path = G.findPath(px, py, x, y);",
+   "replace": "          if (x !== best.x || y !== best.y) continue; const path = G.findPath(px, py, x, y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "patch-reach-no-way-unrecorded",
+   "area": "journeys",
+   "why": "A patch with no way to it from the side the bearer came in leaves nothing in their own place record, so the dawn keeps ranking the ground first and they keep going back to it.",
+   "file": "src/js/journeys.js",
+   "find": "    rec(x, y).noWay = { day: G.state.scholar.day || 0, from: cameFrom(), cx, cy };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "patch-reach-ranking-ignores-no-way",
+   "area": "journeys",
+   "why": "The no-way record is kept but the dawn ranking never reads it: the same ground stays first on the same side.",
+   "file": "src/js/journeys.js",
+   "find": "            if (p && noWaySide(c.x, c.y, p, from)) { c.s *= NOWAY_OFF; c.noWay = true; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "patch-reach-no-way-line-dropped",
+   "area": "journeys",
+   "why": "The stay found no way through but says nothing of why; scripts/test-patch-reach.js must see the true line.",
+   "file": "src/js/fieldChoices.js",
+   "find": "    else if (stop === 'noway') why = ' No way through to the green from this side.';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-patch-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "first-bite-hard-not-edible",
+   "area": "food",
+   "why": "The first raw bite of a plant with a raw risk or a detox is never called edible (the lead's words call, 2026-12-26). test-first-bite-words.js must see the old words.",
+   "file": "src/js/game.js",
+   "find": "            if (hard) {\n              const feel",
+   "replace": "            if (false) {\n              const feel",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "first-bite-knows-the-harm",
+   "area": "food",
+   "why": "The single Eat's illness marks the bite, so the first-bite line says they know what it does to them raw. test-first-bite-words.js must see a line that ignores it.",
+   "file": "src/js/game.js",
+   "find": "        this._biteHarm = it; // the first bite's words know this bite made them ill\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "first-bite-detox-tastes-bitter",
+   "area": "food",
+   "why": "Bitter manioc's first raw bite tastes bitter and numbing, not merely heavy. test-first-bite-words.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const feel = p && p.detox ? 'is bitter, and leaves your mouth numb' : 'is hard going raw, and sits heavy';",
+   "replace": "const feel = 'is hard going raw, and sits heavy';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
+  },
+  {
    "id": "skilltop-bearer-hook",
    "why": "A human skill at its top must open its evolution for the bearer.",
    "file": "src/js/game.js",

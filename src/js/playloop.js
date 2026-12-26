@@ -550,6 +550,10 @@
     } catch (e) { console.warn('[playloop] route risk', e); }
     const riskWord = worst === 'high' ? '<em class="danger">Risk high</em>' : worst === 'some' ? 'Risk some' : '';
     const whyLine = riskWord && worstSay ? `<span class="pl-why">${riskWord} · ${esc(cap(worstSay))}</span>` : '';
+    // Last time there was no way to the green from the side this route comes
+    // in by (journeys noWay, w9 2026-12-25): the bearer's own finding, on its
+    // own line like the risk's reason (the route's line is full on a phone).
+    const noWayLine = plan && plan.noWay && !plan.outing ? '<span class="pl-why">No way to the green from this side last time</span>' : '';
     let riskTxt = riskWord && !whyLine ? ' · ' + riskWord : '';
     const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
     const ringKey = S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
@@ -587,7 +591,7 @@
     try { if (plan && plan.outing && g.standWord) outWord = g.standWord(plan.outing);
       else if (plan && ui.pick === 'hunt' && g.companyWords) company = g.companyWords(); } catch (e) { console.warn('[playloop] stand word', e); }
     const meta = pick && pick.why ? `<span class="pl-pick-why">${esc(pick.why)}</span>` : plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}${esc(backTxt)}${crossTxt}${esc(gives)}${riskTxt}` : '';
-    const whoPx = company.length * 21 + (spotRows ? 4 + spotRows * 17 : 0);
+    const whoPx = company.length * 21 + (spotRows ? 4 + spotRows * 17 : 0) + (noWayLine ? 18 : 0);
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -621,7 +625,7 @@
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan, dark ? undefined : (ui.tap ? { x: ui.tap.x, y: ui.tap.y } : null))}</div>
         ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
-        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${spotLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
+        <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${whyLine}${spotLine}${noWayLine}${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}${outWord ? `<p class="pl-who">${esc(outWord)}</p>` : ''}${company.map(c => `<p class="pl-who">${esc(c.name)}: ${esc(c.word)}</p>`).join('')}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}

@@ -35,7 +35,7 @@
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
 // consumes:
-//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encHuntWeapon, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
+//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encHuntWeapon, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, areaNoWay, standoffRead, abilityLevel, hasAbility
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -623,6 +623,9 @@
     if (stop === 'clean') why = known ? (n ? ' The green you know here is worked.' : ' There is no green you know here.') : (n ? ' The safe green here is worked.' : ' There is no safe green to work here.');
     else if (stop === 'nothing') why = ' ' + (refusal || 'Nothing more comes up.');
     else if (stop === 'interrupted') why = ' Something cuts the work short.';
+    // The green is there; the way to it from this side is not (journeys
+    // areaPrepare, w9 2026-12-25).
+    else if (stop === 'noway') why = ' No way through to the green from this side.';
     return head + bag + unk + why;
   }
   // known: the known greens only (each sweep is doAction forage knownOnly:
@@ -638,7 +641,7 @@
       if (G.dayPart >= end || s.day !== day0) { stop = 'time'; break; }
       const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));
       if (!q) { stop = 'clean'; break; }
-      if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = 'interrupted'; break; }
+      if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = !G.inCombat() && G.areaNoWay && G.areaNoWay() ? 'noway' : 'interrupted'; break; }
       // The engine's last word on this sweep is the reason it took nothing
       // (heard through say itself: the log drops a repeat, and sims mute it).
       let last = '';
@@ -872,7 +875,7 @@
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
           return { ok: G.setNet() != null, ran: 'setNet' };
         case 'patch':
-          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the patch' };
+          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: !G.inCombat() && G.areaNoWay && G.areaNoWay() ? 'no way through to the patch from this side' : 'could not reach the patch' };
           return { ok: G.cellInteract(xy[0], xy[1]) != null, ran: 'cellInteract' };
         case 'work': return workGround(+rest);
         case 'known': return workGround(+rest, true);

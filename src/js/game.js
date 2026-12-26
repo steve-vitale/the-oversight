@@ -31678,6 +31678,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.addHealth(-it.diseaseRisk.dmg);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
+        this._biteHarm = it; // the first bite's words know this bite made them ill
         this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
       }
       // TRICHINOSIS (disease rework 2026-10-09): bear/boar meat not cooked
@@ -31813,6 +31814,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             entry.prepKnown = true;
             const p = this.data.plants.find(x => x.id === it.plantId);
             const pname = this.plantCalledName(it.plantId);
+            // FIRST RAW BITE OF A HARD FOOD (w11 2026-12-26, the lead's words
+            // call): a plant that carries a raw risk, or one whose data names a
+            // detox, eaten raw, is never called "edible". The words say only
+            // what the bite showed: if it made them ill, that it did (the
+            // illness line has named the cause); if not, what a mouth can feel.
+            const ill = this._biteHarm === it; this._biteHarm = null;
+            const hard = !it.detoxed && it.foodState !== 'cooked' && (it.diseaseRisk || (p && p.detox));
+            const known1 = (entry.level || 0) >= 1, unit = it.unit || 'unit';
+            if (hard) {
+              const feel = p && p.detox ? 'is bitter, and leaves your mouth numb' : 'is hard going raw, and sits heavy';
+              this.say(ill
+                ? `${known1 ? 'Eating it teaches you: ' + pname : 'You still don\'t know what it is, but it'} gives ${kcal} kcal per ${unit}, and you know what it does to you raw.`
+                : `${known1 ? 'The ' + pname : 'It'} ${feel}. It gives ${kcal} kcal per ${unit}.`);
+            } else
             // If you don't know what it is, you're honest about it
             if ((entry.level || 0) < 1) {
               this.say(`You don't know what it is, but you know it's edible now — and how much it fills you. (${kcal} kcal/${it.unit || 'unit'})`);
