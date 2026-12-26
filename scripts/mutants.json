@@ -309,12 +309,12 @@
   {
    "id": "goal-abilities-lifesaving",
    "area": "goals",
-   "why": "positive control: a resident holding any System ability takes no harm, so removing abilities must cost lives",
+   "why": "positive control: where nobody holds a System ability the land gives 30%, so removing abilities must lose Havens. It used to make ability holders unhurtable, but a run loses only three people or so, wounds or not, so that could not reach a tenth of the resident-days (2026-12-26)",
    "edits": [
     {
-     "file": "src/js/game.js",
-     "find": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;",
-     "replace": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;\n      if (((this.state.village.npcAbilities || {})[vid] || []).length) dmg = 0;"
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = Object.values(this.state.village.npcAbilities || {}).some(l => (l || []).length) ? 1 : 0.3;\n      try { if (this.seasonFoodFactor)"
     }
    ],
    "checks": [
