@@ -643,10 +643,10 @@
     var hot = Math.floor(Math.random() * 3);
     // It showed you what it expected of you, a full turn ago (A.lastVerb). Do
     // that again and its blow is waiting for you. A tanked turn is bad data:
-    // it cannot call that turn or the one after.
+    // it cannot call that turn or the next two.
     var did = lastTurn(game, f), soft = A.tankRounds > 0;
     var predicted = !!(did && A.lastVerb === did && !soft);
-    if (soft) A.tankRounds--;
+    if (soft && did !== 'tank') A.tankRounds--; // the two turns after it are yours
     say(game, '🖱️ Thumbnails: "' + thumbs[0] + '" | "' + thumbs[1] + '" | "' + thumbs[2] + '" — "' + thumbs[hot] + '" is highlighted. ' + (predicted ? '(It has your number — it called ' + turnWords(did) + '. Engagement optimized: it COUNTERS.)' : '(The trailer may lie — be unpredictable.)'));
     A.lastVerb = did;
     if (A.tankRounds > 0 || !did) say(game, '🖱️ One thumbnail should be you. It is static: it can\'t call your next move.');

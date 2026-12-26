@@ -82,8 +82,8 @@ const T = K.reporter('taught-answers' + (CE || CA ? ' (control)' : ''));
     const hits = l => l.filter(q => q.lost > 0).map(q => q.lost), max = l => Math.max(0, ...hits(l));
     T.ok('a countered blow hurts half as much again', hits(same.slice(1)).length > 0 && hits(mixed).length > 0 && Math.abs(max(same) / max(mixed) - 1.5) < 0.05, JSON.stringify([hits(same), hits(mixed)]));
     const tank = go(start(), ['strike', 'tank', 'strike', 'strike', 'strike']);
-    T.ok('lose on purpose and it cannot call that turn or the next', tank[1].called === 'static' && !tank[1].counters && !tank[2].counters, JSON.stringify(tank));
-    T.ok('after that it can again', tank[3].counters, JSON.stringify(tank));
+    T.ok('lose on purpose and it cannot call the next two turns, whatever you do', tank[1].called === 'static' && !tank[2].counters && !tank[3].counters, JSON.stringify(tank));
+    T.ok('after that it can again', tank[4].counters, JSON.stringify(tank));
     globalThis.Scattering.combat.roll = roll;
   }
 
