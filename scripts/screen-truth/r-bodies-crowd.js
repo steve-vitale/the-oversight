@@ -13,7 +13,7 @@ const look = (P) => P.page.evaluate(() => {
   const home = [...document.querySelectorAll('.pl-place button')].find(b => /Head home/.test(b.textContent));
   return {
     page: document.documentElement.scrollHeight, inner: innerHeight,
-    threat: !!document.querySelector('.pl-threat'), dead: (document.querySelector('.pl-dead') || {}).textContent || null,
+    threat: !!document.querySelector('.pl-threat'), dead: (document.querySelector('.pl-dead') || {}).textContent || null, deadCut: (e => !e || e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)(document.querySelector('.pl-dead')),
     news: news ? { ...R(news), folded: news.classList.contains('fold'), text: news.textContent.replace(/\s+/g, ' ').trim(), scrolls: !!np && np.scrollHeight > np.clientHeight + 1, says: !!np && np.classList.contains('below') && /more below/.test(getComputedStyle(np, '::after').content), hit: hit(news) } : null,
     lead: rows.slice(0, 2).map(b => ({ t: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 30), sd: b.hasAttribute('data-pl-sd') || /data-pl-fc="(?!patch|work|look)/.test(b.outerHTML), hit: hit(b) })),
     home: home ? { hit: hit(home) } : null,
@@ -25,7 +25,7 @@ async function round(P, ok, tag) {
   ok(`${tag}: the beast is shown`, L.threat);
   ok(`${tag}: its moves lead and are reached by touch`, L.lead.length > 0 && L.lead[0].sd && L.lead.every(r => r.hit), L.lead);
   ok(`${tag}: the way home is reached by touch`, !!L.home && L.home.hit, L.home);
-  ok(`${tag}: who lies here is said`, !!L.dead && / lies here, /.test(L.dead), L.dead);
+  ok(`${tag}: who lies here is said, whole`, !!L.dead && / lies here, /.test(L.dead) && !L.deadCut, L.dead);
   await P.shot(`r-bodies-crowd-${tag}`);
   // Read whole when it fits (n-news-fold); folded only when it does not.
   if (L.news && !L.news.folded) { ok(`${tag}: the news fits whole, so it is shown whole`, L.page <= L.inner + 1, L.news); return false; }

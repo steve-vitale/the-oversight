@@ -97,7 +97,9 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-line.cut:not(.open)::after { content: 'more \25BE'; position: absolute; right: 0; bottom: 0; padding-left: 28px; background: linear-gradient(90deg, transparent, var(--pl-bg) 22px); color: var(--pl-amber); font-weight: 600; font-size: 14px; }
 /* What a place has taught (C3): quiet, one line, like the classic perception line. */
 .pl-taught { font-size: 12px; line-height: 17px; font-style: italic; color: var(--pl-body); opacity: 0.62; margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.pl-taught.pl-dead { font-style: normal; opacity: 0.85; }
+/* Who lies here is read whole, never cut to the lesson's one line: the
+   unknown dead are said by looks, and looks run long (w9 2026-12-26). */
+.pl-taught.pl-dead { font-style: normal; opacity: 0.85; display: block; -webkit-line-clamp: unset; }
 /* What a first gift tells you here (giftSense): one of the game's big moments, read as large as any line. */
 .pl-sense { font-size: 16px; line-height: 23px; color: var(--pl-text); margin: 6px 0 2px; padding-left: 12px; border-left: 2px solid var(--pl-amber); }
 .pl-dark { font-size: 12px; line-height: 17px; font-style: italic; color: var(--pl-body); opacity: 0.7; margin: 4px 0 0; }
@@ -164,6 +166,11 @@ body.playloop #screen { padding: 0; margin: 0; }
 /* Arriving, the news is read whole, untapped: at 844 the longest first
    sight ran the page 19px over, so its scene gives up height (w9). */
 .pl-place:has(.pl-news) .pl-art { height: clamp(150px, 24dvh, 220px); }
+/* The list opened under the folded news: the message gives up a line more
+   (a tap still opens it whole), so the stay and the first patch stay whole
+   under a beast's moves and a gift's sense line (w6's pinned dice ran them
+   5px past the list at 844, 14px at 736). */
+.pl-place:has(.pl-news):has(.pl-choices.scroll) .pl-line:not(.open) { -webkit-line-clamp: 1; }
 .pl-counter .pl-choices.scroll { max-height: 30dvh; }
 
 .pl-pad { min-height: 0; }

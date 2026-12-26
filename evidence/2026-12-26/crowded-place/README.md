@@ -85,3 +85,29 @@ Mutants (`--par 1`), 3 of 3 killed:
 - `after-736-opened.png`: one tap opened it. It scrolls inside itself and says "more below"; the moves and Head home stay on the screen.
 
 The beast differs between runs (the scene's world draws its own): a toad in one pilot, a boulder in these pictures. The checks hold for either.
+
+## Room back: the news opens again by itself
+
+Folded for room, the news no longer stays folded once the room returns (the beast leaves, or a shorter line takes the message's place). After each render, wire measures the slack between the page's rows and the screen's end, and the full card's height in place (a temporary paragraph, removed at once). If the whole card fits, `ui.newsSqueeze` clears and the place re-renders with it whole. r-bodies-crowd ends with a "room back" step: the beast removed, a short first sight, and the news must be whole. Mutant `crowded-place-news-stays-folded`.
+
+## On w6's pinned dice (lead/next 293738afa5, merged as 7d39700896)
+
+The dice give this walk a first gift (green_whisper), and its sense line ("The green here leans toward you. None of it means harm.") changed four things:
+
+1. **Who lies here went unsaid.** The body line was drawn only when no sense line was. That was the r-bodies failure on w6's run, not only the unknown name. The body line now stands beside the sense line. Mutant `body-line-behind-gift-sense`.
+2. **The unknown dead are said by looks.** `bodiesHere()` now carries `looks` (`personDescriptor`, as `displayName` uses for anyone whose name is not known; none for ashes). The line reads "A person, maybe 20s, lies here, today." in place of "Someone you don't recognize lies here". Mutant `body-unknown-said-by-nobody`.
+3. **The body line was cut to one line.** It inherited the lesson line's one-line clamp, and looks run long. It is now read whole. r-bodies and r-bodies-crowd check it is not cut. Mutant `body-line-cut-to-one-line`.
+4. **The stay was cut under "More here".** With the list opened under the folded news, a squirrel's two moves, the sense line and the message left "Work the ground" 14px past the list's edge at 736 and 5px at 844 (w6's 768/905). With the list opened, the message now gives up one more line (a tap opens it whole, as before). The scene art was tried first, at 128px, but the creature then sat over the menu button and the threat pill touched the top pills. Mutant `opened-list-message-keeps-two-lines`.
+
+n-news-fold's arrival check now follows the accepted design. On arrival the news is whole, or folded only because whole it would run the page over. The scene proves the second case: one tap opens every word, and opened, the page has no room for it (the card scrolls inside itself). A second tap folds it again. On the dice this is the case in the longest, beast and large rounds. The smoke round still reads whole.
+
+## Results on the final code (pinned dice)
+
+| Run | 736 | 844 |
+|---|---|---|
+| Fix: r-bodies, r-bodies-crowd, n-news-fold | 108 passed, 0 failed | 108 passed, 0 failed |
+| Control: the same scenes on lead/next 293738afa5 | 90 passed, 10 failed | 87 passed, 13 failed |
+
+Pictures (390x736, final code): `dice-body-736.png` (body line by looks beside the sense line), `dice-beast-more-736.png` (list opened under the folded news; the stay whole).
+
+On the control the arrival runs 765 and 768 at 736, and 902 and 905 at 844 (w6's 768/905), the stay is cut under "More here", and the body line is missing in both r-bodies scenes.

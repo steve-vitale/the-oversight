@@ -37877,6 +37877,58 @@
      "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
     }
    ]
+  },
+  {
+   "id": "body-line-behind-gift-sense",
+   "area": "conversation",
+   "why": "Who lies here stands beside a gift's sense line, never behind it (w6's pinned dice: the dead went unsaid). Hiding it under the sense; screen-truth-check r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "${bodyLine && !pending ? `<p class=\"pl-taught pl-dead\">",
+   "replace": "${bodyLine && !pending && !sense ? `<p class=\"pl-taught pl-dead\">",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "body-unknown-said-by-nobody",
+   "area": "conversation",
+   "why": "One of Haven's dead whose name the bearer never learned is said by looks, as everywhere else. Saying 'someone you don't recognize'; screen-truth-check r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "b0.looks ? cap(b0.looks) + ', lies' : ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "body-line-cut-to-one-line",
+   "area": "conversation",
+   "why": "Who lies here is read whole, never cut to the lesson's one line. Leaving it clamped; screen-truth-check r-bodies must see it.",
+   "file": "src/css/playloop.css",
+   "find": ".pl-taught.pl-dead { font-style: normal; opacity: 0.85; display: block; -webkit-line-clamp: unset; }",
+   "replace": ".pl-taught.pl-dead { font-style: normal; opacity: 0.85; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "opened-list-message-keeps-two-lines",
+   "area": "conversation",
+   "why": "With the list opened under the folded news, the message gives up a line (a tap opens it whole) so the stay stays whole under a beast's moves and a gift's sense. Removing it; screen-truth-check n-news-fold must see it.",
+   "file": "src/css/playloop.css",
+   "find": ".pl-place:has(.pl-news):has(.pl-choices.scroll) .pl-line:not(.open) { -webkit-line-clamp: 1; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
   }
  ]
 }

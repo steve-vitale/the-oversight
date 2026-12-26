@@ -4,7 +4,7 @@
 // rows past its edge were clipped by the list, and a touch at their centre
 // landed on the blank pad (it read as a covered button). Opening the list now
 // folds the card to its heading; the heading opens it again. On arrival the
-// news is read whole once, without a tap.
+// news is read whole once, without a tap, unless whole it runs the page over.
 const { SCENES } = require('../screen-truth-check');
 // Every visible button of the place: its box, the scroll box it sits in, and
 // what a touch at its centre would land on.
@@ -44,7 +44,17 @@ async function round(P, ok, tag) {
   let L = await layout(P);
   ok(`${tag}: the news card is up on arrival`, !!L.news && /Smoke on the horizon/.test(L.news.text), L.news);
   if (!L.news) return;
-  ok(`${tag}: on arrival the news reads whole without a tap`, !L.news.folded && !L.news.cut, L.news);
+  // Whole on arrival, or folded to its heading only because whole it would
+  // run the page over (the crowded place, accepted 2026-12-26): opened by
+  // one tap it says every word, and the page then has no room for it.
+  if (L.news.folded) {
+    await P.tap('.pl-news');
+    const O = await layout(P);
+    ok(`${tag}: folded on arrival only for room: one tap opens every word, and whole it runs the page over`, !!O.news && !O.news.folded && O.news.text.length > L.news.text.length && (O.page > O.inner + 1 || O.news.cut), { arrive: L.news, opened: O.news, page: O.page, inner: O.inner });
+    await P.tap('.pl-news');
+    L = await layout(P);
+    ok(`${tag}: a second tap folds it again`, !!L.news && L.news.folded, L.news);
+  } else ok(`${tag}: on arrival the news reads whole without a tap`, !L.news.cut, L.news);
   ok(`${tag}: on arrival the place fits the phone screen`, L.page <= L.inner + 1, { page: L.page, inner: L.inner });
   ok(`${tag}: on arrival every visible button is reached by a touch at its centre`, L.btns.filter(b => b.bottom > 0 && b.top < L.inner).every(b => b.hit), L.btns);
   await P.shot(`n-news-fold-${tag}-arrive`);
