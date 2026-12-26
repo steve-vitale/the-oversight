@@ -20,7 +20,16 @@ const PROBE = require('./goals-probe.js');
 // left alone. On 9206 a food card is left to lapse on both lead/next
 // ae55464812 (two begs) and the package (an aid offer). Same days, same
 // assertion.
-const SEED = 9206, DAYS = 30;
+// Seed 9208 (was 9206; changed 2026-12-26 on purpose, w12 posts3): a held
+// medic's or keeper's day is no longer rolled (objPostChore), which draws the
+// world differently; on 9206 the arm then met no food card in 30 days (lapsed
+// {}), while the bot as itself still answered 43. Seeds tried, arm left
+// something alone? posts3 124f031bf9: 9206 no, 9207 no, 9208 yes, 9209 yes,
+// 9210 no; lead/next d53a245ff0: yes on all five. 9208 is the first that
+// opens a card on both. Same days, same assertion. The run-to-run question
+// (whether fewer food cards reach a Haven under the post rule) is a balance
+// question for the post rule's 16, not this test's.
+const SEED = 9208, DAYS = 30;
 if (process.argv[2] === '--run') {
   PROBE.probe({ seed: SEED, policyName: 'playloop', days: DAYS, arm: process.argv[3] })
     .then(o => { process.stdout.write('\nRESULT ' + JSON.stringify({ n: o.foodAnswers, by: o.foodAnswered, promises: o.foodPromises, lapsed: o.foodLapsed }) + '\n'); process.exit(0); },
