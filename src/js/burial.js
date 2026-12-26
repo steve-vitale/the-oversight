@@ -59,7 +59,7 @@
     burialSnapshot(corpse) {
       if (!G.burialOn() || !corpse || !G.corpseIsPerson(corpse)) return null;
       const vid = corpse.villagerId, v = G.state.village || {};
-      if (!vid || vid === G.villagerId || !(v.roster || []).includes(vid)) return null;
+      if (!vid || vid === G.villagerId || !(G.deathOnRoster ? G.deathOnRoster(vid) : (v.roster || []).includes(vid))) return null;
       const h = hv();
       if (!corpse.node || (corpse.node.x === h.x && corpse.node.y === h.y)) return null; // at Haven: not a walk
       const C = cfg();

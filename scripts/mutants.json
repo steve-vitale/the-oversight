@@ -40794,6 +40794,45 @@
      "cmd": "scripts/test-burial.js"
     }
    ]
+  },
+  {
+   "id": "fallen-in-fight-unmarked",
+   "why": "w9 2026-12-26 fallen in a fight: one who falls in a fight is not marked as Haven's before the death is registered, so Haven knows a death out on the land at once",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      this._fellJust = { vid: t.villagerId, day: this.state.scholar.day };",
+   "replace": "      this._fellJust = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "death-on-roster-roster-only",
+   "why": "w9 2026-12-26 fallen in a fight: the death record reads only the roster, missing one who just fell in a fight",
+   "file": "src/js/corpses.js",
+   "area": "brain",
+   "find": "      return !!(f && f.vid === vid && f.day === ((this.state.scholar || {}).day || 0));",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-fallen-roster-only",
+   "why": "w9 2026-12-26 fallen in a fight: nobody is named to bury one who fell in a fight",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "!(G.deathOnRoster ? G.deathOnRoster(vid) : (v.roster || []).includes(vid))",
+   "replace": "!(v.roster || []).includes(vid)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fallen-in-fight.js"
+    }
+   ]
   }
  ]
 }
