@@ -79,7 +79,7 @@ In the candidate's 64 runs, 20 of 67 pairs were never held (`never.js`, `never.t
   - green_highway
   - read_the_patch
 
-  Every `tech:` leg reads 0. This is UNKNOWN: either nobody learns those techs, or the observer misses the tech key. It is not a defect claim.
+  Every `tech:` leg reads 0. The counter is right: it reads `state.codex.techniques`, the store the game's own synergy check reads. These five techniques (tide_reading, plant_tracking, trail_blazing, ruin_reading, smoke_preserving) are taught only by a neighbouring fisher, forager or scavenger village's codex, through `studyVillageCodex`. None of the four panel policies studies a codex. **This is an opportunity gap in the bots, not a defect and not an unreachable pair** (agreed with the lead, 2026-12-25).
 
 Leg held-days are counted per leg, not co-held. The follow-up observer needs a co-held count.
 
