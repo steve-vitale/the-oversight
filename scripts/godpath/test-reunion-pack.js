@@ -5,6 +5,7 @@
 // apart, though its own data and its codex say it does. Both hooks run now.
 //   --control   the entry as it was, the mirror alone: must fail
 'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = process.argv.includes('--control');
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) }), T = K.reporter('reunion-pack' + (CONTROL ? ' (control)' : ''));
@@ -48,10 +49,22 @@ const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = pr
   // The card's sign, read off the board (fightChoices.js packSign).
   const sign = () => ((G.fightScene() || {}).signs || []).filter(t => /The pack turns on/.test(t));
   ok(sign().join() === 'The pack turns on you, standing apart.', 'the card says so while you stand there', sign());
+  // And the button that answers it is up front, only then (playloop-fight.js pickMain).
+  const page = { document: { createElement: () => ({}), head: { appendChild() {} } }, window: {} }, had = {};
+  for (const k of Object.keys(page)) { had[k] = k in globalThis; if (!had[k]) globalThis[k] = page[k]; }
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../../src/js/playloop-fight.js'), 'utf8'));
+  for (const k of Object.keys(page)) if (!had[k]) delete globalThis[k];
+  // The others within a walk, so the step back to them is there to take.
+  const beside = max => { s.f.turnIdx = s.f.order.indexOf('p'); s.side[0].moveLeft = 3; s.side[0].acted = false; const l = G.fightChoices().choices, c = l.find(x => x.id === 'move:together'); return { there: !!c, front: globalThis.Scattering.PlayLoopFight.pickMain(l, max).main.includes(c), apart: !!(c && c.check.apart) }; };
+  s.side[0].mx = 6; s.side[0].my = 5; let b = beside(3);
+  ok(sign().length && b.there && b.front, 'and the step back beside one of them is up front', b);
+  s.side[0].mx = 6; s.side[0].my = 4; b = beside(3);
+  ok(!sign().length && b.there && !b.front, 'no longer once the sign is gone, though it can still be chosen', b);
   s.side[0].mx = 6; s.side[0].my = 2;
   ok(!sign().length, 'and stops as soon as you are back with them', sign());
   s = setup(APART); ok(!sign().length, 'nothing is said before the pack has turned', sign());
   for (const x of s.pack) G.mbRunPreTurn(x);
+  s.side[0].mx = 3; b = beside(3); ok(sign().length && b.there && !b.front, 'nor when it is a friend who stands apart', b); s.side[0].mx = 4;
   s.side[3].name = 'Benoit Marsh'; ok(sign().join() === 'The pack turns on Benoit, standing apart.', 'a friend by the name you call them', sign());
   s.side[3].name = 'A person, maybe 50s, with a buzz cut'; s.side[1].name = 'A person, maybe 50s, with calloused knuckles';
   ok(/^The pack turns on a person \([^)]+\), standing apart\.$/.test(sign().join()), 'two you cannot tell apart: where they are', sign());

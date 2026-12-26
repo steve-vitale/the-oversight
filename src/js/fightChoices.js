@@ -416,7 +416,7 @@
         if (ok.length) {
           const c = fewest(ok);
           out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends right next to them.`,
-            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key, bleeds: !!last(a) } });
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key, bleeds: !!last(a), apart: packOn(R) === p } }); // apart: it answers the pack's sign
         }
       }
     }
@@ -426,9 +426,13 @@
   // THE PACK'S SIGN (w14 2026-12-26, the lead's order): the warning is said once and
   // other lines cover it, so while the pack is set on whoever stands apart the card
   // says so. Read off the board: a step that brings them back together ends it.
-  function packSign(R) {
+  function packOn(R) {
     const o = G.tbIsolatedFighter ? G.tbIsolatedFighter() : null;
-    if (!o || !R.f.fighters.some(m => m.kind === 'monster' && m.alive && !m.fled && m.packFocusKey === o.key)) return [];
+    return o && R.f.fighters.some(m => m.kind === 'monster' && m.alive && !m.fled && m.packFocusKey === o.key) ? o : null;
+  }
+  function packSign(R) {
+    const o = packOn(R);
+    if (!o) return [];
     const short = x => { const n = String(x.name || ''); return /^(A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1).split(',')[0] : n.split(' ')[0]; };
     const twin = R.allies.some(x => x !== o && short(x) === short(o));
     return [`The pack turns on ${o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '')}, standing apart.`];

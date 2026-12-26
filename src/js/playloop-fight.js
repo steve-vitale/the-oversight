@@ -119,6 +119,9 @@
     // So is sparing somebody who came at you and will bleed to death.
     const spare = acts.find(c => c.check && c.check.kind === 'spare' && c.check.ends);
     if (spare) main.push(spare);
+    // The pack has turned on you, standing apart: the step back to one of yours.
+    const together = moves.find(c => c.id === 'move:together');
+    if (together && together.check && together.check.apart) main.push(together);
     // What you know works on it comes first after the dodge.
     for (const c of list) if (c.counter && (c.group === 'move' || c.group === 'act') && !main.includes(c) && main.length < max) main.push(c);
     const sig = acts.filter(c => /^act:sig:/.test(c.id) && !main.includes(c));
@@ -131,7 +134,6 @@
     for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && main.length < max) main.push(c); }
     const close = moves.find(c => /^move:close:/.test(c.id));
     if (close && !strike.length && main.length < max) main.push(close);
-    const together = moves.find(c => c.id === 'move:together');
     if (together && together.check && together.check.bleeds && main.length < max && !main.includes(together)) main.push(together);
     const fill = moves.concat(acts).filter(c => !main.includes(c));
     while (main.length < 3 && fill.length) main.push(fill.shift());
@@ -359,5 +361,5 @@
     document.head.appendChild(css);
   }
 
-  S.PlayLoopFight = { takes, render, choiceBtn, tellLine, get families() { return (G() && G().fightFamilies) || []; } };
+  S.PlayLoopFight = { takes, render, choiceBtn, tellLine, pickMain, get families() { return (G() && G().fightFamilies) || []; } };
 })();

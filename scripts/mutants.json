@@ -38437,6 +38437,32 @@
      "cmd": "scripts/godpath/test-reunion-pack.js"
     }
    ]
+  },
+  {
+   "id": "beside-stays-under-more",
+   "why": "w14 2026-12-26: when the pack's sign names you, the step back beside one of yours is up front",
+   "file": "src/js/playloop-fight.js",
+   "area": "words",
+   "find": "if (together && together.check && together.check.apart) main.push(together);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "beside-up-front-for-a-friend",
+   "why": "w14 2026-12-26: only while it is you who stands apart, not whenever the pack is on somebody",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "apart: packOn(R) === p }",
+   "replace": "apart: !!packOn(R) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
   }
  ]
 }

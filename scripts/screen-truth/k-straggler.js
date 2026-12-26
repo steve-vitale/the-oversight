@@ -24,7 +24,7 @@ const lay = (G, [who, id, form]) => {
 };
 const read = P => P.page.evaluate(() => {
   const G = Scattering.Game, n = s => (String(s).match(/heads turn as one/g) || []).length, card = document.querySelector('.pl-fc'), log = document.querySelector('.pl-fc-log');
-  return { said: G.log.filter(l => n(l.text || l)).length, line: (t => t ? String(t.text || t) : '')(G.log.find(l => n(l.text || l))), shown: n(card && card.innerText), last: log && log.innerText.slice(0, 200), sign: (e => { if (!e || !/The pack turns on/.test(e.textContent)) return null; const r = e.getClientRects(), l = log.getBoundingClientRect(); return { text: e.textContent, lines: r.length, whole: [...r].every(q => q.top >= l.top - 1 && q.bottom <= l.bottom + 1 && q.right <= innerWidth), logLines: Math.round(log.clientHeight / parseFloat(getComputedStyle(log).lineHeight)) }; })(document.querySelector('.pl-fc-sign')), rows: [...document.querySelectorAll('.pl-fc-list [data-pl-fc]')].filter(b => { const q = b.getBoundingClientRect(); return q.bottom <= innerHeight && q.height > 0; }).length, side: G.tbfight.fighters.map(x => [x.key.slice(0, 6), x.mx, x.my].join()).join(' '), focus: G.tbfight.fighters.filter(x => x.kind === 'monster').map(x => x.packFocusKey), over: document.documentElement.scrollHeight - innerHeight };
+  return { said: G.log.filter(l => n(l.text || l)).length, line: (t => t ? String(t.text || t) : '')(G.log.find(l => n(l.text || l))), shown: n(card && card.innerText), last: log && log.innerText.slice(0, 200), sign: (e => { if (!e || !/The pack turns on/.test(e.textContent)) return null; const r = e.getClientRects(), l = log.getBoundingClientRect(); return { text: e.textContent, lines: r.length, whole: [...r].every(q => q.top >= l.top - 1 && q.bottom <= l.bottom + 1 && q.right <= innerWidth), logLines: Math.round(log.clientHeight / parseFloat(getComputedStyle(log).lineHeight)) }; })(document.querySelector('.pl-fc-sign')), beside: [...document.querySelectorAll('.pl-fc-list:not(.pl-fc-more) [data-pl-fc="move:together"]')].some(b => { const q = b.getBoundingClientRect(); return q.height > 0 && q.top >= 0 && q.bottom <= innerHeight; }), rows: [...document.querySelectorAll('.pl-fc-list [data-pl-fc]')].filter(b => { const q = b.getBoundingClientRect(); return q.bottom <= innerHeight && q.height > 0; }).length, side: G.tbfight.fighters.map(x => [x.key.slice(0, 6), x.mx, x.my].join()).join(' '), focus: G.tbfight.fighters.filter(x => x.kind === 'monster').map(x => x.packFocusKey), over: document.documentElement.scrollHeight - innerHeight };
 });
 SCENES['straggler'] = async (P, ok) => {
   const who = await P.prep(setUp);
@@ -45,7 +45,7 @@ SCENES['straggler'] = async (P, ok) => {
     ok(`${id}: all three turn on the one apart`, v.focus.length === 3 && v.focus.every(k => k && k === v.focus[0]), v);
     ok(`${id}: it is said once, by name`, v.said === 1 && v.line.includes(name), v);
     ok(`${id}: the card keeps a sign, one line, whole`, v.sign && v.sign.text === `The pack turns on ${name.split(' ')[0]}, standing apart.` && v.sign.lines === 1 && v.sign.whole, v);
-    ok(`${id}: one screen, the choices still there`, v.over <= 1 && v.rows >= 3, v);
+    ok(`${id}: one screen, the choices still there, and nobody asks you to step back`, v.over <= 1 && v.rows >= 3 && !v.beside, v);
     // The longest it gets: two who share a short name, two blows coming, two long lines said.
     v = await again((G, w) => {
       const f = G.tbfight, m = f.fighters.filter(x => x.kind === 'monster'), o = w.map(q => f.fighters.find(x => x.villagerId === q)); G.encTelegraphKnown = () => true;
@@ -62,8 +62,8 @@ SCENES['straggler'] = async (P, ok) => {
   await P.prep(lay, [who, 'hushwolf', 'you']); await P.page.waitForTimeout(600); await theirs();
   let v = await read(P); await P.shot('straggler-you');
   ok('when that is you it says you', v.sign && v.sign.text === 'The pack turns on you, standing apart.' && v.sign.lines === 1, v);
-  await P.tap('[data-pl-fcmore]'); await P.page.waitForTimeout(500);
+  ok('and the step back beside one of them is up front, one screen, no fewer choices than without it', v.beside && v.over <= 1 && v.rows >= 2, v); // two up front on the short phone, before and after
   await P.tap('[data-pl-fc="move:together"]'); await P.page.waitForTimeout(900);
   v = await read(P); await P.shot('straggler-you-back');
-  ok('step back beside one of them, by touch, and it is gone', !v.sign, v);
+  ok('one touch beside them, and the sign and the button up front are gone', !v.sign && !v.beside, v);
 };
