@@ -202,12 +202,17 @@
   {
    "id": "goal-info-fire-silent",
    "area": "goals",
-   "why": "nobody tells or hears anything at the fire: the info goal must go red",
+   "why": "the player tells nobody what they found, at the fire or in talk: the info goal must go red. Silencing the fire alone left talk, which by itself tells about fifteen times what the goal asks, so the goal was right to stay met (2026-12-26)",
    "edits": [
     {
      "file": "src/js/placeLore.js",
      "find": "toldTonight = toldTonight.concat(tellTheFire());",
      "replace": "toldTonight = toldTonight.concat([]);"
+    },
+    {
+     "file": "src/js/placeLore.js",
+     "find": "if (yours && G.vbrainNotePlace) {",
+     "replace": "if (false) {"
     }
    ],
    "checks": [
