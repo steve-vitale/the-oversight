@@ -2490,10 +2490,10 @@ People in the world wonder early who would speak for them (blind study 1, 2026-1
 - could_know: people wonder and guess; nobody knows of anything being arranged (code: BEATS, BOAST)
 - no_spoilers: Steve 2026-10-14 (commit 410818dcd1), "Not just greyed out before 90, nonexistent. Don't spoil the game for them." No line here says "table" or implies a known place or event; no number, no list (code: BEATS, BOAST, GAPS)
 - gaps_are_about_the_world: from day 35, with three things or fewer missing, one topic at a time, nine days apart; a topic comes round again only after the others (code: tableTalkMissing, tableTalkTonight)
-- where_if_known: for the kinds nobody has faced, the speaker says where one was met only if somebody at Haven fought one there and remembers it (code: metOne)
+- where_if_known: only for a kind Haven has not yet stood in front of (deedState().wavesFaced), the speaker says where one is: somebody at Haven who fought one there and remembers it, or ground Haven knows a resident of that kind keeps (heldKnown). A kind already faced is never pointed at, since meeting it again counts for nothing (code: metOne)
 - one_voice: somebody at Haven that evening who you can hear, someone whose name you know when there is one; no dice, the day and their id choose (code: voice)
 
-**Consumes:** tableSeat (table.js), lesserWaveGaps (table.js), progState, village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
+**Consumes:** tableSeat (table.js), lesserWaveGaps (table.js), progState, deedState (progression.js), heldMapMarks and heldKnown (heldPlaces.js), village.monsterSightings (villager-objectives.js), nightNote (nightWord.js), callName (favor-water.js), nameKnown, npcTemper, npcNode, endDay (wrapped), state.tableTalk, state.systemArrived
 
 ### telemetry-hooks (`telemetry-hooks.js`)
 Telemetry for the run's milestone events, which had none (sim audit 2026-10-14): table entry/path/fail/win, ability use, arc changes, scale rank changes, synergy activation, godhood ascension, titan fight results, village lost. Wraps existing functions; never changes their behaviour or return values. Feeds the sim harness and sweeps; in the browser it only appends to the existing capped telemetry ring.
