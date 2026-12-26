@@ -189,7 +189,41 @@
     rawMeat: { p: 0.35, dmg: 12, note: 'raw meat' },
     mustCook: { p: 0.25, dmg: 8, note: 'raw (it needed cooking)' },
     acornRaw: { p: 0.10, dmg: 5, note: 'raw acorn (white oak is mildest — red oak would be worse)' },
+    // UNDETOXED (w11 2026-12-26, the lead's call; agent decision, not Steve's
+    // words): a plant whose data names a detox (bitter manioc)
+    // carries its raw danger until the detox is done; the fire alone does
+    // not clear it. The same shape as mustCook. The numbers are B's
+    // candidate, judged by the manioc 16 (evidence/2026-12-26/manioc).
+    undetoxed: { p: 0.35, dmg: 12, note: 'not detoxed (cyanide)', detox: true },
   };
+  const RISK_SFX = ' \u26A0\uFE0F Risky raw — cook it.';
+  const DETOX_SFX = ' \u26A0\uFE0F Risky raw, and cooking alone will not make it safe: it needs its detox.';
+  // applyRawRisk(item, plant): the raw danger an identified plant carries.
+  // A detox in the data (bitter manioc) is the undetoxed risk; no
+  // needsCooking, because the fire does not clear it (only detoxFood does).
+  // "dangerShows": "learned" in the detox (bitter manioc, which looks
+  // exactly like the sweet kind) keeps the danger off the item until the
+  // eater has learned it (rawDangerKnown): "If you don't know, it doesn't
+  // show." Otherwise prose that says it must be cooked is the mustCook
+  // risk, as before. -> true when a risk was set.
+  function applyRawRisk(item, plant) {
+    if (!plant) return false;
+    if (plant.detox) {
+      item.diseaseRisk = Object.assign({}, RISK.undetoxed, plant.detox.dangerShows === 'learned' ? { learned: true } : {});
+      if (!item.diseaseRisk.learned) item.prep = (item.prep || '') + DETOX_SFX;
+      return true;
+    }
+    if (MUST_COOK_RE.test(plant.preparation || '')) {
+      item.needsCooking = true;
+      // A plant may name its preparation in its own raw note ("rawNote":
+      // cassava, w11 2026-12-26, the lead's call (c)); the marker and the
+      // harm line both read it. The numbers stay mustCook's.
+      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});
+      item.prep = (item.prep || '') + RISK_SFX;
+      return true;
+    }
+    return false;
+  }
 
   // Lump forms: one opaque stack per form. The field bag, honestly lumped.
   const LUMP_FORMS = {
@@ -265,15 +299,15 @@
       if (!(e.prepKnown || (e.level || 0) >= 2)) return; // nothing earned — stay honest
       const full = p.preparation || 'Edible. The Codex knows it now.';
       const isNut = NUT_IDS[pid] || NUT_RE.test(p.preparation || '');
-      const RISK_SFX = ' \u26A0\uFE0F Risky raw — cook it.';
       const pantry = (this.state.village || {}).pantry;
       for (const cont of [this.state.scholar.inventory, this.state.scholar.prepStash, pantry]) {
         for (const it of (cont || [])) {
           if (!it || it.plantId !== pid || it.lump || it.foodKind === 'nut') continue;
           const cur = String(it.prep || '');
           if (cur.indexOf(PREP_UNKNOWN) !== 0) continue; // earned or custom — hands off
-          const hadRisk = !isNut && (cur.endsWith(RISK_SFX) || MUST_COOK_RE.test(p.preparation || ''));
-          it.prep = full + (hadRisk ? RISK_SFX : '');
+          const detoxRisk = !isNut && it.diseaseRisk && it.diseaseRisk.detox && !it.detoxed;
+          const hadRisk = !isNut && !p.detox && (cur.endsWith(RISK_SFX) || MUST_COOK_RE.test(p.preparation || ''));
+          it.prep = full + (detoxRisk ? DETOX_SFX : hadRisk ? RISK_SFX : '');
         }
       }
     },
@@ -408,7 +442,6 @@
     // A foraged plant, knowledge-gated. Unknown plants aren't food yet.
     foodForageItem(plant, isKnown, units, kcal, day, harvestShares) {
       const isNut = NUT_IDS[plant.id] || NUT_RE.test(plant.preparation || '');
-      const mustCook = MUST_COOK_RE.test(plant.preparation || '');
       const base = {
         plantId: plant.id, units, kg: 0.1,
         ...(harvestShares && Object.keys(harvestShares).length ? { harvestShares } : {}),
@@ -442,11 +475,7 @@
       // prepKnown/L2+ knowledge — a fresh-foraged L1 plant gets the honest
       // placeholder until the first bite or L2 teaches it (refreshItemPrep).
       item.prep = this.itemPrepFor(plant.id);
-      if (mustCook) {
-        item.needsCooking = true;
-        item.diseaseRisk = Object.assign({}, RISK.mustCook);
-        item.prep = (item.prep ? item.prep + ' ' : '') + '\u26A0\uFE0F Risky raw — cook it.';
-      }
+      applyRawRisk(item, plant);
       if (plant.id === 'acorn_white_oak') {
         // shelled acorn still carries a whisper of tannin risk for the unknowing
         item.diseaseRisk = Object.assign({}, RISK.acornRaw);
@@ -604,11 +633,7 @@
           : isNut ? 'Needs shelling — crack and pick the nutmeats.'
           : this.itemPrepFor(pid),
       };
-      if (!isNut && !notFood && MUST_COOK_RE.test(p.preparation || '')) {
-        item.needsCooking = true;
-        item.diseaseRisk = Object.assign({}, RISK.mustCook);
-        item.prep += ' \u26A0\uFE0F Risky raw — cook it.';
-      }
+      if (!isNut && !notFood) applyRawRisk(item, p);
       delete comp[pid];
       lump.units -= e.units;
       let minSpoil = Infinity;
@@ -1227,7 +1252,8 @@
           m = t ? (this.hasCuttingTool() ? 'needs cleaning' : 'needs cleaning (no knife)') : 'needs cleaning (you don\'t know how)';
         }
       }
-      else if (it.diseaseRisk) m = '\u26A0\uFE0F Risky: ' + (it.diseaseRisk.note || 'raw');
+      // A danger learned, not seen (bitter manioc): no word until it is known.
+      else if (it.diseaseRisk && !(it.diseaseRisk.learned && !this.rawDangerKnown(it.plantId))) m = '\u26A0\uFE0F Risky: ' + (it.diseaseRisk.note || 'raw');
       else if (it.parasiteRisk && (it.foodState !== 'cooked' || it.undercooked)) {
         // TRICHINOSIS (hunter break-it 2026-10-10): smoking never kills the
         // worms (BEAR.md: only 'cooked' clears it). The old marker printed a
@@ -2693,6 +2719,22 @@
       return (p && p.detox) || null;
     },
     needsDetox(it) { return !!this.detoxOf(it); },
+    // rawDangerKnown(pid): the eater has learned this plant's raw danger:
+    // made ill by it (noteRawHarm), or knows the plant well (codex L2+, which
+    // teaching, watching and practice all raise). (w11 2026-12-26, the
+    // lead's call; agent decision.)
+    rawDangerKnown(pid) {
+      const e = pid && ((this.state.codex || {}).plants || {})[pid];
+      return !!(e && (e.rawHarmKnown || (e.level || 0) >= 2));
+    },
+    // noteRawHarm(it): a raw bite just made the eater ill; the body remembers.
+    noteRawHarm(it) {
+      try {
+        if (!it || !it.plantId || !it.diseaseRisk || !it.diseaseRisk.learned) return;
+        const C = this.state.codex.plants = this.state.codex.plants || {};
+        (C[it.plantId] = C[it.plantId] || {}).rawHarmKnown = true;
+      } catch (e) { console.warn('[food] noteRawHarm', e); }
+    },
     // detoxFood(idx, container): the detox in two steps, as the plant's data
     // says: grate and set the mash to ferment, then (after its days) press
     // and roast it into what keeps. -> the item, or null when it cannot.
@@ -2715,6 +2757,8 @@
       this.tickAction(dx.finishTicks || 32);
       it.detoxed = true;
       it.foodState = 'preserved';
+      it.diseaseRisk = null; // the detox is what clears it
+      if (typeof it.prep === 'string') it.prep = it.prep.replace(DETOX_SFX, '');
       it.name = dx.into || it.name;
       it.spoilDay = day + (dx.keepsDays || 30);
       this.say(`You press every drop of juice out of the mash and roast it dry: ${dx.into || 'food'} that keeps for months.`);
@@ -3187,6 +3231,7 @@
       else if (it.diseaseRisk && !shellgut3) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-it.diseaseRisk.dmg);
+        this.noteRawHarm(it);
         const damage = Math.max(0, hpBefore - s.health);
         this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);
       }
@@ -3908,11 +3953,7 @@
         // itemPrepFor writes the honest placeholder.
         it.prep = isNut ? 'Needs shelling — crack and pick the nutmeats.'
           : this.itemPrepFor(pid);
-        if (MUST_COOK_RE.test(p.preparation || '') && !isNut) {
-          it.needsCooking = true;
-          it.diseaseRisk = Object.assign({}, RISK.mustCook);
-          it.prep += ' \u26A0\uFE0F Risky raw — cook it.';
-        }
+        if (!isNut) applyRawRisk(it, p);
         flipped++;
       }
     }

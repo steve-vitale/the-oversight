@@ -1678,6 +1678,9 @@
       const w = g.nightWord().find(q => q.go && q.go.kind === el.dataset.plWord && (q.go.vid || '') === (el.dataset.vid || ''));
       if (!w) return;
       if (w.go.kind === 'meet') { goMeet(w.go.vid); return; }
+      // Out with someone who means to bury their dead: they fall in beside
+      // you and the walk is aimed at the body (burial.js burialGoWith).
+      if (w.go.kind === 'bury') { const b = g.burialGoWith(w.go.vid); if (!b.ok) { ui.meetNo = { day: g.state.scholar.day, line: b.line }; rerender(); return; } }
       const p = g.journeyPlanTo('explore', w.go.target);
       if (!p) { rerender(); return; }
       ensureSnap(g.status());

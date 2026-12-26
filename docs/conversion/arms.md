@@ -170,6 +170,7 @@ sit inside FLEESTAY=narrow, which is OFF, so players never hear them.
 | VETKILLTALE_OFF | game.js:25629 | `=1` turns it off | kill switch, ON | veteran kill tale off switch |
 | W5SEEK | villager-agency.js:481, win-plan.js:591 | `=0` turns it off | W5SEEK stack, ON | wave-5 seek (stackflip-a) |
 | WHIFFGUARD | game.js:45283 | `=0` turns it off | mechanic, ON | whiff guard |
+| BURIAL | burial.js:55 | `=0` turns it off | mechanic, ON | residents bury their own dead (the lead 2026-12-26); `=0` is the A/B arm |
 | WORKFOOD | foodStore.js:808 | `=0` turns it off | mechanic, ON | work pays food (Steve 2026-12-17) |
 
 ## C. Knobs and record-only
