@@ -10,6 +10,7 @@
 //   - keepsakeLevelText(item) -> short honest line for the item card
 //   - keepsakeIsWorn(item) -> boolean (in acc1-acc4)
 //   - wornKeepsakes(holderId?) -> own keepsakes worn in accessory slots (the bearer's items, or read-only views of a villager's)
+//   - keepsakesSpent() -> {actionId: uses}, every action used up (a fight saved before its marks were kept)
 //   - keepsakePassive(lane, holderId?) -> boolean (a worn L1+ keepsake of that lane)
 //   - keepsakeEvolved(item) -> boolean (its lane evolution is chosen, or a villager's is at L3)
 //   - keepsakeSlotValue(item, opts?) / keepsakeKeepValue(def) -> what a keepsake is worth against gear
@@ -1006,6 +1007,7 @@
       const max = (it && a && a.evo && this.keepsakeEvolved(it)) ? (a.evo.uses || 1) : 1;
       return { used, max, item: it };
     },
+    keepsakesSpent() { return Object.fromEntries(Object.keys(ACT).map(id => [id, 9])); }, // every action, more often than any fight allows
     _ksMark(actor, actionId) {
       const f = this.tbfight;
       if (isPlayerFighter(actor)) { f.ksUsed = f.ksUsed || {}; f.ksUsed[actionId] = (f.ksUsed[actionId] === true ? 1 : (f.ksUsed[actionId] || 0)) + 1; }
