@@ -649,6 +649,7 @@
     if (soft && did !== 'tank') A.tankRounds--; // the two turns after it are yours
     say(game, '🖱️ Thumbnails: "' + thumbs[0] + '" | "' + thumbs[1] + '" | "' + thumbs[2] + '" — "' + thumbs[hot] + '" is highlighted. ' + (predicted ? '(It has your number — it called ' + turnWords(did) + '. Engagement optimized: it COUNTERS.)' : '(The trailer may lie — be unpredictable.)'));
     A.lastVerb = did;
+    A.shown = A.tankRounds > 0 || !did ? 'IT CAN\'T CALL YOUR NEXT MOVE' : 'IT EXPECTS YOU ' + turnWords(did).toUpperCase();
     if (A.tankRounds > 0 || !did) say(game, '🖱️ One thumbnail should be you. It is static: it can\'t call your next move.');
     else say(game, '🖱️ One thumbnail is you, five seconds from now, ' + turnWords(did) + '. Do that, and it will be ready.');
     f.sigW4algoCounter = predicted;
@@ -942,7 +943,11 @@
         btn('tbEulogyContradict', '📖 Contradict', 'Contradict the verse — strike a line from the record.');
         if (E.contradicted >= 3) btn('tbEulogyRewrite', '✍️ Rewrite', 'Give it a better ending — dismiss the Eulogy kindly.');
       }
-      if (liveMonsters(this, 'algorithm').length && !p.acted) {
+      // What it expects of you, pinned where you choose: on a phone the line it
+      // is said in sits behind the warning of its blow.
+      var al = liveMonsters(this, 'algorithm')[0];
+      if (al && al.sigAlgo && al.sigAlgo.shown) out.push('<div class="sig-strip">🖱️ ' + al.sigAlgo.shown + '</div>');
+      if (al && !p.acted) {
         btn('tbAlgoTank', '🖱️ Tank', 'Feed it bad data: its predictions go soft for 2 rounds.');
       }
       if (liveMonsters(this, 'eater').length && !p.acted && knowsEaterMeal(this) && !(eaterState(liveMonsters(this, 'eater')[0]).poisoned > 0)) { // not while it still heaves: it can't swallow

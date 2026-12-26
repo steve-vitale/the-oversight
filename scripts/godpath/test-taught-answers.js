@@ -78,16 +78,17 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
       S.p.mx = 4; S.p.my = 4; S.m.mx = 5; S.m.my = 4; S.m.speed = 0; S.p.armor = 0; const E = G.tbMonsterTurn; if (CA) G.tbMonsterTurn = function (m) { if (m === S.m && m.sigAlgo) m.sigAlgo.lastVerb = null; return E.apply(this, arguments); }; return S; };
     // each turn: do it, then what it cost and what it said it would be ready for
     const go = (S, acts) => acts.map(a => { S.p.hp = S.p.maxHp; const h = S.p.hp; said = []; if (a === 'strike') G.tbPlayerStrike(S.m.key); else if (a === 'tank') G.tbAlgoTank(); else if (a === 'shout') G.tbPlayerShout(); else G.tbPlayerWait(); if (G.tbIsPlayerTurn() && S.p.acted) G.tbPlayerEndTurn(); mine();
-      const w = said.find(t => /One thumbnail/.test(t)) || ''; return { lost: h - S.p.hp, called: /striking again/.test(w) ? 'strike' : /standing still/.test(w) ? 'wait' : /shouting/.test(w) ? 'shout' : /static/.test(w) ? 'static' : w, counters: said.some(t => /COUNTERS/.test(t)) }; });
+      const w = said.find(t => /One thumbnail/.test(t)) || '', sign = ((G.fightChoices().scene || {}).signs || []).concat(G.sigW4CombatButtons()).join(' '); return { sign, lost: h - S.p.hp, called: /striking again/.test(w) ? 'strike' : /standing still/.test(w) ? 'wait' : /shouting/.test(w) ? 'shout' : /static/.test(w) ? 'static' : w, counters: said.some(t => /COUNTERS/.test(t)) }; });
     const same = go(start(), ['strike', 'strike', 'strike', 'strike']), show = JSON.stringify(same);
     T.ok('it shows you the move it expects, a full turn before', same[0].called === 'strike' && !same[0].counters, show);
+    T.ok('and that stays pinned on the fight card and on the grid while you choose', (same[0].sign.match(/EXPECTS YOU STRIKING AGAIN/g) || []).length === 2, same[0].sign);
     T.ok('do that move and it counters', same[1].counters && same[2].counters, show);
     const mixed = go(start(), ['strike', 'wait', 'strike', 'wait', 'strike']);
     T.ok('vary your moves and it never does', mixed.every(q => !q.counters), JSON.stringify(mixed));
     const hits = l => l.filter(q => q.lost > 0).map(q => q.lost), max = l => Math.max(0, ...hits(l));
     T.ok('a countered blow hurts half as much again', hits(same.slice(1)).length > 0 && hits(mixed).length > 0 && Math.abs(max(same) / max(mixed) - 1.5) < 0.05, JSON.stringify([hits(same), hits(mixed)]));
     const tank = go(start(), ['strike', 'tank', 'strike', 'strike', 'strike']);
-    T.ok('lose on purpose and it cannot call the next two turns, whatever you do', tank[1].called === 'static' && !tank[2].counters && !tank[3].counters, JSON.stringify(tank));
+    T.ok('lose on purpose and it cannot call the next two turns, whatever you do', tank[1].called === 'static' && /CAN'T CALL/.test(tank[1].sign) && !tank[2].counters && !tank[3].counters, JSON.stringify(tank));
     T.ok('after that it can again', tank[4].counters, JSON.stringify(tank));
     globalThis.Scattering.combat.roll = roll;
   }

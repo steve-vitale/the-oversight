@@ -71,3 +71,13 @@ Ten old harness tests fail with and without the harness loading tracks.js. They 
 no list, are untraced, and nothing here changes them: break-combat6,
 break-monsters-20261010, break-monsters-r2, r2-counters, monsters4-counters,
 monsters4-flip, monsters5-wavekills, combat-break8, r3-deadcode, turtle-breakit.
+
+## On a phone (390x736, prepared scenes)
+
+- eater-poison-736.png: the choice leads the card, names the food and says how many.
+- algorithm-expects-736.png: what it expects of you is pinned above the choices, on the
+  fight card and on the classic grid. Found by looking: it was said only in a line that
+  the phone covers with the warning of its blow. That pin came after the arm the 16 runs
+  on; it shows a line and changes no fight.
+- With "More choices" open the card runs 80 to 170 pixels past the screen when five or
+  more are folded. That is the fight card's own list, not these beasts; reported.

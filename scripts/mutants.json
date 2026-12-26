@@ -37084,6 +37084,19 @@
      "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
+  },
+  {
+   "id": "algorithm-call-not-pinned",
+   "area": "combat",
+   "why": "w15 2026-12-26: what it expects of you was said only in a line the phone covers with its warning",
+   "file": "src/js/sigW4.js",
+   "find": "      if (al && al.sigAlgo && al.sigAlgo.shown) out.push(",
+   "replace": "      if (false) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
   }
  ]
 }
