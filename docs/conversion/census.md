@@ -183,7 +183,7 @@ Systems: 184. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | villager-learning | `villager-learning.js` | engine | 0/26 | 0 |
 | villager-magic | `villager-magic.js` | engine | 0/27 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/14 | 0 |
-| villager-objectives | `villager-objectives.js` | play-loop | 1/38 | 0 |
+| villager-objectives | `villager-objectives.js` | play-loop | 1/39 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 1/9 | 4 |
 | voice-piper | `voice-piper.js` | classic | 0/12 | 5 |
 | voice-system | `voice-system.js` | classic | 0/4 | 1 |

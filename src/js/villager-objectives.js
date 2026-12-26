@@ -20,6 +20,7 @@
 //   - objPostCoverFor(rid, post, patient) -> vid | null: someone at Haven, never the player, not already covering, sick or hurt, who can keep the post and says yes
 //   - objPostCoverYes(rid, cid, patient) -> boolean: their answer (a bond of 50+ with the one asking or the one who would be left, or a warm or gentle temper)
 //   - objPostCoverTake(rid, post) -> undefined: the one who said yes keeps the post today (v.postCover)
+//   - objPostChore(o, post, hx, hy) -> o: a day kept at a post (held medic or keeper, or their cover): the parts until evening at the post's own work, never a roll
 //   - objPostCovering(vid) -> {day, post, for} | null: today's cover this person agreed to
 //   - objPostLeft(rid, post) -> undefined: a day out from the post, counted and said once a spell where Haven would know; the one a medic leaves hurt remembers it
 //   - objPostHeld(rid) -> undefined: a held day ends the spell
@@ -2590,16 +2591,7 @@
       var covering = this.objPostCovering ? this.objPostCovering(rid) : null;
       if (covering) {
         if (covering.counted !== true) { covering.counted = true; v.postCoverDays = v.postCoverDays || { medic: 0, keeper: 0 }; v.postCoverDays[covering.post] = (v.postCoverDays[covering.post] || 0) + 1; }
-        // Kept for the day, not by a roll (Steve: very few things dice-
-        // driven): the parts left until evening, as a forage day reads them
-        // (objPostTrip), at the post's own work: the beds for a keeper's
-        // post, the fire and the sickroom for a medic's.
-        var dpc = 0;
-        try { dpc = this.dayPart || 0; } catch (e) { console.warn('[objectives] cover part', e && e.message); }
-        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dpc < 3 ? 3 - dpc : 1;
-        o.chore = covering.post === 'keeper' ? 'garden' : 'fire';
-        o.targetVid = null; o.companion = null;
+        this.objPostChore(o, covering.post, hx, hy);
         return;
       }
       var post = null;
@@ -2614,10 +2606,7 @@
       try {
         if (this.medicDutyHolder && this.medicDutyHolder() === rid) {
           this.objPostHeld(rid);
-          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-          o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-          o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-          o.targetVid = null; o.companion = null;
+          this.objPostChore(o, 'medic', hx, hy);
           v.medicDutyBlocked = (v.medicDutyBlocked || 0) + 1;
           return;
         }
@@ -2637,10 +2626,7 @@
           this._postGo = { rid: rid, post: post, at: this.objPostClock() }; // said in objDepart if they go
         } else if (v.gardenKeeper === rid && this.gardenPlots && this.gardenPlots().length) {
           this.objPostHeld(rid);
-          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-          o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-          o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-          o.targetVid = null; o.companion = null;
+          this.objPostChore(o, 'keeper', hx, hy);
           v.gardenKeeperBlocked = (v.gardenKeeperBlocked || 0) + 1;
           return;
         }
@@ -2781,6 +2767,20 @@
       if (cid) { out.why = 'covered'; out.cover = cid; out.left = null; return out; }
       out.hold = true; out.why = medic ? 'patient' : 'beds'; out.patient = w.left || w.fever || null;
       return out;
+    },
+    // objPostChore(o, post, hx, hy): a day kept at a post, as one rule for
+    // the held medic, the held keeper and whoever covers for either: the
+    // parts left until evening (the daylight a forage day reads, objPostTrip)
+    // at the post's own work, the beds for a keeper's, the sickroom's fire for
+    // a medic's. Not a roll (Steve: very few things dice-driven).
+    objPostChore(o, post, hx, hy) {
+      var dp = 0;
+      try { dp = this.dayPart || 0; } catch (e) { console.warn('[objectives] post chore part', e && e.message); }
+      o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;
+      o.chore = post === 'keeper' ? 'garden' : 'fire';
+      o.targetVid = null; o.companion = null;
+      return o;
     },
     // objPostTrip(rid, o) -> {parts, days, gain}: the trip they have in mind.
     objPostTrip(rid, o) {

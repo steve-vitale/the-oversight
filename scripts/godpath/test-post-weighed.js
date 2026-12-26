@@ -71,6 +71,10 @@ const T = K.reporter('test-post-weighed');
   T.ok('the medic duty is held by the nurse', G.medicDutyHolder() === med, String(G.medicDutyHolder()));
   ready(med); tryLeave(med);
   T.ok('a full pantry: the medic stays on their post', !out(med) && G.objOf(med).kind === 'HAVEN_CHORE', JSON.stringify({ away: out(med), kind: G.objOf(med).kind }));
+  // held for the day, not by a roll: from part 2, the one part left before evening, at the sickroom's fire
+  home(); heal(); fill(); unbond(); G.dayPart = 2; ready(med); tryLeave(med);
+  T.ok('held at part 2: one part until evening, at the sickroom\'s fire', G.objOf(med).kind === 'HAVEN_CHORE' && G.objOf(med).partsLeft === 1 && G.objOf(med).chore === 'fire', JSON.stringify(G.objOf(med)));
+  G.dayPart = 0;
 
   T.section('2. the medic weighs the post');
   home(); heal(); bare(); self[med] = 0.15; ready(med);
@@ -243,6 +247,7 @@ const T = K.reporter('test-post-weighed');
   try {
     home(); heal(); fill(); self[kee] = 0; ready(kee); tryLeave(kee);
     T.ok('a full pantry: the keeper stays', !out(kee) && G.objOf(kee).kind === 'HAVEN_CHORE');
+    T.ok('held from dawn: three parts at the beds', G.objOf(kee).chore === 'garden' && G.objOf(kee).partsLeft === 3, JSON.stringify(G.objOf(kee)));
     {
       // the keeper learns the beds by working them (gardenKeeperTurn)
       home(); heal(); bed.knownBy = {};

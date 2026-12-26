@@ -34456,11 +34456,11 @@
   },
   {
    "id": "post-cover-rolled-parts",
-   "why": "Cover lasts the parts until evening, not a roll of 2 or 3 (Steve: very few things dice-driven).",
+   "why": "A day kept at a post (held or covered) lasts the parts until evening, not a roll of 2 or 3 (Steve: very few things dice-driven).",
    "file": "src/js/villager-objectives.js",
    "area": "brain",
-   "find": "o.partsLeft = dpc < 3 ? 3 - dpc : 1;",
-   "replace": "o.partsLeft = 2 + Math.floor(R() * 2);",
+   "find": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;",
+   "replace": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-post-weighed.js"
@@ -34469,11 +34469,37 @@
   },
   {
    "id": "post-cover-rolled-chore",
-   "why": "Cover is the post's own work (the beds, the sickroom's fire), not a picked chore.",
+   "why": "A day kept at a post is the post's own work (the beds, the sickroom's fire), not a picked chore.",
    "file": "src/js/villager-objectives.js",
    "area": "brain",
-   "find": "o.chore = covering.post === 'keeper' ? 'garden' : 'fire';",
+   "find": "o.chore = post === 'keeper' ? 'garden' : 'fire';",
    "replace": "o.chore = pick(['fire', 'repair', 'sweep', 'cook']);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-held-rolled",
+   "why": "The held medic's day uses the one post rule (objPostChore), not its old roll.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "this.objPostChore(o, 'medic', hx, hy);",
+   "replace": "o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); o.targetVid = null; o.companion = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-keeper-held-rolled",
+   "why": "The held keeper's day uses the one post rule (objPostChore), not its old roll.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "this.objPostChore(o, 'keeper', hx, hy);",
+   "replace": "o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); o.targetVid = null; o.companion = null;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-post-weighed.js"
