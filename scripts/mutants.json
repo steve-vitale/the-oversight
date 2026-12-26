@@ -39133,6 +39133,123 @@
    ]
   },
   {
+   "id": "secret-read-by-words",
+   "area": "conversation",
+   "why": "what a secret is about is read from it, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/",
+   "replace": "return (/can't read/",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-old-save-forgotten",
+   "area": "conversation",
+   "why": "a secret saved without its kind is still found",
+   "file": "src/js/conversation.js",
+   "find": "(/can't read/.test(proto.secret || '') ? 'cannot_read' : null)",
+   "replace": "null",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "job-kind-by-letters",
+   "area": "conversation",
+   "why": "what kind of work a job is comes from its row, not letters in its name",
+   "file": "src/js/truth.js",
+   "find": "  const occDomain = (name) => occFacts(name).domain;",
+   "replace": "  const occDomain = (name) => /er/i.test(name) ? 'medical' : occFacts(name).domain;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "job-tell-by-letters",
+   "area": "conversation",
+   "why": "a fishing guide is not caught out tracking an animal",
+   "file": "src/js/truth.js",
+   "find": "      const tell = TELL_WORDS[occFacts(occ).tell];",
+   "replace": "      const tell = /fish/i.test(occ) ? TELL_WORDS.animal : TELL_WORDS[occFacts(occ).tell];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-heard-stacks",
+   "area": "conversation",
+   "why": "hearing somebody's story is noted once",
+   "file": "src/js/truth.js",
+   "find": "if (!heard && d.evidence",
+   "replace": "if (d.evidence",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-cover-by-words",
+   "area": "conversation",
+   "why": "a doubt is about the field its evidence is about, not a word in it",
+   "file": "src/js/truth.js",
+   "find": "return fact ? fact.field === f && String(fact.value) === String(l.told) : scrubbedEvidence[i].includes(l.told);",
+   "replace": "return scrubbedEvidence[i].includes(l.told);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-kind-by-words",
+   "area": "conversation",
+   "why": "evidence is what it was made as, not what its words look like",
+   "file": "src/js/truth.js",
+   "find": "return f ? (KINDS[what] || [what]).includes(f.kind) : OLD_WORDS[what](String(e));",
+   "replace": "return OLD_WORDS[what](String(e));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-old-save-unsorted",
+   "area": "conversation",
+   "why": "evidence with no kind still sorts by its words",
+   "file": "src/js/truth.js",
+   "find": ".includes(f.kind) : OLD_WORDS[what](String(e));",
+   "replace": ".includes(f.kind) : false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-own-note-aloud",
+   "area": "conversation",
+   "why": "the note of hearing their story is not spoken to them",
+   "file": "src/js/truth.js",
+   "find": " && (factOf(doubt, e) || {}).kind !== 'heard');",
+   "replace": ");",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
    "id": "quoted-goodbye",
    "area": "conversation",
    "why": "a goodbye is never quoted as what a talk was about",
