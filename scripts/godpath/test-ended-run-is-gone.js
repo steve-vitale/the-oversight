@@ -222,6 +222,9 @@ const K = require('./lib'), T = K.reporter('ended-run-is-gone');
     T.ok(`${label}: whoever took it up is whole`, !bad.length, bad.join(', ') + ' ' + JSON.stringify([G.over, String(r.threw), r.deaths, r.who, heir, s.villagerId, s.health, s.kcal, s.trauma, s.mx, s.my]));
     T.ok(`${label}: the error is reported`, r.warned.some(w => /too late to matter/.test(w)), r.warned.slice(0, 3).join(' / '));
     const key = saved()[0], day = s.day;
+    // The death itself saves partway; what came after that must be kept too.
+    const kept = JSON.parse(localStorage.getItem(key) || '{}').scholar || {};
+    T.ok(`${label}: the save is the run as it now stands`, kept.villagerId === heir && kept.trauma === s.trauma, JSON.stringify([kept.villagerId, heir, kept.trauma, s.trauma]));
     const opened = !!key && saved().length === 1 && G.load(key) === true && G.villagerId === heir && G.state.scholar.villagerId === heir && G.state.scholar.health > 0;
     G.say = quiet; G.tbfight = G.tbfight && G.tbfight.over ? null : G.tbfight;
     if (opened) G.endDay();
@@ -241,7 +244,7 @@ const K = require('./lib'), T = K.reporter('ended-run-is-gone');
     return [r, theirs || { abilities: {} }];
   };
   for (const label of Object.keys(WAYS)) {
-    const [r, theirs] = stage(label, function (_, args) { real2.pd.apply(this, args); late(); });
+    const [r, theirs] = stage(label, function (_, args) { real2.pd.apply(this, args); this.state.scholar.trauma++; late(); });
     sound(`${label}, an error at the very end`, r, theirs);
   }
   // Any one of the steps that follow the mantle, failing by itself.
