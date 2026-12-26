@@ -2,11 +2,13 @@
 // What the codex teaches about a beast has to work in a real fight, and it is
 // offered only to somebody who has learned it (sigW4.js, sigW5.js).
 //   --control-algo      it never remembers what you did: must fail
+//   --control-daytime   its blows land in the daytime slot too: must fail
 //   --control-eater     every meal is a flat 300 and the pack is never read: must fail
 const K = require('./lib');
 const CE = process.argv.includes('--control-eater');
 const CA = process.argv.includes('--control-algo');
-const T = K.reporter('taught-answers' + (CE || CA ? ' (control)' : ''));
+const CD = process.argv.includes('--control-daytime');
+const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
 
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) });
@@ -85,6 +87,24 @@ const T = K.reporter('taught-answers' + (CE || CA ? ' (control)' : ''));
     T.ok('lose on purpose and it cannot call the next two turns, whatever you do', tank[1].called === 'static' && !tank[2].counters && !tank[3].counters, JSON.stringify(tank));
     T.ok('after that it can again', tank[4].counters, JSON.stringify(tank));
     globalThis.Scattering.combat.roll = roll;
+  }
+
+  T.section('the Timeslot: be boring, and nothing happens');
+  {
+    const S = meet('timeslot');
+    S.m.speed = 0; S.p.mx = 4; S.p.my = 4; S.m.mx = 5; S.m.my = 4;
+    if (CD) { const E = G.tbMonsterTurn; G.tbMonsterTurn = function (m) { const r = E.apply(this, arguments); if (S.f.tsVenue === 'daytime') G.tbDamage('p', 5, 'a stray', m.key); return r; }; }
+    let slots = [], bumped = false, quiet = 0, hurt = 0, marks = 0, told = false, elsewhere = 0;
+    for (let i = 0; i < 30 && quiet < 3; i++) {
+      const v0 = S.f.tsVenue, h = S.p.hp; hold(); if (slots[slots.length - 1] !== S.f.tsVenue) slots.push(S.f.tsVenue);
+      if (said.some(t => /welcome to DAYTIME SLOT/.test(t))) { told = said.some(t => /nothing happens here/.test(t)); if (S.m.telegraph) marks++; continue; }
+      if (v0 === 'daytime' && S.f.tsVenue === 'daytime') { quiet++; hurt += h - S.p.hp; if (S.m.telegraph) marks++; } else if (v0) elsewhere += h - S.p.hp;
+    }
+    T.ok('two still turns and it moves you to the daytime slot, and says what that is', told && slots.includes('daytime'), slots.join(' '));
+    T.ok('there it aims nothing and nothing lands', quiet >= 2 && hurt === 0 && marks === 0, JSON.stringify({ quiet, hurt, marks }));
+    T.ok('elsewhere it does hurt you', elsewhere > 0, elsewhere);
+    const h = S.m.hp; S.f.tsVenue === 'daytime' && (S.p.acted = false, G.tbPlayerStrike(S.m.key)); mine();
+    T.ok('and you can still strike it', S.m.hp < h, h - S.m.hp);
   }
 
   T.done();

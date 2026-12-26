@@ -583,6 +583,7 @@
         m.tsHi = null; m.tsBump = false; m.tsN = 1;
         p.tsNative = null; // you owned the venue, not the schedule
         f.tsVenue = nv.id; f.tsDmgMult = nv.dmgMult || 1;
+        if (nv.benign) m.telegraph = null; // what it was winding up belongs to the other slot
         try { game.audioEvent('tsReschedule', { venue: nv.id }); } catch (err) {}
         game.say('📅 RESCHEDULED — welcome to ' + nv.name + '. ' + nv.desc + '. (Hold onto something. The guide already eyes the next slot.)');
         try { game.tbRefreshTelegraphUI(); } catch (err) {}
@@ -596,9 +597,11 @@
         game.say('📅 The TV guide flips. HIGHLIGHTED: ' + nn2.name + ' — ' + nn2.desc + '. One round. (Own this venue, or get bumped.)');
         try { game.audioEvent('tsHighlight', { venue: nn2.id }); } catch (err) {}
       }
+      // THE DAYTIME SLOT: nothing happens here. It aims nothing and nothing lands.
+      if (V.benign) m.telegraph = null;
       try { game.tbRefreshTelegraphUI(); } catch (err) {}
       if (game.tbEndCheck()) return true;
-      return false;
+      return !!V.benign;
     },
 
     // NIELSEN (Steve 2026-10-10): ratings, embodied. It doesn't attack — it

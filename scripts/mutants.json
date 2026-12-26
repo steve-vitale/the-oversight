@@ -34207,6 +34207,19 @@
      "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
+  },
+  {
+   "id": "daytime-slot-still-strikes",
+   "area": "combat",
+   "why": "The daytime slot says nothing happens there and its blows land all the same.",
+   "file": "src/js/sigW5.js",
+   "find": "return !!V.benign;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
   }
  ]
 }
