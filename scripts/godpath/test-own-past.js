@@ -92,8 +92,9 @@ const K = require('./lib'), T = K.reporter('own past');
   G.state.village.trust[a] = 60; G.state.scholar.energy = 100;
   die(d, { witnesses: [a] }); G.state.village.grief = 0; G.state.scholar.day++;
   const at = JSON.stringify(G.state);
-  const talk = (withPast) => {
+  const talk = (withPast, remembered) => {
     G.state = JSON.parse(at);
+    if (remembered) (G.state.village.memory = G.state.village.memory || {})[a] = remembered.map(t => ({ t, day: G.state.scholar.day - 1 }));
     const vp = G.vpOf(a); delete vp.convoDrift; delete vp.convoDriftNoted; delete vp.convoPastNoted;
     if (withPast) (vp.lifeseed = vp.lifeseed || {}).lived = [{ kind: 'loss', day: G.state.scholar.day - 1, about: d }, { kind: 'death_witnessed', day: G.state.scholar.day - 1, about: d }];
     else if (vp.lifeseed) vp.lifeseed.lived = [];
@@ -106,6 +107,9 @@ const K = require('./lib'), T = K.reporter('own past');
   const w = talk(true), wo = talk(false);
   T.ok('the look is on the screen', w.asides === 1 && /hollowed out/.test(w.shown) && !/hollowed out/.test(wo.shown), JSON.stringify(w));
   T.ok('the talk is no longer for it, and earns the same', w.lines > 0 && w.lines === wo.lines && w.practice === wo.practice, JSON.stringify([w.lines, wo.lines, w.practice, wo.practice]));
+  // The older look, from what they remember, was a line of its own until now.
+  const old = talk(false, ['promise_broken', 'caught_you_stealing']), none = talk(false, []);
+  T.ok('so is the look that what they remember gives them, and it is no beat either', old.asides === 1 && /has an edge today/.test(old.shown) && old.lines === none.lines && old.practice === none.practice, JSON.stringify([old, none]));
   T.ok('said once: not again the next day', (() => { G.state = JSON.parse(at); const vp = G.vpOf(a), day = G.state.scholar.day - 1; delete vp.convoDrift; delete vp.convoPastNoted; (vp.lifeseed = vp.lifeseed || {}).lived = [{ kind: 'loss', day, about: d }, { kind: 'death_witnessed', day, about: d }]; const one = G.convoPastNote(a); G.state.scholar.day++; return !!one && !G.convoPastNote(a); })());
 
   // Forty lines from the same moment on the same numbers. What they say, what it
@@ -147,10 +151,6 @@ const K = require('./lib'), T = K.reporter('own past');
   T.ok('control: nothing lived, nothing changed', !bye(b, [], 24).shown);
   const often = Array.from({ length: 60 }, (_, i) => bye(b, ['death_witnessed', 'death_witnessed'], 100 + i).shown);
   T.ok('narration is never put in their mouth', often.every(l => /^"[^"]*"$/.test(l) && !/small wave|drifting away/.test(l)) && new Set(often).size > 5, [...new Set(often)].join(' / '));
-  bye(a, ['loss', 'death_witnessed'], 25); const gone = G.convoGet(a).transcript[0];
-  G.sayLine(a, `"We never finished talking about that. '${gone.text.slice(1, -2)}.'"`, { structural: true });
-  const back = G.convoGet(a).transcript[1];
-  T.ok('a later talk that quotes it quotes the one that was read', back.shown.includes(gone.shown.slice(1, -2)) && !back.shown.includes(gone.text.slice(1, -2)), JSON.stringify(back));
   const folk = G.state.village.roster.filter(x => x !== G.villagerId && x !== d).slice(0, 7), day1 = folk.map(id => bye(id, ['loss', 'death_witnessed'], 30).shown);
   T.ok('seven mourners on one day, seven goodbyes', day1.length === 7 && new Set(day1).size === 7 && day1.every(Boolean), JSON.stringify(day1));
   const self = [31, 32, 33, 34].map(x => bye(a, ['loss', 'death_witnessed'], x).shown);

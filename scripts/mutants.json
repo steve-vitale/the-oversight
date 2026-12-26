@@ -31634,10 +31634,10 @@
   {
    "id": "own-past-note-is-a-beat",
    "area": "conversation",
-   "why": "the look that the records add makes a talk no longer",
+   "why": "how somebody looks as you sit down makes a talk no longer",
    "file": "src/js/conversation.js",
-   "find": "if (past) first.aside = past;",
-   "replace": "if (past) this.sayLine(vid, past, { stageDirection: true });",
+   "find": "if (look) first.aside = look;",
+   "replace": "if (look) this.sayLine(vid, look, { stageDirection: true });",
    "checks": [
     {
      "cmd": "scripts/godpath/test-own-past.js"
@@ -31710,15 +31710,41 @@
    ]
   },
   {
-   "id": "own-past-goodbye-misquoted",
+   "id": "quoted-goodbye",
    "area": "conversation",
-   "why": "a later talk quotes the goodbye the player read",
+   "why": "a goodbye is never quoted as what a talk was about",
    "file": "src/js/conversation.js",
-   "find": "this.convoPastQuoted(vid, chunk) || ",
+   "find": "      if (this.convoIsGoodbyeLine(sn)) return false;\n",
    "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-own-past.js"
+     "cmd": "scripts/godpath/test-quoted-narration.js"
+    }
+   ]
+  },
+  {
+   "id": "quoted-narrator",
+   "area": "conversation",
+   "why": "a later talk quotes only the words that were said",
+   "file": "src/js/conversation.js",
+   "find": "const sq = this.convoSpokenOnly(o.snippet);",
+   "replace": "const sq = String(o.snippet).replace(/\"/g, '');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quoted-narration.js"
+    }
+   ]
+  },
+  {
+   "id": "narration-in-speech-marks",
+   "area": "conversation",
+   "why": "a goodbye that is part narration has speech marks round the words alone",
+   "file": "src/data/characterGen.json",
+   "find": "\"They're already drifting away. \\\"Later.\\\"\"",
+   "replace": "\"\\\"They're already drifting away. \\\"Later.\\\"\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quoted-narration.js"
     }
    ]
   }

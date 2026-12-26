@@ -38,7 +38,8 @@
 //   - convoPastNote(vid)
 //   - convoPastShown(vid, line)
 //   - convoPastGoodbye(vid, line)
-//   - convoPastQuoted(vid, line)
+//   - convoIsGoodbyeLine(text)
+//   - convoSpokenOnly(line)
 //   - convoThreadAbout(vid, tid, label)
 //   - convoCloseLine(vid)
 //   - convoLapseLine(vid)
@@ -881,23 +882,15 @@
       const books = [cg.winddowns || {}, cg.exits || {}], of = t => books.flatMap(b => Array.isArray(b[t]) ? b[t] : []);
       if (!books.some(b => Object.keys(b).some(t => t !== 'grieving' && t !== 'scared' && Array.isArray(b[t]) && b[t].includes(line)))) return null;
       const lost = ((vp.lifeseed || {}).lived || []).some(e => day - (e.day || 0) <= 14 && (e.kind === 'loss' || e.kind === 'death_of_kin'));
-      const pool = [...new Set(of(k === 'grief' ? (lost ? 'grieving' : 'withdrawn') : 'prickly'))].filter(l => /^"[^"]*"$/.test(l) && !/^"A small wave/.test(l)); // that one is narration
+      const pool = [...new Set(of(k === 'grief' ? (lost ? 'grieving' : 'withdrawn') : 'prickly'))].filter(l => /^"[^"]*"$/.test(l));
       if (!pool.length || pool.includes(line)) return null;
       const c = this.convoGet(vid) || {}, today = new Set();
       for (const o of Object.values((this.state.village || {}).conv || {})) for (const x of (o && o.shown) || []) if (x.day === day) today.add(x.to);
       const own = new Set((c.shown || []).map(x => x.to));
       const free = pool.filter(l => !today.has(l)), from = [free.filter(l => !own.has(l)), free, pool].find(x => x.length);
       const to = from[Math.abs(this._hashStr(`bye:${vid}:${day}:${line}`)) % from.length];
-      c.shown = [...(c.shown || []), { from: line, to, day }].slice(-6);
+      c.shown = [...(c.shown || []), { to, day }].slice(-6);
       return to;
-    },
-    // convoPastQuoted: a later talk that quotes such a goodbye quotes the one read.
-    convoPastQuoted(vid, line) {
-      for (const x of [...((this.convoGet(vid) || {}).shown || [])].reverse()) {
-        const from = clipSnippet(x.from, 110);
-        if (line !== x.from && from.length > 7 && line.includes(from)) return line.replace(from, () => clipSnippet(x.to, 110));
-      }
-      return null;
     },
     // convoPastShown: a line they said bare, marked the way what they have been
     // through lately makes them talk. For the screen only: the talk keeps the
@@ -1192,7 +1185,7 @@
         const entry = { who: 'them', text: chunk };
         if (this.convoRecordSpokenBeat) this.convoRecordSpokenBeat(vid, chunk, fellBack ? { tag: 'endtopic' } : opts);
         if (opts && opts.foreign) entry.foreign = opts.foreign;
-        else if (useChunks.length === 1 && !fellBack) { const shown = this.convoPastGoodbye(vid, chunk) || this.convoPastQuoted(vid, chunk) || this.convoPastShown(vid, chunk); if (shown) entry.shown = shown; }
+        else if (useChunks.length === 1 && !fellBack) { const shown = this.convoPastGoodbye(vid, chunk) || this.convoPastShown(vid, chunk); if (shown) entry.shown = shown; }
         // (beat/topic tags are stamped by convo-beats' transcript-push wrapper
         // from c.lastBeat when present — same as before.)
         c.transcript.push(entry);
@@ -1602,6 +1595,30 @@
         if (!t) return false;
         return this.convoBridgeLines().some(l => norm(l) === t);
       } catch (e) { return false; }
+    },
+
+    // convoIsGoodbyeLine: one of the game's own goodbyes, however it was voiced
+    // or clipped, or a silence or laugh with no words in it. It is how a talk went
+    // or ended, never what it was about.
+    convoIsGoodbyeLine(text) {
+      const norm = s => String(s == null ? '' : s).replace(/["“”]/g, '').replace(/[\s.…]+$/, '').trim();
+      const t = norm(text), cg = (this.data.characterGen || {}).convo || {};
+      if (!t) return false;
+      const lines = (f, ok) => Object.values(f || {}).flat().filter(l => typeof l === 'string' && (!ok || ok(l))), bare = l => !l.includes('"');
+      return [...lines(cg.winddowns), ...lines(cg.exits), ...lines(cg.silence, bare), ...lines(cg.jokeReacts, bare)].some(l => {
+        const n = norm(l);
+        return t === n || (n.split(/\s+/).length > 3 && t.length < n.length + 40 && t.includes(n)) || (t.length > 90 && n.startsWith(t));
+      });
+    },
+    // convoSpokenOnly: of a kept line that is part narration, the words they said;
+    // a later talk quotes them, and nobody quotes the narrator about themselves.
+    // A kept line has lost its outer marks, so the first one left tells by where
+    // it stands whether it opens speech or ends it.
+    convoSpokenOnly(line) {
+      const t = String(line == null ? '' : line), at = t.search(/["“”]/);
+      if (at < 0) return t;
+      const first = at === 0 || (/\s/.test(t[at - 1]) && /\S/.test(t[at + 1] || ' ')) ? 1 : 0;
+      return t.split(/["“”]/).filter((x, k) => k % 2 === first).map(x => x.trim()).filter(Boolean).join(' ');
     },
 
     // ACK LINES (journey-deepening r13 2026-10-16): thinking-aloud preamble
@@ -2238,6 +2255,7 @@
       // dropped quote is harmless — the resume still names the thread.
       try { if (this.convoIsSilenceLine(sn)) return false; } catch (e) {}
       try { if (this.convoIsBridgeLine(sn)) return false; } catch (e) {}
+      if (this.convoIsGoodbyeLine(sn)) return false;
       if (/never (did )?finish(ed)? talking about|never did get back to|we left it|we wandered off|proper ending/i.test(sn)) return false;
       // STAGE DIRECTION (prove-out 2026-11-08): mood/narration lines from
       // silence pools were quoted as unfinished speech — "want to pick it
@@ -2746,8 +2764,8 @@
           // (transcript-caught, seed 95: "...mid-thought. 'They go still.
           // "So it's not just me. Good...'"). Strip them all (leading/
           // trailing included); the memory reads clean without inner marks.
-          const sq = String(o.snippet).replace(/"/g, '');
-          inner += ` '${sq}'`;
+          const sq = this.convoSpokenOnly(o.snippet);
+          if (sq.split(/\s+/).length > 3) inner += ` '${sq}'`;
         }
       }
       const others = open.filter(x => x.tid !== o.tid);
@@ -7206,22 +7224,14 @@
       }
       // COHERENCE (Steve 2026-10-07): drift is never silent. When lived
       // events have visibly changed them since the last conversation, the
-      // player SEES it — one short stage-direction beat, at most once a day.
+      // player SEES it, at most once a day, beside their first line. It is how
+      // they look, not something said: it was a beat of its own, which made a
+      // talk one longer and could earn practice (w16 2026-12-26).
       try {
-        const dn = this.convoDriftNote(vid);
-        if (dn) {
-          // STAGE DIRECTION (r280): the drift note is narration about how
-          // the person is today, not a line they "say" twice — it travels
-          // with stageDirection: true so the repeat ledger never blocks it
-          // (r279 dry hit) and the held-beats path carries the marker too.
-          if (openerOwnsReply || inviteBeat) c.heldBeats.push({ text: dn, stageDirection: true });
-          else this.sayLine(vid, dn, { stageDirection: true });
-        }
-      } catch (e) {}
-      try {
-        const first = (c.transcript || []).find(e => e && e.who === 'them'), past = first ? this.convoPastNote(vid) : null;
-        if (past) first.aside = past;
-      } catch (e) { console.warn('[convo] past note', e); }
+        const first = (c.transcript || []).find(e => e && e.who === 'them');
+        const look = first ? this.convoDriftNote(vid) || this.convoPastNote(vid) : null;
+        if (look) first.aside = look;
+      } catch (e) { console.warn('[convo] how they look', e); }
       // BOND ENTRY BEAT (journey-social r22 2026-10-18): sedimented
       // relationships are visible the moment they see you — a depth-2
       // friend and a depth-(-1) rival don't open like strangers. One short
