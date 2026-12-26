@@ -31516,7 +31516,7 @@
   },
   {
    "id": "own-past-secret-killing",
-   "area": "people",
+   "area": "conversation",
    "why": "a killing nobody saw is written for nobody else",
    "file": "src/js/lifeseed.js",
    "find": "        if (secret) continue;\n",
@@ -31529,7 +31529,7 @@
   },
   {
    "id": "own-past-everyone-loses",
-   "area": "people",
+   "area": "conversation",
    "why": "only those close to the dead carry a loss",
    "file": "src/js/lifeseed.js",
    "find": "else if (b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1)) this",
@@ -31542,7 +31542,7 @@
   },
   {
    "id": "own-past-death-unwritten",
-   "area": "people",
+   "area": "conversation",
    "why": "a death is written for those it happened to",
    "file": "src/js/corpses.js",
    "find": "if (this.corpseIsPerson(corpse) && this.livedDeath) this.livedDeath(corpse);",
@@ -31555,7 +31555,7 @@
   },
   {
    "id": "own-past-hunger-away",
-   "area": "people",
+   "area": "conversation",
    "why": "hunger is carried by those who were at Haven for it",
    "file": "src/js/lifeseed.js",
    "find": "if (id !== this.villagerId && !(v.away || {})[id]) this.recordLifeseedEvent(id, 'hunger_survived');",
@@ -31568,7 +31568,7 @@
   },
   {
    "id": "own-past-hunger-unwritten",
-   "area": "people",
+   "area": "conversation",
    "why": "Haven eating again after empty nights is written down",
    "file": "src/js/game.js",
    "find": "if (this.livedHunger) this.livedHunger(v.hungryDays || 0);",
@@ -31581,7 +31581,7 @@
   },
   {
    "id": "own-past-grievance-unwritten",
-   "area": "people",
+   "area": "conversation",
    "why": "a betrayal and a theft are written for whoever they were done to",
    "file": "src/js/betrayal.js",
    "find": "if (this.livedGrievance) this.livedGrievance(by, against, kind);",
@@ -31594,7 +31594,7 @@
   },
   {
    "id": "own-past-care-unwritten",
-   "area": "people",
+   "area": "conversation",
    "why": "being tended by a neighbour is written as a kindness",
    "file": "src/js/game.js",
    "find": "if (this.livedMemory) this.livedMemory(rid, type, extra);",
@@ -31607,7 +31607,7 @@
   },
   {
    "id": "own-past-written-twice",
-   "area": "people",
+   "area": "conversation",
    "why": "one event is written once",
    "file": "src/js/lifeseed.js",
    "find": "if (about && vp.lifeseed.lived.some(e => e.kind === kind && e.about === about && e.day === day)) return false;",
@@ -31620,7 +31620,7 @@
   },
   {
    "id": "own-past-welcome-unwritten",
-   "area": "people",
+   "area": "conversation",
    "why": "a visitor who stays is welcomed",
    "file": "src/js/betrayal.js",
    "find": "      if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');\n",
@@ -31633,7 +31633,7 @@
   },
   {
    "id": "own-past-note-is-a-beat",
-   "area": "people",
+   "area": "conversation",
    "why": "the look that the records add makes a talk no longer",
    "file": "src/js/conversation.js",
    "find": "if (past) first.aside = past;",
@@ -31646,7 +31646,7 @@
   },
   {
    "id": "own-past-voice-draws",
-   "area": "people",
+   "area": "conversation",
    "why": "what the records do to a voice never changes which line is said or what it draws",
    "file": "src/js/conversation.js",
    "find": "dr = now ? full : (full.had || full);",
@@ -31659,10 +31659,62 @@
   },
   {
    "id": "own-past-not-shown",
-   "area": "people",
+   "area": "conversation",
    "why": "a line said bare is shown the way their past makes them talk",
    "file": "src/js/conversation.js",
    "find": "if (shown) entry.shown = shown;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-goodbye-unshown",
+   "area": "conversation",
+   "why": "grief and betrayal change the goodbye the player reads",
+   "file": "src/js/conversation.js",
+   "find": "this.convoPastGoodbye(vid, chunk) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-same-goodbye",
+   "area": "conversation",
+   "why": "mourners do not share a goodbye on one day while another is free",
+   "file": "src/js/conversation.js",
+   "find": "if (x.day === day) today.add(x.to);",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-kind-goodbye",
+   "area": "conversation",
+   "why": "kindness does not change how somebody says goodbye",
+   "file": "src/js/conversation.js",
+   "find": "const k = ['grief', 'bitterness'].find(",
+   "replace": "const k = ['grief', 'bitterness', 'warmth'].find(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-goodbye-misquoted",
+   "area": "conversation",
+   "why": "a later talk quotes the goodbye the player read",
+   "file": "src/js/conversation.js",
+   "find": "this.convoPastQuoted(vid, chunk) || ",
    "replace": "",
    "checks": [
     {

@@ -130,7 +130,34 @@ const K = require('./lib'), T = K.reporter('own past');
   T.ok('the lines, the draws and the pool are the same', f1.texts.length >= 40 && JSON.stringify([f1.texts, f1.draws, f1.pool]) === JSON.stringify([f0.texts, f0.draws, f0.pool]), JSON.stringify([f1.texts.length, f0.texts.length, f1.draws, f0.draws, f1.pool, f0.pool]));
   T.ok('some of them are shown halting, and only for who carries it', f1.marked.length > 0 && f1.marked.length < 30 && f1.marked.every(e => /sorry|Or something|I keep thinking/.test(e.shown)) && f0.marked.length === 0, JSON.stringify(f1.marked.slice(0, 3)));
 
-  T.section('6. Real days');
+  T.section('6. How they say goodbye');
+  const cg = G.data.characterGen.convo, book = t => [...cg.winddowns[t] || [], ...cg.exits[t] || []];
+  const bye = (who, lived, day = 20) => {
+    G.state.scholar.day = day; const vp = G.vpOf(who); delete vp.convoDrift; (vp.lifeseed = vp.lifeseed || {}).lived = lived.map(k => ({ kind: k, day: day - 1, about: d }));
+    G.state.village.memory = {}; const c = G.convoGet(who); c.transcript = []; c.saidLines = []; c.saidLinesConvo = []; c.active = true;
+    G.sayLine(who, cg.winddowns.steady[0], { structural: true });
+    return c.transcript[0];
+  };
+  [a, b, c, d] = fresh(); G.state.village.grief = 0;
+  const e1 = bye(a, ['loss', 'death_witnessed']);
+  T.ok('someone who lost them says a griever\'s goodbye, and the talk keeps its own', book('grieving').includes(e1.shown) && e1.text === cg.winddowns.steady[0], JSON.stringify(e1));
+  T.ok('someone who only saw deaths is withdrawn', book('withdrawn').includes(bye(b, ['death_witnessed', 'death_witnessed'], 21).shown));
+  T.ok('someone betrayed is prickly', book('prickly').includes(bye(c, ['betrayal', 'betrayal'], 22).shown));
+  T.ok('kindness leaves them themselves', !bye(b, ['kindness', 'kindness', 'kindness'], 23).shown || /You know|Honestly|friend|Thank you/.test(G.convoGet(b).transcript[0].shown));
+  T.ok('control: nothing lived, nothing changed', !bye(b, [], 24).shown);
+  const often = Array.from({ length: 60 }, (_, i) => bye(b, ['death_witnessed', 'death_witnessed'], 100 + i).shown);
+  T.ok('narration is never put in their mouth', often.every(l => /^"[^"]*"$/.test(l) && !/small wave|drifting away/.test(l)) && new Set(often).size > 5, [...new Set(often)].join(' / '));
+  bye(a, ['loss', 'death_witnessed'], 25); const gone = G.convoGet(a).transcript[0];
+  G.sayLine(a, `"We never finished talking about that. '${gone.text.slice(1, -2)}.'"`, { structural: true });
+  const back = G.convoGet(a).transcript[1];
+  T.ok('a later talk that quotes it quotes the one that was read', back.shown.includes(gone.shown.slice(1, -2)) && !back.shown.includes(gone.text.slice(1, -2)), JSON.stringify(back));
+  const folk = G.state.village.roster.filter(x => x !== G.villagerId && x !== d).slice(0, 7), day1 = folk.map(id => bye(id, ['loss', 'death_witnessed'], 30).shown);
+  T.ok('seven mourners on one day, seven goodbyes', day1.length === 7 && new Set(day1).size === 7 && day1.every(Boolean), JSON.stringify(day1));
+  const self = [31, 32, 33, 34].map(x => bye(a, ['loss', 'death_witnessed'], x).shown);
+  T.ok('one mourner does not say the same one four days running', new Set(self).size === 4, JSON.stringify(self));
+  T.ok('choosing it draws nothing', (() => { const real = Math.random; let n = 0; Math.random = () => { n++; return real(); }; try { bye(a, ['loss', 'death_witnessed'], 40); const w = n; n = 0; bye(a, [], 41); return w === n; } finally { Math.random = real; } })());
+
+  T.section('7. Real days');
   const seen = {}; const rec = G.recordLifeseedEvent;
   G.recordLifeseedEvent = function (id, kind) { const r = rec.apply(this, arguments); if (r) seen[kind] = (seen[kind] || 0) + 1; return r; };
   fresh();

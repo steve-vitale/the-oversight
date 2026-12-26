@@ -26,7 +26,7 @@ Systems: 183. Reached from the play loop: 85. Classic screens only: 30. Engine o
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
 | contests | `contests.js` | play-loop | 2/65 | 1 |
-| conversation | `conversation.js` | play-loop | 2/40 | 0 |
+| conversation | `conversation.js` | play-loop | 2/42 | 0 |
 | conversation-topics | `convoTopics.js` | engine | 0/10 | 0 |
 | convo-beats | `convo-beats.js` | engine | 0/5 | 0 |
 | convo-dialogue | `convo-dialogue.js` | play-loop | 1/3 | 0 |
