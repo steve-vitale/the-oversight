@@ -38359,6 +38359,149 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "run-forgets-the-ground",
+   "why": "w14 2026-12-26: a tiger held off by trees 'never stops', so the run was refused for good",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (!to.way) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "catch-through-the-trees",
+   "why": "w14 2026-12-26: being caught put the animal beside you through trees it could not pass",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (held) for (let dy",
+   "replace": "if (false) for (let dy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "only-its-corner-fits",
+   "why": "w14 2026-12-26: the way in must fit the whole body, not its top left square",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "gm = G.tbGridMax(), size = G.fighterSize(m)",
+   "replace": "gm = G.tbGridMax(), size = 1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "trees-hold-what-flies",
+   "why": "w14 2026-12-26: what flies or breaks its way through is not held by trees",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (md.flight || md.campaignNode ||",
+   "replace": "if (md.campaignNode ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "button-has-its-own-reach",
+   "why": "w14 2026-12-26: the run must count reach by the blow's own measure, or a join that changes one leaves the two apart",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "return G.tbBlowGap(m, p) <= (pat.range || 3);",
+   "replace": "return touch <= (pat.range || 3);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "blow-has-its-own-reach",
+   "why": "w14 2026-12-26: the same fault from the other side: the blow's measure changes and the run is not told",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (pat.type === 'direct') {\n        const d = this.tbBlowGap(m, foe.f);",
+   "replace": "if (pat.type === 'direct') {\n        const d = this.fighterDistTo(m, foe.f.mx, foe.f.my);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "run-forgets-its-own-turns",
+   "why": "w14 2026-12-26: a blow of its own turn (the Gavel's verdict, the kick) is in no attack list; forgotten, the run calls you safe from it",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "return own === 'anywhere' ? Infinity : +own || 0;",
+   "replace": "return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "run-knows-one-kind-of-reach",
+   "why": "w14 2026-12-26: a blow that marks your square lands however far off you are; counted as three squares, the run calls you safe from it",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "        if (c.cx === p.mx && c.cy === p.my) return true;",
+   "replace": "        if (c.cx === p.mx && c.cy === p.my) return touch <= 3;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-tape-catches-you",
+   "why": "w14 2026-12-26: with no swing of yours on its tape Spool cannot touch you, and the button must not say it catches you",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (stays && !G.spoolReach(m))",
+   "replace": "if (false && !G.spoolReach(m))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "loaded-tape-forgotten",
+   "why": "w14 2026-12-26: a swing on Spool's tape finds you anywhere; the run must not call you safe from it",
+   "file": "src/js/sigW3b.js",
+   "area": "combat",
+   "find": "return e && e.kind === 'strike'; }) ? Infinity : 0;",
+   "replace": "return e && e.kind === 'strike'; }) ? 0 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "says-what-you-have-not-learned",
+   "why": "w14 2026-12-26: shut off from an animal you do not know, the button says only what you can see",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "${known(x.m) ? ', but can still hurt you' : ''}",
+   "replace": "${', but can still hurt you'}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
   }
  ]
 }
