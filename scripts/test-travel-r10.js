@@ -169,7 +169,7 @@ async function main() {
     console.log('T2: death mid-walk phantom');
     // T2a — source: does playerDeath stop the animator?
     const pdSrc = (() => {
-      const i = ledgerSrc.indexOf('playerDeath(cause)');
+      const i = ledgerSrc.search(/^    playerDeath\(cause\w*(?:,[^)]*)?\)\s*\{/m); // the function itself, not bearerDies calling it
       return i >= 0 ? ledgerSrc.slice(i, i + 1200) : '';
     })();
     const deathPurges = /MoveAnim/.test(pdSrc) && /stopAll|purgeKind/.test(pdSrc);
