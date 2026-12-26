@@ -1333,7 +1333,8 @@
       if (dlg === 'theorize') {
         // "What do you think it means?" — route to theorize.
         c.transcript.push({ who: 'you', text: '"What do you think it means?"' });
-        // Delegate to the existing theorize handler.
+        // Delegate to the existing theorize handler, about what they just said.
+        c.meansAbout = this.convoMysteryOf(this.beatOf(vid).line);
         return origTurn.call(this, vid, 'theorize');
       }
 

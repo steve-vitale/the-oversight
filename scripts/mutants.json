@@ -39063,6 +39063,45 @@
    ]
   },
   {
+   "id": "means-what-by-word",
+   "area": "conversation",
+   "why": "A word inside another word is not a mystery.",
+   "file": "src/js/convo-beats.js",
+   "find": "return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;",
+   "replace": "return /system|monster|strange|weird|don't understand|why/.test(said.toLowerCase()) ? 'situation' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-any-topic",
+   "area": "conversation",
+   "why": "Asked what something means, they answer about that.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-system-early",
+   "area": "conversation",
+   "why": "Nobody explains the System before it has come.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = about || left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
    "id": "green-talk-by-words",
    "area": "conversation",
    "why": "a word in a line never makes it talk about plants",
