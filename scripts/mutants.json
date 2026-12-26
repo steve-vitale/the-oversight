@@ -37162,6 +37162,110 @@
      "cmd": "scripts/test-aid-card-wait.js"
     }
    ]
+  },
+  {
+   "id": "silence-unhooked",
+   "area": "villages",
+   "why": "Silence is answered through the real day tick; with the hook gone these asks are free to ignore forever.",
+   "file": "src/js/safetynets.js",
+   "find": "      try { if (this.silenceWaitOut) this.silenceWaitOut(day); } catch (e) { console.warn('[safetynets] silence', e); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "silence-heard-away",
+   "area": "villages",
+   "why": "A message's wait starts only once the player could have seen it at Haven.",
+   "file": "src/js/hierarchy.js",
+   "find": "            if (here) card.heard = Math.max(card.day != null ? card.day : day - 1, day - 1);",
+   "replace": "            card.heard = Math.max(card.day != null ? card.day : day - 1, day - 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "silence-free",
+   "area": "villages",
+   "why": "Silence costs exactly what refusing costs (the answer's own path).",
+   "file": "src/js/hierarchy.js",
+   "find": "          try { r = c.refuse(); } finally { this.say = realSay; }",
+   "replace": "          try { r = null; } finally { this.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "silence-said-away",
+   "area": "villages",
+   "why": "The silence line is said only when the player is at Haven to know it.",
+   "file": "src/js/hierarchy.js",
+   "find": "          if (here) {",
+   "replace": "          if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "silence-old-penalised",
+   "area": "villages",
+   "why": "An older save's card closes quietly, with no cost.",
+   "file": "src/js/hierarchy.js",
+   "find": "          if (!card.waitsForAnswer) { c.clear(); continue; } // an older save's card: closes quietly",
+   "replace": "          if (!card.waitsForAnswer) { card.waitsForAnswer = true; card.heard = day - 9; } // an older save's card: closes quietly",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "silence-crisis-concedes",
+   "area": "villages",
+   "why": "Silence on a covenant challenge holds the line; it neither concedes nor releases.",
+   "file": "src/js/hierarchy.js",
+   "find": "          refuse: function () { return self.answerCovenantCrisis(link.id, 'hold'); },",
+   "replace": "          refuse: function () { return self.answerCovenantCrisis(link.id, 'concede'); },",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-vote-waits-forever",
+   "area": "villages",
+   "why": "After a moot, the petitioners wait for the player's vote as long as anyone waits at the fire, then walk.",
+   "file": "src/js/villageAgency.js",
+   "find": "        } else if (pet && pet.awaitingPlayerVote && (!pet.waitsAtFire || this.fireWaitOver(pet.mootDay, day))) {",
+   "replace": "        } else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
+  },
+  {
+   "id": "favor-card-no-wait",
+   "area": "villages",
+   "why": "The System's favour card says how long it waits.",
+   "file": "src/js/havenLife.js",
+   "find": "text: `${num(p.demandKcal || 1500)} kcal of tribute.${heardWaits(G, p, 'It')}`,",
+   "replace": "text: `${num(p.demandKcal || 1500)} kcal of tribute.`,",
+   "checks": [
+    {
+     "cmd": "scripts/test-silence-answer.js"
+    }
+   ]
   }
  ]
 }

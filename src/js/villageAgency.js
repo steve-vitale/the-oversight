@@ -36,6 +36,7 @@
 //   - _vaAdmitPetitioners(pet)
 //   - _vaTurnAway(pet, why)
 //   - _vaPetitionConsequences(pet, accepted)
+//   - _vaWaitedForVote(pet): after the moot, the petitioners wait fireWaitDays for your vote, then walk as they would before one, at that cost; said once if you are at Haven; an older save's petition closes quietly (agent decision 2026-12-26)
 //   - _vaFamineAct(v)
 //   - _vaStageBeg(v)
 //   - _vaStageRaidDefense(v)
@@ -189,11 +190,12 @@
     },
     // fireWaitSays(openDay): what the card says while they wait, the days
     // left by the same count fireWaitOver closes on.
-    fireWaitSays(openDay) {
+    fireWaitSays(openDay, who) {
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[villageAgency] wait day', e); }
-      var left = this.fireWaitDays() - (day - (openDay || 0));
-      return left > 0 ? 'They\'ll wait ' + this.fireWaitWords(left) + ' for an answer.' : '';
+      // not yet heard (hierarchy.js silenceWaitOut): the whole wait is ahead
+      var left = openDay == null ? this.fireWaitDays() : this.fireWaitDays() - (day - openDay);
+      return left > 0 ? (who || 'They') + '\'ll wait ' + this.fireWaitWords(left) + ' for an answer.' : '';
     },
 
     villageAgencyDaily() {
@@ -209,6 +211,12 @@
         var pet = this.state.pendingPetition;
         if (pet && !pet.vote && !pet.awaitingPlayerVote && day - (pet.day || 0) >= 3) {
           this._vaTurnAway(pet, 'waited');
+        } else if (pet && pet.awaitingPlayerVote && (!pet.waitsAtFire || this.fireWaitOver(pet.mootDay, day))) {
+          // SILENCE IS AN ANSWER (agent decision 2026-12-26): after the moot
+          // they wait for your vote as long as anyone waits at your fire,
+          // then walk as they would before one, at that cost. A petition from
+          // an older save closes quietly.
+          this._vaWaitedForVote(pet);
         }
       } catch (e) {}
       // an unanswered begging speaker walks after 2 days
@@ -953,6 +961,8 @@
       if (playerVoter) {
         this.say(`The moot turns to you. Your vote matters here — and everyone will remember it.`);
         pet.awaitingPlayerVote = true;
+        // they wait at the fire for your vote as for any answer (fireWaitOver)
+        pet.mootDay = day; pet.waitsAtFire = true;
         return { awaitingPlayerVote: true, acceptSoFar: accept, need: need };
       }
       return this._vaFinishPetition(pet, 0);
@@ -1166,6 +1176,17 @@
 
     // _vaTurnAway: they walk. Said aloud — never silent. The origin village
     // hears, and judges.
+    _vaWaitedForVote(pet) {
+      var quiet = !pet.waitsAtFire, here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[villageAgency] vote wait presence', e); }
+      var speaker = firstOf((pet.petitioners[0] || {}).name);
+      var realSay = this.say, realCons = this._vaPetitionConsequences, realDeed = this.applicantDeed;
+      this.say = function () {};
+      if (quiet) { this._vaPetitionConsequences = function () {}; this.applicantDeed = null; }
+      try { this._vaTurnAway(pet, 'waited'); } finally { this.say = realSay; this._vaPetitionConsequences = realCons; this.applicantDeed = realDeed; }
+      if (!quiet && here) this.say(`They waited ${this.fireWaitWords(this.fireWaitDays())} for your vote. Nobody gave it. ${speaker} nods — not angry, just done — and they walk.`);
+    },
+
     _vaTurnAway(pet, why) {
       var speaker = firstOf((pet.petitioners[0] || {}).name);
       if (why === 'waited') {
