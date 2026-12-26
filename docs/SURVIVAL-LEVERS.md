@@ -2906,8 +2906,22 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | People who attack you | game.js tbHostileTurn | bled without harm, and a stun or a falter cost them nothing | they bleed, lose the turn, and can be spared when it is all they have |
 | Lifeline, Molt, Ember Heart, Second Wind | game.js tbWouldFall | not asked when a bleed was what killed | asked, as for a blow |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
+| A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
 
 No number was tuned. How the runs move is measured branch by branch; see the evidence README.
+
+## What the codex teaches about three beasts works in the fight (2026-12-26, w15, agent/w15-taught-answers)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Terms, prepared
+fights and the 16: evidence/2026-12-26/taught-answers.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Poisoning the Eater's meal | sigW4.js badMeals, tbEaterPoison | cost nothing, offered to anyone, and no food counted as bad | one real spoiled or tested-bad item from the pack each time; offered only to a bearer who has learned it |
+| What the Eater eats | sigW4.js boardFood, eatSquare | a number with no food behind it | the richest food really growing on the board, gone from the land after |
+| The Algorithm's counter | sigW4.js noteTurn, sigAlgorithm | forgot your last move, so repeating cost nothing | a move repeated is answered half again as hard, and it says beforehand what it expects; a different move is not |
+| The Timeslot's Daytime Slot | sigW5.js tsReschedule | still struck | harmless, as it says |
+| The way out of a burst | fightChoices.js clearSquare | offered only alone | offered with friends beside you too, when the marks really cover you |
 
 ## The bearer may drink the cistern's creek water, by choosing it (2026-12-24, w8, agent/w8-cistern-water)
 

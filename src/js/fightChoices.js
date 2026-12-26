@@ -272,7 +272,8 @@
         if (ptype !== 'beam' && ptype !== 'line' && !rcfg.commitCharge && !tg.commitCells) {
           // Re-aimed at the nearest of you at the resolve: with allies near,
           // that may not be you, so nothing is promised.
-          if (allies.length) return null;
+          // A burst spreads from its own body, whoever it is meant for.
+          if (allies.length && ptype !== 'burst') return null;
           cells = G.tbPatternCells(m, pat, x, y);
         }
       }

@@ -1827,13 +1827,13 @@
   {
    "id": "combat-fight-choices-no-escape",
    "area": "combat",
-   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight, and fight-parity.js must report a family losing strategy against the grid player",
+   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight. Its check was fight-parity.js, which fails without the mutant too (waves 4 and 5) and so proved nothing; test-haven-not-sealed presses the escape and passes clean (w15 2026-12-26)",
    "file": "src/js/fightChoices.js",
    "find": "    for (const mode of ['haul', 'drop']) {",
    "replace": "    for (const mode of []) {",
    "checks": [
     {
-     "cmd": "scripts/fight-parity.js --seeds 2"
+     "cmd": "scripts/test-haven-not-sealed.js"
     }
    ]
   },
@@ -37563,6 +37563,136 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-pack-action-feedback.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-poison-costs-nothing",
+   "area": "combat",
+   "why": "The poisoned meal stays in the pack, so one bad meal stops the Eater for ever.",
+   "file": "src/js/sigW4.js",
+   "find": "if ((meal.units || 1) > 1) meal.units--; else inv.splice(inv.indexOf(meal), 1);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-answer-shown-unlearned",
+   "area": "combat",
+   "why": "The poison is offered to somebody who has never learned the answer.",
+   "file": "src/js/sigW4.js",
+   "find": "return !!((e && e.stage === 'slain') || (game.villageKnowsTrick && game.villageKnowsTrick('eater')));",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-meal-grows-back",
+   "area": "combat",
+   "why": "What the Eater eats stays on the land, so the field can never be starved.",
+   "file": "src/js/sigW4.js",
+   "find": "    if (meal > 0) eatSquare(found);\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-forgets-your-move",
+   "area": "combat",
+   "why": "The Algorithm never remembers what you did, so it never predicts and tanking it means nothing.",
+   "file": "src/js/sigW4.js",
+   "find": "    A.lastVerb = did;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-calls-through-bad-data",
+   "area": "combat",
+   "why": "It counters straight through a tanked turn.",
+   "file": "src/js/sigW4.js",
+   "find": "A.lastVerb === did && !soft",
+   "replace": "A.lastVerb === did",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-counter-without-weight",
+   "area": "combat",
+   "why": "It says it counters but the blow is no harder.",
+   "file": "src/js/sigW4.js",
+   "find": "by.mdef.id === 'algorithm' && f.sigW4algoCounter",
+   "replace": "by.mdef.id === 'algorithm' && false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "daytime-slot-still-strikes",
+   "area": "combat",
+   "why": "The daytime slot says nothing happens there and its blows land all the same.",
+   "file": "src/js/sigW5.js",
+   "find": "return !!V.benign;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "burst-way-out-lost-in-company",
+   "area": "combat",
+   "why": "With a friend in the fight the card offers no way off a burst's marks.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (allies.length && ptype !== 'burst') return null;",
+   "replace": "if (allies.length) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-says-it-grows",
+   "area": "combat",
+   "why": "w15 2026-12-26: the fight told the player of growth that never happens (+0 damage growth, every meal)",
+   "file": "src/js/sigW4.js",
+   "find": "(gain > 0 ? '+' + gain + ' damage growth. ' : '')",
+   "replace": "('+' + gain + ' damage growth. ')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-call-not-pinned",
+   "area": "combat",
+   "why": "w15 2026-12-26: what it expects of you was said only in a line the phone covers with its warning",
+   "file": "src/js/sigW4.js",
+   "find": "      if (al && al.sigAlgo && al.sigAlgo.shown) out.push(",
+   "replace": "      if (false) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
   }
