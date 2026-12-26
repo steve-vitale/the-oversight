@@ -15439,7 +15439,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // L3 herbalist reads sickness like a book (no diagnosis needed); L3
       // field medicine knows infection (bacterial yields unnamed); L3 triage
       // turns even severe cases; Fever's End (the synergy) ends all of it.
-      const trueCure = !!this.magicTarget && this.magicTarget('player', 'healing.true_cure', 0) > 0;
+      const trueCure = this.heldMagic('player', 'healing.true_cure', 0, 0) > 0;
       const herbL3 = abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 3;
       const triageL3 = abilityId === 'triage' && this.abilityLevel('triage') >= 3;
       const easeParts = (abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 2) ? 5 : 3;
@@ -15843,7 +15843,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const def = this.seDef(did);
         let eff = this.cureEffectFor(did, abilityId);
         const diagnosed = !!rec.diagnosed || this.villageKnowsDisease(did);
-        const trueCure = !!this.magicTarget && this.magicTarget('player', 'healing.true_cure', 0) > 0;
+        const trueCure = this.heldMagic('player', 'healing.true_cure', 0, 0) > 0;
         const herbL3 = abilityId === 'herbal_remedy' && this.abilityLevel('herbal_remedy') >= 3;
         if (trueCure && eff !== 'no' && eff !== 'cure') eff = 'cure';
         if (def.cure.needsDiagnosis && !diagnosed && !(herbL3 || trueCure) && (eff === 'cure' || eff === 'support')) eff = 'ease';
@@ -36490,7 +36490,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let gutResist = 1;
       try {
         const _purify = !!(this.npcHasAbility && this.npcHasAbility(vid, 'purify'));
-        gutResist = this.magicTarget ? this.magicTarget(vid, 'food.poison_chance', _purify ? 0.5 : 1) : ((_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1);
+        gutResist = this.heldMagic(vid, 'food.poison_chance', _purify ? 0.5 : 1, (_purify || this.npcHasAbility(vid, 'iron_stomach')) ? 0.5 : 1);
         // The gut was tested by this meal: the ability held is the one used.
         if (gutResist < 1 && ((exposure.raw || []).length || exposure.unsafe))
           this.villagerAbilityEffect(vid, this.npcHasAbility(vid, 'iron_stomach') ? 'iron_stomach' : 'purify', { meal: true });
@@ -37031,7 +37031,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // A healer whose gifts end sickness (healing.true_cure: Fever's End)
       // ends it in a villager's hands as in the bearer's (treatVillager):
       // what their tools can touch at all is cured, diagnosed or not.
-      const trueCure = !!this.magicTarget && this.magicTarget(holder, 'healing.true_cure', 0) > 0;
+      const trueCure = this.heldMagic(holder, 'healing.true_cure', 0, 0) > 0;
       for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
         if (!this.npcHasAbility || !this.npcHasAbility(holder, ab)) continue;
         let eff = 'no';
@@ -37151,7 +37151,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (duty && duty !== pid) {
           const diagnosed = !!rec.diagnosed || (this.villageKnowsDisease && this.villageKnowsDisease(did));
           let abilityCure = false;
-          const dutyTrue = !!this.magicTarget && this.magicTarget(duty, 'healing.true_cure', 0) > 0;
+          const dutyTrue = this.heldMagic(duty, 'healing.true_cure', 0, 0) > 0;
           for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
             if (!this.npcHasAbility || !this.npcHasAbility(duty, ab)) continue;
             let eff = 'no';
@@ -39316,7 +39316,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           name: vName2 + this.monsterDisplayName(mdef.id) + (count > 1 ? ' ' + (i + 1) : ''), emoji: mdef.emoji || '👹',
           hp, maxHp: hp, speed: spd, mx: sx, my: sy,
           alive: true, fled: false, telegraph: null, mdef,
-          hesitate: hasFear ? 1 : 0, blind: hasSand ? 2 : 0, stunned: 0,
+          hesitate: 0, blind: hasSand ? 2 : 0, stunned: 0,
           beamCooldown: 0, dwellTaught: false,
           // TRAP SETUP (glasswing): the world monster may carry a phase
           // (grounded after the dive) — preserve it, don't reset to idle.
@@ -39631,7 +39631,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
       this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
+      // FEAR AURA through the status engine (w13 2026-12-25, agent decision):
+      // the same one round, written by applyControl so it says the bearer
+      // caused it, as a resident's fear_aura already did.
+      if (hasFear && this.tbfight) for (const m of this.tbfight.fighters) if (m.kind === 'monster') this.applyControl(m, 'hesitate', 1, { mode: 'max', by: 'p' });
       if (hasFear) this.say('Something about you is wrong. It hesitates. (fear_aura)');
+      // A resident who holds the aura carries it into the fight the same way,
+      // the same round, as theirs (w13 2026-12-25, agent decision with the
+      // lead: whoever holds the piece; a pair answering it answers at once).
+      try {
+        if (this.tbfight && this.npcHasAbility) for (const vf of this.tbfight.fighters) {
+          if (vf.kind !== 'villager' || !vf.villagerId || !vf.alive || !this.npcHasAbility(vf.villagerId, 'fear_aura')) continue;
+          for (const m of this.tbfight.fighters) if (m.kind === 'monster') this.applyControl(m, 'hesitate', 1, { mode: 'max', by: vf.key });
+          this.say(`Something about ${vf.name} is wrong. It hesitates. (fear_aura)`);
+        }
+      } catch (e) { console.warn('[fear_aura] resident aura', e); }
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
       this.audioEvent('combatStart');
@@ -43775,6 +43789,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const pre = final;
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
+            try { this.trig('onBlocked', { actor: t, target: sourceKey || null, amount: pre - final, label: sourceLabel, brace: true }); }
+            catch (e) { console.warn('[triggers] onBlocked brace', e); }
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
             this.practiceGift(t.villagerId, 'unbreakable', 2, 'guard');
           }
@@ -43833,7 +43849,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // 60% reduction never fired. Wired here, the single incoming-damage
       // integration point, after armor and before HP is removed.
       if (t.kind === 'player' && typeof this._applyAbilityDefenseMods === 'function') {
+        const _sch = this.state.scholar || {}, _braced = !!_sch.braceActive, _pre = final;
         try { final = this._applyAbilityDefenseMods(final, sourceLabel); } catch (e) {}
+        // A blow really taken on the brace raises onBlocked (brace: true).
+        if (_braced && !_sch.braceActive && _pre > 0) {
+          try { this.trig('onBlocked', { actor: t, target: sourceKey || null, amount: _pre - final, label: sourceLabel, brace: true }); }
+          catch (e) { console.warn('[triggers] onBlocked brace', e); }
+        }
       }
       // TRADE OF BLOWS (Steve 2026-10-07): Settle the Debt read
       // s.fightDamageTaken, which nothing wrote. Track real damage taken
@@ -44885,7 +44907,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (m && outmatched) offer('fear_aura', {}, () => {
             v._vLoomed = true;
             this.applyControl(m, 'hesitate', 1, { mode: 'add', by: v.key });
-            this.say(`${v.name} goes very still and LOOMS. ${mname(m)} hesitates — something about the eyes. (Dread: loses its next attack.)`);
+            this.say(`${v.name} goes very still and LOOMS. ${mname(m)} hesitates — something about the eyes.${this.windupNote(m)} (Dread: loses its next attack.)`);
             return true;
           });
         }
@@ -44991,7 +45013,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           let affected = 0, fled = 0;
           // Their magic on the foe's nerve (combat.enemy_morale), read the
           // bearer's way (tbPlayerWarCry): Fear Itself makes it break.
-          const _morale = Math.max(0.05, this.magicTarget ? this.magicTarget(vid, 'combat.enemy_morale', 1) : 1);
+          const _morale = Math.max(0.05, this.heldMagic(vid, 'combat.enemy_morale', 1, 1));
           const _fail = Math.min(0.95, 0.6 / _morale);
           for (const m of liveMonsters) {
             if (Math.random() < _fail) {
@@ -45032,7 +45054,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const fearless = m.fearless || (m.mdef && m.mdef.fearless);
             if (fearless) {
               this.say(`${v.name} locks eyes. It doesn't blink. This one doesn't know fear — or doesn't care. It's still coming. (Stare Down — truly fearless.)`);
-            } else if (Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.magicTarget ? this.magicTarget(vid, 'social.intimidate', 0) : 0))) {
+            } else if (Math.random() < Math.min(0.95, 0.5 + Math.max(0, this.heldMagic(vid, 'social.intimidate', 0, 0)))) {
               m.fled = true;
               try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }
               this.say(`${v.name} locks eyes and doesn't look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down.)`);
@@ -45052,7 +45074,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v._vWalkedIn = true;
           const talkable = liveMonsters.filter(m => !m.elderCalm);
           // drama.resolve_bonus, the bearer's Walk In rule (peacemaker.walk_in).
-          const _bonus = this.magicTarget ? Math.round(this.magicTarget(vid, 'drama.resolve_bonus', 0)) : 0;
+          const _bonus = Math.round(this.heldMagic(vid, 'drama.resolve_bonus', 0, 0));
           if (talkable.length && Math.random() * 100 < Math.min(90, 35 + _bonus * 2)) {
             for (const m of talkable) { m.fled = true; if (m.telegraph) m.telegraph = null; }
             try { this.tbEndCheck(); } catch (e) { console.warn('[twin] tbEndCheck', e); }
@@ -45333,7 +45355,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
                 if (_wcFoe && _wcFoe.f) {
                   this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add', by: v.key });
-                  this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
+                  this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters.${this.windupNote(_wcFoe.f)} They hold the line a little longer. (War Cry)`);
                 } else {
                   this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
                 }
@@ -47749,6 +47771,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // check below, but turtleBunker>0 and turtleFlipped>0 can never
       // co-occur (flip is refused while sealed; bunker requires unflipped),
       // so relocation changes nothing.
+      let _struck = false; // a wound-up blow resolved this turn (the hesitate line below)
       if (m.telegraph) {
         const tg = m.telegraph;
         const sweepBeam = !!((tg.pattern || {}).sweep && ((tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line'));
@@ -47902,6 +47925,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           else if (this.heronIs(m)) this.encSetPhase(m, 'strike');
         }
         m.telegraph = null;
+        _struck = true;
         // MIRROR STAG: its charge telegraph is kind 'line' (locked at declare),
         // so the squares-only bulldoze below would skip it. The config says
         // bulldoze — the lane shreds cover at resolve, like its cousin.
@@ -48414,6 +48438,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (m.hesitate > 0) {
         m.hesitate -= 1;
         if (m._unaware) { m._unaware = false; this.say(`${this.encSubject(m)} is still turning toward you. You got there first.`); }
+        // Words only (w13 2026-12-25, the lead's): right after its blow lands
+        // the hesitation is that it does not follow up.
+        else if (_struck) this.say(`${this.encSubject(m)} pulls back after the blow and doesn't follow up.`);
         else this.say(`${this.encSubject(m)} hesitates. Something about you is wrong. (fear_aura)`);
         if (this.tbEndCheck()) return;
         return;
@@ -52284,6 +52311,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // maybeCheatDeath: second_wind / phoenix_clause / molt. Called BEFORE death is final.
+    // heldMagic(who, target, base, without): the held-magic reader
+    // (villager-magic.js magicTarget). The page always loads it; a harness
+    // that leaves it out gets `without` (the number before held magic was
+    // read here) and is told once, never silently.
+    // windupNote(foes): the words a hesitate's caller adds when a blow is
+    // already wound up: hesitating does not stop a blow
+    // it has started (a bind does). An empty string when none is pending.
+    windupNote(foes) {
+      const list = [].concat(foes || []).filter(m => m && m.alive && !m.fled && m.telegraph);
+      if (!list.length) return '';
+      return list.length === 1 ? ' The blow already wound up is still coming.' : ' The blows already wound up are still coming.';
+    },
+    heldMagic(who, target, base, without) {
+      if (this.magicTarget) return this.magicTarget(who, target, base);
+      if (!this._heldMagicMissing) { this._heldMagicMissing = true; console.warn('[villager-magic] missing: held magic not read (' + target + ')'); }
+      return without;
+    },
     // Returns true if death was cheated (caller must not set over).
     // cause: 'starvation' | 'disease' | undefined (violent default). The
     // second_wind spite-ration fires only on violent death -- see below.
