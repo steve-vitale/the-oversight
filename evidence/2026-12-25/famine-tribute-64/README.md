@@ -175,3 +175,113 @@ Reported, not verdicts:
   - playloop hard: 137 to 303 (231 of them at the master's fire);
   - capable-answers hard: 92 to 181.
 - Havens that fell: base and TF lost the same seeds (81502, 81509), with a third in kindly TF (81508 for playloop, 81510 for capable-answers). The shelf and hunger in the week before each one's first tribute are in the summary.
+
+## Base-E terms (w8, 2026-12-26; committed before any base-E run)
+
+These are the lead's decisions (agent decisions, not Steve's words). Base-E
+is a measurement base only: the patch never ships. If TF passes against
+base-E, TF merges with both tables shown.
+
+### Why a new base
+
+- **Base lets a Haven keep a link without paying.** Base ae55464812,
+  hierarchy.js linkTick, subordinate===HOME branch. An unpaid week does
+  four things:
+  - adds the whole shortfall to `link.arrears`;
+  - lowers trust by 6 (floor 0);
+  - says so on a 0.4 roll;
+  - on a 0.2 roll, the master sends an optional primaryDemand.
+
+  Nothing leaves the shelf. Nobody is taken. No raid is staged (0 in every
+  arm). The link does not break over it.
+- Arrears and low trust only close far gates: the titan levy (arrears > 0),
+  kingdomEndingEligible (arrears === 0) and the BELONG trust ≥ 50 road.
+- **The bot is not dodging something a player can't.** Base pays only
+  through an optional Haven row, "Pay tribute to X" (havenLife.js:813).
+  playloop presses it; capable-answers has no handler for it. Any player
+  may leave it unpressed.
+- So the forced-set CA pair compared paid tribute with free tribute. TF's
+  CA cost is the due being met, and the fair base is one where the due is
+  enforced.
+
+### Does the take fit the due? (the probe's tributeKcalPerWeek series)
+
+- **Correction to the earlier figure.** The figure of 8.1–8.5k kcal a week
+  for base playloop was wrong. It divided by the probe's `tw.days` rows,
+  and the probe does not write a row every link-day (for example, 40 rows
+  over days 9–65). The table below uses each link's span of days instead,
+  from its first to its last row.
+- Base playloop paid 5,000 kcal on each due week (seed 81503 hard: 13
+  payments of 5,000, days 9–91).
+- The due rises past 5,000 only at a leader-death renegotiation (×1.5,
+  hierarchy.js:2181, up to 7,500 or 11,250). Over all link-weeks the mean
+  due is 5,055–5,544.
+
+| Force | Arm, bot | Link-weeks | Mean due a week | Paid a week | Taken a week |
+|---|---|---|---|---|---|
+| hungry | base playloop | 260 | 5,080 | 5,292 | 0 |
+| hungry | base CA | 261 | 5,509 | 0 | 0 |
+| hungry | TF playloop | 233 | 5,121 | 3,739 | 833 |
+| hungry | TF CA | 247 | 5,361 | 3,414 | 167 |
+| hard | base playloop | 271 | 5,055 | 5,256 | 0 |
+| hard | base CA | 260 | 5,283 | 0 | 0 |
+| hard | TF playloop | 232 | 4,993 | 3,458 | 397 |
+| hard | TF CA | 254 | 5,544 | 3,296 | 930 |
+| kindly | base playloop | 273 | 5,104 | 5,344 | 0 |
+| kindly | base CA | 261 | 5,324 | 0 | 0 |
+| kindly | TF playloop | 263 | 5,235 | 3,411 | 424 |
+| kindly | TF CA | 244 | 5,388 | 3,053 | 0 |
+
+- TF takes from CA 3,053–4,226 kcal a week, paid plus taken. That is below
+  the due and below what base playloop paid the same master.
+- Base-E takes the whole due when the shelf holds it. So its take is the
+  due's size, the size base playloop paid by choice.
+
+### The patch: base-E = 259a6210a0
+
+- Branch: agent/w8-tribute-base-e, on ae55464812. It is a measurement
+  root only, never merged.
+- In linkTick's Haven-subordinate branch, an unpaid week's wagons take
+  `min(short, shelf)` through `_removePantryKcal`, the way a payment
+  leaves.
+- Only what the shelf cannot cover is written as arrears. The trust −6 and
+  the existing 0.4 and 0.2 rolls stay as base had them. No new roll.
+- The food goes nowhere, as base's own payments do. Base has no
+  tribute-to-master; TF's 2d2948039a added that.
+- **Direct test:** scripts/test-tribute-base-e.js passes 7/0. It checks
+  three scenes:
+  - unpaid week, full shelf: 5,000 leaves the shelf, no arrears, trust −6;
+  - paid week: nothing more is taken;
+  - unpaid week, 2,000 on the shelf: the shelf is emptied and 3,000 is
+    written as arrears.
+- **Failing control:** the same test on unpatched ae55464812 passes 3 and
+  fails 4. Nothing is taken and the whole due is written as arrears.
+- **Mutant:** tribute-base-e-takes-nothing is killed.
+
+### Arms and runs
+
+- **base-E:** 259a6210a0, with playloop.js and capable-answers.js from
+  8e5b051132 as declared differences (as base before).
+- **TF:** 8e5b051132.
+- One frozen root, D:/owtmp/w8/tw16/roots/old-f6a0. It is verified with
+  zero undeclared differences before each arm.
+- Probe hprobe11, unchanged. Preload force.js, unchanged.
+- Seeds 82701–82716 (fresh, checked unused, not goal seeds). Both bots,
+  FORCE hungry, hard and kindly, 120 days, SIM_LANDING=varied. That is 192
+  runs.
+- Read once, at the end.
+
+### Report
+
+- **Harm:** the same standing rule. Either bot showing a paired 95%
+  interval wholly on the bad side for shared-window resident-days or lost
+  Havens. Paired TF minus base-E.
+- The old table (base vs TF, 81501–81516) is shown beside the new one,
+  unchanged.
+- **Extra rows:**
+  - kcal a link-week for each arm (mean due, paid, taken, using the span
+    measure above), and base-E's own take (`link.baseETaken`, from
+    taken kcal);
+  - capable-answers deaths next to kcal paid plus taken;
+  - deaths, wins, master nights and famine days, and settles by branch,
+    as before.
