@@ -394,7 +394,9 @@
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
         const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
-        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
+        let food = '';
+        try { food = Game.petitionFoodWords ? ' ' + Game.petitionFoodWords(pp).text : ''; } catch (e) { console.warn('[app] petition food', e && e.message); }
+        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.${esc(food)}<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
       let ac = null;
       try { ac = Game.aidCrisis ? Game.aidCrisis() : null; } catch (e) {}

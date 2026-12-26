@@ -17383,13 +17383,16 @@
   {
    "id": "refusal-holds-person",
    "area": "conversation",
-   "why": "the hold is only the village's latest refusal: a second refusal there frees the first person to ask the same thing again",
+   "why": "the hold is only the village's latest refusal: a second refusal there frees the first person to ask the same thing again (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
-   "replace": "      return !!(home && home.asks === asks);",
+   "find": "      if (mine) return !this.applicantChanges(mine.life, now, 'person').length;",
+   "replace": "      if (mine) return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-refusal-holds.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -17397,10 +17400,10 @@
   {
    "id": "refusal-holds-village",
    "area": "conversation",
-   "why": "someone else from the refused village asks the same thing on nothing new",
+   "why": "someone else from the refused village asks the same thing on nothing new (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
-   "replace": "      return !!(mine && mine.asks === asks);",
+   "find": "      return !this.applicantChanges(home.life, now, 'village').length;",
+   "replace": "      return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-refusal-holds.js"
@@ -17411,13 +17414,13 @@
   {
    "id": "refusal-holds-lifts-famine",
    "area": "conversation",
-   "why": "their home going hungry does not lift the hold",
+   "why": "their home going hungry does not lift the hold (retargeted 2026-12-25: joining b added a shortage at home to the same key; both are removed, so neither lifts the hold) (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "ov.famine ? 'famine' : '', trouble",
-   "replace": "'', trouble",
+   "find": "      if ((now.home | 0) > (prev.home | 0)) out.push('home');",
+   "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -17425,13 +17428,13 @@
   {
    "id": "refusal-holds-lifts-ties",
    "area": "conversation",
-   "why": "a new person from their home at Haven does not lift the hold",
+   "why": "a new person from their home at Haven does not lift the hold (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');",
-   "replace": "0].join('|');",
+   "find": "      if ((now.ties | 0) > (prev.ties | 0)) out.push('word');",
+   "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -17439,13 +17442,13 @@
   {
    "id": "refusal-holds-lifts-card",
    "area": "conversation",
-   "why": "the card's own reasons (pantry, room) do not lift the hold",
+   "why": "A Haven change (food, a roof) brings someone back only once word of it has reached their village since the no (someone from Haven at their fire), never from Haven's live numbers.",
    "file": "src/js/membership.js",
-   "find": "return [app.cause || '', reasons.join(' '),",
-   "replace": "return [app.cause || '', '',",
+   "find": "      var heard = now.word && (now.word.day | 0) > (prev.day | 0) ? now.word : null;",
+   "replace": "      var heard = { fed: now.fed, room: now.room };",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -34201,6 +34204,474 @@
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only n-news-fold"
+    }
+   ]
+  },
+  {
+   "id": "join-name-hearsay",
+   "area": "conversation",
+   "why": "Haven's name pushes a neighbour only where their village knows Haven by contact (a visit or a bond). Counting a rumor must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "return !!(e && (e.how === 'visit' || e.how === 'link'));",
+   "replace": "return !!e;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-trouble-everyone",
+   "area": "conversation",
+   "why": "A succession touches the claimants who lost it, not the winner. Touching everyone must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "if (p && p.id && (ls.loserIds || []).indexOf(p.id) >= 0) return { kind: 'lost-fire'",
+   "replace": "if (p) return { kind: 'lost-fire'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-trouble-lasts",
+   "area": "conversation",
+   "why": "A village's crisis counts for roads.json plunder.disarrayDays from its start. Counting it for ever must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "var recent = function (since) { return since != null && day - since < D; };",
+   "replace": "var recent = function (since) { return since != null; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-ties-uncapped",
+   "area": "conversation",
+   "why": "At most tieMax ties push a neighbour toward Haven. No cap must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "Math.min(ctx.ties, A.tieMax != null ? A.tieMax : Infinity)",
+   "replace": "ctx.ties",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-reason-generic",
+   "area": "conversation",
+   "why": "Each applicant's card gives their own reason from what is true for them. The old stock line must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "reasons[pick1.cause] = this.applicantOwnReason(ov, face, pick1.cause) || reasons[pick1.cause];",
+   "replace": "reasons[pick1.cause] = reasons[pick1.cause];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-food-ignores-stores",
+   "area": "food",
+   "why": "A request to join is fed when the stores hold everyone, the newcomer too, for the winter put-by, out of a hard season. Ignoring the stores (the old card's \"can't feed\") must be seen by test-join-food-words.js.",
+   "file": "src/js/membership.js",
+   "find": "if (!ok && !hard && storeNights >= reserve0) ok = true;",
+   "replace": "if (false) ok = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "join-log-touches-game",
+   "area": "instruments",
+   "why": "The join log is observation only: a log write that draws a random number changes the game. It must be seen by test-join-log.js (the same seed with the log on and off).",
+   "file": "src/js/membership.js",
+   "find": "e = { key: app.logKey, id: app.id || null };",
+   "replace": "e = { key: app.logKey, id: app.id || null }; Math.random();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-log.js"
+    }
+   ]
+  },
+  {
+   "id": "join-log-misses-refusal",
+   "area": "instruments",
+   "why": "Each refusal of a request to join is logged with its day. A missing answer must be seen by test-join-log.js.",
+   "file": "src/js/membership.js",
+   "find": "this.joinLogNote(app, { answer: 'refuse', answerDay: (this.state.scholar || {}).day || 0 });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-log.js"
+    }
+   ]
+  },
+  {
+   "id": "join-nights-not-header",
+   "area": "food",
+   "why": "The join card shows the evening header's nights (stores over the measured draw, plus the newcomer). A heads x 2000 count must be seen by test-join-food-words.js.",
+   "file": "src/js/membership.js",
+   "find": "      return (b == null ? 0 : b) + add;",
+   "replace": "      return (((v.roster || []).length) || 12) * 2000 + add;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-app-reads-words",
+   "area": "instruments",
+   "why": "The play-loop bot reads the join card's answer field (fed) when the card has one, not its words. Reading the words there must be seen by test-join-food-words.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (a.fed != null) return a.fed !== false;",
+   "replace": "  if (a.fed != null) return !/cannot/.test(a.text || '');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "join-shortage-silent",
+   "area": "food",
+   "why": "A real shortage at home short of famine (stores under a day a head) pushes a neighbour toward Haven at half the famine rate (the lead's joining b). test-join-pushes must see the shortage push drop.",
+   "file": "src/js/membership.js",
+   "find": "      else if (ctx.short) out.shortage = (A.shortage || 0) * rest;",
+   "replace": "      else if (false) out.shortage = (A.shortage || 0) * rest;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-visitor-asks",
+   "area": "conversation",
+   "why": "Someone standing at Haven's gate as a visitor does not also send word to join (the mirror of the gate's check; the lead's joining e). test-join-pushes must see the visitor picked.",
+   "file": "src/js/membership.js",
+   "find": "forEach(function (vz) { if (vz && vz.faceId) pending[vz.faceId] = 1; });",
+   "replace": "forEach(function (vz) { if (false) pending[vz.faceId] = 1; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-ties-per-head",
+   "area": "conversation",
+   "why": "A neighbour's own people at Haven count once per village, however many (the lead's joining e). test-join-pushes must see three ties push as more than one.",
+   "file": "src/data/migration.json",
+   "find": "\"tieMax\": 1,",
+   "replace": "\"tieMax\": 3,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-tally-back",
+   "area": "conversation",
+   "why": "Joins are not counted in state.sourceTally; the join log keeps them (the lead's joining f). test-reasons-to-join must see a join tallied again.",
+   "file": "src/js/membership.js",
+   "find": "          if (app.logKey) this.joinLogNote(app, { arriveDay: day, rosterId: nid });",
+   "replace": "          if (app.logKey) this.joinLogNote(app, { arriveDay: day, rosterId: nid }); this.tallySource('join', 'applicant');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-newcomer-no-work",
+   "area": "food",
+   "why": "The join card judges a newcomer by their own expected work (the residents' reader at the first-day settling), not as a flat mouth that brings nothing (the lead's joining c). test-join-food-words must see a farmer break the day.",
+   "file": "src/js/membership.js",
+   "find": "        var nw = this.newcomerExpectedDaily(who[w]);",
+   "replace": "        var nw = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "join-card-reserve-unsaid",
+   "area": "food",
+   "why": "A no on the join card states, as advice, the reserve Haven's people would want, in the header's nights (the lead's joining c). test-join-food-words must see the reserve missing.",
+   "file": "src/js/membership.js",
+   "find": "      var want = fs.reserveShown > 0 ? 'Haven\\'s people would want ' + fs.reserveShown + ' nights put by before taking anyone in' : 'Haven\\'s people would want more put by before taking anyone in';",
+   "replace": "      var want = 'Haven\\'s people would want more put by before taking anyone in';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-twice",
+   "area": "conversation",
+   "why": "Each deed pushes a village's resolve once (the lead's joining a). test-join-pushes must see a second basket the same day push again.",
+   "file": "src/js/membership.js",
+   "find": "        if (seen[key] != null) return 0;",
+   "replace": "        if (false) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-bad-clamped",
+   "area": "conversation",
+   "why": "A bad deed pushes resolve the other way, below nothing, and the daily tick keeps it (the lead's joining a). test-join-pushes must see the tick zero it.",
+   "file": "src/js/membership.js",
+   "find": "          if (!peek) p.leaveResolve = Math.abs(res) < 0.001 ? 0 : +res.toFixed(4);",
+   "replace": "          if (!peek) p.leaveResolve = res < 0.001 ? 0 : +res.toFixed(4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-fed-silent",
+   "area": "conversation",
+   "why": "Haven's food reaching a village's pot is a deed its people saw (ledger fedVillage calls applicantDeed). test-join-pushes must see the food move nobody.",
+   "file": "src/js/ledger.js",
+   "find": "      try { if (this.applicantDeed) this.applicantDeed(villageId, 'fed'); }",
+   "replace": "      try { if (false) this.applicantDeed(villageId, 'fed'); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-app-own-pantry-rule",
+   "area": "instruments",
+   "why": "The play-loop bot takes a join on the card's answer alone, without its own pantry rule (the lead's joining d). test-join-food-words must see the old AFFORD_DAYS rule.",
+   "file": "scripts/policies/playloop.js",
+   "find": "x.id === (appFed(a) ? 'accept' : 'refuse')",
+   "replace": "x.id === (havenView(P).days >= AFFORD_DAYS && appFed(a) ? 'accept' : 'refuse')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-feast-silent",
+   "area": "conversation",
+   "why": "The feast that seals an understanding is a deed its people saw (membership.js proposeAlliance calls applicantDeed). test-join-pushes must see it move nobody.",
+   "file": "src/js/membership.js",
+   "find": "      try { this.applicantDeed(villageId, 'feast'); }",
+   "replace": "      try { if (false) this.applicantDeed(villageId, 'feast'); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-defended-silent",
+   "area": "conversation",
+   "why": "Haven's people sent when a war-pact calls is a deed that village saw (hierarchy answerDefenseCall). test-join-pushes must see it move nobody.",
+   "file": "src/js/hierarchy.js",
+   "find": "        try { if (this.applicantDeed) this.applicantDeed(other, 'defended'); }",
+   "replace": "        try { if (false) this.applicantDeed(other, 'defended'); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-card-without-them",
+   "area": "food",
+   "why": "The petition card counts the stores with the petitioners in (villageAgency petitionFoodWords over havenNightsWithOneMore); a count without them says the same nights twice. test-petition-food-words must see the with-them nights fall.",
+   "file": "src/js/villageAgency.js",
+   "find": "withThem = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(comeIn) : null;",
+   "replace": "withThem = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(0) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-petition-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-card-beds-unsaid",
+   "area": "food",
+   "why": "Haven takes in only as many petitioners as it has beds (_vaAdmitPetitioners); the card says so and counts those. test-petition-food-words must see the beds said.",
+   "file": "src/js/villageAgency.js",
+   "find": "      if (!p.mergeVillage) { try { room = Math.max(0, Math.min(n, this.havenRoom() | 0)); }",
+   "replace": "      if (false) { try { room = Math.max(0, Math.min(n, this.havenRoom() | 0)); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-petition-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-pet-vote-without-them",
+   "area": "instruments",
+   "why": "The play-loop bot's petition vote reads the stores with the petitioners in (playloop.js petitionNights); a vote on today's nights alone took whole villages in on a few nights' food. test-playloop-petition must see five turned away on 10 nights.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return H.kcal / (draw + n * 2000);",
+   "replace": "  return H.kcal / draw;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-petition.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-app-old-card-unread",
+   "area": "instruments",
+   "why": "On a join card with no answer field (an older game, the package holdout's base) the play-loop bot reads the card's words, from the same foodSupports, so both arms have the same player. test-join-food-words must see a no-field card that says the pantry can't feed turned away.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return !/pantry can't feed/.test(String(a.text || ''));",
+   "replace": "  return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-since-unsaid",
+   "area": "conversation",
+   "why": "A person asking again after a no says on the card what changed since they last asked, in their words.",
+   "file": "src/js/membership.js",
+   "find": "            if (told) app.reason = 'Since I last asked: ' + app.reason + (w ? ' ' + w : '');",
+   "replace": "            if (told) app.reason = app.reason;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-old-save-asks",
+   "area": "conversation",
+   "why": "An old save's refusal (no life kept) takes the state when first read as the last ask; it does not let them ask at once.",
+   "file": "src/js/membership.js",
+   "find": "      if (mine && !mine.life) mine.life = now;",
+   "replace": "      if (mine && !mine.life) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-trouble-silent",
+   "area": "conversation",
+   "why": "A new or different trouble at home lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "      if (now.trouble && now.trouble !== prev.trouble) out.push('trouble');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-partner-silent",
+   "area": "conversation",
+   "why": "A partner newly at Haven lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (now.partnerHere && !prev.partnerHere) out.push('partner');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-bereaved-silent",
+   "area": "conversation",
+   "why": "A partner buried lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (now.partnerDead && !prev.partnerDead) out.push('bereaved');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-haven-food-silent",
+   "area": "conversation",
+   "why": "Haven able to feed one more, when their village would know, lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.fed === false && heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-haven-room-silent",
+   "area": "conversation",
+   "why": "Haven with a roof to spare, when their village would know, lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.room === false && heard.room && !(prev.fed === false && !heard.fed)) out.push('haven-room');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-food-not-what-stood",
+   "area": "conversation",
+   "why": "Haven able to feed one more brings someone back only if food stood in the way at the no.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.fed === false && heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "replace": "        if (heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-roof-still-blocks",
+   "area": "conversation",
+   "why": "Food news brings someone back only if the roof did not stand in the way too, unless the word says Haven has room.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.fed === false && heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "replace": "        if (prev.fed === false && heard.fed) out.push('haven-food');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-visit-no-word",
+   "area": "conversation",
+   "why": "A visit to a village's fire carries word of how Haven stands (havenWordReaches from catchUpSim).",
+   "file": "src/js/game.js",
+   "find": "            if (this.havenWordReaches) this.havenWordReaches(village.id);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ]
   }

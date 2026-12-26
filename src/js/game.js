@@ -11351,6 +11351,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.recordVillageLore(this.playerKnowerId(), village.id, { how: how });
           if (how === 'visit') {
             this.recordVillageLore('village:' + village.id, 'haven', { how: 'visit' });
+            if (this.havenWordReaches) this.havenWordReaches(village.id);
           }
         }
       } catch (e) {}
@@ -34204,15 +34205,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // slope knowledge can climb.
       return Math.min(2.0, 1 + known * 0.13);
     },
-    villagerExpectedDaily(person, vid, v) {
+    villagerExpectedDaily(person, vid, v, daysHere) {
       // what THIS person should produce today: capacity × knowledge ×
       // settled × health, at MEAN grit. Expectations judge capacity, not luck —
       // a bad grit day doesn't make you a freeloader.
+      // daysHere (optional): their own days settled, for someone not yet
+      // here (membership.js newcomerExpectedDaily asks with 0).
       const vv = v || this.state.village || {};
       const health = (vv.health && vv.health[vid] !== undefined) ? vv.health[vid] : 100;
       return this.villagerFoodBase(person)
         * this.villagerKnowledgeFactor(vid, vv)
-        * this.strangerFactor(this.villagerDaysHere(vv))
+        * this.strangerFactor(daysHere != null ? daysHere : this.villagerDaysHere(vv))
         * Math.min(1, health / 100);
     },
     villagerDayProduction(person, vid, v) {

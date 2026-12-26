@@ -13,7 +13,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const K = require('./godpath/lib.js'); // installs the mutation hook first
 const PROBE = require('./goals-probe.js');
-const SEED = 9203, DAYS = 30;
+// Seed 9206 (was 9203; changed 2026-12-25 on purpose, w10 package): on
+// 9203 the only food cards in 30 days were begs from unvisited villages in
+// the flat-drain famine that the package removes (unvisited villages now
+// live a real food day), so no food card ever opened and nothing could be
+// left alone. On 9206 a food card is left to lapse on both lead/next
+// ae55464812 (two begs) and the package (an aid offer). Same days, same
+// assertion.
+const SEED = 9206, DAYS = 30;
 if (process.argv[2] === '--run') {
   PROBE.probe({ seed: SEED, policyName: 'playloop', days: DAYS, arm: process.argv[3] })
     .then(o => { process.stdout.write('\nRESULT ' + JSON.stringify({ n: o.foodAnswers, by: o.foodAnswered, promises: o.foodPromises, lapsed: o.foodLapsed }) + '\n'); process.exit(0); },
