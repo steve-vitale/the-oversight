@@ -146,7 +146,8 @@ console.log('E. destroyCell must not leave a stale tent secret behind');
 {
   // D3 (sibling): compost_king bury consumes a unit-less item (miser class).
   const ctx = makeCtx();
-  ctx.state.scholar.inventory.push({ name: 'Mystery meat', kcalEach: 200, kg: 0.5 });
+  // It buries only what has gone bad (the lead's call, 2026-12-25), so the item is spoiled.
+  ctx.state.scholar.inventory.push({ name: 'Mystery meat', kcalEach: 200, kg: 0.5, spoilDay: -99 });
   const fired = ctx._activateAbilityInner('compost_king');
   check('compost activation fired', fired, true);
   check('unit-less item consumed, not NaN-fountained',

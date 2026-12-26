@@ -81,7 +81,9 @@
     },
     'first-grave': {
       name: 'THE FIRST GRAVE',
-      line: (ctx) => `${ctx.name || 'Someone'} is dead. The village digs its first grave, and everyone understands at once: this place can kill you. It just did.`,
+      line: (ctx) => ctx.away
+        ? `${ctx.name || 'Someone'} is dead, out where they fell. There is no body to bury yet, and everyone understands at once: this place can kill you. It just did.`
+        : `${ctx.name || 'Someone'} is dead. The village will dig its first grave, and everyone understands at once: this place can kill you. It just did.`,
       sys: 'SYSTEM: "Oh. Oh no. Was that supposed to happen? The audience is crying. I did not know they could do that."',
     },
     'breach': {

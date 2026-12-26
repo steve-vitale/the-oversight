@@ -103,6 +103,18 @@ function pressedFree(st) {
   return /^free:/.test(((st && st.log) || []).slice(-1)[0] || '');
 }
 
+// ASKING ONE OF THE PARTY (2026-12-24): free on the card, and it only offers
+// what would do something, so the bot takes what it reads: somebody hurt to be
+// got clear or drawn off, a blow to be stood, a way round behind it. Each once
+// a turn. FB_NOASK=1 is the A/B arm.
+function askParty(v, st) {
+  if (process.env.FB_NOASK === '1') return null;
+  if (st.askedTurn !== st.turn) { st.askedTurn = st.turn; st.asked = {}; }
+  const c = (v.choices || []).find(x => /^free:order:/.test(x.id) && !x.again && !st.asked[x.id]);
+  if (c) { st.asked[c.id] = 1; st.asks = (st.asks || 0) + 1; }
+  return c || null;
+}
+
 // The card's ability choices scored by the grid player's plan. The plan's
 // view is built from the card alone: foes as the scene draws them (how far,
 // which way, how they look, whether a blow is winding up), allies, your
@@ -246,7 +258,7 @@ function turn(P, st) {
     // Turning your back within its reach gives it a free blow: step out of
     // reach first when the card says that move does it.
     const back = by('move:back');
-    if (run && run.check.blows.length && back && /out of its reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
+    if (run && run.check.blows.length && back && /out of (its|their) reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
     if (run && (!run.check.blows.length || hpf > 0.15)) return press(run);
     // Not clear yet, but the card says it tires: run anyway and wear it down
     // (the grid's chase: a faster chaser gives up after its pursuits).
@@ -257,6 +269,8 @@ function turn(P, st) {
   // the blow it makes possible.
   const sw = handSwap(v, st);
   if (sw) return press(sw);
+  const ask = askParty(v, st);
+  if (ask) return press(ask);
   // Playing to the count: a still turn (boring), or a quiet one.
   if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));
   // Dodge first: the card promised it misses you there.
@@ -285,6 +299,9 @@ function turn(P, st) {
     if (e) return press(e);
   }
   if (!v.acted) {
+    // Somebody in reach is bleeding their last, and the card says so: hold it.
+    const hold = C.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
+    if (hold) return press(hold);
     // The monster's own counter, when the card offers one (not every turn
     // the same: a verb pressed last turn waits a turn).
     const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
@@ -347,4 +364,4 @@ function drive(Game, st) {
   return st;
 }
 
-module.exports = { state, turn, drive, seen, LOOK, handSwap, pressedFree };
+module.exports = { state, turn, drive, seen, LOOK, handSwap, pressedFree, askParty };

@@ -5525,7 +5525,8 @@
     const cands = carried.length ? carried : pool;
     const r = cands[Math.floor(Math.random() * cands.length)];
     const risk = (contest && contest.risk) || '';
-    const gain = risk === 'extreme' ? 5 : 3;
+    const story = this.keepsakeStoryBond && defOf(r).class === 'sentimental' ? this.keepsakeStoryBond() : 3;
+    const gain = risk === 'extreme' ? Math.max(5, story) : story;
     if (defOf(r).class === 'sentimental' && typeof this.keepsakeGrow === 'function') {
       // keepsakes.js: bond + level beats + the L3 (bond 50) offer.
       this.keepsakeGrow(r, gain, 'contest');
@@ -6034,7 +6035,7 @@
     // PROGRESSION.md). Zero the pool so narrative DIE terminals (the Maw,
     // a verdict) are answerable deaths too, not just the arena-fight path.
     try { const cs = this.state.scholar; if (cs) cs.health = 0; } catch (e0) {}
-    try { if (!this.maybeCheatDeath()) this.playerDeath('contest'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+    this.bearerDies('contest', () => this.maybeCheatDeath());
     return { done: true, outcome: 'died' };
   };
 
@@ -6645,7 +6646,7 @@
         // KILLER NAMED (Lead 2026-12-18): a duel death names the opponent who
         // struck it (contestEngine duel path); a System-made fight is
         // justified, killed to live. Ordeals and the watch path name no one.
-        const _corpse = this.registerDeath({ kind: 'villager', villagerId: pid, name: _nm, cause: 'contest', killerId: (killerId && killerId !== pid) ? killerId : null, justified: true });
+        const _corpse = this.registerDeath({ kind: 'villager', villagerId: pid, name: _nm, cause: 'contest', node: { x: this.map.px, y: this.map.py }, killerId: (killerId && killerId !== pid) ? killerId : null, justified: true });
         if (_corpse) {
           try {
             const _list = this.corpses ? this.corpses() : [];

@@ -59,6 +59,11 @@ call before anything happens).
 - **Disposition:** DOCUMENTED — Steve deliberately removed them in ab148efc;
   not dead code, a design removal. Test rewritten against current systems.
 
+- **Correction (2026-12-25):** not a design removal, and nothing from Steve
+  says so. ab148efc was committed from an old copy and overwrote them by
+  accident. Some of it was rebuilt later. See
+  `evidence/2026-12-25/oct-7-overwrite/README.md`.
+
 ### scholar.wounds write-never → FLAGGED
 - **What:** `src/js/engine/calories.js` resolveDay reads `(scholar.wounds || []).length`
   for the honest-death-cause 'wounds' attribution — but nothing in the codebase

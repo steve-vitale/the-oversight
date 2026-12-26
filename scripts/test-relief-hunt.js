@@ -107,18 +107,30 @@ async function main() {
   ok(k && !k.choices.some(c => c.id === 'hunt') && k.choices.some(c => c.id === 'rally'), 'the hunt is spent; the rally stays');
 
   // ---- 4. the duty's meat is real game ----
-  const wildSum = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); const wl = t && t.wildlife; if (wl) for (const a in wl) n += wl[a] || 0; } return n; };
+  // The ground and the hunt must agree, animal by animal: what is gone from the
+  // wild is exactly what the hunt says it killed, by kind, and nothing appears.
+  // It was "exactly one gone" while a day on the duty was one kill at most.
+  // Since w5 2026-12-25 it is a day's hunt like anybody's own, which can take
+  // several small animals.
+  const wild = () => { const c = {}; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); const wl = t && t.wildlife; if (wl) for (const a in wl) c[a] = (c[a] || 0) + (wl[a] || 0); } return c; };
+  const gone = (a, b) => { const o = {}; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const n = (a[id] || 0) - (b[id] || 0); if (n) o[id] = n; } return o; };
+  // the kills by kind, out of the hunt's own words ("2 Rabbit, Red Fox")
+  let told = {}, takes = 0;
+  const byName = new Map((G.data.animals || []).map(q => [q.name || q.id, q.id]));
+  const tk = G.takeGameNear;
+  G.takeGameNear = function () { const o = tk.apply(this, arguments); takes += o.takes || 0; for (const part of String(o.what || '').split(', ').filter(Boolean)) { const m = part.match(/^(\d+) (.*)$/), id = byName.get(m ? m[2] : part) || part; told[id] = (told[id] || 0) + (m ? +m[1] : 1); } return o; };
+  const same = (x, y) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort());
   let meat = 0, kills = 0;
   const sp = G.stockPantry;
   G.stockPantry = function (kcal, label) { if (label === 'Game meat') meat += kcal || 0; return sp.apply(this, arguments); };
   for (let i = 0; i < 12 && !kills; i++) {
-    const w0 = wildSum(), m0 = meat;
+    const w0 = wild(), m0 = meat; told = {}; takes = 0;
     for (const id of plan.hunters) v.health[id] = 100;
     G.resolveOneAssignment(plan.hunters[0], v.assignments[plan.hunters[0]] || { task: 'hunt' });
-    if (meat > m0) { kills++; ok(wildSum() === w0 - 1, `a kill came off the wildlife (+${meat - m0} kcal of game meat)`); }
+    if (meat > m0) { kills++; const g = gone(w0, wild()), n = Object.values(g).reduce((t, x) => t + x, 0); ok(takes >= 1 && n === takes && same(g, told), `the animals gone from the ground are the kills, by kind (gone ${JSON.stringify(g)}, killed ${JSON.stringify(told)}; +${meat - m0} kcal of game meat)`); }
   }
   ok(kills > 0, 'the hunt duty brought meat home within 12 tries');
-  G.stockPantry = sp;
+  G.stockPantry = sp; G.takeGameNear = tk;
 
   // ---- 5. the rally works the duty twice ----
   let rallyLine = 0;

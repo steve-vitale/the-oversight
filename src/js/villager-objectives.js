@@ -1240,7 +1240,7 @@
       // flesh is worth a trip even with a full pantry — the cautious-test
       // loop only ever sees field meat if someone brings it home).
       var haulSite = null;
-      try { haulSite = this.mapmemHaulCandidate ? this.mapmemHaulCandidate(vid, hx, hy) : null; } catch (e) {}
+      try { haulSite = this.mapmemHaulCandidate ? this.mapmemHaulCandidate(vid, hx, hy, pantry) : null; } catch (e) {}
       if (haulSite) {
         // KNOWLEDGE VALUE (r12): unrevealed flesh is worth more than its
         // kcal — the trip buys the village a new food. Weight the unknown
@@ -1256,9 +1256,32 @@
           }
         } catch (e) {}
         var hw = 1 + Math.min(3, haulSite.estKcal / 2000) + (haulKnow ? 1.5 : 0);
-        hw *= gwHaulMul; // DORMANT MOTIVATIONS (rogue P1): survive/peace avoid the haul
-        cands.push({ kind: 'HAUL', w: hw, site: haulSite });
+        // FOOD WORK (w16 2026-12-24): meat known to be safe is a food trip like
+        // any other, weighed on what it brings home (foodStore.js
+        // haulWorkWeight), so it does not give way with the side work below.
+        var haulFood = null;
+        try {
+          if (!haulKnow && this.haulWorkWeight) haulFood = this.haulWorkWeight(vid, haulSite, this.objDist(hx, hy, haulSite.nx, haulSite.ny), pantry);
+        } catch (eHF) { console.warn('[objectives] haul as food work', eHF); }
+        if (haulFood != null) hw = haulFood;
+        else hw *= gwHaulMul; // DORMANT MOTIVATIONS (rogue P1): survive/peace avoid the haul
+        if (hw > 0) cands.push({ kind: 'HAUL', w: hw, site: haulSite, foodWork: haulFood != null, why: haulKnow ? 'strange' : 'food' });
       }
+      // FETCH BEFORE KILLING AGAIN (agent decision, the lead's, 2026-12-25):
+      // someone set on a hunt who knows of a full load of good meat they can
+      // reach in time goes for that instead, as strongly as they would have
+      // hunted (villager-mapmem.js mapmemFullLoad). A hunt the bearer asked
+      // for is not picked here and stays theirs to order.
+      try {
+        var hfAt = cands.findIndex(function (c) { return c.kind === 'FORAGE' && c.foodRole === 'hunt'; });
+        var hfSite = hfAt >= 0 && this.mapmemFullLoad ? this.mapmemFullLoad(vid, hx, hy) : null;
+        if (hfSite) {
+          var hfW = cands[hfAt].w;
+          cands.splice(hfAt, 1);
+          cands = cands.filter(function (c) { return !(c.kind === 'HAUL' && c.foodWork); });
+          cands.push({ kind: 'HAUL', w: hfW, site: hfSite, foodWork: true, why: 'food' });
+        }
+      } catch (eFB) { console.warn('[objectives] fetch before killing', eFB); }
       // HUNT (return-to-fight, gap-routing 2026-10-27): a villager with a
       // fresh fight memory may be offered the trip back to that fight's
       // tile. objHuntCandidate enforces every gate (fresh memory, armed,
@@ -1336,7 +1359,7 @@
             for (var _hi = 0; _hi < cands.length; _hi++) {
               var _hc = cands[_hi];
               var _side = (_hc.kind === 'HAVEN_CHORE' && !_hc.sickCare && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
-                _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || _hc.kind === 'HAUL';
+                _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || (_hc.kind === 'HAUL' && !_hc.foodWork);
               if (_side) _hc.w = _hc.w * _keep;
             }
           }
@@ -1614,6 +1637,11 @@
       }
       return false;
     },
+    objHaulStrange(site) {
+      var cs = this.corpses ? this.corpses() : [];
+      for (var i = 0; i < cs.length; i++) if (cs[i] && cs[i].id === site.ref) return !!(this.mapmemFoodKnown && !this.mapmemFoodKnown(cs[i]));
+      return false;
+    },
     // objHaulFromSite(vid, hx, hy, o, site) (r13 2026-10-17): build the HAUL
     // objective for a remembered carcass site. Extracted from the lottery
     // path so the dawn-after-kill prioritization builds byte-identical
@@ -1631,6 +1659,11 @@
       o.tightness = Math.max(1, hdist);
       o.partsLeft = 2 * hdist + 3;
       o.targetVid = null; o.companion = null;
+      // why they go, and what they mean to bring (killCarry.js haulNews,
+      // foodStore.js havenBringingToday)
+      o.haulWhy = this.objHaulStrange(site) ? 'strange' : 'food';
+      o.haulKcal = 0; o.haulUnknown = null; o.haulKg = 0; o.haulLeft = 0; o.haulGone = null;
+      o.haulExpect = this.mapmemHaulLoad ? this.mapmemHaulLoad(vid, site) : 0;
       try {
         var _mates = (v.roster || []).filter(function (id) {
           if (id === vid) return false;
@@ -2080,6 +2113,10 @@
         // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder is never
         // picked as a companion/guard — the camp healer stays at Haven.
         try { if (this.medicDutyHolder && this.medicDutyHolder() === id) continue; } catch (e) {}
+        // ASKED WORK IS THE DAY (w5 2026-12-24): someone doing what you asked
+        // is not called off it to walk with a forager, which was a second
+        // day's gathering on top of the asked one.
+        if ((v.assignments || {})[id] || Object.values(v.taskLeads || {}).includes(id)) continue;
         // DORMANT MOTIVATIONS (rogue P1): 'alone' villagers are never asked
         // to walk guard — leave them be. Reads the GENERATED npcGoal.
         try { if (this.npcGoal && this.npcGoal(id) === 'alone') continue; } catch (e) {}
@@ -2318,6 +2355,17 @@
       var s = this.state.scholar;
       var node = null;
       try { node = this.npcNode(vid); } catch (e) { return; }
+      // THE REST OF AN ASKED DAY (w5 2026-12-24): someone asked to forage or
+      // fish worked the morning before they set out. The trip is the rest of
+      // that day, on the same ground, and brings the rest of the same haul
+      // home (foodStore.js dutyFood, foodTripHaul); never a second day.
+      var _dt = obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn() ? (v.dutyTrip || {})[vid] : null;
+      if (_dt && _dt.day !== s.day) _dt = null;
+      var _rest = null;
+      if (_dt && _dt.left > 0 && _dt.got && _dt.role === (obj.foodRole || 'gather')) {
+        _rest = { kcal: _dt.kcal * _dt.left / _dt.parts, parts: _dt.left, got: _dt.got };
+        obj.tx = _dt.ground.x; obj.ty = _dt.ground.y;
+      }
       this.npcSetNode(vid, obj.tx, obj.ty);
       try { this.npcSetInside(vid, false); } catch (e) {}
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
@@ -2327,6 +2375,7 @@
         if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) {
           var _dp = this.dayPart || 0;
           var _day = _dp < 3 ? 3 - _dp : 1;
+          if (_dt) { _day = Math.max(1, Math.min(_day, _dt.left)); _dt.left = 0; }
           obj.partsLeft = obj.tightened ? Math.min(_day, obj.partsLeft || 2) : _day;
         }
       } catch (eDay) { console.warn('[objectives] forager day', eDay); }
@@ -2344,6 +2393,11 @@
       if (_told && (playerAtHaven || (v.roster || []).some(function (id) { return id !== vid && id !== obj.companion && id !== this.villagerId && this.mootAttends(id); }, this))) v.away[vid].saidBack = _told.at;
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
       if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
+      if (_rest) v.away[vid].rest = _rest;
+      // An asked hunt closes the same way out on the trip as at Haven
+      // (game.js askedHuntHome); the rest of a day already begun closed then.
+      if (!_rest && obj.purpose === 'forage' && obj.foodRole === 'hunt' && this.foodDayKind && this.foodDayKind(vid) === 'hunt') v.away[vid].askedHunt = true;
+      else if (obj.purpose === 'forage' && obj.foodRole === 'hunt' && obj.practiceTask === 'hunt') v.away[vid].dutyHunt = true;
       // STANDING ASKS (w13 2026-12-18, agreed with w9): the day's work is
       // stamped when the person commits to it, so a trip of several days
       // still counts and resolveAssignments does not pay a standing ask for
@@ -2420,7 +2474,7 @@
         // SENTENCE-SAFE (playtest deepening r18 2026-10-18, #542 class):
         // haulLabel is monsterDisplayName — proper names keep casing ("The
         // Loud Beast"), descriptors carry articles. Never "the The X".
-        haul: 'sets out for ' + (this.articlePhrase ? this.articlePhrase(obj.haulLabel || 'carcass') : 'the ' + (obj.haulLabel || 'carcass')) + '. "Meat\'s meat. Back with it or not at all."',
+        haul: 'sets out for ' + (this.articlePhrase ? this.articlePhrase(obj.haulLabel || 'carcass') : 'the ' + (obj.haulLabel || 'carcass')) + '. ' + (obj.haulWhy === 'strange' ? '"Somebody has to find out what it is."' : 'Food is short. "Meat\'s meat. Back with what I can carry."'),
         // RETURN-TO-FIGHT (gap-routing 2026-10-27): the hunt line names
         // the beast the way the village knows it (monsterDisplayName:
         // descriptor or village name, never the true name pre-System).
@@ -2898,7 +2952,9 @@
           if (!o.indoor || o.state !== 'indoor') continue;
         }
         // indoor: hold the door, live the chore
-        try { if (!this.npcInside(rid)) this.npcSetInside(rid, true); } catch (e) {}
+        // (asked for wood, stone or deadfall, they are out in the yard and the near trees while it is light)
+        var _yard = (this.dayPart || 0) < 3 && o.kind === 'HAVEN_CHORE' && (o.chore === 'wood' || o.chore === 'stone' || o.chore === 'deadfall');
+        try { if (this.npcInside(rid) === _yard) this.npcSetInside(rid, !_yard); } catch (e) { console.warn('[objectives] yard work', e); }
         try {
           var nn = this.npcNeeds(rid);
           nn.hunger = Math.min(100, (nn.hunger || 0) + 1);
@@ -3394,6 +3450,8 @@
           if (playerAtHaven) this.say(`🥩 ${nm} is back with strange meat: unknown flesh in the pantry. "Test it cautiously before anyone eats."`);
           try { this.bumpTrust(vid, 1); } catch (e) {}
         }
+        // told at the fire (killCarry.js haulNews): who went, for what, what came back
+        try { if (this.haulNote) this.haulNote(vid, ho, ho.haulKg, ho.haulLeft); } catch (eN) { console.warn('[objectives] haul news', eN); }
         var hk = 0, hn = 'Hauled meat';
         try {
           hk = ho.haulKcal || 0; hn = ho.haulName || hn;

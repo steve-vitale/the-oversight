@@ -45,6 +45,22 @@ const K = require('./lib'), T = K.reporter('hearth-field-settlement');
     G.hurtVillager(id, rec.vTaken, 'monster', rec);
     T.ok('no keepsake: no deed heal, the plain outcome lands', !rec.deedHeal && v.health[id] === rec.vHpLeft && stale() === base, 'deedHeal=' + rec.deedHeal + ' health=' + v.health[id] + ' left=' + rec.vHpLeft + ' stale=' + stale());
 
+    // Somebody whose own ceiling is over 100 (a health gift). The heal used
+    // to be cut off at 100, so it LOWERED them, and the fight's wound was then
+    // refused as stale: in one replay two people lost 17 results that way.
+    const realMax = G.villagerMaxHealth;
+    G.villagerMaxHealth = function (who) { return who === id ? 130 : realMax.call(this, who); };
+    try {
+      for (const start of [109, 130]) {
+        fresh(start, true);
+        base = stale();
+        rec = G.fieldFight(id, prey(), null, { intent: 'fight', rng: () => 0.5 });
+        T.ok('over 100 (' + start + '): the hearth never lowers anybody', v.health[id] >= start && v.health[id] <= 130, 'health=' + v.health[id]);
+        const took = G.hurtVillager(id, rec.vTaken, 'monster', rec);
+        T.ok('over 100 (' + start + '): the wound lands', rec.vTaken > 0 && took !== false && stale() === base && v.health[id] < start, 'taken=' + rec.vTaken + ' health=' + v.health[id]);
+      }
+    } finally { G.villagerMaxHealth = realMax; }
+
     // Failing control: an unexplained heal between fight and settlement is
     // still refused. The fix carries the deed's heal, not any health drift.
     fresh(70, true);

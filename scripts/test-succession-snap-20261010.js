@@ -21,46 +21,11 @@
 //      via the shortfall branch) — and the link can never vest BELONG
 //      (trust <50, arrears>0).
 // Run: SEED=11 node scripts/test-succession-snap-20261010.js (also 222, 3333)
-// Node harness: full src/js/*.js list in index.html order, minus DOM-only
-// (app.js/sprites.js/tile-scenes.js/move-anim.js/drama.js). Math.random is
-// seeded BEFORE eval (modules capture it at load).
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-
-// ---- seeded RNG BEFORE eval ----
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    var t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
+// The whole game in index.html order, through the shared loader (w16 2026-12-25;
+// the list written out here had fallen behind the game and no longer loaded it).
 const SEED = parseInt(process.env.SEED || '11', 10);
-Math.random = mulberry32(SEED);
-
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-global.window = global; // equipment.js needs window at LOAD; deleted before play
-[
-  'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
-  'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
-  'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
-  'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js',
-  'src/js/broadcast.js', 'src/js/contestEngine.js', 'src/js/alienPlayers.js',
-  'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',
-  'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js', 'src/js/corpses.js',
-  'src/js/corruption.js', 'src/js/lifeseed.js', 'src/js/progression.js',
-  'src/js/ledger.js', 'src/js/abilityActions.js', 'src/js/monsterBehaviors.js',
-  'src/js/statusEffects.js', 'src/js/villager-agency.js', 'src/js/fieldFights.js',
-  'src/js/villager-objectives.js', 'src/js/codex-people.js', 'src/js/membership.js',
-  'src/js/hierarchy.js', 'src/js/debug-scenarios.js', 'src/js/build.js',
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-delete global.window; // sync combat path, per harness lessons
-const Game = globalThis.Scattering.Game;
+const { loadGame } = require('./sim-harness');
+let Game;
 
 let failures = 0;
 function ok(cond, label) {
@@ -71,7 +36,9 @@ const dayNow = () => (Game.state.scholar || {}).day || 0;
 const setDay = (d) => { Game.state.scholar.day = d; };
 
 (async () => {
-  await Game.init();
+  const loaded = await loadGame({ seed: SEED, mode: 'hierarchy', narration: true });
+  Game = loaded.Game;
+  if (loaded.loadFails.length) throw Error('did not load: ' + loaded.loadFails.join('; '));
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   try { Game.depart(); } catch (e) {}
@@ -133,7 +100,9 @@ const setDay = (d) => { Game.state.scholar.day = d; };
   ok(link.status === 'active' && link.trust === 7, `active at trust 7 (status ${link.status}, trust ${link.trust})`);
 
   // ---- 5. successionCrisis (Haven-side): haircut, mourning, leverage ----
-  link = mkSub(); // Haven subordinate
+  { const young = mkSub(); // a bond under 21 days: a talk is staged instead (2026-10-11)
+    ok(Game.successionCrisis(young.id) === 'grace' && young.trust === 22 && young.tributeKcalPerWeek === 4000 && !!young.pendingRenegotiation && !young.mourningUntil, 'a young bond is not pressed: they want to talk first'); }
+  link = mkSub(); link.day = d0 - 30; // Haven subordinate, an old enough bond
   const stBefore = link.tributeKcalPerWeek;
   const r5 = Game.successionCrisis(link.id);
   ok(r5 === 'shaken', `successionCrisis returns 'shaken' (got ${r5})`);
@@ -141,7 +110,7 @@ const setDay = (d) => { Game.state.scholar.day = d; };
   ok(link.status === 'active', `link ACTIVE (got ${link.status})`);
   ok(link.mourningUntil === d0 + 7, `mourning set Haven-side (got ${link.mourningUntil})`);
   ok(link.tributeKcalPerWeek === Math.round(stBefore * 1.5), `they install their own: tribute up 1.5x (${stBefore} -> ${link.tributeKcalPerWeek})`);
-  const plink = mkPrim(); // Haven primary
+  const plink = mkPrim(); plink.day = d0 - 30; // Haven primary
   const ptBefore = plink.tributeKcalPerWeek;
   Game.successionCrisis(plink.id);
   ok(plink.trust === 22, `primary-side link also -8, no extra -10 stack (got ${plink.trust})`);

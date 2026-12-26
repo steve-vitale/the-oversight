@@ -158,7 +158,7 @@
       if (this.abilitySlots() - (s.abilities || []).length > 0) { s.knackWaitSaid = false; return true; }
       if (!s.knackWaitSaid) {
         s.knackWaitSaid = true;
-        this.say('💭 No free ability slots. (It waits. It will come back when a slot opens.)');
+        this.say('💭 ' + this.giftWaitLine());
       }
       return false;
     },
@@ -173,7 +173,7 @@
       if (!choice) return null;
       s.abilities = s.abilities || [];
       if (s.abilities.length >= this.abilitySlots()) {
-        this.say('No free ability slots. (It waits. It will come back when a slot opens.)');
+        this.say(this.giftWaitLine());
         return null;
       }
       s.abilities.push({ id: choice.id, name: choice.name, desc: choice.description, level: 1, xp: 0, latent: true });

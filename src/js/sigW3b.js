@@ -323,9 +323,7 @@
           if (isP && dancing) {
             dmult = 0; why.push('dancing — untouchable');
           } else {
-            var dx = t.mx - m.mx, dy = t.my - m.my;
-            var dot = dx * m.clFacing.x + dy * m.clFacing.y;
-            if (dot <= 0) { dmult *= 0.5; why.push('flank — the kick sweeps past'); }
+            if (_g.Scattering.combat.sideOfBody(m, t.mx, t.my, m.clFacing.x, m.clFacing.y) !== 'front') { dmult *= 0.5; why.push('flank — the kick sweeps past'); }
             if (isP && moved) { dmult *= 0.25; why.push('moving ON the beat — it catches air'); }
           }
           var kdmg = Math.round(base * dmult);
@@ -347,7 +345,7 @@
           // the kick is LOUD — a full-force landing can deafen. The line
           // doesn't care that you can't hear it. That's the point.
           if (isP && dmult === 1 && !deaf && Math.random() < 0.25) {
-            try { game.applyStatus(p, 'deaf', { turns: 3, source: 'the downbeat kick' }); } catch (err) {}
+            try { game.applyStatus(p, 'deaf', { turns: 3, source: 'the downbeat kick', by: m.key }); } catch (err) {}
             game.say('Your ears ring, then go cotton-quiet. (DEAFENED — the beat count is gone, but the beat isn\u2019t.)');
           }
         }
@@ -735,10 +733,10 @@
       const out = [];
       const spool = liveMonsters(this, 'spool')[0];
       if (spool && spool.spPhase === 'replay') {
-        out.push('<button class="self-btn" data-sigw3b="tbSpoolExamineReel" ' + dis + ' title="Read the loaded reel frame by frame — exact numbers, and what\u2019s next">🎞 Reel</button>');
+        out.push('<button class="self-btn" data-sigw3b="tbSpoolExamineReel" ' + dis + ' title="Frame by frame: exact numbers, and what\u2019s next.">🎞 Reel</button>');
       }
       if (liveMonsters(this, 'chorus_line').length) {
-        out.push('<button class="self-btn" data-sigw3b="tbChorusDance" ' + dis + ' title="Dance on the beat — untouchable while you keep the rhythm, but dancing is your whole turn">💃 Dance</button>');
+        out.push('<button class="self-btn" data-sigw3b="tbChorusDance" ' + dis + ' title="Untouchable while you keep the rhythm. Takes your whole turn.">💃 Dance</button>');
         let hasG = false;
         try { hasG = this.hasItem('gravel'); } catch (e) {}
         if (hasG) out.push('<button class="self-btn" data-sigw3b="tbChorusThrowGravel" ' + dis + ' title="Throw gravel — arrhythmic, breaks the line\u2019s count for a round">🪨 Gravel</button>');

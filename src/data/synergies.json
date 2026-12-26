@@ -199,7 +199,7 @@
     "discovery_method": {
       "type": "simultaneous",
       "hint": "Seek water when the sky is already giving it.",
-      "tease1": "The dowsing stick twitched toward the clouds. That's... not how it's supposed to work.",
+      "tease1": "The stick in your hand twitched toward the clouds. That's... not how it's supposed to work.",
       "tease2": "Rain bent toward your outstretched hand. Just a little. Just enough to notice. The clouds seemed surprised too."
     }
   },
@@ -569,7 +569,7 @@
       ],
       "hint": "Track like a hunter. Then forage. The signs are the same.",
       "tease1": "You saw a broken twig and knew \u2014 not an animal, a plant. The forager's teaching surfaced unbidden.",
-      "tease2": "Tracker eyes + plant knowledge. You followed the signs to a patch of exactly what you needed. The wild provides."
+      "tease2": "Your eyes and what you know of plants agreed on the way. You followed the signs to a patch of exactly what you needed. The wild provides."
     },
     "flags": []
   },
@@ -646,7 +646,7 @@
       "type": "simultaneous",
       "hint": "Get hit. Hit back. Refuse the difference.",
       "tease1": "You took a blow you could have dodged, and the counter landed twice as hard. Your ribs filed a complaint. Your fists overruled it.",
-      "tease2": "Hurt and swinging, you felt the second wind coming early \u2014 like your body had decided the bill was already paid. One more trade and it won't ask permission."
+      "tease2": "Hurt and swinging, you felt your breath come back early \u2014 like your body had decided the bill was already paid. It is starting not to ask permission."
     },
     "flags": []
   },
@@ -750,7 +750,7 @@
       ],
       "hint": "Charm them first. Then hear what the charm loosened.",
       "tease1": "You complimented Mara's stew and by dessert you knew who'd been stealing firewood. Nobody meant to tell you. They just... did.",
-      "tease2": "Your silver tongue opened the door; your listening walked through it. Three conversations in one evening, and every one of them handed you something they hadn't meant to."
+      "tease2": "Your words opened the door; your listening walked through it. Conversation after conversation this evening, and every one of them handed you something they hadn't meant to."
     },
     "flags": []
   },
@@ -1153,8 +1153,8 @@
         "foraging"
       ],
       "hint": "Know the plant. Then follow its signs.",
-      "tease1": "You identified a half-eaten stem and the plant-tracker's teaching surfaced \u2014 follow the browse line, find the patch. Your teacher would be proud.",
-      "tease2": "Identification, tracking, foraging \u2014 three skills, one motion. You read the patch like a letter the forest wrote you personally."
+      "tease1": "You knew a half-eaten stem, and an old teaching surfaced \u2014 follow the browse line, find the patch. Your teacher would be proud.",
+      "tease2": "Knowing, following, gathering \u2014 it was all one motion. The ground read like a letter the forest wrote you personally."
     },
     "flags": []
   },
@@ -1237,7 +1237,7 @@
       "type": "simultaneous",
       "hint": "Wound it, then stay with the trail. Don\u2019t let it go.",
       "tease1": "The blood told you where it was going, and your feet already knew. For a moment the trail felt\u2026 complete.",
-      "tease2": "Twice you\u2019ve stayed with a blood trail to the end. The woods are teaching you a longer patience."
+      "tease2": "Again you stayed with the red trail to its end. The woods are teaching you a longer patience."
     },
     "paths": [
       "hunter"
@@ -1625,7 +1625,13 @@
       "herbal_remedy"
     ],
     "minLevel": 3,
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "healing.true_cure",
+        "op": "add",
+        "value": 1
+      }
+    ],
     "flags": [
       "true_cure"
     ],
@@ -1786,8 +1792,8 @@
     "discovery_method": {
       "type": "sustained",
       "hint": "Spend blood holding the phase blade. Let it taste what you pay.",
-      "tease1": "The phase blade hummed after the blood price, a note you felt in your teeth.",
-      "tease2": "The blade doesn't just cut anymore \u2014 it collects. Every blood price makes the edge angrier. Keep paying. It keeps cutting."
+      "tease1": "The phase blade hummed after you paid in blood, a note you felt in your teeth.",
+      "tease2": "The blade doesn't just cut anymore \u2014 it collects. Every time you pay in blood the edge gets angrier. It keeps cutting."
     },
     "flags": []
   },
@@ -2065,7 +2071,11 @@
       {
         "on": "onStatusApplied",
         "if": {
-          "status": "fear",
+          "status": [
+            "fear",
+            "hesitate",
+            "stun"
+          ],
           "targetKind": "foe"
         },
         "do": [
@@ -2076,6 +2086,27 @@
           }
         ],
         "say": "{name}: frightened and bought off at once, {target} backs two steps out of the fight."
+      },
+      {
+        "on": "onHit",
+        "if": {
+          "role": "ally",
+          "actorFriend": true,
+          "actorEmboldened": true,
+          "targetKind": "foe",
+          "selfHolds": [
+            "rally_aura",
+            "sweetener"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 2
+          }
+        ],
+        "say": "{name}: hit by someone who fights like they're owed, {target} backs two steps out of the fight."
       }
     ],
     "flags": [
@@ -2519,6 +2550,84 @@
           }
         ],
         "say": "{name}: blind, {target} eats a shove and goes down on one knee for a turn."
+      },
+      {
+        "on": "onStrike",
+        "if": {
+          "targetKind": "foe",
+          "selfBlinked": true,
+          "selfRaging": true,
+          "selfHolds": [
+            "blink",
+            "rage"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: out of nowhere and furious, {target} eats a shove and goes down on one knee for a turn."
+      },
+      {
+        "on": "onBlocked",
+        "if": {
+          "brace": true,
+          "targetKind": "foe",
+          "selfHolds": [
+            "turncoat",
+            "unbreakable"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: the blow lands on a brace, and {target} goes down on one knee for a turn."
+      },
+      {
+        "on": "onDodge",
+        "if": {
+          "targetKind": "foe",
+          "selfHolds": [
+            "nowhere_man",
+            "cornered_rat"
+          ]
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: {target} swings at where you were, eats a shove and goes down on one knee for a turn."
       }
     ],
     "flags": [

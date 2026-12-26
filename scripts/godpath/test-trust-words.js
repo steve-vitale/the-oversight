@@ -1,85 +1,64 @@
-// test-trust-words: the evening says trust in words, never as a number.
-//
-// Found in the play-loop saves (w10 2026-12-23): a refused call for help read
-// "asks a lot for trust 22", and the fire's link rows read "Trust +6, the
-// food forgone". The number stays in the engine; the screen says how the
-// bond feels (hierarchy.js trustWord: firm, steady, cooling, fraying) and
-// which way a choice moves it (trustShiftWords).
-//
-// 1. The words themselves, at each band and each direction.
-// 2. A neighbour refuses the signal fire (trust under the ask): the line
-//    names the bond in a word and carries no trust number.
-// 3. Sending grain: the line says trust grows, with no number.
-// 4. The fire's link rows (forgive an old debt): words, no number.
-// 5. Every ask and choice in havenLife.js's source: no "trust +N" / "trust -N".
-// Control: the detector catches the old lines ("asks a lot for trust 22",
-// "Trust +6", "(Trust +8.)", "trust −10", "−4 trust").
-//
-// Run: node scripts/godpath/test-trust-words.js
+#!/usr/bin/env node
+// test-trust-words.js: trust is said in words on screen, never as a number,
+// where the code already has the words (coordinator 2026-12-25, after
+// "(70/100, steady)" on a person card: "Growth is felt" / "If you don't
+// know, it doesn't show"). Where a number told the player what was needed,
+// the words still say where they stand AND what is missing. Reading People
+// still reads finer than the band alone.
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const K = require('./lib');
 const T = K.reporter('test-trust-words');
-
-// A trust number on screen: "trust 22", "Trust +6", "trust −10", "−4 trust".
-const NUMBERED = /trust\s*[+\-−]?\s*\d|[+\-−]\d+\s*trust/i;
+const ROOT = path.resolve(__dirname, '..', '..');
 
 (async () => {
-  T.section('control: the detector catches the old lines');
-  for (const old of ['"The Bloodied asks a lot for trust 22," says Ana.', 'Trust +6, the food forgone', 'remember who fed her. (Trust +8.)', 'Refuse aloud (trust −10)', 'Refuse aloud (−4 trust)']) {
-    T.ok('caught: ' + old, NUMBERED.test(old));
-  }
-  T.ok('control: words pass', !NUMBERED.test('Trust grows a little, the food forgone') && !NUMBERED.test('trust between us is cooling'));
-
-  const G = await K.load({ seed: 7 });
+  const G = await K.load({ seed: +(process.env.SEED || 7) });
   K.newRun(G);
-  const S = G.state;
-  S.systemArrived = true;
+  const v = G.state.village;
+  const digit = s => /\d/.test(String(s));
 
-  T.section('1. the words');
-  T.ok('bands: firm, steady, cooling, fraying', G.trustWord(80) === 'firm' && G.trustWord(55) === 'steady' && G.trustWord(30) === 'cooling' && G.trustWord(12) === 'fraying');
-  T.ok('shifts: grows, grows a little, falls a little, falls', G.trustShiftWords(8) === 'trust grows' && G.trustShiftWords(3) === 'trust grows a little' && G.trustShiftWords(-4) === 'trust falls a little' && G.trustShiftWords(-12) === 'trust falls');
+  T.section('1. the finer read, in band words');
+  const L = t => G.trustLean(t);
+  T.ok('24: near Wary (top of Distrustful)', L(24) === 'near Wary', L(24));
+  T.ok('12: barely Distrustful', L(12) === 'barely Distrustful', L(12));
+  T.ok('18: firmly Distrustful', L(18) === 'firmly Distrustful', L(18));
+  T.ok('49: near Friendly', L(49) === 'near Friendly', L(49));
+  T.ok('95: firmly Devoted (no band above)', L(95) === 'firmly Devoted', L(95));
+  T.ok('0: firmly Hostile (no band below to be barely in)', L(0) === 'firmly Hostile', L(0));
+  const vid = (v.roster || []).find(id => id !== G.villagerId);
+  v.trust = v.trust || {}; v.trust[vid] = 70;
+  const plain = G.trustTone(vid);
+  const mt = G.modTarget; G.modTarget = function (t, d) { return t === 'social.trust_read' ? 1 : mt.call(this, t, d); };
+  let read = '';
+  try { read = G.trustTone(vid); } finally { G.modTarget = mt; }
+  T.ok('Reading People: no number on the card', !digit(read), read);
+  T.ok('Reading People: a finer read than the band alone', read !== plain && read.startsWith(plain) && /near Loyal/.test(read), `${plain} -> ${read}`);
+  T.ok('without it: the band alone, no number', !digit(plain) && plain === 'Friendly.', plain);
 
-  T.section('2. a refused call for help');
-  const ovs = (S.otherVillages || []).filter(o => o && o.id !== 'haven' && !o.extinct);
-  ovs.forEach(o => { o.generated = true; o.rumored = true; o.crisis = null; });
-  S.networkLive = true;
-  G._formLink(ovs[0].id, {}, null);
-  const link = G.linkWith(ovs[0].id);
-  link.trust = 22;
-  S.aidCrisis = null;
-  G.raiseAidCrisis('Something at the door', 4);
-  let said = K.captureSays(G);
-  G.callForHelp('signal');
-  said.restore();
-  const refusal = said.find(l => /asks a lot/.test(l));
-  T.ok('the neighbour refused: the line is there', !!refusal, said.join(' / '));
-  T.ok('the refusal names the bond in a word', refusal && /fraying/.test(refusal), refusal);
-  T.ok('no trust number in the refusal', refusal && !NUMBERED.test(refusal), refusal);
-  T.ok('the engine still holds the number', link.trust === 22);
-  S.aidCrisis = null;
+  T.section('2. what is needed, said as where they stand and what is missing');
+  const gw = (t, n, f, s) => G.trustGapWords(t, n, f, s);
+  T.ok('short by a little', /they'd need to trust you a little more to join you/.test(gw(17, 20, 'to join you')) && !digit(gw(17, 20, 'to join you')), gw(17, 20, 'to join you'));
+  T.ok('short by more', /trust you more /.test(gw(8, 20, 'to join you')), gw(8, 20, 'to join you'));
+  T.ok('short by much more', /much more/.test(gw(0, 20, 'x')), gw(0, 20, 'x'));
+  T.ok('met: enough', /that is enough for full shares/.test(gw(15, 15, 'for full shares', 'ov')), gw(15, 15, 'for full shares', 'ov'));
+  T.ok('a village is read in its own words', /^They know your face/.test(gw(12, 20, 'to share the ground', 'ov')), gw(12, 20, 'to share the ground', 'ov'));
+  T.ok('a person: where they stand, plainly', /^They still distrust you: /.test(gw(17, 20, 'to join you')), gw(17, 20, 'to join you'));
 
-  T.section('3. sending grain');
-  S.village.pantry = [{ name: 'Foraged food', kcalEach: 500, units: 10, safe: true }];
-  said = K.captureSays(G);
-  G.tendLink(link.id);
-  said.restore();
-  const grain = said.find(l => /sends .*kcal/.test(l));
-  T.ok('the grain went: the line is there', !!grain, said.join(' / '));
-  T.ok('the grain line says trust grows', grain && /Trust grows/.test(grain), grain);
-  T.ok('no trust number in the grain line', grain && !NUMBERED.test(grain), grain);
+  // the party refusal through the real path
+  const st = G.state.scholar;
+  st.codexUnlocked = true; G.state.systemArrived = true; v.partyUnlocked = true;
+  const who = (v.roster || []).filter(id => id !== G.villagerId)[1];
+  v.trust[who] = 14;
+  const r = G.inviteToParty(who);
+  T.ok('inviting someone who barely knows you: refused, in words, with what is missing', r && r.ok === false && /still distrust you: they'd need to trust you/.test(r.msg || '') && !/Trust \d|\d+\/\d+/.test(r.msg || ''), JSON.stringify(r));
 
-  T.section('4. the fire\'s link rows');
-  link.arrears = 2000; link.arrearsCalled = false;
-  const rows = (G.havenGatherings() || []).filter(r => /^(forgive|arrears|grain):/.test(String(r.id)));
-  const forgive = rows.find(r => /^forgive:/.test(r.id));
-  T.ok('the forgive row is offered', !!forgive, rows.map(r => r.id).join(','));
-  T.ok('the forgive row says it in words', forgive && /^Trust grows/.test(forgive.sub), forgive && forgive.sub);
-  T.ok('no link row carries a trust number', rows.every(r => !NUMBERED.test(r.label + ' ' + r.sub + ' ' + (r.why || ''))), rows.map(r => r.sub).join(' | '));
-
-  T.section('5. every ask and choice in the source');
-  const src = K.readSrc('src/js/havenLife.js');
-  const hits = src.split('\n').filter(l => !/^\s*\/\//.test(l) && /ch\(|sub:|label:|why:/.test(l) && /(trust\s*[+\-−]\d|[+\-−]\d+\s*trust|Need \d+\+ trust)/i.test(l));
-  T.ok('no ask or choice in havenLife.js prints a trust number', hits.length === 0, hits.map(h => h.trim().slice(0, 120)).join(' | '));
-
+  T.section('3. no number left in the screen forms');
+  const src = f => fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8');
+  T.ok('app.js: the realm link row has no trust number', !/· trust \$\{l\.trust\}/.test(src('app.js')));
+  T.ok('app.js: the realm choices name no trust change in numbers', !/trust [+−-]\d/.test(src('app.js').split('\n').filter(l => /btn\('/.test(l)).join('\n')));
+  T.ok('hierarchy.js: no "trust: N" or "Trust with X: N"', !/trust: \$\{link\.trust\}|Trust with \$\{[^}]*\}: \$\{link\.trust\}|trust \$\{link\.trust\}, below/.test(src('hierarchy.js')));
+  T.ok('betrayal.js: no "Trust 20+ needed" or "(Trust N/15.)"', !/Trust 20\+ needed|\/15\.\)/.test(src('betrayal.js')));
+  T.ok('party.js: no "(Trust N/floor)"', !/\(Trust \$\{trust\}\//.test(src('party.js')));
   T.done();
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e && e.stack || e); process.exit(1); });

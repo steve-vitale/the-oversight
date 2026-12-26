@@ -15,6 +15,14 @@ function check(name, fn) {
   catch (e) { fail++; console.log('  FAIL -', name, '::', e.message.split('\n')[0]); }
 }
 const over = (Game) => !Game.tbfight || Game.tbfight.over;
+// You walk clear of what you have been near (91d756f2ed, 2026-12-24, w15 on the
+// lead's decision: a fight begun from across the ground is a fight). These
+// three used to start far apart; now they stand beside it first, as somebody
+// walking away has. test-opening-holds.js covers the far start.
+function beside(Game, m, p) {
+  p.mx = m.mx - 1; p.my = m.my;
+  assert.ok(!Game.tbEndCheck() && !over(Game), 'the fight should hold beside it');
+}
 const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
 
 (async () => {
@@ -70,7 +78,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     const Game = await H.newCombatReadyGame();
     const mk = H.synthFight(Game, 'speedbump_turtle', { mhp: 60, php: 100 });
     const m = Game.tbFighter(mk), p = Game.tbFighter('p');
-    m.mx = 7; m.my = 4; p.mx = 2; p.my = 4; // distance 5, snap radius 1
+    m.mx = 7; m.my = 4; beside(Game, m, p); p.mx = 2; p.my = 4; // distance 5, snap radius 1
     const ended = Game.tbEndCheck();
     check('T4 turtle at distance 5, no telegraph: disengages (the fix survives)', () => {
       assert.ok(ended && over(Game), 'turtle disengage regressed!');
@@ -131,7 +139,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     const Game = await H.newCombatReadyGame();
     const mk = H.synthFight(Game, 'moderator', { mhp: 160, php: 200 });
     const m = Game.tbFighter(mk), p = Game.tbFighter('p');
-    m.mx = 8; m.my = 4; p.mx = 2; p.my = 4; // distance 6 > max(2, reach 4)
+    m.mx = 8; m.my = 4; beside(Game, m, p); p.mx = 2; p.my = 4; // distance 6 > max(2, reach 4)
     const ended = Game.tbEndCheck();
     check('T8 moderator at distance 6 (past reach 4): disengages', () => {
       assert.ok(ended && over(Game), 'fight held past the monster\'s own reach');
@@ -145,7 +153,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     const Game = await H.newCombatReadyGame();
     const mk = H.synthFight(Game, 'speedbump_turtle', { mhp: 60, php: 200 });
     const m = Game.tbFighter(mk), p = Game.tbFighter('p');
-    m.mx = 5; m.my = 4; p.mx = 4; p.my = 4; // adjacent: turtle declares
+    m.mx = 5; m.my = 4; beside(Game, m, p); // adjacent: turtle declares
     m.telegraph = { kind: 'squares', cells: [{ cx: 5, cy: 4 }], dmg: [20, 30], attackName: 'Snap Decision',
       pattern: { type: 'ambush', radius: 1 }, turnsLeft: 1 };
     p.mx = 1; p.my = 4; // player walks to distance 4

@@ -18,6 +18,11 @@
 //   - generatePossessions(vid)
 //   - payRespects(cid)
 //   - codexDeathSync()
+//   - deathPlaceOf(vid) -> {x, y, mx, my, how} | null: where a person really was when they died (the bearer's tile, with the bearer, or their own map node); null when nothing places them (w9 2026-12-25)
+//   - deathNewsOf(vid) / havenKnowsDeath(vid) / bearerKnowsDeath(vid) / deathsUnknownToBearer() / deathMournDay(c): who knows a death yet; no record means both know (w9 2026-12-25)
+//   - deathNewsOpen(corpse, opts) -> true when Haven knows at once; deathNewsTick(): each part, word moves with people (carriers home, the bearer home, the body found, overdue, given up)
+//   - pantryDaysShown(): the stores header counting the dead the bearer does not know of as mouths still fed
+//   - unheardDraw(): the kcal a day set aside for those dead, shared by the forecast and the pantry trend
 //   - recoverBearer(): overnight, the village recovers the dead bearer's body to the fire and digs the grave; burial stays the successor's act (journey-succession r9 2026-10-12)
 // rules:
 //   - the_village_brings_its_bearer_home: the death beat's "somebody else starts digging" is real — one day after the bearer's death the village recovers the body to the fire and digs the grave (v.pendingBurials, fired from endDay). The death pack rides home on the corpse; the filling of the grave is the successor's (code: recoverBearer, Steve's loot-as-action law untouched)
@@ -26,6 +31,11 @@
 //   - hide_handling_teaches: taking an animal hide (corpse loot per-item or batch, butchering a carcass, taking rawhide from the stash) teaches hide_armor L1 — handling the material teaches the shape, breaking the hide_armor circular dependency (code: noteHideHandled, 2026-10-13; predicate + butcher/stash wiring 2026-10-16)
 //   - ash_pile: a phoenix victim's corpse is flagged ash -- no body, no decay, no disease, no trauma (ashes aren't gross); carried gear ONLY (never stashed) as the lootable pack; pocketing it fires loot_ash (amplified theft; worse still when the bearer takes their own victim's gear); the ash description states the village norm (code: phoenixAshDeath/phoenixAshGearPack in game.js, Steve 2026-10-09)
 //   - kill_xp_once: registerDeath calls harvestKill (tracks.js) once per death, after the double-death guard, so a person killed by a person pays the killer once (code: registerDeath, Steve 2026-12-18)
+//   - a_body_lies_where_they_fell: a person's corpse lies where they really were when they died: the bearer's own tile, the bearer's tile for anyone travelling with them, otherwise their own map node (village.nodePos; Haven when they never left). A death site that knows better passes opts.node (raids at another fire, the arena under the bearer). Nothing places them: warned, then laid at the bearer's tile as before (code: deathPlaceOf, registerDeath; the lead's call 2026-12-25)
+//   - those_beside_you_tell_you: a death among the people travelling with the bearer (party and followers), or seen by one of them, is told to the bearer at once and known; villager-kind dead count (code: partyDeathNotify, corpseIsPerson)
+//   - word_comes_home_with_people: a death away from Haven (or at Haven while the bearer is out) is heard by Haven only when someone who knows it is at Haven: a witness or companion who saw it, the bearer, or whoever came on the body; otherwise, past the errand's own length (data: tracks.json deathNews), Haven worries and then gives them up. Until Haven hears, no grief, no death gossip, no first grave, no expedition death row (code: deathNewsOpen, deathNewsTick, _dnHear; the lead's call 2026-12-25, ours under "If you don't know, it doesn't show")
+//   - the_screen_shows_what_the_bearer_knows: the headcount, the People list (as away), the roll, the stores header, the codex page and the departure line show a death only once the bearer saw it, found the body or was told; the bearer is told at the fire when Haven hears with them there or when they come home after; the first grave fires when both know (code: bearerKnowsDeath, _dnBearerLearns, _dnGrave)
+//   - truth_ends_runs: who is alive for the mechanics, and every end condition, is the real roster; only displays and the village's reactions wait (code: registerDeath, removeVillager unchanged)
 // consumes:
 //   - state.corpses
 /* CORPSE SYSTEM
@@ -125,6 +135,29 @@
     },
 
     // ---------- death registration ----------
+
+    // DEATH PLACE (w9 2026-12-25, the lead's call): a body lies where the
+    // person was, not where the bearer happens to stand. The bearer and
+    // anyone travelling with them (party, followers: placePartyAtPlayer
+    // moves their grid spot, never their nodePos) are on the bearer's tile;
+    // everyone else on their own node (expeditions and errands move it;
+    // nobody moved means Haven, as npcNode says). Read-only: never writes
+    // nodePos. null: nothing places them (not one of Haven's own).
+    deathPlaceOf(vid) {
+      if (!vid) return null;
+      const map = this.map || {}, s = (this.state && this.state.scholar) || {};
+      const v = (this.state && this.state.village) || {};
+      if (vid === this.villagerId) return { x: map.px, y: map.py, mx: s.mx, my: s.my, how: 'bearer' };
+      let withYou = [];
+      try { withYou = this.travelingWith ? (this.travelingWith() || []) : []; } catch (e) { console.warn('[corpses] death place, with you', e && e.message); }
+      const pos = (v.positions || {})[vid] || null;
+      if (withYou.includes(vid)) return { x: map.px, y: map.py, mx: pos ? pos.mx : s.mx, my: pos ? pos.my : s.my, how: 'with-you' };
+      const own = (v.nodePos || {})[vid] || null;
+      if (!own && !(v.roster || []).includes(vid)) return null;
+      const nx = own ? own.nx : (v.px != null ? v.px : 4), ny = own ? own.ny : (v.py != null ? v.py : 4);
+      const here = nx === map.px && ny === map.py;
+      return { x: nx, y: ny, mx: here && pos ? pos.mx : 4, my: here && pos ? pos.my : 4, how: 'own' };
+    },
 
     // fightWitnesses: who's alive and present when someone dies in combat.
     // Villagers in the fight + the player (you saw it happen).
@@ -249,6 +282,20 @@
         this.tele('death', { kind: opts.kind || '?', who: opts.villagerId || opts.monsterId || opts.name || '?', cause: opts.cause || '?', wave: wave, player: !!opts.player });
       } catch (e) {}
       const s = this.state.scholar;
+      // WHERE THEY FELL (w9 2026-12-25): a person's body lies where they
+      // were (deathPlaceOf), unless the death site knows better (opts.node).
+      let _node = opts.node || null, _mx = opts.mx, _my = opts.my;
+      if (!_node && opts.villagerId && (opts.kind === 'person' || opts.kind === 'villager' || !opts.kind)) {
+        let pl = null;
+        try { pl = this.deathPlaceOf(opts.villagerId); } catch (e) { console.warn('[corpses] death place', e && e.message); }
+        if (pl) {
+          _node = { x: pl.x, y: pl.y };
+          if (_mx == null) _mx = pl.mx;
+          if (_my == null) _my = pl.my;
+        } else {
+          console.warn('[corpses] no place known for the death of ' + opts.villagerId + ' (' + (opts.cause || '?') + '): laid at the bearer\'s tile');
+        }
+      }
       const corpse = {
         id: 'corpse_' + (s.day || 0) + '_' + Math.random().toString(36).slice(2, 8),
         kind: opts.kind || 'person',
@@ -259,11 +306,11 @@
         // NODE OVERRIDE (break-it 2026-10-09): deaths off the player's tile
         // (villager-vs-monster field fights) register where they happened,
         // not where the player stands — corpses are node-scoped (corpseAt).
-        node: opts.node || { x: this.map.px, y: this.map.py },
+        node: _node || { x: this.map.px, y: this.map.py },
         // R52 FIX (journey-deepening r52, same falsy-0 class as r51):
         // a scholar at edge 0 spawned the corpse at the center (4,4).
-        mx: opts.mx != null ? opts.mx : (s.mx ?? 4),
-        my: opts.my != null ? opts.my : (s.my ?? 4),
+        mx: _mx != null ? _mx : (s.mx ?? 4),
+        my: _my != null ? _my : (s.my ?? 4),
         dayDied: s.day || 0,
         cause: opts.cause || 'combat',
         killerId: opts.killerId || null,
@@ -292,12 +339,19 @@
       // CODEX: at attunement 2, death knowledge syncs in real time.
       this.codexDeathSync(corpse);
 
+      // DEATH NEWS (w9 2026-12-25, the lead's call): the death is real at
+      // once, but Haven hears of it only when word comes home (deathNewsOpen).
+      // What the village does waits for that; what the screen shows waits
+      // for the bearer's own knowing (corpse.deathKnown).
+      let _heard = true;
+      try { _heard = this.deathNewsOpen(corpse, opts); } catch (e) { console.warn('[corpses] death news open', e && e.message); }
+
       // GOSSIP: the village learns, distorted, along social lines.
       // GOSSIP GATE (journey-succession r9 2026-10-12): the bare
       // kind==='person' check meant villager deaths (kind 'villager' — i.e.
       // ALL of them) never seeded death gossip. Same class as the funeral
       // gates fixed below; the grief branch beside it already had it right.
-      if (this.corpseIsPerson(corpse) && corpse.witnesses.length) {
+      if (_heard && this.corpseIsPerson(corpse) && corpse.witnesses.length) {
         try {
           this.seedGossip('death:' + (corpse.villagerId || corpse.id),
             { victim: corpse.villagerId }, corpse.witnesses.filter(id => id !== this.villagerId));
@@ -318,7 +372,7 @@
               const wit = (opts.witnesses || []).filter(id => id !== this.villagerId);
               this.villageEvent('murder', { victim: corpse.villagerId, witnessed: wit.length > 0 });
             }
-          } else if (this.villageEvent) {
+          } else if (this.villageEvent && _heard) {
             this.villageEvent('death');
           }
         } catch (e) {}
@@ -326,9 +380,12 @@
       // CRISIS (Steve 2026-10-09): the first grave — first villager death
       // (not the player). The village digs, and understands.
       try {
-        if ((corpse.kind === 'person' || corpse.kind === 'villager') && corpse.villagerId && corpse.villagerId !== this.villagerId && this.fireCrisis) {
+        if (_heard && (corpse.deathKnown || !this.deathNewsOf(corpse.villagerId)) && (corpse.kind === 'person' || corpse.kind === 'villager') && corpse.villagerId && corpse.villagerId !== this.villagerId && this.fireCrisis) {
           const nm = (() => { try { return this.displayName(corpse.villagerId); } catch (e) { return corpse.name || 'Someone'; } })();
-          this.fireCrisis('first-grave', { name: nm });
+          // Where the body lies: at Haven's fire, or out where they fell.
+          let away = false;
+          try { const h = this.havenNodeXY ? this.havenNodeXY() : null; away = !!(h && corpse.node && (corpse.node.x !== h.x || corpse.node.y !== h.y)); } catch (e) { console.warn('[corpses] first grave where', e && e.message); }
+          this.fireCrisis('first-grave', { name: nm, away });
         }
       } catch (e) {}
       // REARM (sim-rearm-b, finding #2717): a witness who needs the cells
@@ -982,6 +1039,225 @@
       }
     },
 
+    // ---------- death news (w9 2026-12-25) ----------
+    // The lead's call, our decision under Steve's "If you don't know, it
+    // doesn't show": a death is real at once (the body lies where they fell,
+    // they leave the roster), but Haven hears of it only when word comes home,
+    // and the bearer knows it only when they saw it, find the body, or are
+    // told. Two questions, kept apart: havenKnowsDeath (what the village
+    // does: grief, the first grave, gossip, the death line) and
+    // bearerKnowsDeath (what the screen shows: headcount, People, the roll,
+    // the forecast, the codex page, the departure line, the card). No
+    // record (older saves, deaths at Haven with the bearer there, contest
+    // deaths on air, people not Haven's own) means both know.
+    deathNewsOf(vid) {
+      const v = (this.state && this.state.village) || {};
+      return (vid && v.deathNews && v.deathNews[vid]) || null;
+    },
+    havenKnowsDeath(vid) { const r = this.deathNewsOf(vid); return !r || !!r.heard; },
+    bearerKnowsDeath(vid) { const r = this.deathNewsOf(vid); return !r || !!r.bearer; },
+    // The dead the bearer does not know are dead: shown as they were last
+    // known, out and not back yet.
+    deathsUnknownToBearer() {
+      const dn = ((this.state && this.state.village) || {}).deathNews || {};
+      return Object.keys(dn).map(k => dn[k]).filter(r => r && !r.bearer);
+    },
+    // The day Haven began to mourn them (the day it heard), or null while
+    // Haven has not heard. No record: the day they died.
+    deathMournDay(c) {
+      if (!c) return null;
+      const r = this.deathNewsOf(c.villagerId);
+      if (!r) return c.dayDied || 0;
+      return r.heard ? Math.floor((r.heardAt || 0) / 4) : null;
+    },
+    // pantryDaysShown: the stores header as the bearer would reckon it. The
+    // dead they do not know of still count as mouths: their share of the
+    // measured draw since they died is put back (2000 kcal a day each, the
+    // same figure the header uses before anything is measured).
+    pantryDaysShown() {
+      const un = this.deathsUnknownToBearer();
+      if (!un.length) return this.pantryDaysEstimate();
+      const v = this.state.village || {};
+      const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      const hist = v.burnHistory || [];
+      if (!hist.length) return Math.floor(pk / Math.max(1, (((v.roster || []).length + un.length) || 12) * 2000));
+      const burn = (this.pantryNetBurn() || 0) + this.unheardDraw();
+      return burn > 0 ? Math.floor(pk / burn) : 999;
+    },
+    // unheardDraw: kcal a day the bearer still reckons for the dead they do
+    // not know of (food set aside for them), averaged over the measured
+    // days since each died. The forecast and the trend both add it.
+    unheardDraw() {
+      const un = this.deathsUnknownToBearer();
+      const hist = ((this.state.village || {}).burnHistory) || [];
+      if (!un.length || !hist.length) return 0;
+      const day = (this.state.scholar || {}).day || 0;
+      return un.reduce((t, r) => t + 2000 * Math.min(hist.length, Math.max(0, day - (r.day || 0))) / hist.length, 0);
+    },
+    _dnNow() { return (((this.state.scholar || {}).day || 0) * 4) + (this.dayPart || 0); },
+    _dnCfg() { return ((this.data && this.data.tracks) || {}).deathNews || { overdueOver: 0.5, overdueMinParts: 2, giveUpOver: 2, giveUpMinParts: 16 }; },
+    _dnCorpse(rec) { return (this.corpses() || []).find(c => c && c.id === rec.cid) || null; },
+    // deathNewsOpen(corpse, opts) -> true when Haven knows at once. Called
+    // from registerDeath before removeVillager, so their errand is still on
+    // record (village.away) and those beside the bearer are still listed.
+    deathNewsOpen(corpse, opts) {
+      opts = opts || {};
+      if (!corpse || !this.corpseIsPerson(corpse)) return true;
+      const vid = corpse.villagerId;
+      if (!vid || vid === this.villagerId || opts.player) return true;
+      const v = this.state.village || {};
+      if (!(v.roster || []).includes(vid)) return true;
+      if (corpse.cause === 'contest') return true; // on air: everyone watched it
+      const hv = { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 };
+      const bt = { x: this.map.px, y: this.map.py };
+      const atHaven = !!corpse.node && corpse.node.x === hv.x && corpse.node.y === hv.y;
+      const bearerHome = bt.x === hv.x && bt.y === hv.y;
+      if (atHaven && bearerHome) { corpse.deathKnown = true; return true; }
+      // Who saw it: the witnesses, and those beside the bearer when it
+      // happened beside the bearer.
+      let carriers = (corpse.witnesses || []).filter(id => id && id !== vid);
+      if (corpse.node && corpse.node.x === bt.x && corpse.node.y === bt.y && corpse.deathKnown) {
+        let withYou = [];
+        try { withYou = this.travelingWith ? (this.travelingWith() || []) : []; } catch (e) { console.warn('[corpses] death news, with you', e && e.message); }
+        carriers = carriers.concat(withYou.filter(id => id !== vid));
+      }
+      if (corpse.deathKnown) carriers.push(this.villagerId);
+      carriers = [...new Set(carriers)];
+      const now = this._dnNow(), cfg = this._dnCfg();
+      const aw = (v.away || {})[vid] || null;
+      let due = now, len = 0;
+      if (aw && aw.sinceDay != null) { len = Math.max(0, aw.duration || 0); due = Math.max(now, aw.sinceDay * 4 + (aw.sincePart || 0) + len); }
+      const rec = {
+        vid, cid: corpse.id, name: corpse.name || 'someone', day: corpse.dayDied || 0, at: now,
+        x: corpse.node ? corpse.node.x : null, y: corpse.node ? corpse.node.y : null, cause: corpse.cause || null,
+        purpose: aw ? (aw.purpose || null) : null, carriers,
+        due, overdue: due + Math.max(cfg.overdueMinParts || 0, Math.round(len * (cfg.overdueOver || 0))),
+        giveUp: due + Math.max(cfg.giveUpMinParts || 0, Math.round(len * (cfg.giveUpOver || 0))),
+        heard: atHaven, heardAt: atHaven ? now : null, heardBy: atHaven ? 'there' : null,
+        bearer: !!corpse.deathKnown, worried: false, givenUp: false,
+        // as the People list last showed them (never the 0 of their death)
+        lastHealth: (() => { const e = (((this.state.officeRoster || {}).entries) || []).find(x => x && x.id === vid); return e && e.health > 0 ? e.health : 100; })(),
+      };
+      v.deathNews = v.deathNews || {};
+      v.deathNews[vid] = rec;
+      return rec.heard;
+    },
+    _dnName(id) { try { return String(this.displayName ? this.displayName(id) : id); } catch (e) { console.warn('[corpses] death news name', e && e.message); return 'Someone'; } },
+    _dnFirst(rec) { try { return this.firstRef ? String(this.firstRef(rec.vid)) : String(rec.name).split(' ')[0]; } catch (e) { return String(rec.name || 'them').split(' ')[0]; } },
+    // Haven hears: the village's held beats, once.
+    _dnHear(rec, by) {
+      const v = this.state.village || {}, hv = { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 };
+      const bearerHome = this.map.px === hv.x && this.map.py === hv.y;
+      rec.heard = true; rec.heardAt = this._dnNow(); rec.heardBy = by;
+      if (by === 'given up') rec.givenUp = true;
+      const nm = rec.name, first = this._dnFirst(rec);
+      let said = false;
+      // The expedition's own death row (npc-triggers.js 'death': gossip,
+      // moment, grief voice), held from the moment of death.
+      if (rec.trigger && this.npcTrigger) {
+        try { this.npcTrigger(rec.vid, 'death', Object.assign({}, rec.trigger, { playerAtHaven: bearerHome && by !== 'given up' && by !== this.villagerId })); said = bearerHome && by !== 'given up' && by !== this.villagerId; }
+        catch (e) { console.warn('[corpses] death news trigger', e && e.message); }
+        rec.trigger = null;
+      }
+      if (bearerHome && !said) {
+        if (by === this.villagerId) this.say(`You tell them at the fire: ${nm} is dead.`);
+        else if (by === 'given up') this.say(`Nobody says it first. Then somebody stops setting a place for ${first}. Haven gives ${first} up.`);
+        else if (by !== 'there') this.say(`${this._dnName(by)} comes home with word: ${nm} is dead.`);
+      }
+      try { if (this.villageEvent) this.villageEvent('death'); } catch (e) { console.warn('[corpses] death news grief', e && e.message); }
+      if (by !== 'given up' && by !== 'there') {
+        try { if (this.seedGossip) this.seedGossip('death:' + rec.vid, { victim: rec.vid }, [by].filter(id => id && id !== this.villagerId)); } catch (e) { console.warn('[corpses] death news gossip', e && e.message); }
+      }
+      if (bearerHome && !rec.bearer) this._dnBearerLearns(rec, by === this.villagerId ? 'knew' : 'told');
+      this._dnGrave(rec);
+    },
+    // The bearer knows: the screen may show it.
+    _dnBearerLearns(rec, how) {
+      rec.bearer = true;
+      const c = this._dnCorpse(rec);
+      if (c) c.deathKnown = true;
+      const nm = rec.name, first = this._dnFirst(rec);
+      if (how === 'told' && !rec.toldLine) { rec.toldLine = true; this.say(`At the fire they tell you: ${nm} is dead.`); }
+      if (how === 'found') {
+        rec.foundLine = true;
+        this.say(rec.givenUp
+          ? `${nm}. Haven gave ${first} up for lost; this is where ${first} fell.`
+          : `${nm} lies here, dead.`);
+      }
+      if (rec.bookHeld && this.closePersonBook) {
+        rec.bookHeld = false;
+        try { this.closePersonBook(rec.vid, { cause: rec.cause, place: 'out there' }); } catch (e) { console.warn('[corpses] death news book', e && e.message); }
+      }
+      this._dnGrave(rec);
+    },
+    // The first grave: Haven's beat, shown when the bearer knows too.
+    _dnGrave(rec) {
+      if (!rec.heard || !rec.bearer || rec.graveTried) return;
+      rec.graveTried = true;
+      try {
+        const h = this.havenNodeXY ? this.havenNodeXY() : null;
+        const c = this._dnCorpse(rec);
+        const away = !!(h && (!c || !c.node || c.node.x !== h.x || c.node.y !== h.y));
+        if (this.fireCrisis) this.fireCrisis('first-grave', { name: this._dnName(rec.vid), away });
+      } catch (e) { console.warn('[corpses] death news grave', e && e.message); }
+    },
+    // deathNewsTick: each part. Word moves only with people.
+    deathNewsTick() {
+      const v = (this.state && this.state.village) || {};
+      const dn = v.deathNews;
+      if (!dn) return;
+      const now = this._dnNow();
+      const hv = { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 };
+      const bt = { x: this.map.px, y: this.map.py };
+      const bearerHome = bt.x === hv.x && bt.y === hv.y;
+      let withYou = null;
+      const beside = () => { if (withYou) return withYou; try { withYou = this.travelingWith ? (this.travelingWith() || []) : []; } catch (e) { console.warn('[corpses] death news beside', e && e.message); withYou = []; } return withYou; };
+      const nodeOf = (id) => {
+        if (id === this.villagerId || beside().includes(id)) return bt;
+        const n = (v.nodePos || {})[id];
+        return n ? { x: n.nx, y: n.ny } : hv;
+      };
+      const alive = (id) => id === this.villagerId || (v.roster || []).includes(id);
+      for (const k of Object.keys(dn)) {
+        const rec = dn[k];
+        if (!rec) continue;
+        const c = this._dnCorpse(rec);
+        if (rec.closed) {
+          // Given up, and the body turns up after all: found, with its own words.
+          if (rec.givenUp && !rec.foundLine && c && !c.buried && c.node && c.node.x === bt.x && c.node.y === bt.y) {
+            rec.foundLine = true;
+            this.say(`${rec.name}. Haven gave ${this._dnFirst(rec)} up for lost; this is where ${this._dnFirst(rec)} fell.`);
+          }
+          continue;
+        }
+        // The bearer's own knowing.
+        if (!rec.bearer) {
+          if (c && c.deathKnown) this._dnBearerLearns(rec, 'knew');
+          else if (rec.heard && bearerHome) this._dnBearerLearns(rec, 'told');
+          else if (c && !c.buried && c.node && c.node.x === bt.x && c.node.y === bt.y) this._dnBearerLearns(rec, 'found');
+          if (rec.bearer && rec.carriers.indexOf(this.villagerId) < 0) rec.carriers.push(this.villagerId);
+        }
+        if (!rec.heard) {
+          // Whoever comes on the body learns it, and carries it.
+          if (c && !c.buried && rec.x != null) {
+            for (const id of (v.roster || [])) {
+              if (id === this.villagerId || rec.carriers.indexOf(id) >= 0) continue;
+              const n = nodeOf(id);
+              if (n.x === rec.x && n.y === rec.y) rec.carriers.push(id);
+            }
+          }
+          const by = rec.carriers.find(id => alive(id) && (() => { const n = nodeOf(id); return n.x === hv.x && n.y === hv.y; })());
+          if (by) this._dnHear(rec, by);
+          else if (now >= rec.giveUp) this._dnHear(rec, 'given up');
+          else if (now >= rec.overdue && !rec.worried) {
+            rec.worried = true;
+            if (bearerHome && !rec.bearer) this.say(`${this._dnFirst(rec)} should be back by now. People keep looking at the road.`);
+          }
+        }
+        if (rec.heard && rec.bearer) rec.closed = true;
+      }
+    },
+
     // ---------- death as knowledge ----------
 
     knowsDeath(c) {
@@ -1025,17 +1301,21 @@
     },
 
     // partyDeathNotify: your people tell you immediately. No codex needed.
+    // BESIDE YOU (w9 2026-12-25): the people travelling with you (party and
+    // followers) count, and so do villager-kind dead -- the bare 'person'
+    // gate missed every villager death (same class as the funeral gates).
     partyDeathNotify(corpse) {
       let members = [];
-      try { members = this.partyMembers ? this.partyMembers() : []; } catch (e) {}
-      if (corpse.kind === 'person' && members.includes(corpse.villagerId)) {
+      try { members = this.travelingWith ? this.travelingWith() : (this.partyMembers ? this.partyMembers() : []); } catch (e) { console.warn('[corpses] party death notify', e && e.message); }
+      const person = this.corpseIsPerson(corpse);
+      if (person && members.includes(corpse.villagerId)) {
         const who = this.displayName ? this.displayName(corpse.villagerId) : corpse.name;
         this.say(`💔 ${who} is dead.`);
         corpse.deathKnown = true;
         return true;
       }
       // a party member saw it happen — they'd tell you
-      if (corpse.witnesses.some(w => members.includes(w)) && corpse.kind === 'person') {
+      if (corpse.witnesses.some(w => members.includes(w)) && person) {
         const who = this.displayName ? this.displayName(corpse.villagerId) : corpse.name;
         this.say(`Someone in your party saw it happen. ${who} is dead. They tell you straight.`);
         corpse.deathKnown = true;
@@ -1315,4 +1595,14 @@
   };
 
   Object.assign(G, methods);
+
+  // DEATH NEWS (w9 2026-12-25): word moves each part, with people.
+  const _dnAdvance = G.advancePart;
+  if (typeof _dnAdvance === 'function') {
+    G.advancePart = function () {
+      const r = _dnAdvance.apply(this, arguments);
+      try { if (!this.over) this.deathNewsTick(); } catch (e) { console.warn('[corpses] death news tick', e && e.message); }
+      return r;
+    };
+  }
 })();

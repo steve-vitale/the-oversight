@@ -1604,6 +1604,7 @@
                     // which the meal logic then ate whole). Same class as
                     // the 2026-10-16 haul/donation leak closure.
                     try {
+                      if (self.tallySource) self.tallySource('tribute', 'yoke', _amt);
                       self.depositPantryPieces(_v, { name: 'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
                     } catch (_e2) { /* tribute lost on the road — the outer catch narrates the week, no slab */ }
                   }
@@ -1648,6 +1649,7 @@
                     var _aamt = Math.round(_agive * _mult);
                     if (_aamt > 0) {
                       try {
+                        if (self.tallySource) self.tallySource('tribute', 'yoke-back-paid', _aamt);
                         self.depositPantryPieces(_v, { name: 'Back-paid tribute from ' + self._ovName(link.subordinate), kcalEach: _aamt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
                       } catch (_e3) { /* back-payment lost on the road — the ledger below still counts what they sent */ }
                     }
@@ -1822,11 +1824,11 @@
         tGain = this._trustGain(link, tGain);
         this._linkNote(link, 'demand', 'Honored the call (' + d.kind + ', trust +' + tGain + ').');
         try { this.stirRegion('aid', 'demand:' + link.primary); } catch (e) {}
-        this.say(`The obligation is honored. Trust with ${this._ovName(link.primary)}: ${link.trust}.`);
+        this.say(`The obligation is honored. Trust with ${this._ovName(link.primary)} runs ${this.trustWord(link.trust)}.`);
       } else {
         link.trust = Math.max(0, link.trust - 15);
         this._linkNote(link, 'demand', 'REFUSED the call (' + d.kind + ', trust -15).');
-        this.say(`You refuse ${this._ovName(link.primary)}. The air changes — trust: ${link.trust}. Refusals are remembered longer than payments.`);
+        this.say(`You refuse ${this._ovName(link.primary)}. The air changes — trust runs ${this.trustWord(link.trust)}. Refusals are remembered longer than payments.`);
       }
       return true;
     },
@@ -2275,7 +2277,7 @@
           this.state.nationalLive && !this._havenPolity()) {
         link.pendingRenegotiation = { day: day0, sub: false, succgrace: true };
         this._linkNote(link, 'succession', 'Sub-bar link at the funeral — grief delays the verdict: a renegotiation is staged. (trust -8)');
-        this.say(`${this._ovName(other)}'s new speaker sends word: the bond is fraying — trust ${link.trust}, below the 40 the realm stands on. The realm will come apart unless the new bearer answers: send grain (1,500 kcal), send a speaker (2 days), or let the silence answer. Grief delays the verdict — seven days. (Trust -8.)`);
+        this.say(`${this._ovName(other)}'s new speaker sends word: the bond is fraying — trust runs ${this.trustWord(link.trust)}, below what the realm stands on. The realm will come apart unless the new bearer answers: send grain (1,500 kcal), send a speaker (2 days), or let the silence answer. Grief delays the verdict — seven days. (Trust -8.)`);
         try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'succession-grace:' + other); } catch (e) {}
         return 'grace';
       }
@@ -3756,6 +3758,8 @@
       }
       this.hierarchyState().push(link);
       this._designateSpeaker(link);
+      // A trade charter sworn at their fire (applicantDeed).
+      if (kind === 'trade') { try { if (this.applicantDeed) this.applicantDeed(targetId, 'trade'); } catch (eD) { console.warn('[hierarchy] trade deed', eD && eD.message); } }
       // KNOWER LEDGER (2026-10-29): a sworn bond is public knowledge —
       // both fires know each other from the bond itself (see _formLink).
       try {
@@ -4086,6 +4090,7 @@
           return 'empty';
         }
         this._sendAwayParty(sent, 3, other, 'defense');
+        try { if (this.applicantDeed) this.applicantDeed(other, 'defended'); } catch (eD) { console.warn('[hierarchy] defense deed', eD && eD.message); }
         var _df = this._trustGain(link, 8);
         this._linkNote(link, 'defense', 'Answered the call: ' + sent.length + ' villagers, 3 days.');
         try { this.stirRegion('aid', 'defense:' + other); } catch (e) {}
@@ -4131,6 +4136,7 @@
         // after". The party walks out for real now; the repayment arrives
         // with them, on return, via the away-parties return tick.
         this._sendAwayParty(sent, 3, other, 'trade', { repayKcal: 1500 });
+        try { if (this.applicantDeed) this.applicantDeed(other, 'helped'); } catch (eD) { console.warn('[hierarchy] favor deed', eD && eD.message); }
         var _fv = this._trustGain(link, 6);
         try { this.stirRegion('aid', 'favor:' + other); } catch (e) {}
         this._linkNote(link, 'favor', 'Sent help as a priced favor (+1,500 kcal repaid).');
@@ -4310,12 +4316,13 @@
       for (var di = 0; di < dead.length; di++) {
         var dnm = 'Someone';
         try { dnm = String(this.displayName(dead[di])); } catch (e) {}
-        try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid' }); } catch (e) {}
+        try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid', node: (ov && ov.x != null) ? { x: ov.x, y: ov.y } : undefined }); } catch (e) { console.warn('[hierarchy] raid death', e && e.message); }
       }
       try { var rov = (this.state.otherVillages || []).find(function (o) { return o && o.id === pr.target; }); if (rov) rov.raidedDay = day; } catch (e) { console.warn('[hierarchy] raided mark', e && e.message); }
       var slink = this._formLink(pr.target, { asSubordinate: false, tributeKcalPerWeek: 7000 }, null);
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
+      try { if (this.applicantDeed) this.applicantDeed(pr.target, 'raid'); } catch (e) { console.warn('[hierarchy] raid deed', e && e.message); }
       this._linkNote(slink, 'conquered', 'Taken by force. Tribute 7,000 kcal/week under duress.');
       // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
       // cooperative"): the strike carries some of their people home.
@@ -4324,6 +4331,7 @@
       if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
+        if (loot > 0 && this.tallySource) this.tallySource('tribute', 'raid-spoils', loot);
         if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain
       } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
       var wnames = [];

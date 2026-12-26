@@ -268,7 +268,7 @@
       [ { "m": 3 }, { "m": 1 }, { "fold": true } ] ] }
   },
   "rules": [
-    { "id": "gear_grave_mask", "when": {"kind": "crisis", "id": ["first-grave"]}, "req": {"item": "death_mask"}, "option": {"label": "Ask the dead what they knew", "sub": "the mask hears what the grave keeps", "do": {"trauma": 3, "trust": 2, "learn": {"domain": "spiritual"}, "note": "You put the mask on at the graveside. What the dead one knew comes to you in pieces: a cache, a name, a fear. You tell the village the parts that help."}} },
+    { "id": "gear_grave_mask", "when": {"kind": "crisis", "id": ["first-grave"]}, "req": {"item": "death_mask"}, "option": {"label": "Ask the dead what they knew", "sub": "the mask hears what the grave keeps", "do": {"trauma": 3, "trust": 2, "learn": {"domain": "spiritual"}, "note": "You put the mask on by the fire. What the dead one knew comes to you in pieces: a cache, a name, a fear. You tell the village the parts that help."}} },
     { "id": "gear_hide_camo", "when": {"kind": "contest", "id": ["hide"], "phase": [2]}, "req": {"item": "ghost_camo"}, "option": {"label": "Go still and disappear", "sub": "it cannot see what does not move", "do": {"meter": 4}} },
     { "id": "gear_case_coat", "when": {"kind": "contest", "cat": ["detective"], "phase": [1]}, "req": {"any": [{"item": "investigators_coat"},{"item": "witness_coat"}]}, "option": {"label": "Lay out what you noticed", "sub": "every pocket, every word you witnessed", "do": {"meter": 3}} },
     { "id": "gear_forage_robes", "when": {"kind": "contest", "cat": ["forage"], "phase": [1]}, "req": {"item": "living_soil_robes"}, "option": {"label": "Kneel in the robes", "sub": "the ground gives to the robes", "do": {"meter": 3}} },
@@ -452,9 +452,15 @@
         { "label": "Lead a night forage", "sub": "the dark is where the food is left", "do": { "dmg": [6, 14], "kcal": -200, "pantry": 900, "trust": 1, "note": "You take whoever can still walk out past the safe line. You come back scratched and carrying. It is enough for now." } },
         { "label": "Go hungry where they can see", "sub": "say nothing, share the empty", "do": { "trauma": 4, "unity": 1, "note": "You sit at the fire with your bowl as empty as theirs. It does not feed anybody. It keeps something else alive." } }
       ] },
-    "first-grave": { "title": "◈ THE FIRST GRAVE", "text": "The hole is dug. Somebody has to decide what kind of village buries its dead, and they are all looking at whoever is standing nearest the shovel.\n\nThat is you.",
+    "first-grave": { "title": "◈ THE FIRST GRAVE", "text": "A grave has to be dug. Somebody has to decide what kind of village buries its dead, and they are all looking at whoever is standing nearest the shovel.\n\nThat is you.",
+      "away": { "text": "They lie out where they fell. There is no body here to bury yet, and the village gathers at the fire anyway. Somebody has to decide what kind of village mourns its dead, and they are all looking at you.",
+        "choices": [
+          { "label": "Keep the vigil yourself", "sub": "all night, by their empty place", "do": { "kcal": -250, "trauma": 3, "trust": 3, "unity": 1, "note": "You sit by the fire all night with their empty place beside you. By morning the village has stopped whispering. They are still out there." } },
+          { "label": "Speak for the dead", "sub": "say who they were", "do": { "trauma": 5, "trust": 2, "favor": 2, "note": "You say their name, and then the true things. Your voice goes twice. You finish anyway." } },
+          { "label": "Send everyone back to work", "sub": "the living still have to eat", "do": { "fracture": 1, "trust": -2, "pantry": 400, "note": "You cut it short and send them to the fields. The work gets done. Somebody stays by the fire anyway, and looks at you as you leave." } }
+        ] },
       "choices": [
-        { "label": "Fill the grave yourself", "sub": "every shovelful", "do": { "kcal": -250, "trauma": 3, "trust": 3, "unity": 1, "note": "You do not let anyone else lift the shovel. By the end your hands are open and the village has stopped whispering." } },
+        { "label": "Dig the grave yourself", "sub": "every shovelful", "do": { "kcal": -250, "trauma": 3, "trust": 3, "unity": 1, "note": "You do not let anyone else lift the shovel. By the end your hands are open, the grave is ready, and the village has stopped whispering." } },
         { "label": "Speak for the dead", "sub": "say who they were", "do": { "trauma": 5, "trust": 2, "favor": 2, "note": "You say their name, and then the true things. Your voice goes twice. You finish anyway." } },
         { "label": "Send everyone back to work", "sub": "the living still have to eat", "do": { "fracture": 1, "trust": -2, "pantry": 400, "note": "You cut it short and send them to the fields. The work gets done. Somebody stays at the grave anyway, and looks at you as you leave." } }
       ] },

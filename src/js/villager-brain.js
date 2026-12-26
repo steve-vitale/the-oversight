@@ -31,6 +31,7 @@
 //   - vbrain_assignment_binding: a standing assignment's weight keeps every other candidate under the 34% band, so the player's order stays the day's pick (code: assignFeedCand, vbrainScorePick)
 //   - vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded, or an adopted far record's turf) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
 //   - food_ground_choice: with work food on, a forager's own memory of what a patch gave counts for most and fades over MEM_REGROW_DAYS as picked ground grows back, and a patch fellows went to for food this morning is worth less by each of them (code: spatialScores)
+//   - hunt_ground_choice: a hunter remembers land game they could take on ground they stood on, what they left there after a hunt, and a beast they could not face; it fades over MEM_REGROW_DAYS to not knowing, and nobody learns of game another took (code: notePlace, spatialScores; foodStore.js huntGround)
 //   - vbrain_no_codex_no_roster_scan: known prey is the village animal ledger or game the villager saw; a teach ad needs a present person the teacher has not yet taught — never the scholar's Codex or other heads (code: dutyFeedCands)
 //   - vbrain_grid_acts_commitment: on the watched grid a calm villager walks to and stays at the dawn commitment's work; it is movement and narration only, pays no energy/work/social, and the needs ladder still interrupts (code: vbrainGridIntent)
 //   - vbrain_feeders_not_deciders: goals bias, win-plan stage intents, EXPEDITION, bond/link social ads, and duty ads from believed needs feed candidates here; agency chance-rolls and win-plan re-decides stop owning the day when this module is loaded (code: vbrainFeedExtras, vbrainExecuteDepart)
@@ -540,7 +541,14 @@
       else asg = ((self.state || {}).village || {}).assignments
         ? ((self.state.village.assignments || {})[vid] || null) : null;
     } catch (e) { asg = null; }
-    if (!asg || !asg.task || asg.task === 'rest') return null;
+    if (!asg || !asg.task) {
+      // Whoever runs a kind of work has it as their day, as if asked
+      // (game.js resolveAssignments; w5 2026-12-24).
+      var leads = ((self.state || {}).village || {}).taskLeads || {};
+      for (var t in leads) if (leads[t] === vid) return { task: t, via: 'runs it' };
+      return null;
+    }
+    if (asg.task === 'rest') return null;
     return asg;
   }
   // Player/conversation assignTask as a dawn feeder — binding commitment the
@@ -1049,9 +1057,16 @@
     // game seen on this ground, with their own eyes
     try {
       var tile = self.tileAt ? self.tileAt(x, y) : null;
-      var wl = (tile && tile.wildlife) || null, any = false;
-      if (wl) for (var wk in wl) if (Object.prototype.hasOwnProperty.call(wl, wk) && wl[wk] > 0) { any = true; break; }
-      p.game = any;
+      // Game is land game THIS person could take (foodStore.js huntGround):
+      // fish used to count, and drew hunters to water with no game by it. A
+      // beast they can't take is remembered as that. A hunter brings their own
+      // word of the ground they walked (patch.ground). Nobody learns here of
+      // game taken after they left: the note only ages (spatialScores).
+      var seenThere = (patch && patch.ground) || (self.huntGround ? self.huntGround(vid, tile && tile.wildlife) : null);
+      if (seenThere) {
+        p.game = !!seenThere.game;
+        if (seenThere.beasts && seenThere.beasts.length) p.beasts = seenThere.beasts.slice(); else delete p.beasts;
+      }
     } catch (e) { brainWarn('notePlace game', e); }
     if (p.lastVisitDay !== day) { p.visits = (p.visits || 0) + 1; p.lastVisitDay = day; }
     p.lastDay = day;
@@ -1123,10 +1138,15 @@
         if (known) { value = TERRAIN_WATER[p.terrain] != null ? TERRAIN_WATER[p.terrain] : 0.15; why = 'knows the ' + p.terrain; }
         else { value = 0.3; why = 'unknown ground'; }
       } else if (purpose === 'hunt') {
-        // a hunter goes where they have seen game
-        if (p && p.game && p.src === 'seen') { value = 1; why = 'saw game there'; }
-        else if (!known) { value = 0.4; why = 'unknown ground'; }
-        else { value = 0.2; why = 'no game seen there'; }
+        // a hunter goes where they have seen game. What they saw fades to not
+        // knowing over MEM_REGROW_DAYS, both ways: game moves on, and comes back.
+        value = 0.4; why = 'unknown ground';
+        if (known && p.src === 'seen') {
+          var sure = p.lastVisitDay == null ? 0 : Math.max(0, 1 - Math.max(0, dayOf(self) - p.lastVisitDay) / MEM_REGROW_DAYS);
+          if (p.game) { value += 0.6 * sure; why = 'saw game there'; }
+          else { value -= 0.2 * sure; why = 'no game seen there'; }
+          if (p.beasts && p.beasts.length && sure > 0) { value *= 1 - 0.5 * sure; why += ', ' + p.beasts.join(' and ').replace(/_/g, ' ') + ' seen there, not fit for it'; }
+        }
       } else if (purpose === 'explore') {
         // the point of exploring is the ground they have NOT seen
         if (!p) { value = 1; why = 'never seen'; }
@@ -2023,6 +2043,8 @@
       if (tx != null && ty != null && (tx !== hx || ty !== hy)) facing = [Math.sign(tx - hx), Math.sign(ty - hy)];
       if ((kind === 'DUTY' || kind === 'ASSIGN') && task === 'patrol') return { verb: 'watch', facing: facing, label: 'walking the watch' };
       if (kind === 'GUARD') return { verb: 'watch', facing: facing, label: 'on guard' };
+      // Asked for wood, stone or deadfall: they come and go from Haven all day.
+      if (kind === 'ASSIGN' && (task === 'wood' || task === 'stone' || task === 'deadfall')) return { verb: 'depart', facing: facing, label: 'between loads of ' + task };
       return { verb: 'depart', facing: facing, label: 'heading out' };
     },
     // OVE-36 / Candidate A: after objPick materializes the core lottery kind
@@ -2086,7 +2108,7 @@
         var dutyTask = (c.kind === 'ASSIGN' ? (c.assignTask || c.dutyTask) : c.dutyTask) || null;
         var faceKey = (c.kind === 'ASSIGN' ? 'assign' : 'duty') + '-face-' + dutyTask;
         var distKey = (c.kind === 'ASSIGN' ? 'assign' : 'duty') + '-dist-' + dutyTask;
-        var faceOutdoor = function (purpose, partsDefault, kindOverride) {
+        var faceOutdoor = function (purpose, partsDefault, kindOverride, lookFor) {
           o.kind = kindOverride || (purpose === 'water' ? 'WATER' : (purpose === 'hunt' ? 'HUNT' : (purpose === 'explore' ? 'EXPLORE' : 'FORAGE')));
           o.purpose = purpose;
           o.indoor = false;
@@ -2104,7 +2126,10 @@
           var reach = 2;
           try { reach = Math.max(1, Math.min(2, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { reach = 2; }
           if (purpose === 'explore') { try { reach = Math.max(reach, Math.min(3, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { brainWarn('duty reach', e); } }
-          var spot = this.vbrainSpatialTarget(vid, purpose, hx, hy, reach);
+          // Food: as far as they walk for it on a trip of their own (foodStore.js
+          // foodReach), asked or not.
+          if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach = Math.max(1, this.foodReach(vid, hx, hy));
+          var spot = this.vbrainSpatialTarget(vid, lookFor || purpose, hx, hy, reach);
           if (spot) {
             o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
           } else if (atHome) {
@@ -2131,6 +2156,7 @@
         };
         if (dutyTask === 'forage') {
           faceOutdoor('forage', 3);
+          if (c.kind === 'ASSIGN') o.foodRole = 'gather'; // not the hunt or the water they had picked for themselves
         } else if (dutyTask === 'water') {
           faceOutdoor('water', 2);
         } else if (dutyTask === 'cook') {
@@ -2141,7 +2167,14 @@
           // gardenKeeper honor stays via gardenKeeperTurn / dutyFeed skip.
           faceHaven(dutyTask === 'tend' ? 'fire' : dutyTask);
         } else if (dutyTask === 'hunt') {
-          faceOutdoor('hunt', 3, 'HUNT');
+          // SOMEONE ASKED TO HUNT, or who took the hunt on themselves with food
+          // short or game seen, goes out as on a hunt of their own, on ground
+          // where they saw game (w5 2026-12-25). They used to be sent on the
+          // trip back to a beast's ground, which brings no food at all, and the
+          // day's asked hunt was then counted as done. That trip is still there
+          // for whoever goes back to a fight (objHuntCandidate).
+          if (this.workFoodOn && this.workFoodOn()) { faceOutdoor('forage', 3, 'FORAGE', 'hunt'); o.foodRole = 'hunt'; }
+          else faceOutdoor('hunt', 3, 'HUNT');
         } else if (c.kind === 'ASSIGN' && dutyTask === 'patrol') {
           // A STANDING PATROL IS THE WATCH (w13 2026-12-18, w5's finding: a
           // patroller sent on an explore trip of their own missed the night
@@ -2151,9 +2184,19 @@
           faceHaven('watch');
         } else if (dutyTask === 'scout' || dutyTask === 'patrol') {
           faceOutdoor('explore', 3, 'EXPLORE');
-        } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' ||
-                   dutyTask === 'deadfall' || dutyTask === 'fish')) {
+        } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' || dutyTask === 'deadfall')) {
+          // What is asked is what they do (the lead 2026-12-24): the wood, the
+          // stone or the deadfall takes the day, worked from Haven each part
+          // (resolveOneAssignment), as a standing patrol is. They used to do
+          // one part of it and then walk a full foraging trip.
+          faceHaven(dutyTask);
+        } else if (c.kind === 'ASSIGN' && dutyTask === 'fish') {
           faceOutdoor('forage', 3);
+          // Asked to fish they go to the water; with the water fished out the
+          // day is free and they gather instead.
+          var water = this.workFoodOn && this.workFoodOn() && this.fishWaterNear() ? this.foodGround(vid, 'fish', hx, hy) : null;
+          if (water) { o.foodRole = 'fish'; o.tx = water.x; o.ty = water.y; o.tightness = Math.max(Math.abs(water.x - hx), Math.abs(water.y - hy)); o.where = 'the water with fish in it'; }
+          else o.foodRole = null;
         } else {
           // Unknown dutyTask: keep materialize; commitment still records kind.
           return o;

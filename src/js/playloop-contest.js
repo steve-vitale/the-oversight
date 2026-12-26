@@ -293,7 +293,7 @@
     const css = document.createElement('style');
     css.id = 'pl-contest-style';
     css.textContent = `
-      .pl-cx{height:100dvh;min-height:0}
+      .pl-cx{height:var(--full);min-height:0}
       .pl-cx .pl-pad{min-height:0}
       .pl-cx .pl-title,.pl-cx .pl-choices,.pl-cx .pl-fc-sign{flex:none}
       .pl-cx.long .pl-fc-art{height:120px;min-height:120px}

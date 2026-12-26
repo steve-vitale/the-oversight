@@ -107,6 +107,7 @@
       const act = p.acts.find(a => a.id === ui.sub);
       if (!act || !act.opts) { ui.open = 'person'; return personCard(); }
       return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(act.label)} · ${esc(p.name)}</div>
+        ${act.note ? `<div class="pl-body"><p>${esc(act.note)}</p></div>` : ''}
         <div class="pl-choices scroll">${act.opts.map(o => (o.now
           // what they already do: the state, drawn as text, not a button
           ? `<div class="pl-choice pl-now" data-plh-now="${esc(o.id)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></div>`
@@ -145,7 +146,13 @@
     const you = t.last.filter(l => l.who === 'you').slice(-1)[0];
     // what you see while they say it (betrayal.js inviteSign), if it came after
     const seen = t.last.slice(-1)[0];
-    const per = 3, pages = Math.max(1, Math.ceil(t.choices.length / per));
+    // Replies a page: 3, fewer when the card's foot would sit under the
+    // screen's bottom bar (a long line and two-line replies on a 390x736
+    // phone: w10 2026-12-25, "More replies / End it" half covered). wire()
+    // measures and steps down; a new line from them starts at 3 again.
+    const tkey = ui.vid + ':' + ((t.said || t.last || []).length);
+    if (ui.talkKey !== tkey) { ui.talkKey = tkey; ui.talkPer = 3; }
+    const per = Math.max(1, ui.talkPer || 3), pages = Math.max(1, Math.ceil(t.choices.length / per));
     if (ui.page >= pages) ui.page = 0;
     const shown = t.choices.slice(ui.page * per, ui.page * per + per);
     const next = pages > 1 ? `<button type="button" class="pl-text left" data-plh="reply-page">More replies (${ui.page + 1}/${pages})</button>` : '';
@@ -393,6 +400,15 @@
       run(() => { ui.open = null; g.fieldStoreDo(id); });
     });
     on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });
+    // The talk card's foot must clear the bottom bar (see talkCard): one
+    // reply fewer a page until it does.
+    if (ui.open === 'talk' && (ui.talkPer || 3) > 1) {
+      try {
+        const end = root.querySelector('[data-plh="talk-end"]');
+        const bar = document.querySelector('.pf-foot, .pl-foot');
+        if (end && bar && end.getBoundingClientRect().bottom > bar.getBoundingClientRect().top - 2) { ui.talkPer = (ui.talkPer || 3) - 1; ui.page = 0; rr(); }
+      } catch (e) { console.warn('[playloop-haven] talk fit', e); }
+    }
   }
 
   S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };

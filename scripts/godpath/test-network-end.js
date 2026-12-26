@@ -79,6 +79,12 @@ const K = require('./lib.js');
   t = resolve(0, 10, 'won'); ok(!/can't reach it/.test(t), 'control: ten are not', t);
   t = resolve(0, 9, 'lost'); ok(!c.lost && /can't reach it/.test(t), 'told after a piece that held, too', t);
 
+  // --- you leave with the piece already down and its escort alive: it stays down
+  const wounds = { piece: 1, pieceMax: 1500, escorts: [{ id: 'bulldozer', hp: 300 }] };
+  const leave = (pieceDead) => { c = setUp(0, 12); return said(() => G._networkTest.resolve({ node: nodes[0].id, result: 'fled', pieceDead, wounds, allies: [] })); };
+  t = leave(true); ok(c.idx === 1 && c.cleared.includes(nodes[0].id) && !G.worldMonsters().some(m => m.networkNode === nodes[0].id) && /is down \(1\/9\)/.test(t), 'a mast you killed before you left stays down', t);
+  t = leave(false); ok(c.idx === 0 && G.worldMonsters().some(m => m.networkNode === nodes[0].id), 'control: one still standing is still to face', t);
+
   // --- the number can't come back up, so no win is lost by ending it
   const fs = require('fs'), dir = require('path').join(__dirname, '../../src/js');
   const adds = []; fs.readdirSync(dir).filter(f => /\.js$/.test(f) && f !== 'debug-scenarios.js').forEach(f => fs.readFileSync(dir + '/' + f, 'utf8').split('\n').forEach(l => { if (/\b(muster|mu|ms|m|_ms)\.(allies|haven)\.(push|unshift|splice)|\b(muster|mu)\.(allies|haven) *= *.*concat/.test(l) && !/m\.allies\.push\(villageId\)/.test(l)) adds.push(f + ':' + l.trim().slice(0, 40)); }));

@@ -3,8 +3,9 @@
 // it, the person refuses, or they can't"; Steve 2026-12-17: "We want the
 // player making decisions, not just grinding out resources constantly").
 // An ask is the person's work each day: the brain binds them to it, so it
-// is worked each part (a hunt, the racks: once a day, at the turn into
-// night); on a day they did the task as their own objective that is the
+// is worked each part (the racks: once a day, at the turn into
+// night; a hunt was too until 2026-12-25, when an asked hunt became a day's
+// hunt of their own, a part at a time: test-asked-hunt.js); on a day they did the task as their own objective that is the
 // day's work (v.workedToday, agreed with w9). It ends by the player's word, by the person's trust
 // falling under the task's gate, or by their being unable.
 // Prepared scene (labelled): a new run, the bearer at Haven, one resident
@@ -78,17 +79,17 @@ const K = require('./lib'), T = K.reporter('standing asks');
   day();
   T.ok('a day their trip was something else: the ask is worked each part', calls.length === 3, JSON.stringify(calls));
 
-  // A hunt keeps its once-a-day shape (w9: the stalk accrues once a day).
+  // The racks keep their once-a-day shape.
   {
     const keep = G.state.village.assignments[R];
-    G.state.village.assignments[R] = { task: 'hunt', standing: true, via: 'in-person' };
+    G.state.village.assignments[R] = { task: 'cook', standing: true, via: 'in-person' };
     calls.length = 0;
     day(); day();
-    T.ok('a standing hunt: once a day, at the turn into night', calls.length === 2 && calls.every(c => c.part === 2 && c.task === 'hunt'), JSON.stringify(calls));
+    T.ok('a standing cook: the racks once a day, at the turn into night', calls.length === 2 && calls.every(c => c.part === 2 && c.task === 'cook'), JSON.stringify(calls));
     calls.length = 0;
-    G.state.village.workedToday[R] = { day: G.state.scholar.day, task: 'hunt' };
+    G.state.village.workedToday[R] = { day: G.state.scholar.day, task: 'cook' };
     day();
-    T.ok('a day they hunted as their own objective: no second, abstract hunt', calls.length === 0 && G.state.village.assignments[R].lastDay === G.state.scholar.day - 1, JSON.stringify(calls));
+    T.ok('a day they cooked as their own errand: the racks are not worked twice', calls.length === 0 && G.state.village.assignments[R].lastDay === G.state.scholar.day - 1, JSON.stringify(calls));
     G.state.village.assignments[R] = keep;
   }
 

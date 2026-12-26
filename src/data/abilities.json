@@ -593,7 +593,7 @@
     "role": "support",
     "slotRole": "wildcard",
     "name": "Loud Chewer",
-    "description": "Eating is 2x louder (monsters hear you). But villagers love eating beside you: trust builds 10% faster.",
+    "description": "Eating is 2x louder (monsters hear you). But people take to somebody who enjoys a meal that much: their trust in you builds 10% faster.",
     "flavor": "CRONCH CRONCH! We love the cronch! The monsters love it too! Oops!",
     "pool": "system",
     "tier": "wacky",
@@ -683,7 +683,7 @@
         "cost": {
           "time_min": 10
         },
-        "effect": "Steal from the pantry. 50% chance of no trust loss. If caught: -20 trust."
+        "effect": "Steal from the pantry. Within your share it is no theft; past it, only someone in the hall sharp enough for what you have lifted today sees it. If caught: -20 trust."
       }
     ],
     "deepening": {
@@ -828,7 +828,7 @@
     "role": "support",
     "slotRole": "sustain",
     "name": "Chitin Skin",
-    "description": "Your skin hardens into plates. +30 armor, but -5 trust (you look wrong).",
+    "description": "Your skin hardens into plates. +30 armor, but -5 trust with everyone (you look wrong), and people warm to you more slowly from then on.",
     "flavor": "You are becoming the beetle! The beetle is strong! The beetle is... lonely! But strong!",
     "pool": "system",
     "tier": "body_horror",
@@ -926,7 +926,7 @@
     "role": "support",
     "slotRole": "sustain",
     "name": "Eyes in the Back",
-    "description": "You see behind you. Can't be ambushed. But you see... things. (-5 morale when alone.)",
+    "description": "You see behind you. Nothing takes you by surprise. But the eyes never close, and a night alone with them is a long one.",
     "flavor": "You see the behind! We see the... we don't want to see the behind! Too many teeth!",
     "pool": "system",
     "tier": "body_horror",
@@ -1285,7 +1285,7 @@
       }
     ],
     "name": "Dread",
-    "description": "Gain 10% less trust. Monsters hesitate for one round before attacking.",
+    "description": "Monsters hesitate for one round before attacking. People feel it too: everyone steps back from you the day you take it (-10 trust), and you gain 10% less trust after that.",
     "flavor": "You are the scary! We are scared! The monsters are scared! Everyone is scared! ...fun!",
     "pool": "system",
     "tier": "vile",
@@ -1316,7 +1316,7 @@
     "role": "enabler",
     "slotRole": "wildcard",
     "name": "Grave Robber",
-    "description": "You can loot the dead (villagers, monsters). Good gear. -15 trust if seen.",
+    "description": "You can loot the dead (villagers, monsters). Good gear. Rob a person's body in front of whoever is travelling with you, and each of them trusts you 15 less.",
     "flavor": "The dead don't need the shiny! You need the shiny! The living... disagree!",
     "pool": "system",
     "tier": "vile",
@@ -1462,7 +1462,7 @@
     "role": "support",
     "slotRole": "sustain",
     "name": "Compost King",
-    "description": "Spoiled food becomes fertilizer: bury it, and forage yields +10% on that tile next season.",
+    "description": "You keep food that goes bad, for a few days, instead of leaving it for the flies. Where you gather, you dig some in, and from then on that ground gives 10% more. Once for each piece of ground.",
     "flavor": "The rot becomes the GROWTH! Nothing is wasted! We love this one! (We eat... nothing! But still!)",
     "pool": "system",
     "tier": "wacky",
@@ -1514,7 +1514,7 @@
     "role": "enabler",
     "slotRole": "wildcard",
     "name": "Dowsing",
-    "description": "A forked stick twitches toward water. Works 70% of the time. Nobody knows why. Including us.",
+    "description": "A forked stick pulls toward the nearest water you haven't found, if it is within a walk. Nobody knows why. Including us.",
     "flavor": "The stick KNOWS! We tested it! We don't understand it! Science is hard!",
     "pool": "system",
     "tier": "wacky",
@@ -3124,7 +3124,7 @@
     "subclass": "healer"
   },
   {
-    "description": "The System installs your fusion pellet \u2014 properly, inside you. You never need to eat again: the pellet covers your metabolism, and your strikes and abilities burn with a steady reactor fire (1.25x, always on). One reactor per world, and it never comes out: not unslotted, not un-taught, not surrendered. Death is the only uninstall. But the hunger is gone, and with it the joy: food gives you no morale, feasts give you no comfort, and your fire never burns hotter than this. A cold spot at every table.",
+    "description": "The System installs your fusion pellet \u2014 properly, inside you. You never need to eat again: the pellet covers your metabolism, and your strikes and abilities burn with a steady reactor fire (1.25x, always on). One reactor per world, and it never comes out: not unslotted, not un-taught, not surrendered. Death is the only uninstall. But the hunger is gone, and with it the joy: feasts give you no comfort, and your fire never burns hotter than this. A cold spot at every table.",
     "flavor": "Pop it in, never chew again! We FIXED eating! One per world, first come first served, no take-backsies! ...Why are you looking at us like that? We FIXED it!",
     "id": "fusion_reactor",
     "role": "support",
@@ -4323,7 +4323,18 @@
       {
         "target": "keepsake.bond_mult",
         "op": "multiply",
-        "value": 2
+        "value": 2,
+        "at": {
+          "3": 3
+        }
+      },
+      {
+        "target": "keepsake.story_bond",
+        "op": "add",
+        "value": 0,
+        "at": {
+          "2": 2
+        }
       }
     ],
     "metabolic": {

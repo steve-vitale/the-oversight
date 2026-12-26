@@ -186,7 +186,14 @@ function prepareReadiness(w3) {
   setDay(Math.max(85, day() + 1));
   Game.scaleDiscoveryDaily();
   ok(!!(sd().table && sd().table.day), 'table discovered in-world at national');
-  ok(says.some(t => /table/i.test(t)), 'table line names the table');
+  // Nothing names the Table before it is set (b3a3a1428c, w13 2026-12-24); once
+  // it is, the System's own words come back (fa50b8b8fd).
+  ok(!(Game.tableKnown && Game.tableKnown()) && says.some(t => /something out there, little fires/.test(t)), 'before the Table is set, the System speaks of something out there');
+  ok(!says.some(t => /\btable\b/i.test(t)), 'and nothing it says names the table');
+  { const known = Game.tableKnown, sd0 = Game.state.scaleDiscover.table; Game.state.scaleDiscover.table = null; Game.tableKnown = () => true;
+    clearSays(); setDay(day() + 1); Game.scaleDiscoveryDaily(); Game.tableKnown = known;
+    ok(says.some(t => /There's a table, little fires/.test(t)), 'control: once the Table is set, the same beat names it');
+    Game.state.scaleDiscover.table = Game.state.scaleDiscover.table || sd0; }
 
   // ---------- (b) the first-step moment ----------
   console.log('== (b) the first-link moment ==');

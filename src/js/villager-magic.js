@@ -12,6 +12,8 @@
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
 //   - giftWorked(who, work, asks, kind) -> gifts nobody presses learn when they changed what came of a piece of food, water or healing work; giftsThatCounted(who, target, base, read) -> which did; giftFelt(ab, how) -> the bearer feels a gift settle, unnamed and uncounted; giftDepthGives(id, level, who) -> does that depth change what it does, or what it does beside the bearer's other gifts; giftAhead(id, level) -> before a meal is spent on it, what a player may expect of the next step, '' when it will show
+//   - giftTaught(who, id, work, kind) -> the day's one lesson from one kind of work, for a gift the caller saw change the result (Cornucopia, Iron Stomach, Harvest Table)
+//   - withoutGift(who, id, target, base, ctx) -> what their gifts come to with that one left out; pure
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
@@ -72,7 +74,7 @@
       return own.map(id => C[id]).filter(c => c && !(still && rests(c))).concat((((g.state || {}).scholar || {}).activeSynergies || []).map(id => C['syn:' + id])).filter(Boolean);
     }
     const rest = g.magicResting(vid);
-    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c)))
+    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c) && !empty(g, c)))
       .flatMap(c => { const e = turned(g, vid, c.id); return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c]; })
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
   }
@@ -85,6 +87,8 @@
   const treatsFree = (g, who) => isPlayer(g, who) ? !!(g.hasEvoFlag && g.hasEvoFlag('treat_free'))
     : (((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'));
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
+  // In a villager's hands a gift that does nothing eats nothing.
+  const empty = (g, c) => !!(g.villagerGiftEmpty && g.villagerGiftEmpty(c.id));
   // A gift that brings food or water in earns its price on a thin day too.
   const FEEDS = ['forage.yield', 'forage.gift_chance', 'luck.global', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'body.sun_kcal', 'body.cold_need', 'water.rain_catch', 'water.purify'];
   const feeds = c => (c.modifiers || []).some(m => m && !m.condition && FEEDS.indexOf(m.target) >= 0);
@@ -125,8 +129,11 @@
     aegis: [2], wall: [2, 3], pull: [2, 3], push: [2, 3], pack: [2, 3], heal: [2, 3], blink: [2, 3], swap: [2], foresee: [2],
     broadcast: [2, 3], command: [2, 3], empower: [2, 3], guard: [2, 3], bribe: [3], feed_camp: [3],
     battlefield_grace: [2, 3], lifeline: [2, 3], last_rites: [2, 3], misdirection: [2], prophecy: [2], ember_heart: [2, 3],
+    cheese_wheel: [2, 3], turncoat: [2, 3], freeze_tag: [2, 3], retribution: [2, 3], trophy_room: [2, 3], nowhere_man: [2, 3],
     back_from_the_brink: [2, 3], rally_aura: [2, 3], sweetener: [2], harvest_table: [2, 3], green_thumb: [2, 3], green_whisper: [2, 3], cornucopia: [2, 3], // the last three: the beds they work (gardenCultivation.js)
   };
+  // what a depth changes in a villager's hands only
+  const GROWS_THEIRS = { eyes_in_back: [2], translator: [2] };
   const OWN_REACHED = ['You reached for it, and it was already there. You are not sure which of you moved first.',
     'It used to take a breath to find it. You did not take the breath.',
     'Your hands shook afterward, every time. You look down at them now. They are still.',
@@ -197,7 +204,7 @@
     magicPrice(who) {
       try {
         if (isPlayer(this, who)) return this.metabolicDaily();
-        return held(this, who).reduce((n, c) => n + priceOf(c), 0);
+        return held(this, who).reduce((n, c) => n + (empty(this, c) ? 0 : priceOf(c)), 0);
       } catch (e) { warn('magicPrice', e); return 0; }
     },
     // SOMEONE HUNGRY LETS A GIFT LIE (the lead, 2026-12-23; the bearer by
@@ -224,7 +231,7 @@
           this.giftWorked('player', 'meal', [['food.bank_mult', 1, x => Math.min(ate, plain * e * x)], ['food.eat_target_mult', 1, x => Math.min(ate, plain * b * x)]]);
         }
         if (me) this.nextEvolution(); // a gift that came or went: whichever choice is oldest is open
-        const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
+        const holds = own.some(e => { const c = C[(e && e.id) || e]; return rests(c) && (me || !empty(this, c)); }), was = this.magicResting(who);
         const still = holds && hungry(this, ate, need);
         if (still === was) return still;
         if (!me) { v.npcRest = v.npcRest || {}; if (still) v.npcRest[who] = 1; else delete v.npcRest[who]; return still; }
@@ -284,24 +291,45 @@
       const all = R(mods);
       return ids.filter(id => R(mods.filter(m => m.gift !== id)) !== all);
     },
+    // The number one person's gifts come to with one of them left out, for work
+    // that reads its own sum. It changes nothing and draws nothing.
+    withoutGift(who, id, target, base, ctx) {
+      return S.modifiers.resolve(base, target, this.giftMods(who, target).filter(m => m.gift !== id), ctx || {});
+    },
     // asks: [target, base, read] for each number the work asked for.
     giftWorked(who, work, asks, kind) {
       try {
-        const ids = new Set(), me = isPlayer(this, who), s = this.state.scholar || {}, v = this.state.village || {};
+        const ids = new Set(), me = isPlayer(this, who), s = this.state.scholar || {};
         for (const [t, base, read] of asks) for (const id of this.giftsThatCounted(who, t, base, read)) ids.add(id);
         for (const id of ids) {
           const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
           if (me && !own) continue;
-          if (work !== 'wound') {
-            const at = me ? (s.giftDays = s.giftDays || {}) : ((v.npcGiftDays = v.npcGiftDays || {})[who] = (v.npcGiftDays || {})[who] || {});
-            const mine = at[id] = at[id] || {};
-            if (mine[work] === (s.day || 0)) continue;
-            mine[work] = s.day || 0;
-          }
-          this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
-          if (me) this.bearerGiftGrows(own); else this.practiceGift(who, id, 1, kind || 'food');
+          if (work === 'wound') this.giftLesson(who, id, work, kind || 'food');
+          else this.giftTaught(who, id, work, kind);
         }
       } catch (e) { warn('giftWorked', e); }
+    },
+    // The day's one lesson from one kind of work, for a gift the caller has
+    // seen change what came of it.
+    giftTaught(who, id, work, kind) {
+      try {
+        const me = isPlayer(this, who), s = this.state.scholar || {}, v = this.state.village || {};
+        if (!me && (!this.npcHasAbility(who, id) || (this.vpOf(who) || {}).dead)) return false;
+        const at = me ? (s.giftDays = s.giftDays || {}) : ((v.npcGiftDays = v.npcGiftDays || {})[who] = (v.npcGiftDays || {})[who] || {});
+        const mine = at[id] = at[id] || {};
+        if (mine[work] === (s.day || 0)) return false;
+        mine[work] = s.day || 0;
+        return this.giftLesson(who, id, work, kind || 'food');
+      } catch (e) { warn('giftTaught', e); return false; }
+    },
+    // One lesson for a gift that changed what came of something, the bearer's
+    // and a villager's alike. Whoever calls has checked that it did.
+    giftLesson(who, id, work, kind) {
+      const me = isPlayer(this, who), s = this.state.scholar || {};
+      const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
+      if (me && !own) return false;
+      this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
+      return me ? this.bearerGiftGrows(own) : this.practiceGift(who, id, 1, kind);
     },
     // The bearer feels it settle. Nothing is counted or named to them; what a
     // gift becomes at its bottom is theirs to choose, as it always was.
@@ -324,6 +352,7 @@
       if ((c.modifiers || []).some(m => V(m, level) !== V(m, level - 1))) return true;
       if ((c.triggers || []).some(t => t.if && t.if.minLevel === level)) return true;
       if ((c.actions || []).some(a => a.rangeUp === level || (GROWS[a.do] || []).includes(level))) return true;
+      if (who && !isPlayer(this, who) && (GROWS_THEIRS[id] || []).includes(level)) return true;
       return (GROWS[id] || []).includes(level);
     },
     // giftAhead(id, level): said before the food is spent. A step that changes
@@ -491,7 +520,7 @@
           this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
         n += this.magicPrice(who) + (this.burnOwed ? this.burnOwed(who) : 0); // what it takes to hold them, and what using them burned
-        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => rests(cards(this)[id]))) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
+        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => { const c = cards(this)[id]; return rests(c) && !empty(this, c); })) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
         // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
         // bankMult): with the stores full they eat ahead; with the stores
         // thin they live on it and leave the bins to the others.

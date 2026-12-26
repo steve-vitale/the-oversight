@@ -1533,6 +1533,8 @@
     const groups = [], byKey = {};
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
+      // DEATH NEWS (w9 2026-12-25): a death the bearer does not know of is not said yet.
+      if (this.bearerKnowsDeath && !this.bearerKnowsDeath(r.vid) && (r.how === 'killed' || r.how === 'ambushed')) continue;
       r.told = surface || 'night';
       // Grouped only when the printed line is the same but for the name.
       const key = this.departureText(Object.assign({}, r, { name: '\u0000' }));
@@ -1563,6 +1565,8 @@
       }
     } catch (e) {}
     const v = this.state.village;
+    // The probes' join log (membership.js joinLogNote): when one who joined leaves, and how. Observation only.
+    try { for (const e of (this.state.joinLog || [])) if (e && e.rosterId === vid && e.leftDay == null) { e.leftDay = (this.state.scholar || {}).day || 0; e.leftHow = how || null; } } catch (e) { console.warn('[removeVillager] join log', e && e.message); }
     try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }
     // MENTORSHIP (Steve 2026-10-09): they were learning at your side, and they
     // died on your watch. That's a real social consequence — the village
@@ -3803,7 +3807,7 @@
       } else {
         cm.tension = Math.min(100, cm.tension + 10);
         ov.trust = Math.max(0, trust - 3);
-        this.say(`The speaker laughs — not kindly. "Split the ground with strangers? Come back when we've eaten at the same fire a while." (Trust 20+ needed. Tension +10.)`);
+        this.say(`The speaker laughs — not kindly. "Split the ground with strangers? Come back when we've eaten at the same fire a while." (${this.trustGapWords ? this.trustGapWords(trust, 20, 'to share the ground', 'ov') : ''} Tension +10.)`);
       }
     } else if (which === 'tribute') {
       const v = this.state.village;
@@ -6945,7 +6949,7 @@
             items:[{item:{},units:1,effectiveKcal:meal}]},'guest-pantry',nourishment);
           this.say(`Village meal at ${ov.name}: +${meal} kcal. ` +
             (onProb ? `Probation portions — half shares until they vote you in (${this.pluralize(Math.max(0, s.probation.daysLeft), 'day')} left).`
-                    : `New mouths eat last — earn their trust for full shares. (Trust ${Math.round(ov.trust || 0)}/15.)`));
+                    : `New mouths eat last — earn their trust for full shares. (${this.trustGapWords ? this.trustGapWords(ov.trust || 0, 15, 'for full shares', 'ov') : ''})`));
           return;
         }
       }

@@ -10,7 +10,7 @@ body.playloop, body.pl-fight {
 }
 body.playloop #app { max-width: 480px; margin: 0 auto; padding: 0; }
 body.playloop #screen { padding: 0; margin: 0; }
-.pl { min-height: 100dvh; display: flex; flex-direction: column; background: var(--pl-bg); position: relative; overflow: hidden; }
+.pl { min-height: var(--full); display: flex; flex-direction: column; background: var(--pl-bg); position: relative; overflow: hidden; }
 .pl button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 .pl h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.5px; color: var(--pl-text); }
 .pl h2 { margin: 2px 0 0; font-size: 20px; line-height: 26px; font-weight: 700; }
@@ -35,7 +35,7 @@ body.playloop #screen { padding: 0; margin: 0; }
 /* map */
 .pl-mapcard { margin: 0 20px; background: var(--pl-s1); border-radius: 24px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
 .pl-map { display: flex; justify-content: center; }
-.pl-map-svg { width: 100%; max-width: 330px; height: auto; max-height: max(110px, calc(max(160px, 100dvh - 576px) - var(--who, 0px))); display: block; }
+.pl-map-svg { width: 100%; max-width: 330px; height: auto; max-height: max(min(110px, var(--map-least, 110px)), calc(max(var(--map-least, 160px), var(--full) - 576px) - var(--who, 0px))); display: block; }
 .pl-route { display: flex; flex-direction: column; gap: 2px; }
 .pl-ringkey { margin: 4px 0 0; font-size: 13px; line-height: 1.3; color: var(--pl-dim, #A8A398); }
 .pl-trend { margin: 2px 0 6px; font-size: 13px; line-height: 1.35; color: var(--pl-dim, #A8A398); }
@@ -141,7 +141,7 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-row { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 8px; background: none; border: 0; border-bottom: 1px solid var(--pl-line); font-size: 16px; font-weight: 600; cursor: pointer; text-align: left; }
 
 /* back from the classic view */
-.pl-return { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; border: 0; border-radius: 999px; padding: 10px 16px; background: #F5A524; color: #1A1206; font: 600 14px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); cursor: pointer; }
+.pl-return { position: fixed; top: calc(10px + var(--unsaved-h) + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; border: 0; border-radius: 999px; padding: 10px 16px; background: #F5A524; color: #1A1206; font: 600 14px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); cursor: pointer; }
 .pl-return.hidden { display: none; }
 
 /* the classic self bar's verbs, as quiet chips */
@@ -158,8 +158,12 @@ body.playloop #screen { padding: 0; margin: 0; }
    fixed 34dvh list under a news card ran the page 39px past 390x736 and 63px
    past 390x844. The place is held to the screen and the opened list takes
    what is left (two rows at least), scrolling inside itself. */
-.pl-place:has(.pl-choices.scroll) { height: 100dvh; }
+.pl-place:has(.pl-choices.scroll) { height: var(--full); }
 .pl-place .pl-choices.scroll { flex: 1 1 0; min-height: 112px; max-height: none; }
+.pl-place .pl-choices.scroll.below::after { content: 'more below \25BE'; position: sticky; bottom: 0; align-self: flex-end; margin-top: -22px; padding: 2px 4px 2px 28px; background: linear-gradient(90deg, transparent, var(--pl-bg) 22px); color: var(--pl-amber); font-weight: 600; font-size: 14px; line-height: 18px; pointer-events: none; }
+/* Arriving, the news is read whole, untapped: at 844 the longest first
+   sight ran the page 19px over, so its scene gives up height (w9). */
+.pl-place:has(.pl-news) .pl-art { height: clamp(150px, 24dvh, 220px); }
 .pl-counter .pl-choices.scroll { max-height: 30dvh; }
 
 .pl-pad { min-height: 0; }
@@ -226,6 +230,12 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
 .pl-fallen .pl-eyebrow { color: var(--pl-coral); }
 .pl-news { padding: 12px 16px; gap: 4px; border: 1px solid rgba(245,165,36,.3); }
 .pl-news p { margin: 0; font-size: 15px; line-height: 21px; color: var(--pl-body); }
+/* Folded under an opened "More here" (w9 2026-12-25): its heading on one
+   line, whose smoke and how many; a tap opens it again. */
+button.pl-news { display: flex; flex-direction: column; text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.pl-news.fold { flex-direction: row; align-items: baseline; gap: 10px; padding: 7px 16px; }
+.pl-news.fold .pl-eyebrow { flex: none; }
+.pl-news-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 18px; color: var(--pl-body); }
 /* A short phone (390x736, phone proof 2026-12-16): a place with three
    choices overran the screen by 6px, one with a news card by 70px. The
    scene gives up height (and, under a news card, the message two lines; a
@@ -235,6 +245,10 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
   .pl-place .pl-art { height: 190px; }
   .pl-place:has(.pl-news) .pl-art { height: 150px; }
   .pl-place:has(.pl-news) .pl-line { -webkit-line-clamp: 2; }
+  /* The longest first sight ran the arrival 9px past 736: the card gives up
+     its spacing, never its words (it is read whole once, untapped). */
+  .pl-news:not(.fold) { padding: 8px 14px; gap: 2px; }
+  .pl-news p { line-height: 20px; }
   /* Another village's fire: its card's choices carry a reason that wraps
      to two lines, and three of them overran 736 by 4px (C16 village stage,
      2026-12-16). The scene gives up 30px more. */
@@ -295,7 +309,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-cast-strip { display: flex; align-items: center; gap: 10px; margin: 0 20px 6px; padding: 6px 12px; min-height: 32px; border: 1px solid var(--pl-line); border-radius: 14px; background: transparent; color: var(--pl-body); text-align: left; font: inherit; cursor: pointer; }
 .pl-cast-strip .pl-cast-line { flex: 1; font-size: 13px; -webkit-line-clamp: 1; }
 /* The strip's height comes out of the map, so the dawn stays one screen. */
-.pl-dawn.cast .pl-map-svg { max-height: max(90px, calc(max(120px, 100dvh - 616px) - var(--who, 0px))); }
+.pl-dawn.cast .pl-map-svg { max-height: max(90px, calc(max(var(--map-least, 120px), var(--full) - 616px) - var(--who, 0px))); }
 .pl-cast-strip small { flex: none; color: var(--pl-amber); font-size: 12px; padding-top: 1px; }
 .pl-cast-strip[disabled] { cursor: default; opacity: 1; }
 /* A contest card's commentary (the booth, the System), as the classic ticker. */
@@ -319,7 +333,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
    the list keeps two rows at least. Only when the card has its choices
    directly in it; if even that overflows, the pad scrolls, so nothing is
    ever out of reach. */
-.pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) { height: 100dvh; min-height: 0; }
+.pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) { height: var(--full); min-height: 0; }
 .pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) .pl-art.short { flex: 0 1000 auto; min-height: 88px; }
 .pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) .pl-pad { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .pl-evening.has-card .pl-pad > :not(.pl-card), .pl-evening.has-card .pl-pad > .pl-card > :not(.pl-choices) { flex-shrink: 0; }
@@ -359,7 +373,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
    per village, the stores one line; a line opens its choices under it. At
    rest the list fits one phone screen; an opened list scrolls in its own box
    and the page never does. */
-.pl.pl-fire { height: 100dvh; min-height: 0; }
+.pl.pl-fire { height: var(--full); min-height: 0; }
 .pl.pl-fire > .pl-art { height: 104px; flex: none; }
 .pl.pl-fire.pf-opened > .pl-art { height: 88px; }
 .pl-fire > .pl-pad { gap: 8px; padding-top: 4px; min-height: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -393,7 +407,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pf-foot .pl-secondary { flex: 0 0 38%; min-height: 50px; color: var(--pl-text); }
 .pf-foot .pl-primary { flex: 1; min-height: 50px; }
 /* The night's list folds, then scrolls in its own box; Sleep and Not yet stay on screen (fitNight). */
-.pl-night { height: 100dvh; min-height: 0; }
+.pl-night { height: var(--full); min-height: 0; }
 .pl-night > .pl-art { flex-shrink: 0; }
 .pl-night .pl-pad { min-height: 0; }
 .pl-night-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: inherit; }
@@ -421,3 +435,11 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-talk .pl-body.pl-talk-said { max-height: 34dvh; }
 /* The evening's line in full when the screen has the room (fitFire). */
 .pl-fire .pl-line.pf-full { -webkit-line-clamp: unset; display: block; }
+/* THE NOT-SAVED LINE takes its room from the picture, so the buttons of a place
+   stay on the phone (w16 2026-12-25: 8px past 390x844 with a long card). */
+body.has-unsaved .pl-place .pl-art { height: calc(clamp(170px, 29dvh, 280px) - var(--unsaved-h)); }
+@media (max-height: 760px) {
+  body.has-unsaved .pl-place .pl-art { height: calc(190px - var(--unsaved-h)); }
+  body.has-unsaved .pl-place:has(.pl-news) .pl-art { height: calc(150px - var(--unsaved-h)); }
+  body.has-unsaved .pl-place:has([data-pl-vc]) .pl-art { height: calc(160px - var(--unsaved-h)); }
+}

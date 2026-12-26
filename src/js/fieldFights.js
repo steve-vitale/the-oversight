@@ -850,6 +850,7 @@
       var GPf = (_g.Scattering || {}).Godpath || null, gpF = null;
       try { if (GPf && GPf.fieldBegin) gpF = GPf.fieldBegin(this, vid, vAbs); } catch (e) { console.warn('[godpath] fieldBegin', e); }
       if (gpF && gpF.armorAdd) varmor += gpF.armorAdd; // chitin_skin's armor.flat, held
+      if (gpF) gpF.beast = mdef.id;
       rec.realArmor = { on: !!realArmorOn, leadArmor: varmor }; // REALARMOR audit (sim-realarmor-b)
       var gpC = function (extra) {
         var c = { round: rec.rounds, vHp: vHp, vHpMax: vHpMax, allyIn: allyIn, allyHp: allyHp, allyMax: allyMax, RR: RR, lroll: lroll, vName: vName, mName: mName, log: rec.log, members: members };
@@ -1018,6 +1019,13 @@
         } catch (e) { console.warn('[fieldAbilities] mod lookup', e); }
         return 0;
       };
+      // A stare's weight: the card's own, then their held magic on the same
+      // number (social.intimidate: war_cry, Fear Itself), the bearer's way.
+      var ffIntim = function () {
+        var base = ffModAdd('intimidating_presence', 'social.intimidate');
+        try { return Math.max(0, _G.magicTarget ? _G.magicTarget(vid, 'social.intimidate', base) : base); }
+        catch (e) { console.warn('[fieldAbilities] intimidate', e); return base; }
+      };
       var ffHasRope = function () {
         try {
           var items = (vp && vp.items) || [];
@@ -1094,6 +1102,14 @@
         var behaviorMod = { ambush: -0.15, pack: -0.10, swarm: -0.05, snake: -0.05,
           territorial: 0.05, curious: 0.05, drifter: 0.10 }[mBehavior];
         if (behaviorMod === undefined) behaviorMod = 0;
+        // EYES IN THE BACK, theirs or somebody's beside them: what lies in wait
+        // gets nothing for hiding, and deeper on, neither does anything that
+        // comes quietly. It is no easier to see than a thing that never hid.
+        var _hid = 0, _eyes = null;
+        if (behaviorMod < 0) {
+          _eyes = [vid].concat(opts.allyVids || []).find(id => this.giftOn('eyes_in_back', id) && (mBehavior === 'ambush' || this.npcAbilityLevel(id, 'eyes_in_back') >= 2)) || null;
+          if (_eyes) { _hid = behaviorMod; behaviorMod = 0; }
+        }
         var mNotice = (mdef.encounter && mdef.encounter.noticeRange) || 5;
         var mSize = mdef.size || 1;
         var evade = 0.35 + Math.min(0.30, tracking * 0.01) + behaviorMod
@@ -1107,7 +1123,10 @@
         // DETECTION, HELD (godpath-buff 2026-10-14): the monster.detect_chance
         // modifiers a villager holds (bird_whisperer, third_eye, beast_calm)
         // read here the way they read for the player: seen first, given room.
-        if (gpF) { try { evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
+        var _bareEvade = evade, _hidEvade = evade + _hid;
+        if (gpF && _eyes) { try { _hidEvade = GPf.fieldEvade(gpF, _hidEvade); } catch (e) { console.warn('[godpath] fieldEvade hid', e); } }
+        _hidEvade = clamp(_hidEvade, 0.05, 0.90);
+        if (gpF) { try { _bareEvade = clamp(GPf.fieldEvade(gpF, evade, true), 0.05, 0.90); evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
         evade = clamp(evade, 0.05, 0.90);
         // WHO SEES WHOM FIRST (Steve 2026-12-17: "ver few things in this
         // should be 'dice3 driven"): the villager's attention against the
@@ -1124,6 +1143,14 @@
             if (!_ag.wary) _ag.wary = {};
             var _w = (_ag.wary[vid] == null ? 0.5 : Number(_ag.wary[vid]) || 0) + evade;
             _seenFirst = _w >= 1;
+            if (_seenFirst && gpF) GPf.fieldSeenFirst(gpF, _w - evade, _bareEvade);
+            // without those eyes, would it have been on them first?
+            if (_seenFirst && _eyes && _w - evade + _hidEvade < 1) {
+              (rec.ffFired || (rec.ffFired = [])).push('eyes_in_back');
+              this.villagerAbilityEffect(_eyes, 'eyes_in_back', { field: true });
+              this.giftTaught(_eyes, 'eyes_in_back', 'road', 'guard');
+              rec.log.push((_eyes === vid ? vName : this.displayName(_eyes)) + ' turned round before there was anything to hear.');
+            }
             _ag.wary[vid] = _seenFirst ? _w - 1 : _w;
           }
         } catch (e) { console.warn('[field] wariness', e); }
@@ -1603,6 +1630,7 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       if (day >= 7) holdBonus += 0.08;                       // post-System desperation
       if (gpF && gpF.holdBonus) holdBonus += gpF.holdBonus;  // RALLY AURA held (godpath.js)
+      var _bareBreak = clamp(vBreak - holdBonus + ((gpF && gpF.holdBonus) || 0), 0.05, 0.6); // where they'd break without it
       vBreak = clamp(vBreak - holdBonus, 0.05, 0.6);
       // PARTY-UP (Steve 2026-10-09): when the trajectory turns hopeless and
       // help is near, they shout instead of scattering. One ally answers per
@@ -1982,6 +2010,7 @@
       // the per-round deltas sum to damageDealt minus this, stated here so
       // the books balance without re-deriving the volley.
       if (_flOn) rec.flPreRoundDealt = rec.mDealt;
+      if (GPf && GPf.fieldFeud && !rec.outcome) abStun += GPf.fieldFeud(mdef.id, members, rec.log); // a quarrel left over from last time
       for (var round = 1; round <= MAX_ROUNDS && !rec.outcome; round++) {
         rec.rounds = round;
         // FINISHERSIZE (sim-finishersize-a, 2026-11-06): the commit's
@@ -2358,6 +2387,7 @@
                 var absorbed = Math.min(total - 1, Math.round(total * r));
                 total = total - absorbed;
                 rec.log.push(vName + "'s gear absorbs " + absorbed + '.');
+                if (gpF) GPf.fieldArmour(gpF, absorbed);
               }
               // WINFIELD-DMG (2026-11-03): the same curve for the ally.
               // The old code skipped armor entirely on ally hits, so a
@@ -2550,6 +2580,7 @@
                 // fight's allyMax (the ally block below reads allyHp).
                 if (gpOut.allyHp != null && allyIn) allyHp = gpOut.allyHp;
                 if (gpOut.abStun) abStun += gpOut.abStun;
+                if (gpOut.selfHit) { vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; } // Retribution's quarter
                 if (gpOut.dealt) rec.mDealt += gpOut.dealt;
                 if (gpOut.extraAlly && allyIn && allyHp > 0) {
                   for (var _xa = 0; _xa < gpOut.extraAlly && lead.hp > 0; _xa++) {
@@ -2869,7 +2900,7 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2 && ffFeed('intimidating_presence', 'stare_down')) {
               abStared = true;
               ffFired('intimidating_presence');
-              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffIntim()) : null;
               if (_sr) {
                 // A stranger answers by who they are and how hurt (alienPlayers.js).
                 if (_sr.turns) {
@@ -2881,7 +2912,7 @@
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
               } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
-              } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
+              } else if (RR() < Math.min(0.95, 0.5 + ffIntim())) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down)');
                 break;
@@ -3900,6 +3931,12 @@
             }
           }
         }
+        // RALLY AURA learns when they stand where they would have run without
+        // it: past the line they'd have had, everyone runs. No draw.
+        if (gpF && vHp > 0 && (vHp / vHpMax) >= fleeAt && !(this.contestFleeSealed ? this.contestFleeSealed({ noFlee: !!opts.noFlee }) : opts.noFlee)) {
+          var _bareLine = fleeAt === vBreak ? _bareBreak : fleeAt === Math.max(0.05, vBreak - 0.15) ? Math.max(0.05, _bareBreak - 0.15) : 0;
+          GPf.fieldHeld(gpF, vHp / vHpMax, _bareLine);
+        }
         if ((vHp / vHpMax) < fleeAt) {
           // ABILITY — SCREAM CHEESE (scream): once per fight, hurting, the
           // scream comes out — "AAAAA! The milk is cheese now!" — and the
@@ -4090,6 +4127,7 @@
 
       rec.vHpLeft = Math.max(0, vHp);
       rec.mHpLeft = Math.max(0, members[0].hp);
+      if (gpF) GPf.fieldEnd(gpF, rec, members);
       // wounds persist onto the world entity — part of the world, not RNG
       try { if (m && rec.outcome !== 'vKill') m.hp = rec.mHpLeft; } catch (e) {}
       // VILLAGER XP (Steve 2026-10-09): fighting teaches. Kills teach double.

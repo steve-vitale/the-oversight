@@ -17,6 +17,9 @@
 //   - takeQuarantineNotice(): one-shot {key, at} for the title screen toast (break-it 2026-10-09 r7)
 //   - listQuarantines(): restorable snapshots [{qkey, origKey, at}] (break-it 2026-10-09 r7)
 //   - restoreQuarantine(qkey) -> true | 'occupied' | 'corrupt' | 'unusable' | false (break-it 2026-10-09 r7; 'unusable' added break-it persistence r1 2026-10-10: parseable but never-loadable snapshots refuse instead of lying "restored")
+//   - dropEarlierCopies(): a new run begins; other runs' spare copies go, but never one that is all that is left of a run (w16 2026-12-25)
+//   - noteSave(state, result) -> null | {key, why, saved, reached}: what the last save attempt left unsaved, written down so the title can say it after a reload (w16 2026-12-25)
+//   - unsavedNote(): that note from storage, or null
 //   - MIGRATIONS: {targetVersion: (state)=>state} forward-migration registry; the runner owns version stamping, fns must not set version (break-it 2026-10-09 r7)
 //   - migrateSave(state): run registered migrations forward; null when no path or version > SAVE_VERSION (break-it 2026-10-09 r7)
 //   - hasMigrationPath(fromVersion): dry-run path check, no mutation (break-it 2026-10-09 r7)
@@ -28,6 +31,8 @@
 //   - stale_tab_refused: a monotonic saveSeq detects cross-tab races — a tab whose in-memory copy is older than the disk blob gets 'stale' and no write, never a silent last-write-wins (code: save, break-it 2026-10-09 r7)
 //   - index_self_healing: the index is a cache, not truth — listSaves() adopts orphaned save blobs from disk when the index is corrupt or incomplete (code: listSaves, break-it 2026-10-09 r7)
 //   - quarantine_recoverable: quarantines write a one-shot player notice (title screen toast) and a restore manifest (debug panel) — "preserved for recovery" is reachable, not a black hole (code: quarantineKey/takeQuarantineNotice/listQuarantines/restoreQuarantine, break-it 2026-10-09 r7)
+//   - earlier_copy: save() keeps the save before this one, whole and committed, in one copy per run. It is used only when the current save cannot be read, never after the run was wiped, and it never costs the current save its room: with storage full the copy goes first (code: keepEarlierCopy/earlierCopy/putMakingRoom, w16 2026-12-25; the rotation lost in cda7946083)
+//   - unsaved_said: a save that fails is said at once and until one succeeds; the note of it has its room kept beforehand, so a full store can still hold it (code: noteSave/unsavedNote, w16 2026-12-25)
 //   - migrate_forward: old versions upgrade through the registered MIGRATIONS map on load and on save; versions with no path stay stale-surfaced (never destroyed, never silently loaded); future versions refuse (code: migrateSave/hasMigrationPath/load, break-it 2026-10-09 r7)
 // consumes:
 //   - (none documented)
@@ -141,6 +146,147 @@
     }
     return s.version === SAVE_VERSION ? s : null;
   }
+  // ---------- THE SAVE BEFORE THIS ONE (w16 2026-12-25) ----------
+  // A save that cannot be read used to cost the whole run. On 2026-10-07 the
+  // game got rotating copies; the same day cda7946083, made from an old copy
+  // of the code, dropped them. This is one copy: the bytes of the last
+  // committed save, kept when the next one replaces it. Saves are only written
+  // whole (timeSettlement), so a copy is never the middle of a night.
+  // It is not an undo: nothing reads it while the current save can be read,
+  // and wipe() (a death, a win, a delete) and a new run remove it.
+  const COPY_PREFIX = 'scattering-earlier-save-';
+  function copyKey(key) { return COPY_PREFIX + key; }
+  function parseSave(raw) {
+    try { const s = JSON.parse(raw); return s && typeof s === 'object' ? s : null; } catch (e) { return null; }
+  }
+  // What a stored save is, without its contents. A late run's save is 2 MB and
+  // one save looked at it four times over; the same bytes are read only once.
+  const _glanced = new Map();
+  function glance(key, raw) {
+    if (raw === null) return null;
+    const seen = _glanced.get(key);
+    return seen && seen.raw === raw ? seen.is : keepGlance(key, raw, parseSave(raw));
+  }
+  function keepGlance(key, raw, s) {
+    const is = s && { version: s.version, saveSeq: s.saveSeq, village: !!s.village, scholar: s.scholar ? { day: s.scholar.day } : null, run: s.run ? { map: !!s.run.map } : null };
+    _glanced.set(key, { raw, is });
+    return is;
+  }
+  // Everything Game.load needs before it will open an expedition.
+  function isWhole(s) {
+    return !!(s && hasMigrationPath(s.version) && s.village && s.scholar && s.run && s.run.map);
+  }
+  // Damaged: bytes that are not a save, or a save with a part missing. A save
+  // from a newer or unsupported version is not damaged, only unreadable here:
+  // it is left alone and never answered with an earlier copy.
+  function isDamaged(s) {
+    return !s || typeof s.version !== 'number' || (hasMigrationPath(s.version) && !isWhole(s));
+  }
+  function earlierCopy(key) {
+    try {
+      if (isTombstoned(key)) return null;
+      const s = parseSave(localStorage.getItem(copyKey(key)));
+      return isWhole(s) ? s : null;
+    } catch (e) { return null; }
+  }
+  // The copy to go on from, or null while the current save can be read.
+  function standIn(key) {
+    const raw = localStorage.getItem(key);
+    if (raw !== null && !isDamaged(glance(key, raw))) return null;
+    return earlierCopy(key);
+  }
+  // No storage at all (a sim, a script) holds nothing and has nothing to report.
+  // A phone that refuses throws here instead, and that is still reported.
+  function noStorage() { return typeof localStorage === 'undefined'; }
+  // Not there, switched off or blocked: it cannot even be read. That is not a
+  // full phone, whose storage reads well and only refuses the write.
+  function isBlocked() { try { localStorage.getItem(UNSAVED); return false; } catch (e) { return true; } }
+  function copyKeys() {
+    const found = [];
+    if (noStorage()) return found;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(COPY_PREFIX) === 0) found.push(k);
+    }
+    return found;
+  }
+  // A spare can go. A copy standing in for a save that cannot be read is not a
+  // spare: it is all that is left of that run, and only the player ends it.
+  function isSpare(copy) { return !standIn(copy.slice(COPY_PREFIX.length)); }
+  // The current save always comes first. When storage is full, spare copies
+  // go, other runs' before this one's; if that is still not enough they are
+  // put back and the failure is reported as it always was.
+  function putMakingRoom(k, v, key) {
+    let failure;
+    try { localStorage.setItem(k, v); return; } catch (e) { failure = e; }
+    const own = copyKey(key), dropped = [];
+    for (const c of copyKeys().filter(x => x !== own && isSpare(x)).concat(own)) {
+      const held = localStorage.getItem(c);
+      if (held === null) continue;
+      dropped.push([c, held]);
+      localStorage.removeItem(c);
+      try { localStorage.setItem(k, v); return; } catch (e) { failure = e; }
+    }
+    for (const [c, held] of dropped) {
+      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier copy could not be put back', e); }
+    }
+    throw failure;
+  }
+  let _copyWarned = false; // once a session: a full phone would say it at every save
+  function warnCopy(what, e) {
+    if (_copyWarned) return;
+    _copyWarned = true;
+    console.warn('[save] ' + what + ' (the save itself is separate): ' + (e && e.message));
+  }
+  // Last, after the save and its index are written: no room for the copy never
+  // costs anything else. An older copy, if there is one, stays.
+  function keepEarlierCopy(key, raw, was) {
+    if (raw === null || !isWhole(was)) return;
+    try { localStorage.setItem(copyKey(key), raw); } catch (e) { warnCopy('no room to keep the save before this one', e); }
+  }
+  // A new run begins: only the run being played keeps a spare.
+  function dropEarlierCopies() {
+    try { for (const k of copyKeys()) if (isSpare(k)) localStorage.removeItem(k); }
+    catch (e) { console.warn('[save] dropEarlierCopies: ' + (e && e.message)); }
+  }
+  // ---------- PLAY THAT WAS NOT SAVED (w16 2026-12-25) ----------
+  // A full store must still be able to say so after a reload. Each good save
+  // keeps this little room; a failed one writes the note into it.
+  const UNSAVED = 'scattering-unsaved', ROOM = ' '.repeat(240);
+  function unsavedNote() {
+    try { return parseSave(localStorage.getItem(UNSAVED)); } catch (e) { return null; }
+  }
+  function dropUnsavedNote(key) {
+    const n = unsavedNote();
+    if (n && (!key || n.key === key)) localStorage.removeItem(UNSAVED);
+  }
+  function noteSave(state, result) {
+    if (!state) return null;
+    if (result !== true && result !== false && result !== 'settlement_failed') return result === 'stale' || result === 'tombstoned' ? { key: state.runKey, why: result } : null;
+    try {
+      const held = localStorage.getItem(UNSAVED), note = parseSave(held);
+      if (result === true) {
+        if (held !== ROOM && !(note && note.key !== state.runKey)) localStorage.setItem(UNSAVED, ROOM);
+        return null;
+      }
+    } catch (e) { if (result === true) return null; }
+    const n = { key: state.runKey, why: result !== false ? result : isBlocked() ? 'blocked' : 'room', saved: null, reached: state.scholar.day };
+    // Blocked part way through a run: what was saved before may still be there, unread.
+    if (n.why === 'blocked') n.savedBefore = (state.saveSeq || 0) > 0;
+    try {
+      if (noStorage()) return n; // still told; there is no title to write it down for
+      const kept = glance(state.runKey, localStorage.getItem(state.runKey));
+      if (isWhole(kept)) n.saved = kept.scholar.day;
+      localStorage.setItem(UNSAVED, JSON.stringify(n));
+    } catch (e) { warnUnsaved(e); }
+    return n;
+  }
+  let _unsavedWarned = false;
+  function warnUnsaved(e) {
+    if (_unsavedWarned) return;
+    _unsavedWarned = true;
+    console.warn('[save] the failed save could not be written down for the title: ' + (e && e.message));
+  }
   function save(state) {
     // SAVE STATUS (break-it persistence 2026-10-09): returns true when the
     // save (and index) actually persisted, false on ANY failure (quota,
@@ -174,15 +320,17 @@
           Object.assign(state, m);
         }
       }
-      let diskSeq = 0;
-      try {
-        const raw = localStorage.getItem(key);
-        if (raw) diskSeq = JSON.parse(raw).saveSeq || 0;
-      } catch (e) { diskSeq = 0; } // unparseable disk blob: overwrite is healing
+      const raw = localStorage.getItem(key), was = glance(key, raw);
+      const copy = standIn(key); // only when the save on disk cannot be read
+      const diskSeq = ((copy || was) || {}).saveSeq || 0;
+      // A damaged save is set aside before it is written over (if there is room).
+      if (raw !== null && (copy || !was)) quarantineKey(key, true);
       const memSeq = state.saveSeq || 0;
       if (diskSeq > memSeq) return 'stale';
       state.saveSeq = Math.max(diskSeq, memSeq) + 1;
-      localStorage.setItem(key, JSON.stringify(state));
+      const json = JSON.stringify(state);
+      putMakingRoom(key, json, key);
+      keepGlance(key, json, state);
       // upsert the index every save: name, day, last-played stay fresh.
       // includeStale: rebuilding from the default list would silently drop
       // version-mismatched entries from the index (break-it 2026-10-09).
@@ -204,7 +352,8 @@
         lastPlayed: Date.now(),
       });
       idx.sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
-      localStorage.setItem('scattering-saves-index', JSON.stringify(idx));
+      putMakingRoom('scattering-saves-index', JSON.stringify(idx), key);
+      keepEarlierCopy(key, raw, was);
       return true;
     } catch (e) { /* storage full/blocked/unserializable */ return false; }
   }
@@ -243,10 +392,22 @@
   // of destroying it. A future migrator (or a human) can still recover it.
   const QUARANTINE_MANIFEST = 'scattering-save-quarantine-manifest';
   const QUARANTINE_NOTICE = 'scattering-save-quarantine-notice';
-  function quarantineKey(key) {
+  function forgetLastAside(key) {
+    const m = parseSave(localStorage.getItem(QUARANTINE_MANIFEST)), old = Object.keys(m || {}).filter(q => m[q].origKey === key && m[q].last);
+    for (const q of old) delete m[q].last;
+    if (old.length) localStorage.setItem(QUARANTINE_MANIFEST, JSON.stringify(m));
+  }
+  function quarantineKey(key, quiet) {
     try {
       const d = localStorage.getItem(key);
-      if (!d) return;
+      if (d === null) return;
+      forgetLastAside(key); // what was set aside before belongs to older damage
+      // An empty save holds nothing to set aside, but the player is still told.
+      if (d === '') {
+        localStorage.removeItem(key);
+        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now(), empty: true }));
+        return;
+      }
       // RANDOM SUFFIX (break-it persistence r5 2026-10-09): the old
       // Date.now()-only stamp collided when two quarantines landed in the
       // same millisecond — the second silently overwrote the first and one
@@ -264,9 +425,10 @@
       try {
         let m = {};
         try { m = JSON.parse(localStorage.getItem(QUARANTINE_MANIFEST) || '{}'); } catch (e) {}
-        m[qk] = { origKey: key, at: Date.now() };
+        m[qk] = { origKey: key, at: Date.now(), last: true };
         localStorage.setItem(QUARANTINE_MANIFEST, JSON.stringify(m));
-        localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now() }));
+        // quiet: save() setting damaged bytes aside in a run that lost nothing
+        if (!quiet) localStorage.setItem(QUARANTINE_NOTICE, JSON.stringify({ key: key, at: Date.now() }));
       } catch (e) {}
       // cap: keep the 3 most recent quarantine snapshots per key
       const qk2 = [];
@@ -305,7 +467,7 @@
       try { m = JSON.parse(localStorage.getItem(QUARANTINE_MANIFEST) || '{}'); } catch (e) {}
       return Object.keys(m)
         .filter(qk => { try { return localStorage.getItem(qk) !== null; } catch (e) { return false; } })
-        .map(qk => ({ qkey: qk, origKey: m[qk].origKey, at: m[qk].at }))
+        .map(qk => ({ qkey: qk, origKey: m[qk].origKey, at: m[qk].at, last: !!m[qk].last }))
         .sort((a, b) => (b.at || 0) - (a.at || 0));
     } catch (e) { return []; }
   }
@@ -377,6 +539,17 @@
     else if (s.version !== SAVE_VERSION) e.willMigrate = true;
     return e;
   }
+  // earlierEntry: the current save of this run cannot be read, so the list
+  // offers the save before it, says so ({earlier: true}) and gives its day.
+  function earlierEntry(key, copy, known) {
+    if (localStorage.getItem(key) !== null) quarantineKey(key);
+    const e = Object.assign({}, known, adoptEntry(key, copy, false));
+    if (known) e.lastPlayed = known.lastPlayed;
+    e.earlier = true;
+    // None when it was empty or there was no room: older bytes are not claimed for it.
+    e.setAside = listQuarantines().some(q => q.origKey === key && q.last);
+    return e;
+  }
   function listSaves(opts) {
     opts = opts || {};
     try {
@@ -405,14 +578,19 @@
       // in minimal form; the full migration subsystem stays retired).
       const stale = [];
       const prunedKeys = new Set();
+      const earlier = [], earlierKeys = new Set();
       const live = idx.filter(i => {
         try {
           // TOMBSTONED (break-it persistence r7): a tombstoned key lingering
           // in the index (crashed wipe) is pruned — dead runs stay dead.
           if (isTombstoned(i.key)) { prunedKeys.add(i.key); return false; }
+          const copy = standIn(i.key);
+          if (copy) { earlier.push(earlierEntry(i.key, copy, i)); earlierKeys.add(i.key); return false; }
           const d = localStorage.getItem(i.key);
-          if (!d) { prunedKeys.add(i.key); return false; } // orphan: wiped elsewhere
-          const s = JSON.parse(d);
+          if (d === null) { prunedKeys.add(i.key); return false; } // orphan: wiped elsewhere
+          const s = glance(i.key, d);
+          if (!s) return false; // unparseable: quarantined below
+          delete i.earlier; delete i.setAside; // readable now
           if (s && s.version === SAVE_VERSION) return true;
           if (s && typeof s.version !== 'undefined') {
             if (hasMigrationPath(s.version)) {
@@ -434,11 +612,12 @@
       const staleKeys = new Set(stale.map(i => i.key));
       for (const i of idx) {
         if (liveSet.has(i)) continue;
+        if (earlierKeys.has(i.key)) continue; // its earlier copy stands in
         if (staleKeys.has(i.key)) continue; // version-mismatched: data kept as-is
         if (prunedKeys.has(i.key)) continue; // orphan: nothing to quarantine
         try {
           const d = localStorage.getItem(i.key);
-          if (d) { try { JSON.parse(d); } catch (e) { quarantineKey(i.key); prunedKeys.add(i.key); } }
+          if (d !== null) { try { JSON.parse(d); } catch (e) { quarantineKey(i.key); prunedKeys.add(i.key); } }
         } catch (e) {}
       }
       // SELF-HEALING SCAN (break-it persistence r7 2026-10-09): adopt blobs
@@ -452,6 +631,8 @@
         const known = new Set(idx.map(i => i.key));
         for (const k of scanSaveBlobs()) {
           if (known.has(k) || isTombstoned(k)) continue;
+          const copy = standIn(k);
+          if (copy) { earlier.push(earlierEntry(k, copy)); earlierKeys.add(k); continue; }
           let s = null, parseable = false;
           try { s = JSON.parse(localStorage.getItem(k)); parseable = !!(s && typeof s === 'object'); }
           catch (e) { parseable = false; }
@@ -464,6 +645,13 @@
             quarantineKey(k); adopted = true; // no version at all: untrustworthy
           }
         }
+        // A copy whose current save is gone and whom the index forgot.
+        for (const c of copyKeys()) {
+          const k = c.slice(COPY_PREFIX.length);
+          if (known.has(k) || earlierKeys.has(k)) continue;
+          const copy = standIn(k);
+          if (copy) { earlier.push(earlierEntry(k, copy)); earlierKeys.add(k); }
+        }
       } catch (e) {}
       if (prunedKeys.size > 0 || adopted) {
         try {
@@ -474,8 +662,8 @@
           localStorage.setItem('scattering-saves-index', JSON.stringify(rebuilt));
         } catch (e) {}
       }
-      if (opts.includeStale) return live.concat(stale);
-      return live;
+      if (opts.includeStale) return live.concat(earlier, stale);
+      return live.concat(earlier);
     } catch (e) { return []; }
   }
   function load(key) {
@@ -486,8 +674,8 @@
       // cross-tab weirdness) must not load — dead runs stay dead.
       if (isTombstoned(k)) return null;
       const raw = localStorage.getItem(k);
-      if (!raw) return null;
-      const s = JSON.parse(raw);
+      const s = standIn(k) || (raw ? JSON.parse(raw) : null);
+      if (!s) return null;
       if (s.version === SAVE_VERSION) return s;
       // MIGRATION (break-it persistence r7 2026-10-09): old versions upgrade
       // through registered migrations; versions with no path (or future
@@ -501,9 +689,11 @@
       // TOMBSTONE (break-it persistence r5 2026-10-09): only mark keys that
       // actually existed — newGame wipes a never-written key and must not
       // leave a tombstone behind for a run that never was.
-      const existed = localStorage.getItem(k) !== null;
+      const existed = localStorage.getItem(k) !== null || localStorage.getItem(copyKey(k)) !== null;
       localStorage.removeItem(k);
+      localStorage.removeItem(copyKey(k)); // an ended run has no earlier copy to go back to
       if (existed) writeTombstone(k, reason);
+      dropUnsavedNote(k);
       // remove from index (preserve stale entries — see save())
       if (key) {
         const idx = listSaves({ includeStale: true }).filter(i => i.key !== key);
@@ -517,11 +707,14 @@
     const keys = [];
     for (const i of listSaves({ includeStale: true })) {
       localStorage.removeItem(i.key);
+      localStorage.removeItem(copyKey(i.key));
       keys.push(i.key);
     }
+    for (const k of copyKeys()) localStorage.removeItem(k);
     const hadLegacy = localStorage.getItem(SAVE_KEY) !== null;
     localStorage.removeItem('scattering-saves-index');
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(UNSAVED);
     // TOMBSTONES (break-it persistence r7 2026-10-09): wipe-all must leave
     // the same per-key tombstones wipe() does — without them a stale tab's
     // autosave silently resurrected every wiped run (dead runs must stay
@@ -531,5 +724,5 @@
   } catch (e) {} }
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
+  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, noteSave, unsavedNote, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -244,7 +244,7 @@
     "codexStages": {
       "unknown": "The woods went silent all at once. Not quiet \u2014 silent. Like the world holding its breath.",
       "observed": "Feral dogs. The System classified vocalization as 'inefficient' and removed it. They coordinate without sound \u2014 watch the lead animal's ears. They are still loyal. Just not to you. They run prey down over miles \u2014 once they've decided, they do not stop. If you run, run for Haven's walls or turn and kill the lead.",
-      "slain": "Moves: Silent Rush (ambush opener, heavy), Harass (pack circles, light hits), Withdraw (if the lead falls). They fear fire \u2014 they remember being dogs. Wound the lead and the pack breaks. Pack tactics: the pack flanks (each wolf beside your target bites +2 harder) and runs down stragglers \u2014 anyone 3+ tiles from the group gets the pack\u2019s full attention. Stay together."
+      "slain": "Moves: Silent Rush (ambush opener, heavy), Harass (pack circles, light hits), Withdraw (if the lead falls). They fear fire \u2014 they remember being dogs. Wound the lead and the pack breaks. Pack tactics: the pack flanks (they circle to have you between them, and each wolf on the far side of you from the one biting makes the bite +2 harder) and runs down stragglers \u2014 anyone 3+ tiles from the group gets the pack\u2019s full attention. Stay together."
     },
     "systemDesignation": "Canis familiaris (standard)",
     "aggression": "hungry",
@@ -6871,7 +6871,7 @@
         45,
         75
       ],
-      "telegraph": "It SMACKS \u2014 audible chewing from a mile off, drooling toward the richest food on the grid. It eats the GRID first: crops, forage, carcasses, pack food \u2014 and grows stronger with every thousand calories (+15 damage per 2000 kcal consumed in the fight). Its belly visibly swells as it eats. The belly is the telegraph AND the health bar.",
+      "telegraph": "It SMACKS \u2014 audible chewing from a mile off, drooling toward the richest food on the grid. It eats the GRID first: crops, forage, carcasses, pack food. Its belly visibly swells as it eats. The belly is the telegraph AND the health bar.",
       "pattern": {
         "type": "rush"
       },
@@ -6884,7 +6884,7 @@
           45,
           75
         ],
-        "telegraph": "It SMACKS \u2014 audible chewing from a mile off, drooling toward the richest food on the grid. It eats the GRID first: crops, forage, carcasses, pack food \u2014 and grows stronger with every thousand calories (+15 damage per 2000 kcal consumed in the fight). Its belly visibly swells as it eats. The belly is the telegraph AND the health bar.",
+        "telegraph": "It SMACKS \u2014 audible chewing from a mile off, drooling toward the richest food on the grid. It eats the GRID first: crops, forage, carcasses, pack food. Its belly visibly swells as it eats. The belly is the telegraph AND the health bar.",
         "pattern": {
           "type": "rush"
         },
@@ -6913,7 +6913,7 @@
       {
         "name": "Graze",
         "tactic": "recover",
-        "telegraph": "It lowers its maw to the grid and EATS \u2014 crops, forage, the dirt itself. It grows as it chews.",
+        "telegraph": "It lowers its maw to the grid and EATS \u2014 crops, forage, the dirt itself. The belly swells as it chews.",
         "condition": {
           "hpBelow": 0.6,
           "cooldownTurns": 4
@@ -6923,7 +6923,7 @@
     ],
     "weaknesses": [
       "poison the meal \u2014 it can't tell good food from bad; feed it spoiled or diseased meat",
-      "starve the field \u2014 burn your own crops and deny it fuel",
+      "it strips the field \u2014 what it eats there is gone for good, so don't meet it on ground you forage",
       "it gorges, it doesn't chew \u2014 and it eats the grid first, you second. Guard the pantry."
     ],
     "edible": {
@@ -6938,8 +6938,8 @@
     "behavior": "drifter",
     "codexStages": {
       "unknown": "A sound like a feast with no people at it. Smacking. From the treeline. Getting closer.",
-      "observed": "The aliens watched us eat and thought it looked like so much fun they let a monster try it. A vast vertical maw on stubby legs \u2014 the mouth IS the weapon. It ate a whole blackberry thicket first, then a deer carcass, then it looked at us. Its belly swells with every meal, and it hits harder with every thousand calories. Including people.",
-      "slain": "Moves: Gorge (+15 damage per 2000 kcal consumed in the fight \u2014 it eats the GRID: crops, forage, carcasses, pack food, then you), Smack-Rush (lunges at the richest food source). Dark mirror of the food thesis: humans eat to become gods; it eats to become a monster. Counter: poison the meal \u2014 it can't tell good food from bad. Or starve the field \u2014 burn your own crops and deny it fuel. This is the Living Garden's predator \u2014 the wave-4 answer to the food economy."
+      "observed": "The aliens watched us eat and thought it looked like so much fun they let a monster try it. A vast vertical maw on stubby legs \u2014 the mouth IS the weapon. It ate a whole blackberry thicket first, then a deer carcass, then it looked at us. Its belly swells with every meal. Including people.",
+      "slain": "Moves: Gorge (it eats the GRID: crops, forage, carcasses, pack food, then you), Smack-Rush (lunges at the richest food source). Dark mirror of the food thesis: humans eat to become gods; it eats to become a monster. Counter: poison the meal \u2014 it can't tell good food from bad. Starving it does nothing: it hits as hard on an empty belly. This is the Living Garden's predator \u2014 the wave-4 answer to the food economy."
     },
     "systemDesignation": "GUEST-DINER-1 (it asked to try)",
     "aggression": "territorial",
@@ -6988,7 +6988,7 @@
       "noticeText": "Smacking from the treeline \u2014 a vast maw on stubby legs.",
       "painText": "The belly jolts \u2014 something inside sloshes wrong.",
       "knownCue": "The swelling belly \u2014 telegraph and health bar.",
-      "knownTactics": "Poison the meal, or starve the field. Guard the pantry."
+      "knownTactics": "Poison the meal. Guard the pantry."
     },
     "loot": {
       "chance": 0.12,

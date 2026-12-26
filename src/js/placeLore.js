@@ -231,7 +231,7 @@
     if (!away || away.nx == null || away.ny == null) return null;
     return tell('forage', away.nx, away.ny, { who: vid, kcal, items: {}, empty: !(kcal > 0), trip: true });
   }
-  // A hunter who came home (game.js villagerHuntResolve's caller): where
+  // A hunter who came home (game.js askedHuntHome): where
   // they hunted and what they brought, told at the fire (ledger C5).
   function villagerHunt(vid, at, kcal, aid) {
     if (!at || at.x == null || at.y == null) return null;

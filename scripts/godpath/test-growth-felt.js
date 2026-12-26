@@ -52,15 +52,17 @@ const LEVEL = /\bL\s?[123]\b|\blevel|deepen|\bXP\b|\bmaster(y|ed)\b|\brank\b|[â¬
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../../src/js'), ids = new Set(gifts.map(g => g.id)), reads = [];
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'app.js')) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-    for (const m of src.matchAll(/\b(L2|L3|level|lvl|lvlC|vLvl|abilityLevel|npcAbilityLevel)\([^()]*'([a-z_]+)'\)/g)) if (ids.has(m[2])) reads.push(m[2]);
+    for (const m of src.matchAll(/\b(L2|L3|level|lvl|lvlC|vLvl|abilityLevel|npcAbilityLevel|depthOf)\([^()]*'([a-z_]+)'\)/g)) if (ids.has(m[2])) reads.push(m[2]);
   }
-  const unknown = [...new Set(reads)].filter(id => !G.giftDepthGives(id, 2) && !G.giftDepthGives(id, 3));
+  // (a depth can be a villager's alone: villager-magic.js GROWS_THEIRS)
+  const vid = G.state.village.roster.find(x => x !== G.villagerId);
+  const unknown = [...new Set(reads)].filter(id => ![2, 3].some(l => G.giftDepthGives(id, l) || G.giftDepthGives(id, l, vid)));
   T.ok('every gift whose depth the code reads counts as doing more', reads.length > 20 && !unknown.length, unknown.join(' '));
   // ...and at the right depth: the number each read is held against, on its line or by the name it was given, just below.
   const wrongDepth = []; let held = 0;
   for (const f of ['godpath.js', 'buildarounds.js']) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/).map(l => l.replace(/^\s*\/\/.*$/, ''));
-    src.forEach((line, i) => { for (const m of line.matchAll(/(?:\b(\w+) = (?:[^;,]*\? )?(?:\w+\.)?|\b)(L2|L3|lvl|vLvl|lvlC|abilityLevel|npcAbilityLevel)\((?:[\w.$]+, )*'([a-z_]+)'\)( >= ([23]))?/g)) {
+    src.forEach((line, i) => { for (const m of line.matchAll(/(?:\b(\w+) = (?:[^;,]*\? )?(?:\w+\.)?|\b)(L2|L3|lvl|vLvl|lvlC|abilityLevel|npcAbilityLevel|depthOf)\((?:[\w.$]+, )*'([a-z_]+)'\)( >= ([23]))?/g)) {
       if (!ids.has(m[3])) continue;
       const depths = /^L[23]$/.test(m[2]) ? [+m[2][1]] : m[5] ? [+m[5]] : !m[1] ? [] : [...src.slice(i, i + 12).join('\n').matchAll(new RegExp('\\b' + m[1] + ' >= ([23])', 'g'))].map(x => +x[1]);
       for (const d of depths) { held++; if (!G.giftDepthGives(m[3], d)) wrongDepth.push(m[3] + ' ' + d + ' at ' + f + ':' + (i + 1)); }

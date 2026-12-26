@@ -168,14 +168,17 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     check('spent: the strike says it cannot dodge', !!ws && /cannot dodge/.test(ws.promise));
     // Hold the promises over real strikes. A dodge is a bolt before the
     // blow: the strike never reaches its roll (the full 100 kcal is not paid).
+    // A deer is more than the pack holds: a kill lies where it fell
+    // (killCarry.js, 2026-12-25), so a kill is a carcass in the pack or here.
+    const bodies = () => s.inventory.filter(i => i.foodState === 'carcass').length + G.corpses().filter(c => c.kill).reduce((n, c) => n + c.items.filter(i => i.foodState === 'carcass').length, 0);
     const run = (extra) => {
       let kills = 0, dodges = 0;
       for (let i = 0; i < tries; i++) {
         prepare(deer, 5, 4, 4, 4, extra); arm();
         Math.random = mulberry32(2000 + i);
-        const inv0 = s.inventory.length, k0 = s.kcal;
+        const inv0 = bodies(), k0 = s.kcal;
         if (!G.fieldDo('strike').ok) continue;
-        if (s.inventory.length > inv0) kills++;
+        if (bodies() > inv0) kills++;
         else if (k0 - s.kcal < 100) dodges++;
       }
       return { kills, dodges };
@@ -188,7 +191,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     prepare(deer, 5, 4, 4, 4, { aware: 0 });
     const hs = choice('strike');
     let handKills = 0;
-    for (let i = 0; i < 10; i++) { prepare(deer, 5, 4, 4, 4, { aware: 0 }); Math.random = mulberry32(3000 + i); const n = s.inventory.length; G.fieldDo('strike'); if (s.inventory.length > n) handKills++; }
+    for (let i = 0; i < 10; i++) { prepare(deer, 5, 4, 4, 4, { aware: 0 }); Math.random = mulberry32(3000 + i); const n = bodies(); G.fieldDo('strike'); if (bodies() > n) handKills++; }
     check('bare hands: "too much animal" is said and holds (no kill in 10)', !!hs && /bare hands/.test(hs.promise) && handKills === 0);
     // A blade in the pack: taking it in hand is offered, and it does what it says.
     const blade = (G.data.items || []).find(i => i.id === 'machete');
@@ -207,7 +210,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
         s.inventory.push({ itemId: blade.id, name: blade.name, units: 1, kg: 0.6, kcalEach: 0, spoilDay: 9999 });
         const r2 = (G.fieldChoices() || []).find(c => /^ready:/.test(c.id)); if (r2) G.fieldDo(r2.id);
         if (!G.equippedWeapon().unarmed) inHand++;
-        Math.random = mulberry32(5000 + i); const n = s.inventory.length; G.fieldDo('strike'); if (s.inventory.length > n) bladeKills++;
+        Math.random = mulberry32(5000 + i); const n = bodies(); G.fieldDo('strike'); if (bodies() > n) bladeKills++;
       }
       check(`in hand it can take the deer the hands could not (${bladeKills}/60), and the strike no longer says bare hands`, inHand === 60 && !!st2 && !/bare hands/.test(st2.promise) && bladeKills > 0);
       s.inventory = inv0; s.equipped = eq0;

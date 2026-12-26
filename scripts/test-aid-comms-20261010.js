@@ -250,7 +250,10 @@ sec('4. tier 3 — system relay');
 {
   setupAid({ integration: 5 }); raise();
   said.length = 0;
-  ok('gated below integration stage 2', Game.callForHelp('system') === 'gated' && /neural creep/.test(joinedSaid()));
+  ok('gated below integration stage 2', Game.callForHelp('system') === 'gated' && /can't carry voices yet/.test(joinedSaid()));
+  // fef5c0e806 (2026-12-24, w6, agent decision of the lead's): the refusal says why in its own
+  // words, and what still works; no stage number.
+  ok('and says why and what still works, with no stage number', /know you better first/.test(joinedSaid()) && /Runners and smoke still work/.test(joinedSaid()) && !/stage|neural creep|\d/.test(joinedSaid()), joinedSaid());
 }
 {
   setupAid({ integration: 45 }); raise();

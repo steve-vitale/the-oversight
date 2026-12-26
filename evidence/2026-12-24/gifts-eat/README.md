@@ -345,3 +345,18 @@ The seven above, as judged by the 64, and since then:
 
 The join with lead/next (ecc90a6d7e, a second gift's choice waits its turn) adds
 no change of its own. The joined tree has had no runs.
+
+## Correction, 2026-12-25
+
+The stack was called ready at `d8e709f669` on a green quick run. That tip left
+three slow green-list tests failing, which quick does not run:
+
+- `scripts/test-drama-transitions-20261007.js`
+- `scripts/test-brawler-flee-truth-20261008.js`
+- `scripts/test-combat-r7-20261009.js`
+
+The first asked for the old wording and was mended in lead/next. The other two
+run part of the game without `villager-magic.js` and stopped on a missing
+`villagerMaxHealth`; batch 1's branch gives it the plain 100 as a default.
+Nothing in play changed. Since then, every ready tip also runs the slow green
+tests that name what it changed.

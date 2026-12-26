@@ -18,6 +18,9 @@
 //   - a reach gap (content no sim run reaches, scripts/sim-value.js) lacks
 //     its kind, why, check-wired result or work item, names content the
 //     catalog no longer has, or an unwired one is not on the wire-it item
+//   - a system lost by accident on 2026-10-07 (ledger `lost`) lacks its state,
+//     recommendation, reason or old file, or is not in the canon inventory
+//     (docs/DEPTH-PLAN.md section 1) with the same recommendation
 // Read-only: writes nothing.
 'use strict';
 const fs = require('fs');
@@ -130,6 +133,25 @@ for (const [key, e] of Object.entries(RG.items || {})) {
   if (e.kind === 'unwired' && e.work !== RG.wireWork) rgProbs.push(key + ': unwired but not on the wire-it item ' + RG.wireWork);
 }
 ok('every reach gap says why (bot, gate, unwired, sim-blind) with a check-wired result and a work item', Object.keys(RG.items || {}).length > 0 && !rgProbs.length, rgProbs.slice(0, 12).join('; '));
+
+// Lost by accident (Steve 2026-12-14: "You keep dropping essential concepts."):
+// what commit ab148efc5b overwrote stays on both lists until Steve answers.
+const LOST = ledger.lost || {}, lostProbs = [];
+const canon = read('docs/DEPTH-PLAN.md').split('\n## 1. Canon inventory')[1].split('\n## 2.')[0].split('\n');
+const RECWORDS = { 'bring-back': 'Bring back.', 'bring-back-part': 'Bring back in part.', covered: 'Nothing to do.', 'leave-out': 'Leave out.', 'ask-steve': 'Ask Steve.' };
+if (!LOST.evidence || !fs.existsSync(path.join(ROOT, LOST.evidence))) lostProbs.push('evidence missing ' + LOST.evidence);
+for (const [id, e] of Object.entries(LOST.items || {})) {
+  for (const f of ['title', 'gave', 'wiredBefore', 'today', 'why']) if (!e[f]) lostProbs.push(id + ': no ' + f);
+  if (!(LOST.states || {})[e.state]) lostProbs.push(id + ': state ' + e.state);
+  if (!(LOST.recommendations || {})[e.recommend]) lostProbs.push(id + ': recommend ' + e.recommend);
+  if (!workIds.has(e.work)) lostProbs.push(id + ': work ' + e.work + ' does not exist');
+  if (!Object.keys(e.old || {}).length) lostProbs.push(id + ': no old file to look at');
+  if (e.steve && !answers.includes(String(e.steve).replace(/\s+/g, ' '))) lostProbs.push(id + ': quote not found verbatim in STEVE-ANSWERS.md');
+  const row = canon.find(r => r.startsWith('| ' + e.title + ' |'));
+  if (!row) lostProbs.push(id + ': not in the canon inventory (docs/DEPTH-PLAN.md section 1)');
+  else if (!e.steve && !row.includes('| ' + RECWORDS[e.recommend])) lostProbs.push(id + ': the canon inventory gives another recommendation');
+}
+ok('everything lost by accident on 2026-10-07 is on the ledger and in the canon inventory, with a state, a reason and where to look', Object.keys(LOST.items || {}).length >= 21 && !lostProbs.length, lostProbs.slice(0, 12).join('; '));
 
 const agents = read('AGENTS.md');
 ok('AGENTS.md sends every session to docs/CONVERSION.md', agents.includes('docs/CONVERSION.md'));
