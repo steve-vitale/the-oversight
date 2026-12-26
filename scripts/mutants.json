@@ -41517,6 +41517,19 @@
      "cmd": "scripts/test-bearer-gift-how.js"
     }
    ]
+  },
+  {
+   "id": "crew-leave-line-too-long",
+   "area": "combat",
+   "why": "Leaving the Finale's crew is read whole on the phone, with two of the three badly hurt and in reach",
+   "file": "src/js/titans.js",
+   "find": "return 'The assault ends for all of you. Still to face: '",
+   "replace": "return 'The assault ends here; your blades fall back with you. Still to face: '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-promise-lines.js"
+    }
+   ]
   }
  ]
 }
