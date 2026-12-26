@@ -18273,7 +18273,7 @@
           const away = Game.awayMembers().length;
           const apps = (m.applications || []).map(a => {
             const j = Game.judgeApplication(a);
-            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
+            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}${Game.fireWaitSays ? ' ' + esc(Game.fireWaitSays(a.heard == null ? null : a.heard, 'They')) : ''}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
           }).join('');
           const ben = Game.memberBenefits ? Game.memberBenefits().map(b => String(b.label).split(' — ')[0]).join(' · ') : '';
           return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.8">Membership means: ${esc(ben)}</span>` : ''}</p>
