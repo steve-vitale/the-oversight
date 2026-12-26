@@ -18332,10 +18332,10 @@
   {
    "id": "convo-link-raise-no-price",
    "area": "conversation",
-   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding",
+   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding (retargeted by w10 to the three answers' tail, 2026-12-25)",
    "file": "src/js/bond-initiation.js",
-   "find": "      : 'We should link with them — we\\'d be stronger together. They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.\"';",
-   "replace": "      : 'We should link with them — we\\'d be stronger together.\"';",
+   "find": "    if (ways.bind) tail += alliedNow ? ' They\\'d bow to Haven.' : ' They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.';",
+   "replace": "    if (ways.bind) tail += '';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-link-honest.js"
