@@ -280,8 +280,10 @@ base-E, TF merges with both tables shown.
   unchanged.
 - **Extra rows:**
   - kcal a link-week for each arm (mean due, paid, taken, using the span
-    measure above), and base-E's own take (`link.baseETaken`, from
-    taken kcal);
+    measure above), and base-E's own take. hprobe11 does not see
+    it, and the probe stays unchanged, so it is estimated per settled week
+    from the probe's own series: due minus that week's payments minus
+    the rise in arrears. It is labelled an estimate;
   - capable-answers deaths next to kcal paid plus taken;
   - deaths, wins, master nights and famine days, and settles by branch,
     as before.
