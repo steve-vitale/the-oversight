@@ -127,7 +127,7 @@ The animal half of codex breadth was the untouched blank: villager hunts
 resolved REAL species from REAL wildlife (`villagerHuntResolve`) but the
 identity was discarded — the pantry got anonymous 'Game meat' and nobody
 learned. Now:
-- `villagerHuntResolve` returns `aid` (the species).
+- `askedHuntHome` (game.js; `villagerHuntResolve` until 2026-12-25) reads what the hunt took (`ids`, the species).
 - A successful hunt records the species village-side:
   `state.village.animals[aid] = {level: 1, learnedDay, learnedBy}` — the
   carcass comes home, the village sees it, the hunter knows what they killed.

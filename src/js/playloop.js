@@ -792,7 +792,8 @@
     // Bury and the words as if it were their equal.
     const bodyRows = [], bodyDark = [];
     for (const b of bodies) for (const r of b.rows) (r.dark ? bodyDark : bodyRows).push(`<button type="button" class="pl-choice${r.dark ? ' risky' : ''}${r.ok === false ? ' dim' : ''}" data-pl-body="${esc(b.id)}" data-bv="${esc(r.verb)}"${r.ok === false ? ' disabled' : ''}><span>${esc(r.label)}</span><small>${esc(r.sub || '')}</small></button>`);
-    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later, bodyDark);
+    const lead = Math.max(1, (fv && fv.kill) || 0); // a kill's own rows stay together
+    const rows = askIn.concat(held.first, encShown, duo, bodyRows.slice(0, 1), fsTop, fh, vRest, lmRows, fo.slice(0, lead), actRows.slice(0, 1), bodyRows.slice(1), held.later, sk.ready, fo.slice(lead), actRows.slice(1), fsRows, sk.later, bodyDark);
     // A body's line takes a row's room, as a news card does (one phone screen).
     const nShow = bodies.length ? Math.min(nMain, 2) : nMain;
     const main = rows.slice(0, nShow), rest = rows.slice(nShow);
@@ -1421,13 +1422,15 @@
       for (const h of (g.placeLoreHeardTonight ? g.placeLoreHeardTonight() : [])) {
         if (h.who === 'you') continue;
         const who = g.placeLoreWho ? g.placeLoreWho(h.who) : 'Someone';
-        const what = h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal` : 'brought back something';
+        const what = (h.act === 'hunt' ? 'went hunting and ' : '') + (h.empty ? 'came back with nothing' : h.kcal > 0 ? `brought back about ${Math.round(h.kcal / 10) * 10} kcal${h.act === 'hunt' ? ' of meat' : ''}` : 'brought back something');
         // Someone you share no words with tells it in their tongue: what you
         // catch of it, never a translation (journeys fireVoice).
         const v = h.voice && !h.voice.shared ? h.voice : null;
         const said = v ? (v.words ? `, in ${v.tongue}: ${v.words}` : `, telling it in ${v.tongue}`) : '';
         told.push({ name: g.journeyPlaceName(h.x, h.y), text: `${who} ${what}${said}` });
       }
+      // Who went for a kill, and what came of it (killCarry.js).
+      for (const n of (g.haulNews ? g.haulNews() : [])) told.push({ name: g.journeyPlaceName(n.x, n.y), text: n.text });
       // And what you told them (C5): it is theirs now, a story they act on.
       for (const t of (g.placeLoreToldTonight ? g.placeLoreToldTonight() : [])) {
         told.push({ name: g.journeyPlaceName(t.x, t.y), text: toldText(t) });

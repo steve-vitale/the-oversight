@@ -30,7 +30,10 @@ function grantTrap(Game, recipeId, uses) {
   s.tools.push({ recipeId, uses, name: recipeId });
 }
 function countCarcasses(Game) {
-  return (Game.state.scholar.inventory || []).filter(i => i.foodKind === 'meat' && i.foodState === 'carcass').length;
+  // A deer is more than a pack holds: a kill lies where it fell (killCarry.js,
+  // 2026-12-25), so a catch is a carcass in the pack or lying at the trap.
+  const lying = Game.corpses().filter(c => c.kill).flatMap(c => c.items);
+  return (Game.state.scholar.inventory || []).concat(lying).filter(i => i.foodKind === 'meat' && i.foodState === 'carcass').length;
 }
 
 (async () => {

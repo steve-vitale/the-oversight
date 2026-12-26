@@ -3,7 +3,7 @@
 // side animal depth). The village learns the species its hunters bring home,
 // and the fire teaches the player.
 //
-// T1: villagerHuntResolve returns aid (the species identity is no longer
+// T1: the hunt duty says what it took (the species identity is no longer
 //     discarded).
 // T2: a successful hunt records the species in state.village.animals at L1.
 // T3: the player learns an unknown village-known animal at the fire via the
@@ -40,29 +40,16 @@ function ok(cond, name) {
     const t = Game.tileAt(x, y);
     if (t && t.type !== 'haven') t.wildlife = { cottontail_rabbit: 6 };
   }
-  // T1: villagerHuntResolve returns aid
-  let hr = null;
-  try { hr = Game.villagerHuntResolve(hunter, 1.0); } catch (e) { hr = null; }
-  ok(hr && typeof hr === 'object', 'T1 hunt resolves');
-  // (aid may be undefined on a miss — so force a kill by stubbing wildlife)
-  if (!hr || !hr.aid) {
-    // drive hunts until one succeeds (bounded)
-    let tries = 0;
-    while (tries++ < 20 && (!hr || !hr.aid || hr.kcal <= 0)) {
-      try { hr = Game.villagerHuntResolve(hunter, 2.0); } catch (e) { break; }
-    }
-  }
-  ok(hr && hr.aid, `T1 aid returned (${hr && hr.aid})`);
-  const aid = hr && hr.aid;
+  // T1 and T2: a day of the hunt duty itself (w5 2026-12-25: an asked hunt is
+  // a hunt of their own; game.js askedHuntHome), and what Haven then knows.
+  // A hunt is worked towards (godpath/test-hunt-rate.js): the day they close with it.
+  Game.state.village.huntStalk = { [hunter]: { cottontail_rabbit: { n: 0.9, day: Game.state.scholar.day } } };
+  Game.dayPart = 0;
+  Game.resolveOneAssignment(hunter, { task: 'hunt' });
+  const got = (((Game.state.village || {}).dutyTrip || {})[hunter] || {}).got || {};
+  const aid = (got.ids || [])[0];
+  ok(!!aid && got.kcal > 0, `T1 the hunt says what it took (${aid})`);
 
-  // T2: simulate the duty handler's village-learning block
-  try {
-    const vv = Game.state.village || {};
-    vv.animals = vv.animals || {};
-    if (hr.aid && hr.kcal > 0 && !vv.animals[hr.aid]) {
-      vv.animals[hr.aid] = { level: 1, learnedDay: Game.state.scholar.day || 0, learnedBy: hunter };
-    }
-  } catch (e) {}
   const rec = ((Game.state.village || {}).animals || {})[aid] || {};
   ok(rec.level === 1 && rec.learnedBy === hunter, `T2 village records ${aid} L1 (learnedBy hunter)`);
 
@@ -104,7 +91,6 @@ function ok(cond, name) {
   const fs = require('fs');
   const src = fs.readFileSync('src/js/game.js', 'utf8');
   ok(src.includes('telling hunting stories by the fire'), 'T5 fireside hunting-story narration present');
-  ok(src.includes("v.animals[hr.aid] = { level: 1"), 'T5 village-learning block present');
 
   // T6: save-safe
   let rt = false;

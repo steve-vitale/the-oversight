@@ -1106,7 +1106,7 @@
     // the animal's real gross — skill is waste reduction at the cleaning
     // (butcherYieldFrac), never gross inflation.
     var kcal = animal.calories;
-    try { s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted')); } catch (e) {}
+    try { this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal); } catch (e) {}
     try { if (this.noteDeed) this.noteDeed('hunting'); } catch (eT) { console.warn('[tracks] hunt deed', eT); } // unified tracks: field
     this.encIdentifyAnimal(a.id); // a kill teaches you what it was — before the name is said
     try {
@@ -2641,10 +2641,10 @@
       try { if (this.noteDeed) this.noteDeed('hunting'); } catch (eT) { console.warn('[tracks] hunt deed', eT); }
       if (charsMeat) {
         var charredKcal = Math.round(kcal * 0.1);
-        try { s.inventory.push(this.foodCarcass(animal, charredKcal, s.day, 'charred')); } catch (e) {}
+        try { this.landKill(this.foodCarcass(animal, charredKcal, s.day, 'charred'), animal); } catch (e) {}
         this.feedback('The beam takes it apart. Charred remains — about ' + charredKcal + ' kcal of edible bits. Energy weapons don\'t hunt, they unmake.');
       } else {
-        try { s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted')); } catch (e) {}
+        try { this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal); } catch (e) {}
         this.feedback('Got it — ' + animal.name + '! ' + this.encKillLine(animal, kcal));
         // CLEAN SHOT (hunter wiring 2026-10-07): the lined-up shot landed —
         // say so. No suffering was the promise; the kill line above already

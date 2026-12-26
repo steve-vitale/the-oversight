@@ -70,18 +70,19 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const small = (G.data.animals || []).find(a => a.fleeDifficulty !== 'dangerous' && (a.calories || 0) < 5000 && !(a.biomes || []).includes('creek'));
   const danger = (G.data.animals || []).find(a => a.id === 'wild_boar') || (G.data.animals || []).find(a => a.fleeDifficulty === 'dangerous');
   ok('a small and a dangerous animal in the data', !!small && !!danger);
-  const realResolve = G.villagerHuntResolve, realComp = G.villagerCompetence, realHurt = G.hurtVillager;
+  const realTrip = G.dutyFood, realComp = G.villagerCompetence, realHurt = G.hurtVillager;
   const hunt = ({ animal, kcal, comp, temperament, gear, rand }) => {
     for (const q of [p, (G.data.villagers || []).find(x => x.id === vid)]) if (q) q.personality = Object.assign({}, q.personality, { temperament });
     v.health[vid] = 100;
     let hurt = 0;
-    G.villagerHuntResolve = () => ({ kcal, aid: kcal > 0 ? animal.id : undefined, faced: animal.id, gear: gear || 0, at: { x: 1, y: 1 }, msg: 'hunt' });
+    // an asked hunt's day (w5 2026-12-25): what it took and what it closed with
+    G.dutyFood = () => ({ first: true, kcal, got: { kcal, ids: kcal > 0 ? [animal.id] : [], faced: [animal.id], gear: gear || 0, at: { x: 1, y: 1 }, what: animal.name } });
     G.villagerCompetence = () => comp;
     G.hurtVillager = (id, dmg) => { if (id === vid) hurt += dmg; };
     Math.random = () => rand;
     const log = console.log; console.log = () => {};
     try { G.resolveOneAssignment(vid, { task: 'hunt' }); } finally {
-      console.log = log; Math.random = realRandom; G.villagerHuntResolve = realResolve; G.villagerCompetence = realComp; G.hurtVillager = realHurt;
+      console.log = log; Math.random = realRandom; G.dutyFood = realTrip; G.villagerCompetence = realComp; G.hurtVillager = realHurt;
     }
     return hurt;
   };
