@@ -118,3 +118,47 @@ averaged over the eleven, 10,000 times.
 **What it cannot do.** These seeds were picked because they went wrong. They
 can explain, they cannot clear the change. A merge still needs a fresh paired
 64 under the usual rule.
+
+---
+
+## What the trace says (98 runs, none crashed)
+
+**Drift, on all three measures.** The fix does not make stores short by these terms.
+
+| | figure | what base shows against itself (middle 95%) |
+|---|---|---|
+| nights with short stores, points, eleven seeds | +0.6 | -4.1 to 3.9 |
+| lost Havens, share of runs, eleven seeds | 0.00 | -0.10 to 0.10 |
+| playloop 85708 lost, share of eight | +0.38 (3 to 6 of 8) | -0.54 to 0.54 |
+
+Nights with short stores, percent, base to fix:
+
+| seed | unnudged (what was picked) | nudged, the mean | D | lost, nudged |
+|---|---|---|---|---|
+| capable 85703 | 0.0 to 0.0 | 0.0 to 0.0 | 0.0 | 0 and 0 of 3 |
+| capable 85708 | 4.3 to 27.5 | 16.8 to 34.4 | +17.6 | 0 and 0 of 3 |
+| capable 85710 | 3.3 to 1.1 | 2.5 to 0.4 | -2.1 | 0 and 0 of 3 |
+| capable 85711 | 1.1 to 5.4 | 13.7 to 11.4 | -2.4 | 0 and 0 of 3 |
+| capable 85713 | 1.1 to 19.6 | 0.4 to 6.5 | +6.2 | 0 and 0 of 3 |
+| capable 85715 | 0.0 to 3.2 | 5.8 to 0.0 | -5.8 | 1 and 0 of 3 |
+| playloop 85707 | 1.8 to 2.1 | 1.4 to 1.0 | -0.5 | 0 and 0 of 3 |
+| playloop 85708 | 49.5 to 75.8 | 49.1 to 50.6 | +1.5 | 3 and 6 of 8 |
+| playloop 85709 | 0.0 to 4.5 | 0.0 to 0.8 | +0.8 | 0 and 0 of 3 |
+| playloop 85711 | 0.0 to 7.0 | 13.5 to 6.6 | -6.9 | 0 and 0 of 3 |
+| playloop 85716 | 0.0 to 0.9 | 1.9 to 0.0 | -1.9 | 0 and 0 of 3 |
+
+All eleven went up in the 16, before the mend, because that is how they were picked. Nudged, four went up and
+six came down, and one stayed the same. On four base seeds a nudge alone moved the figure by
+more than ten points.
+
+**The nudges were weaker than meant.** Some nudged runs came back identical to each other or
+to the unnudged run that got the seed picked. 85708's fix side played only four different
+runs in nine, and its picked, lost run is four of the six losses. So the same sums were done
+again, after seeing this, counting each different run once and leaving the unnudged one out:
+nights with short stores -3.3 points (base against itself -3.9 to 3.9), lost Havens -0.05
+(-0.11 to 0.12), and 85708 lost in 3 of 6 runs without the fix and 1 of 3 with it. The answer
+is the same, and it no longer leans against the fix.
+
+**What it does not settle.** These are few runs. capable 85708 has more short nights with the
+fix either way, by 15 to 18 points, on two or three runs a side: neither shown to be the fix
+nor ruled out. The change still needs its fresh paired 64 before any merge.
