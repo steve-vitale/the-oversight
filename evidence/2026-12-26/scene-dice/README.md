@@ -34,7 +34,8 @@ of the game draws from a repeating timer or a frame.
 
 Left on the run's dice: sound effects that play on an event, since they come at the same
 place each time. The first one fills two seconds of noise at the sound card's own rate, so
-a machine with another rate would still play another run.
+every page is now asked for one rate, 48,000. That is this machine's own, so runs here are
+unchanged. Not tried on a machine with another.
 
 `test-scene-dice.js` holds the rule, with the old single stream as its control. Mutants:
 `scene-dice-shared-with-timers`, `scene-dice-later-from-a-timer`.
@@ -52,3 +53,27 @@ The fixed dice give every scene a new run, so these are cases the old run didn't
 - **r-bodies**: the place doesn't say who lies there. The scene picks a resident whose name
   you don't know yet. Not traced further. On the old dice it failed too, three of three,
   for a page 797 tall on 736.
+
+## The other browser scripts
+
+contest-place, fight-label, garden-build, network-heart, party-orders, phone-fixes, and the
+shared kit behind world-truth and phone-attacker (`scripts/lib/phone-touch.js`) use `runDice`
+too. Three runs each of the six and two of the last two, old dice beside new:
+
+- **fight-label, network-heart, phone-fixes, phone-attacker** pass every time, as before.
+- **party-orders** failed one check in both old runs, on both phones and then on one. It
+  passes three of three.
+- **garden-build** failed every run, old and new: Step outside is now under Around Haven, and
+  the script never opened that line. It does now. 26 of 26, twice; it used to stop at 12.
+- **contest-place** failed on old and new. In pit, gauntlet and watch the run's first grave,
+  breach or death on air opened its own card after the contest, so the player wasn't back
+  where they were. Those three are now prepared as already met, and the check is as it was.
+  The three scenes pass 140 of 140, twice. The other scenes passed with the first two met.
+- **world-truth** fails every time in one scene, on old dice and new, and is left failing.
+  With someone of yours bleeding badly, the fight card says only "is bleeding", and doesn't
+  offer to hold the wound up front. It hasn't been traced to the card or to the scene.
+- **world-truth, one run of two**: the gear scenes ran 5 and 6 px past the 844 screen. The
+  dice were the same in both runs, so it is timing. Not found.
+
+`scripts/blind-play.js` keeps its own dice. Its clock is a paused fake one, which holds the
+timers, but the music also reads the sound card's clock. Not looked at.

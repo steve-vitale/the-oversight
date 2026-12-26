@@ -297,6 +297,8 @@
     "detail": "string?"
    },
    "synergyHints": "string[]?",
+   "alsoEvolves": "string[]?",
+   "evolutionFamily": "string?",
    "role": ["support", "enabler", "payoff", "wildcard"],
    "slotRole": ["sustain", "opener", "nuke", "mobility", "wildcard", "control"],
    "lane": ["skill", "magic"],
@@ -662,6 +664,7 @@
    ],
    "huntText": "string?",
    "tell": "string?",
+   "herd": "boolean?",
    "butcher": {
     "hide": "number?",
     "bone": "number?",

@@ -59,6 +59,9 @@ All of this ran on the candidate commit.
 
 ## Paired 16 (playloop bot, 60 days, BURIAL on vs off)
 
+**The effect is unmeasured: one firing in 16 pairs, no harm seen.** The lead's call (2026-12-26): the closeness bar stays at 25; it is not lowered to make walks happen.
+
+
 - **Setup.**
   - Seeds 7001-7016: not goal or confirm seeds.
   - Varied landing.
@@ -89,7 +92,5 @@ All of this ran on the candidate commit.
   - Work parts lost: 4.
   - The resident-day difference is seed 7015 alone (869 on, 881 off).
 
-- **Reading.** No harm is seen, but there is too little exposure to judge
-  benefit. The closeness bar (25) is the design's "close". I did not lower it
-  to make the walks happen; whether it should be lower is a design question
-  for the lead.
+- **Reading.** Unmeasured: one firing in 16 pairs, no harm seen. The
+  closeness bar stays at 25 (the lead, 2026-12-26).

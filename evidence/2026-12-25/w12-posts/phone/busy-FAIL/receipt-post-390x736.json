@@ -1,0 +1,41 @@
+{
+ "scene": "post",
+ "viewport": "390x736",
+ "root": "D:\\owtmp\\w12\\wt-post",
+ "served": {
+  "/src/js/conversation.js": "40cbce929b8771ea",
+  "/src/js/party.js": "745232bf80c1a9aa",
+  "/src/js/villager-objectives.js": "ed2bd01891445aa1",
+  "/src/js/havenLife.js": "1a95fc98f36246b0",
+  "/src/js/playloop-haven.js": "1d0a764f9ac9cb10"
+ },
+ "steps": [
+  {
+   "step": "a new expedition through the start screens (touch)",
+   "ok": true,
+   "shot": "01-start-post-390x736.png"
+  },
+  {
+   "step": "prepared: a medic at Haven, nobody needing them, the pantry bare",
+   "ok": true,
+   "id": "gen_x1hvfbd",
+   "ref": "the man in his 20s",
+   "holder": "gen_x1hvfbd",
+   "postRead": {
+    "post": "medic",
+    "hold": false,
+    "why": "free",
+    "low": true,
+    "left": null
+   },
+   "shot": "02-prepared-post-390x736.png"
+  },
+  {
+   "step": "tap through the day at Haven until the medic decides; the line on the phone",
+   "ok": false,
+   "error": "the medic left but the line is not on screen: {\"idxFromEnd\":13,\"surface\":\"feedback\",\"text\":\"🩺 The man in his 20s leaves the sickroom for the day: nobody at Haven needs tending, and \"}; buttons: [\"Stores\",\"Haven's people\",\"Around Haven\",\"Rest\",\"Warm hands\",\"Step outside\",\"Set out again\",\"Go to the fire\"] taps [\"Stay and tend Haven\",\"Around Haven\",\"Rest\",\"Rest\"]",
+   "shot": "07-FAIL-tap-through-the-day-at-Haven-until-the-m-post-390x736.png"
+  }
+ ],
+ "pageErrors": []
+}
