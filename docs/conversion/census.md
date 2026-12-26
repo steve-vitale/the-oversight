@@ -214,7 +214,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | DISEASE REWORK | 15140 | play-loop | 4 | 10 | 28 |
 | LINE OF SIGHT | 15951 | play-loop | 26 | 23 | 114 |
 | ALIVE: needs-driven villagers | 19156 | play-loop | 1 | 1 | 2 |
-| STRANGERS → PEOPLE | 19180 | play-loop | 4 | 4 | 22 |
+| STRANGERS → PEOPLE | 19180 | play-loop | 5 | 3 | 22 |
 | GOALS | 19495 | classic | 0 | 2 | 7 |
 | REPUTATION | 19631 | classic | 0 | 2 | 17 |
 | LEADERSHIP COMPETITION | 20429 | play-loop | 2 | 0 | 27 |

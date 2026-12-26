@@ -34160,8 +34160,8 @@
    "area": "conversation",
    "why": "Opening More here folds the news card to its heading, so the opened list has the room (w9 2026-12-25, the stay past the list's edge). Never folding; screen-truth-check n-news-fold must see it.",
    "file": "src/js/playloop.js",
-   "find": "    const newsFold = !!sight && ui.more && !ui.newsOpen && !!newsHead;",
-   "replace": "    const newsFold = false;",
+   "find": "    const newsFold = !!sight && (ui.more || ui.newsSqueeze) && !ui.newsOpen && !!newsHead;",
+   "replace": "    const newsFold = !!sight && ui.newsSqueeze && !ui.newsOpen && !!newsHead;",
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only n-news-fold"
@@ -38084,6 +38084,110 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-news-never-folds",
+   "area": "conversation",
+   "why": "A place crowded past one phone screen (a body, a beast and the news) folds the news to its heading so the beast, its moves and the way out stay on the screen (w9 2026-12-26, r-bodies). Never folding; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 1 && !ui.newsSqueeze && !ui.newsOpen) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-opened-news-runs-over",
+   "area": "conversation",
+   "why": "Opened on a crowded place, the news gives back what the page runs over and scrolls inside itself. Letting it run the page over; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 1 && p) {",
+   "replace": "      if (false && p) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-opened-news-more-unsaid",
+   "area": "conversation",
+   "why": "Opened news that scrolls inside itself says 'more below'. Never saying it; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "        const below = () => p.classList.toggle('below', p.scrollTop + p.clientHeight < p.scrollHeight - 2);",
+   "replace": "        const below = () => p.classList.toggle('below', false);",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-news-stays-folded",
+   "area": "conversation",
+   "why": "Folded for room, the news opens whole by itself once the room is back. Leaving it folded; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (room >= h1 - h0) { ui.newsSqueeze = false; rerender(); return; }",
+   "replace": "      if (false) { ui.newsSqueeze = false; rerender(); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "body-line-behind-gift-sense",
+   "area": "conversation",
+   "why": "Who lies here stands beside a gift's sense line, never behind it (w6's pinned dice: the dead went unsaid). Hiding it under the sense; screen-truth-check r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "${bodyLine && !pending ? `<p class=\"pl-taught pl-dead\">",
+   "replace": "${bodyLine && !pending && !sense ? `<p class=\"pl-taught pl-dead\">",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "body-unknown-said-by-nobody",
+   "area": "conversation",
+   "why": "One of Haven's dead whose name the bearer never learned is said by looks, as everywhere else. Saying 'someone you don't recognize'; screen-truth-check r-bodies must see it.",
+   "file": "src/js/playloop.js",
+   "find": "b0.looks ? cap(b0.looks) + ', lies' : ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "body-line-cut-to-one-line",
+   "area": "conversation",
+   "why": "Who lies here is read whole, never cut to the lesson's one line. Leaving it clamped; screen-truth-check r-bodies must see it.",
+   "file": "src/css/playloop.css",
+   "find": ".pl-taught.pl-dead { font-style: normal; opacity: 0.85; display: block; -webkit-line-clamp: unset; }",
+   "replace": ".pl-taught.pl-dead { font-style: normal; opacity: 0.85; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies"
+    }
+   ]
+  },
+  {
+   "id": "opened-list-message-keeps-two-lines",
+   "area": "conversation",
+   "why": "With the list opened under the folded news, the message gives up a line (a tap opens it whole) so the stay stays whole under a beast's moves and a gift's sense. Removing it; screen-truth-check n-news-fold must see it.",
+   "file": "src/css/playloop.css",
+   "find": ".pl-place:has(.pl-news):has(.pl-choices.scroll) .pl-line:not(.open) { -webkit-line-clamp: 1; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only n-news-fold"
     }
    ]
   }

@@ -25,7 +25,7 @@
 //   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body'|'sign', id, day, who}]: what survivors know of a place
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
-//   - bodiesHere() -> [{id, who, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
 //   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
 //   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
@@ -1046,7 +1046,7 @@
         if (!c || c.buried || !c.node || c.node.x !== x || c.node.y !== y) continue;
         if (!(G.corpseIsPerson && G.corpseIsPerson(c)) || !bodyKnown(c)) continue;
         const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));
-        out.push({ id: c.id, who: bodyWho(c), ash: !!c.ash, days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: bodyRows(c) });
+        out.push({ id: c.id, who: bodyWho(c), looks: bodyLooks(c), ash: !!c.ash, days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: bodyRows(c) });
       }
       return out;
     },
@@ -1470,6 +1470,13 @@
     return !!(G.isSafeTile && G.isSafeTile(c.node.x, c.node.y) && c.deathKnown);
   }
   // Their name only once the bearer knows it (the classic body's own gate).
+  // One of Haven's people whose name the bearer never learned is still seen:
+  // said by looks, as everywhere else (displayName: personDescriptor), never
+  // as nobody (w9 2026-12-26). Ashes show no looks.
+  function bodyLooks(c) {
+    try { if (!c.ash && c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId) && G.personDescriptor) return String(G.personDescriptor(c.villagerId) || ''); } catch (e) { console.warn('[journeys] body looks', e); }
+    return '';
+  }
   function bodyWho(c) {
     try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }
     try { return String((c.villagerId && G.displayName ? G.displayName(c.villagerId) : '') || c.name || ''); } catch (e) { console.warn('[journeys] body name', e); return String(c.name || ''); }
