@@ -190,7 +190,7 @@
     mustCook: { p: 0.25, dmg: 8, note: 'raw (it needed cooking)' },
     acornRaw: { p: 0.10, dmg: 5, note: 'raw acorn (white oak is mildest — red oak would be worse)' },
     // UNDETOXED (w11 2026-12-26, the lead's call; agent decision, not Steve's
-    // words): a plant whose data names a detox (bitter manioc, cassava)
+    // words): a plant whose data names a detox (bitter manioc)
     // carries its raw danger until the detox is done; the fire alone does
     // not clear it. The same shape as mustCook. The numbers are B's
     // candidate, judged by the manioc 16 (evidence/2026-12-26/manioc).
@@ -199,7 +199,7 @@
   const RISK_SFX = ' \u26A0\uFE0F Risky raw — cook it.';
   const DETOX_SFX = ' \u26A0\uFE0F Risky raw, and cooking alone will not make it safe: it needs its detox.';
   // applyRawRisk(item, plant): the raw danger an identified plant carries.
-  // A detox in the data (bitter manioc, cassava) is the undetoxed risk; no
+  // A detox in the data (bitter manioc) is the undetoxed risk; no
   // needsCooking, because the fire does not clear it (only detoxFood does).
   // "dangerShows": "learned" in the detox (bitter manioc, which looks
   // exactly like the sweet kind) keeps the danger off the item until the
@@ -215,7 +215,10 @@
     }
     if (MUST_COOK_RE.test(plant.preparation || '')) {
       item.needsCooking = true;
-      item.diseaseRisk = Object.assign({}, RISK.mustCook);
+      // A plant may name its preparation in its own raw note ("rawNote":
+      // cassava, w11 2026-12-26, the lead's call (c)); the marker and the
+      // harm line both read it. The numbers stay mustCook's.
+      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});
       item.prep = (item.prep || '') + RISK_SFX;
       return true;
     }

@@ -38842,12 +38842,12 @@
    ]
   },
   {
-   "id": "cassava-own-detox",
+   "id": "cassava-warning-names-preparation",
    "area": "food",
-   "why": "Cassava follows its own preparation (soak, ferment, roast), not plain cooking. test-manioc-raw.js must see it need its detox.",
-   "file": "src/data/plants.json",
-   "find": "    \"id\": \"cassava\",\r\n    \"detox\": {",
-   "replace": "    \"id\": \"cassava\",\r\n    \"detoxOff\": {",
+   "why": "Cassava stays on plain cooking for now (the lead's call (c)), and its raw warning names its preparation from its data (rawNote). Dropping the plant's own note for the general one is the bug; test-manioc-raw.js must see the preparation named.",
+   "file": "src/js/food.js",
+   "find": "      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});",
+   "replace": "      item.diseaseRisk = Object.assign({}, RISK.mustCook);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-manioc-raw.js"

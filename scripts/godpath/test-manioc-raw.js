@@ -6,8 +6,8 @@
 // uses), cooking does not clear it, and only the detox does. Bitter manioc's
 // danger is learned, never shown at identification ("If you don't know, it
 // doesn't show."): made ill by it, or knowing the plant at L2 (taught,
-// watched, practised). Cassava follows its own preparation (soak, ferment,
-// roast into garri), not plain cooking. Prepared scene (labelled): a new run,
+// watched, practised). Cassava stays on plain cooking for now (the lead's call (c): nothing in
+// the village can detox yet); its raw warning names its preparation. Prepared scene (labelled): a new run,
 // the plants identified at L1 in the codex, the rows built by the game's own
 // forage item builder, eaten by the single Eat (eatOne), the gut's load
 // fixed each way (exposeBody).
@@ -55,14 +55,24 @@ const K = require('./lib'), T = K.reporter('manioc raw');
   r = eat(it, true);
   T.ok('eaten, even with the gut loaded, no harm', r.hp === 100 && r.kcal > 0, `${r.hp} ${r.kcal} | ${r.said.slice(0, 200)}`);
 
-  T.section('4. cassava follows its own preparation');
+  T.section('4. cassava: plain cooking for now, its warning names its preparation');
   it = fresh('cassava', 1);
-  T.ok('it needs its detox, as its preparation says', G.needsDetox(it), JSON.stringify(plant('cassava').detox));
-  T.ok('its danger shows at identification, with the detox named', /Risky: not detoxed/.test(G.foodMarker(it)) && /needs its detox/.test(it.prep), `${G.foodMarker(it)} | ${it.prep}`);
-  s.inventory = s.inventory.filter(i => !(i.kcalEach > 0)); s.inventory.push(it); heard.length = 0;
-  G.cookFood(s.inventory.indexOf(it));
-  T.ok('plain cooking does not make it safe', !!it.diseaseRisk && it.foodState !== 'cooked', `${JSON.stringify(it.diseaseRisk)} ${it.foodState} | ${heard.join(' / ')}`);
+  T.ok('it has no detox step yet (the village cannot do one)', !plant('cassava').detox && !G.needsDetox(it), JSON.stringify(plant('cassava').detox));
+  T.ok('risky raw and shown at identification, the warning naming its preparation', it.needsCooking && /Risky: raw \(it needed peeling, soaking and cooking through\)/.test(G.foodMarker(it)), `${G.foodMarker(it)} | ${it.prep}`);
+  // The cook's own outcome decides each pot (an unpractised cook can leave
+  // it underdone); the claim is that plain cooking is enough, so cook fresh
+  // roots until one comes out through, and that one is safe.
+  let cleared = null, tries = 0;
+  for (; tries < 12 && !cleared; tries++) {
+    const c = fresh('cassava', 1);
+    s.inventory = s.inventory.filter(i => !(i.kcalEach > 0)); s.inventory.push(c); heard.length = 0;
+    G.cookFood(s.inventory.indexOf(c));
+    if (c.foodState === 'cooked' && !c.diseaseRisk) cleared = { c, said: heard.join(' / ') };
+  }
+  T.ok('plain cooking, done through, makes it safe', !!cleared && cleared.c.safe && /Safe now/.test(cleared.said), cleared ? cleared.said : `none of ${tries} pots`);
   T.ok('its cooking class is a root\'s, not greens\'', (G.cookClassFor(it) || {}).key === 'tuber', JSON.stringify(G.cookClassFor(it)));
+  it = fresh('cassava', 2);
+  T.ok('known at L2, the preparation and the same warning stay', /Peel completely/.test(it.prep) && /peeling, soaking and cooking through/.test(G.foodMarker(it)), `${G.foodMarker(it)} | ${it.prep}`);
 
   T.section('5. sweet manioc keeps its rule');
   it = fresh('sweet_cassava', 1);
