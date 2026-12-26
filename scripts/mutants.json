@@ -37019,6 +37019,45 @@
      "cmd": "scripts/test-patch-reach.js"
     }
    ]
+  },
+  {
+   "id": "first-bite-hard-not-edible",
+   "area": "food",
+   "why": "The first raw bite of a plant with a raw risk or a detox is never called edible (the lead's words call, 2026-12-26). test-first-bite-words.js must see the old words.",
+   "file": "src/js/game.js",
+   "find": "            if (hard) {\n              const feel",
+   "replace": "            if (false) {\n              const feel",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "first-bite-knows-the-harm",
+   "area": "food",
+   "why": "The single Eat's illness marks the bite, so the first-bite line says they know what it does to them raw. test-first-bite-words.js must see a line that ignores it.",
+   "file": "src/js/game.js",
+   "find": "        this._biteHarm = it; // the first bite's words know this bite made them ill\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
+  },
+  {
+   "id": "first-bite-detox-tastes-bitter",
+   "area": "food",
+   "why": "Bitter manioc's first raw bite tastes bitter and numbing, not merely heavy. test-first-bite-words.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const feel = p && p.detox ? 'is bitter, and leaves your mouth numb' : 'is hard going raw, and sits heavy';",
+   "replace": "const feel = 'is hard going raw, and sits heavy';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-bite-words.js"
+    }
+   ]
   }
  ]
 }
