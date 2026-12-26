@@ -38775,6 +38775,19 @@
      "cmd": "scripts/godpath/test-quoted-narration.js"
     }
    ]
+  },
+  {
+   "id": "millet-has-cooking-fields",
+   "area": "food",
+   "why": "Pearl millet carries rice's cooking fields, so a fire can make it safe. test-unsafe-food-data.js must catch it without them.",
+   "file": "src/data/regions.json",
+   "find": "          \"needsCooking\": true,\n          \"rawKcal\": 210,\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsafe-food-data.js"
+    }
+   ]
   }
  ]
 }
