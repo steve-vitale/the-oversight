@@ -227,7 +227,7 @@ const J = (o) => JSON.stringify(o);
   bearerTo(spot.x, spot.y);
   Game.buryCorpse(c5.id);
   bearerTo(hav.x, hav.y);
-  ok('the bearer buried them: nobody walks for it', plan(D5).state === 'gone' && ready().indexOf(M2 + '>' + D5) < 0, J(plan(D5).state));
+  ok('the bearer buried them: nobody walks for it', ready().indexOf(M2 + '>' + D5) < 0 && plan(D5).state === 'gone', J(plan(D5).state));
 
   // 9. A death on the burial walk, by cause.
   const wd0 = J(stats().walkDeaths);

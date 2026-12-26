@@ -13,7 +13,7 @@
 //   - burialDawn() -> [{kind:'meet', text, go:{kind:'bury', vid, target, label}}] who waits at the door for you this dawn (through nightWord)
 //   - burialGoWith(vid) -> {ok, line, target}: they walk beside you to the body
 //   - burialTick() -> each part: the marker when the digger is home, the walk beside you, the counts (rides deathNewsTick)
-//   - burialStats() -> {wants, asks, answers, departs, digs, withBearer, marks, waitsStayed, waitsWent, walkDeaths:{cause:n}, partsAway, residentParts}
+//   - burialStats() -> {wants, answers, departs, digs, withBearer, marks, waitsStayed, waitsWent, walkDeaths:{cause:n}, partsAway, residentParts}
 //   - burialOn() -> false when BURIAL=0 (the A/B arm)
 // rules:
 //   - knows_where: they set out only for a body whose place they know: they carried the word, or word came home from someone who knew (deathNews carriers, heard and not given up) (code: burialReady)
@@ -24,7 +24,7 @@
 //   - only_the_listed: only the people named close at the death go (code: burialSnapshot, burialReady)
 //   - in_the_ground: the body is buried where it lies, with its things apart from one keepsake; the marker rises at the fire when they are home and Haven hears it then (code: burialDigAt, burialTick)
 // consumes:
-//   - deathNewsOpen, deathNewsTick, buryCorpse, nightWord, journeyWalk (wrapped)
+//   - deathNewsOpen, deathNewsTick, nightWord, journeyWalk (wrapped); a body the bearer buried (corpse.buried) closes the plan in burialReady
 //   - pairAffinity, npcTemper, npcMaxDist, fitToRangeHp, npcNeeds, npcNode, objDist, objOf, bumpTrust, exposeBody, villagerMishap, corpseStageInfo, corpseTrauma, addTrauma, createGrave, graveFor, havenHearthSay, travelingWith, partyState, setEngaged, callName, itemDisplayName
 //   - state.village (burials, deathNews, roster, trust, health, sick, away, followers), data.tracks.burial
 (function () {
@@ -46,7 +46,7 @@
   const corpseOf = (p) => (G.corpses ? G.corpses() : []).find(c => c && c.id === p.cid) || null;
   const stats = () => {
     const v = G.state.village;
-    v.burialStats = v.burialStats || { wants: 0, asks: 0, answers: {}, departs: 0, digs: 0, withBearer: 0, marks: 0, waitsStayed: 0, waitsWent: 0, walkDeaths: {}, partsAway: 0, residentParts: 0 };
+    v.burialStats = v.burialStats || { wants: 0, answers: {}, departs: 0, digs: 0, withBearer: 0, marks: 0, waitsStayed: 0, waitsWent: 0, walkDeaths: {}, partsAway: 0, residentParts: 0 };
     return v.burialStats;
   };
   const withYou = () => { try { return G.travelingWith ? (G.travelingWith() || []) : []; } catch (e) { warn('with you', e); return []; } };
@@ -340,15 +340,6 @@
   if (typeof _tick === 'function') G.deathNewsTick = function () {
     const r = _tick.apply(this, arguments);
     try { G.burialTick(); } catch (e) { warn('tick', e); }
-    return r;
-  };
-  // The bearer buries them: nobody needs to walk out for it now.
-  const _bury = G.buryCorpse;
-  if (typeof _bury === 'function') G.buryCorpse = function (id) {
-    const r = _bury.apply(this, arguments);
-    try {
-      if (r) for (const p of Object.values(G.burialPlans())) if (p && p.cid === id && p.state === 'open') p.state = 'gone';
-    } catch (e) { warn('bearer buried', e); }
     return r;
   };
   const _word = G.nightWord;
