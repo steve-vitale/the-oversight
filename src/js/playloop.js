@@ -505,6 +505,9 @@
     }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
+    // A run in through Haven's gate (edgeRun): the gate's line, not the one
+    // from before the fight; a beat it brought (the breach) is answered first.
+    if (ui.gateSaid && ui.gateSaid.day === st.day) word = [{ kind: 'gate', text: ui.gateSaid.line }].concat(word);
     // A beat answered this morning (the System's trial): how it went leads the strip.
     if (ui.beatSaid && ui.beatSaid.day === st.day) word = [{ kind: 'beat', text: ui.beatSaid.line }].concat(word);
     if (!kinds.find(k => k.id === ui.pick && (k.plans.length || (k.id === 'forage' && meet)))) {
@@ -1927,18 +1930,31 @@
     if (!row || !row.parentElement) return null;
     const wrap = document.createElement('div');
     wrap.className = 'pl-run';
-    // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
-    let haven = '';
-    try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
+    // At Haven, say what leaving costs before the tap (Game.havenLeaveNote,
+    // by edge: a run that ends inside Haven gets you in, and it stays out).
+    const haven = (dx, dy) => {
+      try { return g.havenLeaveNote ? g.havenLeaveNote(f, dx, dy) : ''; } catch (e) { console.warn('[playloop] haven note', e); return ''; }
+    };
+    const inside = (dx, dy) => {
+      try { return !!(g.tbExitIntoHaven && g.tbExitIntoHaven(dx, dy)); } catch (e) { console.warn('[playloop] into haven', e); return false; }
+    };
     // Against a titan, an edge it will not follow you over ends the assault.
     const assault = (dx, dy) => {
       try { return g.assaultLeaveNote && g.tbExitEnds(dx, dy) ? g.assaultLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] assault note', e); return ''; }
     };
-    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || 'It may follow.'}${haven ? ' ' + haven : ''}</small></button>`; }).join('');
+    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy), into = inside(dx, dy), note = haven(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || (into ? '' : 'It may follow.')}${note ? (end || !into ? ' ' : '') + note : ''}</small></button>`; }).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
-        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();
+        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }
+        // Into Haven: the screen you land on leads with the gate's line, whole
+        // (the opened list), not the line from before the fight.
+        try {
+          const day = (g.state.scholar || {}).day, gs = f.over && f.gateLine && g.gateSaidFresh ? g.gateSaidFresh(day) : null;
+          // An answer given before the run is older news: the gate's line leads.
+          if (gs) { ui.gateSaid = { day, line: gs.line }; ui.beatSaid = null; ui.dawnCastOpen = true; }
+        } catch (e) { console.warn('[playloop] gate line', e); }
+        settled();
         rerender();
       };
     });

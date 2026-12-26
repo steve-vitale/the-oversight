@@ -39204,6 +39204,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // CRISIS (Steve 2026-10-09): the breach — a hostile got INSIDE the
       // haven. The safe place isn't.
       const tableTrial = !!(monsterId === 'finale' && options && options.tableTrial);
+      // What the breach's card says is read when it opens (breachStillOut):
+      // a fight starting here clears what an earlier one left outside.
+      if (!tableTrial && this.playerAtHaven && this.playerAtHaven()) this.state.breachOutside = null;
       try { if (!tableTrial && this.playerAtHaven && this.playerAtHaven() && this.fireCrisis) this.fireCrisis('breach'); } catch (e) {}
       this.resetPerFightFlags();
       const s = this.state.scholar;
@@ -41596,6 +41599,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.keepsakeAnchorPursuit) left -= this.keepsakeAnchorPursuit(); } catch (e) { console.warn('[keepsakes] anchor pursuit: ' + e.message); }
       return left;
     },
+    // Does this edge lead into Haven's own walls? (tbBarrierExit ends the
+    // fight there: the gate; havenLeaveNote says so before the tap.)
+    tbExitIntoHaven(dx, dy) {
+      const f = this.tbfight;
+      if (!f || f.over || this.travelBlockage(this.map.px + dx, this.map.py + dy)) return false;
+      const t = this.tileAt(this.map.px + dx, this.map.py + dy);
+      return !!(t && (t.type === 'haven' || t.isHaven));
+    },
     // Does leaving by this edge end the fight, or does it follow you over?
     tbExitEnds(dx, dy) {
       const f = this.tbfight;
@@ -41746,8 +41757,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         f.enteredHaven = true;
         const _back = this.havenGateBack(f);
         const _fo = f.fightOrigin, _vv = this.state.village || {}; const _where = (_fo && Math.max(Math.abs(_fo.tx - (_vv.px ?? 4)), Math.abs(_fo.ty - (_vv.py ?? 4))) <= 1) ? 'just outside the gate' : 'back where the fight began';
-        if (_back) this.say(`🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. Nothing follows you inside, but ${_back} is still out there, ${_where}.`);
-        else this.say('🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. The wild goes quiet. (Haven is safe — nothing follows you here.)');
+        const _gateLine = _back ? `🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. Nothing follows you inside, but ${_back} is still out there, ${_where}.`
+          : '🚪 BARRIER CROSSED — you crash through into Haven. The gate shuts behind you. The wild goes quiet. (Haven is safe — nothing follows you here.)';
+        this.say(_gateLine);
+        // The screen you land on leads with this line (playloop edgeRun reads
+        // gateSaidFresh): the run's outcome, not the line from before the fight.
+        f.gateLine = _gateLine;
+        this.state.gateSaid = { day: (this.state.scholar || {}).day || 0, line: _gateLine };
         p.fled = true;
         if (f.betrayal) f.playerFled = true;
         this.tbEnd('fled');
@@ -51820,8 +51836,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // What leaving costs, said before you choose (the escape row's promise
     // and the grid's Run button). Empty when the fight is not at Haven or
     // nothing would follow you to the door.
-    havenLeaveNote(f) {
+    havenLeaveNote(f, dx, dy) {
       f = f || this.tbfight;
+      // A run that ends inside Haven: you get in, and what chased you stays
+      // outside the gate (havenGateBack, the gate's own reading of it).
+      if (dx != null && dy != null && this.tbExitIntoHaven(dx, dy)) {
+        const back = this.havenGateBack(f);
+        return back ? `You get inside; ${back} stays outside the gate.` : 'You get inside.';
+      }
       if (!this.havenFightOpen(f)) return '';
       const o = this.havenLeaveTarget(f);
       if (!o || !this.havenDoorBound(o)) return '';
@@ -51873,6 +51895,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Put it back (tbEnd, a flee into Haven): the same world object, once,
     // with the wounds the fight left (never healed), at the square where
     // the fight began, or the nearest free square that is not Haven.
+    // The breach's card may say the thing is gone only when it is: true when
+    // the monster of the fight beside Haven was driven off or left standing
+    // (havenGateRestore, havenLeftBehind) and still stands where it went.
+    breachStillOut() {
+      const b = (this.state || {}).breachOutside;
+      if (!b) return false;
+      return this.worldMonsters().some(m => m && m.id === b.id && m.tx === b.tx && m.ty === b.ty && (m.hp == null || m.hp > 0));
+    },
+    // The gate's line said today (tbBarrierExit), for the screen you land on.
+    gateSaidFresh(day) {
+      const g = (this.state || {}).gateSaid;
+      return g && g.day === day && g.line ? g : null;
+    },
     havenGateRestore(f) {
       const fo = f && f.fightOrigin;
       if (!f || !f.enteredHaven || !fo || !fo.o || f._gateRestored) return null;
@@ -51908,6 +51943,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       o.tx = at[0]; o.ty = at[1];
       o.lostYou = true; o.lostAtGate = true; o.warned = false; o.warnTurns = 0;
       wms.push(o);
+      this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
       try { this.touchTileScene(o.tx, o.ty); } catch (e) { console.warn('[haven] gate scene', e); }
       this.syncMonsterAlias();
       try { this.tele('haven_gate_restore', { id: o.id, hp: o.hp, tx: o.tx, ty: o.ty, atHaven: !!fo.atHaven }); } catch (e) { console.warn('[haven] gate tele', e); }
@@ -51941,6 +51977,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           o.lostYou = true; o.warned = false; o.warnTurns = 0;
           this.escapeApart(f, o, standing[0]);
           wms.push(o);
+          this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
           this.touchTileScene(o.tx, o.ty);
           this.syncMonsterAlias();
           this.say(`You got clear. ${Noun} keeps to its own ground beside Haven.`);
@@ -51984,6 +52021,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (still) {
         if (!o.lingering) { o.lingerSince = (this.state.scholar || {}).day || 0; }
         o.lingering = true;
+        this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };
         try { if (this.lingerKeyFor) this.lingerKeyFor(o); } catch (e) { console.warn('[haven] linger key', e); }
         this.say('It holds the treeline. It will eat from the stores every night until it is driven off.');
         news.push('It holds the treeline and will eat from the stores every night until it is driven off.');

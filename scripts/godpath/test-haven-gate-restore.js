@@ -212,5 +212,56 @@ const T = K.reporter('test-haven-gate-restore');
   gb.tx = G.map.px; gb.ty = G.map.py; G.syncMonsterAlias();
   gb.mx = Math.min(8, (G.state.scholar.mx ?? 4) + 1); gb.my = G.state.scholar.my ?? 4;
   T.ok('control: had it kept lost-you, the same step would stay quiet', !stirs(gb, 6), JSON.stringify({ lost: gb.lostYou, warned: gb.warned, fight: G.tbfight && (G.tbfight.fighters || []).map(x => x.key + ':' + (x.mdef || {}).id), here: G.state.worldMonsters.filter(m => m.tx === G.map.px && m.ty === G.map.py).map(m => m.id + ':' + !!m.lostYou) }));
+  T.section('13. a feud kept and a gate restore in one fight: one monster');
+  // feudKept (godpath) only writes the two kinds into village.beastFeuds;
+  // it never puts a monster on the map. The gate puts back the one it lifted.
+  fresh(); w = place([hx() - 1, hy()]); f = start(); wound(f, 100);
+  const m1 = f.fighters.find(x => x.kind === 'monster');
+  const twin = Object.assign({}, m1, { key: 'm_feud', mx: 0, my: 0, hp: 50, alive: true });
+  f.fighters.push(twin); f._feud = [m1.key, twin.key];
+  const feudsBefore = Object.keys(G.state.village.beastFeuds || {}).length;
+  push(1, 0);
+  T.ok('the feud is kept (written to the village\'s memory)', Object.keys(G.state.village.beastFeuds || {}).length > feudsBefore || lines.some(t => /snapping at each other/.test(t)), G.state.village.beastFeuds);
+  T.ok('and one monster of that kind is back outside, not two', inWorld().length === 1 && inWorld()[0] === w, inWorld().map(m => [m.tx, m.ty, m.hp]));
+
+  T.section('14. the screen you land on: the gate\'s line, from the run');
+  fresh(); w = place([hx() - 1, hy()]); f = start(); wound(f, 90);
+  const day0 = G.state.scholar.day;
+  push(1, 0);
+  const gateSaid = lines.filter(t => /BARRIER CROSSED — you crash through into Haven/.test(t)).pop();
+  T.ok('the run into Haven records the very line it said, for today', G.gateSaidFresh(day0) && G.gateSaidFresh(day0).line === gateSaid && f.gateLine === gateSaid && /still out there/.test(gateSaid), { rec: G.state.gateSaid, said: gateSaid });
+  T.ok('not for another day', G.gateSaidFresh(day0 + 1) === null);
+  fresh(); w = place([hx() - 2, hy()]); f = start(); push(-1, 0);
+  T.ok('a run that ends elsewhere records no gate line', !G.gateSaidFresh(G.state.scholar.day) && !f.gateLine, { rec: G.state.gateSaid });
+
+  T.section('15. the Run note: into Haven, you get in and it stays out');
+  fresh(); w = place([hx() - 1, hy()]); f = start();
+  const into = G.havenLeaveNote(f, 1, 0), away = G.havenLeaveNote(f, -1, 0), plain = G.havenLeaveNote(f);
+  T.ok('east, into Haven: you get inside; it stays outside the gate', G.tbExitIntoHaven(1, 0) && /^You get inside; .+ stays outside the gate\.$/.test(into) && !/people at home/.test(into), into);
+  T.ok('west, away from Haven: the old note (the people at home meet it)', !G.tbExitIntoHaven(-1, 0) && away === plain && /people at home meet it without you/.test(away), { away, plain });
+
+  T.section('16. the breach card: gone only when it is');
+  const cardText = () => { G.tbfight = null; G.state.activeContest = null; G.challengePumpSettled('test'); const ac = G.state.activeContest; return ac && ac.beatId === 'breach' ? ac.phases[0].text : null; };
+  fresh(); w = place([hx() - 1, hy()]); f = start(); wound(f, 90);
+  T.ok('a fight beside Haven queues the breach', (G.state.challengeQueue || []).some(q => q.id === 'breach'), (G.state.challengeQueue || []).map(q => q.id));
+  push(1, 0);
+  let card = cardText();
+  T.ok('run in through the gate: the card says it is out there past the gate, not gone', card && /out there past the gate/.test(card) && !/The thing is gone/.test(card), card);
+  fresh(); w = place([hx() - 1, hy()]); f = start();
+  f.fighters.filter(x => x.kind === 'monster').forEach(x => { x.alive = false; x.hp = 0; });
+  G.tbEnd('won');
+  card = cardText();
+  T.ok('killed: the card says the thing is gone', card && /The thing is gone/.test(card), card);
+  fresh(); w = place([hx() - 1, hy()]); f = start(); wound(f, 90); push(1, 0);
+  G.state.worldMonsters = G.state.worldMonsters.filter(m => m !== w);
+  card = cardText();
+  T.ok('driven off, then gone from the world before the card opens: gone', card && /The thing is gone/.test(card), card);
+  T.ok('the breach is once a run (fireCrisis dedupes): running in and out again queues no second card', (() => { fresh(); place([hx() - 1, hy()]); start(); push(1, 0); G.challengePumpSettled('t'); G.state.activeContest = null; place([hx() - 1, hy()]); G.map.px = hx() - 1; start(); push(1, 0); return !(G.state.challengeQueue || []).some(q => q.id === 'breach'); })(), (G.state.challengeQueue || []).map(q => q.id));
+
+  T.section('17. the play loop wires them (playloop.js is not loaded in node: source check)');
+  const plSrc = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src', 'js', 'playloop.js'), 'utf8');
+  T.ok('edgeRun asks the note by edge (havenLeaveNote(f, dx, dy))', /g\.havenLeaveNote\(f, dx, dy\)/.test(plSrc));
+  T.ok('edgeRun drops "It may follow." on an edge into Haven', /into \? '' : 'It may follow\.'/.test(plSrc));
+  T.ok('after the run, the landing screen leads with the gate\'s line, opened whole', /gateSaidFresh\(day\)[\s\S]{0,120}ui\.gateSaid = \{ day, line: gs\.line \}; ui\.beatSaid = null; ui\.dawnCastOpen = true;/.test(plSrc) && /if \(ui\.gateSaid && ui\.gateSaid\.day === st\.day\) word = \[\{ kind: 'gate', text: ui\.gateSaid\.line \}\]\.concat\(word\);/.test(plSrc));
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

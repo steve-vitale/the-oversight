@@ -37201,6 +37201,123 @@
      "cmd": "scripts/godpath/test-haven-gate-restore.js"
     }
    ]
+  },
+  {
+   "id": "gate-line-not-recorded",
+   "area": "combat",
+   "why": "the run into Haven keeps no record of the gate's line, so the screen you land on shows the line from before the fight",
+   "file": "src/js/game.js",
+   "find": "        this.state.gateSaid = { day: (this.state.scholar || {}).day || 0, line: _gateLine };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "gate-line-not-shown",
+   "area": "combat",
+   "why": "the play loop does not lead the landing screen with the gate's line",
+   "file": "src/js/playloop.js",
+   "find": "          if (gs) { ui.gateSaid = { day, line: gs.line }; ui.beatSaid = null; ui.dawnCastOpen = true; }",
+   "replace": "          if (gs) { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-says-gone-when-outside",
+   "area": "combat",
+   "why": "the breach card says the thing is gone when it was driven off to outside the gate",
+   "file": "src/js/challengeOptions.js",
+   "find": "if (out && out.text && this.breachStillOut && this.breachStillOut()) body = out.text;",
+   "replace": "if (false) body = out.text;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-not-recorded",
+   "area": "combat",
+   "why": "the gate puts the monster back without telling the breach card where",
+   "file": "src/js/game.js",
+   "find": "      wms.push(o);\n      this.state.breachOutside = { id: o.id, tx: o.tx, ty: o.ty };\n      try { this.touchTileScene(o.tx, o.ty); }",
+   "replace": "      wms.push(o);\n      try { this.touchTileScene(o.tx, o.ty); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-outside-stale",
+   "area": "combat",
+   "why": "the breach card says it is out there after it has gone from the world",
+   "file": "src/js/game.js",
+   "find": "      return this.worldMonsters().some(m => m && m.id === b.id && m.tx === b.tx && m.ty === b.ty && (m.hp == null || m.hp > 0));",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "run-note-ignores-haven",
+   "area": "combat",
+   "why": "the Run note for an edge into Haven says the people at home meet it without you",
+   "file": "src/js/game.js",
+   "find": "      if (dx != null && dy != null && this.tbExitIntoHaven(dx, dy)) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "run-note-not-by-edge",
+   "area": "combat",
+   "why": "the play loop's Run button asks one note for every edge",
+   "file": "src/js/playloop.js",
+   "find": "g.havenLeaveNote(f, dx, dy)",
+   "replace": "g.havenLeaveNote(f)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "gate-line-not-in-list",
+   "area": "combat",
+   "why": "the landing screen never lists the gate's line, so the line from before the fight leads",
+   "file": "src/js/playloop.js",
+   "find": "    if (ui.gateSaid && ui.gateSaid.day === st.day) word = [{ kind: 'gate', text: ui.gateSaid.line }].concat(word);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "gate-line-under-old-answer",
+   "area": "combat",
+   "why": "an answer given before the run still leads the landing screen over the gate's line",
+   "file": "src/js/playloop.js",
+   "find": "ui.gateSaid = { day, line: gs.line }; ui.beatSaid = null; ui.dawnCastOpen = true;",
+   "replace": "ui.gateSaid = { day, line: gs.line }; ui.dawnCastOpen = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
   }
  ]
 }

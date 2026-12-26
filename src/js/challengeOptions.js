@@ -519,7 +519,14 @@
       // the Stores row does, read when it opens (w11 2026-12-24, lead: a
       // careful player can say no to the trial the bot always takes).
       const food = def.foodNote ? this.beatFoodNote() : '';
-      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '') + (food ? ' ' + food : '');
+      // The breach's card is read when it opens, from where the thing is
+      // (breachStillOut): "gone" only when it is gone.
+      let body = def.text || '';
+      if (def.kind === 'crisis' && def.id === 'breach') {
+        const out = ((data().crises || {}).breach || {}).outside;
+        try { if (out && out.text && this.breachStillOut && this.breachStillOut()) body = out.text; } catch (e) { warn('breach words: ' + e.message); }
+      }
+      const text = (def.title ? def.title + '\n\n' : '') + body + (food ? ' ' + food : '');
       st.activeContest = {
         kind: 'beat', beatKind: ctx.kind, beatId: def.id, title: def.title || '◈ A DECISION',
         contestId: 'beat:' + def.id, participant: 'player', participants: ['player'], others: [],
