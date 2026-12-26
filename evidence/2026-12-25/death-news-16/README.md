@@ -34,6 +34,8 @@ Death-news records (deaths not known at once; cand only):
 
 Everyone not known at once was heard of before the give-up point. The bearer never stayed ignorant of a death.
 
+**Almost untested in play.** Only 10 deaths in 32 runs were not known at once: 4 in playloop and 6 in capable. Every other death was known at once, so step 2's own paths ran a handful of times. Its proof rests on its tests (test-death-news, test-first-grave-truth) and their killed mutants, not on these runs. This 16 shows only that it did no harm where it ran.
+
 **Decisions made worse while Haven still counted on someone dead.**
 - This was not counted decision by decision.
 - The window in which it could happen is short: each record was heard within a median 0.5 (playloop) or 1.6 (capable) days.
