@@ -1258,7 +1258,7 @@
           m.mx = nx; m.my = ny; steps++;
         }
         if (steps) moved++;
-        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max' }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max' }); arrived++; }
+        if (cheb(m, p) <= 1) { Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key }); if (lvlC(C, ab.id) >= 3) Game.applyControl(m, 'frozen', 1, { mode: 'max', by: p.key }); arrived++; }
       }
       say(C, `You become the low point of the world. ${moved} monster${moved === 1 ? '' : 's'} slide toward you${arrived ? `; ${arrived} land${arrived === 1 ? 's' : ''} at your feet, staggered` : ''}. (Gravity Well)`,
         `${C.name} becomes the low point of the world: ${moved} monster${moved === 1 ? '' : 's'} slide toward them${arrived ? `, ${arrived} staggered at their feet` : ''}. (Gravity Well)`);
@@ -1302,8 +1302,8 @@
       const pin = (a.pin || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0);
       const birds = (m._birdStrike || 0) > 0;
       const rounds = birds ? (a.rounds || 3) * 2 : (a.rounds || 3);
-      Game.applyControl(m, 'frozen', pin, { mode: 'max' });
-      m._birdStrike = (m._birdStrike || 0) + rounds;
+      Game.applyControl(m, 'frozen', pin, { mode: 'max', by: p.key });
+      m._birdStrike = (m._birdStrike || 0) + rounds; m._birdStrikeBy = p.key;
       if (ab.id === 'pack_hunt') markApexPack(f, p, m);
       say(C, `You whistle once. They were listening: wings, teeth, claws, all on ${nm(m)}. It's pinned for ${pin} rounds and harried for ${rounds}${birds ? ' (the birds were already on it: twice as long)' : ''}. (Pack Hunt)`,
         `${C.name} whistles once. Wings, teeth, claws, all on ${nm(m)}: pinned ${pin} rounds, harried ${rounds}. (Pack Hunt)`);
@@ -1389,7 +1389,7 @@
       syncPos(C);
       const fizzled = !!m.telegraph;
       m.telegraph = null;
-      Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+      Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
       say(C, `Snap: you're where ${nm(m)} was, and it's where you were.${fizzled ? ' Its wind-up was aimed at you. It just hit empty air.' : ''} It hesitates. (Switcheroo)`,
         `Snap: ${C.name} is where ${nm(m)} was, and it's where they were.${fizzled ? ' Its wind-up hits empty air.' : ''} It hesitates. (Switcheroo)`);
       refresh();
@@ -1416,7 +1416,7 @@
       const rounds = Math.min(5, Math.round(((a.rally || 2) + (lvlC(C, ab.id) >= 2 ? 1 : 0)) * mult));
       const allies = alliesOf(f, C);
       for (const v of allies) v.rallyBuff = Math.max(v.rallyBuff || 0, rounds);
-      if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+      if (lvlC(C, ab.id) >= 3) for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: C.p && C.p.key });
       if (C.isP) Game.sysSay && Game.sysSay(`📺 "WE'RE LIVE!" +${fans} fans (${s.fans} watching).${allies.length ? ` ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} your voice: emboldened for ${rounds} rounds.` : ''}${mult > 1 ? ` (Crowd Favorite: x${mult.toFixed(1)})` : ''} (Live Broadcast)`);
       else Game.say(`📺 ${C.name} goes LIVE. ${allies.length} all${allies.length === 1 ? 'y hears' : 'ies hear'} them: emboldened for ${rounds} rounds. (Live Broadcast)`);
       return true;
@@ -1468,7 +1468,7 @@
       if (Game.tbUnmoved && Game.tbUnmoved(m)) { if (C.isP) Game.say(`There is no one in ${nm(m)} to pay. (Bribe)`); return false; }
       if (isTitanish(m)) { if (C.isP) Game.say(`${nm(m)} looks at the food and then at you. The big ones don't haggle. (Bribe: not titans.)`); return false; }
       const hes = (a.hesitate || 2) + (lvlC(C, ab.id) >= 3 ? 1 : 0);
-      Game.applyControl(m, 'hesitate', hes, { mode: 'max' });
+      Game.applyControl(m, 'hesitate', hes, { mode: 'max', by: p.key });
       let dx = Math.sign(m.mx - p.mx), dy = Math.sign(m.my - p.my);
       if (!dx && !dy) dx = 1;
       let back = 0;
@@ -1675,7 +1675,7 @@
     const all = level >= 3 ? [m].concat(liveMons(Game.tbfight).filter(x => x !== m && x.kind === 'monster' && cheb(x, p) <= 1)) : [m];
     let broke = 0;
     for (const t of all) {
-      Game.applyControl(t, 'frozen', 2, { mode: 'max' });
+      Game.applyControl(t, 'frozen', 2, { mode: 'max', by: p.key });
       if (level >= 2) { t._hushed = 1; if (breakWindup(t)) broke++; }
     }
     return (all.length > 1 ? ' So is everything else within reach. It passes from hide to hide.' : '') +
@@ -1689,9 +1689,9 @@
     } catch (e) { warn('hushTurn', e); }
   }
   // Retribution, deepest: what it hits loses its next attack.
-  function retributionStaggers(hit, level) {
+  function retributionStaggers(hit, level, by) {
     const up = level >= 3 ? hit.filter(m => m.alive && !m.fled) : [];
-    for (const m of up) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+    for (const m of up) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by });
     if (up.length) Game.say(up.length > 1 ? 'They stand there rocking, trying to work out which way is up.' : `${nm(up[0])} stands there rocking, trying to work out which way is up.`);
     return up.length;
   }
@@ -1716,7 +1716,7 @@
       Game.say(`${v.name} hurls a wheel of cheese that SCREAMS the whole way into ${nm(m)}. (Cheese Wheel)`);
       wheelLands(m, d, v.key, vLvl(v.villagerId, 'cheese_wheel')); return true;
     },
-    kit_birds(v, I) { I.strong._birdStrike = 3; Game.say(`${v.name} points at the sky. The birds dive on ${nm(I.strong)}. (Bird Strike: 3 rounds)`); return true; },
+    kit_birds(v, I) { I.strong._birdStrike = 3; I.strong._birdStrikeBy = v.key; Game.say(`${v.name} points at the sky. The birds dive on ${nm(I.strong)}. (Bird Strike: 3 rounds)`); return true; },
     kit_turncoat(v, I) {
       const [a, b] = I.mons;
       turnThem(a, b, vLvl(v.villagerId, 'turncoat'));
@@ -1735,7 +1735,7 @@
         Game.tbDamage(m.key, d, 'retribution', v.key);
         if (Game.tbEndCheck && Game.tbEndCheck()) break;
       }
-      retributionStaggers(near, vLvl(v.villagerId, 'retribution'));
+      retributionStaggers(near, vLvl(v.villagerId, 'retribution'), v.key);
       try { if (Game.tele) Game.tele('retribution_let_go', { who: v.villagerId, dealt: d * near.length, self: held.self }); } catch (e) { warn('tele retribution', e); }
       return true;
     },
@@ -2521,11 +2521,14 @@
     if (c.emberAvailable && has('ember_heart') && vCanPay(vid, burn * 0.6)) {
       vPay(vid, burn); hp = Math.max(1, Math.ceil(c.maxHp * (ember >= 2 ? 0.3 : 0.2))); ability = 'ember_heart';
     } else if (has('molt') && (uses.moltWeek === week ? uses.moltUses || 1 : 0) < max) {
+      if ((uses.moltWeek === week ? uses.moltUses || 1 : 0) >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: vid, what: 'molt' });
       uses.moltUses = (uses.moltWeek === week ? uses.moltUses || 1 : 0) + 1; uses.moltWeek = week;
       shedNpcGear(person); hp = c.maxHp; ability = 'molt'; shedGear = true; saveSurvivalUses(vid, uses);
     } else if (has('second_wind') && (uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) < max) {
+      if ((uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: vid, what: 'second_wind' });
       uses.secondWindUses = (uses.secondWindDay === day ? uses.secondWindUses || 1 : 0) + 1; uses.secondWindDay = day;
       hp = syn('undying_fury') && c.raging ? c.maxHp : 1; ability = 'second_wind';
+      if (hp > 1) game.tele('pair_payoff', { id: 'undying_fury', who: vid, what: 'full' });
       if (!c.nonviolent && !['starvation', 'hunger', 'disease', 'sickness'].includes(c.cause)) {
         const needs = game.npcNeeds(vid); needs.hunger = Math.min(needs.hunger || 0, 80);
       }
@@ -2637,11 +2640,11 @@
           s._absorb = { hits: ((s._absorb && s._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           let grown = 0;
           try { for (const it of (game.wornKeepsakes ? game.wornKeepsakes() : [])) { if (game.keepsakeGrow(it, 2, 'last rites')) grown++; } } catch (e) { warn('last rites grow', e); }
-          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
+          if (game.abilityLevel('last_rites') >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max', by: 'p' }); }
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between you and the next ${hits} blows.${grown ? ` (${grown} keepsake${grown === 1 ? '' : 's'} +2 bond.)` : ''} (Last Rites)`);
         } else {
           const v = h.f, L = vLvl(v.villagerId, 'last_rites'), hits = L >= 2 ? 3 : 2;
-          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max' }); }
+          if (L >= 3 && t._lastHitBy) { const k = game.tbFighter(t._lastHitBy); if (k) game.applyControl(k, 'hesitate', 1, { mode: 'max', by: v.key }); }
           v._absorb = { hits: ((v._absorb && v._absorb.hits) || 0) + hits, cap: 999, label: 'Last Rites' };
           game.say(`${t.name} falls, but doesn't leave all at once. Their echo stands between ${v.name} and the next ${hits} blows. (Last Rites)`);
         }
