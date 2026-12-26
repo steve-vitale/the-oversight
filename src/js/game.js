@@ -31417,6 +31417,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (it.diseaseRisk && !shellgut && !this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(it, gutP);
         else if (it.diseaseRisk && !shellgut) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
+          if (this.noteRawHarm) this.noteRawHarm(it);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
           this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${it.diseaseRisk.dmg} health)`);
@@ -31659,6 +31660,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (declared above, at the safety checks: the unsafe roll needs it early)
       if (it.diseaseRisk && !shellgut1 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
         this.addHealth(-it.diseaseRisk.dmg);
+        if (this.noteRawHarm) this.noteRawHarm(it);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
         this._biteHarm = it; // the first bite's words know this bite made them ill

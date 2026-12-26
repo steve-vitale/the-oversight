@@ -38788,6 +38788,71 @@
      "cmd": "scripts/godpath/test-unsafe-food-data.js"
     }
    ]
+  },
+  {
+   "id": "manioc-bitter-raw-risk",
+   "area": "food",
+   "why": "A plant whose data names a detox carries the undetoxed raw risk; without it bitter manioc is eaten raw at full value with no harm. test-manioc-raw.js must see the risk.",
+   "file": "src/js/food.js",
+   "find": "      item.diseaseRisk = Object.assign({}, RISK.undetoxed, plant.detox.dangerShows === 'learned' ? { learned: true } : {});",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-danger-learned-not-shown",
+   "area": "food",
+   "why": "Bitter manioc's danger shows only once learned. test-manioc-raw.js must see no danger at identification.",
+   "file": "src/js/food.js",
+   "find": "      else if (it.diseaseRisk && !(it.diseaseRisk.learned && !this.rawDangerKnown(it.plantId))) m =",
+   "replace": "      else if (it.diseaseRisk) m =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-illness-teaches",
+   "area": "food",
+   "why": "Made ill by a raw root, the eater knows its danger (noteRawHarm). test-manioc-raw.js must see the next root show it.",
+   "file": "src/js/food.js",
+   "find": "        (C[it.plantId] = C[it.plantId] || {}).rawHarmKnown = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-detox-clears-risk",
+   "area": "food",
+   "why": "The detox is what clears the raw danger. test-manioc-raw.js must see detoxed farinha eaten without harm.",
+   "file": "src/js/food.js",
+   "find": "      it.diseaseRisk = null; // the detox is what clears it",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "cassava-own-detox",
+   "area": "food",
+   "why": "Cassava follows its own preparation (soak, ferment, roast), not plain cooking. test-manioc-raw.js must see it need its detox.",
+   "file": "src/data/plants.json",
+   "find": "    \"id\": \"cassava\",\r\n    \"detox\": {",
+   "replace": "    \"id\": \"cassava\",\r\n    \"detoxOff\": {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
   }
  ]
 }
