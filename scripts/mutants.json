@@ -286,12 +286,12 @@
   {
    "id": "goal-food-scarce",
    "area": "goals",
-   "why": "each villager's own day's food is cut to 30% at its source (villagerDayProduction), so food is truly scarce: food-limits must flip to met. Cutting forage alone did not: villagers eat their production, not forage (Q26).",
+   "why": "every gathering, fishing and hunting trip brings home 30% (foodTripCatch, where Haven's food comes from now), so food is truly scarce: food-limits must flip to met. The cut used to be to a villager's day of production, which has fed nobody since food comes from work (2026-12-26)",
    "edits": [
     {
-     "file": "src/js/game.js",
-     "find": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult;",
-     "replace": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult * 0.3;"
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = 0.3;\n      try { if (this.seasonFoodFactor)"
     }
    ],
    "checks": [
