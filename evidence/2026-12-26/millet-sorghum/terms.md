@@ -33,22 +33,31 @@ cooked meals of it give cooked value and no dose.
 
 ## What it is measured with
 
-- Arms: lead/next f68a0f3f3b (O) against this branch (M), each with the
-  item-by-item bot overlay (agent/w11-pack-eat-bot's pack-eat.js and its
-  three wired policies) laid on both, so neither arm uses Game.eat().
+- Arms: O = lead/next f68a0f3f3b (this branch's base) and M = this branch
+  at f64a3774b4 (the data change, its check and its mutant only). Both
+  carry the same bot overlay: scripts/policies/pack-eat.js, competent.js,
+  capable.js and playloop.js as at agent/w11-pack-eat-bot e46042fc01 (the
+  item-by-item eater with Cook; no policy file differs between that
+  branch's base a84b4bce75 and f68a0f3f3b). Neither arm uses Game.eat().
 - Bots: capable and playloop.
 - Region: africa_sahel_savanna only (the only region with either grain),
-  120 days, 16 fresh seeds 727101-727116, both bots, 64 runs.
-- Exposure first: runs in which either grain was eaten (bearer or
-  village), counted from the probe's intake book; read-outs below are on
-  all 16 and on the exposed runs.
+  forced by the probe (debugRegion), 120 days, 16 fresh seeds
+  727101-727116, both bots: 64 runs.
+- Probe: armprobe5.js (the food-rule probe v2, plus pantry takes, daily
+  tile, and v5's grain counts: village raw and cooked meals and units by
+  grain, villagers made ill by a meal that dosed them with either grain,
+  the bearer's raw and cooked units by grain and harm with them).
+- Exposure first: runs in which someone eats either grain. At least 10 of
+  the 32 matched pairs must have it in either arm, or the 16 is reported
+  as without exposure. Read-outs are on all 16 and on the exposed pairs.
 
 ## Reported
 
 - Guards (a guard fails if the matched 95% interval lies wholly on the
   harmful side): shared-window resident-days, lost Havens, bearer deaths.
-- Also: village bad-belly cases, bearer "suspect" harm events, kcal per
-  head per day, pantry kcal, hunger per resident-day, wins.
+- By grain, both arms: raw meals, cooked meals, illness with it (village
+  and bearer).
+- Also: kcal per head per day, hunger per resident-day, wins.
 - Expected direction: fewer bad bellies in Sahel, slightly more food.
   Wins moving either way are investigated, not taken as a verdict.
-- No run starts until the lead clears these terms.
+- Cleared by the lead 2026-12-26 with the bot-with-Cook change above.
