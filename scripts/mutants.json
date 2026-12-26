@@ -202,12 +202,17 @@
   {
    "id": "goal-info-fire-silent",
    "area": "goals",
-   "why": "nobody tells or hears anything at the fire: the info goal must go red",
+   "why": "the player tells nobody what they found, at the fire or in talk: the info goal must go red. Silencing the fire alone left talk, which by itself tells about fifteen times what the goal asks, so the goal was right to stay met (2026-12-26)",
    "edits": [
     {
      "file": "src/js/placeLore.js",
      "find": "toldTonight = toldTonight.concat(tellTheFire());",
      "replace": "toldTonight = toldTonight.concat([]);"
+    },
+    {
+     "file": "src/js/placeLore.js",
+     "find": "if (yours && G.vbrainNotePlace) {",
+     "replace": "if (false) {"
     }
    ],
    "checks": [
@@ -286,12 +291,12 @@
   {
    "id": "goal-food-scarce",
    "area": "goals",
-   "why": "each villager's own day's food is cut to 30% at its source (villagerDayProduction), so food is truly scarce: food-limits must flip to met. Cutting forage alone did not: villagers eat their production, not forage (Q26).",
+   "why": "every gathering, fishing and hunting trip brings home 30% (foodTripCatch, where Haven's food comes from now), so food is truly scarce: food-limits must flip to met. The cut used to be to a villager's day of production, which has fed nobody since food comes from work (2026-12-26)",
    "edits": [
     {
-     "file": "src/js/game.js",
-     "find": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult;",
-     "replace": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult * 0.3;"
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = 0.3;\n      try { if (this.seasonFoodFactor)"
     }
    ],
    "checks": [
@@ -304,12 +309,12 @@
   {
    "id": "goal-abilities-lifesaving",
    "area": "goals",
-   "why": "positive control: a resident holding any System ability takes no harm, so removing abilities must cost lives",
+   "why": "positive control: where nobody holds a System ability the land gives 30%, so removing abilities must lose Havens. It used to make ability holders unhurtable, but a run loses only three people or so, wounds or not, so that could not reach a tenth of the resident-days (2026-12-26)",
    "edits": [
     {
-     "file": "src/js/game.js",
-     "find": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;",
-     "replace": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;\n      if (((this.state.village.npcAbilities || {})[vid] || []).length) dmg = 0;"
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = Object.values(this.state.village.npcAbilities || {}).some(l => (l || []).length) ? 1 : 0.3;\n      try { if (this.seasonFoodFactor)"
     }
    ],
    "checks": [
@@ -377,12 +382,29 @@
   {
    "id": "goal-no-scattering",
    "area": "goals",
-   "why": "famine never scatters Haven, so runs run to the cap: the run-length goal must notice",
+   "why": "famine never scatters Haven. The famine clock is proven where it runs: test-pantry-reserve-warning.js plays the last empty night and Haven must scatter. It used to name the run-length goal, which cannot notice (2026-12-26): most runs now end at the Table by about day 125, so a Haven that never scatters only goes on to that same end, and the average stays inside Steve's 80-120. goal-no-table-end is that goal's mutant",
    "edits": [
     {
      "file": "src/js/game.js",
      "find": "if (v.hungryDays >= famineLimit && !v.scattered) {",
      "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pantry-reserve-warning.js"
+    }
+   ]
+  },
+  {
+   "id": "goal-no-table-end",
+   "area": "goals",
+   "why": "the Table settles and the run does not end, so runs go on to the 200-day cap: the run-length goal must notice",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "      this.over = true; this.won = !lost;",
+     "replace": "      this.won = !lost;"
     }
    ],
    "checks": [
@@ -2082,13 +2104,13 @@
   {
    "id": "combat-editor-cut-onto-body",
    "area": "combat",
-   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it",
+   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it. test-put-down.js names those squares to the cut; the seeded play of test-fight-choices.js never drew one (2026-12-26)",
    "file": "src/js/sigW5.js",
    "find": "          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {",
    "replace": "          var occ = f.fighters.some(function (o) {",
    "checks": [
     {
-     "cmd": "scripts/test-fight-choices.js"
+     "cmd": "scripts/godpath/test-put-down.js"
     }
    ]
   },
@@ -8172,10 +8194,19 @@
   {
    "id": "instruments-capable-heed-no-home",
    "area": "instruments",
-   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home",
-   "file": "scripts/policies/capable.js",
-   "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
-   "replace": "    void 0;",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home. Two steps bring them home, the walk and then the clearing of a blocked way, which walks too, so taking out the first alone changed nothing (2026-12-26): both go. instruments-capable-heed-clear-unwired takes out the second alone",
+   "edits": [
+    {
+     "file": "scripts/policies/capable.js",
+     "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
+     "replace": "    void 0;"
+    },
+    {
+     "file": "scripts/policies/capable.js",
+     "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+     "replace": "    void 0;"
+    }
+   ],
    "checks": [
     {
      "cmd": "scripts/test-bot-warnings.js"
@@ -40662,6 +40693,175 @@
    "checks": [
     {
      "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-says-over-twice",
+   "area": "contests",
+   "why": "The ending of a contest says the broadcast is over. Putting its card up again after \"Go on\" sets it over the next screen's choices; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (cls === 'drama-broadcast-exit') return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-late-card-over-choices",
+   "area": "contests",
+   "why": "A card held back for the ending comes up at the top of the next screen. Left in the middle it covers a choice; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "setTimeout(() => clear(was.apply(D, args)), at);",
+   "replace": "setTimeout(() => was.apply(D, args), at);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "shake-moves-the-page",
+   "area": "contests",
+   "why": "On the phone's place screen a blow shakes the picture. Shaking the page moves the choices under a thumb and runs it past the screen; test-feedback-moments must see it.",
+   "file": "src/js/drama.js",
+   "find": "const grid = board() || document.body;",
+   "replace": "const grid = document.querySelector('.detail') || document.body;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feedback-moments-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-winner-card-waits",
+   "area": "contests",
+   "why": "The winner's card belongs to the ending and comes up on its picture. Held till \"Go on\" it lands on the next screen; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (cls === 'drama-float' || /data-contest-card/.test(html)) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-unhooked",
+   "area": "villages",
+   "why": "A letter waits out only because the day tick runs lettersWaitOut.",
+   "file": "src/js/safetynets.js",
+   "find": "      try { if (this.lettersWaitOut) this.lettersWaitOut(day); } catch (e) { console.warn('[safetynets] letters', e); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-heard-away",
+   "area": "villages",
+   "why": "A letter's wait starts only once the player could read it at Haven.",
+   "file": "src/js/membership.js",
+   "find": "            if (here) app.heard = Math.max(",
+   "replace": "            app.heard = Math.max(",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-free",
+   "area": "villages",
+   "why": "Silence on a letter costs what refusing it costs.",
+   "file": "src/js/membership.js",
+   "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
+   "replace": "            try { var ix = m.applications.indexOf(app); if (ix >= 0) m.applications.splice(ix, 1); } finally { self.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-cost-twice",
+   "area": "villages",
+   "why": "A letter's silence cost is taken once.",
+   "file": "src/js/membership.js",
+   "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
+   "replace": "            try { self.refuseApplication(app.id); self.seedGossip('refused_' + app.id + '_again', { generous: -4 }, []); } finally { self.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-inbox-stays",
+   "area": "villages",
+   "why": "The inbox frees when a letter runs out.",
+   "file": "src/js/membership.js",
+   "find": "            self.joinLogNote(app, { answer: 'silence', answerDay: day });",
+   "replace": "            self.joinLogNote(app, { answer: 'silence', answerDay: day }); m.applications.push(app);",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-dead-costs",
+   "area": "villages",
+   "why": "A dead applicant's letter runs out at no cost.",
+   "file": "src/js/membership.js",
+   "find": "          if (gone === 'unknown') {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-dead-told",
+   "area": "villages",
+   "why": "A death or a lost village Haven has no word of does not close the letter early.",
+   "file": "src/js/membership.js",
+   "find": "          if (gone === 'here') {",
+   "replace": "          if (gone) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-said-away",
+   "area": "villages",
+   "why": "The letter's silence line is said only at Haven.",
+   "file": "src/js/membership.js",
+   "find": "          if (here) self.say(`📨 ${app.name}",
+   "replace": "          self.say(`📨 ${app.name}",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letter-card-no-wait",
+   "area": "villages",
+   "why": "The letter card says how long it waits.",
+   "file": "src/js/havenLife.js",
+   "find": "        o.text += waits(G, a.heard == null ? null : a.heard, 'They');",
+   "replace": "        ",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
     }
    ]
   },
