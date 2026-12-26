@@ -30766,6 +30766,19 @@
    "file": "src/js/party-formal.js",
    "find": "(x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());",
    "replace": "(x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hearth-field-settlement.js"
+    }
+   ],
+   "id": "hearth-heal-capped-at-100",
+   "why": "the after-fight heal cuts somebody over 100 back to 100, and the fight's wound is refused",
+   "file": "src/js/keepsakes.js",
+   "find": "Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));",
+   "replace": "0), h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);"
   }
  ]
 }
