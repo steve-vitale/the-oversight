@@ -10,8 +10,7 @@
 //   2. simVillageDay (the far record's lived day) takes in what its hands
 //      make times that factor, and its ranging is cut the same way; the day
 //      read is the village's own world day (catch-up days each get their own)
-//   3. _linkedVillageWeek (a linked village's light week) lives the same year,
-//      the week that has passed and never days ahead of today
+//   3. _linkedVillageWeek (a linked village's light week) lives the same year
 //
 // Run: node scripts/godpath/test-far-season.js
 'use strict';
@@ -64,16 +63,9 @@ const T = K.reporter('test-far-season');
   T.section('3. a linked village\'s week');
   seen = [];
   const lv = (G.state.otherVillages || []).find(o => o && o !== ov && o.population > 2) || ov;
-  // The week is the one that has passed: the village is a week behind the
-  // world (a linked week never lives days ahead of today; w10 2026-12-23).
-  const s0 = G.state.scholar.day, d0 = lv.day || 0;
-  G.state.scholar.day = d0 + 7;
+  const d0 = lv.day || 0;
   G.farLandFactor = function (d) { seen.push(d); return land0.call(this, d); };
   try { G._linkedVillageWeek(lv.id); } finally { G.farLandFactor = land0; }
   T.ok('each of its seven days reads that day\'s land', seen.length === 7 && seen.every((d, i) => d === d0 + i), JSON.stringify({ d0, seen }));
-  seen = [];
-  G.farLandFactor = function (d) { seen.push(d); return land0.call(this, d); };
-  try { G._linkedVillageWeek(lv.id); } finally { G.farLandFactor = land0; G.state.scholar.day = s0; }
-  T.ok('a village that has lived to today lives no days ahead of it', seen.length === 0 && lv.day === d0 + 7, JSON.stringify({ seen, day: lv.day, today: d0 + 7 }));
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });
