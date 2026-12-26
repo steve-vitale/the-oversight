@@ -1482,10 +1482,11 @@ The Leadership Vector. No single ending — ending is sum of leadership choices.
 ### lifeseed (`lifeseed.js`)
 Procedural foundation. Procedural depth before more systems.
 
-**Provides:** genCharacter(opts), genLifeseed(), genPersonalPool(vid), lifeseedKin(vid), lifeseedText(vid), lifeseedFateSentence(fate), lifeseedKinCall(person), resolveKeepsakeText(item), recordLifeseedEvent(vid, kind)
+**Provides:** genCharacter(opts), genLifeseed(), genPersonalPool(vid), lifeseedKin(vid), lifeseedText(vid), lifeseedFateSentence(fate), lifeseedKinCall(person), resolveKeepsakeText(item), recordLifeseedEvent(vid, kind, about), livedDeath(corpse), livedGrievance(by, against, kind), livedMemory(vid, type, extra), livedHunger(nights)
 
 **Rules:**
 - (none documented)
+- lived_only_by_those_there: a death nobody but the killer saw is written for nobody; hunger only for those at Haven (code: livedDeath, livedHunger, w16 2026-12-26)
 - lived_events_written: true (code: lifeseed.js — recordLifeseedEvent writes vp.lifeseed.lived; convoDrift reads it)
 
 **Consumes:** state.seed

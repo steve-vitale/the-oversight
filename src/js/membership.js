@@ -740,6 +740,7 @@
           // roster id is an un-talkable ghost (vpOf misses -> startConvo
           // null). Hydrate the person once, here, at arrival.
           try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, app); } catch (e2) {}
+          if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
           var t = v.trust || (v.trust = {});
           if (t[nid] == null) t[nid] = 20;
           // PARTY-BOND (2026-10-12): arrival day — newcomers (<14d) get
@@ -1376,6 +1377,7 @@
         var nid = 'cap_' + villageId + '_' + day + '_' + i;
         v.roster.push(nid);
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: nm || 'a captive', age: (mig.face && mig.face.age) || 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] captive hydrate', e && e.message); }
+        if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'exile');
         v.trust = v.trust || {}; v.trust[nid] = R0.trust | 0;
         v.homeOf = v.homeOf || {}; v.homeOf[nid] = mig.id;
         v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;
@@ -1615,6 +1617,7 @@
         if (roster.indexOf(nid) >= 0) continue;
         roster.push(nid);
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: k.name, age: 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] kin hydrate', e && e.message); }
+        if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
         v.trust = v.trust || {}; v.trust[nid] = 40;
         v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;
         k.found = true; k.foundDay = day; k.foundHow = 'came to Haven';

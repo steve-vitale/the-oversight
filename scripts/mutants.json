@@ -31513,6 +31513,123 @@
    "file": "src/js/abilityActions.js",
    "find": "if (Math.random() < game.stareChance()) {",
    "replace": "if (Math.random() < 0.5) {"
+  },
+  {
+   "id": "own-past-secret-killing",
+   "area": "people",
+   "why": "a killing nobody saw is written for nobody else",
+   "file": "src/js/lifeseed.js",
+   "find": "        if (secret) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-everyone-loses",
+   "area": "people",
+   "why": "only those close to the dead carry a loss",
+   "file": "src/js/lifeseed.js",
+   "find": "else if (b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1)) this",
+   "replace": "else if (b) this",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-death-unwritten",
+   "area": "people",
+   "why": "a death is written for those it happened to",
+   "file": "src/js/corpses.js",
+   "find": "if (this.corpseIsPerson(corpse) && this.livedDeath) this.livedDeath(corpse);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-hunger-away",
+   "area": "people",
+   "why": "hunger is carried by those who were at Haven for it",
+   "file": "src/js/lifeseed.js",
+   "find": "if (id !== this.villagerId && !(v.away || {})[id]) this.recordLifeseedEvent(id, 'hunger_survived');",
+   "replace": "if (id !== this.villagerId) this.recordLifeseedEvent(id, 'hunger_survived');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-hunger-unwritten",
+   "area": "people",
+   "why": "Haven eating again after empty nights is written down",
+   "file": "src/js/game.js",
+   "find": "if (this.livedHunger) this.livedHunger(v.hungryDays || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-grievance-unwritten",
+   "area": "people",
+   "why": "a betrayal and a theft are written for whoever they were done to",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.livedGrievance) this.livedGrievance(by, against, kind);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-care-unwritten",
+   "area": "people",
+   "why": "being tended by a neighbour is written as a kindness",
+   "file": "src/js/game.js",
+   "find": "if (this.livedMemory) this.livedMemory(rid, type, extra);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-written-twice",
+   "area": "people",
+   "why": "one event is written once",
+   "file": "src/js/lifeseed.js",
+   "find": "if (about && vp.lifeseed.lived.some(e => e.kind === kind && e.about === about && e.day === day)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-welcome-unwritten",
+   "area": "people",
+   "why": "a visitor who stays is welcomed",
+   "file": "src/js/betrayal.js",
+   "find": "      if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
   }
  ]
 }
