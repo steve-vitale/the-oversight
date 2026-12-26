@@ -38359,6 +38359,71 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "pack-leftovers-vanish",
+   "why": "what is left in a pack is gone the next day",
+   "find": "        const over = this.packLeft(vid), old = over > 0 ? p : null;",
+   "replace": "        const over = 0, old = null;",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-doubled",
+   "why": "home with food in the pack, they eat a whole supper from the stores as well",
+   "find": "          dayWant -= fromPack;\n",
+   "replace": "",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-never-off",
+   "why": "food in a pack never goes off",
+   "find": "p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }) ? p.kcal : 0;",
+   "replace": "p && p.kcal > 0 ? p.kcal : 0;",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-whole-piece",
+   "why": "Someone home with leftovers is served only what they still want; the rest of a piece goes back to the stores.",
+   "find": "if (fromPack && pile.taken > dayWant) {",
+   "replace": "if (false) {",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-put-back-lost",
+   "why": "What is not eaten of a piece goes back to the stores.",
+   "find": "this.stockPantry(putBack, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "replace": "this.stockPantry(0, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
   }
  ]
 }
