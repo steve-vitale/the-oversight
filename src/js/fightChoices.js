@@ -44,7 +44,7 @@
 //   - bleeding_shown: who of yours is bleeding stays on the card while it lasts, and says when it is all they have; within reach the wound can be held (game.js tbHoldWound), and 'Beside X' goes to them first
 //   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again in that fight
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
-//   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs
+//   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs, after whom a pack is set on while they stand apart (code: packSign)
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
 //   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
 //   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
@@ -421,6 +421,17 @@
       }
     }
     return out;
+  }
+
+  // THE PACK'S SIGN (w14 2026-12-26, the lead's order): the warning is said once and
+  // other lines cover it, so while the pack is set on whoever stands apart the card
+  // says so. Read off the board: a step that brings them back together ends it.
+  function packSign(R) {
+    const o = G.tbIsolatedFighter ? G.tbIsolatedFighter() : null;
+    if (!o || !R.f.fighters.some(m => m.kind === 'monster' && m.alive && !m.fled && m.packFocusKey === o.key)) return [];
+    const short = x => { const n = String(x.name || ''); return /^(A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1).split(',')[0] : n.split(' ')[0]; };
+    const twin = R.allies.some(x => x !== o && short(x) === short(o));
+    return [`The pack turns on ${o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '')}, standing apart.`];
   }
 
   // ---------- actions ----------
@@ -910,7 +921,7 @@
       if (b) bleeding.push({ key: o.key, ends: b.ends, harder: b.cuts > 1, text: `${o === p ? 'You ' : o.name + ' '}${b.cuts > 1 ? 'took another cut and ' : ''}${o === p ? 'are' : 'is'} bleeding${b.cuts > 1 ? ' harder' : ''}${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
     }
     bleeding.sort((a, b) => b.ends - a.ends);
-    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
+    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: packSign(R).concat(sigSigns(R)) };
   }
 
   // ---------- what you know works ----------

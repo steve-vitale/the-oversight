@@ -38411,6 +38411,32 @@
      "cmd": "scripts/godpath/test-reunion-pack.js"
     }
    ]
+  },
+  {
+   "id": "pack-sign-not-shown",
+   "why": "w14 2026-12-26: while a pack is set on whoever stands apart the card says so; the spoken warning is covered by other lines",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "signs: packSign(R).concat(sigSigns(R)) }",
+   "replace": "signs: sigSigns(R) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-sign-stays",
+   "why": "w14 2026-12-26: the sign goes as soon as they are together again, not when the pack next takes a turn",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "const o = G.tbIsolatedFighter ? G.tbIsolatedFighter() : null;",
+   "replace": "const o = G.tbFighter((R.f.fighters.find(m => m.packFocusKey) || {}).packFocusKey);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
   }
  ]
 }

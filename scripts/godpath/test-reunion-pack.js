@@ -45,6 +45,17 @@ const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = pr
   ok(was[0] < was[1] && gap(far) < was[1] && (!m.telegraph || m.telegraph.targetKey === far.key), 'its turn goes at the one apart, past somebody nearer', { was, now: [gap(s.side[0]), gap(far)], at: m.telegraph && m.telegraph.targetKey });
   s = setup([[6, 8], [4, 1], [5, 1], [5, 2]]); for (const x of s.pack) G.mbRunPreTurn(x);
   ok(s.pack.every(x => x.packFocusKey === 'p') && /toward you/.test(warned()[0] || ''), 'when that is you, it says you', warned());
+  // The card's sign, read off the board (fightChoices.js packSign).
+  const sign = () => ((G.fightScene() || {}).signs || []).filter(t => /The pack turns on/.test(t));
+  ok(sign().join() === 'The pack turns on you, standing apart.', 'the card says so while you stand there', sign());
+  s.side[0].mx = 6; s.side[0].my = 2;
+  ok(!sign().length, 'and stops as soon as you are back with them', sign());
+  s = setup(APART); ok(!sign().length, 'nothing is said before the pack has turned', sign());
+  for (const x of s.pack) G.mbRunPreTurn(x);
+  s.side[3].name = 'Benoit Marsh'; ok(sign().join() === 'The pack turns on Benoit, standing apart.', 'a friend by the name you call them', sign());
+  s.side[3].name = 'A person, maybe 50s, with a buzz cut'; s.side[1].name = 'A person, maybe 50s, with calloused knuckles';
+  ok(/^The pack turns on a person \([^)]+\), standing apart\.$/.test(sign().join()), 'two you cannot tell apart: where they are', sign());
+  for (const x of s.pack) x.alive = false; ok(!sign().length, 'and it goes with the pack', sign());
   s = setup(TIGHT); for (const x of s.pack) G.mbRunPreTurn(x);
   ok(s.pack.every(x => !x.packFocusKey) && !warned().length, 'stand together and nobody is singled out', warned());
   s = setup([[4, 1], [6, 8]]); for (const x of s.pack) G.mbRunPreTurn(x);
