@@ -39,6 +39,7 @@
 //   - convoPastShown(vid, line)
 //   - convoPastGoodbye(vid, line)
 //   - convoIsGoodbyeLine(text)
+//   - convoSecretKind(prototype)
 //   - convoSpokenOnly(line)
 //   - convoThreadAbout(vid, tid, label)
 //   - convoCloseLine(vid)
@@ -3515,13 +3516,15 @@
       // don't share (the duplicate opener bug: 2-item pool meant collisions).
       // First-person: confessed as "Can I tell you something? I..." — their
       // own voice, never third-person narration (Steve 2026-10-06).
+      // Each carries what it is about, so nothing has to search its words later.
+      const one = (before, after, list) => { const [kind, words] = list[Math.floor(Math.random() * list.length)]; return { kind, text: before + words + after }; };
       const secrets = [
-        `I've been ${['skimming extra food', 'sneaking out at night', 'hiding an injury', 'writing letters I\'ll never send'][Math.floor(Math.random() * 4)]}. I'm ashamed and I can't stop.`,
-        `Before the scattering, I ${['froze when it mattered', 'said something cruel', 'ran when I should have stayed', 'stole from someone who trusted me'][Math.floor(Math.random() * 4)]}. I think about it every day.`,
-        `I'm ${['keeping a photo of someone I left behind', 'saving a candy bar for when things get better', 'practicing what I would say if I ever saw my family again'][Math.floor(Math.random() * 3)]}. I haven't told anyone.`,
-        `I ${['don\'t actually know how to swim and I\'m terrified someone will find out', 'have been lying about my age — I\'m younger than I look', 'can\'t read, and I\'m scared it matters now'][Math.floor(Math.random() * 3)]}.`,
-        `At night I ${['cry quietly so no one hears', 'talk to someone who isn\'t there anymore', 'count the stars and name them after people'][Math.floor(Math.random() * 3)]}.`,
-        `I ${['stole medicine from the stash once and never confessed', 'know who took the extra rations but won\'t say', 'saw something in the woods I\'m not telling anyone about'][Math.floor(Math.random() * 3)]}.`,
+        one("I've been ", ". I'm ashamed and I can't stop.", [['skimming', 'skimming extra food'], ['sneaking_out', 'sneaking out at night'], ['injury', 'hiding an injury'], ['letters', "writing letters I'll never send"]]),
+        one('Before the scattering, I ', '. I think about it every day.', [['froze', 'froze when it mattered'], ['cruel_words', 'said something cruel'], ['ran', 'ran when I should have stayed'], ['betrayed_trust', 'stole from someone who trusted me']]),
+        one("I'm ", ". I haven't told anyone.", [['photo', 'keeping a photo of someone I left behind'], ['candy_bar', 'saving a candy bar for when things get better'], ['family_speech', 'practicing what I would say if I ever saw my family again']]),
+        one('I ', '.', [['cannot_swim', "don't actually know how to swim and I'm terrified someone will find out"], ['age', "have been lying about my age — I'm younger than I look"], ['cannot_read', "can't read, and I'm scared it matters now"]]),
+        one('At night I ', '.', [['cries', 'cry quietly so no one hears'], ['talks_to_absent', "talk to someone who isn't there anymore"], ['names_stars', 'count the stars and name them after people']]),
+        one('I ', '.', [['stole_medicine', 'stole medicine from the stash once and never confessed'], ['knows_ration_thief', "know who took the extra rations but won't say"], ['saw_in_woods', "saw something in the woods I'm not telling anyone about"]]),
       ];
       const secret = secrets[Math.floor(Math.random() * secrets.length)];
 
@@ -3534,12 +3537,12 @@
         let w2 = want, s2 = secret, guard = 0;
         while (_us.has('w:' + w2) && guard++ < 8) w2 = wants[Math.floor(Math.random() * wants.length)];
         guard = 0;
-        while (_us.has('s:' + s2) && guard++ < 8) s2 = secrets[Math.floor(Math.random() * secrets.length)];
-        _us.add('w:' + w2); _us.add('s:' + s2);
-        return { want: w2, know, feel, secret: s2, relationships: [] };
+        while (_us.has('s:' + s2.text) && guard++ < 8) s2 = secrets[Math.floor(Math.random() * secrets.length)];
+        _us.add('w:' + w2); _us.add('s:' + s2.text);
+        return { want: w2, know, feel, secret: s2.text, secretKind: s2.kind, relationships: [] };
       } catch (e) { /* fall through */ }
 
-      return { want, know, feel, secret, relationships: [] };
+      return { want, know, feel, secret: secret.text, secretKind: secret.kind, relationships: [] };
     },
 
     // convoGoalLines: the era-appropriate lines for a villager's goal.
@@ -7580,6 +7583,13 @@
       return null;
     },
 
+    // convoSecretKind(prototype): what a secret is about. A secret saved
+    // before 2026-12-26 has only its words; the one act that turned on them
+    // (asking to be taught to read) still finds them there.
+    convoSecretKind(proto) {
+      if (!proto) return null;
+      return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);
+    },
     // convoSecretFollowupLine(secretText): POST-SECRET FOLLOW-UP
     // (journey-deepening r122 2026-11-09) — one line that returns to
     // the confidence after it was answered, keyed to which of the six
@@ -8024,7 +8034,7 @@
         const sKind = choiceId.split(':')[1];
         const proto = (this.data.villagers || []).find(x => x.id === vid);
         const secretText = (proto && proto.prototype && proto.prototype.secret) || '';
-        const isLiteracy = secretText.indexOf("can't read") !== -1;
+        const isLiteracy = this.convoSecretKind(proto && proto.prototype) === 'cannot_read';
         c.secretAnswered = true;
         // POST-SECRET FOLLOW-UP (journey-deepening r122 2026-11-09):
         // the confession was answered, but the sitting then dried out

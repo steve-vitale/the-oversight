@@ -3,6 +3,7 @@
 // description: The galactic table — integrated endgame. Prices the run (never gates on godhood), offers the eight earned paths (feared, indispensable, beloved, witness, defiant, assimilated, relay, storm: the chaos road's door, 2026-11-19), each a played failable challenge with light/dark branches earned from real behavior. Failure resolves the story (lesser frames, tribute, people) — never deletes the run. Grounding (humanity) is the two-way cost of integration. NPC ascension + facilitation credited honestly.
 // provides:
 //   - tableSeat()
+//   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of wave 3 or higher faced beyond its own bar stands in for a missing wave-1 or wave-2 kind (tableSeat, tableMissingBars and tableTalk read it)
 //   - tableSeatLine()
 //   - tableWithdrawLine()
 //   - tableMissingBars()
@@ -57,6 +58,7 @@
 //   - lateWarNote(who, deed, wave, extra) / lateWarAnswer(how, wave, extra) -> record a wave-4/5 deed or a threat answered without loss (called from shelter.js, comms.js, heldPlaces.js and the battle-rescue hook)
 //   - tableLateWarVeterans() -> {ids, by}; tableLateWarAnswered() -> {n, kills, deeds, by}; tableLateWarDeedLine() -> the Table line naming who did which deed
 // rules:
+//   - lesser_standin: Steve 2026-11-16 (STEVE-ANSWERS.md), "Early sitting should probably be harder." The lesser seat's wave-3, wave-4 and wave-5 bars (3, 2, 1) never ease. Only the first waves' bars (4 and 4) may be met by later kinds: each kind of wave 3 or higher faced beyond those bars stands in for one missing kind of wave 1 or 2, never the other way, never for the late war (code: lesserWaveGaps)
 //   - late_war_deeds_count: veterans and lateKills read deeds, not only kills (Steve 2026-12-19, "Yes, deeds count"); weights in table-beats.json price.lateWar (code: tableLateWarVeterans, tableLateWarAnswered)
 //   - priced_never_gated: the price only moves a door's opening meter; no run fact refuses a door (code: tablePrice)
 //   - losable: the chosen door fails if its main meter is under the bar at the close (code: tableClose)
@@ -133,6 +135,17 @@
       try { if (typeof this.ladderCapstoneDelivered === 'function') out.capstone = this.ladderCapstoneDelivered() || null; } catch (e) {}
       return out;
     },
+    // lesserWaveGaps: the lesser seat's wave bars (4/4/3/2/1 kinds faced).
+    // late: a wave-3, -4 or -5 bar short (these never ease). early: the
+    // wave-1 and wave-2 kinds missing outnumber the kinds of wave 3 or
+    // higher faced beyond their own bars.
+    lesserWaveGaps(d) {
+      const w = k => (d && d['w' + k]) | 0;
+      const late = w(3) < 3 || w(4) < 2 || w(5) < 1;
+      const spare = Math.max(0, w(3) - 3) + Math.max(0, w(4) - 2) + Math.max(0, w(5) - 1);
+      const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2));
+      return { early: lack > spare, late, lack, spare };
+    },
     tableSeat() {
       try {
         const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };
@@ -162,7 +175,14 @@
         // through a majority of game content"): the lesser seat now also asks
         // for the late war (2 kinds of wave 4 and 1 of wave 5 faced) and three
         // contests survived. Was waves 1-3 and two contests: earned near day 41.
-        const lesser = w1 >= 4 && w2 >= 4 && w3 >= 3 && w4 >= 2 && w5 >= 1 && contestsN >= 3 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
+        // FIRST WAVES BY LATER KINDS (w10 2026-12-26, the lead's): the old
+        // waves stay in the wild at a few percent of what spawns, so a run
+        // that has faced more of the later war than its bars ask could sit
+        // short of one wave-2 kind for 80 days. Later kinds beyond their own
+        // bars stand in for missing first ones; the late bars never ease
+        // (Steve 2026-11-16: "Early sitting should probably be harder").
+        const gaps = this.lesserWaveGaps({ w1, w2, w3, w4, w5 });
+        const lesser = !gaps.early && !gaps.late && contestsN >= 3 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
         const detail = Object.assign({ w1, w2, w3, w4, w5, contestsN, crisesN, rank, stage, foodDeeds }, ladderDetail);
         if (lesser) return { seat: 'lesser', detail };
         return { seat: 'none', detail };
@@ -451,7 +471,8 @@
       const missing = [];
       try {
         const w1 = d.w1 | 0, w2 = d.w2 | 0, w3 = d.w3 | 0;
-        if (w1 < 4 || w2 < 4 || w3 < 3)
+        const wg = this.lesserWaveGaps(d);
+        if (wg.early || w3 < 3)
           missing.push(`wave-blood unpaid (${w1}/4, ${w2}/4, ${w3}/3)`);
         if ((d.contestsN | 0) < 2)
           missing.push(`fewer than two contests survived (${d.contestsN | 0})`);
