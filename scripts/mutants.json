@@ -39599,6 +39599,19 @@
      "cmd": "scripts/godpath/test-scene-dice.js"
     }
    ]
+  },
+  {
+   "id": "raise-opener-taken-for-green",
+   "area": "conversation",
+   "why": "A sitting opened by a villager's link idea (the talk-request opener) is not green talk, so courting words never change what a sitting says next.",
+   "file": "src/js/conversation.js",
+   "find": "(c.thread === 'goal' && this.npcGoal(vid) === 'feed');",
+   "replace": "(c.thread === 'goal' && this.npcGoal(vid) === 'feed') || c.thread === 'request';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
   }
  ]
 }
