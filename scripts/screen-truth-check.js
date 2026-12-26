@@ -39,13 +39,19 @@ function serve() {
 // window.__draws counts both. Runs in the page: page.addInitScript(runDice, seed).
 function runDice(seed) {
   const stream = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const run = stream(seed), other = stream(seed + 1), n = window.__draws = { run: 0, timer: 0 };
+  let run, other; const n = window.__draws = { run: 0, timer: 0 };
+  window.__seed = (s) => { run = stream(s); other = stream(s + 1); }; // a scene may start its dice again part way
+  window.__seed(seed);
   let onTimer = false;
   const woken = (cb) => typeof cb !== 'function' ? cb : function () { const was = onTimer; onTimer = true; try { return cb.apply(this, arguments); } finally { onTimer = was; } };
   const every = window.setInterval.bind(window), frame = window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window);
   window.setInterval = (cb, ...a) => every(woken(cb), ...a);
   window.requestAnimationFrame = (cb) => frame(woken(cb));
   window.setTimeout = (cb, ...a) => later(onTimer ? woken(cb) : cb, ...a);
+  // The first sound effect fills its noise from the run's dice, as many draws as
+  // the sound card's rate asks for: one rate, so every machine takes the same.
+  const Sound = window.AudioContext;
+  if (Sound) window.AudioContext = class extends Sound { constructor(o) { super(Object.assign({}, o, { sampleRate: 48000 })); } };
   Math.random = () => onTimer ? (n.timer++, other()) : (n.run++, run());
 }
 
