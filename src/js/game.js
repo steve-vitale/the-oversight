@@ -4509,8 +4509,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         catch (e) { console.warn('[food] ration draw failed', e); }
         p = v.pack[vid] = { day: today, kcal: Math.round(drawn.taken) + over, risks };
         // the first piece in it to go off: past that day what is left is no food
-        const goes = drawn.items.map(d => d.item.spoilDay).concat(old ? old.goes : []).filter(d => Number.isFinite(d));
-        if (goes.length) p.goes = Math.min(...goes);
+        this.packGoes(p, drawn, old ? old.goes : undefined);
         if (old && old.risks && !old.risksClaimed) for (const k of Object.keys(old.risks)) {
           if (Array.isArray(old.risks[k])) risks[k] = (risks[k] || []).concat(old.risks[k]);
           else if (typeof old.risks[k] === 'number') risks[k] = (risks[k] || 0) + old.risks[k];
@@ -4530,7 +4529,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // packLeft(vid): kcal of food still good in what they last packed. Pure read.
     packLeft(vid) {
       const p = ((this.state.village || {}).pack || {})[vid];
-      return p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }) ? p.kcal : 0;
+      return p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }, 0) ? p.kcal : 0;
+    },
+    // packGoes(p, drawn, had): sets the day a pack goes off. Food out of the
+    // stores keeps as long as it would have there: whoever salted it for Haven
+    // (havenPreserver) did that before it was packed.
+    packGoes(p, drawn, had) {
+      const by = this.drawSpoilBy(drawn), kept = this.havenPreserver ? this.havenPreserver().days : this.spoilBonusDays();
+      const goes = [by === undefined ? by : by + (kept || 0), had].filter(d => Number.isFinite(d));
+      if (goes.length) p.goes = Math.min(...goes);
     },
     // packEat(vid, want, exposure): eat from it, with whatever was wrong with it.
     packEat(vid, want, exposure) {
@@ -34183,8 +34190,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const extra = this.pantryDraw(v, want - dawn, { cook: false, exposure });
             if (extra && extra.taken > 0) {
               p.kcal = (p.kcal || 0) + Math.round(extra.taken);
-              const goes = extra.items.map(d => d.item.spoilDay).concat(p.goes).filter(d => Number.isFinite(d));
-              if (goes.length) p.goes = Math.min(...goes);
+              this.packGoes(p, extra, p.goes);
               // Provenance: the topped-up pack's shares are the
               // kcal-weighted blend of the dawn draw and the top-up
               // draw (pseudo-items carry the dawn shares at dawn
@@ -34206,7 +34212,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) { console.warn('[food] pack top-up failed', e); }
         }
       }
-      const take = Math.min((p ? p.kcal : pool), want);
+      const take = Math.min(p ? this.packLeft(vid) : pool, want); // the meal is what the pack gives up, no more
       // AWAY-HUNGER VOICE (sim-awayvoice-b 2026-10-25): the narration call
       // lives in awayHungerVoice below — words only, see that method.
       if (take <= 0) { this.awayHungerVoice(vid, want, take, pool); return 0; }

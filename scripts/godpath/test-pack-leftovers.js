@@ -54,5 +54,18 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('a pack looked into at home is eaten at supper, not on top of it', inPack > 0 && Math.abs(h0 - stores() - sup.ate - G.packLeft(id)) < 1 && G.packLeft(id) === 0, JSON.stringify({ inPack, sup }));
   fresh(500); v.pantry[0].safe = false; s.day++; supper(); v.pantry[0].safe = true; s.day++; const ex = G.freshExposure(); G.packMeal(id, 1800, ex);
   T.ok('what was wrong with it is met once', ex.unsafe === 0 && G.packLeft(id) > 0, JSON.stringify(ex));
+  // Haven's best preserver keeps the stores good past their day. What is packed
+  // from them is as good: eaten, it leaves the pack, and the rest waits for tomorrow.
+  { fresh(500); const hp = G.havenPreserver; G.havenPreserver = () => ({ vid: null, days: 5 });
+    try {
+      v.pantry[0].spoilDay = 40; v.pantry[0].safe = false; s.day = 41;
+      const risk = G.freshExposure(), took = G.packMeal(id, 1800, risk), p = v.pack[id];
+      T.ok('packed from well-kept stores: the meal leaves the pack', took === 1800 && p.dawnKcal === 2000 && p.kcal === 200, JSON.stringify({ took, kcal: p.kcal, dawn: p.dawnKcal }));
+      T.ok('and what was wrong with it is met', risk.unsafe > 0, JSON.stringify(risk));
+      T.ok('and what is over is still food', G.packLeft(id) === 200, String(G.packLeft(id)));
+      s.day = 45; T.ok('control: past what the preserver could do, it is not', G.packLeft(id) === 0, String(G.packLeft(id)));
+      fresh(500); G.packKcal(id, 1800); const q = v.pack[id], was = q.kcal; q.goes = s.day;
+      T.ok('a meal is never more than the pack gave up', G.packMeal(id, 1800, G.freshExposure()) === was - q.kcal, String(was - q.kcal));
+    } finally { G.havenPreserver = hp; } }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -38389,7 +38389,7 @@
   {
    "id": "pack-leftovers-never-off",
    "why": "food in a pack never goes off",
-   "find": "p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }) ? p.kcal : 0;",
+   "find": "p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }, 0) ? p.kcal : 0;",
    "replace": "p && p.kcal > 0 ? p.kcal : 0;",
    "area": "food",
    "file": "src/js/game.js",
@@ -38417,6 +38417,32 @@
    "why": "What is not eaten of a piece goes back to the stores.",
    "find": "this.stockPantry(putBack, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
    "replace": "this.stockPantry(0, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-keeps-less-than-the-stores",
+   "why": "What Haven's preserver kept good in the stores is as good in a pack.",
+   "find": "by === undefined ? by : by + (kept || 0)",
+   "replace": "by",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-meal-not-charged",
+   "why": "A meal from a pack is what the pack gives up, no more.",
+   "find": "Math.min(p ? this.packLeft(vid) : pool, want); // the meal",
+   "replace": "Math.min(p ? p.kcal : pool, want); // the meal",
    "area": "food",
    "file": "src/js/game.js",
    "checks": [
