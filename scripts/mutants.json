@@ -31669,6 +31669,84 @@
    "file": "src/js/gardenCultivation.js",
    "find": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0 && !(i.spoilDay != null && i.spoilDay <= d);",
    "replace": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-named-asked",
+   "why": "a keeper the player named is asked for the beds and can lose them",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(!keeper||v.gardenKeeperNamed||v.gardenOfferDay===d||!this.gardenPlots().length)return null;",
+   "replace": "      if(!keeper||v.gardenOfferDay===d||!this.gardenPlots().length)return null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-silent-swap",
+   "why": "the beds change hands with nobody asking and nobody answering",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;\n      this.say(`🌱 ${H} asks ${Kn} for the garden: \"Let me take the beds. I can make them pay.\" ${Kn} hands them over: \"Then they're yours. I'll help where I can.\"`);",
+   "replace": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-always-gives",
+   "why": "every keeper hands the beds over, whoever they are",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const keeps=(K.temperaments||[]).includes(kp.temperament)||(K.sharing||[]).includes(kp.sharing);",
+   "replace": "      const keeps=false;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-asked-again",
+   "why": "a keeper who said no is asked again every day",
+   "file": "src/js/gardenCultivation.js",
+   "find": "this.gardenMagicPlan(id)&&!v.gardenOffers[keeper+'>'+id]);",
+   "replace": "this.gardenMagicPlan(id));"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-sower-asked",
+   "why": "a keeper who can sow the beds is asked for them anyway",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(this.gardenMaySow(keeper)||!this.gardenKeeperReady(keeper))return null;",
+   "replace": "      if(!this.gardenKeeperReady(keeper))return null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-keeper-offer.js"
+    }
+   ],
+   "id": "garden-keeper-named-forgotten",
+   "why": "naming a keeper leaves them open to being asked",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      this.state.village.gardenKeeperNamed=!!vid;",
+   "replace": "      this.state.village.gardenKeeperNamed=false;"
   }
  ]
 }

@@ -24,6 +24,7 @@
 //   - gardenInSeason(pid, day)
 //   - gardenSeedFor(vid, pid)
 //   - gardenTakeSeed(vid, pid, seed)
+//   - gardenKeeperOffer()
 //   - gardenWorkDue(vid)
 //   - gardenTickBeds()
 //   - gardenCapacityHint()
@@ -96,6 +97,7 @@
 //   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
 //   - who_sows: a resident sows when they work garden magic, have a trade that works plants, or have brought in sowing.learnedHarvests harvests at Haven; anyone else weeds and harvests; the player is not gated (code: gardenMaySow, gardenSowChoice)
 //   - seed_is_real: a resident's seed is gathered from a plant that grows wild here and is in season, its gathering charged as labour, or sowing.seedUnits units taken from their own store or a named pantry row, never when Haven is down to its last night; no seed, no sowing (code: gardenSeedFor, gardenTakeSeed, villagerSowPlot)
+//   - keeper_by_asking: a resident whose hands make plants grow asks a keeper who took the beds up and cannot sow them; the keeper answers by temperament or sharing (volunteer.keepsBeds), aloud; a keeper the player named is never asked; each pair asks once (code: gardenKeeperOffer, gardenKeeperTurn, setGardenKeeper)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 //   - honest_card: the garden card says what a bed is worth against a day's foraging, plain and with the strongest garden magic the player knows of (their own, or a resident whose cast they saw), under the glass of the bed it goes in and through the seasons ahead; a resident's unseen magic does not show; Steve: "If you don't know, it doesn't show." (code: gardenMagicKnown, gardenBedWorth, gardenOutlook, game.js gardenChoices and gardenSeedNote, playloop.js gardenCard)
 // consumes:
@@ -848,6 +850,8 @@
       if(vid!=null&&!this.gardenKeeperReady(vid)){this.say('Choose a living resident who can work at Haven.');return false;}
       this.state.village.gardenKeeper=vid;
       this.state.village.gardenKeeperDeclined=!vid;
+      // A keeper the player named is theirs: nobody asks them for the beds.
+      this.state.village.gardenKeeperNamed=!!vid;
       this.say(vid?`${this.displayName(vid)} will work the garden once each day while at Haven. Other orders take priority.${this.gardenPlots().length?'':' No bed is dug yet: until one is, they do other food work.'}`:'The garden has no standing caretaker.');
       this.tickAction(16);this.save();return true;
     },
@@ -857,8 +861,9 @@
       // A keeper who died or left the Haven keeps no beds: the garden goes
       // back to whoever takes it up (gardenVolunteer), not to a name.
       const kept=v.gardenKeeper;
-      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}
+      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;v.gardenKeeperNamed=false;}
       if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();
+      try{this.gardenKeeperOffer();}catch(eO){console.warn('[garden] keeper offer',eO);}
       let vid=v.gardenKeeper;
       if(!vid||v.gardenKeeperDay===day()||!this.gardenPlots().length)return;
       const busy=id=>Object.entries(v.taskLeads||{}).some(([task,lead])=>lead===id&&task!=='garden')||(!!v.assignments?.[id]&&v.assignments[id].task!=='garden');
@@ -909,9 +914,38 @@
       const v=this.state.village;
       const vid=this.gardenHands()[0];
       if(!vid)return null;
-      v.gardenKeeper=vid;
+      v.gardenKeeper=vid;v.gardenKeeperNamed=false;
       this.say(`🌱 ${this.displayName(vid)} takes up the garden behind the hall: "Someone has to keep it. I will." They will work the beds once a day while at Haven.`);
       return vid;
+    },
+    // TAKING OVER THE BEDS (w8 2026-12-25, the lead's decision): a keeper
+    // who took the beds up themselves and cannot sow them (gardenMaySow)
+    // may be asked for them by a resident at Haven whose hands make plants
+    // grow. The keeper answers by who they are (volunteer.keepsBeds: their
+    // temperament or the way they share), aloud; nothing is swapped in
+    // silence. A keeper the player named is never asked. Each keeper is
+    // asked once by each person, so it never goes back and forth: a holder
+    // who takes the beds can sow them and is never asked in turn.
+    // -> {holder, keeper, gave} or null
+    gardenKeeperOffer() {
+      const v=this.state.village,keeper=v.gardenKeeper,d=day();
+      if(!keeper||v.gardenKeeperNamed||v.gardenOfferDay===d||!this.gardenPlots().length)return null;
+      if(this.gardenMaySow(keeper)||!this.gardenKeeperReady(keeper))return null;
+      v.gardenOffers=v.gardenOffers||{};
+      const holder=this.gardenHands().find(id=>id!==keeper&&this.gardenMagicPlan(id)&&!v.gardenOffers[keeper+'>'+id]);
+      if(!holder)return null;
+      v.gardenOfferDay=d;
+      const kp=(this.getPerson(keeper)||{}).personality||{},K=rules().volunteer?.keepsBeds||{};
+      const keeps=(K.temperaments||[]).includes(kp.temperament)||(K.sharing||[]).includes(kp.sharing);
+      v.gardenOffers[keeper+'>'+holder]={day:d,gave:!keeps};
+      const H=this.displayName(holder),Kn=this.displayName(keeper);
+      if(keeps){
+        this.say(`🌱 ${H} asks ${Kn} for the garden: "Let me take the beds. I can make them pay." ${Kn} keeps them: "I dug them. They stay mine."`);
+        return {holder,keeper,gave:false};
+      }
+      v.gardenKeeper=holder;v.gardenKeeperNamed=false;
+      this.say(`🌱 ${H} asks ${Kn} for the garden: "Let me take the beds. I can make them pay." ${Kn} hands them over: "Then they're yours. I'll help where I can."`);
+      return {holder,keeper,gave:true};
     },
     // Residents at Haven who can cast on the beds today, strongest first.
     gardenMagicCasters() {
