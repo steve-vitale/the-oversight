@@ -446,6 +446,13 @@
   const GQ_FOLLOWUP = '"Sorry — I asked you something there."';
   const GQ_LAPSE = '"Forget it. Wasn\'t important."';
 
+  // askedOf(line): the first question put in a line, without its lead-in. Only
+  // for a line written as a question: what kind it is comes with the line.
+  function askedOf(line) {
+    const m = String(line || '').replace(/["“”]/g, '').match(/([^.?!]*\?)/);
+    return m ? m[1].trim().replace(/^(?:.*[:—–]\s*)(?=(?:you|do|did|is|are|can|could|would|should|will|have|has|was|were|does|what|who|where|when|why|how)\b)/i, '') : null;
+  }
+
   // classifyQuestion: direct question without a bespoke def? Returns
   // { kind, q } or null. kind: 'yn' | 'howru' | 'open'.
   function classifyQuestion(line) {
@@ -3609,7 +3616,9 @@
     // (like reactiveQ): answers come first, pivots are suppressed, and a
     // dodged question gets one follow-up before it lapses. Never leave a
     // direct question answerless (Steve's Rule 4).
-    convoGenericQ(vid, line) {
+    // asks: what the line was written to ask, when its author said (recallAsks in
+    // characterGen.json). Its words are searched only when nobody did.
+    convoGenericQ(vid, line, asks) {
       const c = this.convoGet(vid);
       if (c.pendingQ || c.reactiveQ || c.pendingTrade || c.pendingHawk) return null;
       // Real favor instances have their own details/commit/refuse lifecycle.
@@ -3621,8 +3630,8 @@
       // line that asks something new while a question hangs is part of the
       // dodge, not a second question (it must not reset the follow-up).
       if (c.genericQ) return null;
-      if (this.convoMatchReactive(line)) return null;
-      const gq = classifyQuestion(line);
+      if (!asks && this.convoMatchReactive(line)) return null;
+      const gq = asks ? { kind: asks, q: askedOf(line) } : classifyQuestion(line);
       if (!gq) return null;
       c.genericQ = { kind: gq.kind, q: gq.q, followedUp: false };
       return c.genericQ;
@@ -4400,7 +4409,7 @@
         if (this.convoWouldBlock(vid, rline)) continue;
         c.recalled = c.recalled || {};
         c.recalled[qid] = true;
-        return { line: rline, thread: 'recall' };
+        return { line: rline, thread: 'recall', asks: (qd.recallAsks || {})[ans] || null };
       }
       // 3. THE WANT — the spine of the conversation (convo rebuild 2026-10-11,
       // Steve). Every conversation opens with something the NPC wants: a
@@ -7043,14 +7052,14 @@
       // substring match — a hijacked thread burns the once-per-life
       // confession with the generic menu (r120 debug: trader seed did
       // exactly this to the thread; the reactive path is the same class).
-      const rq = (opThread === 'request' || opThread === 'secret' || wantOwnsQ) ? null : this.convoMatchReactive(opLine);
+      const rq = (opThread === 'request' || opThread === 'secret' || wantOwnsQ || (op && op.asks)) ? null : this.convoMatchReactive(opLine);
       if (rq) {
         c.reactiveQ = { id: rq.id, followedUp: false };
         if (rq.thread) { c.thread = rq.thread; }
       } else if (!wantOwnsQ) {
         // GENERIC-Q: opener asked something direct with no bespoke def —
         // hang it as an answerable question (Rule 4).
-        this.convoGenericQ(vid, opLine);
+        this.convoGenericQ(vid, opLine, op && op.asks);
         // STORY-OFFER (2026-11-08): a resume opener that asked whether to
         // hear / pick up the unfinished thread must deliver that thread on
         // Yes — tag the hanging yn so the gq:yn handler can follow through
