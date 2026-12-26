@@ -92,3 +92,86 @@ Committed before any 64 run. Nothing has run on either arm.
   number] and masters.away [day, to, untilDay] while someone is away at
   another village's fire. The neutrality check against hprobe10 covers
   this version.
+
+## Result, read once (2026-12-26)
+
+All runs finished. The 64 has 256 runs. The forced set has 192 runs: seeds 81501-81516, both bots, both arms, FORCE hungry, hard and kindly. Each arm's root was verified with no undeclared differences. hprobe11 matched hprobe10 apart from its new fields. Raw output is on D:/owtmp/w8/t64/out. `summary.json.gz` holds the full read of the 64 and of each forced set (`tools/sum.js`).
+
+### The 64: thin
+
+Runs with a link at all:
+
+| Bot | base | TF |
+|---|---|---|
+| playloop | 7 | 2 |
+| capable-answers | 2 | 2 |
+
+This is under the 16 per bot the terms require, so the forced set ran.
+
+### Forced set: exposure
+
+Every run had a link (16 of 16 per bot, arm and force).
+
+### Forced set: harm, the standing rule
+
+The rule trips: paired TF minus base, 95% interval, shared window.
+
+| Force | Bot | Resident-days TF-base | Lost Havens TF-base |
+|---|---|---|---|
+| hungry | playloop | +24 [-280, +344] | 0 [-0.19, +0.19] |
+| hungry | capable-answers | -52 [-135, +50] | 0 |
+| hard | playloop | -59 [-223, +103] | 0 |
+| hard | capable-answers | **-101 [-203, -13]** | 0 |
+| kindly | playloop | -27 [-377, +309] | +0.06 [0, +0.19] |
+| kindly | capable-answers | **-168 [-293, -52]** | +0.06 [0, +0.19] |
+
+For capable-answers under a hard or a kindly master, the resident-days interval lies wholly on the bad side. No lost-Havens interval does.
+
+### Why capable-answers loses resident-days (a lead, not a verdict)
+
+- In base, capable-answers **never paid tribute**: 0 payments across all 48 forced runs. Its Haven still kept the link every day (about 1,800 link-days per force).
+- Base has no tribute card, and capable-answers does not take whatever path playloop uses to pay the old flat tribute. Base playloop paid 1.38 to 1.46 million kcal per force.
+- So in base, capable-answers served a master for nothing, with no cost. In TF it paid 581 times: 746,000 to 842,000 kcal per force, with 395,000 to 509,000 more written owed.
+- The resident-days loss is the size of what was paid. The pair is therefore paid tribute against free tribute, not the new rules against the old.
+- This is not settled. Telling it apart needs base capable-answers to pay the old tribute the way playloop does. That is a bot change, so it needs new terms.
+
+Reported, not verdicts:
+
+| Force | Bot | Deaths base / TF | Wins base / TF |
+|---|---|---|---|
+| hungry | playloop | 56 / 59 | 13 / 14 |
+| hungry | capable-answers | 30 / 22 | 4 / 5 |
+| hard | playloop | 61 / 60 | 13 / 14 |
+| hard | capable-answers | 15 / 28 | 3 / 4 |
+| kindly | playloop | 54 / 54 | 13 / 11 |
+| kindly | capable-answers | 18 / 37 | 3 / 4 |
+
+### Masters, next to the guards
+
+- No master staged a raid in any arm.
+- The median of master nights is 4 everywhere.
+- Master famine days fell under TF in every force: hungry 352 to 191 (playloop), hard 149 to 43, kindly 156 to 89.
+- Under hard and kindly, capable-answers had master famine days near 0 in both arms.
+- The lowest master nights was 0 under both arms in most cells.
+- Rival villages' sizes and pantries at the end are in the summary.
+
+### The rules (TF)
+
+- Every branch fired in the forced set: paid, starving take, hard take, waits, short, and hands (served).
+- The hard take fired in 81 capable-answers settles under a hard master, and in 13 for playloop.
+- The starving take fired 26, 8 and 24 times for playloop under the three forces.
+- **Haven's people asking for time themselves (selfAsked) never fired, and no week was silent.** Both bots answer every card.
+- playloop's answers in TF, as hungry / hard / kindly:
+  - pay 168 / 156 / 172;
+  - time 36 / 17 / 59;
+  - hands 7 / 45 / 10;
+  - refuse 17 / 9 / 14.
+- **capable-answers records no answer counters.** Its caWeek_* tallies are empty in the forced output, so its answers can only be inferred from the settles.
+
+### Addendum items
+
+- A Haven serving two masters at once happened only in base (seed 81505, once per force). It never happened in TF.
+- Person-days away because of tribute rose under TF:
+  - playloop hard: 137 to 303 (231 of them at the master's fire);
+  - capable-answers hard: 92 to 181.
+- Havens that fell: base and TF lost the same seeds (81502, 81509), with a third in kindly TF (81508 for playloop, 81510 for capable-answers). The shelf and hunger in the week before each one's first tribute are in the summary.
