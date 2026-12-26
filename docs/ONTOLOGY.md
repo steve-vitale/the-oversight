@@ -193,6 +193,22 @@ Build-around ability engine (Steve 2026-10-14 ability coherency rework). The 10 
 
 **Consumes:** —
 
+### burial (`burial.js`)
+Residents bury their own dead (w9 2026-12-26, the lead's call, ours under Steve's "Design through people, not mechanics" and "If you don't know, it doesn't show"). Those close to someone who died out on the land want to bury them where they lie. They go only when they know where the body is, can reach it and are fit, and they judge the ground by what they know killed the dead. They may go unasked: the evening row tells you they are going, and you may go with them, ask them to wait, or say nothing. They bury the body where it lies, its things go into the ground with it apart from one keepsake, and the marker is raised at the fire when they are home.
+
+**Provides:** burialSnapshot(corpse) -> the plan for this death: who was close to them when they died (called from deathNewsOpen, before removeVillager), burialPlans() -> {deadVid: plan} the deaths someone wants to bury, burialReady() -> [{plan, mid}] each mourner who could set out now: knows where, can reach it, fit, at Haven, the body unburied, burialAsk() -> {mourners, dead, text} the row at the fire (the bearer at Haven), null when nobody is waiting on you, burialAnswer(choice) -> {ok}: 'with' (go with them at first light), 'wait' (ask them to wait), 'say' (say nothing), burialWeigh(plan, mid, asked) -> {go, grief, fear, trust} how they decide, no dice, burialPick(vid, hx, hy) -> objective fields for a BURY errand, {hold:true} to wait at the door for the bearer, or null (called from objPick), burialDigAt(vid) -> true when they buried the body here (called from objAwayStep at the body), burialDawn() -> [{kind:'meet', text, go:{kind:'bury', vid, target, label}}] who waits at the door for you this dawn (through nightWord), burialGoWith(vid) -> {ok, line, target}: they walk beside you to the body, burialTick() -> each part: the marker when the digger is home, the walk beside you, the counts (rides deathNewsTick), burialStats() -> {wants, asks, answers, departs, digs, withBearer, marks, waitsStayed, waitsWent, walkDeaths:{cause:n}, partsAway, residentParts}, burialOn() -> false when BURIAL=0 (the A/B arm)
+
+**Rules:**
+- knows_where: they set out only for a body whose place they know: they carried the word, or word came home from someone who knew (deathNews carriers, heard and not given up) (code: burialReady)
+- close_at_death: who wants to bury them is fixed when they died, from closeness then (code: burialSnapshot; data: tracks.json burial)
+- danger_as_known: the ground is deadly to them when the dead were killed by a beast or a person, as the word told it; their temper decides how much that weighs (code: burialWeigh)
+- not_permission: the row is not a request; they go unasked when grief outweighs their fear; asked to wait they weigh trust, fear and grief and may go anyway; asking the same person again costs trust (code: burialAnswer, burialPick)
+- one_row: one row a day; several dead and several mourners are named together (code: burialAsk)
+- only_the_listed: only the people named close at the death go (code: burialSnapshot, burialReady)
+- in_the_ground: the body is buried where it lies, with its things apart from one keepsake; the marker rises at the fire when they are home and Haven hears it then (code: burialDigAt, burialTick)
+
+**Consumes:** deathNewsOpen, deathNewsTick, buryCorpse, nightWord, journeyWalk (wrapped), pairAffinity, npcTemper, npcMaxDist, fitToRangeHp, npcNeeds, npcNode, objDist, objOf, bumpTrust, exposeBody, villagerMishap, corpseStageInfo, corpseTrauma, addTrauma, createGrave, graveFor, havenHearthSay, travelingWith, partyState, setEngaged, callName, itemDisplayName, state.village (burials, deathNews, roster, trust, health, sick, away, followers), data.tracks.burial
+
 ### camp-voices (`campVoices.js`)
 The first sight of another camp and the first sit at its fire, in words that fit what that camp is and how it is doing (blind study 1 item L, 2026-12-23: the first talk with every camp was one fixed paragraph). The two old lines are kept among the new ones.
 

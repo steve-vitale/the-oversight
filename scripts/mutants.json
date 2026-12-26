@@ -38359,6 +38359,136 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "burial-no-snapshot",
+   "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "    try { G.burialSnapshot(corpse); } catch (e) { warn('snapshot', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-knows-without-word",
+   "why": "w9 2026-12-26 burial: they would set out for a body whose place nobody told them",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      if (!rec) return false;\n      if ((rec.carriers || []).indexOf(mid) >= 0) return true;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-danger-unweighed",
+   "why": "w9 2026-12-26 burial: the ground's danger as they know it would not weigh on them",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "const fear = p.deadly ? ((C.fear || {})[temper] != null ? C.fear[temper] : 0.4) : 0;",
+   "replace": "const fear = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-wait-ignores-trust",
+   "why": "w9 2026-12-26 burial: asked to wait, trust in the bearer would count for nothing",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "const go = asked ? grief > trust + fear : grief > fear;",
+   "replace": "const go = grief > fear;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-keepsake-left-in-ground",
+   "why": "w9 2026-12-26 burial: the keepsake would stay in the grave with the rest",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "c.items = keep ? (c.items || []).filter(i => i !== keep) : (c.items || []);",
+   "replace": "c.items = c.items || [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-asking-again-free",
+   "why": "w9 2026-12-26 burial: asking the same person to wait again and again would cost no trust",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "if (mm.waits > (C.waitsFree || 0) && G.bumpTrust) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-marker-before-home",
+   "why": "w9 2026-12-26 burial: the marker would rise at the fire while the digger is still out",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      p.state = 'dug'; p.dugBy = mid;",
+   "replace": "      try { G.createGrave(c); } catch (e) { warn('early', e); }\n      p.state = 'dug'; p.dugBy = mid;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-pick-unhooked",
+   "why": "w9 2026-12-26 burial: the dawn pick never asks whether they mean to bury someone",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "try { _bury = this.burialPick ? this.burialPick(vid, hx, hy) : null; }",
+   "replace": "try { _bury = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-dig-unhooked",
+   "why": "w9 2026-12-26 burial: arriving at the body, nobody digs",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        try { this.burialDigAt(rid); } catch (e) {",
+   "replace": "        try { } catch (e) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-row-unhooked",
+   "why": "w9 2026-12-26 burial: the evening row never shows",
+   "file": "src/js/havenLife.js",
+   "area": "brain",
+   "find": "{ kind: 'bury', when: G => (G.burialAsk ? G.burialAsk() : null),",
+   "replace": "{ kind: 'bury', when: G => null,",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
   }
  ]
 }
