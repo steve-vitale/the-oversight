@@ -3257,7 +3257,7 @@
    "area": "gardens",
    "why": "a keeper who died or left still holds the beds by name, so nobody volunteers",
    "file": "src/js/gardenCultivation.js",
-   "find": "if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}",
+   "find": "if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;v.gardenKeeperNamed=false;}",
    "replace": "",
    "checks": [
     {
@@ -10500,7 +10500,7 @@
    "area": "gardens",
    "why": "a resident spends days sowing a bed that pays less than foraging, with no garden magic at Haven",
    "file": "src/js/gardenCultivation.js",
-   "find": "if (!magicHere && !(val.laborDays > 0 && val.kcalHarvest / val.laborDays >= forageDay)) continue;",
+   "find": "if (!magicHere && !(labour > 0 && val.kcalHarvest / labour >= forageDay)) continue;",
    "replace": "",
    "checks": [
     {
