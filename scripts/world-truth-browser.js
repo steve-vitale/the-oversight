@@ -439,7 +439,7 @@ const SCENES = {
         const G = Scattering.Game, s = G.state.scholar;
         G.genDetail = () => Array.from({ length: 9 }, () => Array(9).fill('grass'));
         G.tbfight = null; G.state.alienEncounter = null; G.state.tbfight = null;
-        G.apStartEncounter(id, { at: { mx: 3, my: 4 }, met: true });
+        const go = G.tbBeginTurn, adv = G.tbAdvanceAsync; G.tbBeginTurn = G.tbAdvanceAsync = () => {}; G.apStartEncounter(id, { at: { mx: 3, my: 4 }, met: true }); G.tbBeginTurn = go; G.tbAdvanceAsync = adv; // its queued opening turn would spend the blow the scene is about
         const f = G.tbfight, m = f.fighters.find(o => o.alienPid === id), p = G.tbFighter('p');
         f.fighters = f.fighters.filter(o => o === m || o === p); f.order = ['p', m.key]; f.turnIdx = 0;
         m.abilities = []; m.telegraph = null; m._apStamp = null; m._apServed = null; f.terraform = {}; p.stunned = 0;
