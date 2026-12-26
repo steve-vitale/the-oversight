@@ -30649,6 +30649,19 @@
      "cmd": "scripts/godpath/test-unsaved-note.js"
     }
    ]
+  },
+  {
+   "id": "no-store-action-blames-full",
+   "area": "saves",
+   "why": "an action on a phone with storage switched off is not told the phone is full",
+   "file": "src/js/app.js",
+   "find": "${Game.unsavedWhy==='blocked'?",
+   "replace": "${false?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-action-feedback.js"
+    }
+   ]
   }
  ]
 }
