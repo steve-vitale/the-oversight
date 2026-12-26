@@ -41,6 +41,7 @@ const { counterPlay, workWater, releaseAsks, havenTakeKcal, foodAskGain, readsAs
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const KS = require('./knack-sheet');
+const { answerDepth } = require('./depth-choice');
 const AMMO = require('./ammo-stock');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -73,6 +74,9 @@ const SURFACE = [
   'takeFromPantryBulk',
   // The first-knack sheet (app.js knackSheet, opened when Game.knackDue).
   'knackDue', 'liveKnackChoices', 'chooseKnack',
+  // The depth choice: the evolve sheet's cards and the You page's (app.js
+  // evolutionOffer, evolveSheet).
+  'chooseEvolution',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -649,6 +653,35 @@ function useSkills(P, ctx, kind) {
 }
 
 // Work the place for what the day is for.
+// COURTING (w10 2026-12-25, the lead's courting bot; PL_COURT=1): one habit
+// on top of the play-loop bot. At a neighbour's fire it tends regard by
+// the card's ordinary means. While they are wary (the card offers no
+// codex: trust under 10) it shares a day's food when the pantry holds
+// AFFORD_DAYS. Once the card offers their codex it sits with it, then
+// comes back to it no sooner than a week later (the game warms regard for
+// a return to their fire a week or more apart; the bot remembers only the
+// day it last sat there). Read off the card, the pantry line and the day.
+const COURT = () => process.env.PL_COURT === '1';
+const COURT_RETURN_DAYS = 7;
+function courtAtFire(P, ctx, tv) {
+  let n = 0;
+  const card = () => { try { return P.villageCard(tv) || { actions: [] }; } catch (e) { return { actions: [] }; } };
+  const has = (c, id) => (c.actions || []).some(a => a.id === id);
+  let c = card();
+  const days = (P.status() || {}).pantryDays;
+  const share = (c.actions || []).find(a => a.id === 'sharefood' && (a.giftKcal || 0) <= 700);
+  if (!has(c, 'study') && share && (days == null ? 0 : days) >= AFFORD_DAYS) {
+    P.villageCardAction(tv, 'sharefood', { giftKcal: share.giftKcal });
+    bump(ctx, 'plCourtShare'); bump(ctx, 'plCourtShareKcal', share.giftKcal || 0); n++; c = card();
+  }
+  const day = ((P.st ? P.st() : {}).scholar || {}).day || 0;
+  const sat = (ctx.plCourtSat = ctx.plCourtSat || {});
+  if (has(c, 'study') && (sat[tv] == null || day - sat[tv] >= COURT_RETURN_DAYS)) {
+    P.villageCardAction(tv, 'study', {}); sat[tv] = day; bump(ctx, 'plCourtStudy'); n++;
+  }
+  bump(ctx, 'plCourtVisits');
+  return n;
+}
 function workPlace(P, ctx, kind) {
   const want = FOOD_ACTS[kind] || [];
   const turn = (ctx.plToday && ctx.plToday.dusk) ? 3 : TURN_BACK + 1;
@@ -663,6 +696,7 @@ function workPlace(P, ctx, kind) {
   if (kind === 'visit' && tv) {
     try { CT.atFire(P.view, ctx, tv, id => P.villageCardAction(tv, id, {})); acted++; }
     catch (e) { note(ctx, 'village card: ' + e.message); }
+    if (COURT()) { try { acted += courtAtFire(P, ctx, tv); } catch (e) { note(ctx, 'court: ' + e.message); } }
   }
   ctx.plSkillHere = {};
   acted += useSkills(P, ctx, kind);
@@ -1419,6 +1453,11 @@ function answerKnack(P, ctx) {
   if (!c) return;
   P.chooseKnack(c.id);
   if (P.st().scholar.knackChosen) bump(ctx, 'plKnackChosen');
+}
+// The depth choice, by what the cards say and what the days have been
+// (depth-choice.js). The fight-averse arm takes the quieter card.
+function answerGrowth(P, ctx) {
+  answerDepth({ state: P.st(), status: P.status, inCombat: P.inCombat, chooseEvolution: P.chooseEvolution }, ctx, averse(ctx) ? 'fightaverse' : 'playloop');
 }
 function answerOffer(Game, P, ctx) {
   const ch = P.st().scholar.abilityChoices;
@@ -2309,6 +2348,22 @@ function tableScreen(P, ctx) {
     if (/^path:/.test(best.o.id)) ctx.plTablePath = best.o.id.slice(5);
   }
 }
+// A villager's link idea (w10 2026-12-25, bot revision for the three
+// answers): meet them as equals when that is offered and the pantry holds
+// AFFORD_DAYS days; else bind them when the card does not say
+// they'd likely refuse; else not now. Read off the answers' own words and
+// the pantry line, the same in both arms.
+function linkAnswer(P, ctx, ch) {
+  const eq = ch.find(c => c.id === 'link:equals'), bind = ch.find(c => c.id === 'link:accept'), no = ch.find(c => c.id === 'link:decline');
+  if (!eq && !bind && !no) return null;
+  const days = (P.status() || {}).pantryDays;
+  let pick = null;
+  if (eq && (days == null ? 0 : days) >= AFFORD_DAYS) pick = eq;
+  else if (bind && !/likely refuse/.test(bind.label || '')) pick = bind;
+  else pick = no || bind || eq;
+  if (pick) bump(ctx, 'plLink_' + pick.id.split(':')[1]);
+  return pick;
+}
 function talk(P, ctx, vid) {
   const r = P.havenPersonDo(vid, 'talk');
   if (!r || !r.ok) { bump(ctx, 'plTalkRefused'); return; }
@@ -2321,7 +2376,7 @@ function talk(P, ctx, vid) {
     // The conversation's own next thread: the first choice not yet taken
     // with this person (no coin; review 2026-12-17).
     const used = ((ctx.plTalkUsed = ctx.plTalkUsed || {})[vid] = ctx.plTalkUsed[vid] || {});
-    const c = ch.find(x => !used[x.id]) || ch[0];
+    const c = linkAnswer(P, ctx, ch) || ch.find(x => !used[x.id]) || ch[0];
     used[c.id] = 1;
     const rr = P.havenTalkReply(vid, c.id);
     bump(ctx, 'plTalkReplies');
@@ -2655,6 +2710,7 @@ const playloop = {
       if (P.over() || P.inCombat()) return;
       answerKnack(P, ctx);
       answerOffer(Game, P, ctx);
+      answerGrowth(P, ctx);
       eatIfHungry(P, ctx);
       if (!shownMonster(P)) water(P, ctx);
       if (ctx.plToday) { continueDay(P, ctx); return; }
@@ -2677,7 +2733,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerKnack(P, ctx); answerOffer(Game, P, ctx); }
+      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerKnack(P, ctx); answerOffer(Game, P, ctx); answerGrowth(P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
       else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
@@ -2728,4 +2784,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };

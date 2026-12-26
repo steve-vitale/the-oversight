@@ -36,6 +36,18 @@ ok('the run draws the same numbers with no ticks, one, or nine between draws', J
 ok('a turn the game sets for later draws from the run', still.out.length === 7 && new Set(still.out).size === 7);
 ok('it counts both: the run\'s draws the same, the timers\' more on a faster machine', still.n.run === 7 && fast.n.run === 7 && still.n.timer === 0 && fast.n.timer > slow.n.timer && slow.n.timer > 0, [still.n, slow.n, fast.n]);
 ok('another seed is another run', JSON.stringify(still.out) !== JSON.stringify((() => { const s = turnAt(() => runDice(8), 0); return s.out; })()));
+{
+  const p = page(runDice), a = [Math.random(), Math.random()];
+  window.setInterval(() => Math.random()); p.wake('every');
+  window.__seed(7); const b = [Math.random(), Math.random()]; window.__seed(9); const c = Math.random();
+  ok('started again part way on the same seed, the run draws the same again', JSON.stringify(a) === JSON.stringify(b) && c !== a[0], [a, b, c]);
+  Math.random = real; delete global.window;
+}
+{
+  // A sound card at another rate: the first noise takes two seconds of draws.
+  const drawsOn = (card) => { page(seed => { window.AudioContext = class { constructor(o) { this.sampleRate = (o && o.sampleRate) || card; } }; runDice(seed); }); const n = new window.AudioContext().sampleRate, l = new window.AudioContext({ latencyHint: 'playback' }).sampleRate; Math.random = real; delete global.window; return [n, l]; };
+  ok('every sound card is asked for one rate, so a sound takes as many draws on any machine', JSON.stringify(drawsOn(44100)) === JSON.stringify(drawsOn(96000)), [drawsOn(44100), drawsOn(96000)]);
+}
 ok('CONTROL: on one shared stream the ticks move the run', JSON.stringify(turnAt(one, 0).out) !== JSON.stringify(turnAt(one, 1).out));
 console.log(`test-scene-dice: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
