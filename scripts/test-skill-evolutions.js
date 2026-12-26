@@ -167,6 +167,31 @@ const KNOWN_CROSS = ['iron_stomach', 'purify', 'battlefield_grace', 'adrenaline_
     return haven === 0 && G.pantryKcal() - pk === k;
   })());
 
+  T.section('beast calm learns from the herd');
+  // Lead 2026-12-26: a day a Beast Calm holder meets a herd counts as use,
+  // one lesson a day like every gift's work; the bearer and a villager alike.
+  const bcRec = who => (((v.npcGifts || {})[who] || {}).beast_calm) || null;
+  const bcMine = () => s.abilities.find(a => a && (a.id === 'beast_calm' || a.evolvedFrom === 'beast_calm'));
+  fresh();
+  const bcWho = v.roster.find(i => i !== G.villagerId), bcNot = v.roster.find(i => i !== G.villagerId && i !== bcWho);
+  v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[bcWho] = ['beast_calm']; if (bcNot) v.npcAbilities[bcNot] = [];
+  K.giveAbility(G, 'beast_calm', { force: true });
+  const herdId = G.data.animals.find(a => a.herd).id, loneId = G.data.animals.find(a => !a.herd).id;
+  const bcV0 = (bcRec(bcWho) || { xp: 0 }).xp || 0, bcP0 = bcMine().xp || 0, bcL0 = bcMine().level;
+  G.noteHerdMet(bcWho, loneId); G.noteHerdMet('p', loneId);
+  T.ok('control: meeting a lone animal teaches nothing', ((bcRec(bcWho) || { xp: 0 }).xp || 0) === bcV0 && (bcMine().xp || 0) === bcP0);
+  G.noteHerdMet(bcWho, herdId); G.noteHerdMet('p', herdId);
+  const bcV1 = (bcRec(bcWho) || { xp: 0 }).xp || 0, bcP1 = bcMine().xp || 0;
+  T.ok('a villager holder meeting a herd: one lesson', bcV1 - bcV0 === 1, `${bcV0} -> ${bcV1}`);
+  T.ok('the bearer meeting a herd: the same one lesson', bcP1 - bcP0 === 1 && bcMine().level === bcL0, `${bcP0} -> ${bcP1}`);
+  G.noteHerdMet(bcWho, herdId); G.noteHerdMet('p', herdId);
+  T.ok('a second herd the same day teaches nothing more', ((bcRec(bcWho) || {}).xp || 0) === bcV1 && (bcMine().xp || 0) === bcP1);
+  if (bcNot) { G.noteHerdMet(bcNot, herdId); T.ok('control: someone without Beast Calm learns nothing from a herd', !bcRec(bcNot)); }
+  // eighteen days with a herd take a villager's Beast Calm to its bottom, and it turns
+  for (let i = 0; i < 24 && !(bcRec(bcWho) || {}).evo; i++) { s.day++; G.noteHerdMet(bcWho, herdId); }
+  const bcEnd = bcRec(bcWho) || {};
+  T.ok('days with a herd take a villager\'s Beast Calm to its bottom, and it turns', bcEnd.level === 3 && !!bcEnd.evo && G.evolutionChoicesFor('beast_calm').some(e => e.id === bcEnd.evo), JSON.stringify(bcEnd));
+
   T.section('words');
   const sp = EVO('craft__smoke_prophet');
   T.ok('Smoke Prophet is a skilled smoker\'s sureness: no obeying smoke, no "never fails"', !/obey|never fails|collaborator/i.test([sp.choiceText, sp.flavor, sp.verb].join(' ')) && /fuel runs out/.test(sp.verb));

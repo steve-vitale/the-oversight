@@ -37291,6 +37291,32 @@
      "cmd": "scripts/test-pair-feed.js"
     }
    ]
+  },
+  {
+   "id": "beast-calm-herd-lesson",
+   "why": "A day a Beast Calm holder meets a herd is a day they used it: one lesson, the bearer and a villager alike.",
+   "file": "src/js/game.js",
+   "area": "prey",
+   "find": "try { if (this.giftTaught) this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food'); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "beast-calm-herd-lesson-bearer",
+   "why": "The bearer reads the same herd day as a villager: the bearer is \"p\" in herd-met, \"player\" to giftTaught.",
+   "file": "src/js/game.js",
+   "area": "prey",
+   "find": "this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food')",
+   "replace": "this.giftTaught(who, 'beast_calm', 'herd', 'food')",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
   }
  ]
 }

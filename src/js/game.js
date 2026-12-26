@@ -29045,6 +29045,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!a || !a.herd || !who) return false;
       const m = this.state.herdMet = this.state.herdMet || {};
       m[who] = ((this.state.scholar || {}).day) || 0;
+      // Beast Calm's use route (lead 2026-12-26): a day its holder meets a
+      // herd is a day they used it, the bearer and a villager alike. One
+      // lesson a day, the same as every gift's work (villager-magic.js
+      // giftTaught); it does nothing for someone who does not hold it.
+      try { if (this.giftTaught) this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food'); } catch (e) { console.warn('[herd] beast_calm lesson', e); }
       return true;
     },
     herdMetOn(who, day) { return ((this.state.herdMet || {})[who]) === day; },
