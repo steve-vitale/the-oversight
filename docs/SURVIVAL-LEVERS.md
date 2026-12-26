@@ -2893,6 +2893,22 @@ Lever decision: kept; people now go where you say the food was.
 
 Measured on 84001-84016 with the rest of the branch: see the evidence README.
 
+## Fights with people, wounds and the one fight loop (2026-12-24, w15)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who acts before your first turn | game.js tbGo, tbNextTurn, tbActTurn | the phone dropped the opening turn of one to three of a pack, and your party joined late in the sims | everyone joins first, then acts in order of speed, once each, on the phone and in the sims alike |
+| An attacker's turn on the phone | game.js tbActTurn | a person who attacked you stood still for the whole fight: their turn threw and was swallowed | they take a person's turn |
+| Rally Aura | game.js tbGo | the first of its two rounds was spent before anyone could use it | lasts the two rounds it promises |
+| A stranger's opening beam | alienPlayers.js openingSpent | fired, and then the owner acted again before you | the shot is their opening turn |
+| A new wound | statusEffects.js, game.js | could finish someone before anybody had a turn | its first tick never finishes anyone, on either side; how hard it bleeds is unchanged |
+| Holding a wound | game.js tbHoldWound, fightChoices.js | a potion, or nothing | your action, theirs or a friend's stops it, by who they are |
+| People who attack you | game.js tbHostileTurn | bled without harm, and a stun or a falter cost them nothing | they bleed, lose the turn, and can be spared when it is all they have |
+| Lifeline, Molt, Ember Heart, Second Wind | game.js tbWouldFall | not asked when a bleed was what killed | asked, as for a blow |
+| The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
+
+No number was tuned. How the runs move is measured branch by branch; see the evidence README.
+
 ## The bearer may drink the cistern's creek water, by choosing it (2026-12-24, w8, agent/w8-cistern-water)
 
 An agent decision on the lead's call (docs/OPEN-QUESTIONS.md). Why: w13's

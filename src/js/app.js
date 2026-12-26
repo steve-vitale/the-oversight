@@ -13710,6 +13710,7 @@
       // PRE-SYSTEM: observed info only. No names unless earned, no health
       // bars, no stats. You're just a person meeting strangers.
       const commNote = comm.level === 'none' ? 'You share no words.'
+        : comm.via ? (comm.via === villagerId ? 'You share no words, and they understand you anyway.' : `You share no words. ${Game.displayName(comm.via)} can carry them between you.`)
         : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You can talk.';
       const rough = health < 40 ? " They look rough — hurt or sick, you can't tell which." : '';
       infoHtml = `<p class="small">${esc(Game.personActivityLine(villagerId))}${rough}</p>

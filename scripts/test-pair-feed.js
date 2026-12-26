@@ -25,6 +25,12 @@ const K = require('./godpath/lib.js');
   };
   const bound = m => (m.statuses || []).some(s => s && s.id === 'bound') || (m._bound || 0) > 0;
   const foesOf = () => G.tbfight.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled);
+  // Everyone is in from the start, so the opening turns are played before a
+  // check touches the board. This leaves only the two it is about in the way.
+  const clearBoard = (...keep) => {
+    let i = 0;
+    for (const o of G.tbfight.fighters) if (o.kind !== 'player' && !keep.includes(o)) { o.mx = i++ % 9; o.my = 8; }
+  };
 
   T.section('Paid to Leave (rally aura + sweetener): an emboldened ally\'s hit backs the foe off');
   {
@@ -34,6 +40,7 @@ const K = require('./godpath/lib.js');
       const ally = G.tbfight.fighters.find(x => x.kind === 'villager' && x.alive);
       const m = foesOf()[0];
       ally.rallyBuff = emboldened ? 2 : 0;
+      clearBoard(ally, m);
       m.mx = 5; m.my = 4; ally.mx = 4; ally.my = 4; m.hp = m.maxHp = 500;
       const x0 = m.mx;
       G.tbDamage(m.key, 3, 'strike', ally.key);
@@ -89,6 +96,8 @@ const K = require('./godpath/lib.js');
     v.party = [vid]; v.npcAbilities = { [vid]: ['turncoat', 'unbreakable'] }; v.npcSynergies = { [vid]: ['sand_and_knuckles'] };
     K.fight(G, 'hushwolf', { px: 3, py: 4, mx: 5, my: 4, party: true });
     const vf = G.tbfight.fighters.find(x => x.villagerId === vid), m = foesOf()[0];
+    clearBoard(vf, m); vf.mx = 4; vf.my = 4; m.mx = 5; m.my = 4; m.hp = m.maxHp = 500;
+    delete vf._unbreakableBraced; m.statuses = []; delete m._bound; // the opening turns may have spent the brace already
     vf.hp = vf.maxHp - 5; G.state.village.npcNeeds = G.state.village.npcNeeds || {};
     G.tbDamage(vf.key, 10, 'bite', m.key, { undodgeable: true });
     T.ok('a resident who braces puts the attacker on one knee too', vf._unbreakableBraced === true && bound(m), JSON.stringify({ braced: vf._unbreakableBraced, bound: bound(m) }));

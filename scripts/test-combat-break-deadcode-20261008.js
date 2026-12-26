@@ -69,6 +69,9 @@ function check(name, cond, extra) {
     s.backgroundAbilities = s.backgroundAbilities.filter(a => a.id !== aid);
   }
   // Wired actions: must not throw, must narrate or succeed (impl ran).
+  // Some of them finish in godpath.js, which the unwired half above must run
+  // without (it wires those very verbs), so the real file is loaded here.
+  (0, eval)(fs.readFileSync(path.join(ROOT, 'src/js/godpath.js'), 'utf8'));
   for (const [aid, actid] of wired) {
     const def = Game.data.abilities.find(a => a.id === aid) || {};
     (s.backgroundAbilities = s.backgroundAbilities || []).push({ id: aid, name: def.name || aid, level: 3, xp: 0 });
