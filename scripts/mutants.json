@@ -34151,6 +34151,84 @@
      "cmd": "scripts/test-evolution-reach.js"
     }
    ]
+  },
+  {
+   "id": "seed-homecoming-silent",
+   "area": "gardens",
+   "why": "the homecoming pools the last of known seed into the pantry and the line never says so",
+   "file": "src/js/game.js",
+   "find": "if (last.length) seedLine = `, and with it the last of your ${this.seedNames(last)} seed`;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-unknown-named",
+   "area": "gardens",
+   "why": "seed of a plant the bearer does not know is named on the way home and in the sow reason",
+   "file": "src/js/game.js",
+   "find": "if (!(entry && (entry.level || 0) >= 1)) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-kept-called-last",
+   "area": "gardens",
+   "why": "seed that stays in the pack (2+ units left) is still called the last of it",
+   "file": "src/js/game.js",
+   "find": "seedBefore[pid] >= 2 && (after[pid] || 0) < 2 && pooled.has(pid)",
+   "replace": "seedBefore[pid] >= 2 && pooled.has(pid)",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-pantry-not-said",
+   "area": "gardens",
+   "why": "the sow button sends the bearer out to forage while the pantry holds seed they know",
+   "file": "src/js/game.js",
+   "find": "          if (held.length)\n            return { ok: false, short: 'seed in the pantry',",
+   "replace": "          if (false)\n            return { ok: false, short: 'seed in the pantry',",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-spoiled-counts",
+   "area": "gardens",
+   "why": "spoiled pantry rows are offered as seed",
+   "file": "src/js/game.js",
+   "find": "        if (this.isSpoiled && this.isSpoiled(i)) continue;\n        out[i.plantId]",
+   "replace": "        out[i.plantId]",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-one-unit-is-seed",
+   "area": "gardens",
+   "why": "a single unit in the pantry is called seed, though a bed takes 2",
+   "file": "src/js/game.js",
+   "find": "held = Object.keys(u).filter(pid => u[pid] >= 2);",
+   "replace": "held = Object.keys(u).filter(pid => u[pid] >= 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-seed-words.js"
+    }
+   ]
   }
  ]
 }
