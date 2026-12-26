@@ -14009,7 +14009,7 @@
       body = `<div class="dlg-line">…</div>`;
     } else {
       const e = transcript[mi];
-      const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+      const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
       const isSpeech = /^\s*"/.test(clean);
       const who = e.who === 'you' ? 'You' : titleName;
       const ftag = e.foreign
@@ -14034,7 +14034,7 @@
     let histBody = '';
     if (cv.history && transcript.length) {
       const renderEntry = (e) => {
-        const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+        const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
         const isSpeech = /^\s*"/.test(clean);
         const who = e.who === 'you' ? 'You' : titleName;
         const ftag = e.foreign

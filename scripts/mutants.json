@@ -3283,8 +3283,8 @@
    "area": "gardens",
    "why": "a keeper away for the day leaves the beds to weed",
    "file": "src/js/gardenCultivation.js",
-   "find": "vid=this.gardenStandIn();",
-   "replace": "vid=null;",
+   "find": "vid=cov||this.gardenStandIn();",
+   "replace": "vid=cov||null;",
    "checks": [
     {
      "cmd": "scripts/test-garden-keeper-cover.js"
@@ -18351,10 +18351,10 @@
   {
    "id": "convo-link-raise-no-price",
    "area": "conversation",
-   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding",
+   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding (retargeted by w10 to the three answers' tail, 2026-12-25)",
    "file": "src/js/bond-initiation.js",
-   "find": "      : 'We should link with them — we\\'d be stronger together. They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.\"';",
-   "replace": "      : 'We should link with them — we\\'d be stronger together.\"';",
+   "find": "    if (ways.bind) tail += alliedNow ? ' They\\'d bow to Haven.' : ' They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.';",
+   "replace": "    if (ways.bind) tail += '';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-link-honest.js"
@@ -24279,8 +24279,8 @@
    "area": "conversation",
    "why": "Running for it out of a fight settles (guard). test-beat-pump.js must see the run press unsettled.",
    "file": "src/js/playloop.js",
-   "find": "try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();",
-   "replace": "try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }",
+   "find": "} catch (e) { console.warn('[playloop] gate line', e); }\n        settled();",
+   "replace": "} catch (e) { console.warn('[playloop] gate line', e); }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beat-pump.js"
@@ -34208,6 +34208,370 @@
    ]
   },
   {
+   "id": "post-ignores-belief",
+   "why": "Above low nothing changes: a medic or keeper with food in the pantry keeps their post.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (!low) return { post: post, hold: true, why: 'pantry', low: false };",
+   "replace": "      if (false) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-told-every-day",
+   "why": "Leaving the post is said once a spell, not every time.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (rec.told) return;",
+   "replace": "      if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-keeper-stay-ignored",
+   "why": "A keeper who agreed to keep the beds today stays.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (ask && ask.vid === rid && ask.day === day && ask.yes) return { post: post, hold: true, why: 'asked', low: true };",
+   "replace": "      if (false) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-free-unused",
+   "why": "A free medic with nobody needing them goes out on near work when the pantry is bare.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (post && post.post === 'medic' && !post.hold && POST_NEAR_KINDS.indexOf(o.kind) !== -1) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-left-unremembered",
+   "why": "The one a medic leaves hurt remembers who went.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          else this.remember(post.left, 'medic_left', 'left hurt while the medic went for food', { medic: rid, spells: 1 });",
+   "replace": "          else {}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "laidup-said-every-talk",
+   "why": "The laid-up memory is brought up once, not every conversation.",
+   "file": "src/js/conversation.js",
+   "area": "conversation",
+   "find": "                  lm.leftVoiced = true;",
+   "replace": "                  void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "laidup-anyone-speaks",
+   "why": "Only the person left behind brings it up: the memory is theirs.",
+   "file": "src/js/conversation.js",
+   "area": "conversation",
+   "find": "            const lm = mem.filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&",
+   "replace": "            const lm = [].concat(...Object.values(v.memory || {})).filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-said-before-going",
+   "why": "A keeper free to go is said and counted only once they really leave.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          this._postGo = { rid: rid, post: post, at: this.objPostClock() }; // said in objDepart if they go",
+   "replace": "          this.objPostLeft(rid, post);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-left-memory-floods",
+   "why": "A patient keeps one medic_left entry per medic, updated each spell, so a repeated fact never evicts a broken promise.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          if (had) { had.day = day; had.spells = (had.spells || 1) + 1; had.leftVoiced = false; }",
+   "replace": "          if (false) { had = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-fever-ignored",
+   "why": "A fever the medic sees weighs as the sick person's lost day.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        var feverish = !!(k.sick && at);",
+   "replace": "        var feverish = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-patient-knows-all",
+   "why": "The medic weighs only patients they have seen: one away they never saw does not count.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      var knows = (v.postKnows || {})[rid] || {};",
+   "replace": "      var knows = {}; (v.roster || []).forEach(function (id) { knows[id] = { hp: (v.health || {})[id], sick: !!(v.sick || {})[id] }; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-bed-knows-all",
+   "why": "The keeper weighs only beds they sowed or worked.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "          if (!(p.sownBy === rid || (p.knownBy && p.knownBy[rid] != null))) continue;",
+   "replace": "          if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-care-ignored",
+   "why": "How much the waiting work weighs depends on how selfish the person is.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      var care = Math.max(0, 1 - self);",
+   "replace": "      var care = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-bond-ignored",
+   "why": "A medic's bond with the patient adds to how much the patient weighs.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        var c = Math.min(1, care + Math.max(0, (bond && bond.v) || 0) / 100);",
+   "replace": "        var c = care;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-lookahead-fixed",
+   "why": "The look-ahead is the trip in mind: a food trip is out for the daylight left.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        if (o && o.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) { var dp = this.dayPart || 0; parts = dp < 3 ? 3 - dp : 1; }",
+   "replace": "        if (o && o.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) { parts = 3; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-starving-held",
+   "why": "A starving Haven still sends its medic or keeper for food.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (starving) { out.why = 'starving'; out.left = w.left || w.fever || null; return out; }",
+   "replace": "      if (false) { return out; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-player",
+   "why": "The player is never counted as cover without being asked.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      for (var i = 0; i < cands.length; i++) if (this.objPostCoverYes(rid, cands[i], patient)) return cands[i];",
+   "replace": "      if (post === 'medic' && this.campHealerId && this.campHealerId('haven') === this.villagerId) return this.villagerId; for (var i = 0; i < cands.length; i++) if (this.objPostCoverYes(rid, cands[i], patient)) return cands[i];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-unasked",
+   "why": "Cover is someone who says yes when asked, by their bond and temper.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      return ((bond && bond.v) || 0) >= 50 || temper === 'warm' || temper === 'gentle';",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-costs-nothing",
+   "why": "The one who agreed to cover keeps the post: their own trip that day does not happen.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "      if (covering) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-rolled-parts",
+   "why": "A day kept at a post (held or covered) lasts the parts until evening, not a roll of 2 or 3 (Steve: very few things dice-driven).",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;",
+   "replace": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-rolled-chore",
+   "why": "A day kept at a post is the post's own work (the beds, the sickroom's fire), not a picked chore.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "o.chore = post === 'keeper' ? 'garden' : 'fire';",
+   "replace": "o.chore = pick(['fire', 'repair', 'sweep', 'cook']);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-medic-held-rolled",
+   "why": "The held medic's day uses the one post rule (objPostChore), not its old roll.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "this.objPostChore(o, 'medic', hx, hy);",
+   "replace": "o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); o.targetVid = null; o.companion = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-keeper-held-rolled",
+   "why": "The held keeper's day uses the one post rule (objPostChore), not its old roll.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "this.objPostChore(o, 'keeper', hx, hy);",
+   "replace": "o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); o.targetVid = null; o.companion = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-duty-ignored",
+   "why": "The medic duty passes to the one who said yes, not to a hand who said no.",
+   "file": "src/js/game.js",
+   "area": "brain",
+   "find": "      const next = cover || (cands.length ? cands[0] : null);",
+   "replace": "      const next = cands.length ? cands[0] : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cover-unused",
+   "why": "The beds are worked that day by the hand who told the keeper yes.",
+   "file": "src/js/gardenCultivation.js",
+   "area": "gardens",
+   "find": "        vid=cov||this.gardenStandIn();",
+   "replace": "        vid=this.gardenStandIn();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-knownby-unset",
+   "why": "Working the beds is how a keeper comes to know them.",
+   "file": "src/js/gardenCultivation.js",
+   "area": "gardens",
+   "find": "      for(const p of this.gardenPlots()){p.knownBy=p.knownBy||{};p.knownBy[vid]=day();}",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-patient-bond",
+   "why": "A hand bonded to the one who would be left says yes to cover.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        var b1 = this.bondGet ? this.bondGet(rid, cid) : null, b2 = patient && this.bondGet ? this.bondGet(patient, cid) : null;",
+   "replace": "        var b1 = this.bondGet ? this.bondGet(rid, cid) : null, b2 = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
+   "id": "post-cover-hurt-asked",
+   "why": "Nobody already covering, sick or hurt is asked to cover.",
+   "file": "src/js/villager-objectives.js",
+   "area": "brain",
+   "find": "        cands = cands.filter(function (id) { var hp = (v.health || {})[id]; return !(this.objPostCovering && this.objPostCovering(id)) && !(v.sick || {})[id] && !(typeof hp === 'number' && hp < fit); }, this);",
+   "replace": "        void fit;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-post-weighed.js"
+    }
+   ]
+  },
+  {
    "id": "join-name-hearsay",
    "area": "conversation",
    "why": "Haven's name pushes a neighbour only where their village knows Haven by contact (a visit or a bond). Counting a rumor must be seen by test-reasons-to-join.js.",
@@ -38359,6 +38723,869 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "run-forgets-the-ground",
+   "why": "w14 2026-12-26: a tiger held off by trees 'never stops', so the run was refused for good",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (!to.way) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "catch-through-the-trees",
+   "why": "w14 2026-12-26: being caught put the animal beside you through trees it could not pass",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (held) for (let dy",
+   "replace": "if (false) for (let dy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "only-its-corner-fits",
+   "why": "w14 2026-12-26: the way in must fit the whole body, not its top left square",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "gm = G.tbGridMax(), size = G.fighterSize(m)",
+   "replace": "gm = G.tbGridMax(), size = 1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "trees-hold-what-flies",
+   "why": "w14 2026-12-26: what flies or breaks its way through is not held by trees",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (md.flight || md.campaignNode ||",
+   "replace": "if (md.campaignNode ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "button-has-its-own-reach",
+   "why": "w14 2026-12-26: the run must count reach by the blow's own measure, or a join that changes one leaves the two apart",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "return G.tbBlowGap(m, p) <= (pat.range || 3);",
+   "replace": "return touch <= (pat.range || 3);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "blow-has-its-own-reach",
+   "why": "w14 2026-12-26: the same fault from the other side: the blow's measure changes and the run is not told",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (pat.type === 'direct') {\n        const d = this.tbBlowGap(m, foe.f);",
+   "replace": "if (pat.type === 'direct') {\n        const d = this.fighterDistTo(m, foe.f.mx, foe.f.my);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "run-forgets-its-own-turns",
+   "why": "w14 2026-12-26: a blow of its own turn (the Gavel's verdict, the kick) is in no attack list; forgotten, the run calls you safe from it",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "return own === 'anywhere' ? Infinity : +own || 0;",
+   "replace": "return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "run-knows-one-kind-of-reach",
+   "why": "w14 2026-12-26: a blow that marks your square lands however far off you are; counted as three squares, the run calls you safe from it",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "        if (c.cx === p.mx && c.cy === p.my) return true;",
+   "replace": "        if (c.cx === p.mx && c.cy === p.my) return touch <= 3;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "empty-tape-catches-you",
+   "why": "w14 2026-12-26: with no swing of yours on its tape Spool cannot touch you, and the button must not say it catches you",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (stays && !G.spoolReach(m))",
+   "replace": "if (false && !G.spoolReach(m))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "loaded-tape-forgotten",
+   "why": "w14 2026-12-26: a swing on Spool's tape finds you anywhere; the run must not call you safe from it",
+   "file": "src/js/sigW3b.js",
+   "area": "combat",
+   "find": "return e && e.kind === 'strike'; }) ? Infinity : 0;",
+   "replace": "return e && e.kind === 'strike'; }) ? 0 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "says-what-you-have-not-learned",
+   "why": "w14 2026-12-26: shut off from an animal you do not know, the button says only what you can see",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "${known(x.m) ? ', but can still hurt you' : ''}",
+   "replace": "${', but can still hurt you'}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-run-says-what-lands.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-secret-killing",
+   "area": "conversation",
+   "why": "a killing nobody saw is written for nobody else",
+   "file": "src/js/lifeseed.js",
+   "find": "        if (secret) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-everyone-loses",
+   "area": "conversation",
+   "why": "only those close to the dead carry a loss",
+   "file": "src/js/lifeseed.js",
+   "find": "else if (b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1)) this",
+   "replace": "else if (b) this",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-death-unwritten",
+   "area": "conversation",
+   "why": "a death is written for those it happened to",
+   "file": "src/js/corpses.js",
+   "find": "if (this.corpseIsPerson(corpse) && this.livedDeath) this.livedDeath(corpse);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-hunger-away",
+   "area": "conversation",
+   "why": "hunger is carried by those who were at Haven for it",
+   "file": "src/js/lifeseed.js",
+   "find": "if (id !== this.villagerId && !(v.away || {})[id]) this.recordLifeseedEvent(id, 'hunger_survived');",
+   "replace": "if (id !== this.villagerId) this.recordLifeseedEvent(id, 'hunger_survived');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-hunger-unwritten",
+   "area": "conversation",
+   "why": "Haven eating again after empty nights is written down",
+   "file": "src/js/game.js",
+   "find": "if (this.livedHunger) this.livedHunger(v.hungryDays || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-grievance-unwritten",
+   "area": "conversation",
+   "why": "a betrayal and a theft are written for whoever they were done to",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.livedGrievance) this.livedGrievance(by, against, kind);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-care-unwritten",
+   "area": "conversation",
+   "why": "being tended by a neighbour is written as a kindness",
+   "file": "src/js/game.js",
+   "find": "if (this.livedMemory) this.livedMemory(rid, type, extra);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-written-twice",
+   "area": "conversation",
+   "why": "one event is written once",
+   "file": "src/js/lifeseed.js",
+   "find": "if (about && vp.lifeseed.lived.some(e => e.kind === kind && e.about === about && e.day === day)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-welcome-unwritten",
+   "area": "conversation",
+   "why": "a visitor who stays is welcomed",
+   "file": "src/js/betrayal.js",
+   "find": "      if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-note-is-a-beat",
+   "area": "conversation",
+   "why": "how somebody looks as you sit down makes a talk no longer",
+   "file": "src/js/conversation.js",
+   "find": "if (look) first.aside = look;",
+   "replace": "if (look) this.sayLine(vid, look, { stageDirection: true });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-voice-draws",
+   "area": "conversation",
+   "why": "what the records do to a voice never changes which line is said or what it draws",
+   "file": "src/js/conversation.js",
+   "find": "dr = now ? full : (full.had || full);",
+   "replace": "dr = full;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-not-shown",
+   "area": "conversation",
+   "why": "a line said bare is shown the way their past makes them talk",
+   "file": "src/js/conversation.js",
+   "find": "if (shown) entry.shown = shown;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-goodbye-unshown",
+   "area": "conversation",
+   "why": "grief and betrayal change the goodbye the player reads",
+   "file": "src/js/conversation.js",
+   "find": "this.convoPastGoodbye(vid, chunk) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-same-goodbye",
+   "area": "conversation",
+   "why": "mourners do not share a goodbye on one day while another is free",
+   "file": "src/js/conversation.js",
+   "find": "if (x.day === day) today.add(x.to);",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-kind-goodbye",
+   "area": "conversation",
+   "why": "kindness does not change how somebody says goodbye",
+   "file": "src/js/conversation.js",
+   "find": "const k = ['grief', 'bitterness'].find(",
+   "replace": "const k = ['grief', 'bitterness', 'warmth'].find(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "green-talk-by-words",
+   "area": "conversation",
+   "why": "a word in a line never makes it talk about plants",
+   "file": "src/js/conversation.js",
+   "find": "      this.convoNoteFlora(vid, op && op.plant);\n",
+   "replace": "      this.convoNoteFlora(vid, op && op.plant);\n      if (/food|plant/.test(opLine)) c.floraMentioned = { pid: null, name: null };\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-green-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "green-talk-any-favour",
+   "area": "conversation",
+   "why": "only a favour about foraging or food is green talk",
+   "file": "src/js/conversation.js",
+   "find": "['forage_help', 'food_share'].includes(favor.kind)",
+   "replace": "favor.kind",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-green-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "green-talk-stale",
+   "area": "conversation",
+   "why": "green talk does not outlast the line",
+   "file": "src/js/conversation.js",
+   "find": "c.floraMentioned = green ? { pid: null, name: null } : null;",
+   "replace": "if (green) c.floraMentioned = { pid: null, name: null };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-green-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "quoted-goodbye",
+   "area": "conversation",
+   "why": "a goodbye is never quoted as what a talk was about",
+   "file": "src/js/conversation.js",
+   "find": "      if (this.convoIsGoodbyeLine(sn)) return false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quoted-narration.js"
+    }
+   ]
+  },
+  {
+   "id": "quoted-narrator",
+   "area": "conversation",
+   "why": "a later talk quotes only the words that were said",
+   "file": "src/js/conversation.js",
+   "find": "const sq = this.convoSpokenOnly(o.snippet);",
+   "replace": "const sq = String(o.snippet).replace(/\"/g, '');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quoted-narration.js"
+    }
+   ]
+  },
+  {
+   "id": "narration-in-speech-marks",
+   "area": "conversation",
+   "why": "a goodbye that is part narration has speech marks round the words alone",
+   "file": "src/data/characterGen.json",
+   "find": "\"They're already drifting away. \\\"Later.\\\"\"",
+   "replace": "\"\\\"They're already drifting away. \\\"Later.\\\"\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quoted-narration.js"
+    }
+   ]
+  },
+  {
+   "id": "millet-has-cooking-fields",
+   "area": "food",
+   "why": "Pearl millet carries rice's cooking fields, so a fire can make it safe. test-unsafe-food-data.js must catch it without them.",
+   "file": "src/data/regions.json",
+   "find": "          \"needsCooking\": true,\n          \"rawKcal\": 210,\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unsafe-food-data.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-binds-understanding",
+   "area": "conversation",
+   "why": "The ladder's stage-3 reward passes over a village an understanding is open with while another fits (metaProgression _ladderRewardLink). test-ladder-understanding must see the open village kept unbound.",
+   "file": "src/js/metaProgression.js",
+   "find": "          if (this._ladderUnderstandingOpen(v)) { passed++; continue; }",
+   "replace": "          if (false) { passed++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-binds-allied",
+   "area": "conversation",
+   "why": "The ladder's reward never binds a village Haven already has an understanding with (_ladderUnderstandingOpen counts an allied village). test-ladder-understanding must see the allied village kept unbound.",
+   "file": "src/js/metaProgression.js",
+   "find": "        if (typeof this.isAllied === 'function' && this.isAllied('haven', v.id)) return true;",
+   "replace": "        if (false) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-bind-line-silent",
+   "area": "words",
+   "why": "The ladder reward's bow line says binding closes meeting them as equals. test-ladder-understanding must see it said.",
+   "file": "src/js/metaProgression.js",
+   "find": " Bound to us, there is no meeting them as equals now.');",
+   "replace": "');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "link-ways-roll-drawn",
+   "area": "conversation",
+   "why": "A villager weighing a link aloud reads judgeLink without its day roll, so the line draws nothing from the shared stream and says the same thing for the same state.",
+   "file": "src/js/bond-initiation.js",
+   "find": "G.judgeLink(id, { noRoll: true })",
+   "replace": "G.judgeLink(id, {})",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-not-offered",
+   "area": "conversation",
+   "why": "When an understanding is open, meeting them as equals is one of the three answers to a link idea.",
+   "file": "src/js/bond-initiation.js",
+   "find": "if (ways.equals) out.push({ id: 'link:equals'",
+   "replace": "if (false) out.push({ id: 'link:equals'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-shut-bind-silent",
+   "area": "words",
+   "why": "A village that would not bow is said so before the pick.",
+   "file": "src/js/bond-initiation.js",
+   "find": "else tail += ' They wouldn\\'t bow to Haven yet.';",
+   "replace": "else tail += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-press-binds",
+   "area": "conversation",
+   "why": "Pressing equals seals an understanding (proposeAlliance, the feast), never a link.",
+   "file": "src/js/bond-initiation.js",
+   "find": "res = G.proposeAlliance ? G.proposeAlliance(pending.villageId) : null;",
+   "replace": "res = G.proposeLink ? G.proposeLink(pending.villageId) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-lean-ignores-temper",
+   "area": "words",
+   "why": "The raiser leans by their own temper when both ways are open.",
+   "file": "src/js/bond-initiation.js",
+   "find": "out.lean = LEAN_BIND.indexOf(t) >= 0 ?",
+   "replace": "out.lean = null && LEAN_BIND.indexOf(t) >= 0 ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-feast-unpriced",
+   "area": "words",
+   "why": "The equals answer names the feast in kcal before the press.",
+   "file": "src/js/bond-initiation.js",
+   "find": "'\"Meet them as equals.\" (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows, and no tribute.)'",
+   "replace": "'\"Meet them as equals.\"'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-bot-never-equals",
+   "area": "instruments",
+   "why": "The play-loop bot meets a village as equals when that is offered and the pantry holds AFFORD_DAYS.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (eq && (days == null ? 0 : days) >= AFFORD_DAYS) pick = eq;",
+   "replace": "if (false) pick = eq;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-bot-binds-refusers",
+   "area": "instruments",
+   "why": "The play-loop bot does not try to bind a village whose card says they'd likely refuse.",
+   "file": "scripts/policies/playloop.js",
+   "find": "else if (bind && !/likely refuse/.test(bind.label || '')) pick = bind;",
+   "replace": "else if (bind) pick = bind;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-regard-how-silent",
+   "area": "words",
+   "why": "When meeting a village as equals is shut on regard, the villager says how regard is earned (food shared at their fire, then their ways, then coming back), not only that it is missing.",
+   "file": "src/js/bond-initiation.js",
+   "find": " Feed them at their fire, learn their ways, keep coming back.';",
+   "replace": "';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-shares-when-short",
+   "area": "instruments",
+   "why": "The courting habit shares a day's food only while the pantry holds AFFORD_DAYS.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!has(c, 'study') && share && (days == null ? 0 : days) >= AFFORD_DAYS) {",
+   "replace": "if (!has(c, 'study') && share) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-sits-every-visit",
+   "area": "instruments",
+   "why": "The courting habit comes back to a neighbour's codex no sooner than a week after it last sat there.",
+   "file": "scripts/policies/playloop.js",
+   "find": "(sat[tv] == null || day - sat[tv] >= COURT_RETURN_DAYS)",
+   "replace": "(true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-never-shares",
+   "area": "instruments",
+   "why": "The courting habit shares a day's food with a wary neighbour when the pantry allows.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    P.villageCardAction(tv, 'sharefood', { giftKcal: share.giftKcal });\n",
+   "replace": "    void 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-notnow-later-silent",
+   "area": "words",
+   "why": "\"Not now\" on a villager's link idea says the village can still be won over and met as equals later, so the player sees what waiting keeps open beside \"Never equals after\".",
+   "file": "src/js/bond-initiation.js",
+   "find": "' (We can still win them over and meet as equals later.)'",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-binds-low-regard",
+   "area": "instruments",
+   "why": "While equals is still to be won, the courting style answers a link idea \"Not now\" instead of letting the play loop bind.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if ((eq || stillToWin) && no) return 'link:decline';",
+   "replace": "  if (false) return 'link:decline';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-equals-hungry",
+   "area": "instruments",
+   "why": "The courting style takes equals only when Haven's pantry holds the week; short of it, it says not now.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (eq && pantryDays(Game) >= WEEK) return 'link:equals';",
+   "replace": "  if (eq) return 'link:equals';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-never-shares",
+   "area": "instruments",
+   "why": "The courting style shares a day's food at a wary neighbour's fire when the week is fed.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (!share || acts.some(a => a.id === 'study') || pantryDays(Game) < WEEK) return;",
+   "replace": "  if (true) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-shares-twice",
+   "area": "instruments",
+   "why": "The courting style shares food once a visit.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (done[vid] === day) return;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "link-regard-food-after-trust",
+   "area": "words",
+   "why": "The regard-shut line says to share food at their fire only while they do not know our face; once they trust us, food adds nothing toward equals and the line says learn their ways, keep coming back.",
+   "file": "src/js/bond-initiation.js",
+   "find": "knowFace = (ovs[i].trust || 0) >= 10;",
+   "replace": "knowFace = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-shares-beside-codex",
+   "area": "instruments",
+   "why": "The courting style stops sharing food once their codex is offered: a share moves trust only, and trust is what opens the codex.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (!share || acts.some(a => a.id === 'study') || pantryDays(Game) < WEEK) return;",
+   "replace": "  if (!share || pantryDays(Game) < WEEK) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-convo-unfiltered",
+   "area": "instruments",
+   "why": "capable's held conversations, which answer most link ideas and rank bind first, see the courting style's answers.",
+   "file": "scripts/policies/courter.js",
+   "find": "      if (k === 'convoChoices') return (...a) => { const l = t.convoChoices(...a); return Array.isArray(l) ? courtAnswers(t, ctx, l) : l; };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-no-chooser-hook",
+   "area": "instruments",
+   "why": "The courting style answers the link idea first through the held conversation's chooser hook.",
+   "file": "scripts/policies/courter.js",
+   "find": "    if (ctx && typeof ctx === 'object' && !ctx.talkOverride) ctx.talkOverride = talkOverride;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "link-raise-flora-word",
+   "area": "words",
+   "why": "A villager's link idea says nothing the talk takes for the green world (conversation.js FLORA_WORDS), so courting words never move a Haven that never courts.",
+   "file": "src/js/bond-initiation.js",
+   "find": "yet. Feed them at their fire",
+   "replace": "yet. Share food at their fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-no-tribute-said",
+   "area": "words",
+   "why": "Meeting as equals costs the tribute a bound neighbour would pay (courting 16: 1.76M against 0.55M kcal), so the equals answer says no tribute before the pick.",
+   "file": "src/js/bond-initiation.js",
+   "find": " kcal. No one bows, and no tribute.)' });",
+   "replace": " kcal. No one bows.)' });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "understanding-row-no-tribute-said",
+   "area": "words",
+   "why": "The understanding at Haven's fire says its feast and that it brings no tribute before the player chooses it.",
+   "file": "src/js/havenLife.js",
+   "find": "sub: 'A feast, 1,500 kcal. No one bows, and no tribute.'",
+   "replace": "sub: ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "bond-accepted-pair-asks-again",
+   "area": "conversation",
+   "why": "A pair that has already accepted a bond is never asked again (bondPairBlocked), so the daily pair tick proposes only undecided pairs.",
+   "file": "src/js/bond-initiation.js",
+   "find": "    if (rec && rec.outcome === 'accepted') return 'already-bonded';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bond-initiation-20261105.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-never-chooses-a-depth",
+   "area": "instruments",
+   "why": "The play-loop bot stops answering the depth choice: no measured run holds a chosen depth again.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  answerDepth({ state: P.st(), status: P.status, inCombat: P.inCombat, chooseEvolution: P.chooseEvolution }, ctx, averse(ctx) ? 'fightaverse' : 'playloop');\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-ignores-its-days",
+   "area": "instruments",
+   "why": "What the days have been stops counting, so a player who leans nowhere only ever splits by the seed.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "(days ? (seen[n] || 0) / days : 0)",
+   "replace": "0",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-one-side-only",
+   "area": "instruments",
+   "why": "A level reading always takes the first card: the other half of every pair is never seen in a run.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "level[seed % level.length]",
+   "replace": "level[0]",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-no-kinds",
+   "area": "instruments",
+   "why": "Every bot chooses alike: the kind of player no longer matters.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "const lean = STYLES[style] || {}",
+   "replace": "const lean = {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "bot-depth-sums",
+   "area": "instruments",
+   "why": "A card that speaks to more things wins by saying more: every kind of player takes the same one.",
+   "file": "scripts/policies/depth-choice.js",
+   "find": "score / (needs.length || 1)",
+   "replace": "score",
+   "checks": [
+    {
+     "cmd": "scripts/test-depth-choice.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
    "id": "scene-sound-at-the-cards-own-rate",

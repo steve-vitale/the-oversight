@@ -96,7 +96,10 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  fresh();planted();K.giveAbility(G,'green_whisper');for(let i=0;i<3;i++){G.cultivateGarden();s.day++;}
  T.ok('the matching player casts deepen the player at that same threshold',s.abilities.find(a=>a.id==='green_whisper').level===2);
  // Isolate ordinary standing care: a dry cistern legitimately takes priority.
- fresh();v.water={clean:100,dirty:0};G.enterBuilding();const {workGarden}=require('../policies/competent');const gardenContext={notes:[]};workGarden(G,gardenContext);
+ // Food in the pantry: a keeper whose beds need nothing may go for food on a
+ // day the pantry reads low to them (villager-objectives objPostRead, w12
+ // 2026-12-24), so the reserve is proved where the post holds.
+ fresh();v.water={clean:100,dirty:0};G.stockPantry(150000,'Foraged food',{foodKind:'plant'});G.enterBuilding();const {workGarden}=require('../policies/competent');const gardenContext={notes:[]};workGarden(G,gardenContext);
  T.ok('the real controller prepares allowed ground and returns to the hall',G.gardenPlots().length===Math.min(4,G.gardenCapacity())&&s.insideHaven===true&&!!v.gardenKeeper);
  const standing=v.gardenKeeper;T.ok('the controller reserves its caretaker rather than promising an absent person',G.gardenKeeperReady(standing)&&G.getPerson(standing)&&!G.getPerson(standing).dead);
  T.done();

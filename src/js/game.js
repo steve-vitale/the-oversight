@@ -20592,6 +20592,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const entry = { t: type, day: this.state.scholar.day, note: note || '' };
       if (extra && typeof extra === 'object') Object.assign(entry, extra);
       v.memory[rid].push(entry);
+      try { if (this.livedMemory) this.livedMemory(rid, type, extra); } catch (e) { console.warn('[game] lived memory', e); }
       while (v.memory[rid].length > 20) {
         const i = v.memory[rid].findIndex(m => !m.sticky);
         if (i < 0) break;
@@ -25586,6 +25587,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const cur = v.gardenKeeper ? this.displayName(v.gardenKeeper) : null;
         const curWhy = cur && this.gardenKeeperWhy ? this.gardenKeeperWhy(v.gardenKeeper) : '';
         choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: curWhy ? 'Not on the beds today: ' + curWhy : keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
+        // A weighed post (objPostRead): the keeper means to go for food today
+        // because what the beds would lose weighs less to them than a day's
+        // food, and the pantry looks bare to them.
+        // Shown only while they are at Haven and not yet asked today.
+        try {
+          const kp = cur && this.objPostRead ? this.objPostRead(v.gardenKeeper, { kind: 'FORAGE', purpose: 'forage' }) : null; // the food trip they have in mind
+          const asked = v.keeperStayAsked && v.keeperStayAsked.vid === v.gardenKeeper && v.keeperStayAsked.day === this.state.scholar.day;
+          const home = cur && !(v.away || {})[v.gardenKeeper] && this.campPeopleIds && (this.campPeopleIds('haven') || []).includes(v.gardenKeeper);
+          if (kp && !kp.hold && !asked && home) choices.push({ id: 'keeperStay', label: `Ask ${cur.split(' ')[0]} to keep the beds today`, ok: true, reason: 'The pantry looks bare to them; they mean to go for food' });
+        } catch (e) { console.warn('[garden] keeper stay', e); }
       }
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
@@ -25636,6 +25647,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'inside') return this.state.scholar.insideHaven ? true : this.enterBuilding();
       // A caretaker is asked from the hall or the beds (setGardenKeeper checks its own gates).
       if (id === 'keeper') return this.setGardenKeeper(arg || null);
+      // The keeper means to go for food today: ask them to stay (they decide).
+      if (id === 'keeperStay') return this.gardenKeeperStayToday();
       // The build step: what to build (arg 'make' or 'glaze'), or the one
       // thing it offers.
       if (id === 'build') {
@@ -36435,6 +36448,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } else {
         if (v.hungryDays) this.say('Haven eats again. The hollow look fades.');
+        try { if (this.livedHunger) this.livedHunger(v.hungryDays || 0); } catch (e) { console.warn('[game] lived hunger', e); }
         v.hungryDays = 0;
       }
       // VILLAGER GRIT (Steve 2026-10-09): the village judges contribution
@@ -37153,7 +37167,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return 2;
       };
       cands.sort((a, b) => tier(a) - tier(b)); // stable: roster order within each tier
-      const next = cands.length ? cands[0] : null;
+      // COVER (villager-objectives.js objPostCoverFor, agent decision
+      // 2026-12-25): the one who said yes to the medic today takes the duty.
+      let cover = null;
+      try { cover = this.objPostCovering ? cands.find(id => (this.objPostCovering(id) || {}).post === 'medic') : null; } catch (e) { console.warn('[medic duty] cover', e && e.message); }
+      const next = cover || (cands.length ? cands[0] : null);
       v.medicDuty = next;
       if (next && next !== prev) {
         this.say(`${nm(next)} is staying at Haven as the camp healer now — tending the sick instead of ranging out.`);
@@ -44764,6 +44782,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (Number.isInteger(f.battleSize) && f.battleSize>0 && f.battleSize<=12) return f.battleSize;
       return Math.max(1, Math.min(3, ((f.mdef && f.mdef.size) || f.size || 1)));
     },
+    // How far off its blow counts them: a body drawn big by its nearest part, any
+    // other from its top left square. The run asks this too (fightChoices.js comesTo).
+    tbBlowGap(m, foe) {
+      return m.battleSize ? this.fighterDistTo(m, foe.mx, foe.my) : Math.max(Math.abs(foe.mx - m.mx), Math.abs(foe.my - m.my));
+    },
     // The nearest foe to any part of this body, however big it is.
     tbNearestToBody(m) {
       let best = null;
@@ -51037,7 +51060,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let approachHandled = false;
       if (!heronStatue && this.mothIs(m)) approachHandled = this.tbMothApproach(m, foe, blocked);
       else if (!heronStatue && !(this.tbPackCircle && this.tbPackCircle(m, foe.f, this.encWantRange(m, pat), blocked, danger))) for (let i = 0; i < m.speed; i++) {
-        const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
+        const d = this.tbBlowGap(m, foe.f);
         const want = this.encWantRange(m, pat);
         if (d <= want) break;
         const s = this.tbStepToward(m, foe.f.mx, foe.f.my, blocked, danger);
@@ -51047,7 +51070,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // MOTH: still drifting — no declare this turn.
       if (approachHandled) { this.tbRefreshTelegraphUI(); this.tbEndCheck(); return; }
       if (pat.type === 'direct') {
-        const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
+        const d = this.tbBlowGap(m, foe.f);
         if (d <= (pat.range || 3)) {
           m.telegraph = { kind: 'direct', targetKey: foe.f.key, dmg: atk.damage,
             attackName: atk.name, pattern: pat, turnsLeft: pat.windup || 1 };

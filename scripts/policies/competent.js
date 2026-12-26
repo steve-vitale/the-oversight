@@ -4,6 +4,7 @@
 // keeps the takes/gives ledger honest. This is the skill-ceiling seed.
 'use strict';
 const idle = require('./idle');
+const { answerDepth } = require('./depth-choice');
 const {chooseConversationChoice}=require('./conversation-pages');
 const {readMoot}=require('./moot-wait');
 const { vinebank } = require('./vinebank'); // materials-banking arm (VINEBANK=1, default OFF)
@@ -6664,6 +6665,8 @@ const competent = {
         }
       }
     } catch (e) {}
+    // The depth choice, by what the cards say (depth-choice.js).
+    try { answerDepth(Game, ctx, ctx.depthStyle || 'competent'); } catch (e) { ctx.depthErr = String(e && e.message).slice(0, 80); }
     // TAKE THE SYSTEM'S OFFER (coverage 2026-10-09): an experienced player
     // chooses an ability when offered — the sim never did, so ability_granted
     // never fired. Pick the first offer (a competent player takes the gift).
