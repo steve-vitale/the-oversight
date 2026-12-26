@@ -39063,6 +39063,45 @@
    ]
   },
   {
+   "id": "remembered-question-by-words",
+   "area": "conversation",
+   "why": "A person who asks about something you told them can be answered.",
+   "file": "src/js/conversation.js",
+   "find": "this.convoGenericQ(vid, opLine, op && op.asks);",
+   "replace": "this.convoGenericQ(vid, opLine);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-any-kind",
+   "area": "conversation",
+   "why": "Either-or questions are not answered yes or no.",
+   "file": "src/js/conversation.js",
+   "find": "{ kind: asks, q: askedOf(line) }",
+   "replace": "{ kind: 'yn', q: askedOf(line) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-unmarked",
+   "area": "conversation",
+   "why": "Every remembered line that asks says so.",
+   "file": "src/data/characterGen.json",
+   "find": "\"recallAsks\": {\"a_food\": \"yn\"},",
+   "replace": "\"recallAsks\": {},",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
    "id": "green-talk-by-words",
    "area": "conversation",
    "why": "a word in a line never makes it talk about plants",
