@@ -38385,6 +38385,32 @@
      "cmd": "scripts/godpath/test-reunion-pack.js"
     }
    ]
+  },
+  {
+   "id": "every-wolf-says-it",
+   "why": "w14 2026-12-26: a pack warns about the one standing apart once a round, not once for each animal",
+   "file": "src/js/partyTactics.js",
+   "area": "words",
+   "find": "!m.tactFocusSaid && warned[m.mdef.id] !== f.round",
+   "replace": "!m.tactFocusSaid",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "straggler-warned-every-round",
+   "why": "w14 2026-12-26: said once, the same warning is not said again on the rounds after",
+   "file": "src/js/partyTactics.js",
+   "area": "words",
+   "find": "!m.tactFocusSaid && warned[m.mdef.id] !== f.round",
+   "replace": "warned[m.mdef.id] !== f.round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
   }
  ]
 }

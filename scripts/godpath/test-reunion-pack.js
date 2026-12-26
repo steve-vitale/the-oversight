@@ -18,8 +18,8 @@ const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = pr
   const warned = () => said.filter(t => /heads turn as one/.test(t));
   // who: the squares your side stands on, the bearer first. The pack starts
   // eight squares or so away, beyond the reach of a blow.
-  const setup = who => {
-    if (!F.meet(G, 'reunion', { i: 0, known: true, hp: 4000, party: who.length - 1 })) return null;
+  const setup = (who, id = 'reunion') => {
+    if (!F.meet(G, id, { i: 0, known: true, hp: 4000, party: who.length - 1 })) return null;
     const d = G.genDetail(G.map.px, G.map.py); for (const row of d) for (let x = 0; x < row.length; x++) row[x] = 'g';
     const f = G.tbfight, side = f.fighters.filter(o => o.kind !== 'monster'), pack = f.fighters.filter(o => o.kind === 'monster');
     if (side.length !== who.length) return null;
@@ -34,8 +34,9 @@ const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = pr
   for (const m of s.pack) G.mbRunPreTurn(m);
   ok(s.pack.every(m => m.packFocusKey === s.side[3].key), 'every one of them turns to the one standing apart', s.pack.map(m => m.packFocusKey));
   ok(warned().length >= 1 && /stay together/.test(warned()[0]) && warned()[0].includes(s.side[3].name), 'and you are told, by name, with what to do about it', warned());
-  const lines = warned().length; for (const m of s.pack) G.mbRunPreTurn(m);
-  ok(lines > 0 && warned().length === lines, 'each says it once, not every round', [lines, warned().length]);
+  ok(warned().length === 1, 'the pack says it once in a round, not once for each of them', warned().length);
+  for (let r = 0; r < 3; r++) { s.f.round++; for (const m of s.pack) G.mbRunPreTurn(m); }
+  ok(warned().length === 1, 'nor again on the rounds after', warned().length);
   // The turn itself: closer to the one apart, though others stand nearer.
   s = setup(APART);
   const m = s.pack[0], gap = o => G.fighterDistTo(m, o.mx, o.my), far = s.side[3], was = [gap(s.side[0]), gap(far)];
@@ -48,6 +49,8 @@ const K = require('./lib.js'), F = require('../lib/fight-fixture'), CONTROL = pr
   ok(s.pack.every(x => !x.packFocusKey) && !warned().length, 'stand together and nobody is singled out', warned());
   s = setup([[4, 1], [6, 8]]); for (const x of s.pack) G.mbRunPreTurn(x);
   ok(s.pack.every(x => !x.packFocusKey) && !warned().length, 'with one beside you there is no pack to split');
+  s = setup(APART, 'hushwolf'); for (const x of s.pack) G.mbRunPreTurn(x);
+  ok(s.pack.length > 2 && s.pack.every(x => x.packFocusKey === s.side[3].key) && warned().length === 1, 'the hushwolves the same: all of them turn, one line', [s.pack.length, warned().length]);
   // The mirror still has its turn after it.
   s = setup(APART); s.f.sigW4verbs = { strike: 3 };
   const hp = s.side[0].hp, used = G.mbRunPreTurn(s.pack[0]);
