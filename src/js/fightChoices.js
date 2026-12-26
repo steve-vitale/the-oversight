@@ -755,19 +755,37 @@
     if (md.flight || md.campaignNode || (m.battleSize || 0) > 3) return false;
     try { return !((G.glasswingIs && G.glasswingIs(m)) || (G.isTitan && G.isTitan(md.id)) || ((G.encConfig && G.encConfig(m)) || {}).bulldoze); } catch (e) { warn('held', e); return false; }
   }
-  function longestReach(m) {
-    let far = 1;
-    try {
-      for (const a of G.tbMoveKit(m)) {
-        const type = (a.pattern || {}).type;
-        if (a.tactic || !Array.isArray(a.damage) || type === 'rush') continue; // a rush bites beside you
-        far = Math.max(far, G.tbMonsterReach({ mdef: { attack: a } }));
-      }
-    } catch (e) { warn('reach', e); }
-    return far;
+  // Every blow it has that could hurt you from where it stands, asked of what the
+  // blow itself uses: tbBlowGap for one aimed at a person, tbPatternCells for one
+  // that marks ground (some mark your square however far off you are). What a
+  // beast does on a turn of its own (the Gavel's verdict, a kick) is in no attack
+  // list: monsterBehaviors.json says how far that goes (ownReach), and the sweep
+  // over every animal (test-run-says-what-lands) says when one is missing there.
+  function ownReach(m) {
+    if (G.spoolReach && (m.mdef || {}).id === 'spool') return G.spoolReach(m);
+    const own = ((((G.data || {}).monsterBehaviors || {}).behaviors || {})[(m.mdef || {}).id] || {}).ownReach;
+    return own === 'anywhere' ? Infinity : +own || 0;
   }
-  // {way: could it come to where some blow of its reaches you, at: the free square
-  // nearest you that it could walk to (only when asked to stand there), or null}
+  function blowsOf(m) {
+    const kit = G.tbMoveKit(m).filter(a => !a.tactic && Array.isArray(a.damage)), one = (m.mdef || {}).attack;
+    return kit.length || !one || !Array.isArray(one.damage) ? kit : [one];
+  }
+  function hurtsFrom(m, p, touch, det, blows, own) {
+    if (own && Math.max(Math.abs(p.mx - m.mx), Math.abs(p.my - m.my)) <= own) return true;
+    return blows.some(a => {
+      const pat = a.pattern || {};
+      if (pat.type === 'rush' || pat.type === 'ambush') return touch <= 1; // some part of it beside you
+      if (pat.type === 'direct') return G.tbBlowGap(m, p) <= (pat.range || 3);
+      for (const c of G.tbPatternCells(m, pat, p.mx, p.my)) {
+        if ((pat.type === 'beam' || pat.type === 'line') && !pat.sweep && G.cellProps((det[c.cy] || [])[c.cx]).blocks) return false;
+        if (c.cx === p.mx && c.cy === p.my) return true;
+      }
+      return false;
+    });
+  }
+  // {way: could it come to where some blow of its reaches you, walks: could it walk
+  // up to you, at: the free square nearest you that it could walk to (only when
+  // asked to stand there), or null}
   function comesTo(m, p, stand) {
     const held = heldByGround(m), gm = G.tbGridMax(), size = G.fighterSize(m), det = G.genDetail(G.map.px, G.map.py);
     const touch = (x, y) => Math.max(x - p.mx, p.mx - x - size + 1, y - p.my, p.my - y - size + 1, 0);
@@ -779,13 +797,15 @@
       return true;
     };
     const seen = new Set([m.mx * 64 + m.my]), walk = [[m.mx, m.my]], here = gap(m.mx, m.my);
-    let near = here;
-    const far = stand ? 0 : longestReach(m); // for the button, near enough is enough
-    for (const [x, y] of walk) if (near <= far) break; else for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const blows = stand ? [] : blowsOf(m), own = stand ? 0 : ownReach(m);
+    const hurts = (x, y) => { there.mx = x; there.my = y; return hurtsFrom(there, p, touch(x, y), det, blows, own); };
+    let way = stand || !held || hurts(m.mx, m.my), walks = !held || touch(m.mx, m.my) <= 1;
+    for (const [x, y] of walk) if (way && walks && !stand) break; else for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const k = (x + dx) * 64 + y + dy;
       if (seen.has(k) || !fits(x + dx, y + dy)) continue;
       seen.add(k); walk.push([x + dx, y + dy]);
-      near = Math.min(near, gap(x + dx, y + dy));
+      if (!way) way = hurts(x + dx, y + dy);
+      if (touch(x + dx, y + dy) <= 1) walks = true;
     }
     let at = null, best = Math.max(1, here);
     if (stand && touch(m.mx, m.my) > 1) for (const [x, y] of walk.sort((a, b) => a[1] - b[1] || a[0] - b[0])) {
@@ -793,7 +813,7 @@
       if (d > best || (d === best && at && off >= at.off) || !G.tbCanOccupy(m, x, y)) continue;
       best = d; at = { x, y, off };
     }
-    return { way: !held || near <= longestReach(m), at };
+    return { way, walks, at };
   }
   function escapePlan(mode) {
     const R = read();
@@ -826,13 +846,17 @@
       // as fast as you keeps its distance and tires (chasePersistence); only
       // a faster one gains on you, and the relentless never stop.
       if (ms <= speed) { outrun.push({ m, why: ms < speed ? `you are faster (${speed} to its ${ms})` : `it keeps pace and tires (${ms} to your ${speed})` }); continue; }
-      if (!comesTo(m, p).way) { lost.push({ m, noWay: true, why: 'it has no way through to you' }); continue; }
-      if (nat === 'relentless') { caught.push({ m, why: 'it never stops' }); continue; }
+      // Spool never walks. Nothing of yours on its tape: no blow to give, near or far.
+      const stays = (m.mdef || {}).id === 'spool' && !!G.spoolReach;
+      if (stays && !G.spoolReach(m)) { lost.push({ m, why: 'it has no blow of yours to play back' }); continue; }
+      const to = comesTo(m, p);
+      if (!to.way) { lost.push({ m, noWay: true, why: 'it has no way through to you' }); continue; }
+      if (nat === 'relentless') { caught.push({ m, stays, afar: stays || !to.walks, why: 'it never stops' }); continue; }
       // A faster chaser runs you down, but it tires: each run spends one of
       // its pursuits (m._pursuit, chasePersistence, as the grid's crossings do).
       const left = pursuitLeft(m);
       if (left <= 1) { lost.push({ m, why: 'it has run you down before and tires now' }); continue; }
-      caught.push({ m, left, why: `it is faster (${ms} to your ${speed}); it tires after ${left - 1} more run${left - 1 === 1 ? '' : 's'}` });
+      caught.push({ m, left, stays, afar: stays || !to.walks, why: `it is faster (${ms} to your ${speed}); it tires after ${left - 1} more run${left - 1 === 1 ? '' : 's'}` });
     }
     return { ok: true, mode: drop ? 'drop' : 'haul', speed, laden, take, blows, caught, lost, outrun, clear: !caught.length };
   }
@@ -846,7 +870,13 @@
       const shut = e.lost.filter(x => x.noWay).length, all = e.lost.length + e.outrun.length + e.caught.length;
       if (shut) bits.push(all === 1 ? 'It has no way through to you.' : shut === all ? 'They have no way through to you.' : `${shut} of them can't get through to you.`);
       if (e.clear) bits.push('You get clear.');
-      else bits.push(`It catches you: ${e.caught[0].why}.`);
+      else {
+        // Shut off by the ground, yet not done with you: say what it can do from
+        // there once you know it, and else no more than you can see. Never safe.
+        const x = e.caught.find(c => !c.afar) || e.caught[0], but = `You don't get clear: ${x.why.replace(/^it is faster [^;]*; /, '')}.`; // it need not chase
+        if (x.stays) bits.push(`It can hurt you from where it stands. ${but}`);
+        else bits.push(!x.afar ? `It catches you: ${x.why}.` : `It can't walk to you${known(x.m) ? ', but can still hurt you' : ''}. ${but}`);
+      }
       if (mode === 'drop') bits.push(`You leave the pack: ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
       else if (e.laden < 3) bits.push(`The load slows you to ${e.laden}.`);
       let haven = '';
@@ -895,9 +925,9 @@
     // Caught: they close on you and the turn is spent.
     for (const x of e.caught) {
       if (x.left != null) x.m._pursuit = x.left - 1;
-      const to = comesTo(x.m, p, true).at;
+      const to = x.stays ? null : comesTo(x.m, p, true).at;
       if (to) { x.m.mx = to.x; x.m.my = to.y; }
-      G.say(G.fighterDistTo(x.m, p.mx, p.my) <= 1 ? `${tellName(x.m)} runs you down: ${x.why}.` : `${tellName(x.m)} comes after you: ${x.why}.`);
+      G.say(G.fighterDistTo(x.m, p.mx, p.my) <= 1 ? `${tellName(x.m)} runs you down: ${x.why}.` : `${tellName(x.m)} ${x.stays ? 'has not lost you' : x.afar ? "can't walk to you, and has not lost you" : 'comes after you'}: ${x.why}.`);
     }
     for (const x of e.lost.concat(e.outrun)) x.m.fled = true;
     if (G.tbEndCheck && G.tbEndCheck()) return { ok: true, clear: true };

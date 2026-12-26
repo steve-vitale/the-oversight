@@ -22,10 +22,36 @@ button does not show beside the choice card, even with the bearer on the edge.
 
 **What rests on today's reach.** The button asks the same function the blow does (`tbBlowGap`
 in game.js). For an ordinary wide animal that measures from its top left square, so a tiger whose
-flank is 2 off reads as 3. **16 of the 82 rest on that and will change when w15's reach
+flank is 2 off reads as 3. **On 629e334123, 16 of the 82 rest on that and will change when w15's reach
 from the nearest part joins:** there it will reach the bearer, and the run will say so. The test
 stands an animal at every place around the bearer and wants the button and a real blow to agree,
 whatever measures it.
+
+## The button said "safe" about animals that were not (found 2026-12-26, before any merge)
+
+The first version (629e334123) knew one kind of reach. The sweep, now
+`scripts/godpath/test-run-says-what-lands.js`, shuts every animal off with trees at every
+place around the bearer and lets it act wherever the button says "no way through to you".
+**16 of 64 ordinary animals hurt the bearer all the same.** Two causes: some blows mark your square
+at any distance and were counted as three squares; others belong to the animal's own turn
+(the Gavel's verdict, the audit's bill, the chorus line's kick) and are in no attack list.
+
+- Reach is now asked of what the blow itself uses (`tbBlowGap`, `tbPatternCells`). Blows of
+  an own turn are in `src/data/monsterBehaviors.json` as `ownReach`: nine animals, measured. The
+  sweep reads its animals from the data, so a new one without it fails.
+- 72 animals (titans and pieces too), 8,267 boards, 60 turns each where called safe: 2,894
+  called safe, none touched, never a titan. The slowest first blow without `ownReach` came on turn 36.
+- Shut off but able to hurt you: "It can't walk to you, but can still hurt you. You
+  don't get clear", or only "It can't walk to you. You don't get clear" until you know it.
+- **Spool** never walks and has no blow of its own. With no swing of yours on its tape the run
+  gets clear and says nothing of catching you; with one, it can hurt you from where it stands.
+- **The tiger: still 82 of 88** clear; it reaches the bearer on the other 6. An animal that hurts
+  you from behind trees is no standoff: it wears you down, but tires, and of those tried
+  (Reunion, chorus line; 27 boards) every second press got clear. Tigers and wolves never tire:
+  shut off with a blow that still reaches, a bearer who only presses run dies there.
+- Still cautious the other way: a few (the belltoad, the mirror stag, the mosquito) are said to
+  catch you where trees would in fact have stopped them.
+- Not covered: the sweep's bearer is alone and does nothing. Specials that need a party are untested.
 
 ## 16 seeds, terms set before they ran
 
@@ -42,3 +68,10 @@ whatever measures it.
   pantry, resident-days. And lost Havens, Tables won, bearers down in ordinary fights.
 - Sixteen seeds cannot settle a rate. They are read for anything plainly wrong: a clear rise in
   lost Havens, deaths or bearers down, or long still fights that grow.
+
+## What the 16 showed: unable to say
+
+All 16 pairs were identical (11 Tables, 3 Havens lost, 34 deaths, 26,029 resident-days in both arms).
+The road bot leaves a fight by the grid's edge and never presses the card's run: 0 presses in 337
+fights. It could not have shown anything about the run. "No way through" was on offer in 6 fights, 4 of
+them against the chorus line, where it may have been false.
