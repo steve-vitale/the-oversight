@@ -1089,6 +1089,7 @@ Central game controller. Owns state, map, day loop, actions, encounters, combat,
 - sense_marks_shared: dowsing and echo_location markSeen their revealed tiles 'shared' — the world-map overlay agrees with the log ("water, south, 3 tiles" / "3x3 revealed"); never 'visited' until walked (code: _activateAbilityInner, playtest explorer 2026-10-11)
 - sense_provenance_honest: 'shared' no longer means only "a villager shared it" — dowsing/echo_location land sensed ground as 'shared' with by='dowsing'|'echo_location'. sharedTileNote(x, y) names the provenance honestly for both map taps (sensed ground was never "shown to you by someone"); the codex MAPS header says "walked — or sensed" since villageMapKnown pools sensed ground (code: sharedTileNote, break-it travel r13 2026-10-11)
 - dead_dont_theorize: theorizeWith refuses when over — the dead advance nothing: no theory lines, no skill encounters, no trust/energy/cheer/goals (code: theorizeWith, playtest explorer 2026-10-11)
+- today_line_true: the line under a person's name says work or grief only from the day's own records, never what the player could not know, and writes nothing (code: todayLine, griefOver, w16 2026-12-26)
 - no_mid_fight_theorize: theorizeWith refuses inCombat — theorizing is time-only (2 ticks) and tickAction no-ops in combat, so a stale conversation card could farm encounters, trust and energy for free; same class as the examineCell guard (code: theorizeWith, playtest explorer 2026-10-11)
 - day_parts: 4 nested (code: TIME)
 - ticks_per_day: defined in TIME (code: tickAction)

@@ -37695,6 +37695,110 @@
      "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
+  },
+  {
+   "id": "today-line-yesterday",
+   "area": "conversation",
+   "why": "yesterday's work is not said to be today's",
+   "file": "src/js/game.js",
+   "find": "const task = w && w.day === day ? w.task :",
+   "replace": "const task = w ? w.task :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-ask-unworked",
+   "area": "conversation",
+   "why": "an ask nobody worked today is not claimed",
+   "file": "src/js/game.js",
+   "find": "a && a.lastDay === day ? a.task : null;",
+   "replace": "a ? a.task : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-out-there",
+   "area": "conversation",
+   "why": "someone still out is not described as if here",
+   "file": "src/js/game.js",
+   "find": "      if ((v.away || {})[vid]) return null;\n      const pro =",
+   "replace": "      const pro =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-grief-told-early",
+   "area": "conversation",
+   "why": "a face never tells the player of a death they have not heard of",
+   "file": "src/js/game.js",
+   "find": "!this.corpseIsPerson(c) || !this.knowsDeath(c)) return false;",
+   "replace": "!this.corpseIsPerson(c)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-secret-killing",
+   "area": "conversation",
+   "why": "a killing nobody saw does not show on a friend's face",
+   "file": "src/js/game.js",
+   "find": "if (c.killerId && this.getPerson(c.killerId) && !(c.witnesses || []).some(w => w !== c.killerId)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-everyone-grieves",
+   "area": "conversation",
+   "why": "only those close to the dead are said to have been close",
+   "file": "src/js/game.js",
+   "find": "return !!b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1);",
+   "replace": "return !!b;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-work-unsaid",
+   "area": "conversation",
+   "why": "the line says the day's real work",
+   "file": "src/js/game.js",
+   "find": "      if (today) return today;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
+   "id": "today-line-name-unlearned",
+   "area": "conversation",
+   "why": "the grief line does not name or describe a dead person whose name the player never learned",
+   "file": "src/js/game.js",
+   "find": "(this.state.systemArrived || this.nameKnown(lost) ? `",
+   "replace": "(true ? `",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
   }
  ]
 }

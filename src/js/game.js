@@ -151,6 +151,7 @@
 //   - sense_marks_shared: dowsing and echo_location markSeen their revealed tiles 'shared' — the world-map overlay agrees with the log ("water, south, 3 tiles" / "3x3 revealed"); never 'visited' until walked (code: _activateAbilityInner, playtest explorer 2026-10-11)
 //   - sense_provenance_honest: 'shared' no longer means only "a villager shared it" — dowsing/echo_location land sensed ground as 'shared' with by='dowsing'|'echo_location'. sharedTileNote(x, y) names the provenance honestly for both map taps (sensed ground was never "shown to you by someone"); the codex MAPS header says "walked — or sensed" since villageMapKnown pools sensed ground (code: sharedTileNote, break-it travel r13 2026-10-11)
 //   - dead_dont_theorize: theorizeWith refuses when over — the dead advance nothing: no theory lines, no skill encounters, no trust/energy/cheer/goals (code: theorizeWith, playtest explorer 2026-10-11)
+//   - today_line_true: the line under a person's name says work or grief only from the day's own records, never what the player could not know, and writes nothing (code: todayLine, griefOver, w16 2026-12-26)
 //   - no_mid_fight_theorize: theorizeWith refuses inCombat — theorizing is time-only (2 ticks) and tickAction no-ops in combat, so a stale conversation card could farm encounters, trust and energy for free; same class as the examineCell guard (code: theorizeWith, playtest explorer 2026-10-11)
 //   - day_parts: 4 nested (code: TIME)
 //   - ticks_per_day: defined in TIME (code: tickAction)
@@ -20471,6 +20472,47 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
     },
+    // griefOver(vid): the dead this person was close to (their own bond, at the
+    // 25 where it first settles into depth), this past week. Null unless the
+    // player knows of the death, and null when a person killed them and nobody
+    // but the killer saw it: this person can't know, and the line must not tell.
+    griefOver(vid) {
+      const day = (this.state.scholar || {}).day || 0;
+      const near = (this.corpses ? this.corpses() : []).filter(c => {
+        if (!c.villagerId || c.villagerId === vid || !this.corpseIsPerson(c) || !this.knowsDeath(c)) return false;
+        if (day - (c.dayDied || 0) > 7) return false;
+        if (c.killerId && this.getPerson(c.killerId) && !(c.witnesses || []).some(w => w !== c.killerId)) return false;
+        const b = ((this.state.village || {}).bonds || {})[this.bondKey(vid, c.villagerId)];
+        return !!b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1);
+      });
+      return near.length ? near[near.length - 1].villagerId : null;
+    },
+    // todayLine(vid): what they are really at, or did today, from the game's own
+    // records: the chore they hold right now, the trip or duty they took today,
+    // the standing ask they worked. Work that is private, or that no record
+    // names, says nothing. No draws, so looking changes no choice.
+    todayLine(vid) {
+      const v = this.state.village || {}, day = (this.state.scholar || {}).day || 0;
+      if ((v.away || {})[vid]) return null;
+      const pro = (this.getPerson(vid) || {}).pro || (['she', 'he', 'they'][this._hashStr(vid) % 3]);
+      const Sub = Text.proBundle(pro).Sub, is = Text.conj('be', pro), has = Text.conj('have', pro);
+      const o = (v.objectives || {})[vid];
+      const now = o && o.kind === 'HAVEN_CHORE' && o.state === 'indoor' ? {
+        fire: 'feeding the fire', repair: 'at the repairs', sweep: 'sweeping up', cook: 'at the cooking',
+        garden: 'at the garden beds', build: 'at the building work', teach: 'showing somebody how a thing is done',
+      }[o.chore] : null;
+      if (now) return `${Sub} ${is} ${now}.`;
+      const w = (v.workedToday || {})[vid], a = (v.assignments || {})[vid];
+      const task = w && w.day === day ? w.task : a && a.lastDay === day ? a.task : null;
+      const did = {
+        forage: 'been out gathering', hunt: 'been out hunting', fish: 'been fishing', water: 'been hauling water',
+        traps: 'walked the traps', guard: 'stood guard', patrol: 'been out on patrol', scout: 'been out scouting',
+        wood: 'been cutting wood', stone: 'been prying loose stone', deadfall: 'been gathering deadfall',
+        garden: 'worked the garden', cook: 'been cooking', tend: 'been tending the fire and the sick',
+        teach: 'been teaching', mend: 'been mending gear',
+      }[task];
+      return did ? `${Sub} ${has} ${did} today.` : null;
+    },
     // personActivityLine: what they're doing, in plain observed language.
     // For the pre-System person sheet — no stats, just eyes.
     personActivityLine(vid) {
@@ -20492,6 +20534,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ease: `${pb.Sub} ${Text.conj('look', pro)} almost relaxed. Almost.`,
         calm: `${pb.Sub} ${Text.conj('be', pro)} by the fire, watching it.`,
       };
+      // Real grief first, then a need that shows on them, then the day's work.
+      const lost = this.griefOver(vid);
+      if (lost) return `${pb.Sub} ${Text.conj('be', pro)} quiet. ` + (this.state.systemArrived || this.nameKnown(lost) ? `${this.displayName(lost)} is gone, and the two of them were close.` : `Someone ${pb.sub} ${pro === 'they' ? 'were' : 'was'} close to is gone.`);
+      const today = ['fear', 'hunger', 'exhaustion'].includes(need) ? null : this.todayLine(vid);
+      if (today) return today;
       let line = map[need] || map.calm;
       if (mood === 'grieving' && need !== 'grief') line = `${pb.Sub} went quiet a while ago. Nobody's asked.`;
       return line;
