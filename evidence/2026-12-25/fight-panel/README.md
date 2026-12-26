@@ -14,7 +14,8 @@ row and asks "which?"; one aim alone still acts at once.
 
 | 192 turns, all 48 kits | before | after |
 |---|---|---|
-| legal aims that cannot be pressed | some on 88 turns | 0 |
+| turns with a target you could not press | 91 | 0 |
+| uprising turns with something you could not say | 48 of 48 | 0 |
 
 | Rows under More (390x736) | before | after | page height before | after |
 |---|---|---|---|---|
@@ -36,7 +37,7 @@ list moves.
   left and right, and a beast to the west is drawn left, to the east right.
 - Bots: capable and competent do not read this list. The play-loop bot does.
   Six pairs (87601-87606, 90 days, playloop): every press in all 105 fights is
-  the same and the whole result files are byte for byte the same. 10 of the
+  the same and the whole result files are byte for byte the same. 8 of the
   105 fights had four foes or more at once. No bearer held Blink.
 
 **Not covered.** A bot holding Blink now lands on the first named spot instead
