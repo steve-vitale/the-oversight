@@ -751,6 +751,7 @@
     // and its words stay unread until opened (wire: newsSqueeze).
     ui.newsItem = sight || null;
     const newsFold = !!sight && (ui.more || ui.newsSqueeze) && !ui.newsOpen && !!newsHead;
+    ui.newsText = newsText;
     const news = !sight ? ''
       : newsFold ? `<button type="button" class="pl-card pl-news fold" data-pl="news" aria-expanded="false"><span class="pl-eyebrow">Smoke on the horizon</span><span class="pl-news-head">${esc(newsHead)}</span></button>`
       : (ui.more || ui.newsSqueeze) ? `<button type="button" class="pl-card pl-news" data-pl="news" aria-expanded="true"><span class="pl-eyebrow">Smoke on the horizon</span><p>${esc(newsText)}</p></button>`
@@ -1590,6 +1591,23 @@
     // again there, it gives back what the page runs over and scrolls inside
     // itself, as the place's line does.
     const card = root.querySelector('.pl-place .pl-news');
+    // Folded for room, it opens again by itself once the room is back (the
+    // beast gone, a shorter line): its last full height is known.
+    if (card && card.classList.contains('fold') && ui.newsSqueeze && !ui.more && !ui.newsOpen) {
+      // The place fills the screen; its free room is the slack between its
+      // rows (the foot is pushed down), plus any left under the page.
+      const pad = card.closest('.pl-pad'), gap = pad ? parseFloat(getComputedStyle(pad).rowGap) || 0 : 0;
+      const kids = pad ? [...pad.children].filter(k => k.getClientRects().length).map(k => k.getBoundingClientRect()) : [];
+      let room = Math.max(0, window.innerHeight - document.documentElement.scrollHeight);
+      for (let i = 1; i < kids.length; i++) room += Math.max(0, kids[i].top - kids[i - 1].bottom - gap);
+      // Its whole height now, measured in place (no paint between).
+      const h0 = card.getBoundingClientRect().height, head = card.querySelector('.pl-news-head');
+      const full = document.createElement('p'); full.textContent = ui.newsText || '';
+      card.classList.remove('fold'); if (head) head.style.display = 'none'; card.appendChild(full);
+      const h1 = card.getBoundingClientRect().height;
+      full.remove(); if (head) head.style.display = ''; card.classList.add('fold');
+      if (room >= h1 - h0) { ui.newsSqueeze = false; rerender(); return; }
+    }
     if (card && !card.classList.contains('fold') && !ui.more) {
       const over = document.documentElement.scrollHeight - window.innerHeight;
       if (over > 1 && !ui.newsSqueeze && !ui.newsOpen) {

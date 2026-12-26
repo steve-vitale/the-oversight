@@ -78,4 +78,15 @@ SCENES['r-bodies-crowd'] = async (P, ok) => {
     e.text = "Straight lines. You had forgotten straight lines. Beds, and a scarecrow in somebody's good coat, and smoke behind it. Stonebridge — 23 people, 117 days in. Farmers, by the look of it. They know 14 plants — 9 new to you. They look lean — hungry, even. Food would talk here. You had been getting used to being the only ones.";
   });
   ok('the longest news does not fit beside them, and waits folded', await round(P, ok, 'longest'));
+  // PREPARED: the beast goes, and the news is a short one. The room is back,
+  // so the news opens whole by itself.
+  await P.prep((G) => {
+    G.state.worldMonsters = (G.state.worldMonsters || []).filter(m => !(m.tx === G.map.px && m.ty === G.map.py));
+    if (G.syncMonsterAlias) G.syncMonsterAlias();
+    G.state.scholar.animal = null;
+    const e = (G.log || []).find(x => / — \d+ people, \d+ days? in\./.test(G.playLine(x)));
+    e.text = 'You see smoke on the horizon. Stonebridge — 23 people, 117 days in.';
+  });
+  const Q = await look(P);
+  ok('room back: the news opens whole by itself, and the place fits', !Q.threat && !!Q.news && !Q.news.folded && /117 days in/.test(Q.news.text) && Q.page <= Q.inner + 1, { news: Q.news, page: Q.page, inner: Q.inner });
 };

@@ -37058,6 +37058,19 @@
      "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
     }
    ]
+  },
+  {
+   "id": "crowded-place-news-stays-folded",
+   "area": "conversation",
+   "why": "Folded for room, the news opens whole by itself once the room is back. Leaving it folded; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (room >= h1 - h0) { ui.newsSqueeze = false; rerender(); return; }",
+   "replace": "      if (false) { ui.newsSqueeze = false; rerender(); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
   }
  ]
 }

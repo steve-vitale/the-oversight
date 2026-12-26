@@ -87,6 +87,14 @@ SCENES['n-news-fold'] = async (P, ok) => {
     return 'prepared';
   });
   ok('a camp is first seen here', !!sight, sight);
+  // PREPARED: quiet ground. A beast that came with the walk would crowd the
+  // place, and a crowded place folds the news for room (r-bodies-crowd);
+  // this scene is the news alone, and then with a squirrel (below).
+  await P.prep((G) => {
+    G.state.worldMonsters = (G.state.worldMonsters || []).filter(m => !(m.tx === G.map.px && m.ty === G.map.py));
+    if (G.syncMonsterAlias) G.syncMonsterAlias();
+    G.state.scholar.animal = null; G.state.strangerNear = null; G.pendingEncounter = null;
+  });
   await round(P, ok, 'smoke');
   // PREPARED: the longest first sight the camp voices can say, about the
   // longest-named camp of this world: the longest opening, every fact
