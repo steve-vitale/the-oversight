@@ -2121,7 +2121,7 @@
             try { if (!this.convoWouldBlock(vid, closers[ci])) { closerLine = closers[ci]; break; } } catch (e) { closerLine = closers[ci]; break; }
           }
           if (closerLine) {
-            try { if (this.sayLine(vid, closerLine)) { spokenText = closerLine; closedOut = true; } } catch (e) {}
+            try { if (this.sayLine(vid, closerLine, { aside: true })) { spokenText = closerLine; closedOut = true; } } catch (e) {}
           }
         }
         if (!spokenText) {
