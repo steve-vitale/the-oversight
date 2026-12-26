@@ -32,7 +32,8 @@ list moves.
 **Checks**
 - `scripts/godpath/test-fight-every-aim.js` walks the screen's own render();
   `--control` puts the cut at three back and fails; eight mutants killed.
-- `scripts/fight-aim-browser.js`, real touch, 390x736 and 390x844: 68 of 68.
+- `scripts/fight-aim-browser.js`, real touch, 390x736 and 390x844: 74 of 74 on
+  the merged tree.
   Prepared scenes. All 42 of Blink's spots named by steps are read on one
   line. North is up on the board and the map; the place scene has no up, only
   left and right, and a beast to the west is drawn left, to the east right.
