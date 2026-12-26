@@ -394,7 +394,9 @@
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
         const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
-        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
+        let food = '';
+        try { food = Game.petitionFoodWords ? ' ' + Game.petitionFoodWords(pp).text : ''; } catch (e) { console.warn('[app] petition food', e && e.message); }
+        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.${esc(food)}<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
       let ac = null;
       try { ac = Game.aidCrisis ? Game.aidCrisis() : null; } catch (e) {}
@@ -13708,6 +13710,7 @@
       // PRE-SYSTEM: observed info only. No names unless earned, no health
       // bars, no stats. You're just a person meeting strangers.
       const commNote = comm.level === 'none' ? 'You share no words.'
+        : comm.via ? (comm.via === villagerId ? 'You share no words, and they understand you anyway.' : `You share no words. ${Game.displayName(comm.via)} can carry them between you.`)
         : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You can talk.';
       const rough = health < 40 ? " They look rough — hurt or sick, you can't tell which." : '';
       infoHtml = `<p class="small">${esc(Game.personActivityLine(villagerId))}${rough}</p>

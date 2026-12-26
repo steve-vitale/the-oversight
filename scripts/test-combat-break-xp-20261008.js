@@ -58,7 +58,8 @@ function holdAbility(Game, s, id, level) {
 
   console.log('--- B. compost_king "Bury Food" must actually bury ---');
   holdAbility(Game, s, 'compost_king', 1);
-  s.inventory = [{ name: 'Test Berries', kcalEach: 50, units: 2, spoilDay: 99 }];
+  // It buries only what has gone bad (the lead's call, 2026-12-25), so they are spoiled.
+  s.inventory = [{ name: 'Test Berries', kcalEach: 50, units: 2, spoilDay: -99 }];
   const invBefore = s.inventory[0].units;
   Game.activateAbility('compost_king');
   const buried = s.inventory.length === 0 || (s.inventory[0] && s.inventory[0].units === invBefore - 1);
