@@ -48,7 +48,7 @@
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
 //   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
 //   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
-//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
+//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), one with no way for its whole body to within its longest reach of you cannot catch you and one that catches you stands only where it could have walked (comesTo), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach
@@ -744,6 +744,58 @@
     try { if (G.keepsakeAnchorPursuit) left -= G.keepsakeAnchorPursuit(); } catch (e) { warn('anchor', e); }
     return left;
   }
+  // CAN IT GET TO YOU (2026-12-26): the run asked only how fast it was, so a tiger
+  // held off by trees "never stopped", ran you down without moving, or was put
+  // beside you through them. One search answers the button and what happens:
+  // the squares its whole body can walk to over this ground. It goes round
+  // you, never over you; anyone else on the board moves. What flies or breaks its way through is not held,
+  // nor is a titan or a piece of one.
+  function heldByGround(m) {
+    const md = m.mdef || {};
+    if (md.flight || md.campaignNode || (m.battleSize || 0) > 3) return false;
+    try { return !((G.glasswingIs && G.glasswingIs(m)) || (G.isTitan && G.isTitan(md.id)) || ((G.encConfig && G.encConfig(m)) || {}).bulldoze); } catch (e) { warn('held', e); return false; }
+  }
+  function longestReach(m) {
+    let far = 1;
+    try {
+      for (const a of G.tbMoveKit(m)) {
+        const type = (a.pattern || {}).type;
+        if (a.tactic || !Array.isArray(a.damage) || type === 'rush') continue; // a rush bites beside you
+        far = Math.max(far, G.tbMonsterReach({ mdef: { attack: a } }));
+      }
+    } catch (e) { warn('reach', e); }
+    return far;
+  }
+  // {way: could it come to where some blow of its reaches you, at: the free square
+  // nearest you that it could walk to (only when asked to stand there), or null}
+  function comesTo(m, p, stand) {
+    const held = heldByGround(m), gm = G.tbGridMax(), size = G.fighterSize(m), det = G.genDetail(G.map.px, G.map.py);
+    const touch = (x, y) => Math.max(x - p.mx, p.mx - x - size + 1, y - p.my, p.my - y - size + 1, 0);
+    // As its blows measure it (game.js tbMonsterTurn): a wide beast's from its top
+    // left square, until reach goes by the nearest part of the body (tbGap).
+    const gap = (x, y) => G.tbGap || m.battleSize ? touch(x, y) : cheb(x, y, p.mx, p.my);
+    const fits = (x, y) => {
+      if (x < 0 || y < 0 || x + size - 1 > gm || y + size - 1 > gm || touch(x, y) < 1) return false; // not over you
+      if (held) for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) if (G.cellProps((det[y + dy] || [])[x + dx]).blocks) return false;
+      return true;
+    };
+    const seen = new Set([m.mx * 64 + m.my]), walk = [[m.mx, m.my]], here = gap(m.mx, m.my);
+    let near = here;
+    const far = stand ? 0 : longestReach(m); // for the button, near enough is enough
+    for (const [x, y] of walk) if (near <= far) break; else for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const k = (x + dx) * 64 + y + dy;
+      if (seen.has(k) || !fits(x + dx, y + dy)) continue;
+      seen.add(k); walk.push([x + dx, y + dy]);
+      near = Math.min(near, gap(x + dx, y + dy));
+    }
+    let at = null, best = Math.max(1, here);
+    if (stand && touch(m.mx, m.my) > 1) for (const [x, y] of walk.sort((a, b) => a[1] - b[1] || a[0] - b[0])) {
+      const d = gap(x, y), off = cheb(x, y, m.mx, m.my);
+      if (d > best || (d === best && at && off >= at.off) || !G.tbCanOccupy(m, x, y)) continue;
+      best = d; at = { x, y, off };
+    }
+    return { way: !held || near <= longestReach(m), at };
+  }
   function escapePlan(mode) {
     const R = read();
     if (!R) return { ok: false, why: 'No fight.' };
@@ -775,6 +827,7 @@
       // as fast as you keeps its distance and tires (chasePersistence); only
       // a faster one gains on you, and the relentless never stop.
       if (ms <= speed) { outrun.push({ m, why: ms < speed ? `you are faster (${speed} to its ${ms})` : `it keeps pace and tires (${ms} to your ${speed})` }); continue; }
+      if (!comesTo(m, p).way) { lost.push({ m, noWay: true, why: 'it has no way through to you' }); continue; }
       if (nat === 'relentless') { caught.push({ m, why: 'it never stops' }); continue; }
       // A faster chaser runs you down, but it tires: each run spends one of
       // its pursuits (m._pursuit, chasePersistence, as the grid's crossings do).
@@ -791,6 +844,8 @@
       if (!e.ok) continue;
       const bits = [];
       if (e.blows.length) bits.push(`Turning your back gives ${e.blows.length > 1 ? 'them' : 'it'} a free blow.`);
+      const shut = e.lost.filter(x => x.noWay).length, all = e.lost.length + e.outrun.length + e.caught.length;
+      if (shut) bits.push(all === 1 ? 'It has no way through to you.' : shut === all ? 'They have no way through to you.' : `${shut} of them can't get through to you.`);
       if (e.clear) bits.push('You get clear.');
       else bits.push(`It catches you: ${e.caught[0].why}.`);
       if (mode === 'drop') bits.push(`You leave the pack: ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
@@ -828,7 +883,7 @@
     }
     for (const x of e.lost) G.say(`${tellName(x.m)} loses you: ${x.why}.`);
     for (const x of e.outrun) G.say(`You leave ${tellName(x.m).replace(/^The /, 'the ')} behind: ${x.why}.`);
-    try { G.tele('fight_escape', { mode: e.mode, clear: e.clear, blows: e.blows.length, caught: e.caught.length, dropped: e.mode === 'drop' ? e.take.n : 0 }); } catch (err) { warn('tele', err); }
+    try { G.tele('fight_escape', { mode: e.mode, clear: e.clear, blows: e.blows.length, caught: e.caught.length, dropped: e.mode === 'drop' ? e.take.n : 0, noWay: e.lost.filter(x => x.noWay).length }); } catch (err) { warn('tele', err); }
     if (e.clear) {
       p.fled = true;
       if (f.betrayal) f.playerFled = true;
@@ -841,16 +896,9 @@
     // Caught: they close on you and the turn is spent.
     for (const x of e.caught) {
       if (x.left != null) x.m._pursuit = x.left - 1;
-      G.say(`${tellName(x.m)} runs you down: ${x.why}.`);
-      const spots = [];
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const nx = p.mx + dx, ny = p.my + dy;
-        if ((dx || dy) && G.tbCanOccupy(x.m, nx, ny)) spots.push([nx, ny]);
-      }
-      if (spots.length && G.fighterDistTo(x.m, p.mx, p.my) > 1) {
-        spots.sort((a, b) => cheb(a[0], a[1], x.m.mx, x.m.my) - cheb(b[0], b[1], x.m.mx, x.m.my));
-        x.m.mx = spots[0][0]; x.m.my = spots[0][1];
-      }
+      const to = comesTo(x.m, p, true).at;
+      if (to) { x.m.mx = to.x; x.m.my = to.y; }
+      G.say(G.fighterDistTo(x.m, p.mx, p.my) <= 1 ? `${tellName(x.m)} runs you down: ${x.why}.` : `${tellName(x.m)} comes after you: ${x.why}.`);
     }
     for (const x of e.lost.concat(e.outrun)) x.m.fled = true;
     if (G.tbEndCheck && G.tbEndCheck()) return { ok: true, clear: true };

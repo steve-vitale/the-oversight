@@ -37565,6 +37565,58 @@
      "cmd": "scripts/godpath/test-pack-action-feedback.js"
     }
    ]
+  },
+  {
+   "id": "run-forgets-the-ground",
+   "why": "w14 2026-12-26: a tiger held off by trees 'never stops', so the run was refused for good",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (!comesTo(m, p).way) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "catch-through-the-trees",
+   "why": "w14 2026-12-26: being caught put the animal beside you through trees it could not pass",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (held) for (let dy",
+   "replace": "if (false) for (let dy",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "only-its-corner-fits",
+   "why": "w14 2026-12-26: the way in must fit the whole body, not its top left square",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "gm = G.tbGridMax(), size = G.fighterSize(m)",
+   "replace": "gm = G.tbGridMax(), size = 1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
+  },
+  {
+   "id": "trees-hold-what-flies",
+   "why": "w14 2026-12-26: what flies or breaks its way through is not held by trees",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (md.flight || md.campaignNode ||",
+   "replace": "if (md.campaignNode ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-no-way-no-catch.js"
+    }
+   ]
   }
  ]
 }
