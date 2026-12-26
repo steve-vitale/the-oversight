@@ -15,6 +15,8 @@ In garden sow 16, a resident sowed a bed in only some runs:
 
 That is below the 8 runs per bot the terms required, so the set has no verdict. On seed 79801, with the observer described below, neither bot had a resident-sown bed at all. The sow is therefore proven by direct scenes, not by sims.
 
+**The effect over a whole run is not measured.** Exposure was thin, so there is no verdict. The proof is the direct scenes below.
+
 ## The missing split, now recorded
 
 The sow rule now lives in one function, `Game.gardenSowReasons(vid)`, which returns `{trade, magic, learned}`. `gardenMaySow` reads it, and nothing anyone does changes.

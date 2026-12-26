@@ -38526,7 +38526,7 @@
    "id": "garden-keeper-silent-swap",
    "why": "the beds change hands with nobody asking and nobody answering",
    "file": "src/js/gardenCultivation.js",
-   "find": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;\n      this.say(`🌱 ${H} asks ${Kn} for the garden: \"Let me take the beds. I can make them pay.\" ${Kn} hands them over: \"Then they're yours. I'll help where I can.\"`);",
+   "find": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;\n      tell(`🌱 ${H} asks ${Kn} for the garden: \"Let me take the beds. I can make them pay.\" ${Kn} hands them over: \"Then they're yours. I'll help where I can.\"`);",
    "replace": "      v.gardenKeeper=holder;v.gardenKeeperNamed=false;"
   },
   {
