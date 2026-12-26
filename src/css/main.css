@@ -1799,7 +1799,8 @@ body.titan-fight .detail .cell .plantsprite { width:100%; height:100%; }
    its anchor cell so a 200%/300% sprite sizes against the cell. The wrapper
    is a will-change:transform containing block (FLIP glide); left inline at
    0 width it collapsed every multi-tile body to 0x0. */
-.detail .cell [data-ent].ent-multi { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.detail .cell [data-ent].ent-multi { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block;
+  z-index: 2; } /* over the squares beside its anchor, which are painted after it and hid all but one square of the body */
 .cell .multitile svg.sprite { max-width: none; max-height: none; }
 
 /* TITAN BAR: the marquee over the arena. Face, title, one long bar in three

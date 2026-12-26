@@ -40664,6 +40664,19 @@
      "cmd": "scripts/test-skill-evolutions.js"
     }
    ]
+  },
+  {
+   "id": "big-body-under-its-squares",
+   "area": "conversation",
+   "why": "A foe on four squares is one figure across all of them. Under its neighbours again, only its first square shows; screen-truth-check editor-body must see it.",
+   "file": "src/css/main.css",
+   "find": "  z-index: 2; } /* over the squares beside its anchor",
+   "replace": "  } /* over the squares beside its anchor",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only editor-body"
+    }
+   ]
   }
  ]
 }
