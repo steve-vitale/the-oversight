@@ -150,6 +150,46 @@
     return list.filter(c => !inside.has(c.id)).map(c => (c.options ? Object.assign({}, c, c.ask) : c));
   }
 
+  // One row for one act. Aims that share a fold (fightChoices.js) become a
+  // single choice whose options are the aims; one aim alone stays as it is
+  // and acts at once. ground: the spots a leap could end on that have no
+  // name of their own, last in the list.
+  function folded(list, ground) {
+    const out = [], rows = {};
+    for (const c of list) {
+      const k = c.fold && c.fold.key;
+      if (!k) { out.push(c); continue; }
+      if (rows[k]) { rows[k].push(c); continue; }
+      rows[k] = [c]; out.push(rows[k]);
+    }
+    return out.map(c => {
+      if (!Array.isArray(c)) return c;
+      const all = c.concat((ground || []).filter(o => o.fold.key === c[0].fold.key));
+      if (all.length < 2) return c[0];
+      const f = c[0].fold;
+      return { id: 'fold:' + f.key, group: c[0].group, label: f.label, promise: f.promise, aims: true, options: all, ask: { label: f.label, promise: f.promise, title: f.title } };
+    });
+  }
+  // Closing in and striking keep their own button up front, as before; only
+  // what is left of them under More is one row.
+  const PLAIN = /^(move:close|act:strike)$/;
+  function rowsOf(v) {
+    const list = asked(v.choices || []);
+    const own = list.filter(c => c.fold && PLAIN.test(c.fold.key));
+    const rest = folded(list.map(c => (own.includes(c) ? Object.assign({}, c, { fold: null, plain: c.fold }) : c)), v.ground);
+    return rest;
+  }
+  function under(rest) { return folded(rest.map(c => (c.plain ? Object.assign({}, c, { fold: c.plain }) : c))); }
+  // The aims, each with its name and what shows of it, under whom it is for.
+  function aims(list) {
+    let head = null;
+    return list.map(o => {
+      const h = o.head && o.head !== head ? `<p class="pl-fc-head">${esc(o.head)}</p>` : '';
+      head = o.head;
+      return h + choiceBtn(Object.assign({}, o, { label: o.who, promise: o.about, cost: null }));
+    }).join('');
+  }
+
   // The things you could give, under what it would do with them.
   function given(list) {
     const part = (head, l) => (l.length ? `<p class="pl-fc-head">${esc(head)}</p>${l.map(o => choiceBtn(Object.assign({}, o, { promise: o.price }))).join('')}` : '');
@@ -189,14 +229,17 @@
     // rest stay under More choices).
     style();
     const base = window.innerHeight < 780 ? 3 : 4;
-    const open = st8.pick && v.mine ? (v.choices || []).find(c => c.id === st8.pick && c.options) : null;
+    const rows = v.mine ? rowsOf(v) : [];
+    const every = v.mine ? rows.concat(under(asked(v.choices || []))) : [];
+    const open = st8.pick ? every.find(c => c.id === st8.pick && c.options) || null : null;
     if (!open) st8.pick = null;
     for (let max = base; ; max--) {
-      const pk = pickMain(asked(v.choices || []), max);
+      const pk = pickMain(rows, max);
+      pk.rest = under(pk.rest);
       const list = open ? open.options : st8.more ? pk.rest : pk.main;
       const body = v.mine
-        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} ${open.options.length > 6 ? 'Trifles are further down.' : ''}</p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${open ? given(list) : list.map(choiceBtn).join('')}</div>
-          <div class="pl-fc-row">${open ? '<button type="button" class="pl-choice" data-pl-fcback="1"><span>Keep it all</span><small>Go back. Costs no turn.</small></button>' : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
+        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} <b class="pl-fc-below" data-pl="below"></b></p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${open ? (open.aims ? aims(list) : given(list)) : list.map(choiceBtn).join('')}</div>
+          <div class="pl-fc-row">${open ? `<button type="button" class="pl-choice" data-pl-fcback="1"><span>${open.aims ? 'Never mind' : 'Keep it all'}</span><small>Go back. Costs no turn.</small></button>` : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
         <div class="pl-art pl-fc-art">${svg}${threat}
@@ -215,7 +258,7 @@
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
-        const which = !open && (v.choices || []).find(c => c.id === btn.dataset.plFc && c.options);
+        const which = !open && every.find(c => c.id === btn.dataset.plFc && c.options);
         if (which) { st8.pick = which.id; rerender(); return; }
         st8.mark = (g.log || []).length;
         st8.more = false; st8.pick = null;
@@ -227,6 +270,12 @@
         rerender();
       };
     });
+    // A list longer than its frame says so, and says so until its end shows.
+    const box = root.querySelector('.pl-fc-pick'), below = root.querySelector('[data-pl="below"]');
+    if (box && below) {
+      const tell = () => { const more = box.scrollHeight - box.clientHeight - box.scrollTop > 8; below.textContent = !more ? '' : open.aims ? 'More further down.' : 'Trifles are further down.'; box.classList.toggle('pl-fc-longer', more); };
+      box.onscroll = tell; tell();
+    }
     const back = root.querySelector('[data-pl-fcback]');
     if (back) back.onclick = (ev) => { ev.preventDefault(); st8.pick = null; rerender(); };
     const more = root.querySelector('[data-pl-fcmore]');
@@ -257,6 +306,8 @@
       .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
       /* what you could give: two to a row, and a full pack scrolls here with the way back always in sight */
       .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:36vh;overflow-y:auto}
+      .pl-fc .pl-fc-pick.pl-fc-longer{-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+      .pl-fc .pl-fc-below{font-weight:700}
       .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700}
       .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
       .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%}
