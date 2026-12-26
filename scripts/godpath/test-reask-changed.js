@@ -14,9 +14,16 @@
 // 2. each kind of change brings one ask, and the card says what changed in
 //    their words: their home's stores ran low, ran out; trouble at home; a
 //    partner gone to Haven; a partner buried; one of their own newly at
-//    Haven; Haven's food, Haven's roof, when their village met Haven;
-// 3. Haven's food turning over in a village that never met Haven and has
-//    nobody at Haven brings none;
+//    Haven; Haven's food, Haven's roof, when that stood in the way at the no
+//    and word of it has reached their village (someone from Haven at their
+//    fire);
+// 3. a Haven change brings someone back only by its causes (the lead
+//    2026-12-25, no timer): (a) word must reach them the way news travels:
+//    Haven able to feed one more brings no ask until someone from Haven is at
+//    their fire (failing control: Haven's live numbers ask at once); (b) it
+//    must be what stood in the way: food turning over when food was not short
+//    at the no, or when the roof still stands in the way, brings none
+//    (failing control: the old rule asks);
 // 4. an old save's refusal (no record of their life) takes the state when
 //    first read as the last ask.
 // Usage: node scripts/godpath/test-reask-changed.js [seed]
@@ -43,9 +50,13 @@ const K = require('./lib');
   a.partner = null;
   for (const p of ov.roster) if (p) p.leaveResolve = 0;
   const v = S.village; v.cameFrom = v.cameFrom || {};
-  const kc0 = G.villageKnowsHavenByContact, fs0 = G.foodSupports, gs0 = G.growthStatus;
-  let knows = false, fed = false, room = false;
-  G.villageKnowsHavenByContact = () => knows;
+  const fs0 = G.foodSupports, gs0 = G.growthStatus;
+  let fed = false, room = false;
+  // Word of Haven reaching their village: someone from Haven at their fire.
+  // catchUpSim on a visit calls havenWordReaches (checked in section 6); the
+  // drills call it alone so the village's own days are not caught up here.
+  const visit = () => G.havenWordReaches(ov.id);
+  const rec = () => m.turnedAway['p:' + a.id];
   G.foodSupports = function () { const r = fs0.apply(this, arguments); return Object.assign({}, r, { ok: fed }); };
   G.growthStatus = function () { const g = gs0.apply(this, arguments); return Object.assign({}, g, { room: room ? 3 : 0 }); };
   // a day: resolve stays high for a, nobody else is minded to go; any ask
@@ -87,8 +98,9 @@ const K = require('./lib');
     { k: 'partner', name: 'partner at Haven', why: /Since I last asked: .* is with you\. I am coming to them/, make: () => { a.partner = b.id; const someone = (v.roster || []).find(id => id !== G.villagerId); ov.goneToHaven = Object.assign({}, ov.goneToHaven, { [b.id]: someone }); }, undo: () => { a.partner = null; delete ov.goneToHaven[b.id]; } },
     { k: 'bereaved', name: 'partner buried', why: /I buried/, make: () => { a.partner = b.id; b.alive = false; b.deathDay = ov.day | 0; }, undo: () => { a.partner = null; b.alive = true; delete b.deathDay; } },
     { k: 'word', name: 'one of theirs at Haven', why: /Since I last asked: .* with you\. They send word it is better/, make: () => { const someone = (v.roster || []).find(id => id !== G.villagerId && !v.cameFrom[id]); v.cameFrom[someone] = ov.id; }, undo: () => { for (const id in v.cameFrom) if (v.cameFrom[id] === ov.id) delete v.cameFrom[id]; } },
-    { k: 'haven-food', name: 'Haven can feed', why: /can feed one more/, make: () => { knows = true; fed = true; }, undo: () => { fed = false; knows = false; } },
-    { k: 'haven-room', name: 'Haven has a roof', why: /roof to spare/, make: () => { knows = true; room = true; }, undo: () => { room = false; knows = false; } },
+    // PREPARED: the no is recorded with only that one thing short at Haven.
+    { k: 'haven-food', name: 'Haven can feed', why: /can feed one more/, make: () => { rec().life.fed = false; rec().life.room = true; room = true; fed = true; visit(); }, undo: () => { fed = false; room = false; } },
+    { k: 'haven-room', name: 'Haven has a roof', why: /roof to spare/, make: () => { rec().life.fed = true; rec().life.room = false; fed = true; room = true; visit(); }, undo: () => { room = false; fed = false; } },
   ];
   for (const c of cases) {
     const q0 = asksIn(5);
@@ -101,12 +113,39 @@ const K = require('./lib');
     asksIn(3);
   }
 
-  T.section('3. Haven changed, but they would not know');
-  knows = false; fed = false; asksIn(3);
+  T.section('3. a Haven change, by its causes');
+  // (a) the word must travel. Food was what stood in the way; Haven can now
+  // feed one more, but nobody from Haven has been to their fire since.
+  fed = false; room = true; asksIn(3); rec().life.fed = false; rec().life.room = true;
   fed = true;
   const r3 = asksIn(10);
-  T.ok('Haven can feed one more, their village never met Haven and has nobody there: no ask', r3.k === 0, r3.k);
-  fed = false; asksIn(3);
+  T.ok('Haven can feed one more, no word has reached them: no ask in ten days', r3.k === 0, r3.k);
+  // failing control: Haven's live numbers as their word (the moment it flips)
+  const life0 = G.applicantLife;
+  G.applicantLife = function (app) { const o = life0.apply(this, arguments); o.word = { day: (S.scholar.day | 0) + 1, fed: o.fed, room: o.room }; return o; };
+  const r3c = asksIn(1);
+  G.applicantLife = life0;
+  T.ok('failing control: read from Haven\'s live numbers, they ask at once', r3c.k === 1, r3c.k);
+  rec().life.fed = false; rec().life.room = true;
+  S.scholar.day += 1; visit();
+  const r3v = asksIn(3);
+  T.ok('someone from Haven at their fire: word reaches them, one ask', r3v.k === 1 && (r3v.first.since || []).includes('haven-food'), r3v.first && r3v.first.since);
+  // (b) it must be what stood in the way.
+  const oldRule = (prev, now) => (prev.fed === false && now.fed === true) || (prev.room === false && now.room === true);
+  // food was not short at the no: food news means nothing to them
+  fed = false; asksIn(2); rec().life.fed = true; rec().life.room = false;
+  S.scholar.day += 1; fed = true; room = false; visit();
+  const r3b = asksIn(5);
+  T.ok('food was not what stood in the way: no ask', r3b.k === 0, r3b.k);
+  // both stood in the way and only food cleared
+  rec().life.fed = false; rec().life.room = false;
+  S.scholar.day += 1; fed = true; room = false; visit();
+  const before = JSON.parse(JSON.stringify(rec().life));
+  const r3d = asksIn(5);
+  T.ok('food cleared but the roof still stands in the way: no ask', r3d.k === 0, r3d.k);
+  const nowLife = Object.assign({}, before, { fed: true, room: false });
+  T.ok('failing control: the old rule asks on that food news', oldRule(before, nowLife) === true);
+  fed = false; room = false; asksIn(3);
 
   T.section('4. an old save');
   const ta = m.turnedAway['p:' + a.id];
@@ -118,10 +157,17 @@ const K = require('./lib');
   const r5 = asksIn(10);
   T.ok('then their home starves: one ask', r5.k === 1, r5.k);
   ov.famine = false;
-  G.villageKnowsHavenByContact = kc0; G.foodSupports = fs0; G.growthStatus = gs0;
+  G.foodSupports = fs0; G.growthStatus = gs0;
 
   T.section('5. each change counts on its own, the reason unchanged');
-  const base = { cause: 'partner', home: 0, trouble: '', partnerHere: true, partnerDead: false, ties: 0, knows: false, need: false, fed: false, room: false };
+  const ovW = (S.otherVillages || []).find(o => o && !o.extinct && o !== ov) || ov;
+  delete ovW.havenWord;
+  G.catchUpSim(ovW, { how: 'seen-nearby' });
+  T.ok('smoke seen from two tiles carries no word of Haven', !ovW.havenWord, ovW.havenWord);
+  G.catchUpSim(ovW, { how: 'visit' });
+  T.ok('a visit to their fire carries word of Haven, dated today', !!ovW.havenWord && ovW.havenWord.day === (S.scholar.day | 0), ovW.havenWord);
+  const base = { day: 10, cause: 'partner', home: 0, trouble: '', partnerHere: true, partnerDead: false, ties: 0, need: false, fed: false, room: true, word: null };
+  const word = (d, f, r) => ({ day: d, fed: f, room: r });
   const ch = (d, scope) => G.applicantChanges(base, Object.assign({}, base, d), scope || 'person');
   T.ok('nothing changed: nothing', ch({}).length === 0, ch({}));
   T.ok('home short: home', ch({ home: 1 }).includes('home'));
@@ -131,9 +177,14 @@ const K = require('./lib');
   T.ok('their partner buried: bereaved', ch({ partnerDead: true }).includes('bereaved'));
   T.ok('a partner newly at Haven: partner', G.applicantChanges(Object.assign({}, base, { partnerHere: false }), base, 'person').includes('partner'));
   T.ok('one of theirs newly at Haven: word', ch({ ties: 1 }).includes('word'));
-  T.ok('Haven can feed them, their village met Haven: haven-food', ch({ fed: true, knows: true }).includes('haven-food'));
-  T.ok('Haven can feed them, their village never met Haven, nobody there: nothing', ch({ fed: true }).length === 0);
-  T.ok('Haven has a roof, their village met Haven: haven-room', ch({ room: true, knows: true }).includes('haven-room'));
+  T.ok('food stood in the way, word since says Haven can feed: haven-food', ch({ fed: true, word: word(11, true, true) }).includes('haven-food'));
+  T.ok('Haven can feed, no word since the no: nothing', ch({ fed: true }).length === 0 && ch({ fed: true, word: word(10, true, true) }).length === 0);
+  T.ok('food was not short at the no: nothing', G.applicantChanges(Object.assign({}, base, { fed: true }), Object.assign({}, base, { word: word(11, true, true) }), 'person').length === 0);
+  const noRoof = Object.assign({}, base, { fed: true, room: false });
+  T.ok('the roof stood in the way, word since says room: haven-room', G.applicantChanges(noRoof, Object.assign({}, noRoof, { word: word(11, true, true) }), 'person').includes('haven-room'));
+  const both = Object.assign({}, base, { room: false });
+  T.ok('both stood in the way, word says food only: nothing', G.applicantChanges(both, Object.assign({}, both, { word: word(11, true, false) }), 'person').length === 0);
+  T.ok('both stood in the way, word says both: haven-food and haven-room', (() => { const c = G.applicantChanges(both, Object.assign({}, both, { word: word(11, true, true) }), 'person'); return c.includes('haven-food') && c.includes('haven-room'); })());
   T.ok('someone else from the village with a trade Haven needs: need', ch({ need: true }, 'village').includes('need'));
   T.ok('someone else from the village: a partner is not theirs', ch({ partnerDead: true }, 'village').length === 0);
   T.done();

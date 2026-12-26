@@ -11457,6 +11457,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.recordVillageLore(this.playerKnowerId(), village.id, { how: how });
           if (how === 'visit') {
             this.recordVillageLore('village:' + village.id, 'haven', { how: 'visit' });
+            if (this.havenWordReaches) this.havenWordReaches(village.id);
           }
         }
       } catch (e) {}

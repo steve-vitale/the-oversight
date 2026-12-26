@@ -17426,10 +17426,10 @@
   {
    "id": "refusal-holds-lifts-card",
    "area": "conversation",
-   "why": "the card's own reasons (pantry, room) do not lift the hold (retargeted to the life rule, w10 2026-12-25)",
+   "why": "A Haven change (food, a roof) brings someone back only once word of it has reached their village since the no (someone from Haven at their fire), never from Haven's live numbers.",
    "file": "src/js/membership.js",
-   "find": "      var knows = (now.ties | 0) > 0 || !!now.knows;",
-   "replace": "      var knows = true;",
+   "find": "      var heard = now.word && (now.word.day | 0) > (prev.day | 0) ? now.word : null;",
+   "replace": "      var heard = { fed: now.fed, room: now.room };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-reask-changed.js"
@@ -30580,7 +30580,7 @@
    "area": "conversation",
    "why": "Haven able to feed one more, when their village would know, lets a refused person ask again.",
    "file": "src/js/membership.js",
-   "find": "        if (prev.fed === false && now.fed === true) out.push('haven-food');",
+   "find": "        if (prev.fed === false && heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
    "replace": "",
    "checks": [
     {
@@ -30593,7 +30593,46 @@
    "area": "conversation",
    "why": "Haven with a roof to spare, when their village would know, lets a refused person ask again.",
    "file": "src/js/membership.js",
-   "find": "        if (prev.room === false && now.room === true) out.push('haven-room');",
+   "find": "        if (prev.room === false && heard.room && !(prev.fed === false && !heard.fed)) out.push('haven-room');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-food-not-what-stood",
+   "area": "conversation",
+   "why": "Haven able to feed one more brings someone back only if food stood in the way at the no.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.fed === false && heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "replace": "        if (heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-roof-still-blocks",
+   "area": "conversation",
+   "why": "Food news brings someone back only if the roof did not stand in the way too, unless the word says Haven has room.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.fed === false && heard.fed && !(prev.room === false && !heard.room)) out.push('haven-food');",
+   "replace": "        if (prev.fed === false && heard.fed) out.push('haven-food');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-visit-no-word",
+   "area": "conversation",
+   "why": "A visit to a village's fire carries word of how Haven stands (havenWordReaches from catchUpSim).",
+   "file": "src/js/game.js",
+   "find": "            if (this.havenWordReaches) this.havenWordReaches(village.id);\n",
    "replace": "",
    "checks": [
     {

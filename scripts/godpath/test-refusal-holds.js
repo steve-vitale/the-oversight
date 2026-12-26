@@ -8,8 +8,9 @@
 // applicantResolveTick, refuseApplication, applicationHeld):
 // 1. a person turned away, whose resolve stays high, does not ask again day
 //    after day while nothing changes;
-// 2. their home's famine, a new person from their home at Haven, or the
-//    card's own reasons changing (the pantry, Haven's room) lift the hold;
+// 2. their home's famine or a new person from their home at Haven lift the
+//    hold; Haven's food or roof lift it only when that stood in the way at
+//    the no and word has reached their village since (a visit to its fire);
 // 3. someone else from that village asking the same thing holds too, but a
 //    different ask (a trade Haven needs) is a new question;
 // 4. accepting is untouched.
@@ -96,30 +97,33 @@ async function probe(seed, control) {
   delete v.cameFrom[someone];
 
   // DESIGN CHANGE ON PURPOSE (the lead 2026-12-25: a person asks again only
-  // when something in their own life changed; Haven changing counts when
-  // they would know): the card's food or roof turning over lifts the hold
-  // only for a village that met Haven at its fire or has someone at Haven.
-  const fs0 = G.foodSupports; const was = !!fs0.call(G, 1).ok;
-  const kc0 = G.villageKnowsHavenByContact;
-  G.villageKnowsHavenByContact = () => false;
-  G.foodSupports = function () { return { ok: !was }; };
-  T.ok("the pantry line turns over, but their village never met Haven: still held", G.applicationHeld(mk(a)) === true);
-  G.villageKnowsHavenByContact = () => true;
-  T.ok("the pantry line turns over, and their village would know: the hold lifts only if Haven can now feed them", G.applicationHeld(mk(a)) === (was ? true : false));
-  G.foodSupports = fs0; G.villageKnowsHavenByContact = kc0;
+  // when something in their own life changed; a Haven change counts by its
+  // causes: it was what stood in the way at the no, and word of it has
+  // reached their village since, someone from Haven at their fire).
+  // PREPARED: the no is recorded with only Haven's food short, then only its
+  // roof.
+  const S = G.state, life = () => m.turnedAway['p:' + a.id].life;
+  const visit = () => { S.scholar.day = (S.scholar.day | 0) + 1; G.catchUpSim(ov, { how: 'visit' }); };
+  const fs0 = G.foodSupports, gs0 = G.growthStatus;
+  G.foodSupports = function () { const r = fs0.apply(this, arguments); return Object.assign({}, r, { ok: true }); };
+  G.growthStatus = function () { const g = gs0.apply(this, arguments); return Object.assign({}, g, { room: 3 }); };
+  life().fed = false; life().room = true; life().day = S.scholar.day | 0;
+  T.ok("Haven can now feed them, no word has reached their village: still held", G.applicationHeld(mk(a)) === true);
+  visit();
+  T.ok("someone from Haven at their fire, and food was what stood in the way: the hold lifts", G.applicationHeld(mk(a)) === false);
+  life().fed = true; life().room = true; life().day = S.scholar.day | 0; visit();
+  T.ok("the same word when nothing at Haven stood in the way: still held", G.applicationHeld(mk(a)) === true);
+  life().fed = true; life().room = false; life().day = S.scholar.day | 0;
+  T.ok("Haven has a roof now, no word since: still held", G.applicationHeld(mk(a)) === true);
+  visit();
+  T.ok("word reaches them, and the roof was what stood in the way: the hold lifts", G.applicationHeld(mk(a)) === false);
+  G.foodSupports = fs0; G.growthStatus = gs0;
+  life().day = S.scholar.day | 0;
   // The stores move (the nights the card counts change) but the answer
   // stays: still held (w10 2026-12-25).
   G.foodSupports = function () { const r = fs0.apply(this, arguments); return Object.assign({}, r, { stores: (r.stores | 0) + 900, nightsShown: (r.nightsShown | 0) + 4, reserveShown: (r.reserveShown | 0) + 3 }); };
   T.ok('the stores move but the card\'s answer does not: still held', G.applicationAsks(mk(a)) !== '' && G.applicationHeld(mk(a)) === true, G.applicationAsks(mk(a)));
   G.foodSupports = fs0;
-
-  const gs0 = G.growthStatus; const room0 = (gs0.call(G).room || 0) > 0;
-  G.growthStatus = function () { const g = gs0.apply(this, arguments); return Object.assign({}, g, { room: room0 ? 0 : 3 }); };
-  G.villageKnowsHavenByContact = () => true;
-  T.ok("Haven's room turns over, and their village would know: the hold lifts only if there is now a roof", G.applicationHeld(mk(a)) === (room0 ? true : false));
-  G.villageKnowsHavenByContact = () => false;
-  T.ok("Haven's room turns over, their village never met Haven: still held", G.applicationHeld(mk(a)) === true);
-  G.growthStatus = gs0; G.villageKnowsHavenByContact = kc0;
 
   const appB = mk(b);
   T.ok('someone else from that village, asking the same thing on nothing new, is held', G.applicationHeld(appB) === true, JSON.stringify({ a: G.applicationAsks(mk(a)), b: G.applicationAsks(appB) }));

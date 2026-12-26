@@ -2952,3 +2952,11 @@ the ambushers have no holdout of their own.
 Who joins Haven is survival-affecting (resident-days). An agent decision on
 the lead's rule; measured on fresh seeds against 12b2eed1e9 before merging
 (evidence/2026-12-25/who-comes-2 terms).
+
+Then (2026-12-25, the lead): a Haven change (can feed one more, has room)
+brings someone back only if it stood in the way at the no and word of it has
+reached their village since (someone from Haven at their fire,
+membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
+Haven's live food or roof answer, whenever their village knew Haven (16 of
+50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
+check rerun is in evidence/2026-12-25/who-comes-2-results.
