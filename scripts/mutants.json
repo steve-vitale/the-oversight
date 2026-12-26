@@ -40866,6 +40866,32 @@
    ]
   },
   {
+   "id": "reunion-forgets-the-pack",
+   "why": "w14 2026-12-26: the mirror's entry hid the pack's; the Reunion must run down whoever stands apart",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"preTurnHooks\": [\"packTactics\", \"sigReunion\"]",
+   "replace": "\"preTurnHooks\": [\"sigReunion\"]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-forgets-the-mirror",
+   "why": "w14 2026-12-26: and the pack must not cost it the mirror",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"preTurnHooks\": [\"packTactics\", \"sigReunion\"]",
+   "replace": "\"preTurnHooks\": [\"packTactics\"]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
    "id": "big-body-under-its-squares",
    "area": "conversation",
    "why": "A foe on four squares is one figure across all of them. Under its neighbours again, only its first square shows; screen-truth-check editor-body must see it.",
