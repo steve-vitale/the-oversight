@@ -103,6 +103,9 @@
     return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"${off ? ' disabled' : ''}><span>${esc(c.label)}${typeof c.cost === 'string' && c.cost ? ` · ${esc(c.cost)}` : ''}${c.known ? `<em class="pl-fc-known">${esc(c.known)}</em>` : ''}</span>${small}</button>`;
   }
 
+  // Never less of the opened list than one choice with a two-line promise.
+  const MORE_LEAST = 84;
+
   // One screen: the moves that matter now, the act, the end, and running.
   function pickMain(list, max) {
     const by = (g) => list.filter(c => c.group === g);
@@ -250,22 +253,30 @@
       pk.rest = under(pk.rest);
       const list = open ? open.options : st8.more ? pk.rest : pk.main;
       const body = v.mine
-        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} <b class="pl-fc-below" data-pl="below"></b></p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${open ? (open.aims ? aims(list) : given(list)) : list.map(choiceBtn).join('')}</div>
+        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} <b class="pl-fc-below" data-pl="below"></b></p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : st8.more ? ' pl-fc-more' : ''}">${open ? (open.aims ? aims(list) : given(list)) : list.map(choiceBtn).join('')}</div>
           <div class="pl-fc-row">${open ? `<button type="button" class="pl-choice" data-pl-fcback="1"><span>${open.aims ? 'Never mind' : 'Keep it all'}</span><small>Go back. Costs no turn.</small></button>` : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
         <div class="pl-art pl-fc-art">${svg}${threat}
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
-          ${open ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
-          <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
+          ${open || (v.mine && st8.more) ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
+          <p class="pl-line pl-fc-tell${tells.length > 1 ? ' two' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
-          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>`}
+          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>${st8.more ? '<b class="pl-line pl-fc-below" data-pl="below"></b>' : ''}` : '<span></span>'}</div>`}
         </div></div>`;
       const se = document.scrollingElement || document.documentElement;
       if (open || st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
+    }
+    // More choices is a list you opened: it takes the room the screen has left
+    // and moves inside it. The page never does, so what is coming, the way to
+    // end the turn and the way to run stay where they were.
+    const longer = root.querySelector('.pl-fc-more');
+    if (longer) {
+      const se = document.scrollingElement || document.documentElement, over = se.scrollHeight - window.innerHeight;
+      if (over > 0) longer.style.maxHeight = Math.max(MORE_LEAST, longer.offsetHeight - over) + 'px';
     }
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
@@ -274,7 +285,7 @@
         // them, is no answer: nothing is said and nothing spent. (detail 0: a
         // key or a script, which no finger began.)
         const down = st8.down; st8.down = null;
-        if (open && ev.detail && down != null && down !== btn.dataset.plFc) return;
+        if ((open || longer) && ev.detail && down != null && down !== btn.dataset.plFc) return;
         const which = !open && every.find(c => c.id === btn.dataset.plFc && c.options);
         if (which) { st8.pick = which.id; rerender(); return; }
         st8.mark = (g.log || []).length;
@@ -288,9 +299,9 @@
       };
     });
     // A list longer than its frame says so, and says so until its end shows.
-    const box = root.querySelector('.pl-fc-pick'), below = root.querySelector('[data-pl="below"]');
+    const box = root.querySelector('.pl-fc-pick, .pl-fc-more'), below = root.querySelector('[data-pl="below"]');
     if (box && below) {
-      const tell = () => { const more = box.scrollHeight - box.clientHeight - box.scrollTop > 8; below.textContent = !more ? '' : open.aims ? 'More further down.' : 'Trifles are further down.'; box.classList.toggle('pl-fc-longer', more); };
+      const tell = () => { const more = box.scrollHeight - box.clientHeight - box.scrollTop > 8; below.textContent = !more ? '' : !open || open.aims ? 'More further down.' : 'Trifles are further down.'; box.classList.toggle('pl-fc-longer', more); };
       box.onscroll = tell; tell();
       // The list moves under a finger: which answer the finger came down on.
       box.onpointerdown = (ev) => { const b = ev.target.closest('[data-pl-fc]'); st8.down = b ? b.dataset.plFc : ''; };
@@ -319,6 +330,9 @@
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}
       .pl-fc .pl-fc-turn.on{background:#F5A524;color:#1A1408}
       .pl-fc .pl-fc-tell{margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      /* two of them about to do something: both warnings whole, and what was said last gives up a line */
+      .pl-fc .pl-fc-tell.two{-webkit-line-clamp:4}
+      .pl-fc .pl-fc-tell.two~.pl-fc-log:not(:has(.pl-fc-sign)){-webkit-line-clamp:1}
       .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines is what a promise may take; test-fight-promise-lines.js fails a longer one (w11, w14) */
@@ -326,6 +340,9 @@
       /* what you could give: two to a row, and a full pack scrolls here with the way back always in sight */
       .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:36vh;overflow-y:auto}
       .pl-fc .pl-fc-pick.pl-fc-longer{-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent)}
+      .pl-fc .pl-fc-more{overflow-y:auto}
+      .pl-fc .pl-fc-more>*{flex-shrink:0}
+      .pl-fc .pl-fc-more.pl-fc-longer{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
       .pl-fc .pl-fc-below{font-weight:700}
       .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700}
       .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
