@@ -38370,8 +38370,8 @@
    "id": "garden-sow-magic-ignored",
    "why": "a resident whose hands make plants grow never sows unless their trade works plants",
    "file": "src/js/gardenCultivation.js",
-   "find": "      if (this.gardenMagicPlan(vid)) return true;\n      const need = Number((rules().sowing || {}).learnedHarvests);",
-   "replace": "      const need = Number((rules().sowing || {}).learnedHarvests);"
+   "find": "const magic = !!this.gardenMagicPlan(vid);",
+   "replace": "const magic = false;"
   },
   {
    "area": "food",
@@ -38383,8 +38383,8 @@
    "id": "garden-sow-harvests-ignored",
    "why": "a resident who has learned the rows by bringing in the harvests still never sows",
    "file": "src/js/gardenCultivation.js",
-   "find": "      return Number.isFinite(need) && need > 0 && n >= need;",
-   "replace": "      return false;"
+   "find": "const learned = Number.isFinite(need) && need > 0 && n >= need;",
+   "replace": "const learned = false;"
   },
   {
    "area": "food",
@@ -38580,6 +38580,32 @@
    "file": "src/js/gardenCultivation.js",
    "find": "      this.state.village.gardenKeeperNamed=!!vid;",
    "replace": "      this.state.village.gardenKeeperNamed=false;"
+  },
+  {
+   "id": "garden-sow-reasons-trade-lost",
+   "area": "gardens",
+   "why": "a resident whose trade works plants no longer counts as one who may sow; test-garden-sow's trade-alone scene must see it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
+   "replace": "const trade = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-old-rule",
+   "area": "gardens",
+   "why": "gardenMaySow goes back to the trade alone, ignoring garden magic and learned rows that gardenSowReasons names",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return !!(r && (r.trade || r.magic || r.learned));",
+   "replace": "return !!(r && r.trade);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ]
   }
  ]
 }

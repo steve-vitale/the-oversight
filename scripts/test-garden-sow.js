@@ -96,6 +96,53 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     if (pv) pv.formerOccupation = occ0;
   }
 
+  // 1b. EACH REASON ALONE, THROUGH A REAL GARDEN DAY (w8 2026-12-26, the
+  // lead's order). Normal play rarely meets a resident who may sow (garden
+  // sow 16: 4 to 8 runs of 16 per bot), so the sow is proven here by direct
+  // scenes: one resident, one reason, the real day (resolveOneAssignment
+  // task 'garden'), and gardenSowReasons names that reason and no other.
+  // The control is the old rule (trade only) put back in gardenSowReasons:
+  // the magic and learned-rows scenes must then sow nothing, so these checks
+  // fail without the new rule.
+  {
+    v.npcAbilities[plain] = []; v.npcAbilities[other] = []; v.npcAbilities[caster] = [];
+    setOcc(plain, 'schoolteacher'); setOcc(other, 'bus driver'); setOcc(caster, 'accountant'); v.gardenHarvests = {};
+    const day = async (vid) => { emptyBeds(1); pantryStock(40000); v.assignments = {}; v.taskLeads = {}; v.gardenKeeper = vid; v.gardenKeeperDay = -1;
+      await quietLog(() => G.resolveOneAssignment(vid, { task: 'garden' })); return beds()[0]; };
+    const scenes = [
+      // A trade and learned rows sow only what is worth a day: someone else's
+      // magic at Haven makes the bed worth it (the full rule is in section 1).
+      ['trade', () => { v.npcAbilities[caster] = ['green_thumb']; setOcc(plain, 'market gardener'); return plain; }, () => setOcc(plain, 'schoolteacher')],
+      ['magic', () => { v.npcAbilities[plain] = ['green_thumb']; return plain; }, () => { v.npcAbilities[plain] = []; }],
+      // Learned rows, the same way.
+      ['learned', () => { v.npcAbilities[caster] = ['green_thumb']; v.gardenHarvests[other] = C.learnedHarvests; return other; }, () => { v.gardenHarvests = {}; }],
+    ];
+    const results = {};
+    for (const [why, set, undo] of scenes) {
+      const vid = set();
+      const r = G.gardenSowReasons(vid) || {};
+      const named = ['trade', 'magic', 'learned'].filter(k => r[k]);
+      const bed = await day(vid);
+      results[why] = bed.pid != null && bed.sownBy === vid;
+      ok(`${why} alone: a real garden day sows the bed, and gardenSowReasons names only ${why}`, results[why] && named.length === 1 && named[0] === why, JSON.stringify({ named, bed: { pid: bed.pid, sownBy: bed.sownBy } }));
+      undo();
+      const bed2 = await day(vid);
+      ok(`${why} taken away (anything else in the scene kept): the same day sows nothing`, bed2.pid == null && !G.gardenMaySow(vid), JSON.stringify({ pid: bed2.pid, reasons: G.gardenSowReasons(vid) }));
+      v.npcAbilities[caster] = [];
+    }
+    ok('the player has no sow reasons (not gated, not counted)', G.gardenSowReasons(G.villagerId) == null);
+    // Control: the old rule put back. Magic and learned rows no longer sow;
+    // the trade still does.
+    const sr = G.gardenSowReasons;
+    G.gardenSowReasons = function (vid) { const r = sr.apply(this, arguments); return r && { trade: r.trade, magic: false, learned: false }; };
+    const ctl = {};
+    try {
+      for (const [why, set, undo] of scenes) { const vid = set(); const bed = await day(vid); ctl[why] = bed.pid != null && bed.sownBy === vid; undo(); v.npcAbilities[caster] = []; }
+    } finally { G.gardenSowReasons = sr; }
+    ok('control, the old trade-only rule: the magic and learned scenes sow nothing, the trade scene still sows', ctl.trade === true && ctl.magic === false && ctl.learned === false, JSON.stringify(ctl));
+    setOcc(plain, 'schoolteacher'); setOcc(other, 'bus driver'); setOcc(caster, 'accountant');
+  }
+
   // 2. THE SEED IS REAL. Gathered seed: grows wild here, in season, the
   // gathering costs labour, and no store changes.
   v.npcAbilities[plain] = ['green_thumb'];

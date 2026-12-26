@@ -42,7 +42,11 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  // A real bed of roots is about 29 kg: more than a pack, so it goes to the
  // store, which takes only food you know (w9 2026-12-18 real rates).
  fresh();G.state.codex.plants.burdock={level:1};const root=planted('burdock');s.day+=G.gardenGrowthLeft(root,s.day);G.harvestGarden();
- T.ok('root harvest empties the bed instead of conjuring roots every three days',root.pid===null&&!root.dead&&!G.plotRipe(root,s.day+3));
+ // Changed on purpose (w8 2026-12-26, garden sow joined to lead/next): a resident with garden
+ // magic may now sow the bed the harvest emptied, in the same hours (this seed casts one).
+ // The claim stays: the roots are not conjured back. Old assertion: root.pid===null&&!root.dead&&!G.plotRipe(root,s.day+3)
+ const resown=root.pid!==null&&root.sownBy&&root.sownBy!==G.villagerId&&root.plantedDay===s.day;
+ T.ok('root harvest empties the bed instead of conjuring roots every three days (a resident may sow it afresh)',(root.pid===null||resown)&&!root.dead&&!G.plotRipe(root,s.day+3),JSON.stringify({pid:root.pid,sownBy:root.sownBy,plantedDay:root.plantedDay,day:s.day}));
  const poisoned=planted('aconite');T.ok('a zero-calorie plant cannot turn into generic garden food',G.plotYieldKcal(poisoned)===0);
  fresh();const magic=planted();const noMagic=s.kcal;
  T.ok('no held magic means no cultivation or food charge',G.cultivateGarden()===false&&s.kcal===noMagic&&magic.magicGrowth===0);

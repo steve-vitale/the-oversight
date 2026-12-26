@@ -20,6 +20,7 @@
 //   - gardenDryToday(day)
 //   - gardenSowChoice(vid)
 //   - gardenMaySow(vid)
+//   - gardenSowReasons(vid)
 //   - gardenGrowsWildHere(pid)
 //   - gardenInSeason(pid, day)
 //   - gardenSeedFor(vid, pid)
@@ -655,13 +656,23 @@
     // was making plants grow never sowed a bed (w12's census: 16 playloop
     // and 35 capable runs of 64 with garden magic held and nothing sown).
     gardenMaySow(vid) {
-      if (vid == null || vid === this.villagerId) return false;
+      const r = this.gardenSowReasons(vid);
+      return !!(r && (r.trade || r.magic || r.learned));
+    },
+    // gardenSowReasons(vid): which of the three lets this resident sow, each
+    // on its own: a trade that works plants, garden magic, or learned rows
+    // (sowing.learnedHarvests harvests brought in at Haven). Read only, and
+    // the one place the rule lives, so a census can say why each bed was
+    // sown. -> {trade, magic, learned}, or null for the player or nobody.
+    gardenSowReasons(vid) {
+      if (vid == null || vid === this.villagerId) return null;
       const occ = String(this.getPerson(vid)?.formerOccupation || '').toLowerCase();
-      if (['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w))) return true;
-      if (this.gardenMagicPlan(vid)) return true;
+      const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));
+      const magic = !!this.gardenMagicPlan(vid);
       const need = Number((rules().sowing || {}).learnedHarvests);
       const n = ((this.state.village || {}).gardenHarvests || {})[vid] || 0;
-      return Number.isFinite(need) && need > 0 && n >= need;
+      const learned = Number.isFinite(need) && need > 0 && n >= need;
+      return { trade, magic, learned };
     },
     // gardenGrowsWildHere(pid): the plant grows wild on Haven's ground: the
     // region's own forage table, its bushes, or a nut of its trees (the same
