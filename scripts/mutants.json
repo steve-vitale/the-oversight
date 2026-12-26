@@ -39063,41 +39063,41 @@
    ]
   },
   {
-   "id": "remembered-question-by-words",
+   "id": "means-what-by-word",
    "area": "conversation",
-   "why": "A person who asks about something you told them can be answered.",
-   "file": "src/js/conversation.js",
-   "find": "this.convoGenericQ(vid, opLine, op && op.asks);",
-   "replace": "this.convoGenericQ(vid, opLine);",
+   "why": "A word inside another word is not a mystery.",
+   "file": "src/js/convo-beats.js",
+   "find": "return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;",
+   "replace": "return /system|monster|strange|weird|don't understand|why/.test(said.toLowerCase()) ? 'situation' : null;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-remembered-questions.js"
+     "cmd": "scripts/godpath/test-means-what.js"
     }
    ]
   },
   {
-   "id": "remembered-question-any-kind",
+   "id": "means-what-any-topic",
    "area": "conversation",
-   "why": "Either-or questions are not answered yes or no.",
+   "why": "Asked what something means, they answer about that.",
    "file": "src/js/conversation.js",
-   "find": "{ kind: asks, q: askedOf(line) }",
-   "replace": "{ kind: 'yn', q: askedOf(line) }",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = left[0] || 'situation';",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-remembered-questions.js"
+     "cmd": "scripts/godpath/test-means-what.js"
     }
    ]
   },
   {
-   "id": "remembered-question-unmarked",
+   "id": "means-what-system-early",
    "area": "conversation",
-   "why": "Every remembered line that asks says so.",
-   "file": "src/data/characterGen.json",
-   "find": "\"recallAsks\": {\"a_food\": \"yn\"},",
-   "replace": "\"recallAsks\": {},",
+   "why": "Nobody explains the System before it has come.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = about || left[0] || 'situation';",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-remembered-questions.js"
+     "cmd": "scripts/godpath/test-means-what.js"
     }
    ]
   },
@@ -39636,6 +39636,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-scene-dice.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-by-words",
+   "area": "conversation",
+   "why": "A person who asks about something you told them can be answered.",
+   "file": "src/js/conversation.js",
+   "find": "this.convoGenericQ(vid, opLine, op && op.asks);",
+   "replace": "this.convoGenericQ(vid, opLine);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-any-kind",
+   "area": "conversation",
+   "why": "Either-or questions are not answered yes or no.",
+   "file": "src/js/conversation.js",
+   "find": "{ kind: asks, q: askedOf(line) }",
+   "replace": "{ kind: 'yn', q: askedOf(line) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-unmarked",
+   "area": "conversation",
+   "why": "Every remembered line that asks says so.",
+   "file": "src/data/characterGen.json",
+   "find": "\"recallAsks\": {\"a_food\": \"yn\"},",
+   "replace": "\"recallAsks\": {},",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
     }
    ]
   },

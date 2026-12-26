@@ -8986,7 +8986,8 @@
         const done_topics = c.theorized || [];
         const sysUp = !!this.state.systemArrived;
         const order = sysUp ? ['system', 'monsters', 'situation'] : ['monsters', 'situation'];
-        const topic = order.find(x => done_topics.indexOf(x) === -1) || 'situation';
+        const left = order.filter(x => done_topics.indexOf(x) === -1), about = c.meansAbout; delete c.meansAbout;
+        const topic = (left.includes(about) && about) || left[0] || 'situation';
         if (done_topics.indexOf(topic) === -1) done_topics.push(topic);
         c.theorized = done_topics;
         c.thread = 'theorize'; c.depth = 1;
