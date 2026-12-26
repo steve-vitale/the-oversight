@@ -20,7 +20,7 @@
 //   - havenDrawWithMore(extra) -> the evening header's draw with the newcomers' need added; the card's nights held and the reserve it keeps are both over it
 //   - applicantDeed(villageId, kind, opts) -> people moved: a deed Haven did to that village (fed, feast, defended, helped, trade; raid, plunder, begRefused, turnedAway) moves each adult's resolve once by migration.json apply.deeds x restless, good toward Haven and bad away (w10 2026-12-25)
 //   - villageShort(ov) -> true when a neighbour not in famine holds under one day's food a head in its own stores (the shortage push, w10 2026-12-25)
-//   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
+//   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldHostCan(ov), foldOfferStands(pf), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
 //   - villageKnowsHavenByContact(ovId) -> true only when the village met Haven at its fire or swore a bond (lore visit/link), never by hearsay or broadcast
 //   - joinLogNote(app, fields), joinLogRequest(app, via): state.joinLog, one entry per request to join, for the probes only (never read by game code): day, via, arch, cause, trouble, village, stores kcal and nights, pantry days shown, the card's food words, hard season, then answer, answerDay, arriveDay, arriveFailed, rosterId, leftDay, leftHow (w10 2026-12-24, names agreed with w14)
@@ -2116,9 +2116,40 @@
     // foldOfferTick: OR VICE VERSA (Steve 2026-11-18). A neighbour that could
     // carry Haven offers to take it in while Haven is failing. A played
     // offer (state.pendingFold), answered by answerFoldOffer.
+    // foldHostCan(ov): could this neighbour make the offer, by the test the
+    // offer is made on (size, opinion of Haven, not warlike, giving enough).
+    foldHostCan(ov) {
+      var F = this._migRules().fold || {};
+      if (!ov || ov.extinct || (ov.population | 0) < (F.hostMin | 0) || (ov.opinion || 0) < (F.opinionAtLeast || 0)) return false;
+      if (this.villageWarlike(ov)) return false;
+      var ch = null;
+      try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] fold character', e && e.message); }
+      return !!(ch && ch.giving >= (F.givingAtLeast || 0));
+    },
+    // foldOfferStands(pf): the offer's reason is still there: Haven is still
+    // failing and the host could still make it (agent decision 2026-12-26).
+    foldOfferStands(pf) {
+      if (!pf || !this.havenFailing()) return false;
+      return this.foldHostCan(this._migVillage(pf.villageId));
+    },
+    // _foldWithdraw(pf): the reason is gone, so the offer is withdrawn: no
+    // cost, said once if the player is home, and the next offer keeps the
+    // spacing a declined one has (declineCooldown), so it cannot flicker.
+    _foldWithdraw(pf) {
+      var F = this._migRules().fold || {};
+      var st = this.state, s = st.scholar || {};
+      st.pendingFold = null;
+      st.foldDeclinedUntil = (s.day || 0) + (F.declineCooldown || 10); // the declined offer's spacing
+      var here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[membership] fold presence', e && e.message); }
+      var why = this.havenFailing() ? `${pf.villageName} can no longer carry you` : `${pf.speaker} hears Haven is finding its feet`;
+      if (here) this.say(`Word from ${pf.villageName}: ${why}. The offer to take Haven in is withdrawn, with no hard words.`);
+      return 'withdrawn';
+    },
     foldOfferTick() {
       var F = this._migRules().fold || {};
       var st = this.state, s = st.scholar || {};
+      if (st.pendingFold && !s.joinedVillage && !s.exiled && !this.foldOfferStands(st.pendingFold)) return this._foldWithdraw(st.pendingFold);
       if (st.pendingFold || s.joinedVillage || s.exiled) return null;
       if (!this.havenFailing()) { st.foldWord = 0; return null; }
       var day = s.day || 0;
@@ -2128,11 +2159,7 @@
       var ovs = st.otherVillages || [];
       for (var i = 0; i < ovs.length; i++) {
         var ov = ovs[i];
-        if (!ov || ov.extinct || (ov.population | 0) < (F.hostMin | 0) || (ov.opinion || 0) < (F.opinionAtLeast || 0)) continue;
-        if (this.villageWarlike(ov)) continue;
-        var ch = null;
-        try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] fold character', e && e.message); }
-        if (!ch || ch.giving < (F.givingAtLeast || 0)) continue;
+        if (!this.foldHostCan(ov)) continue;
         if (!best || (ov.opinion || 0) > (best.opinion || 0)) best = ov;
       }
       // No roll (Steve 2026-12-17): the word of Haven's trouble reaches that
@@ -2161,6 +2188,8 @@
       if (how === 'join') {
         var ov = this._migVillage(pf.villageId);
         if (!ov || ov.extinct) { this.say(`${pf.villageName} is gone before you can get there.`); return 'gone'; }
+        // nobody folds a healthy Haven on an old offer
+        if (!this.foldOfferStands(pf)) return this._foldWithdraw(pf);
         s.joinedVillage = ov.id; s.probation = null;
         var nv = null;
         try { nv = this.adoptJoinedVillage ? this.adoptJoinedVillage({ carry: true }) : null; } catch (e) { console.warn('[membership] fold adopt', e && e.message); }

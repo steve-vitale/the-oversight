@@ -37268,6 +37268,58 @@
    ]
   },
   {
+   "id": "fold-stale-stays",
+   "area": "villages",
+   "why": "The refuge offer is withdrawn once its reason is gone (Haven no longer failing, or the host no longer able).",
+   "file": "src/js/membership.js",
+   "find": "      if (st.pendingFold && !s.joinedVillage && !s.exiled && !this.foldOfferStands(st.pendingFold)) return this._foldWithdraw(st.pendingFold);",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-fold-withdrawn.js"
+    }
+   ]
+  },
+  {
+   "id": "fold-join-stale",
+   "area": "villages",
+   "why": "Accepting checks the reason: a healthy Haven cannot fold on an old offer.",
+   "file": "src/js/membership.js",
+   "find": "        if (!this.foldOfferStands(pf)) return this._foldWithdraw(pf);",
+   "replace": "        ",
+   "checks": [
+    {
+     "cmd": "scripts/test-fold-withdrawn.js"
+    }
+   ]
+  },
+  {
+   "id": "fold-withdraw-flickers",
+   "area": "villages",
+   "why": "A withdrawn offer keeps the declined offer's spacing, so it cannot flicker back.",
+   "file": "src/js/membership.js",
+   "find": "      st.foldDeclinedUntil = (s.day || 0) + (F.declineCooldown || 10); // the declined offer's spacing",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-fold-withdrawn.js"
+    }
+   ]
+  },
+  {
+   "id": "fold-host-unchecked",
+   "area": "villages",
+   "why": "The offer also ends when the host could no longer make it, by the test it was made on.",
+   "file": "src/js/membership.js",
+   "find": "      return this.foldHostCan(this._migVillage(pf.villageId));",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fold-withdrawn.js"
+    }
+   ]
+  },
+  {
    "id": "crisis-card-no-hold-word",
    "area": "villages",
    "why": "Silence on a covenant challenge can break the link, so the card says it stands as holding firm.",
