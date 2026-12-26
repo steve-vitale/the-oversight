@@ -607,6 +607,28 @@
 
   // ================= 8. THE ALGORITHM =================
   // Thumbnail previews; predicts repeats; unpredictability or tanking counters.
+  // What the bearer did with a turn: the act, or the step if there was no act.
+  // Written as the act is made, because the monsters' turn can follow inside
+  // the same call.
+  function noteTurn(game, verb) {
+    var f = game.tbfight;
+    if (!f || f.over) return;
+    var t = f.sigW4turn;
+    if ((verb === 'move' || verb === 'wait') && t && t.round === f.round && t.verb !== 'wait') return; // a step or a pause after an act is still that act
+    f.sigW4turn = { verb: verb, round: f.round };
+  }
+  // Read once a turn. No act and no step is standing still; an act nobody
+  // named is one it has never seen.
+  function lastTurn(game, f) {
+    var t = f.sigW4turn, p = playerFighter(game);
+    f.sigW4turn = null;
+    if (t && (f.round || 1) - (t.round || 1) <= 1) return t.verb;
+    return p && p.acted ? null : 'wait';
+  }
+  function turnWords(verb) {
+    var said = { strike: 'striking again', shoot: 'shooting again', move: 'moving again', wait: 'standing still again', shout: 'shouting again', talk: 'talking again', tank: 'losing on purpose again' };
+    return said[verb] || 'doing the same thing again';
+  }
   function algoState(m) {
     if (!m.sigAlgo) m.sigAlgo = { lastVerb: null, tankRounds: 0, whiff: 0 };
     return m.sigAlgo;
@@ -616,15 +638,19 @@
     try { f = game.tbfight; } catch (e) {}
     if (!f || f.over) return false;
     var A = algoState(m);
-    if (A.tankRounds > 0) A.tankRounds--;
     // Thumbnail previews: 3 options, one highlighted.
     var thumbs = ['a lunge', 'a feint', 'a grab'];
     var hot = Math.floor(Math.random() * 3);
-    // If the player repeats, the prediction is GOOD (highlighted = real).
-    var verbs = f.sigW4verbs || {};
-    var lastVerb = f.sigW4lastVerb || null;
-    var predicted = (lastVerb && A.lastVerb === lastVerb && A.tankRounds <= 0);
-    say(game, '🖱️ Thumbnails: "' + thumbs[0] + '" | "' + thumbs[1] + '" | "' + thumbs[2] + '" — "' + thumbs[hot] + '" is highlighted. ' + (predicted ? '(It has your number — you repeated "' + lastVerb + '". Engagement optimized: it COUNTERS.)' : '(The trailer may lie — be unpredictable.)'));
+    // It showed you what it expected of you, a full turn ago (A.lastVerb). Do
+    // that again and its blow is waiting for you. A tanked turn is bad data:
+    // it cannot call that turn or the one after.
+    var did = lastTurn(game, f), soft = A.tankRounds > 0;
+    var predicted = !!(did && A.lastVerb === did && !soft);
+    if (soft) A.tankRounds--;
+    say(game, '🖱️ Thumbnails: "' + thumbs[0] + '" | "' + thumbs[1] + '" | "' + thumbs[2] + '" — "' + thumbs[hot] + '" is highlighted. ' + (predicted ? '(It has your number — it called ' + turnWords(did) + '. Engagement optimized: it COUNTERS.)' : '(The trailer may lie — be unpredictable.)'));
+    A.lastVerb = did;
+    if (A.tankRounds > 0 || !did) say(game, '🖱️ One thumbnail should be you. It is static: it can\'t call your next move.');
+    else say(game, '🖱️ One thumbnail is you, five seconds from now, ' + turnWords(did) + '. Do that, and it will be ready.');
     f.sigW4algoCounter = predicted;
     f.sigW4algoHot = hot;
     return false; // generic Engagement [45,65] runs; counter applied in wrap
@@ -635,6 +661,7 @@
     if (!spendPlayerTurn(G)) return false;
     var A = algoState(m);
     A.tankRounds = 2;
+    noteTurn(G, 'tank');
     say(G, '🖱️ You tank on purpose — a weak, boring, utterly unengaging turn. The Algorithm\'s thumbnails glitch: "content underperforming." Its predictions go soft for 2 rounds. (Data poisoning: the oldest trick.)');
     endPlayerTurn(G);
     return true;
@@ -768,18 +795,28 @@
     var orig = G[name];
     if (typeof orig !== 'function') return;
     G[name] = function () {
+      // Strikes, steps and waits are noted where they are made (modNoteVerb).
+      var noted = verb === 'shout' || verb === 'talk', f0 = this.tbfight, was = f0 && f0.sigW4turn;
+      if (noted) noteTurn(this, verb);
       var r = orig.apply(this, arguments);
+      if (r === false && f0) f0.sigW4turn = was; // refused: it was never done
       try {
         var f = this.tbfight;
         if (f && !f.over) {
           sigNoteVerbW4(this, verb);
-          f.sigW4lastVerb = verb;
           if (verb === 'ability' && arguments[0]) sigNoteVerbW4(this, verb, String(arguments[0]));
         }
       } catch (e) {}
       return r;
     };
   }
+  var origNote = G.modNoteVerb;
+  G.modNoteVerb = function (verb) {
+    var w = null;
+    if (verb === 'strike') w = this.equippedWeapon();
+    noteTurn(this, w && w.type === 'ranged' ? 'shoot' : verb);
+    return origNote.apply(this, arguments);
+  };
   wrapVerb('tbPlayerWait', 'wait');
   wrapVerb('tbPlayerMove', 'move');
   wrapVerb('tbPlayerStrike', 'strike');
@@ -789,10 +826,13 @@
     var origUA = G.useAbility;
     if (typeof origUA === 'function') {
       G.useAbility = function () {
+        var f0 = this.tbfight, was = f0 && f0.sigW4turn;
+        noteTurn(this, 'ability:' + String(arguments[0] || ''));
         var r = origUA.apply(this, arguments);
+        if (!r && f0) f0.sigW4turn = was;
         try {
           var f = this.tbfight;
-          if (r && f && !f.over) { sigNoteVerbW4(this, 'ability', String(arguments[0] || '')); f.sigW4lastVerb = 'ability'; }
+          if (r && f && !f.over) { sigNoteVerbW4(this, 'ability', String(arguments[0] || '')); }
         } catch (e) {}
         return r;
       };
@@ -815,7 +855,8 @@
               if (n >= 3) { dmg = Math.round(dmg * Math.pow(0.85, n - 2)); }
             }
             // Algorithm: predicted repeats get countered.
-            if (t && t.mdef && t.mdef.id === 'algorithm' && f.sigW4algoCounter && sourceKey !== 'p') {
+            var by = sourceKey ? this.tbFighter(sourceKey) : null;
+            if (targetKey === 'p' && by && by.mdef && by.mdef.id === 'algorithm' && f.sigW4algoCounter) {
               dmg = Math.round(dmg * 1.5);
             }
             // Influencer: followers sharpen the Ratio.

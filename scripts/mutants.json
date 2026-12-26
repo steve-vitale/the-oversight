@@ -34168,6 +34168,45 @@
      "cmd": "scripts/godpath/test-taught-answers.js"
     }
    ]
+  },
+  {
+   "id": "algorithm-forgets-your-move",
+   "area": "combat",
+   "why": "The Algorithm never remembers what you did, so it never predicts and tanking it means nothing.",
+   "file": "src/js/sigW4.js",
+   "find": "    A.lastVerb = did;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-calls-through-bad-data",
+   "area": "combat",
+   "why": "It counters straight through a tanked turn.",
+   "file": "src/js/sigW4.js",
+   "find": "A.lastVerb === did && !soft",
+   "replace": "A.lastVerb === did",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
+  },
+  {
+   "id": "algorithm-counter-without-weight",
+   "area": "combat",
+   "why": "It says it counters but the blow is no harder.",
+   "file": "src/js/sigW4.js",
+   "find": "by.mdef.id === 'algorithm' && f.sigW4algoCounter",
+   "replace": "by.mdef.id === 'algorithm' && false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-taught-answers.js"
+    }
+   ]
   }
  ]
 }

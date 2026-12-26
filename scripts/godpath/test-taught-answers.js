@@ -1,10 +1,12 @@
 'use strict';
 // What the codex teaches about a beast has to work in a real fight, and it is
 // offered only to somebody who has learned it (sigW4.js, sigW5.js).
+//   --control-algo      it never remembers what you did: must fail
 //   --control-eater     every meal is a flat 300 and the pack is never read: must fail
 const K = require('./lib');
 const CE = process.argv.includes('--control-eater');
-const T = K.reporter('taught-answers' + (CE ? ' (control)' : ''));
+const CA = process.argv.includes('--control-algo');
+const T = K.reporter('taught-answers' + (CE || CA ? ' (control)' : ''));
 
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) });
@@ -61,6 +63,28 @@ const T = K.reporter('taught-answers' + (CE ? ' (control)' : ''));
     const eaten = S.m.sigEater.eaten; for (const k of Object.keys(S.t.secrets)) if (S.t.secrets[k].yield) S.t.secrets[k].yield = 0;
     hold();
     T.ok('on bare ground it finds nothing, and says so', S.m.sigEater.eaten === eaten && said.some(t => /nothing left to eat/.test(t)), said.join(' | ').slice(0, 200));
+  }
+
+  T.section('the Algorithm: it calls your next move');
+  {
+    // Its plain blow only, always the same size, so a harder one is the counter.
+    const roll = globalThis.Scattering.combat.roll; globalThis.Scattering.combat.roll = r => Array.isArray(r) ? r[1] : roll(r);
+    const start = () => { const S = meet('algorithm', { known: true }); S.m.mdef = { ...S.m.mdef, attacks: [{ ...S.m.mdef.attacks[0], condition: {} }] }; S.m.telegraph = null; S.m.sigAlgo = null; S.f.sigW4turn = null; S.f.sigW4algoCounter = false;
+      S.p.mx = 4; S.p.my = 4; S.m.mx = 5; S.m.my = 4; S.m.speed = 0; S.p.armor = 0; const E = G.tbMonsterTurn; if (CA) G.tbMonsterTurn = function (m) { if (m === S.m && m.sigAlgo) m.sigAlgo.lastVerb = null; return E.apply(this, arguments); }; return S; };
+    // each turn: do it, then what it cost and what it said it would be ready for
+    const go = (S, acts) => acts.map(a => { S.p.hp = S.p.maxHp; const h = S.p.hp; said = []; if (a === 'strike') G.tbPlayerStrike(S.m.key); else if (a === 'tank') G.tbAlgoTank(); else if (a === 'shout') G.tbPlayerShout(); else G.tbPlayerWait(); if (G.tbIsPlayerTurn() && S.p.acted) G.tbPlayerEndTurn(); mine();
+      const w = said.find(t => /One thumbnail/.test(t)) || ''; return { lost: h - S.p.hp, called: /striking again/.test(w) ? 'strike' : /standing still/.test(w) ? 'wait' : /shouting/.test(w) ? 'shout' : /static/.test(w) ? 'static' : w, counters: said.some(t => /COUNTERS/.test(t)) }; });
+    const same = go(start(), ['strike', 'strike', 'strike', 'strike']), show = JSON.stringify(same);
+    T.ok('it shows you the move it expects, a full turn before', same[0].called === 'strike' && !same[0].counters, show);
+    T.ok('do that move and it counters', same[1].counters && same[2].counters, show);
+    const mixed = go(start(), ['strike', 'wait', 'strike', 'wait', 'strike']);
+    T.ok('vary your moves and it never does', mixed.every(q => !q.counters), JSON.stringify(mixed));
+    const hits = l => l.filter(q => q.lost > 0).map(q => q.lost), max = l => Math.max(0, ...hits(l));
+    T.ok('a countered blow hurts half as much again', hits(same.slice(1)).length > 0 && hits(mixed).length > 0 && Math.abs(max(same) / max(mixed) - 1.5) < 0.05, JSON.stringify([hits(same), hits(mixed)]));
+    const tank = go(start(), ['strike', 'tank', 'strike', 'strike', 'strike']);
+    T.ok('lose on purpose and it cannot call that turn or the next', tank[1].called === 'static' && !tank[1].counters && !tank[2].counters, JSON.stringify(tank));
+    T.ok('after that it can again', tank[3].counters, JSON.stringify(tank));
+    globalThis.Scattering.combat.roll = roll;
   }
 
   T.done();
