@@ -50,10 +50,12 @@ roots. Read-out `readout.js`, tables in `readout.txt`, per-run summary in
 - Beast Calm lessons: residents 914 (4), bearer 14 (0). Residents held it
   in 57 of 64 runs in both arms.
 - Depth on day 120: 11 residents reached its bottom (0); 6 more at depth 2.
-- Turns: 11, all to Herd Dream. The herd lesson's kind is 'food' (agent
-  decision, as the bearer's hunt lesson already was), and Herd Dream leans
-  to food use, so the lean tilts to it; the other choices
-  (system family) were open and lost on the table, not barred.
+- Turns: 11, all to Herd Dream. Beast Calm's choices are latent_knack's
+  Old Blood (leans to strike and guard) and Second Sight (food and table)
+  and Herd Dream (food). The herd lesson's kind is 'food' (agent decision,
+  as the bearer's hunt lesson already was), so herd days give Second Sight
+  and Herd Dream the same use share; trade decided, and these are hunters
+  (field), which Herd Dream leans to and Second Sight does not.
 - **Herd Dream: 241 fires in 9 of 64 runs; mean 3.77 a run, median 0,
   most 52. Food at 300 kcal (provisional): mean 1,130 kcal a run, most
   15,600.** By policy: capable 75 (3 runs), playloop 52 (1), maker 48 (2),
