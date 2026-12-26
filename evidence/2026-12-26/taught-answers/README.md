@@ -25,6 +25,38 @@ What the 16 can and can't say: these beasts are few (in 16 other runs, 6 Eaters,
 Algorithms, 3 Timeslots), so it can catch harm to a whole game and can't measure a
 beast. The prepared fights below carry that.
 
+## Result of the 16: passes
+
+All 64 runs finished and were read once. Answers minus base, paired 95% interval:
+
+| | capable | playloop |
+|---|---|---|
+| resident-days a run | 1158 to 1135: -23 [-70, +24] | 1076 to 1076: 0 [-25, +24] |
+| lost Havens | 0 to 1 of 16: +0.06 [-0.07, +0.20] | none in either |
+| deaths a run | 1.44 to 1.31: -0.13 [-0.39, +0.14] | 3.56 to 3.56: 0 [-0.39, +0.39] |
+| hungry person-days a run | 110 to 104: -6 [-17, +5] | 185 to 188: +4 [-6, +14] |
+| runs won | 3 to 4 of 16 | 15 to 15 of 16 |
+
+No interval lies wholly on the bad side, so it passes. That is not proof of no harm: for
+capable a loss of up to 70 resident-days in 1,158 fits these runs, and its one lost Haven
+is in the arm.
+
+The three beasts, for information. "Beast dead" leaves out the fights it ran from: most ended with it gone, not killed.
+
+| | Arm | Fights | Runs | Answer known | Beast dead | Bearer dead |
+|---|---|---|---|---|---|---|
+| Eater | base | 15 | 12 | 1 | 3 | 1 |
+| Eater | answers | 14 | 12 | 1 | 2 | 1 |
+| Algorithm | base | 20 | 14 | 7 | 6 | 0 |
+| Algorithm | answers | 21 | 15 | 7 | 6 | 0 |
+| Timeslot | base | 12 | 10 | 2 | 5 | 0 |
+| Timeslot | answers | 11 | 9 | 0 | 5 | 0 |
+
+Too few to rate a beast. The harder Algorithm of the prepared fights does not show here.
+A wide beast was met alone once in 388 such fights in the base and once in 381 in the arm,
+and on no turn of that fight could the bearer get clear. Two bots with a party say little
+about somebody who walks alone. The reader's full output is result-16.txt.gz.
+
 ## Prepared fights
 
 40 fights in each cell, 100 health, hide armour, a machete; "friends" is two armed
