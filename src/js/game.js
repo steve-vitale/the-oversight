@@ -18062,9 +18062,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const h = v.pantryHist || [];
       if (!(v.burnHistory || []).length) return null;
       const b = this.pantryNetBurn();
-      const net = b == null ? 0 : Math.round(b);
+      const ud = this.unheardDraw ? this.unheardDraw() : 0, net = Math.round((b == null ? 0 : b) + ud); // the unheard dead still counted, as the forecast does
       if (h.length < 2) return { net, change: null, days: 0 };
-      return { net, change: Math.round((h[h.length - 1] - h[0]) / (h.length - 1)), days: h.length - 1 };
+      return { net, change: Math.round((h[h.length - 1] - h[0]) / (h.length - 1) - ud), days: h.length - 1 };
     },
     // pantryTrendText: the two figures in words.
     pantryTrendText() {
@@ -18210,7 +18210,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // has consequences; the UI just makes the norm legible.
     fairShareNote() {
       const v = this.state.village;
-      const pop = ((v.roster || []).length) || 1;
+      const pop = (((v.roster || []).length) + (this.deathsUnknownToBearer ? this.deathsUnknownToBearer().length : 0)) || 1; // the unheard dead still counted
       const pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0);
       const daysLeft = pantryKcal / Math.max(1, pop * 2000);
       return { perPerson: 2000, daysLeft: daysLeft.toFixed(1), pantryKcal: Math.round(pantryKcal) };
@@ -53535,7 +53535,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         invKcal: s.inventory.reduce((t, i) => t + (i.units || 0) * (i.kcalEach || 0), 0),
         // Pantry kcal computed from ITEMS, not a bucket. Unsafe food counts (it's there, it's risky).
         pantryKcal: Math.round((this.state.village.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0)),
-        pantryDays: this.pantryDaysEstimate(),
+        // DEATH NEWS (w9 2026-12-25): the header counts the dead the bearer
+        // does not know of as mouths still fed (corpses.js pantryDaysShown).
+        pantryDays: this.pantryDaysShown ? this.pantryDaysShown() : this.pantryDaysEstimate(),
         // Measured net pantry draw/day behind pantryDays (null pre-history
         // or when the village covers itself) — the Haven panel prints this
         // same burn beside its days figure so the two reconcile exactly.
@@ -53549,7 +53551,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         villageProviders: this.state.village.lastProviders || [],
         villageContrib: this.state.village.lastContrib || [],
         villageKnowledge: this.state.village.lastKnowledgeBonus || 0,
-        rosterCount: (this.state.village.roster || []).length,
+        rosterCount: (this.state.village.roster || []).length + (this.deathsUnknownToBearer ? this.deathsUnknownToBearer().length : 0),
         integration: Math.round(this.state.scholar.integration || 5),
         activeQuest: this.state.scholar.activeQuest || null,
         // SYSTEM QUEST SLOT (bal-scale 2026-10-10): the System's line lives

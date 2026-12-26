@@ -1562,7 +1562,10 @@
       // TRIGGER REGISTRY (rogue P0-5): death reactions (gossip + moment +
       // grief voice) live in the npc-triggers.js registry row 'death' —
       // same handlers, same order, same conditions.
-      try { if (this.npcTrigger) this.npcTrigger(vid, 'death', { mName: mName, nm: nm, playerAtHaven: playerAtHaven }); } catch (e) {}
+      // DEATH NEWS (w9 2026-12-25): the row speaks when Haven hears, not before.
+      var _dn = this.deathNewsOf ? this.deathNewsOf(vid) : null;
+      if (_dn && !_dn.heard) _dn.trigger = { mName: mName, nm: nm };
+      else { try { if (this.npcTrigger) this.npcTrigger(vid, 'death', { mName: mName, nm: nm, playerAtHaven: playerAtHaven }); } catch (e) { console.warn('[agency] death row', e); } }
     },
     expeditionCache(vid, dist) {
       var st = this.agencyState();
