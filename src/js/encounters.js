@@ -2734,7 +2734,7 @@
   //    engine already treats 'hostile' as an enemy (targeting, damage).
   // 3. tbAlienTurn(m) — the hostile fighter's bespoke turn: intercepted in
   //    tbMonsterTurn (browser async path) and lazily in tbHostileTurn inside
-  //    startAlienCombat (node/sync path via party.js's tbAdvance, which
+  //    startAlienCombat (through tbTakeTurn, which
   //    would otherwise run the betrayal AI on an alien). Chain-safe. The
   //    monster pipeline (needs m.mdef) and the betrayal pipeline
   //    (begging/yielding villagers) never see a person. Windup → heavy
@@ -2912,7 +2912,7 @@
     // turns until the player's turn lands (no "Not your turn" soft-lock).
     this.tbfight.turnIdx = -1;
     try { this.tbBeginTurn(); } catch (e) {}
-    try { if (!this.tbIsPlayerTurn()) this.tbAdvance(); } catch (e) {}
+    if (!this.tbIsPlayerTurn()) this.tbGo();
     return this.tbfight;
   };
 
@@ -2933,8 +2933,7 @@
     // tick at the turn's start. This turn used to read none of it: a stun
     // never cost a stranger anything and never wore off (seed 9641 stood a
     // stranger "stunned" for 200 rounds while it walked and fired).
-    if ((m.stunned || 0) > 0) {
-      m.stunned -= 1;
+    if (this.seSpend(m, 'stunned')) {
       if (!f._stunAnnounced || !f._stunAnnounced[m.key]) {
         this.say(mName + ' reels, stunned, and loses the turn.');
         (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true;
@@ -2945,10 +2944,12 @@
     try { if (typeof this.seTickFighter === 'function' && this.seTickFighter(m)) return; } catch (eSt) { console.warn('[alien] status tick', eSt); }
     if (!m.alive || f.over || (m.hp || 0) <= 0) { endTurn(); return; }
 
+    // The shot they opened with was this turn (alienPlayers.js strangerFight).
+    if (m.openingSpent) { delete m.openingSpent; endTurn(); return; }
+
     // 0. CAUGHT UNAWARE (strangerFight from cover or unseen): they spend
     // their first turn finding you.
-    if (m.hesitate > 0) {
-      m.hesitate -= 1;
+    if (this.seSpend(m, 'hesitate')) {
       // A look held them (alienPlayers.js apStareDown), or they never saw you come.
       if (m._stareWait) { this.say(mName + ' does not take their eyes off ' + m._stareWait + '.'); m._stareWait = null; }
       else this.say(mName + ' turns, looking for where you came from.');
@@ -2969,11 +2970,17 @@
       }
     } catch (e) {}
 
+    // 1b. WHAT THEIR GEAR SHOWED LAST TURN lands now (minds.js apGearLands):
+    // the net, the cuffs, the closed square. It costs them nothing.
+    try { if (typeof this.apGearLands === 'function') this.apGearLands(m); }
+    catch (eG) { console.warn('[alien] gear lands', eG); m.telegraph = null; }
+
     // 2. PENDING HEAVY resolves: burst radius 1 around the declared tile.
     // The grid highlight was the warning; being elsewhere was the answer.
     if (m.telegraph && m.telegraph.kind === 'apHeavy') {
       var tg = m.telegraph;
       m.telegraph = null;
+      var scream = typeof this.apHasGear === 'function' && this.apHasGear(m, 'scream_amp');
       var cx = (tg.aim && tg.aim.x != null) ? tg.aim.x : m.mx;
       var cy = (tg.aim && tg.aim.y != null) ? tg.aim.y : m.my;
       var hit = [];
@@ -2986,15 +2993,20 @@
         if (Math.max(Math.abs(o.mx - cx), Math.abs(o.my - cy)) <= 1) hit.push(o);
       }
       if (!hit.length) {
-        this.say(mName + "'s heavy strike lands on empty ground — dirt fountains where you stood.");
+        this.say(scream ? mName + ' SCREAMS, and there is nobody in it. Leaves come off the trees.'
+          : mName + "'s heavy strike lands on empty ground — dirt fountains where you stood.");
       } else {
-        this.say(mName + ' brings the heavy strike DOWN — the ground erupts.');
+        this.say(scream ? mName + ' SCREAMS. The air breaks where you stand.' : mName + ' brings the heavy strike DOWN — the ground erupts.');
       }
       var dmg = tg.dmg || 18;
       for (var h = 0; h < hit.length; h++) {
         // PIERCE (brawler break-it 2026-10-10): pass the attacker's key so
         // the armor-pierce hook in tbDamage can read mdef.pierce.
-        this.tbDamage(hit[h].key, dmg, mName + "'s heavy strike", m.key);
+        this.tbDamage(hit[h].key, dmg, mName + (scream ? "'s scream" : "'s heavy strike"), m.key);
+        // THE SCREAM AMPLIFIER (minds.js apThrowBack): whoever it finds goes back a square.
+        if (scream && !f.over && this.apThrowBack(m, hit[h])) {
+          this.say((hit[h].kind === 'player' ? 'It throws you' : 'It throws ' + hit[h].name) + ' back a step.');
+        }
       }
       try { this.drama('alienHeavyHit', cx, cy); } catch (e) {}
       m.apSpent = 1; // recovery: the strike took it out of them
@@ -3069,20 +3081,41 @@
     // 6. HEAVY STRIKE declare (every 3rd turn, in range): windup 1, burst 1.
     // The grid IS the telegraph — highlighted cells, audio cue, legible.
     m.apTurns = (m.apTurns || 0) + 1;
-    if (m.apTurns % 3 === 0 && dist <= 3 && !(m.apSpent > 0)) {
+    // Their gear may show something in the place of a wind-up (minds.js
+    // apGearShows); the plain blow is still theirs this turn.
+    var gear = false;
+    try { gear = typeof this.apGearShows === 'function' && this.apGearShows(m, t); if (gear) this.tbRefreshTelegraphUI(); }
+    catch (eG2) { console.warn('[alien] gear shows', eG2); }
+    // Nobody whose feet they hold is also aimed at in the same breath.
+    if (m._apHeld && m._apHeld[t.key]) gear = true;
+    if (!gear && m.apTurns % 3 === 0 && dist <= 3 && !(m.apSpent > 0)) {
       var cells = [];
+      // THE SCANNER reads the way they walk (minds.js apStrideOf): marked
+      // where the next step goes, not where they stand.
+      var at = (typeof this.apStrideOf === 'function' && this.apStrideOf(m, t)) || null;
+      var hx = at ? at.x : t.mx, hy = at ? at.y : t.my;
+      var amp = typeof this.apHasGear === 'function' && this.apHasGear(m, 'scream_amp');
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
-        var gx = t.mx + dx, gy = t.my + dy;
+        var gx = hx + dx, gy = hy + dy;
         if (gx >= 0 && gx <= this.tbGridMax() && gy >= 0 && gy <= this.tbGridMax()) cells.push({ cx: gx, cy: gy });
       }
       var heavy = Math.round((m.heavyDmg || 18) * (m._enraged ? 1.5 : 1));
-      m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: t.mx, y: t.my }, attackName: 'heavy strike', turnsLeft: 1 };
-      this.say('⚠ ' + mName + ' plants their feet — HEAVY STRIKE winding up. The marked ground is about to erupt. MOVE.');
+      m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: hx, y: hy }, attackName: amp ? 'the scream' : 'heavy strike', turnsLeft: 1 };
+      if (amp || at) { // what is different about it can be seen
+        m.telegraph.seen = true; m.telegraph.aimKey = t.key;
+        var whose = t.kind === 'player' ? 'you' : t.name;
+        m.telegraph.tell = amp ? 'One long breath in. The scream goes where ' + (t.kind === 'player' ? 'you stand' : t.name + ' stands') + ', and throws whoever it finds.'
+          : 'Feet planted, aimed one step ahead of ' + whose + '. Back the way you came is clear of it.';
+      }
+      if (amp) this.say('⚠ ' + mName + ' draws a breath that goes on too long. The marked ground is where the SCREAM goes, and it throws whoever it finds. MOVE.');
+      else if (at) this.say('⚠ ' + mName + ' has been counting ' + (t.kind === 'player' ? 'your' : t.name + "'s") + ' steps, and plants their feet. HEAVY STRIKE, marked where the next step goes. Back the way you came is clear of it.');
+      else this.say('⚠ ' + mName + ' plants their feet — HEAVY STRIKE winding up. The marked ground is about to erupt. MOVE.');
       try {
         this.warnCells(cells, 1);
         this.audioEvent('telegraph', { urgency: 1, pattern: 'burst' });
         this.tbRefreshTelegraphUI();
       } catch (e) {}
+      this.apGearNotes && this.apGearNotes(m);
       endTurn();
       return;
     }
@@ -3096,7 +3129,7 @@
     // opening turn either: the old post-player-action beam could never fire
     // before the player's first move, and a 90-110% max-HP beam with zero
     // counterplay on turn zero is not a fight, it's an execution.
-    if (!(m.apSpent > 0) && (m.apTurns || 0) > 1) {
+    if (!gear && !(m.apSpent > 0) && (m.apTurns || 0) > 1) {
       try {
         if (typeof this.apMaybeBeamAttack === 'function' && this.apMaybeBeamAttack(m, t)) {
           try { this.tbRefreshTelegraphUI(); } catch (e6b) {}
@@ -3109,7 +3142,7 @@
     // carries are used — free steps, then at most one scored move that
     // takes the turn, by the persona's own preferences. Not while
     // recovering from a heavy strike.
-    if (!(m.apSpent > 0)) {
+    if (!gear && !(m.apSpent > 0)) {
       try {
         var _kit = (typeof this.apKitTurn === 'function') ? this.apKitTurn(m, t) : null;
         if (_kit && _kit.consumed) { try { this.tbRefreshTelegraphUI(); } catch (e6c) { console.warn('[minds] refresh', e6c); } endTurn(); return; }
@@ -3178,15 +3211,14 @@
       this.say(mName + ' closes in, patient and unhurried.');
     }
     if (m.apSpent > 0) m.apSpent -= 1; // recovery spent at end of the turn
+    try { if (typeof this.apGearNotes === 'function') this.apGearNotes(m); } catch (eG3) { console.warn('[alien] gear notes', eG3); }
     endTurn();
   };
 
   // Intercept: hostile person-fighters take the bespoke turn.
-  // tbMonsterTurn covers the browser's stepped tbAdvanceAsync, which calls it
-  // directly for every non-player fighter. (The monster pipeline needs
-  // m.mdef — a person has none, so it must never reach the generic turn.)
-  // The node/sync path (party.js's tbAdvance) routes kind:'hostile' to
-  // tbHostileTurn instead — that intercept is installed LAZILY inside
+  // Every loop asks tbTakeTurn, which sends a stranger here. (The monster
+  // pipeline needs m.mdef — a person has none, so it must never reach the
+  // generic turn.) tbHostileTurn is intercepted too, LAZILY, inside
   // startAlienCombat below, because party.js Object.assigns tbHostileTurn
   // AFTER encounters.js loads and would silently replace a load-time wrap.
   var _tbMonsterTurn = G.tbMonsterTurn;
@@ -3211,6 +3243,7 @@
         var hostiles = (f.fighters || []).filter(function (x) { return x.kind === 'hostile' && x.alienPid; });
         if (hostiles.length) {
           var alive = hostiles.filter(function (x) { return x.alive && !x.fled; });
+          if (typeof this.apUnfile === 'function') this.apUnfile();
           var p = this.tbFighter ? this.tbFighter('p') : null;
           // The bearer down is one rule for every fight (game.js): their own
           // refusals, then a friend's Lifeline, and the dead have lost even if

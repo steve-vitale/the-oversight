@@ -36,7 +36,7 @@
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
-//   - tbAdvance()
+//   - tbAdvance(), tbAdvanceAsync(): the same turns, at once or paced; tbGo() (the others act, once your own action is finished), tbHeld(fn), tbNextTurn() -> fighter | null (yours, or over) | undefined (nobody able), tbActTurn(c, plain)
 //   - tbTakeTurn(c) (whose turn it is, in every loop); tbTurnFailed(where, key, err) -> turnErrors, counted for the session
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
@@ -16041,7 +16041,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // fight-scoped terraform — findPath only reads map detail, so check
           // it here. (In-combat player pathing only; the wall never exists
           // outside a fight.)
-          if (this.tbfight && this.tbTerrainAt(nx, ny) === 'eviction_wall') continue;
+          if (this.tbfight && this.tbShutGround(nx, ny)) continue;
           // no corner-cutting: a diagonal step needs both orthogonal sides clear
           if (dx !== 0 && dy !== 0) {
             const c1 = detail[y] && detail[y][nx];
@@ -39413,7 +39413,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (x < 0 || x > _gmax || y < 0 || y > _gmax) return false;
             const _cell = _detail[y] && _detail[y][x];
             if (this.cellProps(_cell).blocks) return false;
-            if (this.tbfight && typeof this.tbTerrainAt === 'function' && this.tbTerrainAt(x, y) === 'eviction_wall') return false;
+            if (this.tbfight && this.tbShutGround(x, y)) return false;
             return true;
           };
           for (const _mo of this.tbfight.fighters.filter(x => x && x.kind === 'monster' && x.alive && !x.fled)) {
@@ -39705,8 +39705,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.tbfight.turnIdx = -1;
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
-        else this.tbAdvance();
+        this.tbGo();
       }
       // RAID-NAMING (sim-raidname-b 2026-10-29): say so at fight
       // start when the fight is raid-born, by either of two
@@ -39826,14 +39825,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const command = f.playerCommands.shift();
       f.playerCommandReturn = resume || { key: f.order[f.turnIdx], next: f.order.slice(f.turnIdx + 1) };
       f.turnIdx = f.order.indexOf('p'); f.actingKey = null;
-      // The current async step returns without scheduling another tick. A
-      // stale callback cannot advance while the player chooses this turn.
-      f.asyncGen = (f.asyncGen || 0) + 1; f.asyncRunning = false;
       this.say(`${command.label || 'An ally calls NOW'} — your extra turn. Choose your move.`);
       this.tbBeginTurn();
-      if (this.tbfight === f && !f.over && this.tbIsPlayerTurn() &&
-          typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function')
-        window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
       return true;
     },
     // GRID SIZE (Steve 2026-10-11): per-fight grid dimensions. Titan fights
@@ -39904,9 +39897,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // false so the frozen player can still strike.
           c.acted = false;
           if (c.stunFull) { c.acted = true; c.stunFull = 0; }
-          this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : 'You\'re frozen — you can\'t move. (stunned)');
+          this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : (c._heldWhy || 'You\'re frozen — you can\'t move. (stunned)'));
+          c._heldWhy = '';
           this.tbRefreshTelegraphUI();
-          if (c.acted) { this.tbAdvance(); return; }
+          if (c.acted) { if (!this.seTickFighter(c)) this.tbGo(); return; } // a lost turn still bleeds
         } else {
           // SLOW (statusEffects engine, Steve 2026-10-07): heavy limbs.
           c.moveLeft = Math.max(0, Math.floor((c.speed || 0) * this.seMoveMod(c))); c.acted = false; c.beamTicks = 0;
@@ -42437,7 +42431,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         p.blindTurns = 0;
         this.say('Your vision clears — the spots fade.');
       }
-      this.tbAdvance();
+      this.tbGo();
     },
 
     // WAIT (Steve): the explicit pause. Forfeit remaining actions, end the
@@ -42566,6 +42560,59 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return true;
     },
 
+    // A WOUND CAN BE HELD (2026-12-24): bleeding killed friends with nothing on
+    // the screen to say so and nothing you could do. Within reach, your hands on
+    // it stop it; it takes the action a blow would have. Yours, a friend's, or
+    // that of somebody who came at you.
+    tbHoldWound(key) {
+      const f = this.tbfight;
+      if (!f || !this.tbIsPlayerTurn()) return false;
+      const p = this.tbFighter('p'), t = this.tbFighter(key);
+      if (!p || !p.alive || !t || !t.alive || t.fled || !this.bleedOf(t)) return false;
+      if (p.acted) { this.say('Already acted this turn.'); return false; }
+      if (t !== p && Math.max(Math.abs(t.mx - p.mx), Math.abs(t.my - p.my)) > 1) { this.say(`${t.name} is out of reach.`); return false; }
+      if (!this.holdWound(p, t)) return false;
+      p.acted = true;
+      if (f.over || this.tbfight !== f) return true; // hands across the line ended it
+      this.tbAfterPlayerAction();
+      return true;
+    },
+    // holdWound: the hold itself, the same for you and for anyone of yours
+    // (minds.js tbHoldTurn). The price, a turn's action, is the caller's.
+    holdWound(by, t) {
+      const own = by === t, you = by.kind === 'player', yours = t.kind === 'player', last = (this.bleedOf(t) || {}).ends;
+      if (!this.cureStatus(t, 'bleed', own ? 'a hand, hard on it' : 'two hands, hard on it')) return false;
+      this.say(you ? (own ? 'You press until it stops.' : `You get both hands on it and lean. ${t.name} goes white, and it stops.`)
+        : own ? `${by.name} presses their own wound until it stops.` : `${by.name} gets both hands on ${yours ? 'your' : t.name + "'s"} wound and leans. It stops.`);
+      const who = you ? this.villagerId : by.villagerId;
+      if (who && this.creditDeed) this.creditDeed(who, 'healing');
+      if (last) this.tbSpared(by, t);
+      return true;
+    },
+    // tbSpared: a wound that would have killed, stopped by somebody on the
+    // other side of the fight. That is where it ends, as any yield does: the
+    // one who came at you stays down, unless they are bold; or it was they who
+    // knelt, and they are done. The same whoever's hands and whoever's blood.
+    tbSpared(by, t) {
+      const theirs = o => o.kind === 'hostile' && !!o.villagerId && !o.alienPid;
+      if (!this.tbfight || this.tbfight.over || theirs(by) === theirs(t)) return false;
+      const h = theirs(t) ? t : by, whose = by.kind === 'player' ? 'your' : `${by.name}'s`;
+      if (h === t && this.npcTemper && this.npcTemper(t.villagerId) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
+      h._yielded = h.yielded = true;
+      this.say(h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
+      this.tbEnd('betrayal_yielded');
+      return true;
+    },
+    // bleedOf: null, or what a bleeding body still has coming: {left, ends, cuts};
+    // ends when that is all they have.
+    bleedOf(o) {
+      const st = ((o && o.statuses) || []).find(x => x.id === 'bleed');
+      if (!st || !o.alive) return null;
+      const def = this.seDef('bleed') || {}, left = ((def.tick || {}).hp || 0) * (st.stacks || 1) * Math.max(0, st.turnsLeft || 0);
+      // the first tick never finishes anyone, so one that is also the last cannot
+      return { left, cuts: st.stacks || 1, ends: left >= (o.hp || 0) && (!def.firstTickSpares || !!st.ticked || (st.turnsLeft || 0) > 1) };
+    },
+
     // COMBAT HP ROUTING (Steve 2026-10-08, break-it round 2): the live HP pool
     // in a fight is the player fighter's (p.hp) — scholar.health is synced
     // FROM it by tbDamage/tbEnd. Writing scholar.health directly mid-fight
@@ -42658,11 +42705,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (p && p.moveLeft <= 0 && (p.acted || !canAct)) {
         // ASYNC COMBAT (Steve 2026-10-06): stepped turns for dramatic cadence.
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
-          this.tbAdvanceAsync();
-        } else {
-          this.tbAdvance();
-        }
+        this.tbGo();
       }
       else this.tbRefreshTelegraphUI();
     },
@@ -42852,66 +42895,110 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
     },
 
+    // ONE FIGHT LOOP (2026-12-24). The phone paced a fight's turns with timers,
+    // the sims ran a loop of their own and people who came at you had a third;
+    // they had drifted apart in who opened, who had joined and when the others
+    // acted. Now the order (tbNextTurn) and the taking of a turn (tbActTurn) are
+    // one, and the two runners below differ in pacing only.
+    //
+    // tbGo(): your turn is spent, or a fight has opened: the others act. Not in
+    // the middle of what you are doing, though: a call that is still running
+    // (tbHeld; wholeAction.js wraps your actions in it) finishes first, so
+    // everyone has joined and the order is settled before the first turn.
+    tbGo() {
+      const f = this.tbfight;
+      if (!f || f.over) return;
+      if (this._tbRunning === f) { f.turnLost = true; return; } // the runner is up: it carries on past you
+      if (this._tbHold) { this._tbDue = true; return; }
+      if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
+      else this.tbAdvance();
+    },
+    tbHeld(fn) {
+      this._tbHold = (this._tbHold || 0) + 1;
+      try { return fn(); } finally {
+        this._tbHold -= 1;
+        if (!this._tbHold && this._tbDue) { this._tbDue = false; this.tbGo(); }
+      }
+    },
+    _tbInTurn(f, fn) {
+      const was = this._tbRunning; this._tbRunning = f;
+      try { return fn(); } finally { this._tbRunning = was; }
+    },
+    // Whose turn is next. A fighter: they are up. null: your turn is open, or
+    // the fight is over. undefined: a whole round and nobody able to act (a
+    // chorus still to come), so ask again.
+    tbNextTurn() {
+      const f = this.tbfight, on = () => this.tbfight === f && !f.over;
+      return this._tbInTurn(f, () => {
+        // A background save may land while an actor is announced. Continue owes
+        // them that turn; moving the cursor on would skip their attack.
+        let owed = !!f.pendingTurnKey && f.pendingTurnKey === f.order[f.turnIdx];
+        delete f.pendingTurnKey;
+        for (let skips = 0; on() && skips <= f.order.length; skips++) {
+          delete f.turnLost;
+          this.tbResumeCommandedTurn();
+          if (this.tbBeginCommandedPlayerTurn()) {
+            if (!on() || !f.turnLost) return null;
+            skips = 0; continue;
+          }
+          if (owed) owed = false;
+          else if (++f.turnIdx >= f.order.length) {
+            f.turnIdx = 0; f.round++;
+            this.tbRoundWrap(f);
+            if (!on()) return null;
+          }
+          const c = this.tbFighter(f.order[f.turnIdx]);
+          if (!c || !c.alive || c.fled) continue;
+          if (c.kind !== 'player') return c;
+          f.actingKey = null;
+          this.tbBeginTurn();
+          if (!on() || !f.turnLost) return null;
+          skips = 0; // the whole turn was lost (stunned): on to whoever is next
+        }
+        return on() ? undefined : null;
+      });
+    },
+    // One fighter's turn. A turn that breaks is counted wherever it happens; a
+    // sim then stops on it, a phone's fight goes on to the next actor.
+    tbActTurn(c, plain) {
+      const f = this.tbfight, people = c.kind === 'villager' || c.kind === 'ally';
+      this._tbInTurn(f, () => {
+        try {
+          if (!c.alive || c.fled) return;
+          // KNOWLEDGE-GATED: a fighter's spawn name is already the gated display
+          // name. The phone shows whose turn it is on the board.
+          if (people) this.sysSay(`${c.name}'s turn`);
+          else if (plain) this.sysSay(`${(c.mdef && c.mdef.emoji) || '👹'} ${c.name || 'the monster'}'s turn`);
+          this.tbTakeTurn(c);
+        } catch (err) {
+          this.tbTurnFailed('turn', c.key, err);
+          if (plain) throw err;
+        }
+      });
+    },
+
     // --- turn advancement: run AI turns until it's the player's turn ---
     tbAdvance() {
       const f = this.tbfight;
       if (!f || f.over) return;
-      this.tbResumeCommandedTurn();
-      if (this.tbBeginCommandedPlayerTurn()) return;
-      let guard = 0;
-      while (guard++ < 60) {
-        // FIGHT-ENDED-MID-LOOP (journey-scale r3 2026-10-11): tbEnd nulls
-        // this.tbfight, but this loop holds the stale `f` — and the loop's
-        // exit check (tbEndCheck) reads this.tbfight (null → false), so a
-        // fight that ends mid-loop spins phantom rounds on the corpse: a
-        // player-death deer fight read 34 rounds instead of 5, the turn
-        // order walked on null fighters, and harness telemetry lied about
-        // fight length. Re-check liveness every iteration, not just entry.
-        if (!this.tbfight || this.tbfight !== f || f.over) return;
-        f.turnIdx++;
-        if (f.turnIdx >= f.order.length) {
-          f.turnIdx = 0; f.round++;
-          this.tbRoundWrap(f);
+      if (this._tbRunning === f) { f.turnLost = true; return; }
+      this.tbHeld(() => {
+        for (let guard = 0; guard < 2000 && this.tbfight === f && !f.over; guard++) {
+          const c = this.tbNextTurn();
+          if (c === null) return;
+          if (c) this.tbActTurn(c, true);
+          if (this.tbfight !== f || f.over || this.tbEndCheck()) return;
         }
-        const c = this.tbFighter(f.order[f.turnIdx]);
-        if (!c || !c.alive || c.fled) continue;
-        if (c.kind === 'player') { this.tbBeginTurn(); return; }
-        // WORLD TAKES ITS TURN (Steve 2026-10-05): monsters and villagers
-        // get a visible turn banner. Things shouldn't spontaneously manifest —
-        // you should FEEL the world acting.
-        // ALLIES ARE VILLAGERS (2026-10-13): kind 'ally' (titan coalition
-        // faces, party allies) takes the villager turn — they are people,
-        // not monsters. (Before: tbMonsterTurn read m.mdef.fleeAt on an
-        // ally with no mdef and threw, killing the whole turn loop the
-        // moment an ally acted.)
-        if (c.kind === 'villager' || c.kind === 'ally') {
-          this.sysSay(`${c.name}'s turn`);
-          this.tbVillagerTurn(c);
-        } else {
-          // KNOWLEDGE-GATED: the fighter's spawn name is already the gated
-          // display name (descriptor until the village names it) — never reach
-          // past it for the System's true name.
-          const mName = c.name || 'the monster';
-          const mEmoji = (c.mdef && c.mdef.emoji) || '👹';
-          this.sysSay(`${mEmoji} ${mName}'s turn`);
-          this.tbTakeTurn(c);
-        }
-        if (this.tbEndCheck()) return;
-        if (this.tbBeginCommandedPlayerTurn()) return;
-      }
+      });
     },
     // STEPPED COMBAT (Steve 2026-10-06): async turn pacing for dramatic cadence.
-    // Each monster gets a visible beat (550ms) with highlight. Prevents
-    // instantaneous grid jumps that cause motion sickness.
-    // BREAK-IT R3: the old entry no-op'd when it was the player's turn —
-    // which is ALWAYS true at the moment the player's turn ends — so every
-    // action-driven turn end (strike/wait/ability with 0 moves) stranded the
-    // fight in the browser: 0 moves, acted, no legal moves, no end-turn
-    // button. The entry must START the chain, not refuse it. asyncRunning
-    // guards against double-scheduling (the chain is re-entrant-safe).
+    // Each turn gets a visible beat with highlight. Prevents instantaneous grid
+    // jumps that cause motion sickness.
+    // asyncRunning guards against double-scheduling (the chain is re-entrant-safe).
     tbAdvanceAsync() {
       const f = this.tbfight;
       if (!f || f.over) return;
+      if (this._tbRunning === f) { f.turnLost = true; return; }
       if (f.asyncRunning) return;
       f.asyncRunning = true;
       // GENERATION GUARD (break-it r3): a save/load (or any second chain)
@@ -42921,119 +43008,53 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       f.asyncGen = (f.asyncGen || 0) + 1;
       this.tbAdvanceOneAsync(f.asyncGen);
     },
-    tbAdvanceOneAsync(gen) {
+    tbAdvanceOneAsync(gen) { return this.tbHeld(() => this._tbStepAsync(gen)); },
+    _tbStepAsync(gen) {
       const f = this.tbfight;
       if (!f || f.over) { if (f) f.asyncRunning = false; return; }
       if (gen !== undefined && (f.asyncGen || 0) !== gen) return; // stale chain — a newer one (or a load) superseded it
+      const show = (what, key, detail) => {
+        try {
+          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', { detail }));
+        } catch (err) { this.tbTurnFailed(what, key, err); }
+      };
+      const over = () => this.tbfight !== f || f.over;
       const presentEnd = () => {
         f.actingKey = null; f.asyncRunning = false;
-        try {
-          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
-            detail: { phase: 'ended', result: f.result || null }
-          }));
-        } catch (err) { this.tbTurnFailed('terminal presentation', null, err); }
+        show('terminal presentation', null, { phase: 'ended', result: f.result || null });
       };
-      this.tbResumeCommandedTurn();
-      if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
-      // DEAD-SKIP CAP (break-it r3): skipping dead/fled fighters used to
-      // recurse with no bound — a fight held open with no live fighters
-      // (belltoad chorus) overflowed the stack. Walk at most one full round
-      // per tick; if nobody can act, schedule another tick — the round wrap
-      // already ran, so chorus rolls and spawns proceed on their own.
-      // A background save may land during the announcement beat. Resume that
-      // same actor after Continue; advancing the cursor would skip its attack.
-      let resumeAnnounced = !!f.pendingTurnKey && f.pendingTurnKey === f.order[f.turnIdx];
-      delete f.pendingTurnKey;
-      let skips = 0;
-      while (skips++ <= f.order.length) {
-        if (resumeAnnounced) resumeAnnounced = false;
-        else {
-          f.turnIdx++;
-          if (f.turnIdx >= f.order.length) {
-            f.turnIdx = 0; f.round++;
-            this.tbRoundWrap(f);
-            if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
-          }
-        }
-        const key = f.order[f.turnIdx];
-        const c = this.tbFighter(key);
-        if (!c || !c.alive || c.fled) continue;
-        if (key === 'p') {
-          // PLAYER ARRIVAL (break-it r3): the old async path never ran
-          // tbBeginTurn here — moves/acted never reset, stuns never
-          // consumed, player status ticks skipped. The sync path does all
-          // of this; the stepped path must too.
-          this.tbBeginTurn();
-          // EMPTY-FIELD (blitz-fightres 2026-10-13): tbBeginTurn now ends a
-          // zero-monster fight at turn arrival — don't dispatch a player-turn
-          // event or refresh combat UI for a fight that just ended.
-          if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
-          f.actingKey = null;
-          f.asyncRunning = false;
-          try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
-          try {
-            if (typeof window !== 'undefined')
-              window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
-          } catch (e) { this.tbTurnFailed('your turn shown', 'p', e); }
-          return;
-        }
-        // Monster's turn: highlight, act, pause for drama
-        f.actingKey = key;
-        f.pendingTurnKey = key;
-        // ALLIES ARE VILLAGERS (2026-10-13): kind 'ally'/'villager' take the
-        // villager turn here too. (Before: everything non-player fell into
-        // tbMonsterTurn, which read m.mdef.fleeAt on a mdef-less fighter and
-        // threw — the try/catch below swallowed it, so villager and ally
-        // turns were silently SKIPPED in browser combat. The node sync path
-        // never had this bug, which is why sims never caught it.)
-        const _isPeople = c.kind === 'villager' || c.kind === 'ally';
-        try {
-          // Record start position for movement trail
-          c._turnStartMx = c.mx; c._turnStartMy = c.my;
-          if (typeof window !== 'undefined')
-            window.dispatchEvent(new CustomEvent('tb-turn', {
-              detail: {
-                phase: _isPeople ? 'villager' : 'monster', key,
-                name: c.name || 'Monster',
-                speed: c.speed || 3,
-                // Turn order position for "X acts next" display
-                turnPos: f.turnIdx + 1,
-                turnTotal: f.order.length,
-              }
-            }));
-        } catch (e) { this.tbTurnFailed('turn shown', key, e); }
-        // Let the browser PAINT the announced actor before changing the board.
-        // Previously announce and resolve shared one task; the only pause was
-        // after the hit. Movement/damage appeared before the turn had a beat.
-        setTimeout(() => {
-          if (this.tbfight !== f || f.over || (gen !== undefined && f.asyncGen !== gen)) return;
-          delete f.pendingTurnKey;
-          try {
-            if (c.alive && !c.fled) {
-              if (_isPeople) { this.sysSay(`${c.name}'s turn`); this.tbVillagerTurn(c); }
-              else this.tbTakeTurn(c);
-            }
-          } catch (err) {
-            this.tbTurnFailed('turn', key, err);
-            // Release the controller rather than leave an invisible running
-            // chain with no scheduled continuation. The next actor still gets
-            // a turn; no automatic attack retry can double-charge a hit.
-          }
-          if (this.tbfight !== f || f.over) { presentEnd(); return; }
-          if (this.tbEndCheck()) { presentEnd(); return; }
-          if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
-          try {
-            if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
-              detail: { phase: 'resolved', key, name: c.name || 'Monster' }
-            }));
-          } catch (err) { this.tbTurnFailed('resolved turn presentation', key, err); }
-          setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 350);
-        }, 200);
+      const again = (ms) => setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, ms);
+      const c = this.tbNextTurn();
+      if (over()) { presentEnd(); return; }
+      if (c === null) {
+        f.actingKey = null; f.asyncRunning = false;
+        try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
+        show('your turn shown', 'p', { phase: 'player' });
         return;
       }
-      // A full round with nobody able to act (chorus hold): tick again.
-      if (!this.tbEndCheck()) setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 550);
-      else presentEnd();
+      if (!c) { if (this.tbEndCheck()) presentEnd(); else again(550); return; }
+      const key = c.key;
+      f.actingKey = key;
+      f.pendingTurnKey = key;
+      // Start position, for the movement trail; turn order for "X acts next".
+      c._turnStartMx = c.mx; c._turnStartMy = c.my;
+      show('turn shown', key, {
+        phase: c.kind === 'villager' || c.kind === 'ally' ? 'villager' : 'monster', key,
+        name: c.name || 'Monster', speed: c.speed || 3,
+        turnPos: f.turnIdx + 1, turnTotal: f.order.length,
+      });
+      // Let the browser PAINT the announced actor before changing the board.
+      // Previously announce and resolve shared one task; the only pause was
+      // after the hit. Movement/damage appeared before the turn had a beat.
+      setTimeout(() => this.tbHeld(() => {
+        if (over() || (gen !== undefined && f.asyncGen !== gen)) return;
+        delete f.pendingTurnKey;
+        this.tbActTurn(c);
+        if (over() || this.tbEndCheck()) { presentEnd(); return; }
+        if (f.playerCommands && f.playerCommands.length) { this._tbStepAsync(gen); return; } // called on NOW: no pause
+        show('resolved turn presentation', key, { phase: 'resolved', key, name: c.name || 'Monster' });
+        again(350);
+      }), 200);
     },
 // SNAKE MOVEMENT (Steve 2026-10-05): ducks in a row.
     // Head moves toward player (speed 5, scary fast). Segments follow the
@@ -43301,6 +43322,59 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
       }
       return true;
+    },
+
+    // tbHostileFalls(t, _byPerson): the death of somebody who came at you, by a
+    // blow (tbDamage) or by the wound it left (statusEffects.js tick): what it
+    // was to you, who saw it, whose harvest.
+    tbHostileFalls(t, _byPerson) {
+      t.alive = false;
+      // KILLING A PERSON: the text depends on who they were and why.
+      // Self-defense, a monster in human skin, an innocent — different deaths.
+      const vDarkK = this.npcDark(t.villagerId);
+      const selfDefK = (this.tbfight || {}).aggressor === 'npc';
+      let kl;
+      if (selfDefK) {
+        kl = [
+          `☠ ${t.name} stops moving. It was them or you. Your hands shake anyway — but differently.`,
+          `☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.`,
+        ];
+      } else if (vDarkK && vDarkK.kind === 'malicious') {
+        kl = [
+          `☠ ${t.name} is still. The clearing feels lighter, and that frightens you more than the killing.`,
+          `☠ Done. You keep waiting to feel worse about it than you do.`,
+          `☠ ${t.name} won't hurt anyone now. You tell yourself that's why. Mostly it's why.`,
+        ];
+      } else if (vDarkK && vDarkK.kind === 'benign') {
+        kl = [
+          `☠ ${t.name} stops moving. They never hurt anyone. You did.`,
+          `☠ ${t.name} is dead. The wrongness of it sits in your chest like a stone.`,
+        ];
+      } else {
+        kl = [
+          `☠ ${t.name} stops moving. The clearing is very quiet. Your hands won't stop shaking.`,
+          `☠ ${t.name} is dead. You did that. No one is clapping, whatever the System says.`,
+          `☠ It's over. ${t.name} lies still. You keep waiting for them to get up.`,
+        ];
+      }
+      this.say(kl[Math.floor(Math.random() * kl.length)]);
+      try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
+      // THE murder event: exactly one, witness-gated, right here.
+      // (registerDeath below must NOT fire it again — one killing, one
+      // village reaction. Unwitnessed: the crime is recorded as unsolved
+      // but the village doesn't react to what it never saw.)
+      try {
+        let wit = 0;
+        const f = this.tbfight;
+        if (f) for (const o of f.fighters) {
+          if (o.alive && !o.fled && o.kind === 'villager' && o.villagerId &&
+              o.villagerId !== t.villagerId && o.villagerId !== this.villagerId) wit++;
+        }
+        this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
+      } catch (e) {}
+      // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
+      // justified: they came at you first (the self-defense price).
+      try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
     },
 
     // missCounter(t, sourceKey): a blow missed a villager whose gift turned to
@@ -44138,54 +44212,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
         if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
-        else if (t.kind === 'hostile') {
-          // KILLING A PERSON: the text depends on who they were and why.
-          // Self-defense, a monster in human skin, an innocent — different deaths.
-          const vDarkK = this.npcDark(t.villagerId);
-          const selfDefK = (this.tbfight || {}).aggressor === 'npc';
-          let kl;
-          if (selfDefK) {
-            kl = [
-              `☠ ${t.name} stops moving. It was them or you. Your hands shake anyway — but differently.`,
-              `☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.`,
-            ];
-          } else if (vDarkK && vDarkK.kind === 'malicious') {
-            kl = [
-              `☠ ${t.name} is still. The clearing feels lighter, and that frightens you more than the killing.`,
-              `☠ Done. You keep waiting to feel worse about it than you do.`,
-              `☠ ${t.name} won't hurt anyone now. You tell yourself that's why. Mostly it's why.`,
-            ];
-          } else if (vDarkK && vDarkK.kind === 'benign') {
-            kl = [
-              `☠ ${t.name} stops moving. They never hurt anyone. You did.`,
-              `☠ ${t.name} is dead. The wrongness of it sits in your chest like a stone.`,
-            ];
-          } else {
-            kl = [
-              `☠ ${t.name} stops moving. The clearing is very quiet. Your hands won't stop shaking.`,
-              `☠ ${t.name} is dead. You did that. No one is clapping, whatever the System says.`,
-              `☠ It's over. ${t.name} lies still. You keep waiting for them to get up.`,
-            ];
-          }
-          this.say(kl[Math.floor(Math.random() * kl.length)]);
-          try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
-          // THE murder event: exactly one, witness-gated, right here.
-          // (registerDeath below must NOT fire it again — one killing, one
-          // village reaction. Unwitnessed: the crime is recorded as unsolved
-          // but the village doesn't react to what it never saw.)
-          try {
-            let wit = 0;
-            const f = this.tbfight;
-            if (f) for (const o of f.fighters) {
-              if (o.alive && !o.fled && o.kind === 'villager' && o.villagerId &&
-                  o.villagerId !== t.villagerId && o.villagerId !== this.villagerId) wit++;
-            }
-            this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
-          } catch (e) {}
-          // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
-          // justified: they came at you first (the self-defense price).
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
-        }
+        else if (t.kind === 'hostile') this.tbHostileFalls(t, _byPerson);
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
           // player strike composes its "You STRIKE for N" line AFTER
@@ -44352,7 +44379,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // true danger cells — for AI instincts only. NEVER shown to the player.
     // (Direct-target telegraphs have no cells — the AI can't dodge those either.)
-    tbDangerCells(excludeKey) {
+    tbDangerCells(excludeKey, who) {
       const f = this.tbfight, set = new Set(), turns = set.turns = new Map();
       set.sureBlow = (v, t) => this.tbSureBlow(v, t); // for villagerDecide: who may stay to finish it
       for (const m of f.fighters) {
@@ -44360,6 +44387,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // marks a 3x3 that villagers stood in because only monsters counted.
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || !m.telegraph || m.key === excludeKey) continue;
         if (!m.telegraph.cells) continue;
+        // Meant for one person by name (minds.js, the warrant): nobody else
+        // has anything to step out of.
+        if (m.telegraph.only && !(who && who.key === m.telegraph.only)) continue;
         // KNOWLEDGE-GATED DANGER (Steve 2026-10-05): villagers don't dodge a
         // telegraph they don't understand. If the community hasn't learned
         // this attack (codex), the lane isn't "danger" to them — just the
@@ -44416,6 +44446,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbTerrainAt(x, y) {
       const f = this.tbfight; if (!f || !f.terraform) return null;
       return f.terraform[x + ',' + y] || null;
+    },
+    // Ground closed to our side for a while: the landlord's wall, or a
+    // square a stranger filed away (minds.js apStampLands).
+    tbShutGround(x, y) {
+      const t = this.tbTerrainAt(x, y);
+      return t === 'eviction_wall' || t === 'filed_wall';
     },
     tbTerrainCost(x, y) {
       const t = this.tbTerrainAt(x, y);
@@ -44648,7 +44684,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // player-side fighters only — it is the landlord's weapon, and monsters
       // ignore terrain. (tbBlocked, the fighter-blind version, is untouched:
       // monster steps validate through tbCanOccupy -> here.)
-      if (f && (f.kind === 'player' || f.kind === 'villager') && this.tbTerrainAt(x, y) === 'eviction_wall') return true;
+      if (f && (f.kind === 'player' || f.kind === 'villager') && this.tbShutGround(x, y)) return true;
       const tf = this.tbfight;
       if (tf) for (const o of tf.fighters) {
         if (o === f || !o.alive || o.fled) continue;
@@ -45277,7 +45313,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
       // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
       // The already-fled stay fled; a speech can't call back the gone.
-      if (sealed || v.rallied > 0 || !this.tbVillagerHopeless(v)) return false;
+      // HELD FEET do not run (minds.js): the card's "who will run" asks here too.
+      if (sealed || v.rallied > 0 || (v.heldFeet || 0) > 0 || !this.tbVillagerHopeless(v)) return false;
       const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
       const st = v._fighterState || null;
       const fleeLine = (st && st.curve && st.curve.fleeLine != null)
@@ -45323,8 +45360,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ON THE LINE (warranty caller, Steve 2026-10-06): a villager the
       // caller reached is stuck listening — they lose the turn. Hurting the
       // caller mid-call hangs it up (the bad-connection rule is the peel).
-      if ((v.stunned || 0) > 0) {
-        v.stunned -= 1;
+      if (this.seSpend(v, 'stunned')) {
         this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
         return;
       }
@@ -45406,7 +45442,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`${v.name} sees how this ends — and runs while running still works.`);
         return;
       }
-      const danger = this.tbDangerCells(); // instinct, not knowledge
+      const danger = this.tbDangerCells(null, v); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
       // body, not just the top-left tile — a 2x2 stepping E/S/SE used to be
       // "blocked" by its own body, paralyzing those directions.
@@ -45421,7 +45457,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }
-      const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
+      // HELD OR SLOWED (minds.js tbStepsOf): the read is made with the steps
+      // they really have. Slow and a hold took nothing from a friend before.
+      const own = v.speed;
+      v.speed = this.tbStepsOf ? this.tbStepsOf(v) : own;
+      let dec;
+      try { dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax()); }
+      finally { v.speed = own; }
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
       if (dec.moves.length && v.villagerId && S.buildarounds) S.buildarounds.nowhereMove(this, { id: v.villagerId, isPlayer: false, fighter: v }, dec.moves.length);
       // kind 'ally' never syncs village positions: titan fights happen far
@@ -45575,7 +45617,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // daily Voice / War Cry recipient cannot discard the finite rally by
         // walking off before the next ageing tick (and so save/load still sees
         // a living recipient).
-        if ((v.rallied || 0) > 0) {
+        if ((v.rallied || 0) > 0 || (v.heldFeet || 0) > 0) {
           this.say(this.tbVillagerWaitLine(v));
         } else {
           v.fled = true;
@@ -47709,8 +47751,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return;
       }
       // stunned: no move, no new attack. (Pending telegraph was canceled by the scream.)
-      if (m.stunned > 0) {
-        m.stunned -= 1;
+      if (this.seSpend(m, 'stunned')) {
         // FREEZE-LINE DEDUP (sim-freezeline-a 2026-11-13): War Cry
         // re-applies a 1-turn stun every round, so this line fired once
         // per monster per round (9x in one day on 190396/190398, 64x on
@@ -48477,8 +48518,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (!m.alive || f.over) return;
       // 2. hesitate (fear_aura): it doesn't act this turn
-      if (m.hesitate > 0) {
-        m.hesitate -= 1;
+      if (this.seSpend(m, 'hesitate')) {
         if (m._unaware) { m._unaware = false; this.say(`${this.encSubject(m)} is still turning toward you. You got there first.`); }
         else this.say(`${this.encSubject(m)} hesitates. Something about you is wrong. (fear_aura)`);
         if (this.tbEndCheck()) return;

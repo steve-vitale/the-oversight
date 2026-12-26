@@ -45,7 +45,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   function board() {
     // beside it from the start: a fight nobody is near can break off before anyone acts
     v.positions = { [id]: { mx: 5, my: 5 }, [other]: { mx: 5, my: 3 } };
-    const m = K.fight(G, 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 });
+    // Your party acts as the fight opens (one fight loop, 2026-12-24), and both of these would
+    // run at the sight of it, or stare it down, which ends the fight. They hold their ground until it is set up.
+    const C = globalThis.Scattering.combat, decide = C.villagerDecide, gifts = G.tbVillagerAbility; G.tbVillagerAbility = () => false; C.villagerDecide = () => ({ moves: [], action: { type: 'wait' } });
+    let m; try { m = K.fight(G, 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 }); } finally { C.villagerDecide = decide; G.tbVillagerAbility = gifts; }
     m.hp = m.maxHp = 5000;
     const at = x => G.tbfight.fighters.find(f => f.villagerId === x), n = at(id), o = at(other);
     n.mx = 5; n.my = 4; n.hp = n.maxHp = 100; n.fled = false; if (o) { o.hp = o.maxHp = 100; o.fled = false; } // some run at the sight of it

@@ -130,6 +130,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     const had = deaths();
     foe.mx = 8; foe.my = 8; t.hp = 2; if (who === 'p') s.health = 2;
     G.applyStatus(t, 'bleed', { source: 'a bite', by: foe.key });
+    (t.statuses || []).filter(x => x.id === 'bleed').forEach(x => { x.ticked = true; }); // a wound a turn old: a new one's first tick never finishes anyone
     G.tickStatuses(t, 'turn');
     return { f, t, died: deaths() - had };
   }

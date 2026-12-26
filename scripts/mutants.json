@@ -18464,7 +18464,7 @@
    "area": "combat",
    "why": "a stun costs a Stranger nothing and never wears off",
    "file": "src/js/encounters.js",
-   "find": "if ((m.stunned || 0) > 0) {",
+   "find": "if (this.seSpend(m, 'stunned')) {",
    "replace": "if (false) {",
    "checks": [
     {
@@ -23770,13 +23770,13 @@
   {
    "id": "attackers-stand-still-on-the-phone",
    "area": "combat",
-   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-phone-attackers.js must see it.",
+   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-people-falter.js must see it.",
    "file": "src/js/game.js",
    "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
    "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-phone-attackers.js"
+     "cmd": "scripts/godpath/test-people-falter.js"
     }
    ]
   },
@@ -23798,8 +23798,8 @@
    "area": "combat",
    "why": "On the phone a beast acts twice, which no sim can see; scripts/godpath/test-fight-loops-agree.js must see it.",
    "file": "src/js/game.js",
-   "find": "else this.tbTakeTurn(c);",
-   "replace": "else { this.tbTakeTurn(c); if (c.mdef && !f.over) this.tbTakeTurn(c); }",
+   "find": "this.tbTakeTurn(c);\n        } catch (err) {",
+   "replace": "this.tbTakeTurn(c); if (!plain && c.mdef && !f.over) this.tbTakeTurn(c);\n        } catch (err) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-fight-loops-agree.js"
@@ -29056,8 +29056,8 @@
    "area": "saves",
    "why": "an enemy that has acted does not act again after Continue",
    "file": "src/js/game.js",
-   "find": "          delete f.pendingTurnKey;\n          try {",
-   "replace": "          try {",
+   "find": "        delete f.pendingTurnKey;\n        this.tbActTurn(c);",
+   "replace": "        this.tbActTurn(c);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-continue-enemy-turn.js"
@@ -30798,7 +30798,7 @@
    "area": "combat",
    "why": "Somebody sent round behind it follows its back turn after turn while it keeps turning, and never strikes; scripts/godpath/test-party-orders.js must see it.",
    "file": "src/js/party-formal.js",
-   "find": "path.length >= v.flankLeft) {",
+   "find": "path.length > v.flankLeft) {",
    "replace": "path.length > 99) {",
    "checks": [
     {
@@ -30881,7 +30881,7 @@
    "id": "order-way-behind-through-marked-ground",
    "why": "the walk round behind it goes over ground they know will be hit",
    "file": "src/js/party-formal.js",
-   "find": "(x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells() : null, this.tbGridMax());",
+   "find": "(x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells ? this.tbDangerCells(null, v) : null, this.tbGridMax());",
    "replace": "(x, y) => !this.tbCanOccupy(v, x, y), null, this.tbGridMax());"
   },
   {
@@ -31526,6 +31526,669 @@
    "file": "src/js/keepsakes.js",
    "find": "Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));",
    "replace": "0), h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);"
+  },
+  {
+   "id": "gear-read-by-nothing",
+   "area": "combat",
+   "why": "The strangers' gear is read by nothing again; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "return i === id || i === id + '_plus'; }));",
+   "replace": "return false; }));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-hold-not-friends",
+   "area": "combat",
+   "why": "A hold takes your steps and not your friend's; scripts/godpath/test-stranger-gear.js must see the friend walk.",
+   "file": "src/js/minds.js",
+   "find": "if (!v || (v.heldFeet || 0) > 0) return 0;",
+   "replace": "if (!v) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-slow-not-friends",
+   "area": "combat",
+   "why": "A slowed friend walks as far as ever; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/game.js",
+   "find": "v.speed = this.tbStepsOf ? this.tbStepsOf(v) : own;",
+   "replace": "v.speed = (v.heldFeet || 0) > 0 ? 0 : own;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-net-unseen",
+   "area": "combat",
+   "why": "The net takes your feet the moment you step away, with nothing shown first; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "m.telegraph = { kind: 'apNet', cells,",
+   "replace": "this.apHoldFeet(o, ''); m.telegraph = { kind: 'apNet', cells,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-hold-and-aim",
+   "area": "combat",
+   "why": "Whoever is held is aimed at in the same breath, with no step to answer it; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (m._apHeld && m._apHeld[t.key]) gear = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stamp-on-somebody",
+   "area": "combat",
+   "why": "The stamp closes a square somebody is standing on; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "      if (f.fighters.some(o => o.alive && !o.fled && this.fighterTiles(o).some(([a, b]) => a === x && b === y))) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stamp-last-step",
+   "area": "combat",
+   "why": "The stamp takes somebody's last open step; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (now.steps > 0 && then.steps < 1) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stamp-shuts-in",
+   "area": "combat",
+   "why": "The stamp closes the gap that joins someone to the rest of the ground; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if ((now.edge && !then.edge) || (now.filer && !then.filer)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-throw-unseen-mark",
+   "area": "combat",
+   "why": "The scream throws you onto a mark you could not read; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "      if (hidden) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-throw-through-walls",
+   "area": "combat",
+   "why": "The scream throws you through a wall or a person; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if ((x === o.mx && y === o.my) || !this.tbCanOccupy(o, x, y)) return false;",
+   "replace": "if (x === o.mx && y === o.my) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stride-unread",
+   "area": "combat",
+   "why": "The scanner's heavy strike is marked where you stand; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "var hx = at ? at.x : t.mx, hy = at ? at.y : t.my;",
+   "replace": "var hx = t.mx, hy = t.my;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-never-kept",
+   "area": "combat",
+   "why": "Vex, Sable and Rax fire whenever they have a line again; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var kept = this.apBeamKept ? this.apBeamKept(fighter, t) : '';",
+   "replace": "var kept = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "tick-kills-unasked",
+   "area": "combat",
+   "why": "A bleed kills one of yours without asking what refuses it; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {",
+   "replace": "if (target.hp <= 0 && target.alive) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "bled-out-still-acts",
+   "area": "combat",
+   "why": "Someone or something a bleed finished takes its turn anyway; scripts/godpath/test-bled-out-still.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (f.alive === false) return true; // finished by it",
+   "replace": "if (false) return true; // finished by it",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bled-out-still.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-not-shown",
+   "area": "combat",
+   "why": "A friend bleeds out with nothing on the fight card to say so; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (b) bleeding.push({",
+   "replace": "if (false) bleeding.push({",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-hold-does-nothing",
+   "area": "combat",
+   "why": "Holding a wound takes your action and the bleeding goes on; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!this.cureStatus(t, 'bleed', own",
+   "replace": "if (false && !this.cureStatus(t, 'bleed', own",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-beside-the-wrong-one",
+   "area": "combat",
+   "why": "Beside X leads to the worst hurt while somebody else bleeds out; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "return b && b.ends ? 1 : 0; };",
+   "replace": "return 0; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-first-tick-kills",
+   "area": "combat",
+   "why": "A new wound finishes someone before their side has had a turn; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (def.firstTickSpares && !st.ticked &&",
+   "replace": "if (false && !st.ticked &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-never-finishes",
+   "area": "combat",
+   "why": "Every tick stops short, so no wound ever kills; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "              st.ticked = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-friends-walk-by",
+   "area": "combat",
+   "why": "Nobody but the player ever stops a wound; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "        if (this.holdWound(v, o)) return true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-friends-hold-for-anyone",
+   "area": "combat",
+   "why": "They kneel for someone they are set against, and for a bearer who gave them a reason not to; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "(side(o) ? would(o) : dear(o))",
+   "replace": "(side(o) ? true : dear(o))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-order-skips-the-tick",
+   "area": "combat",
+   "why": "Someone acting on an order does not bleed though the card says they are; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "'tbHostileTurn', 'tbVillagerTurn']) {",
+   "replace": "'tbHostileTurn']) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "bleed-second-cut-unsaid",
+   "area": "combat",
+   "why": "A second cut makes the wound worse and the fight card says nothing new; scripts/godpath/test-bleed-seen.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "harder: b.cuts > 1, text:",
+   "replace": "harder: (b.cuts = 1) > 1, text:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bleed-seen.js"
+    }
+   ]
+  },
+  {
+   "id": "people-never-bleed",
+   "area": "combat",
+   "why": "A human attacker wears a wound that takes nothing from them; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "'tbAlienTurn', 'tbHostileTurn', 'tbVillagerTurn'",
+   "replace": "'tbAlienTurn', 'tbVillagerTurn'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-bleed-out-unrecorded",
+   "area": "combat",
+   "why": "A person bleeds to death from your knife and nobody is dead on the record; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls",
+   "replace": "if (false) self.tbHostileFalls",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-hold-the-wrong-side",
+   "area": "combat",
+   "why": "An attacker spends the turn saving the one they came for; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid :",
+   "replace": "const side = o => v.kind === 'hostile' ? true :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-dying-unseen",
+   "area": "combat",
+   "why": "A person bleeds to death in front of you and the fight card says nothing; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))",
+   "replace": "concat(allies)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-spared-fight-on",
+   "area": "combat",
+   "why": "You stop the wound that was killing them and they get up and hit you; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (last) this.tbSpared(by, t);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "falter-costs-nothing",
+   "area": "combat",
+   "why": "A person who falters strikes anyway; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "falter-never-wears-off",
+   "area": "combat",
+   "why": "A stun or a falter is never paid down, so they stand there for the whole fight; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "      f[field] -= 1;\n      return true;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "tied-people-walk",
+   "area": "combat",
+   "why": "Somebody hogtied walks over and strikes; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/party.js",
+   "find": "while (moves < (h._rooted ? 0 : this.seSteps(h))) {",
+   "replace": "while (moves < this.seSteps(h)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "slowed-people-run",
+   "area": "combat",
+   "why": "A slowed person comes on as fast as ever; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/party.js",
+   "find": "h._rooted ? 0 : this.seSteps(h)",
+   "replace": "h._rooted ? 0 : h.speed || 3",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "frightened-people-unmoved",
+   "area": "combat",
+   "why": "Fear on a person does nothing; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (this.seFizzle(h)) { this.tbEndCheck(); return; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "lost-turn-stops-the-bleeding",
+   "area": "combat",
+   "why": "A stunned beast, stranger or attacker stops bleeding again; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "return this.seOwnTurn(f, () => _turn.apply(this, arguments));",
+   "replace": "return (f && f.stunned > 0) ? _turn.apply(this, arguments) : this.seOwnTurn(f, () => _turn.apply(this, arguments));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "your-lost-turn-stops-the-bleeding",
+   "area": "combat",
+   "why": "The bearer's own lost turn skips their bleeding; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!this.seTickFighter(c)) this.tbGo(); return; }",
+   "replace": "this.tbGo(); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "sims-party-joins-late",
+   "area": "combat",
+   "why": "In a sim the others act before your action is finished, so your party misses the opening turns; scripts/godpath/test-whole-action.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this._tbHold) { this._tbDue = true; return; }",
+   "replace": "if (this._tbHold && typeof window !== 'undefined') { this._tbDue = true; return; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whole-action.js"
+    }
+   ]
+  },
+  {
+   "id": "a-way-into-a-fight-is-not-held",
+   "area": "combat",
+   "why": "startCombat is no longer an action that finishes first; scripts/godpath/test-whole-action.js must name it.",
+   "file": "src/js/wholeAction.js",
+   "find": "defendAlibi startCombat _contestArenaAfter",
+   "replace": "defendAlibi _contestArenaAfter",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whole-action.js"
+    }
+   ]
+  },
+  {
+   "id": "a-lost-turn-strands-the-fight",
+   "area": "combat",
+   "why": "A turn lost whole is never passed on; scripts/godpath/test-whole-action.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!on() || !f.turnLost) return null;\n          skips = 0;",
+   "replace": "return null;\n          skips = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whole-action.js"
+    }
+   ]
+  },
+  {
+   "id": "strangers-opening-shot-is-free",
+   "area": "combat",
+   "why": "w15 2026-12-24: a beam already raised went off as the fight opened, and its owner then struck again before you had a turn",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (f.order.indexOf(al.key) < f.order.indexOf('p')) al.openingSpent = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ]
+  },
+  {
+   "id": "a-person-named-like-a-beast",
+   "why": "w15 2026-12-24: The fight card keeps the capital in a person's name and calls a lone attacker them",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "m.kind === 'hostile' ? 'them' : 'it'}`",
+   "replace": "'it'}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "spent-root-clings-a-turn",
+   "why": "A root, a rope or a blinding that ran out on its owner's turn is dropped then, and what watches for a status ending hears it then, not a turn late.",
+   "file": "src/js/statusEffects.js",
+   "area": "combat",
+   "find": "delete f._ticked; this.seSyncControl(f); }",
+   "replace": "delete f._ticked; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-status-currency.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-run-to-shout",
+   "area": "combat",
+   "why": "Somebody whose feet are held walks up to draw it off; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "while (moves < steps) {",
+   "replace": "while (moves < (v.speed || 3)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-step-off",
+   "area": "combat",
+   "why": "Somebody whose feet are held steps off marked ground; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "speed = this.orderSteps(v);\n      if (!danger",
+   "replace": "speed = v.speed || 3;\n      if (!danger",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-walk-round",
+   "area": "combat",
+   "why": "Somebody whose feet are held is said to be on the way round, or gives up circling; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "if (path.length && !steps) {",
+   "replace": "if (path.length && steps === 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-carry",
+   "area": "combat",
+   "why": "Somebody whose feet are held walks to the hurt one and drags them; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "const own = this.orderSteps(v), reach",
+   "replace": "const own = v.speed || 3, reach",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-drag",
+   "area": "combat",
+   "why": "Somebody whose feet are held pulls the hurt one along; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "foe && own && s < 2",
+   "replace": "foe && s < 2",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-offered-round",
+   "area": "combat",
+   "why": "A way round is offered of somebody whose feet are held; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "speed = this.orderSteps(v);\n      if (!round",
+   "replace": "speed = v.speed || 3;\n      if (!round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "held-feet-run",
+   "area": "combat",
+   "why": "The one question of who would run forgets held feet; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/game.js",
+   "find": "|| (v.heldFeet || 0) > 0 || !this.tbVillagerHopeless(v)",
+   "replace": "|| !this.tbVillagerHopeless(v)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "slow-walk-round-given-up",
+   "area": "combat",
+   "why": "A slow walker gives up the way round a beast that has not turned; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "path.length > v.flankLeft) {",
+   "replace": "path.length >= v.flankLeft) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "named-blow-moves-all-ordered",
+   "area": "combat",
+   "why": "A blow meant for them by name is not one they step off when asked to stand; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "danger = this.tbDangerCells(null, v), here",
+   "replace": "danger = this.tbDangerCells(), here",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "death-place-hostile-in-fight",
+   "area": "combat",
+   "why": "Whoever falls in a fight in the wild is said to lie there; scripts/test-death-place.js must see it.",
+   "file": "src/js/game.js",
+   "find": "name: t.name, node: { x: this.map.px, y: this.map.py }, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson",
+   "replace": "name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson",
+   "checks": [
+    {
+     "cmd": "scripts/test-death-place.js"
+    }
+   ]
   },
   {
    "area": "journeys",

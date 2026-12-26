@@ -711,7 +711,9 @@
       var fighter = this.apBuildFighter(pid, mx, my);
       if (!fighter) return false;
       // From cover or unseen: you move first and they lose a turn finding you.
-      if (opts.unaware) fighter.hesitate = 1;
+      // Not one with the trophy scope: it had you before you moved.
+      var scoped = !!(this.apHasGear && this.apHasGear(fighter, 'trophy_scope'));
+      if (opts.unaware && !scoped) fighter.hesitate = 1;
 
       // Start combat with this fighter as the opponent
       // We use a synthetic "monster" wrapper for combat compatibility,
@@ -3541,6 +3543,7 @@
       var holder = player ? s : (!t._echoed && t.villagerId ? this.getPerson(t.villagerId) : t);
       var pieces = this.apBeamResistPieces(holder);
       var n = pieces.length;
+      // (The most it can do is apBeamMost, below.)
       // Base beam damage: devastating. This is the "oh shit" weapon.
       var base = Math.round(maxHp * (0.9 + Math.random() * 0.2));
       // Each resistant piece multiplies by 0.7
@@ -3666,7 +3669,9 @@
       var spent = this.apSpentLine(pid);
       if (spent) { back = '"' + spent + '"'; this.apSpeak(pid, spent); }
       // One line, since the phone shows the last one said.
-      this.say((back ? back + ' ' : '') + (intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.'));
+      var scope = this.apHasGear && this.apHasGear({ alienTech: this.apAlienTech(pid) }, 'trophy_scope');
+      this.say((back ? back + ' ' : '') + (intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.')
+        + (scope ? ' Glass glints at one eye. Cover will not get you the first blow.' : ''));
       try { this.apState().lastHuntDay[pid] = s.day || 1; } catch (e) { console.warn('[stranger] hunt day', e); }
       return true;
     },
@@ -3805,6 +3810,9 @@
             al.telegraph = { kind: 'apBeam', pid: n.pid, beamName: this.apBeamName(n.pid), aim: { x: me.mx, y: me.my }, aimKey: 'p',
               cells: this.tbBeamCells(al.mx, al.my, me.mx, me.my).cells, attackName: this.apBeamName(n.pid), turnsLeft: 0, seen: true };
             f._beamCooldown = 3;
+            // It goes off as the fight opens, so it is their opening: not a blow
+            // more before you have had a turn (the others act after this call).
+            if (f.order.indexOf(al.key) < f.order.indexOf('p')) al.openingSpent = true;
             this.apFireBeam(al);
           }
         } catch (e) { console.warn('[stranger] fire', e); }
@@ -3913,6 +3921,14 @@
         // person raises it now, from their nature and the fight.
         var why = this.apBeamWhy(fighter, t);
         if (!why) return false;
+        // WHAT THEY WANT IT FOR (lead 2026-12-24): each of the cruel ones
+        // keeps it for their own moment (minds.js apBeamKept), and shows it.
+        var kept = this.apBeamKept ? this.apBeamKept(fighter, t) : '';
+        if (kept) {
+          fighter._apKept = fighter._apKept || {};
+          if (!fighter._apKept[kept]) { fighter._apKept[kept] = true; this.say(kept); }
+          return false;
+        }
         if (f) f._beamCooldown = 3;
         var beamName = this.apBeamName(pid);
         var lane = this.tbBeamCells(fighter.mx, fighter.my, t.mx, t.my).cells;
@@ -3957,6 +3973,14 @@
         if (fallen) return 'fallen';
         return '';
       } catch (e) { console.warn('[alien] beam why', e); return ''; }
+    },
+
+    // The most a beam can do to them as they stand (apBeamHit's own sum).
+    apBeamMost: function (t) {
+      if (!t) return 0;
+      var player = t.kind === 'player';
+      var holder = player ? this.state.scholar : (!t._echoed && t.villagerId ? this.getPerson(t.villagerId) : t);
+      return Math.round((t.maxHp || 100) * 1.1 * Math.pow(0.7, this.apBeamResistPieces(holder).length));
     },
 
     // The beam's name, as far as you know who holds it.
