@@ -7,7 +7,8 @@
 // engine, a day of the hunt duty:
 // 1. draws nothing from the random stream, and the same day from the same
 //    trail is the same take;
-// 2. works the commonest game on the ground they walk;
+// 2. works the commonest game on the ground they walk, or the animal whose
+//    trail they are already on;
 // 3. a better hunter (a hunting trade) takes more in the same day;
 // 4. ground with no game brings no meat, and says so; they gather there
 //    instead, with no luck in it (w15's rule, 2026-12-25).
@@ -47,7 +48,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const a = day(plain, 2, 40), a2 = day(plain, 2, 40);
   ok('a day of hunting draws nothing from the random stream', a.draws === 0, String(a.draws));
   ok('and the same day is the same take', a.kcal > 0 && a.kcal === a2.kcal, JSON.stringify([a.kcal, a2.kcal]));
-  ok('the hunter works the commonest game on the ground', a.ids[0] === land[1].id && day(plain, 40, 2).ids[0] === land[0].id, JSON.stringify(a.ids));
+  // day() starts them on the trail of the game it expects, and a trail comes
+  // first, so what they pick for themselves is asked from no trail at all.
+  const picks = (n0, n1) => { setGround(n0, n1); v.huntStalk = {}; G.takeGameNear(plain, (v.px ?? 4) + 1, v.py ?? 4, 'hunt', 3, 0.5, 1); return Object.keys(v.huntStalk[plain] || {}); };
+  { const p = [picks(2, 40), picks(40, 2)]; ok('with no trail to follow, the hunter works the commonest game on the ground', JSON.stringify(p) === JSON.stringify([[land[1].id], [land[0].id]]), JSON.stringify(p)); }
+  // and a trail they are on outranks the numbers
+  setGround(2, 40); v.huntStalk = { [plain]: { [land[0].id]: { n: 0.6, day: G.state.scholar.day } } };
+  { const r = G.takeGameNear(plain, (v.px ?? 4) + 1, v.py ?? 4, 'hunt', 3, 0.5, 1), on = Object.keys(v.huntStalk[plain]); ok('and keeps after the animal they are on, though the other is commoner', on.length === 1 && on[0] === land[0].id, JSON.stringify([on, r.ids])); }
   const h = day(hunter, 2, 40);
   // from the same trail, the trade ends the day further on
   const on = vid => day(vid, 2, 40).ids.length && G.huntTrail(vid, land[1].id) + G.foodBroughtToday(vid) / a.kcal, further = [on(plain), on(hunter)];
