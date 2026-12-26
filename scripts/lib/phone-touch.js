@@ -39,12 +39,11 @@ async function open(opts) {
     page.on('pageerror', e => errors.push(String((e && e.message) || e)));
     const c = await ctx.newCDPSession(page);
     await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    await page.addInitScript((seed) => {
-      let a = seed >>> 0;
-      Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    await page.addInitScript(require('../screen-truth-check.js').runDice, SEED);
+    await page.addInitScript(() => {
       window.__touches = [];
       document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') window.__touches.push(e.isTrusted); }, true);
-    }, SEED);
+    });
     const H = {
       page, height, scene,
       check: (name, ok, info) => check(height, scene, name, ok, info),
