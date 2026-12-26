@@ -12,7 +12,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | alienPlayers | `alienPlayers.js` | play-loop | 5/110 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | classic | 0/72 | 4 |
-| bond-initiation | `bond-initiation.js` | engine | 0/23 | 0 |
+| bond-initiation | `bond-initiation.js` | engine | 0/25 | 0 |
 | broadcast | `broadcast.js` | classic | 0/9 | 2 |
 | build-version | `build.js` | engine | 0/1 | 0 |
 | buildarounds | `buildarounds.js` | play-loop | 1/15 | 0 |
@@ -89,7 +89,7 @@ Systems: 185. Reached from the play loop: 86. Classic screens only: 30. Engine o
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
 | membership | `membership.js` | play-loop | 9/41 | 3 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
-| metaProgression | `metaProgression.js` | classic | 0/33 | 2 |
+| metaProgression | `metaProgression.js` | classic | 0/34 | 2 |
 | minds | `minds.js` | engine | 0/23 | 0 |
 | modifier-pipeline | `engine/modifiers.js` | play-loop | 2/11 | 2 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |

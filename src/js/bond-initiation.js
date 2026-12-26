@@ -21,6 +21,8 @@
 //   - stageLinkRaise(vid, villageId)
 //   - pendingLinkRaise(vid)
 //   - acceptLinkRaise(vid)
+//   - acceptLinkRaiseEquals(vid)
+//   - linkRaiseWays(vid, pending)
 //   - declineLinkRaise(vid)
 //   - npcLinkRaiseTick()
 //   - bondProposalLine(vid)
@@ -957,14 +959,45 @@
     LINK_RAISE_LAST_BY_PAIR[vid + '|' + villageId] = pool[idx];
     return pool[idx];
   }
+  var EQUALS_FEAST_KCAL = 1500; // membership.js proposeAlliance's feast
+  // linkRaiseWays(vid, pending): which answers that village would take.
+  // bind: they would bow (proposeLink's own judgement, judgeLink without its roll, at 35 or
+  // more, and their door not shut); equals: an understanding is open today
+  // (membership.js allianceBlock), equalsGate says why not; lean: the
+  // raiser's own temper. Pure.
+  var LEAN_BIND = ['bold', 'prickly', 'intense', 'restless', 'stoic'];
+  var LEAN_EQUALS = ['warm', 'gentle', 'earnest', 'cautious', 'anxious', 'withdrawn'];
+  function linkRaiseWays(vid, pending) {
+    var out = { bind: false, equals: false, equalsGate: null, lean: null, allied: false };
+    try {
+      var id = pending && pending.villageId;
+      if (!id) return out;
+      var ov = null, ovs = ((G.state || {}).otherVillages || []);
+      for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === id) { ov = ovs[i]; break; }
+      var j = G.judgeLink ? G.judgeLink(id, { noRoll: true }) : null;
+      out.bind = !!(j && j.score >= 35 && !(ov && (ov.opinion || 0) <= -20));
+      var allied = !!(G.isAllied && G.isAllied('haven', id));
+      out.allied = allied;
+      if (!allied && G.allianceBlock) {
+        var b = G.allianceBlock(id) || {};
+        out.equals = !!b.ok;
+        out.equalsGate = b.ok ? null : (b.gate || null);
+      }
+      var p = G.getPerson ? G.getPerson(vid) : null;
+      var t = (p && p.personality && p.personality.temperament) || '';
+      out.lean = LEAN_BIND.indexOf(t) >= 0 ? 'bind' : LEAN_EQUALS.indexOf(t) >= 0 ? 'equals' : null;
+    } catch (e) { bondWarn('linkRaiseWays', e); }
+    return out;
+  }
   function linkRaiseLine(vid) {
     var pending = pendingLinkRaise(vid);
     var vname = 'them';
     var how = null;
+    var knowFace = false;
     try {
       if (pending && pending.villageId) {
         var ovs = ((G.state || {}).otherVillages || []);
-        for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === pending.villageId) { vname = ovs[i].name || ovs[i].id; break; }
+        for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === pending.villageId) { vname = ovs[i].name || ovs[i].id; knowFace = (ovs[i].trust || 0) >= 10; break; }
         var lore = (G.villageLoreOf ? G.villageLoreOf(vid) : {}) || {};
         how = ((lore[pending.villageId] || {}).how) || null;
       }
@@ -977,9 +1010,32 @@
     // then says only the bow.
     var alliedNow = false;
     try { alliedNow = !!(pending && pending.villageId && G.isAllied && G.isAllied('haven', pending.villageId)); } catch (e) { bondWarn('linkRaiseLine:isAllied', e); }
-    var tail = alliedNow
-      ? 'We should link with them — we\'d be stronger together. They\'d bow to Haven."'
-      : 'We should link with them — we\'d be stronger together. They\'d bow to Haven, and once they\'re bound to us there\'s no understanding with them as equals."';
+    // TWO WAYS, OR NOT NOW (w10, the lead 2026-12-25): the answer is the
+    // player's: bind them (Haven on top) or meet them as equals (an
+    // understanding), each only if that village would take it; the raiser
+    // says which way is shut, and why, before the pick, and leans by temper.
+    var ways = linkRaiseWays(vid, pending);
+    var tail = 'We should link with them — we\'d be stronger together.';
+    if (ways.bind) tail += alliedNow ? ' They\'d bow to Haven.' : ' They\'d bow to Haven, and once they\'re bound to us there\'s no understanding with them as equals.';
+    else tail += ' They wouldn\'t bow to Haven yet.';
+    if (!alliedNow) {
+      if (ways.equals) tail += ' Or we meet them as equals, with a feast.';
+      // Food at their fire earns their trust, and trust opens their codex
+      // (betrayal.js villageShareFood, villageCard's study); once they know
+      // our face it adds nothing toward equals, so it is said only before.
+      // No word here may be one the talk takes for the green world
+      // (conversation.js FLORA_WORDS: food, meal, eat, grow...): the raise is
+      // said as a sitting's opener and convoNoteFlora reads it, and a flora
+      // mention changes what the sitting says next (w10 2026-12-26: "Share
+      // food" moved a never-courting Haven's whole game).
+      else if (ways.equalsGate === 'regard') tail += knowFace
+        ? ' As equals? They don\'t know us well enough yet. Learn their ways, keep coming back.'
+        : ' As equals? They don\'t know us well enough yet. Feed them at their fire, learn their ways, keep coming back.';
+      else if (ways.equalsGate === 'feast') tail += ' As equals? Not until we can spare a feast.';
+    }
+    if (ways.bind && ways.equals && ways.lean === 'bind') tail += ' I\'d have them bow.';
+    else if (ways.bind && ways.equals && ways.lean === 'equals') tail += ' I\'d rather we stood as equals.';
+    tail += '"';
     // sim-raisevoice-b memory pools: keyed on the pair's REAL prior
     // record (read below) — tier1 = one prior expiry unanswered,
     // tier2 = two or more consecutive expiries (N = the counter,
@@ -1282,6 +1338,21 @@
     tele({ initiator: vid, target: pending.villageId, kind: 'link', outcome: 'accepted', chance: null });
     return { ok: true, proposed: true, villageId: pending.villageId, link: res, line: line };
   }
+  // acceptLinkRaiseEquals(vid): the raise answered "as equals": the raiser
+  // tells the bearer what they know, and Haven seals an understanding with
+  // that village (membership.js proposeAlliance: the feast, real kcal; it
+  // refuses in its own words if the stores fell short since).
+  function acceptLinkRaiseEquals(vid) {
+    var pending = pendingLinkRaise(vid);
+    if (!pending) return { ok: false, reason: 'no-pending' };
+    consumeLinkRaise(vid);
+    recordLinkRaiseOutcome(vid, pending.villageId, 'equals');
+    try { if (G.tellVillageLore) G.tellVillageLore(vid, scholarId(), pending.villageId); } catch (e) { bondWarn('acceptEquals:tellLore', e); }
+    var res = null;
+    try { res = G.proposeAlliance ? G.proposeAlliance(pending.villageId) : null; } catch (e) { bondWarn('acceptEquals:proposeAlliance', e); res = null; }
+    tele({ initiator: vid, target: pending.villageId, kind: 'link', outcome: 'equals', chance: null });
+    return { ok: true, villageId: pending.villageId, allied: !!res, line: res ? '"Good. Equals, then — they\'ll remember the feast."' : '"Then not yet. We\'ll try again when we can."' };
+  }
   function declineLinkRaise(vid) {
     var pending = pendingLinkRaise(vid);
     if (!pending) return { ok: false, reason: 'no-pending' };
@@ -1438,6 +1509,11 @@
       // The fallback is voiced too; the old parrot line is gone.
       return finish((a && a.line) || ('"Good. Go and ask them." You carry the proposal to ' + (function () { try { var ovs = ((G.state || {}).otherVillages || []); for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === a.villageId) return ovs[i].name || ovs[i].id; } catch (e) {} return 'them'; })() + '.'), '"All right. Let\'s ask them."');
     }
+    if (kind === 'link' && act === 'equals') {
+      var q = (G.acceptLinkRaiseEquals || acceptLinkRaiseEquals)(vid);
+      if (!q.ok) return finish('"Not them. Not now."', '"Not now."');
+      return finish(q.line || '"Good. Equals, then."', '"As equals."');
+    }
     if (kind === 'link' && act === 'decline') {
       var dl = (G.declineLinkRaise || declineLinkRaise)(vid);
       return finish((dl && dl.line) || '"Not them. Not now."', '"Not them. Not now."');
@@ -1481,8 +1557,15 @@
         out.push({ id: 'bond:decline', label: '"Not like that. Not yet."' });
       }
       if (pendingLinkRaise(vid) && linkSpoken) {
-        out.push({ id: 'link:accept', label: '"All right. Let\'s ask them."' });
-        out.push({ id: 'link:decline', label: '"Not them. Not now."' });
+        // What each answer closes and costs is on the reply itself. Binding
+        // is a negotiation (proposeLink can counter), so it stays on offer
+        // even when the raiser has said they wouldn't bow; the reply says
+        // so. An understanding is a hard rule (allianceBlock), so a shut one
+        // is not offered; the raiser has said why.
+        var ways = linkRaiseWays(vid, pendingLinkRaise(vid));
+        out.push({ id: 'link:accept', label: '"Bind them to Haven." (' + (ways.bind ? 'They bow and pay Haven tribute.' : 'They\'d likely refuse.') + (ways.allied ? '' : ' Never equals after.') + ')' });
+        if (ways.equals) out.push({ id: 'link:equals', label: '"Meet them as equals." (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows, and no tribute.)' });
+        out.push({ id: 'link:decline', label: '"Not them. Not now."' + (ways.allied ? '' : ' (We can still win them over and meet as equals later.)') });
       }
     } catch (e) { bondWarn('bondChoices', e); }
     return out;
@@ -1508,6 +1591,8 @@
     stageLinkRaise: function (vid, villageId) { return stageLinkRaise(vid, villageId); },
     pendingLinkRaise: function (vid) { return pendingLinkRaise(vid); },
     acceptLinkRaise: function (vid) { return acceptLinkRaise(vid); },
+    acceptLinkRaiseEquals: function (vid) { return acceptLinkRaiseEquals(vid); },
+    linkRaiseWays: function (vid, pending) { return linkRaiseWays(vid, pending || pendingLinkRaise(vid)); },
     linkAcceptLine: function (vid, villageId, villageName) { return linkAcceptLine(vid, villageId, villageName); },
     declineLinkRaise: function (vid) { return declineLinkRaise(vid); },
     npcLinkRaiseTick: function () { return npcLinkRaiseTick(); },

@@ -18351,10 +18351,10 @@
   {
    "id": "convo-link-raise-no-price",
    "area": "conversation",
-   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding",
+   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding (retargeted by w10 to the three answers' tail, 2026-12-25)",
    "file": "src/js/bond-initiation.js",
-   "find": "      : 'We should link with them — we\\'d be stronger together. They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.\"';",
-   "replace": "      : 'We should link with them — we\\'d be stronger together.\"';",
+   "find": "    if (ways.bind) tail += alliedNow ? ' They\\'d bow to Haven.' : ' They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.';",
+   "replace": "    if (ways.bind) tail += '';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-link-honest.js"
@@ -39150,6 +39150,357 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-unsafe-food-data.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-binds-understanding",
+   "area": "conversation",
+   "why": "The ladder's stage-3 reward passes over a village an understanding is open with while another fits (metaProgression _ladderRewardLink). test-ladder-understanding must see the open village kept unbound.",
+   "file": "src/js/metaProgression.js",
+   "find": "          if (this._ladderUnderstandingOpen(v)) { passed++; continue; }",
+   "replace": "          if (false) { passed++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-binds-allied",
+   "area": "conversation",
+   "why": "The ladder's reward never binds a village Haven already has an understanding with (_ladderUnderstandingOpen counts an allied village). test-ladder-understanding must see the allied village kept unbound.",
+   "file": "src/js/metaProgression.js",
+   "find": "        if (typeof this.isAllied === 'function' && this.isAllied('haven', v.id)) return true;",
+   "replace": "        if (false) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-bind-line-silent",
+   "area": "words",
+   "why": "The ladder reward's bow line says binding closes meeting them as equals. test-ladder-understanding must see it said.",
+   "file": "src/js/metaProgression.js",
+   "find": " Bound to us, there is no meeting them as equals now.');",
+   "replace": "');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ladder-understanding.js"
+    }
+   ]
+  },
+  {
+   "id": "link-ways-roll-drawn",
+   "area": "conversation",
+   "why": "A villager weighing a link aloud reads judgeLink without its day roll, so the line draws nothing from the shared stream and says the same thing for the same state.",
+   "file": "src/js/bond-initiation.js",
+   "find": "G.judgeLink(id, { noRoll: true })",
+   "replace": "G.judgeLink(id, {})",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-not-offered",
+   "area": "conversation",
+   "why": "When an understanding is open, meeting them as equals is one of the three answers to a link idea.",
+   "file": "src/js/bond-initiation.js",
+   "find": "if (ways.equals) out.push({ id: 'link:equals'",
+   "replace": "if (false) out.push({ id: 'link:equals'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-shut-bind-silent",
+   "area": "words",
+   "why": "A village that would not bow is said so before the pick.",
+   "file": "src/js/bond-initiation.js",
+   "find": "else tail += ' They wouldn\\'t bow to Haven yet.';",
+   "replace": "else tail += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-press-binds",
+   "area": "conversation",
+   "why": "Pressing equals seals an understanding (proposeAlliance, the feast), never a link.",
+   "file": "src/js/bond-initiation.js",
+   "find": "res = G.proposeAlliance ? G.proposeAlliance(pending.villageId) : null;",
+   "replace": "res = G.proposeLink ? G.proposeLink(pending.villageId) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-lean-ignores-temper",
+   "area": "words",
+   "why": "The raiser leans by their own temper when both ways are open.",
+   "file": "src/js/bond-initiation.js",
+   "find": "out.lean = LEAN_BIND.indexOf(t) >= 0 ?",
+   "replace": "out.lean = null && LEAN_BIND.indexOf(t) >= 0 ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-feast-unpriced",
+   "area": "words",
+   "why": "The equals answer names the feast in kcal before the press.",
+   "file": "src/js/bond-initiation.js",
+   "find": "'\"Meet them as equals.\" (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows, and no tribute.)'",
+   "replace": "'\"Meet them as equals.\"'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-bot-never-equals",
+   "area": "instruments",
+   "why": "The play-loop bot meets a village as equals when that is offered and the pantry holds AFFORD_DAYS.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (eq && (days == null ? 0 : days) >= AFFORD_DAYS) pick = eq;",
+   "replace": "if (false) pick = eq;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-bot-binds-refusers",
+   "area": "instruments",
+   "why": "The play-loop bot does not try to bind a village whose card says they'd likely refuse.",
+   "file": "scripts/policies/playloop.js",
+   "find": "else if (bind && !/likely refuse/.test(bind.label || '')) pick = bind;",
+   "replace": "else if (bind) pick = bind;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-regard-how-silent",
+   "area": "words",
+   "why": "When meeting a village as equals is shut on regard, the villager says how regard is earned (food shared at their fire, then their ways, then coming back), not only that it is missing.",
+   "file": "src/js/bond-initiation.js",
+   "find": " Feed them at their fire, learn their ways, keep coming back.';",
+   "replace": "';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-shares-when-short",
+   "area": "instruments",
+   "why": "The courting habit shares a day's food only while the pantry holds AFFORD_DAYS.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!has(c, 'study') && share && (days == null ? 0 : days) >= AFFORD_DAYS) {",
+   "replace": "if (!has(c, 'study') && share) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-sits-every-visit",
+   "area": "instruments",
+   "why": "The courting habit comes back to a neighbour's codex no sooner than a week after it last sat there.",
+   "file": "scripts/policies/playloop.js",
+   "find": "(sat[tv] == null || day - sat[tv] >= COURT_RETURN_DAYS)",
+   "replace": "(true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "court-bot-never-shares",
+   "area": "instruments",
+   "why": "The courting habit shares a day's food with a wary neighbour when the pantry allows.",
+   "file": "scripts/policies/playloop.js",
+   "find": "    P.villageCardAction(tv, 'sharefood', { giftKcal: share.giftKcal });\n",
+   "replace": "    void 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "link-notnow-later-silent",
+   "area": "words",
+   "why": "\"Not now\" on a villager's link idea says the village can still be won over and met as equals later, so the player sees what waiting keeps open beside \"Never equals after\".",
+   "file": "src/js/bond-initiation.js",
+   "find": "' (We can still win them over and meet as equals later.)'",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-binds-low-regard",
+   "area": "instruments",
+   "why": "While equals is still to be won, the courting style answers a link idea \"Not now\" instead of letting the play loop bind.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if ((eq || stillToWin) && no) return 'link:decline';",
+   "replace": "  if (false) return 'link:decline';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-equals-hungry",
+   "area": "instruments",
+   "why": "The courting style takes equals only when Haven's pantry holds the week; short of it, it says not now.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (eq && pantryDays(Game) >= WEEK) return 'link:equals';",
+   "replace": "  if (eq) return 'link:equals';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-never-shares",
+   "area": "instruments",
+   "why": "The courting style shares a day's food at a wary neighbour's fire when the week is fed.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (!share || acts.some(a => a.id === 'study') || pantryDays(Game) < WEEK) return;",
+   "replace": "  if (true) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-shares-twice",
+   "area": "instruments",
+   "why": "The courting style shares food once a visit.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (done[vid] === day) return;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "link-regard-food-after-trust",
+   "area": "words",
+   "why": "The regard-shut line says to share food at their fire only while they do not know our face; once they trust us, food adds nothing toward equals and the line says learn their ways, keep coming back.",
+   "file": "src/js/bond-initiation.js",
+   "find": "knowFace = (ovs[i].trust || 0) >= 10;",
+   "replace": "knowFace = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-shares-beside-codex",
+   "area": "instruments",
+   "why": "The courting style stops sharing food once their codex is offered: a share moves trust only, and trust is what opens the codex.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (!share || acts.some(a => a.id === 'study') || pantryDays(Game) < WEEK) return;",
+   "replace": "  if (!share || pantryDays(Game) < WEEK) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-convo-unfiltered",
+   "area": "instruments",
+   "why": "capable's held conversations, which answer most link ideas and rank bind first, see the courting style's answers.",
+   "file": "scripts/policies/courter.js",
+   "find": "      if (k === 'convoChoices') return (...a) => { const l = t.convoChoices(...a); return Array.isArray(l) ? courtAnswers(t, ctx, l) : l; };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-no-chooser-hook",
+   "area": "instruments",
+   "why": "The courting style answers the link idea first through the held conversation's chooser hook.",
+   "file": "scripts/policies/courter.js",
+   "find": "    if (ctx && typeof ctx === 'object' && !ctx.talkOverride) ctx.talkOverride = talkOverride;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "link-raise-flora-word",
+   "area": "words",
+   "why": "A villager's link idea says nothing the talk takes for the green world (conversation.js FLORA_WORDS), so courting words never move a Haven that never courts.",
+   "file": "src/js/bond-initiation.js",
+   "find": "yet. Feed them at their fire",
+   "replace": "yet. Share food at their fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "link-equals-no-tribute-said",
+   "area": "words",
+   "why": "Meeting as equals costs the tribute a bound neighbour would pay (courting 16: 1.76M against 0.55M kcal), so the equals answer says no tribute before the pick.",
+   "file": "src/js/bond-initiation.js",
+   "find": " kcal. No one bows, and no tribute.)' });",
+   "replace": " kcal. No one bows.)' });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "understanding-row-no-tribute-said",
+   "area": "words",
+   "why": "The understanding at Haven's fire says its feast and that it brings no tribute before the player chooses it.",
+   "file": "src/js/havenLife.js",
+   "find": "sub: 'A feast, 1,500 kcal. No one bows, and no tribute.'",
+   "replace": "sub: ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
     }
    ]
   }

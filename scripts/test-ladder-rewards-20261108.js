@@ -93,10 +93,15 @@ const K = require('./godpath/lib'), T = K.reporter('ladder-rewards-20261108');
   // ---- National: a link with the best-known unlinked village ----
   fresh(); resetLadderState(); setLedger(3, 48); G.playerTracks().field.xp = 192;
   T.ok('rigged 40 counted, National live', G.villageLadder().stage === 3);
-  // A fresh village knows no neighbor: make the first one known (generated)
-  // and best-liked, so the reward's perception gate passes honestly.
+  // A fresh village knows no neighbor: make the first one known (generated),
+  // so the reward's perception gate passes honestly. Its regard is 5, under
+  // the 10 an understanding needs (changed 2026-12-25 on purpose, w10: the
+  // reward passes over a village Haven could meet as equals while another
+  // fits, and binds none it has an understanding with; at 90 this village
+  // was one an understanding was open with. test-ladder-understanding
+  // covers that case).
   const ovs = G.state.otherVillages || [];
-  if (ovs[0]) { ovs[0].generated = true; ovs[0].opinion = 90; }
+  if (ovs[0]) { ovs[0].generated = true; ovs[0].opinion = 5; }
   const known = ovs.filter(ov => ov && G.knowsVillage(ov));
   T.ok('rig has a known unlinked village', known.length > 0);
   const linksBefore = G.hierarchyState().length;
