@@ -230,28 +230,28 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | VILLAGE NAMING | 26408 | play-loop | 2 | 3 | 15 |
 | STANCE MACHINE: monsters are animals | 26920 | play-loop | 5 | 5 | 27 |
 | RELIC BOND | 28209 | play-loop | 3 | 8 | 60 |
-| 1. FAN CARE PACKAGE | 29856 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 29907 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29978 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 30039 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 30169 | engine | 0 | 0 | 5 |
-| 6. STORM FRONT | 30344 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 31235 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 32168 | play-loop | 2 | 2 | 18 |
-| KNOWLEDGE EFFECTS | 32463 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32617 | play-loop | 5 | 4 | 68 |
-| THE FEAST BUNDLE | 35547 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38218 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40128 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40186 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40527 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41130 | play-loop | 5 | 17 | 96 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45890 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46402 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47320 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47615 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48921 | play-loop | 2 | 4 | 33 |
-| PHOENIX REWORK | 52730 | play-loop | 8 | 11 | 74 |
+| 1. FAN CARE PACKAGE | 29861 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 29912 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29983 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 30044 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 30174 | engine | 0 | 0 | 5 |
+| 6. STORM FRONT | 30349 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 31240 | play-loop | 4 | 1 | 18 |
+| ABILITY LANES | 32173 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32468 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32622 | play-loop | 5 | 4 | 68 |
+| THE FEAST BUNDLE | 35552 | play-loop | 5 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 38223 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40133 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40191 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40532 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41135 | play-loop | 5 | 17 | 96 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45895 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46407 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47325 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47620 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48926 | play-loop | 2 | 4 | 33 |
+| PHOENIX REWORK | 52735 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
