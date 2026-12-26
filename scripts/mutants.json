@@ -377,12 +377,29 @@
   {
    "id": "goal-no-scattering",
    "area": "goals",
-   "why": "famine never scatters Haven, so runs run to the cap: the run-length goal must notice",
+   "why": "famine never scatters Haven. The famine clock is proven where it runs: test-pantry-reserve-warning.js plays the last empty night and Haven must scatter. It used to name the run-length goal, which cannot notice (2026-12-26): most runs now end at the Table by about day 125, so a Haven that never scatters only goes on to that same end, and the average stays inside Steve's 80-120. goal-no-table-end is that goal's mutant",
    "edits": [
     {
      "file": "src/js/game.js",
      "find": "if (v.hungryDays >= famineLimit && !v.scattered) {",
      "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pantry-reserve-warning.js"
+    }
+   ]
+  },
+  {
+   "id": "goal-no-table-end",
+   "area": "goals",
+   "why": "the Table settles and the run does not end, so runs go on to the 200-day cap: the run-length goal must notice",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "      this.over = true; this.won = !lost;",
+     "replace": "      this.won = !lost;"
     }
    ],
    "checks": [
