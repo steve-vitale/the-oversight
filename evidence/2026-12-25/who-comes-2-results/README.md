@@ -70,3 +70,25 @@ is reported for the lead's call and not changed here.
   kept for the final run.
 - The first who-comes 16 (74931-74946) stands for the version it measured,
   which had no re-ask rule.
+
+## Check after the Haven-change causes (5aac4af14c, root wB3)
+
+The lead asked that a Haven change bring someone back only by its causes
+(it stood in the way at the no, and word reached their village since:
+someone from Haven at their fire). Play-loop's B was rerun on the same 16
+seeds as a check, not a new verdict.
+
+| play-loop, 16 seeds | B (9b14f87c64) | B check (5aac4af14c) |
+|---|---|---|
+| applications | 222 | 216 |
+| asks again after a no | 50 | 46 |
+| on a Haven change (food / roof) | 9 / 3 | 1 / 0 |
+| re-asks within 5 days of the no | 17 (9 on a Haven change) | 12 (none on a Haven change) |
+| shortest gap from the no | 0 days | 1 day |
+| the most re-asks by one person | 3 | 5 |
+| cards per run, mean | 13.9 | 13.5 |
+| lost Havens | 1 | 1 |
+
+Resident-days, the check minus B: -23 [-57, +11], not clearly worse; the
+check minus A: +18 [-101, +137]. One person asked again 5 times, each on
+a change in their own life (a new reason, trouble or one of theirs at Haven).
