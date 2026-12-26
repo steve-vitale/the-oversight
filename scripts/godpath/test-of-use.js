@@ -87,6 +87,19 @@ const K = require('./lib'), CONTROL = process.argv.includes('--control'), T = K.
   for (let i = 0; i < 6; i++) round(f);
   T.ok('one that can still come at you: they wait with you', here(f).length === 1 && !said.some(t => /going back/.test(t)));
 
+  // Hemmed in on every side, by people or by trees.
+  const hemmed = (by, o) => {
+    const ring = [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 3], [2, 3], [3, 3]];
+    const g = stage([who(ann, Object.assign({ ai: 'brave', fleeLine: 0.4, mx: 2, my: 2 }, o)), ...(by === 'people' ? ring.map(([x, y], i) => who('ring_' + i, { key: 'r_' + i, kind: 'ally', villageId: 'village_0', name: 'R' + i, mx: x, my: y, stunned: 99 })) : [])]);
+    if (by === 'trees') for (const [x, y] of ring) ground[y][x] = 'tree';
+    const a = G.tbFighter('v_' + ann); for (let i = 0; i < 3; i++) { G.tbVillagerTurn(a); g.round++; }
+    for (const [x, y] of ring) ground[y][x] = 'grass';
+    return a;
+  };
+  T.ok('fit, willing, and only waiting for room at the front: they are not going anywhere', !hemmed('people').leaving && !G.tbFighter('v_' + ann).fled && !said.some(t => /going back/.test(t)), said.join(' / '));
+  T.ok('control: no way in over the ground at all, they go', hemmed('trees').wentBack === true, said.join(' / '));
+  T.ok('control: too hurt to go in, they do not wait for room', hemmed('people', { hp: 30 }).wentBack === true, said.join(' / '));
+
   T.section('said, it stands, unless something changes for them');
   // Ann has said it; Ben is there with her, tied to her or not.
   const saidIt = (tie, o) => {

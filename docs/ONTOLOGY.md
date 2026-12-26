@@ -1732,6 +1732,7 @@ What a friend does in a fight when their own temper leaves them only watching (S
 **Rules:**
 - order_first: a word from the bearer (orderMember, ofUseStay, a rally while it holds) comes before going back (code: goBack)
 - state_not_timer: nobody goes back because time has passed; only the state of the fight (no use, neither they nor anyone they care about in its reach, a way out) (code: goBack)
+- waiting_is_not_useless: somebody willing and fit to go in, with a way in over the ground, never goes back because friends fill the front (code: goBack, wayIn)
 - said_before_done: they say why on one turn and go on the next (code: goBack, go)
 - said_it_stands: only a named cause turns them round: attacked, one of their own down within reach, called (code: cause)
 - each_for_themselves: another's going is never a reason; it only leaves fewer who would stay with the bearer (code: goBack, cause)

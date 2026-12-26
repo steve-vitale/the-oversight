@@ -6,7 +6,7 @@
 - Now: each asks whether it can reach them or anyone they care about. Said, it stands. Three things turn them round: they are attacked (a blow lands on them or is on its way to them), one of their own goes down within their reach, or you call them.
 - The card asks the same function people act on, so it never offers to keep somebody who will not go, or who would run anyway (`tbVillagerWouldRun`).
 
-Proof: `scripts/godpath/test-of-use.js`, 48 checks, `--control` fails; 18 mutants killed. Phone scene `of-use` at both heights (`going-736.png`, prepared).
+Proof: `scripts/godpath/test-of-use.js`, 51 checks, `--control` fails; 19 mutants killed. Phone scene `of-use` at both heights (`going-736.png`, prepared).
 
 Two old checks said the opposite on purpose (somebody going in, or anybody under it, keeps the rest). They now ask it of somebody the person cares about, because the rule changed.
 
@@ -22,3 +22,5 @@ It may merge when all three hold:
 - capped stalled rounds clearly down.
 
 If only the last fails: "no harm shown, main claim not shown", and the lead decides. Printed beside, deciding nothing: uncapped stalled rounds, fights with a stall, titan fights won by kind, helper and bearer deaths, people who went back and how many were too hurt, fights the bearer was left alone in or died in. If Finale or Network wins fall clearly, that is told first.
+
+**The throwaway pair changed the branch before any counted run** (seeds 719391 and 719392, 2026-12-26). On the first build 159 people went back in one run, 47 of them fit and willing: they stood behind a full front line and called themselves of no use. Somebody fit and willing to go in, with a way in over the ground, now waits for room. On the same two seeds 27 people went back in 5 fights, 19 of them too hurt to go in. The arms below are frozen after that fix.

@@ -13,6 +13,7 @@
 // rules:
 //   - order_first: a word from the bearer (orderMember, ofUseStay, a rally while it holds) comes before going back (code: goBack)
 //   - state_not_timer: nobody goes back because time has passed; only the state of the fight (no use, neither they nor anyone they care about in its reach, a way out) (code: goBack)
+//   - waiting_is_not_useless: somebody willing and fit to go in, with a way in over the ground, never goes back because friends fill the front (code: goBack, wayIn)
 //   - said_before_done: they say why on one turn and go on the next (code: goBack, go)
 //   - said_it_stands: only a named cause turns them round: attacked, one of their own down within reach, called (code: cause)
 //   - each_for_themselves: another's going is never a reason; it only leaves fewer who would stay with the bearer (code: goBack, cause)
@@ -165,12 +166,28 @@
     return false;
   }
 
+  const willGoIn = (v) => (v.ai === 'brave' || !!v.mustered ? frac(v) >= lineOf(v) : v.ai === 'cautious' && v.speciesFought === true);
+  // Over the ground alone, people left out: is there a way up to one of them?
+  // Behind a full front line they are waiting for room, not of no use.
+  function wayIn(v, foes) {
+    const detail = G.genDetail(G.map.px, G.map.py), max = G.tbGridMax(), seen = new Set([v.mx * 64 + v.my]), walk = [[v.mx, v.my]];
+    for (const [x, y] of walk) {
+      if (foes.some(m => C().distanceToBody(x, y, m) <= 1)) return true;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, k = nx * 64 + ny;
+        if (nx < 0 || ny < 0 || nx > max || ny > max || seen.has(k) || G.cellProps((detail[ny] || [])[nx]).blocks) continue;
+        seen.add(k); walk.push([nx, ny]);
+      }
+    }
+    return false;
+  }
+
   function next(v, was) {
     const f = G.tbfight, foes = foesOf(v);
     if (!foes.length || f.over) return false;
     // Still on the way in: one who goes in at all, nearer than they have yet
     // been. (A helpful friend drawing up beside you is not going in.)
-    const gap = gapOf(v, foes), goesIn = v.ai === 'brave' || (v.mustered && frac(v) >= lineOf(v)) || (v.ai === 'cautious' && v.speciesFought === true);
+    const gap = gapOf(v, foes), goesIn = v.ai === 'brave' || willGoIn(v);
     if (v._nearest == null || gap < v._nearest) { if (goesIn && gap < was) v._cameIn = f.round || 0; v._nearest = gap; }
     if (v._cameIn === (f.round || 0)) return false;
     if (shoot(v, foes) || tend(v, foes)) return true;
@@ -205,6 +222,7 @@
     // Themselves in it, or one of their own is: they are needed here. What it can
     // do to somebody they hardly know keeps nobody.
     if (reached(v) || ours.some(o => cares(v, o) && reached(o))) return false;
+    if (willGoIn(v) && wayIn(v, foes)) return false;
     const hurt = frac(v) < lineOf(v);
     const alone = p && !ours.some(o => o !== p && !o.leaving);
     if (alone && !hurt && cares(v, p)) {
@@ -212,7 +230,7 @@
       return false;
     }
     const last = alone && p && cares(v, p) ? ' "I hate to leave you with it."' : '';
-    v.leaving = { round: f.round || 0, why: hurt ? 'too hurt to go in close' : 'nothing they can do from where they stand', by: ours.filter(o => cares(v, o)).map(o => o.key) };
+    v.leaving = { round: f.round || 0, why: hurt ? 'too hurt to go in close' : 'nothing they can do from there', by: ours.filter(o => cares(v, o)).map(o => o.key) };
     G.say(hurt ? `${v.name} is too hurt to go in close, and nobody here needs them. "I'm going back."${last}` : `${v.name} can do nothing to it from here, and won't go closer. "I'm going back."${last}`);
     return true;
   }

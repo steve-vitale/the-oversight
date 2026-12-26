@@ -997,7 +997,7 @@
     try {
       const going = G.ofUseLeaving ? G.ofUseLeaving() : [];
       if (going.length) list.push({ id: 'free:stay', group: 'free', label: `Ask ${String(going[0].name).replace(/^(A|An|The) /, w => w.toLowerCase())}${going.length > 1 ? ` and ${going.length - 1} more` : ''} to stay`,
-        promise: `They are going back: ${going[0].leaving.why}${going.length > 1 ? ', or the like' : ''}. Free: costs no step and no act.` });
+        promise: `Going back: ${going.every(o => o.leaving.why === going[0].leaving.why) ? going[0].leaving.why : 'each for their own reason'}. Free.` });
     } catch (e) { warn('leaving', e); }
     try { list = list.concat(escapeChoices(R)); } catch (e) { warn('escape', e); }
     try { markCounters(R, list); } catch (e) { warn('counters', e); }

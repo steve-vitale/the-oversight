@@ -38073,6 +38073,19 @@
      "cmd": "scripts/godpath/test-of-use.js"
     }
    ]
+  },
+  {
+   "id": "waiting-for-room-is-useless",
+   "why": "Somebody fit and willing, held up only by friends at the front, is not of no use.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (willGoIn(v) && wayIn(v, foes)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
   }
  ]
 }
