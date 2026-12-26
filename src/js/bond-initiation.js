@@ -993,10 +993,11 @@
     var pending = pendingLinkRaise(vid);
     var vname = 'them';
     var how = null;
+    var knowFace = false;
     try {
       if (pending && pending.villageId) {
         var ovs = ((G.state || {}).otherVillages || []);
-        for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === pending.villageId) { vname = ovs[i].name || ovs[i].id; break; }
+        for (var i = 0; i < ovs.length; i++) if (ovs[i] && ovs[i].id === pending.villageId) { vname = ovs[i].name || ovs[i].id; knowFace = (ovs[i].trust || 0) >= 10; break; }
         var lore = (G.villageLoreOf ? G.villageLoreOf(vid) : {}) || {};
         how = ((lore[pending.villageId] || {}).how) || null;
       }
@@ -1019,7 +1020,12 @@
     else tail += ' They wouldn\'t bow to Haven yet.';
     if (!alliedNow) {
       if (ways.equals) tail += ' Or we meet them as equals, with a feast.';
-      else if (ways.equalsGate === 'regard') tail += ' As equals? They don\'t know us well enough yet. Share food at their fire, learn their ways, keep coming back.';
+      // Food at their fire earns their trust, and trust opens their codex
+      // (betrayal.js villageShareFood, villageCard's study); once they know
+      // our face it adds nothing toward equals, so it is said only before.
+      else if (ways.equalsGate === 'regard') tail += knowFace
+        ? ' As equals? They don\'t know us well enough yet. Learn their ways, keep coming back.'
+        : ' As equals? They don\'t know us well enough yet. Share food at their fire, learn their ways, keep coming back.';
       else if (ways.equalsGate === 'feast') tail += ' As equals? Not until we can spare a feast.';
     }
     if (ways.bind && ways.equals && ways.lean === 'bind') tail += ' I\'d have them bow.';
@@ -1554,7 +1560,7 @@
         var ways = linkRaiseWays(vid, pendingLinkRaise(vid));
         out.push({ id: 'link:accept', label: '"Bind them to Haven." (' + (ways.bind ? 'They bow and pay Haven tribute.' : 'They\'d likely refuse.') + (ways.allied ? '' : ' Never equals after.') + ')' });
         if (ways.equals) out.push({ id: 'link:equals', label: '"Meet them as equals." (A feast, ' + EQUALS_FEAST_KCAL.toLocaleString() + ' kcal. No one bows.)' });
-        out.push({ id: 'link:decline', label: '"Not them. Not now."' });
+        out.push({ id: 'link:decline', label: '"Not them. Not now."' + (ways.allied ? '' : ' (We can still win them over and meet as equals later.)') });
       }
     } catch (e) { bondWarn('bondChoices', e); }
     return out;

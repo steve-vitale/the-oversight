@@ -86,6 +86,8 @@ async function streamProbe(mode) {
   T.ok('the sitting menu holds all three answers', ['link:accept', 'link:equals', 'link:decline'].every(x => menu.includes(x)), menu);
   const bind = ch.find(c => c.id === 'link:accept'), eq = ch.find(c => c.id === 'link:equals');
   T.ok('bind says they bow and pay tribute, never equals after', /Bind them to Haven/.test(bind.label) && /pay Haven tribute/.test(bind.label) && /Never equals after/.test(bind.label), bind.label);
+  const notNow = c => (c.find(x => x.id === 'link:decline') || {}).label || '';
+  T.ok('not now says they can still be won over and met as equals later', /Not them\. Not now\./.test(notNow(ch)) && /We can still win them over and meet as equals later\./.test(notNow(ch)), notNow(ch));
   T.ok('equals says the feast in kcal, and no one bows', /as equals/.test(eq.label) && /1,500 kcal/.test(eq.label) && /No one bows/.test(eq.label), eq.label);
 
   T.section('2. a shut way is said before the pick');
@@ -100,12 +102,26 @@ async function streamProbe(mode) {
   T.ok('bind stays on offer, marked as a likely refusal', !!bindShut && /likely refuse/.test(bindShut.label), bindShut && bindShut.label);
   if (G.allianceBlock(ov.id).ok) T.ok('equals still on offer when open', ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
   // Regard short: no equals answer, and the line says why.
-  ov.opinion = 0; fill(4000);
+  ov.opinion = 0; ov.trust = 0; fill(4000);
   T.ok('fixture: understanding shut on regard', G.allianceBlock(ov.id).gate === 'regard', G.allianceBlock(ov.id));
   line = lineNow(); ch = choicesNow();
   T.ok('regard short: the raiser says they don\'t know us well enough', /As equals\? They don't know us well enough yet\./.test(line), line);
   T.ok('regard short: equals is not offered', !ch.some(c => c.id === 'link:equals'), ch.map(c => c.id));
   T.ok('regard short: the raiser says how it is earned (food at their fire, their ways, coming back)', /Share food at their fire, learn their ways, keep coming back\./.test(line), line);
+  // Once they know our face (trust 10+, their codex offered), food at their
+  // fire adds nothing toward equals (betrayal.js villageShareFood moves trust
+  // only), so the line no longer says it.
+  ov.trust = 20;
+  const lineKnown = lineNow();
+  T.ok('regard short, they know our face: the raiser says learn their ways, keep coming back', /As equals\? They don't know us well enough yet\. Learn their ways, keep coming back\./.test(lineKnown), lineKnown);
+  T.ok('regard short, they know our face: no word of sharing food', !/Share food/.test(lineKnown), lineKnown);
+  ov.trust = 0;
+  T.ok('regard short: not now says equals can still come later', /We can still win them over and meet as equals later\./.test(notNow(ch)), notNow(ch));
+  // Already allied: equals is not a later prize, so not now promises nothing.
+  G.formAlliance(ov.id);
+  ch = choicesNow();
+  T.ok('allied: not now makes no promise of equals', /Not them\. Not now\./.test(notNow(ch)) && !/as equals later/.test(notNow(ch)), notNow(ch));
+  unally();
   // Feast short.
   ov.opinion = Math.max(20, opinionFor(45)); fill(400);
   T.ok('fixture: understanding shut on the feast', G.allianceBlock(ov.id).gate === 'feast', G.allianceBlock(ov.id));

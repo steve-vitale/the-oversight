@@ -50,6 +50,8 @@ SCENES['link-two-ways'] = async (P, ok) => {
   const bind = card.replies.find(r => r.id === 'link:accept') || {}, eq = card.replies.find(r => r.id === 'link:equals') || {};
   ok('bind reads: they bow and pay tribute, never equals after', /Bind them to Haven/.test(bind.text) && /pay Haven tribute/.test(bind.text) && /Never equals after/.test(bind.text), bind.text);
   ok('equals reads: a feast, 1,500 kcal, no one bows', /Meet them as equals/.test(eq.text) && /1,500 kcal/.test(eq.text) && /No one bows/.test(eq.text), eq.text);
+  const no = card.replies.find(r => r.id === 'link:decline') || {};
+  ok('not now reads: they can still be won over and met as equals later', /Not them\. Not now\./.test(no.text) && /We can still win them over and meet as equals later\./.test(no.text), no.text);
   ok('every answer is on the screen without scrolling', card.replies.every(r => r.top >= 0 && r.bottom <= P.page.viewportSize().height), card.replies);
   const foot = await P.page.evaluate(() => { const e = [...document.querySelectorAll('[data-plh="talk-end"]')].find(x => x.getClientRects().length); if (!e) return null; const b = e.getBoundingClientRect(); const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { bottom: b.bottom, hit: !!at && (at === e || e.contains(at)) }; });
   ok('"End it" is on the screen and a touch there reaches it', !!foot && foot.hit && foot.bottom <= P.page.viewportSize().height, foot);

@@ -30363,6 +30363,123 @@
      "cmd": "scripts/godpath/test-court-bot.js"
     }
    ]
+  },
+  {
+   "id": "link-notnow-later-silent",
+   "area": "words",
+   "why": "\"Not now\" on a villager's link idea says the village can still be won over and met as equals later, so the player sees what waiting keeps open beside \"Never equals after\".",
+   "file": "src/js/bond-initiation.js",
+   "find": "' (We can still win them over and meet as equals later.)'",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-binds-low-regard",
+   "area": "instruments",
+   "why": "While equals is still to be won, the courting style answers a link idea \"Not now\" instead of letting the play loop bind.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if ((eq || stillToWin) && no) return 'link:decline';",
+   "replace": "  if (false) return 'link:decline';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-equals-hungry",
+   "area": "instruments",
+   "why": "The courting style takes equals only when Haven's pantry holds the week; short of it, it says not now.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (eq && pantryDays(Game) >= WEEK) return 'link:equals';",
+   "replace": "  if (eq) return 'link:equals';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-never-shares",
+   "area": "instruments",
+   "why": "The courting style shares a day's food at a wary neighbour's fire when the week is fed.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (!share || acts.some(a => a.id === 'study') || pantryDays(Game) < WEEK) return;",
+   "replace": "  if (true) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-shares-twice",
+   "area": "instruments",
+   "why": "The courting style shares food once a visit.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (done[vid] === day) return;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "link-regard-food-after-trust",
+   "area": "words",
+   "why": "The regard-shut line says to share food at their fire only while they do not know our face; once they trust us, food adds nothing toward equals and the line says learn their ways, keep coming back.",
+   "file": "src/js/bond-initiation.js",
+   "find": "knowFace = (ovs[i].trust || 0) >= 10;",
+   "replace": "knowFace = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-two-ways.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-shares-beside-codex",
+   "area": "instruments",
+   "why": "The courting style stops sharing food once their codex is offered: a share moves trust only, and trust is what opens the codex.",
+   "file": "scripts/policies/courter.js",
+   "find": "  if (!share || acts.some(a => a.id === 'study') || pantryDays(Game) < WEEK) return;",
+   "replace": "  if (!share || pantryDays(Game) < WEEK) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-convo-unfiltered",
+   "area": "instruments",
+   "why": "capable's held conversations, which answer most link ideas and rank bind first, see the courting style's answers.",
+   "file": "scripts/policies/courter.js",
+   "find": "      if (k === 'convoChoices') return (...a) => { const l = t.convoChoices(...a); return Array.isArray(l) ? courtAnswers(t, ctx, l) : l; };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
+  },
+  {
+   "id": "courter-no-chooser-hook",
+   "area": "instruments",
+   "why": "The courting style answers the link idea first through the held conversation's chooser hook.",
+   "file": "scripts/policies/courter.js",
+   "find": "    if (ctx && typeof ctx === 'object' && !ctx.talkOverride) ctx.talkOverride = talkOverride;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-courter.js"
+    }
+   ]
   }
  ]
 }
