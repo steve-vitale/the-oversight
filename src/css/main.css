@@ -2081,6 +2081,8 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .ord-actions .combat-enemies { height:16px; flex:0 0 16px; overflow:hidden; }
   .field-layout .ord-actions .combat-enemies .msprite,
   .field-layout .ord-actions .combat-enemies .csprite { width:14px; height:14px; }
+  /* the drawing inside keeps to that box: the wider rule for a fight made it 24px, over the name beside it */
+  .field-layout .ord-actions .combat-enemies svg { width:14px !important; height:14px !important; }
   .field-layout .combat-turn-status { flex:0 0 16px; white-space:nowrap; overflow:hidden; }
   .phone-ally-summary { flex:0 0 12px; line-height:12px; font-size:12px; white-space:nowrap; overflow:hidden; }
   .field-layout .phone-primary-actions { flex-shrink:0; }

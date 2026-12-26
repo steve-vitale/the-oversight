@@ -43,3 +43,19 @@ SCENES['editor-body'] = async (P, ok) => {
   ok('and reaches from the first to the last, no further', !!d.off && d.off.every(n => Math.abs(n) <= 3), d.off);
   ok('a tap on any of them still lands on that square', d.taps === true, d);
 };
+
+// THE FOE LINE. Its picture stands beside its name, not on it, and neither
+// is cut off by the line's own edge.
+SCENES['editor-foe-line'] = async (P, ok) => {
+  await begin(P);
+  await P.shot('editor-foe-line');
+  const d = await P.page.evaluate(() => {
+    const line = document.querySelector('.combat-enemies'), svg = line && line.querySelector('svg'), name = line && line.querySelector('.combat-enemy-label');
+    if (!svg || !name) return { line: !!line, svg: !!svg, name: !!name };
+    const l = line.getBoundingClientRect(), s = svg.getBoundingClientRect(), n = name.getBoundingClientRect();
+    return { text: name.textContent, gap: Math.round((n.left - s.right) * 10) / 10, w: s.width, inside: s.top >= l.top - 1 && s.bottom <= l.bottom + 1 };
+  });
+  ok('the line names the Editor and shows its picture', d.text === 'The Editor' && d.w >= 10, d);
+  ok('the picture ends before the name begins', d.gap >= 0, d);
+  ok('and is not cut off by the line', d.inside === true, d);
+};

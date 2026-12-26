@@ -40677,6 +40677,19 @@
      "cmd": "scripts/screen-truth-check.js --only editor-body"
     }
    ]
+  },
+  {
+   "id": "foe-picture-over-its-name",
+   "area": "conversation",
+   "why": "On the phone the foe line's picture keeps to its own small box. At the size the wider fight rule gives, it covers the start of the name; screen-truth-check editor-foe-line must see it.",
+   "file": "src/css/main.css",
+   "find": ".field-layout .ord-actions .combat-enemies svg { width:14px !important; height:14px !important; }",
+   "replace": ".field-layout .ord-actions .combat-enemies svg { }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only editor-foe-line"
+    }
+   ]
   }
  ]
 }
