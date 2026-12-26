@@ -166,7 +166,8 @@ const K = require('./lib'), T = K.reporter('ended-run-is-gone');
     G.save();
     const key = saved()[0], who = G.villagerId, warned = [];
     let deaths = 0;
-    G.playerDeath = function () { deaths++; return death.apply(this, arguments); };
+    // Like the real one, it does nothing once the run is over.
+    G.playerDeath = function () { if (this.over) return; deaths++; return death.apply(this, arguments); };
     G.maybeCheatDeath = cheat;
     console.warn = (...a) => { warned.push(a.map(String).join(' ')); };
     let threw = null;
@@ -176,7 +177,7 @@ const K = require('./lib'), T = K.reporter('ended-run-is-gone');
   };
   for (const label of Object.keys(WAYS)) {
     const r = go(label, () => { throw new Error('the mantle broke'); }, () => false);
-    T.ok(`${label}: there was a save, the death was reached, and the error stays inside`, !!r.key && r.deaths > 0 && !r.threw, `${r.deaths} ${r.threw && r.threw.stack}`);
+    T.ok(`${label}: there was a save, the death was reached once, and the error stays inside`, !!r.key && r.deaths === 1 && !r.threw, `${r.deaths} ${r.threw && r.threw.stack}`);
     T.ok(`${label}: the error is reported`, r.warned.some(w => /the mantle broke/.test(w)), r.warned.join(' / '));
     gone(label, r.key);
   }
