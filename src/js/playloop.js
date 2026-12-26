@@ -1694,6 +1694,7 @@
     on('[data-pl="news"]', () => {
       ui.newsOpen = !ui.newsOpen;
       try { if (ui.newsOpen && g.playShow && ui.newsItem) g.playShow([ui.newsItem], 'opened'); } catch (e) { console.warn('[playloop] news opened', e); }
+      settled();
       rerender();
     });
     // An opened line is read in its own scroll (w11 phone fixes, 2026-12-23):
