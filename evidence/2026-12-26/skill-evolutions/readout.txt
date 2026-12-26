@@ -1,0 +1,109 @@
+
+## base: 64 runs, observer errors 0
+| family | runs with a top (any) | runs, bearer | people (bearer+residents) | residents | skills topped (people) |
+| care | 45 | 18 | 72 | 54 | steady_hands 64, wound_care 15, herbal_medicine 5 |
+| combat | 25 | 25 | 25 | 0 | patient_aim 18, intimidating_presence 13, ambush 10, haymaker 8, brawler_instinct 3, rally 2, shield_wall 2, bodyguard 2, draw_fire 1 |
+| fieldcraft | 58 | 21 | 300 | 279 | soft_step 288, track_read 18, stalk 17, animal_behavior 6 |
+| craft | 51 | 30 | 72 | 42 | preserve_food 69, field_dressing 11 |
+| social | 37 | 20 | 47 | 27 | mediate 46, gossip_network 8, silver_tongue 4 |
+| investigation | 7 | 7 | 7 | 0 | read_people 7 |
+| exploration | 7 | 7 | 7 | 0 | old_world_cache 6, pathfinder 1 |
+
+| evolutions taken: family | route | who (p bearer, v resident) | total | per run |
+| combat | gift | v | 8 | 0.13 |
+| latent_knack | gift | v | 97 | 1.52 |
+| system_combat | gift | v | 5 | 0.08 |
+| system_dark | gift | v | 279 | 4.36 |
+| system_strange | gift | v | 154 | 2.41 |
+| system_utility | gift | v | 74 | 1.16 |
+
+human evolutions held at end: people with 1+ 8, people with 2+ 0, runs with 2+ in the community 0; runs by count {"0":56,"1":8}
+Herd Dream fires: total 0, runs with any 0, mean 0.00/run, median 0, max 0; food at 300 kcal: mean 0 kcal/run, max 0
+  by policy: capable 0 (0 runs), playloop 0 (0 runs), maker 0 (0 runs), caregiver 0 (0 runs)
+fight rounds (observer reads f.round; 4 fights read over 200, both arms have them): median with a hesitate 1, without 2; mean of fights under 200 rounds: with 3.08, without 3.83
+fear_aura: hesitate lines 79; fights 7346, with a hesitate 79 (mean 1.00 lines, 3.08 rounds), without 7267 (16.71 rounds)
+fear_aura holders at end 44, of them also Method Madness 1
+
+## cand: 64 runs, observer errors 0
+| family | runs with a top (any) | runs, bearer | people (bearer+residents) | residents | skills topped (people) |
+| care | 47 | 20 | 73 | 53 | steady_hands 63, wound_care 15, herbal_medicine 6 |
+| combat | 24 | 24 | 24 | 0 | patient_aim 18, intimidating_presence 9, haymaker 8, ambush 8, rally 4, draw_fire 3, bodyguard 3, shield_wall 2, brawler_instinct 2 |
+| fieldcraft | 58 | 23 | 302 | 279 | soft_step 289, track_read 19, stalk 19, animal_behavior 9 |
+| craft | 51 | 29 | 73 | 44 | preserve_food 69, field_dressing 13 |
+| social | 39 | 21 | 49 | 28 | mediate 48, gossip_network 8, silver_tongue 4 |
+| investigation | 5 | 5 | 5 | 0 | read_people 5 |
+| exploration | 8 | 8 | 8 | 0 | old_world_cache 8, pathfinder 1 |
+
+| evolutions taken: family | route | who (p bearer, v resident) | total | per run |
+| care | skill | v | 57 | 0.89 |
+| combat | gift | v | 7 | 0.11 |
+| craft | skill | v | 46 | 0.72 |
+| fieldcraft | skill | p | 24 | 0.38 |
+| fieldcraft | skill | v | 312 | 4.88 |
+| latent_knack | gift | v | 90 | 1.41 |
+| social | skill | v | 33 | 0.52 |
+| system_combat | gift | v | 6 | 0.09 |
+| system_dark | gift | v | 267 | 4.17 |
+| system_social | gift | v | 7 | 0.11 |
+| system_strange | gift | v | 148 | 2.31 |
+| system_utility | gift | v | 62 | 0.97 |
+
+human evolutions held at end: people with 1+ 392, people with 2+ 65, runs with 2+ in the community 60; runs by count {"0":1,"1":3,"2":1,"3":1,"5":7,"6":6,"7":11,"8":15,"9":6,"10":5,"11":5,"12":1,"13":2}
+Herd Dream fires: total 0, runs with any 0, mean 0.00/run, median 0, max 0; food at 300 kcal: mean 0 kcal/run, max 0
+  by policy: capable 0 (0 runs), playloop 0 (0 runs), maker 0 (0 runs), caregiver 0 (0 runs)
+fight rounds (observer reads f.round; 7 fights read over 200, both arms have them): median with a hesitate 1, without 2; mean of fights under 200 rounds: with 2.90, without 3.69
+fear_aura: hesitate lines 89; fights 7175, with a hesitate 89 (mean 1.00 lines, 2.90 rounds), without 7086 (26.47 rounds)
+fear_aura holders at end 45, of them also Method Madness 3
+
+### capable (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1033.88 | 1059.81 | +25.94 | [-1.56, +57.75] |  |
+| havenLost | 0.13 | 0.13 | +0.00 | [+0.00, +0.00] |  |
+| humanDeaths | 0.81 | 1.06 | +0.25 | [-0.06, +0.56] |  |
+| hungry | 84.50 | 82.19 | -2.31 | [-7.56, +2.50] |  |
+| lowPantryDays | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 218463.25 | 232060.13 | +13596.88 | [-72461.44, +75341.06] |  |
+| won | 0.31 | 0.38 | +0.06 | [+0.00, +0.19] |  |
+
+### playloop (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1031.81 | 1011.69 | -20.13 | [-152.31, +91.44] |  |
+| havenLost | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+| humanDeaths | 3.88 | 3.63 | -0.25 | [-0.94, +0.38] |  |
+| hungry | 195.31 | 163.88 | -31.44 | [-90.00, +5.56] |  |
+| lowPantryDays | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 478417.88 | 511219.88 | +32802.00 | [-17013.94, +99864.31] |  |
+| won | 0.69 | 0.81 | +0.13 | [+0.00, +0.31] |  |
+
+### maker (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1125.88 | 1122.50 | -3.38 | [-33.44, +28.63] |  |
+| havenLost | 0.06 | 0.06 | +0.00 | [+0.00, +0.00] |  |
+| humanDeaths | 1.63 | 1.31 | -0.31 | [-0.81, +0.25] |  |
+| hungry | 178.38 | 162.00 | -16.38 | [-29.19, -4.63] |  |
+| lowPantryDays | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 338798.25 | 341693.19 | +2894.94 | [-138285.19, +134675.44] |  |
+| won | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+
+### caregiver (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1168.75 | 1147.00 | -21.75 | [-79.19, +24.63] |  |
+| havenLost | 0.06 | 0.13 | +0.06 | [+0.00, +0.19] |  |
+| humanDeaths | 1.19 | 1.19 | +0.00 | [-0.25, +0.31] |  |
+| hungry | 56.44 | 52.19 | -4.25 | [-14.88, +4.63] |  |
+| lowPantryDays | 0.00 | 0.06 | +0.06 | [+0.00, +0.19] |  |
+| pantryEnd | 320929.06 | 300200.06 | -20729.00 | [-73350.81, +30267.56] |  |
+| won | 0.13 | 0.13 | +0.00 | [-0.19, +0.19] |  |
+
+### ALL (64 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1090.08 | 1085.25 | -4.83 | [-45.97, +31.27] |  |
+| havenLost | 0.06 | 0.08 | +0.02 | [+0.00, +0.05] |  |
+| humanDeaths | 1.88 | 1.80 | -0.08 | [-0.33, +0.14] |  |
+| hungry | 128.66 | 115.06 | -13.59 | [-29.70, -3.61] |  |
+| lowPantryDays | 0.00 | 0.02 | +0.02 | [+0.00, +0.05] |  |
+| pantryEnd | 339152.11 | 346293.31 | +7141.20 | [-35608.81, +46058.77] |  |
+| won | 0.28 | 0.33 | +0.05 | [-0.02, +0.13] |  |
+
+intervals wholly on the bad side: none
+KNOWN FAULT: the bots see a Table price no player sees; win counts are not a player verdict.

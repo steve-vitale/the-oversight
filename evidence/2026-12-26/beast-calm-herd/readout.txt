@@ -1,0 +1,69 @@
+
+## base: 64 runs, observer errors 0
+Beast Calm lessons: bearer 0, residents 4; deepenings {} (p/v + depth reached)
+resident holders on day 120 by depth {"1":184}; runs with a resident holder 57; bearer holders 5
+turns from Beast Calm: {}
+Herd Dream fires: total 0, runs with any 0 of 64, mean 0.00, median 0, max 0; food at 300 kcal: mean 0 kcal/run, max 0
+  by policy: capable 0 (0 runs), playloop 0 (0 runs), maker 0 (0 runs), caregiver 0 (0 runs)
+  by region (runs, fires, kcal/run): africa_sahel_savanna 8, 0, 0; east_asia 20, 0, 0; na_eastern_woodlands 16, 0, 0; sa_amazon 8, 0, 0; south_asia 12, 0, 0
+
+## cand: 64 runs, observer errors 0
+Beast Calm lessons: bearer 14, residents 914; deepenings {"v2":18,"v3":11} (p/v + depth reached)
+resident holders on day 120 by depth {"1":169,"2":6,"3":11}; runs with a resident holder 57; bearer holders 5
+turns from Beast Calm: {"fieldcraft__herd_dream (v)":11}
+Herd Dream fires: total 241, runs with any 9 of 64, mean 3.77, median 0, max 52; food at 300 kcal: mean 1130 kcal/run, max 15600
+  by policy: capable 75 (3 runs), playloop 52 (1 runs), maker 48 (2 runs), caregiver 66 (3 runs)
+  by region (runs, fires, kcal/run): africa_sahel_savanna 8, 0, 0; east_asia 20, 241, 3615; na_eastern_woodlands 16, 0, 0; sa_amazon 8, 0, 0; south_asia 12, 0, 0
+
+### capable (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 984.88 | 948.63 | -36.25 | [-96.19, +0.00] |  |
+| havenLost | 0.25 | 0.25 | +0.00 | [+0.00, +0.00] |  |
+| humanDeaths | 2.06 | 2.06 | +0.00 | [+0.00, +0.00] |  |
+| hungry | 104.44 | 98.50 | -5.94 | [-16.75, +0.13] |  |
+| lowPantryDays | 0.25 | 0.25 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 253997.63 | 246694.31 | -7303.31 | [-21605.06, +0.00] |  |
+| won | 0.31 | 0.38 | +0.06 | [+0.00, +0.19] |  |
+
+### playloop (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1133.19 | 1147.88 | +14.69 | [+0.00, +43.13] |  |
+| havenLost | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+| humanDeaths | 3.19 | 3.31 | +0.13 | [+0.00, +0.38] |  |
+| hungry | 210.94 | 212.38 | +1.44 | [-1.31, +5.63] |  |
+| lowPantryDays | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 474500.19 | 480499.13 | +5998.94 | [+0.00, +16817.81] |  |
+| won | 0.81 | 0.81 | +0.00 | [+0.00, +0.00] |  |
+
+### maker (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1059.75 | 1115.81 | +56.06 | [+0.00, +136.00] |  |
+| havenLost | 0.19 | 0.13 | -0.06 | [-0.19, +0.00] |  |
+| humanDeaths | 1.81 | 1.63 | -0.19 | [-0.44, +0.00] |  |
+| hungry | 186.13 | 188.69 | +2.56 | [+0.00, +7.25] |  |
+| lowPantryDays | 0.31 | 0.31 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 217918.69 | 233927.25 | +16008.56 | [+0.00, +43204.44] |  |
+| won | 0.13 | 0.06 | -0.06 | [-0.19, +0.00] |  |
+
+### caregiver (16 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1134.00 | 1135.69 | +1.69 | [-7.50, +12.56] |  |
+| havenLost | 0.13 | 0.13 | +0.00 | [+0.00, +0.00] |  |
+| humanDeaths | 0.56 | 0.63 | +0.06 | [+0.00, +0.19] |  |
+| hungry | 78.56 | 79.25 | +0.69 | [-0.38, +2.25] |  |
+| lowPantryDays | 0.31 | 0.31 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 196180.75 | 205268.31 | +9087.56 | [+0.00, +23194.38] |  |
+| won | 0.00 | 0.00 | +0.00 | [+0.00, +0.00] |  |
+
+### ALL (64 paired)
+| metric | base | cand | diff | 95% interval | verdict |
+| residentDays | 1077.95 | 1087.00 | +9.05 | [-16.59, +29.38] |  |
+| havenLost | 0.14 | 0.13 | -0.02 | [-0.05, +0.00] |  |
+| humanDeaths | 1.91 | 1.91 | +0.00 | [-0.08, +0.09] |  |
+| hungry | 145.02 | 144.70 | -0.31 | [-3.61, +1.80] |  |
+| lowPantryDays | 0.22 | 0.22 | +0.00 | [+0.00, +0.00] |  |
+| pantryEnd | 285649.31 | 291597.25 | +5947.94 | [-1595.92, +12581.75] |  |
+| won | 0.31 | 0.31 | +0.00 | [-0.03, +0.05] |  |
+
+intervals wholly on the bad side: none
+KNOWN FAULT: the bots see a Table price no player sees; win counts are not a player verdict.

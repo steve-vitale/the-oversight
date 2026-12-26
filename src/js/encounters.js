@@ -1197,6 +1197,8 @@
     }
     var cfg = this.encPreyCfg(animal.id);
     s.animal = { id: animal.id, mx: ax, my: ay, aware: 0, stamina: cfg.stamina, pstate: 'graze', edgeTurns: 0, wild: true };
+    // a living herd animal on your own ground: you and whoever walks with you were there
+    try { if (this.noteHerdMet && this.noteHerdMet('p', animal.id)) for (const vid of (this.partyMembers ? this.partyMembers() : [])) this.noteHerdMet(vid, animal.id); } catch (e) { console.warn('[herd] met', e); }
     // the animal left the tile population to wander the detail grid
     if (t.wildlife && t.wildlife[animal.id] > 0) t.wildlife[animal.id]--;
     this.say('Movement — ' + this.encDescribeAnimal(animal) + '.');

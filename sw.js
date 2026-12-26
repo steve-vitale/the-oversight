@@ -15,6 +15,7 @@ const ASSETS = [
   "./index.html",
   "./manifest.json",
   "./version.json",
+  "./src/js/engine/farCopy.js?v=d8eaf1dea-20261219-112428",
   "./src/js/engine/state.js?v=d8eaf1dea-20261219-112428",
   "./src/js/engine/modifiers.js?v=d8eaf1dea-20261219-112428",
   "./src/js/engine/triggers.js?v=d8eaf1dea-20261219-112428",

@@ -1419,6 +1419,9 @@
       // AN AID CARD WAITS AS A BEGGAR DOES (w12 2026-12-26): nobody stands
       // at your fire for weeks. Closed before a new one can open.
       try { this.aidCardsWaitOut(day); } catch (e) { console.warn('[safetynets] aid cards wait', e); }
+      // SILENCE IS AN ANSWER (hierarchy.js silenceWaitOut): the System's
+      // favour, the links' calls and a counter-offer, once heard at Haven.
+      try { if (this.silenceWaitOut) this.silenceWaitOut(day); } catch (e) { console.warn('[safetynets] silence', e); }
       // inbound AID OFFERS: a rich linked neighbor notices you're hurting
       try {
         if (!st.pendingAidOffer && (st.aidOfferCdDay || -99) + 5 <= day) {

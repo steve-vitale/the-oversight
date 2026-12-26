@@ -136,20 +136,49 @@ async function streamProbe(mode) {
   T.ok('feast short: bind is offered as they would bow', /pay Haven tribute/.test((ch.find(c => c.id === 'link:accept') || {}).label || ''), ch);
 
   T.section('2b. the raise says nothing the talk takes for the green world');
-  // The raise is a sitting's opener, and convoNoteFlora reads the opener: a
-  // flora word in it (conversation.js FLORA_WORDS) changes what the sitting
-  // says next, so words added for courting would move a Haven that never
-  // courts (w10 2026-12-26). Every tail the raise can say, on the real engine:
+  // The raise is a sitting's opener when the raiser asked to talk, and the
+  // opener decides whether the sitting is green talk (conversation.js
+  // convoNoteFlora): green talk changes what the sitting says next, so a
+  // raise taken for it would move a Haven that never courts (w10 2026-12-26).
+  // Since w16's df5dc65f21 the engine reads what the opener is about (its
+  // plant, or a green favour or goal), never its words. So every tail the
+  // raise can say is spoken as a real opener (the raiser's talk request,
+  // startConvo), and the check reads what that sitting noted. PREPARED: the
+  // talk request, energy, food and trust for the sitting, and no resumed
+  // thread; each sitting starts from the same saved moment.
   const tails = [];
   const sayAll = () => { for (const t of ['plain', 'bold', 'warm']) { person.personality.temperament = t; tails.push(lineNow()); } person.personality.temperament = 'plain'; };
   unlink(); unally();
   for (const op of [0, 12, Math.max(20, opinionFor(45))]) for (const tr of [0, 20]) for (const k of [4000, 400]) { ov.opinion = op; ov.trust = tr; fill(k); sayAll(); }
   G.formAlliance(ov.id); ov.opinion = Math.max(20, opinionFor(45)); fill(4000); sayAll(); unally();
   ov.trust = 0;
-  const floraOf = line => { const c = G.convoGet(vid); G.convoNoteFlora(vid, line); const f = c.floraMentioned; c.floraMentioned = null; return f; };
-  const flagged = tails.filter(l => floraOf(l));
-  T.ok('no tail the raise can say is taken for talk of plants or food (' + tails.length + ' said)', tails.length >= 20 && flagged.length === 0, flagged);
-  T.ok('control: the old words ("Share food at their fire") are taken for it', !!floraOf('As equals? They don\'t know us well enough yet. Share food at their fire, learn their ways, keep coming back.'));
+  const live = G.state, moment = JSON.stringify(live), resume = G.convoResumeOpener, opening = G.convoOpening;
+  // sitOn(line, about): one sitting opened by the raiser's request saying
+  // `line`. `about` (the control) makes the opener a line about that plant,
+  // the way a plant-trade or remembered-lesson opener is. Returns what the
+  // sitting noted, and whether the raise was what was said.
+  const sitOn = (line, about) => {
+    G.state = JSON.parse(moment);
+    const S2 = G.state;
+    S2.scholar.energy = 100; S2.scholar.kcal = 3000; S2.village.trust[vid] = 60;
+    S2.village.talkRequests = Object.assign({}, S2.village.talkRequests, { [vid]: { line, linkRaise: true, delivered: false, day: S2.scholar.day } });
+    G.convoResumeOpener = () => null;
+    if (about) G.convoOpening = function () { const op = opening.apply(this, arguments); return Object.assign({}, op, { plant: about }); };
+    try { G.startConvo(vid); } finally { G.convoResumeOpener = resume; G.convoOpening = opening; }
+    const c = G.convoGet(vid), said = (c.transcript || []).filter(e => e.who !== 'you').map(e => e.text).join(' ');
+    const out = { flora: c.floraMentioned, opener: c.thread === 'request' || said.indexOf(line.slice(0, 40)) >= 0, said: said.slice(0, 160) };
+    G.state = live;
+    return out;
+  };
+  const sat = tails.map(l => Object.assign({ line: l }, sitOn(l)));
+  const flagged = sat.filter(x => x.flora), heard = sat.filter(x => x.opener);
+  T.ok('fixture: each tail opened its sitting as the raiser\'s request', heard.length === sat.length, sat.filter(x => !x.opener).slice(0, 2));
+  T.ok('no tail the raise can say is taken for talk of plants or food (' + tails.length + ' said)', tails.length >= 20 && flagged.length === 0, flagged.slice(0, 3));
+  // Control: the same sitting, opened by the same words, but about a plant
+  // (what the engine does take for green talk) is noted as such, so the
+  // check above reads what the sitting really noted.
+  const pid = (G.data.plants || [])[3].id, ctl = sitOn(tails[0], pid);
+  T.ok('control: the same opener about a plant is taken for green talk', !!(ctl.flora && ctl.flora.pid === pid) && ctl.opener, ctl);
 
   T.section('3. the raiser leans by temper, only when both ways are open');
   ov.opinion = Math.max(20, opinionFor(45)); fill(4000);

@@ -1013,11 +1013,10 @@
       const chunks = this.convoSplitBeats(t);
       // NO-REPEAT INVARIANT: per-conversation ledger of emitted NPC lines.
       // Checked on the final rendered string — what the player sees is what
-      // must not repeat. saidLines survives the transcript cap (old entries
-      // shift off the transcript but stay in the ledger). The first chunk
+      // must not repeat. saidLinesConvo survives the transcript cap (old entries
+      // shift off the transcript but stay in the sitting's ledger). The first chunk
       // identifies the line: a repeat blocks the whole line.
       const key = chunks[0].trim();
-      c.saidLines = c.saidLines || [];
       // RUN-WIDE LEDGER (dialog-ui-fix 2026-10-11, defect 7): the no-repeat
       // choke point spans NPCs within a run — Lena and David must not speak
       // the same line verbatim. Per-conversation saidLines can't catch that.
@@ -1060,12 +1059,13 @@
       // structural grammar does: exempt from the self/run blocks and
       // never fed into the run ledger (r279: the identical sentence
       // re-crossing in a later sitting run-blocked and dried). It IS
-      // still fed into the per-sitting ledgers (saidLines /
-      // saidLinesConvo), so a stage direction never repeats inside one
+      // still fed into the per-sitting ledger
+      // (saidLinesConvo), so a stage direction never repeats inside one
       // sitting.
       const stageDirection = !!(opts && opts.stageDirection);
       // PER-SITTING SELF-BLOCK (journey-social r24 2026-10-18): the old
-      // check read the flat c.saidLines, which persists across sittings —
+      // check read a flat c.saidLines, which persisted across sittings
+      // (no longer kept: nothing read it, w16 2026-12-25) —
       // so a goodbye / silence / subject-change line said three days ago
       // blocked its own repeat forever and fell back to a deflection dry
       // line ("...Sorry, lost my train of thought." AS the goodbye —
@@ -1149,7 +1149,6 @@
         }
         // generic fallback: never ledgered, never blocked
       } else {
-        c.saidLines.push(key);
         c.saidLinesConvo = c.saidLinesConvo || [];
         c.saidLinesConvo.push(key);
         if (!structural && !stageDirection) {
@@ -1666,7 +1665,7 @@
       v.conv = v.conv || {};
       if (!v.conv[vid]) v.conv[vid] = {
         active: false, exchanges: 0, budget: 4, thread: null, depth: 0,
-        said: {}, saidKeyOrder: [], saidLines: [], transcript: [], pendingQ: null, askedQs: [],
+        said: {}, saidKeyOrder: [], transcript: [], pendingQ: null, askedQs: [],
         answered: {}, recalled: {}, lastDay: -1, count: 0, over: false,
         offeredHelp: false, askedTopics: [], qCount: 0,
         theorized: [], heldBeats: [], heldAsk: false,
@@ -1674,7 +1673,6 @@
       const c = v.conv[vid];
       // Normalize older convo states (saves/scenarios predate the fields).
       if (!c.heldBeats) c.heldBeats = [];
-      if (!c.saidLines) c.saidLines = [];
       if (!c.saidKeyOrder) c.saidKeyOrder = [];
       if (typeof c.heldAsk === 'undefined') c.heldAsk = false;
       if (typeof c.winddownQueued === 'undefined') c.winddownQueued = false;
@@ -6827,7 +6825,7 @@
       c.pendingPartyNames = null;
       c.pendingPartyRole = false;
       // PER-SITTING said-lines (journey-social r16 2026-10-15): the
-      // no-repeat ledger (c.saidLines) persists across sittings by design
+      // no-repeat ledger (c.saidLines, dropped 2026-12-25) persisted across sittings
       // (pool draws rely on it), but the "I just said" fallback is only
       // honest within one sitting — reset the sitting ledger here.
       c.saidLinesConvo = [];
@@ -10657,13 +10655,6 @@
       const line = r.line || this.nvEndLine(vid);
       const tr = (r.transcript || []).slice();
       if (tr.length) tr[tr.length - 1] = { who: 'them', text: line, foreign: c.nativeLang || undefined };
-      // LEDGER SYNC (convo rebuild 2026-10-11): the transcript's last entry
-      // was swapped for the gesture line — the no-repeat ledger follows it,
-      // so the verbal exit it replaced can't leak back in as a "fresh" beat.
-      try {
-        const sl = c.saidLines || [];
-        if (sl.length) sl[sl.length - 1] = String(line).trim();
-      } catch (e) {}
       r.line = line;
       r.transcript = tr;
     }

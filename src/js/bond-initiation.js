@@ -584,7 +584,9 @@
   function bondScoreLogPush(entry) {
     try {
       var v = G.state.village || (G.state.village = {});
-      v.bondScoreLog = v.bondScoreLog || [];
+      // For sims only (probe-phase4-social-rates): nothing in the game reads
+      // it, so it is there while the game is open and never in a save.
+      if (!v.bondScoreLog || Object.keys(v).includes('bondScoreLog')) Object.defineProperty(v, 'bondScoreLog', { value: v.bondScoreLog || [], enumerable: false, writable: true, configurable: true });
       v.bondScoreLog.push(entry);
       if (v.bondScoreLog.length > 200) v.bondScoreLog.splice(0, v.bondScoreLog.length - 200);
     } catch (e) {}
