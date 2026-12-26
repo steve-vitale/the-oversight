@@ -32357,6 +32357,104 @@
    ]
   },
   {
+   "id": "fight-aim-first-three",
+   "area": "abilities",
+   "why": "an act is offered against the first three it could take, and nobody after them",
+   "file": "src/js/fightChoices.js",
+   "find": "for (const t of tc.choices || []) {",
+   "replace": "for (const t of (tc.choices || []).slice(0, 3)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-talk-first-three",
+   "area": "abilities",
+   "why": "only the first three things to say are offered",
+   "file": "src/js/fightChoices.js",
+   "find": "for (const t of G.tbTalkTactics() || [])",
+   "replace": "for (const t of (G.tbTalkTactics() || []).slice(0, 3))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-talk-first-foe",
+   "area": "abilities",
+   "why": "words can be said only to the first of them",
+   "file": "src/js/fightChoices.js",
+   "find": "for (const h of hear) for",
+   "replace": "for (const h of hear.slice(0, 1)) for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-close-first-three",
+   "area": "abilities",
+   "why": "only the nearest three can be closed in on",
+   "file": "src/js/fightChoices.js",
+   "find": "G.fighterDistTo(b, p.mx, p.my));\n    const closer",
+   "replace": "G.fighterDistTo(b, p.mx, p.my)).slice(0, 3);\n    const closer",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-ground-unshown",
+   "area": "abilities",
+   "why": "Blink shows its named spots and not the rest of its ground",
+   "file": "src/js/playloop-fight.js",
+   "find": "c.concat((ground || []).filter(o => o.fold.key === c[0].fold.key))",
+   "replace": "c",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-aims-look-alike",
+   "area": "abilities",
+   "why": "two of one name read the same in the question",
+   "file": "src/js/fightChoices.js",
+   "find": "return x === R.p ? look : `${cap(whereFrom(R.p, x.mx, x.my))}. ${look}`;",
+   "replace": "return look;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-aims-unfolded",
+   "area": "abilities",
+   "why": "one act fills a row for each it could take",
+   "file": "src/js/playloop-fight.js",
+   "find": "      if (!k) { out.push(c); continue; }",
+   "replace": "      if (k || !k) { out.push(c); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "area": "words",
    "checks": [
     {
@@ -32935,6 +33033,34 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "fight-stare-same-for-all",
+   "area": "abilities",
+   "why": "the question of who to stare down does not say how each would go",
+   "file": "src/js/fightChoices.js",
+   "find": "if (look.promise) of.about +=",
+   "replace": "if (!look.ok) of.about +=",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "fight-press-crosses-over",
+   "area": "abilities",
+   "why": "a press that began on one answer takes another the list slid under the finger",
+   "file": "src/js/playloop-fight.js",
+   "find": "if (open && ev.detail && down != null && down !== btn.dataset.plFc) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "area": "words",
    "checks": [
     {
@@ -32944,8 +33070,8 @@
    "id": "stare-down-says-nothing",
    "why": "the Stare Down button says only that it is an ability: not how likely, nor what a failed one costs",
    "file": "src/js/fightChoices.js",
-   "find": "promise: look.promise ? look.promise :",
-   "replace": "promise: false ? look.promise :"
+   "find": "look.promise && { promise: look.promise }",
+   "replace": "false && { promise: look.promise }"
   },
   {
    "area": "combat",
