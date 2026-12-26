@@ -260,6 +260,11 @@
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
+        // Down on one answer and up on another, the list having moved between
+        // them, is no answer: nothing is said and nothing spent. (detail 0: a
+        // key or a script, which no finger began.)
+        const down = st8.down; st8.down = null;
+        if (open && ev.detail && down != null && down !== btn.dataset.plFc) return;
         const which = !open && every.find(c => c.id === btn.dataset.plFc && c.options);
         if (which) { st8.pick = which.id; rerender(); return; }
         st8.mark = (g.log || []).length;
@@ -277,6 +282,8 @@
     if (box && below) {
       const tell = () => { const more = box.scrollHeight - box.clientHeight - box.scrollTop > 8; below.textContent = !more ? '' : open.aims ? 'More further down.' : 'Trifles are further down.'; box.classList.toggle('pl-fc-longer', more); };
       box.onscroll = tell; tell();
+      // The list moves under a finger: which answer the finger came down on.
+      box.onpointerdown = (ev) => { const b = ev.target.closest('[data-pl-fc]'); st8.down = b ? b.dataset.plFc : ''; };
     }
     const back = root.querySelector('[data-pl-fcback]');
     if (back) back.onclick = (ev) => { ev.preventDefault(); st8.pick = null; rerender(); };

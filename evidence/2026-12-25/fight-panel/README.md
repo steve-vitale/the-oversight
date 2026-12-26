@@ -31,9 +31,9 @@ list moves.
 
 **Checks**
 - `scripts/godpath/test-fight-every-aim.js` walks the screen's own render();
-  `--control` puts the cut at three back and fails; eight mutants killed.
-- `scripts/fight-aim-browser.js`, real touch, 390x736 and 390x844: 74 of 74 on
-  the merged tree.
+  `--control` puts the cut at three back and fails; nine mutants killed.
+- `scripts/fight-aim-browser.js`, real touch, 390x736 and 390x844: 76 of 76
+  in Playwright's headless shell and 76 of 76 in Edge.
   Prepared scenes. All 42 of Blink's spots named by steps are read on one
   line. North is up on the board and the map; the place scene has no up, only
   left and right, and a beast to the west is drawn left, to the east right.
@@ -45,8 +45,21 @@ list moves.
 **What plays differently from now on.** A play-loop bot holding Blink lands on
 the first named spot instead of the board's first free corner; no run here held
 it. The naive bot picks from this list at random, so its fights will differ
-whenever there are several foes, several to talk to, or Blink. Don't compare
-either across this change.
+whenever there are several foes, several to talk to, or Blink. The naive bot
+isn't comparable across this change. No rule of the fight changed.
+
+**A press that crosses over is ignored.** If the list moves while the finger is
+down, the finger can come up on another answer, and the browser counts that as
+a press on the second. Forced on purpose, 13 of 40 presses did an act that was
+not the one pressed. Now such a press does nothing and spends nothing; a finger
+that drifts a few pixels on one answer still takes it.
+
+**Lost taps after a swipe.** The phone runs lost 12 to 17 of 20 taps made a
+second after a flick. It is Playwright's headless shell, not the game: a bare
+page of plain buttons loses 13 to 16 of 20 there, both by touchscreen.tap and by
+a finger held 80 ms. In a full Edge the game and the bare page lost 0 of 240. If
+the finger rests before it lifts, the shell loses 0 of 80, so the recipe now
+does that. No lost tap spent anything. No real phone was tried.
 
 **Merged with w14's Stare Down words (9be8480f3e).** How likely each one is to
 back off is said of each foe inside the question. The answers there are read

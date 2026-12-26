@@ -31601,6 +31601,20 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "fight-press-crosses-over",
+   "area": "abilities",
+   "why": "a press that began on one answer takes another the list slid under the finger",
+   "file": "src/js/playloop-fight.js",
+   "find": "if (open && ev.detail && down != null && down !== btn.dataset.plFc) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "area": "words",
    "checks": [
     {

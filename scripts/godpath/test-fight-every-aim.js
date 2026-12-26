@@ -34,7 +34,8 @@ const seedArg = process.argv.indexOf('--seed');
       while ((m = re.exec(h))) { const id = /data-pl-fc="([^"]*)"/.exec(m[1]); const b = { text: un(m[2]), off: /\sdisabled/.test(m[1]), dataset: {} };
         if (id) { b.dataset.plFc = un(id[1]); this.btns.push(b); } else if (/data-pl-fcback/.test(m[1])) this.back = b; else if (/data-pl-fcmore/.test(m[1])) this.more = b; } },
     querySelectorAll(q) { return q === '[data-pl-fc]' ? this.btns : []; },
-    querySelector(q) { return q === '[data-pl-fcback]' ? this.back : q === '[data-pl-fcmore]' ? this.more : null; },
+    querySelector(q) { return q === '[data-pl-fcback]' ? this.back : q === '[data-pl-fcmore]' ? this.more : q === '.pl-fc-pick' && this.back ? this.box : q === '[data-pl="below"]' && this.back ? {} : null; },
+    box: { scrollHeight: 0, clientHeight: 0, scrollTop: 0, classList: { toggle() {} } },
   };
   const page = { document: { createElement: () => ({}), head: { appendChild() {} }, documentElement: { scrollHeight: 0 } }, window: { innerHeight: 844, innerWidth: 390 }, localStorage: { getItem: () => null } };
   const had = {};
@@ -144,6 +145,15 @@ const seedArg = process.argv.indexOf('--seed');
     f = stage(kit, 'one'); draw(); const act = id.slice(0, 3).join(':'); w = walk();
     ok(!w.panels.some(x => x.id === 'fold:' + act), 'against one foe the same act asks nothing', act);
   } else ok(false, 'a kit with an act five could take');
+  // The list can move under a finger. Down on one answer and up on another is
+  // no answer; down and up on the same one is, however the finger drifted.
+  if (kit) {
+    f = stage(kit, 'five'); into(q.id);
+    const finger = (a, b) => spy('useAbility', () => { root.box.onpointerdown({ target: { closest: () => root.btns[a] } }); dress(true); try { root.btns[b].onclick({ preventDefault() {}, detail: 1 }); } finally { dress(false); } });
+    const was = print(), crossed = finger(1, 3);
+    ok(!crossed.length && print() === was && root.back, 'a press that ends on another answer does nothing and spends nothing', crossed);
+    ok(finger(1, 1).length === 1, 'and one that ends where it began is taken');
+  }
   // What differs from foe to foe is said of each foe, inside the question.
   f = stage(['intimidating_presence'], 'five'); G.tbFighter('x2').fearless = true;
   const eyes = walk().panels.find(x => /stare_down/.test(x.id));

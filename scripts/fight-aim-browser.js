@@ -79,7 +79,12 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         const at = (y) => [{ x: Math.round(x), y: Math.round(y) }];
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(y0) });
         for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y0 + (y1 - y0) * i / 8) }); await p.waitForTimeout(16); }
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(250);
+        // The finger rests before it lifts. After a flick, Playwright's headless
+        // shell loses most of the next taps, on a bare page as on ours (13 to 16
+        // of 20, a second later): its glide never moves. Rested first, 0 of 80;
+        // a full browser (Edge) lost 0 of 240 either way. (w6, 2026-12-25)
+        await p.waitForTimeout(300);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(100);
       };
       const tap = async (q) => { const e = p.locator(q).first(); await e.scrollIntoViewIfNeeded(); await e.tap(); await p.waitForTimeout(150); };
       for (const [kind, want] of [['one', 'act:ability:'], ['crowd', 'fold:act:ability:intimidating_presence'], ['uprising', 'fold:act:talk'], ['blink', 'fold:act:ability:blink.blink']]) {
@@ -131,9 +136,20 @@ const GIFTS = ['game_sense', 'bird_strike', 'static_toss', 'pack_hunt', 'come_ge
         v = await p.evaluate(() => Object.assign(look(), { end: (() => { const l = document.querySelector('.pl-fc-pick'); return l.scrollHeight - l.clientHeight - l.scrollTop; })() }));
         ok(v.end <= 2 && v.y === 0 && !v.said, `${T}: a finger reaches the end of the list, and only the list moved`, v);
         await shot(kind + '-end');
-        await p.waitForTimeout(900); // a finger's push has run out: a tap on a list still moving only stops it
         const last = p.locator('.pl-fc-pick [data-pl-fc]').last(), lid = await last.getAttribute('data-pl-fc');
         await p.evaluate(() => { const G = Scattering.Game; window.__ask = []; for (const n of ['useAbility', 'tbPlayerTalk']) { const r = G[n]; if (!r.__w) { G[n] = function (...a) { window.__ask.push(a.join('|')); return r.apply(this, a); }; G[n].__w = 1; } } });
+        if (kind === 'blink') {
+          // The list moved while the finger was down: no answer, nothing spent.
+          const at = await p.evaluate(() => { const b = [...document.querySelectorAll('.pl-fc-pick [data-pl-fc]')].slice(-5)[0].getBoundingClientRect(); return { x: Math.round(b.left + 60), y: Math.round(b.top + b.height / 2) }; });
+          const press = async (dx, dy, slide) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await p.waitForTimeout(40); if (slide) await p.evaluate(d => { document.querySelector('.pl-fc-pick').scrollTop -= d; }, slide); if (dx || dy) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + dx, y: at.y + dy }] }); await p.waitForTimeout(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(400); };
+          await press(0, 0, 130);
+          ok(await p.evaluate(w => !window.__ask.length && print() === w[0] && !!document.querySelector('.pl-fc-pick'), was), `${T}: the list moved under the finger: no other answer is taken and nothing is spent`, await p.evaluate(() => window.__ask));
+          await p.evaluate(() => { const l = document.querySelector('.pl-fc-pick'); l.scrollTop = l.scrollHeight; });
+          const under = await p.evaluate(a => document.elementFromPoint(a.x, a.y).closest('[data-pl-fc]').dataset.plFc, at);
+          await press(5, 4);
+          ok(await p.evaluate(u => window.__ask.length === 1 && window.__ask[0].endsWith('|' + u.split(':')[3]), under), `${T}: a finger that drifts a few pixels still takes the one it is on (${under})`, await p.evaluate(() => window.__ask));
+          continue;
+        }
         await last.tap(); await p.waitForTimeout(400);
         const got = await p.evaluate(() => (window.__ask.length ? window.__ask : ['nothing asked', !!document.querySelector('.pl-fc-pick'), Scattering.Game.tbIsPlayerTurn(), (Scattering.Game.log || []).slice(-1)[0]])), part = lid.split(':');
         const need = part[1] === 'talk' ? `${part[2]}|${part[3]}` : `${part[2].replace('.', '|')}|${part[3]}`;
