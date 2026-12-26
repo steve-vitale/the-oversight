@@ -40694,7 +40694,7 @@
   {
    "id": "round-call-hides-last-beat",
    "area": "conversation",
-   "why": "The round's call is said after the last thing done to you, and the board has one message box. Taking the box alone, it hides that; test-ability-wording and screen-truth-check editor-round-line must see it.",
+   "why": "The round's call is said after the last thing done to you, and the board has one message box. Taking the box, it hides that; test-ability-wording and screen-truth-check editor-round-line must see it.",
    "file": "src/js/app.js",
    "find": "if (round.test(String(t).trim())) {",
    "replace": "if (false && round.test(String(t).trim())) {",
@@ -40704,6 +40704,32 @@
     },
     {
      "cmd": "scripts/screen-truth-check.js --only editor-round-line"
+    }
+   ]
+  },
+  {
+   "id": "round-off-the-foe-line",
+   "area": "conversation",
+   "why": "The round has its own place at the end of the foe line, since its call gives the message box to what was done to you. Gone from there, nobody is told the round; screen-truth-check editor-round-line must see it.",
+   "file": "src/js/app.js",
+   "find": "<span class=\"fight-round\">Round ${tf.round || 1}</span>",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only editor-round-line"
+    }
+   ]
+  },
+  {
+   "id": "large-text-cuts-fight-news",
+   "area": "conversation",
+   "why": "With larger text on, a fight's message box still shows three whole lines. With the wider padding back, the last is cut through; screen-truth-check lt-editor-round-line must see it.",
+   "file": "src/css/playloop.css",
+   "find": "body.large-text.pl-fight .ord-narration .dialogue-box { padding: 4px 14px !important; }",
+   "replace": "body.large-text.pl-fight .ord-narration .dialogue-box { }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only lt-editor-round-line"
     }
    ]
   }

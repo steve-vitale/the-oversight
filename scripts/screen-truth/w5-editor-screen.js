@@ -61,7 +61,8 @@ SCENES['editor-foe-line'] = async (P, ok) => {
 };
 
 // WHAT THE CUT DID, on the board. The next round is called right after it, and
-// the call used to take the whole message box. PREPARED: the Editor's next turn
+// the call used to take the whole message box; it stands at the end of the foe
+// line now. PREPARED: the Editor's next turn
 // is the one that cuts where you stand; the turn is ended by touch.
 SCENES['editor-round-line'] = async (P, ok) => {
   await begin(P);
@@ -77,10 +78,30 @@ SCENES['editor-round-line'] = async (P, ok) => {
   const d = await P.page.evaluate(() => {
     const line = document.querySelector('.ord-narration .dlg-line'), box = line && line.closest('.ord-narration');
     if (!line) return null;
-    const l = line.getBoundingClientRect(), b = box.getBoundingClientRect();
-    return { text: line.textContent.trim(), fits: l.top >= b.top - 1 && l.bottom <= b.bottom + 1 && box.scrollHeight <= box.clientHeight + 1, round: Scattering.Game.tbfight.round };
+    const b = box.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(line);
+    const words = t.getBoundingClientRect(), foes = document.querySelector('.combat-enemies'), call = foes && foes.querySelector('.fight-round');
+    const f = foes && foes.getBoundingClientRect(), c = call && call.getBoundingClientRect(), bar = foes && foes.querySelector('.cc-hpbar').getBoundingClientRect();
+    return { text: line.textContent.trim(), call: call && call.textContent, called: !!c && c.right <= f.right + 1 && c.right <= innerWidth && c.left >= bar.right && c.top >= f.top - 1 && c.bottom <= f.bottom + 1,
+      fits: line.scrollHeight <= line.clientHeight + 1 && words.top >= b.top && words.bottom <= b.bottom, round: Scattering.Game.tbfight.round, px: parseFloat(getComputedStyle(line).fontSize) };
   });
   ok('the board says you were moved', !!d && /suddenly elsewhere/.test(d.text), d);
-  ok('and still calls the round', !!d && d.text.includes(`ROUND ${d.round}!`), d);
-  ok('all of it inside the message box', !!d && d.fits, d);
+  ok('and still calls the round', !!d && d.call === `Round ${d.round}` && d.called, d);
+  ok('all of what was said is inside the message box', !!d && d.fits, d);
+  // Three kinds of foe with long names on the one line: PREPARED on the page.
+  const crowd = await P.page.evaluate(() => {
+    const line = document.querySelector('.combat-enemies'), call = line.querySelector('.fight-round'), one = [...line.childNodes].filter(n => n !== call);
+    for (let i = 0; i < 2; i++) for (const n of one) line.insertBefore(n.cloneNode(true), call);
+    for (const n of line.querySelectorAll('.combat-enemy-label')) n.textContent = 'The Second Unit Director';
+    const f = line.getBoundingClientRect(), c = call.getBoundingClientRect(), bars = [...line.querySelectorAll('.cc-hpbar')].map(b => b.getBoundingClientRect().right);
+    return { call: [Math.round(c.left), Math.round(c.right)], line: [Math.round(f.left), Math.round(f.right)], ok: c.width > 20 && c.right <= f.right + 1 && bars.every(r => r <= c.left + 1) };
+  });
+  ok('and with three kinds of foe the round is still there', crowd.ok, crowd);
+};
+
+// The same three with larger text on (w9's setting, l-large-text.js).
+for (const base of ['editor-body', 'editor-foe-line', 'editor-round-line']) SCENES['lt-' + base] = async (P, ok) => {
+  await P.prep((G) => { G.setLargeText(true); });
+  const W = Object.create(P); W.shot = name => P.shot('lt-' + name);
+  await SCENES[base](W, ok);
+  ok('larger text was on', await P.page.evaluate(() => document.body.classList.contains('large-text')));
 };

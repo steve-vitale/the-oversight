@@ -55,9 +55,9 @@ const K = require('./lib'), T = K.reporter('ability-wording');
   T.ok('history and toasts do not take its place; a plain beat stands alone', beat([did, {text:'ping',surface:'toast'}, bill]) === did + ' ' + bill && beat([bill, did]) === did && beat([bill]) === bill);
   // The round's call hid the last thing the round before did to you (w5 2026-12-26).
   const cut = '✂️ CUT — you are suddenly elsewhere.', call = '📺 SYSTEM: "ROUND 2!"', open = '📺 SYSTEM: "COMBAT! THE EDITOR! The gamblers lean in. ROUND 1 — FIGHT!"';
-  T.ok('the round call shows with the beat it was said after', beat([open, cut, call]) === cut + ' ' + call, beat([open, cut, call]));
-  T.ok('a bill before the call keeps its own action', beat([did, bill, call]) === did + ' ' + bill + ' ' + call, beat([did, bill, call]));
-  T.ok('a silent round shows its call alone, never the round before', beat([open, call]) === call && beat([cut, call, '📺 SYSTEM: "ROUND 3!"']) === '📺 SYSTEM: "ROUND 3!"' && beat([call]) === call, beat([cut, call, '📺 SYSTEM: "ROUND 3!"']));
+  T.ok('the round call does not take the box from the beat before it', beat([open, cut, call]) === cut, beat([open, cut, call]));
+  T.ok('a bill before the call keeps its own action', beat([did, bill, call]) === did + ' ' + bill, beat([did, bill, call]));
+  T.ok('a silent round shows its call alone, never the news of the round before', beat([open, call]) === call && beat([cut, call, '📺 SYSTEM: "ROUND 3!"']) === '📺 SYSTEM: "ROUND 3!"' && beat([call]) === call, beat([cut, call, '📺 SYSTEM: "ROUND 3!"']));
   // A journal note or "that costs your action" can come between the action
   // and its bill (browser pilot 2026-12-18 showed the journal line with the
   // bill). foodPower tags the bill with the action's own first line.

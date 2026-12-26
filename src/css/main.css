@@ -1542,6 +1542,8 @@ body.is-night .cell.c-tent { box-shadow: 0 0 10px 3px rgba(255,190,90,.25); }
   body.in-combat .combat-enemies .msprite,
   body.in-combat .combat-enemies .csprite { width: 24px; height: 24px; flex-shrink: 0; }
   body.in-combat .combat-enemy-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  /* the round keeps its place at the end of the line; long names give way */
+  body.in-combat .combat-enemies .fight-round { flex: none; margin-left: auto; padding-left: 8px; }
   .combat-turn-status { font-size: 12px; line-height: 1.4; margin: 4px 0; color: var(--gold); }
   /* COMPACT STATUS: 2x2 mini-bars instead of 4 full rows */
   .ord-status { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
