@@ -1124,7 +1124,7 @@
       if (this.state.pendingSystemFavor) return null;
       if (today - this.state.systemFavorSince < SYSTEM_FAVOR_TERM) return null;
       this.state.systemFavorSince = today;
-      this.state.pendingSystemFavor = { day: _day(this), demandKcal: 1500 };
+      this.state.pendingSystemFavor = { day: _day(this), demandKcal: 1500, waitsForAnswer: true };
       this.say('🔔 The System clears its throat. "About that favor you owe me — the relay wasn\'t free. 1,500 kcal of tribute, or we discuss what \'enthusiasm\' costs." (Answer: answerSystemFavor("pay") or ("refuse").)');
       return this.state.pendingSystemFavor;
     },

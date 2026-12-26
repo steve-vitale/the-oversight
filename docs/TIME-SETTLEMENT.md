@@ -61,9 +61,30 @@ whole saves are ever written, so a copy is never the middle of a night.
   given up, other runs' first; if the save still does not fit they are put back
   and `save` returns `false` as before.
 
+Where there is IndexedDB the copy lies there (`src/js/engine/farCopy.js`), because
+a phone gives it far more room than `localStorage`, and the key above holds only a
+ticket for it. The save itself has not moved.
+
+- The copy is asked for after the save and the index have been written, in one
+  transaction. Closing the app part-way leaves the older whole copy. The ticket
+  replaces a copy in the small store only once the far one has committed.
+- No ticket, no copy. The end of a run drops the ticket in the same moment as the
+  save, so a later run cannot see the copy even if its bytes are still being
+  removed; a copy still being written when its run ends is removed when it lands.
+- No IndexedDB, a refusal, no room there, or no answer in 10 seconds: the copy is
+  kept in the small store as before, and it is not tried again until the game is
+  next opened.
+- It is read on the title screen only, and only when a save cannot be read. Until
+  it has answered, neither a new run nor a full store removes the ticket.
+
+- A save is written in plain letters: anything past Latin-1 as a `\u` code. It
+  reads back the same and is about 1% longer. Some browsers may then hold it at
+  one byte a letter; no real iPhone has shown that yet.
+
 Do not read the copy anywhere else, and do not write to it except from `save`.
-Proof: `test-earlier-save.js`, a fresh process for each reload; the
-`save-damaged` and `save-lost` scenes of `screen-truth-check.js` press Continue.
+Proof: `test-earlier-save.js` and `test-far-copy.js`, a fresh process for each
+reload; the `save-damaged`, `save-lost`, `far-copy` and `far-copy-refused` scenes
+of `screen-truth-check.js` use a real browser's stores and press Continue.
 
 ## A save that fails
 

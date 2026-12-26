@@ -377,6 +377,7 @@
           }
         } catch (e) {}
       }
+      try { if (this.corpseIsPerson(corpse) && this.livedDeath) this.livedDeath(corpse); } catch (e) { console.warn('[corpses] lived', e); }
       // CRISIS (Steve 2026-10-09): the first grave — first villager death
       // (not the player). The village digs, and understands.
       try {

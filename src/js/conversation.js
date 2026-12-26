@@ -35,6 +35,11 @@
 //   - convoFactConflict(vid, key, value)
 //   - convoVoiceSig(vid)
 //   - convoDriftNote(vid)
+//   - convoPastNote(vid)
+//   - convoPastShown(vid, line)
+//   - convoPastGoodbye(vid, line)
+//   - convoIsGoodbyeLine(text)
+//   - convoSpokenOnly(line)
 //   - convoThreadAbout(vid, tid, label)
 //   - convoCloseLine(vid)
 //   - convoLapseLine(vid)
@@ -83,6 +88,14 @@
   // states. Kept in code (not data/characterGen.json — sibling-owned) so
   // the drift layer stays self-contained; convoVoiceState() merges these
   // under the data states.
+  // How a change in somebody looks from outside, by what moved.
+  const DRIFT_NOTES = [
+    ['grief', 'looks hollowed out — grief\'s been sitting heavy.'],
+    ['bitterness', 'has an edge today — something curdled.'],
+    ['wariness', 'keeps glancing past you — braced for something.'],
+    ['warmth', 'seems lighter — something good landed recently.'],
+    ['hardness', 'looks weathered — the hard days are showing.'],
+  ];
   const CONVO_DRIFT_VOICE = {
     haunted:    { open: ['"…sorry. ', 'I keep thinking — '], close: [' …sorry.', ' Or something.'], terse: true, pMul: 0.8 },
     embittered: { open: ['Hah. ', 'Sure — '], close: [' Not that it matters.', " You'd know about that."], pMul: 1.1 },
@@ -535,10 +548,6 @@
     c.tradeIntroDeferred = false;
   }
 
-  // floraWords: the green world coming up in conversation. Teaching later
-  // can connect to it (Rule 2: show/teach relates to what's discussed).
-  const FLORA_WORDS = /(forag|plant|herb|\broot\b|berr|mushroom|\bgreen\b|grow|\bseed\b|garden|\beat\b|food|cook|meal|dandelion|burdock|nettle|ramp|acorn|walnut)/i;
-
   const methods = {
 
     talkTo(vid) {
@@ -575,7 +584,9 @@
     // who's been threatened, betrayed, or grieved sounds different than on
     // day 1. Derived from memory + trust + mood; no state writes.
     // (Steve 2026-10-06: unique-person law — not the same person throughout.)
-    voiceMods(vid) {
+    // Without `now` it leaves out what livedDeath and its kin wrote: those only
+    // change how a line is shown (convoPastShown), never which line it is.
+    voiceMods(vid, now) {
       const v = this.state.village || {};
       const mods = [];
       const mem = (v.memory || {})[vid] || [];
@@ -592,7 +603,7 @@
       // the voice. A grieving person halts; a betrayed one hardens. These
       // states resolve through convoVoiceState() (drift table under data).
       try {
-        const dr = this.convoDrift(vid) || {};
+        const full = this.convoDrift(vid) || {}, dr = now ? full : (full.had || full);
         if ((dr.grief || 0) >= 2) mods.push('haunted');
         if ((dr.bitterness || 0) >= 2) mods.push('embittered');
         if ((dr.wariness || 0) >= 2) mods.push('guarded');
@@ -685,7 +696,9 @@
     // closer — never both; restraint is what keeps it voice, not mannerism.
     // Only touches plain quoted speech; stage directions pass through.
     // Never call on choice labels (sibling's lane) or turn-flow text.
-    voiceLine(vid, line) {
+    // `past` (convoPastShown) marks a line with those states alone, off its own
+    // numbers and without touching a cycle.
+    voiceLine(vid, line, past) {
       const t = String(line == null ? '' : line);
       if (!/^".*"$/.test(t)) return line;
       // Requests already carry a precise action and response contract.
@@ -696,16 +709,16 @@
       const temp = String(this.npcTemper(vid) || 'steady').toLowerCase();
       const V = (this.data.characterGen || {}).voice || {};
       const prof = (V.profiles || {})[temp] || (V.profiles || {}).steady || {};
-      const mods = this.voiceMods(vid);
+      const mods = past ? past.mods : this.voiceMods(vid), random = past ? past.random : Math.random;
       let p = prof.p || 0.3;
-      let opens = (prof.open || []).slice();
-      let closes = (prof.close || []).slice();
+      let opens = past ? [] : (prof.open || []).slice();
+      let closes = past ? [] : (prof.close || []).slice();
       // AGE VOICE (Steve 2026-10-06): a brash young bold villager and a
       // flinty elder bold villager share a temperament and sound nothing
       // alike. The age set layers with temperament -- never overrides it.
       const ageSetId = this.npcVoiceSet(vid);
       const ageBand = (this.npcAgeBand ? this.npcAgeBand(vid) : 'adult') || 'adult';
-      if (ageSetId) {
+      if (ageSetId && !past) {
         const aset = (((V.ageSets || {})[ageBand] || {})[ageSetId]) || {};
         if (aset.open) opens = opens.concat(aset.open);
         if (aset.close) closes = closes.concat(aset.close);
@@ -723,13 +736,16 @@
       // the same temperament. Same restraint as everything else: the pools
       // merge, still one marker per line, cycling never exhausting.
       try {
-        const dna = this.convoSpeechMarkers(vid);
+        const dna = past ? null : this.convoSpeechMarkers(vid);
         if (dna) {
           if (dna.open) opens = opens.concat(dna.open);
           if (dna.close) closes = closes.concat(dna.close);
         }
       } catch (e) {}
-      if ((!opens.length && !closes.length) || Math.random() >= p) return line;
+      if ((!opens.length && !closes.length) || random() >= p) {
+        if (!past) this._plainVoiced = { vid, line: t };
+        return line;
+      }
       const inner = t.slice(1, -1);
       // isQ stays terminal-mark only so opener/closer RNG and mannerism
       // cycles match prior sittings. asksQ (any "?") is the honesty gate
@@ -745,7 +761,7 @@
       // doubling.
       const favorHead = (typeof this.convoFavorHead === 'function') && this.convoFavorHead(t);
       // Openers don't lead questions ("I think are you okay?" is broken).
-      let useOpen = opens.length && (!closes.length || (!isQ && Math.random() < 0.45));
+      let useOpen = opens.length && (!closes.length || (!isQ && random() < 0.45));
       if (favorHead) useOpen = false;
       // RE-ANCHOR GUARD (journey-succession r224, F4b): a "Still on X."
       // body is itself a re-anchor — a voice opener stacked on it doubles
@@ -771,7 +787,7 @@
       }
       // Mannerisms cycle, never exhaust: real people repeat their tics.
       // convoPickCycle reshuffles when the pool runs dry.
-      let bit = this.convoPickCycle(vid, 'voice:' + temp + ':' + ageBand + ':' + (ageSetId || 'none') + ':' + mods.join('+') + ':' + (useOpen ? 'o' : 'c'), pool);
+      let bit = past ? pool[Math.floor(random() * pool.length)] : this.convoPickCycle(vid, 'voice:' + temp + ':' + ageBand + ':' + (ageSetId || 'none') + ':' + mods.join('+') + ':' + (useOpen ? 'o' : 'c'), pool);
       if (!bit) return line;
       // FORMAL QUESTION GUARD (dialog audit #5 2026-11-08): authored questions
       // often trail the mark ("Okay, real question: …? I desperately need
@@ -847,6 +863,44 @@
       // return early above.)
       if (!useOpen && /^\s/.test(bit)) sep = '';
       return useOpen ? '"' + bit + said + '"' : '"' + said + sep + bit + '"';
+    },
+
+    // convoPastGoodbye: grief and betrayal bend a goodbye. The talk keeps the one it
+    // picked; the player reads one the game already has for a griever, for somebody
+    // withdrawn by grief, or for somebody made prickly by betrayal. Nobody here has
+    // it on the screen twice in a day while another is free, their own last ones
+    // included. (Kindness doesn't: a warm goodbye made them somebody else.)
+    convoPastGoodbye(vid, line) {
+      const vp = this.vpOf(vid) || {}, day = (this.state.scholar || {}).day || 1, cg = (this.data.characterGen || {}).convo || {};
+      const d = this.convoDrift(vid) || {}, had = d.had || d;
+      const k = ['grief', 'bitterness'].find(x => (d[x] || 0) >= 2);
+      if (!k || (had[k] || 0) >= 2) return null;
+      const books = [cg.winddowns || {}, cg.exits || {}], of = t => books.flatMap(b => Array.isArray(b[t]) ? b[t] : []);
+      if (!books.some(b => Object.keys(b).some(t => t !== 'grieving' && t !== 'scared' && Array.isArray(b[t]) && b[t].includes(line)))) return null;
+      const lost = ((vp.lifeseed || {}).lived || []).some(e => day - (e.day || 0) <= 14 && (e.kind === 'loss' || e.kind === 'death_of_kin'));
+      const pool = [...new Set(of(k === 'grief' ? (lost ? 'grieving' : 'withdrawn') : 'prickly'))].filter(l => /^"[^"]*"$/.test(l));
+      if (!pool.length || pool.includes(line)) return null;
+      const c = this.convoGet(vid) || {}, today = new Set();
+      for (const o of Object.values((this.state.village || {}).conv || {})) for (const x of (o && o.shown) || []) if (x.day === day) today.add(x.to);
+      const own = new Set((c.shown || []).map(x => x.to));
+      const free = pool.filter(l => !today.has(l)), from = [free.filter(l => !own.has(l)), free, pool].find(x => x.length);
+      const to = from[Math.abs(this._hashStr(`bye:${vid}:${day}:${line}`)) % from.length];
+      c.shown = [...(c.shown || []), { to, day }].slice(-6);
+      return to;
+    },
+    // convoPastShown: a line they said bare, marked the way what they have been
+    // through lately makes them talk. For the screen only: the talk keeps the
+    // bare line, so nothing it counts, compares or draws can change with it.
+    convoPastShown(vid, line) {
+      const plain = this._plainVoiced;
+      if (!plain || plain.vid !== vid || plain.line !== line) return null;
+      const was = this.voiceMods(vid), mods = this.voiceMods(vid, true).filter(m => !was.includes(m));
+      if (!mods.length) return null;
+      let n = 0;
+      const day = (this.state.scholar || {}).day || 1;
+      const random = () => (Math.abs(this._hashStr(`past:${vid}:${day}:${n++}:${line}`)) % 1000) / 1000;
+      const shown = this.voiceLine(vid, line, { mods, random });
+      return shown === line ? null : shown;
     },
 
     // sayLine: THE single emission point for NPC speech (convo rebuild
@@ -959,11 +1013,10 @@
       const chunks = this.convoSplitBeats(t);
       // NO-REPEAT INVARIANT: per-conversation ledger of emitted NPC lines.
       // Checked on the final rendered string — what the player sees is what
-      // must not repeat. saidLines survives the transcript cap (old entries
-      // shift off the transcript but stay in the ledger). The first chunk
+      // must not repeat. saidLinesConvo survives the transcript cap (old entries
+      // shift off the transcript but stay in the sitting's ledger). The first chunk
       // identifies the line: a repeat blocks the whole line.
       const key = chunks[0].trim();
-      c.saidLines = c.saidLines || [];
       // RUN-WIDE LEDGER (dialog-ui-fix 2026-10-11, defect 7): the no-repeat
       // choke point spans NPCs within a run — Lena and David must not speak
       // the same line verbatim. Per-conversation saidLines can't catch that.
@@ -1006,12 +1059,13 @@
       // structural grammar does: exempt from the self/run blocks and
       // never fed into the run ledger (r279: the identical sentence
       // re-crossing in a later sitting run-blocked and dried). It IS
-      // still fed into the per-sitting ledgers (saidLines /
-      // saidLinesConvo), so a stage direction never repeats inside one
+      // still fed into the per-sitting ledger
+      // (saidLinesConvo), so a stage direction never repeats inside one
       // sitting.
       const stageDirection = !!(opts && opts.stageDirection);
       // PER-SITTING SELF-BLOCK (journey-social r24 2026-10-18): the old
-      // check read the flat c.saidLines, which persists across sittings —
+      // check read a flat c.saidLines, which persisted across sittings
+      // (no longer kept: nothing read it, w16 2026-12-25) —
       // so a goodbye / silence / subject-change line said three days ago
       // blocked its own repeat forever and fell back to a deflection dry
       // line ("...Sorry, lost my train of thought." AS the goodbye —
@@ -1095,7 +1149,6 @@
         }
         // generic fallback: never ledgered, never blocked
       } else {
-        c.saidLines.push(key);
         c.saidLinesConvo = c.saidLinesConvo || [];
         c.saidLinesConvo.push(key);
         if (!structural && !stageDirection) {
@@ -1127,6 +1180,7 @@
         const entry = { who: 'them', text: chunk };
         if (this.convoRecordSpokenBeat) this.convoRecordSpokenBeat(vid, chunk, fellBack ? { tag: 'endtopic' } : opts);
         if (opts && opts.foreign) entry.foreign = opts.foreign;
+        else if (useChunks.length === 1 && !fellBack) { const shown = this.convoPastGoodbye(vid, chunk) || this.convoPastShown(vid, chunk); if (shown) entry.shown = shown; }
         // (beat/topic tags are stamped by convo-beats' transcript-push wrapper
         // from c.lastBeat when present — same as before.)
         c.transcript.push(entry);
@@ -1538,6 +1592,30 @@
       } catch (e) { return false; }
     },
 
+    // convoIsGoodbyeLine: one of the game's own goodbyes, however it was voiced
+    // or clipped, or a silence or laugh with no words in it. It is how a talk went
+    // or ended, never what it was about.
+    convoIsGoodbyeLine(text) {
+      const norm = s => String(s == null ? '' : s).replace(/["“”]/g, '').replace(/[\s.…]+$/, '').trim();
+      const t = norm(text), cg = (this.data.characterGen || {}).convo || {};
+      if (!t) return false;
+      const lines = (f, ok) => Object.values(f || {}).flat().filter(l => typeof l === 'string' && (!ok || ok(l))), bare = l => !l.includes('"');
+      return [...lines(cg.winddowns), ...lines(cg.exits), ...lines(cg.silence, bare), ...lines(cg.jokeReacts, bare)].some(l => {
+        const n = norm(l);
+        return t === n || (n.split(/\s+/).length > 3 && t.length < n.length + 40 && t.includes(n)) || (t.length > 90 && n.startsWith(t));
+      });
+    },
+    // convoSpokenOnly: of a kept line that is part narration, the words they said;
+    // a later talk quotes them, and nobody quotes the narrator about themselves.
+    // A kept line has lost its outer marks, so the first one left tells by where
+    // it stands whether it opens speech or ends it.
+    convoSpokenOnly(line) {
+      const t = String(line == null ? '' : line), at = t.search(/["“”]/);
+      if (at < 0) return t;
+      const first = at === 0 || (/\s/.test(t[at - 1]) && /\S/.test(t[at + 1] || ' ')) ? 1 : 0;
+      return t.split(/["“”]/).filter((x, k) => k % 2 === first).map(x => x.trim()).filter(Boolean).join(' ');
+    },
+
     // ACK LINES (journey-deepening r13 2026-10-16): thinking-aloud preamble
     // chunks the engine prepends to beats — topic acks (convo-wants.js),
     // the t2changeLine "it's different now" variants (convoTopics.js), the
@@ -1587,7 +1665,7 @@
       v.conv = v.conv || {};
       if (!v.conv[vid]) v.conv[vid] = {
         active: false, exchanges: 0, budget: 4, thread: null, depth: 0,
-        said: {}, saidKeyOrder: [], saidLines: [], transcript: [], pendingQ: null, askedQs: [],
+        said: {}, saidKeyOrder: [], transcript: [], pendingQ: null, askedQs: [],
         answered: {}, recalled: {}, lastDay: -1, count: 0, over: false,
         offeredHelp: false, askedTopics: [], qCount: 0,
         theorized: [], heldBeats: [], heldAsk: false,
@@ -1595,7 +1673,6 @@
       const c = v.conv[vid];
       // Normalize older convo states (saves/scenarios predate the fields).
       if (!c.heldBeats) c.heldBeats = [];
-      if (!c.saidLines) c.saidLines = [];
       if (!c.saidKeyOrder) c.saidKeyOrder = [];
       if (typeof c.heldAsk === 'undefined') c.heldAsk = false;
       if (typeof c.winddownQueued === 'undefined') c.winddownQueued = false;
@@ -1949,6 +2026,8 @@
         // crisis, settled" — pilot 228101-104, 10 leak lines). The honest
         // label names what they lived: that raid.
         crisis: 'that raid',
+        // LEFT LAID UP (2026-12-25): the day their medic went out.
+        laidup: 'that day laid up',
       };
       if (base[tid]) return base[tid];
       // T2 SPEECH LABELS (journey-social r13 2026-10-14): t2 ask-labels are
@@ -2172,6 +2251,7 @@
       // dropped quote is harmless — the resume still names the thread.
       try { if (this.convoIsSilenceLine(sn)) return false; } catch (e) {}
       try { if (this.convoIsBridgeLine(sn)) return false; } catch (e) {}
+      if (this.convoIsGoodbyeLine(sn)) return false;
       if (/never (did )?finish(ed)? talking about|never did get back to|we left it|we wandered off|proper ending/i.test(sn)) return false;
       // STAGE DIRECTION (prove-out 2026-11-08): mood/narration lines from
       // silence pools were quoted as unfinished speech — "want to pick it
@@ -2680,8 +2760,8 @@
           // (transcript-caught, seed 95: "...mid-thought. 'They go still.
           // "So it's not just me. Good...'"). Strip them all (leading/
           // trailing included); the memory reads clean without inner marks.
-          const sq = String(o.snippet).replace(/"/g, '');
-          inner += ` '${sq}'`;
+          const sq = this.convoSpokenOnly(o.snippet);
+          if (sq.split(/\s+/).length > 3) inner += ` '${sq}'`;
         }
       }
       const others = open.filter(x => x.tid !== o.tid);
@@ -2940,23 +3020,30 @@
       try {
         const vp = this.vpOf(vid) || {};
         const day = (this.state.scholar || {}).day || 1;
-        const d = this.convoDrift(vid) || {};
+        const all = this.convoDrift(vid) || {}, d = all.had || all;
         const vec = { grief: d.grief || 0, bitterness: d.bitterness || 0, wariness: d.wariness || 0, warmth: d.warmth || 0, hardness: d.hardness || 0 };
         const noted = vp.convoDriftNoted || null;
         if (noted && noted.day === day) return null;
         const prev = (noted && noted.vec) || {};
-        const crossed = [
-          ['grief', 'looks hollowed out — grief\'s been sitting heavy.'],
-          ['bitterness', 'has an edge today — something curdled.'],
-          ['wariness', 'keeps glancing past you — braced for something.'],
-          ['warmth', 'seems lighter — something good landed recently.'],
-          ['hardness', 'looks weathered — the hard days are showing.'],
-        ].filter(([k]) => (vec[k] || 0) >= 2 && (prev[k] || 0) < 2);
+        const crossed = DRIFT_NOTES.filter(([k]) => (vec[k] || 0) >= 2 && (prev[k] || 0) < 2);
         if (!crossed.length) return null;
         vp.convoDriftNoted = { day, vec };
         const name = (this.displayName(vid) || 'they').split(' ')[0];
         return name + ' ' + crossed[0][1];
       } catch (e) { return null; }
+    },
+    // convoPastNote: the same look, when it is what livedDeath and its kin wrote
+    // that changed them. It is wording beside their first line, never a line of
+    // its own: a talk is not a beat longer for it, and earns nobody practice.
+    convoPastNote(vid) {
+      const vp = this.vpOf(vid) || {}, day = (this.state.scholar || {}).day || 1;
+      const d = this.convoDrift(vid) || {}, had = d.had || d;
+      const was = vp.convoPastNoted || {}, now = {};
+      for (const [k] of DRIFT_NOTES) now[k] = (d[k] || 0) >= 2 && (had[k] || 0) < 2;
+      const hit = DRIFT_NOTES.find(([k]) => now[k] && !(was.on || {})[k]);
+      if (!hit || was.day === day) { if (was.day) was.on = Object.fromEntries(Object.entries(was.on).map(([k, v]) => [k, v && now[k]])); return null; }
+      vp.convoPastNoted = { day, on: now };
+      return (this.displayName(vid) || 'they').split(' ')[0] + ' ' + hit[1];
     },
 
     // ---------- 7. THREAD LIFECYCLE: resume honestly, close cleanly ----------
@@ -3221,6 +3308,10 @@
         // kindness, theft_victim, theft_done, loss.
         const ls = (this.vpOf(vid) || {}).lifeseed || {};
         const lived = (ls.lived || []).filter(e => day - (e.day || 0) <= 14).map(e => e.kind);
+        // `had`: the same without what livedDeath and its kin write, for the
+        // note that is a beat of its own (convoDriftNote).
+        const feasts = count(lived, 'feast_shared');
+        d.had = { grief: d.grief, bitterness: d.bitterness, wariness: d.wariness, warmth: Math.min(3, d.warmth + feasts), hardness: d.hardness };
         d.grief = Math.min(3, d.grief + count(lived, 'death_of_kin', 'death_witnessed', 'loss'));
         d.bitterness = Math.min(3, d.bitterness + count(lived, 'betrayal', 'theft_victim'));
         d.wariness = Math.min(3, d.wariness + count(lived, 'betrayal', 'exile'));
@@ -3300,7 +3391,7 @@
       const addr = String(dna.address || '').replace(/\s*\(.*\)\s*/, '').trim().split(/\s+/)[0];
       if (addr && addr !== 'you' && addr.length <= 8) close.push(', ' + addr + '.');
       try {
-        const d = this.convoDrift(vid) || {};
+        const all = this.convoDrift(vid) || {}, d = all.had || all;
         if ((d.grief || 0) >= 2 || (d.wariness || 0) >= 2) {
           open = ['I… '].concat(open.filter(o => o !== 'I… '));
           close.push(' …sorry.');
@@ -3600,26 +3691,19 @@
     },
 
     // convoNoteFlora: the green world came up in this conversation. Later
-    // teaching can connect to it — Rule 2: show/teach relates to what's
-    // being discussed. Tracks a specific named plant when one appears.
-    convoNoteFlora(vid, text) {
-      if (!text) return;
-      const c = this.convoGet(vid);
-      const t = String(text).toLowerCase();
-      // Fresh read per line: only the latest NPC line counts as "what's
-      // being discussed". A stale mention from three turns ago is not a
-      // connection — that's what the teach bridge is for.
-      c.floraMentioned = null;
-      try {
-        for (const p of (this.data.plants || [])) {
-          const nm = (p.name || '').toLowerCase();
-          if (nm && nm.length > 3 && t.indexOf(nm) !== -1) {
-            c.floraMentioned = { pid: p.id, name: p.name };
-            return;
-          }
-        }
-      } catch (e) {}
-      if (FLORA_WORDS.test(t)) c.floraMentioned = { pid: null, name: null };
+    // teaching can connect to it (Rule 2: show/teach relates to what's being
+    // discussed). Read from what the line is, never from its wording: a plant
+    // the line is about (a remembered lesson names its own), or a favour or goal
+    // about plants and food. A word such as "food"
+    // in a line about the neighbours used to count (w10, w16 2026-12-26).
+    convoNoteFlora(vid, pid) {
+      const c = this.convoGet(vid), p = pid ? (this.data.plants || []).find(x => x.id === pid) : null;
+      // Fresh each line: only the latest counts as what's being discussed.
+      if (p) { c.floraMentioned = { pid: p.id, name: p.name }; return; }
+      const favor = (c.want && c.want.favor) || (this.convoGetFavor && this.convoGetFavor(vid)) || {};
+      const green = (c.thread === 'want' && c.want && ['ask_favor', 'repay'].includes(c.want.id) && ['forage_help', 'food_share'].includes(favor.kind)) ||
+        (c.thread === 'goal' && this.npcGoal(vid) === 'feed');
+      c.floraMentioned = green ? { pid: null, name: null } : null;
     },
 
     convoBudget(vid) {
@@ -4057,6 +4141,34 @@
               }
             }
           } catch (e) { console.warn('[convo] crisis voice', e); }
+          // LEFT LAID UP (agent decision 2026-12-25): a medic who went out
+          // for food while this person was still hurt (objPostLeft stamps
+          // 'medic_left' on the one left behind). They remember it and can
+          // bring it up, once, within a week. Talk only: no trust change.
+          try {
+            const day = (this.state.scholar || {}).day || 0;
+            const mem = ((v.memory || {})[vid]) || [];
+            const lm = mem.filter(m => m && m.t === 'medic_left' && !m.leftVoiced &&
+              (day - (m.day || 0)) >= 0 && (day - (m.day || 0)) <= 7)
+              .sort((a, b) => (b.day || 0) - (a.day || 0))[0];
+            if (lm) {
+              let who = 'the medic';
+              try { if (lm.medic) who = this.firstRef ? this.firstRef(lm.medic) : this.displayName(lm.medic).split(' ')[0]; } catch (e) { console.warn('[convo] left name', e); }
+              const pool = [
+                `"${who} went out for food the day I was laid up. I know the pantry was bare. I still counted the hours."`,
+                `"I was hurt and ${who} left the sickroom. Somebody had to find food, I suppose."`,
+                `"When ${who} went out that day, I was still hurting. I'm not saying it was wrong. I'm saying I remember."`,
+              ];
+              const l = this.convoPick(vid, 'laidup', pool, true);
+              if (l) {
+                const vline = this.voiceLine(vid, l);
+                if (!this.convoWouldBlock(vid, vline)) {
+                  lm.leftVoiced = true;
+                  return { line: vline, thread: 'laidup' };
+                }
+              }
+            }
+          } catch (e) { console.warn('[convo] laid-up voice', e); }
         }
       }
 
@@ -4283,7 +4395,7 @@
         const tr = this.convoPick(vid, 'taughtref', refs, true);
         if (tr) {
           c.taughtMentioned = true;
-          return { line: this.voiceLine(vid, tr), thread: 'taughtref' };
+          return { line: this.voiceLine(vid, tr), thread: 'taughtref', plant: pid };
         }
       }
 
@@ -6713,7 +6825,7 @@
       c.pendingPartyNames = null;
       c.pendingPartyRole = false;
       // PER-SITTING said-lines (journey-social r16 2026-10-15): the
-      // no-repeat ledger (c.saidLines) persists across sittings by design
+      // no-repeat ledger (c.saidLines, dropped 2026-12-25) persisted across sittings
       // (pool draws rely on it), but the "I just said" fallback is only
       // honest within one sitting — reset the sitting ledger here.
       c.saidLinesConvo = [];
@@ -6982,7 +7094,7 @@
           c.genericQ.storyWant = c.want.id;
         }
       }
-      this.convoNoteFlora(vid, opLine);
+      this.convoNoteFlora(vid, op && op.plant);
       // SPOKEN LURE (journey landing 2026-10-12): a pending invite used to
       // surface ONLY as betrayal:accept/decline menu choices — the NPC never
       // spoke the invitation, so the player was asked to accept or decline
@@ -7131,18 +7243,14 @@
       }
       // COHERENCE (Steve 2026-10-07): drift is never silent. When lived
       // events have visibly changed them since the last conversation, the
-      // player SEES it — one short stage-direction beat, at most once a day.
+      // player SEES it, at most once a day, beside their first line. It is how
+      // they look, not something said: it was a beat of its own, which made a
+      // talk one longer and could earn practice (w16 2026-12-26).
       try {
-        const dn = this.convoDriftNote(vid);
-        if (dn) {
-          // STAGE DIRECTION (r280): the drift note is narration about how
-          // the person is today, not a line they "say" twice — it travels
-          // with stageDirection: true so the repeat ledger never blocks it
-          // (r279 dry hit) and the held-beats path carries the marker too.
-          if (openerOwnsReply || inviteBeat) c.heldBeats.push({ text: dn, stageDirection: true });
-          else this.sayLine(vid, dn, { stageDirection: true });
-        }
-      } catch (e) {}
+        const first = (c.transcript || []).find(e => e && e.who === 'them');
+        const look = first ? this.convoDriftNote(vid) || this.convoPastNote(vid) : null;
+        if (look) first.aside = look;
+      } catch (e) { console.warn('[convo] how they look', e); }
       // BOND ENTRY BEAT (journey-social r22 2026-10-18): sedimented
       // relationships are visible the moment they see you — a depth-2
       // friend and a depth-(-1) rival don't open like strangers. One short
@@ -7572,7 +7680,7 @@
       // as a second beat in the same turn (rq_personal -> real question).
       // extraLine: a follow-up beat after an answer — Q -> A -> follow-up,
       // so answering doesn't dead-end the moment.
-      let answeredReactive = false, answeredGeneric = false, extraQ = null, extraLine = null;
+      let answeredReactive = false, answeredGeneric = false, extraQ = null, extraLine = null, linePlant = null;
 
       if (choiceId === 'leave') {
         return this.endConvo(vid, 'left');
@@ -8608,7 +8716,7 @@
               ? `"${pname} — I know it deep. 300 kcal of food and it's yours."`
               : `"${pname}. Deep knowledge. ...What do YOU know that's worth it?"`;
           c.thread = 'trade'; c.depth = 1;
-          c.pendingTrade = { pid, price };
+          c.pendingTrade = { pid, price }; linePlant = pid;
           this.tradeCoolStamp(c, 'trade'); // TRADECOOL: terms laid out; decline/abandon cools down, success clears
           done(`"Ah. A fellow collector." ${priceLine}`, '"You know things. I know things. Shall we trade?"');
         }
@@ -8746,8 +8854,8 @@
               '"Different subject, but this can\'t wait — let me show you something."',
             ]) || '"Let me show you something."';
           }
-          // (generic flora words matched: the green world IS the topic —
-          // teaching any plant connects without a bridge.)
+          // (the talk is about plants or food: teaching any plant connects
+          // without a bridge.)
           // TEACHING-EVENT WRITE (convo rebuild 2026-10-11): the lesson lands
           // in BOTH stores — v.taught (in-run knowledge, via the primitive so
           // plantKnowledge stays synced) and v.taughtByPlayer (the player
@@ -8779,6 +8887,7 @@
           this.resolveConsequence(vid, { trust: 2, talk: false, temper: 'kind', name: 'teach' });
           try { this.socialTick(vid); } catch (e) {}
           try { this.convoDeepTick(vid); } catch (e) {}
+          linePlant = pid;
           done(respLine || (`You show them ${pname} — where it grows, how to tell it apart. ` + (this.convoPickCycle(vid, 'teachreact', [
             'Their eyes widen. "I never knew that."',
             '"Huh." They turn it over in their mind. "I\'ll remember that one."',
@@ -9070,7 +9179,7 @@
       // thread the 2026-10-06 fix had just un-dangled. (socialite playtest
       // 2026-10-06)
       const rumorPrompt = c.thread === 'spread_rumor' && !c.rumorDone;
-      if (line) this.convoNoteFlora(vid, line);
+      if (line) this.convoNoteFlora(vid, linePlant);
       if (line && !answeredGeneric && !answeredReactive && !extraQ && !rumorPrompt) this.convoGenericQ(vid, line);
 
       if (youSaid) c.transcript.push(youActual ? { who: 'you', text: youSaid, actual: true } : { who: 'you', text: youSaid });
@@ -10546,13 +10655,6 @@
       const line = r.line || this.nvEndLine(vid);
       const tr = (r.transcript || []).slice();
       if (tr.length) tr[tr.length - 1] = { who: 'them', text: line, foreign: c.nativeLang || undefined };
-      // LEDGER SYNC (convo rebuild 2026-10-11): the transcript's last entry
-      // was swapped for the gesture line — the no-repeat ledger follows it,
-      // so the verbal exit it replaced can't leak back in as a "fresh" beat.
-      try {
-        const sl = c.saidLines || [];
-        if (sl.length) sl[sl.length - 1] = String(line).trim();
-      } catch (e) {}
       r.line = line;
       r.transcript = tr;
     }

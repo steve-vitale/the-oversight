@@ -39,6 +39,7 @@ const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'phone-fixes-browser'
 const HEIGHTS = String(arg('heights', '736,844')).split(',').map(Number);
 const SEED = Number(arg('seed', '4242'));
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2' };
@@ -69,12 +70,11 @@ async function session(browser, base, height, scene, body) {
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
   const c = await ctx.newCDPSession(page);
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await page.addInitScript((seed) => {
-    let a = seed >>> 0;
-    Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  await page.addInitScript(runDice, SEED);
+  await page.addInitScript(() => {
     window.__touches = [];
     document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') window.__touches.push(e.isTrusted); }, true);
-  }, SEED);
+  });
   const H = {
     page, height,
     async tap(sel) {

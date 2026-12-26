@@ -24,6 +24,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i >= 0 
 const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'network-heart-browser')));
 const HEIGHTS = String(arg('heights', '736,844')).split(',').map(Number);
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
@@ -55,9 +56,8 @@ async function session(browser, base, height, sc, view, script) {
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
   const c = await ctx.newCDPSession(page);
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await page.addInitScript(runDice, 4242);
   await page.addInitScript(() => {
-    window.__seed = (seed) => { let a = seed >>> 0; Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-    window.__seed(4242);
     window.__touches = [];
     document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') window.__touches.push(e.isTrusted); }, true);
   });

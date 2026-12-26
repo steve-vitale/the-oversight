@@ -322,7 +322,7 @@
     css.id = 'pl-fight-style';
     css.textContent = `
       .pl-fc .pl-fc-art{height:32vh;min-height:180px;max-height:280px}
-      @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:26px;margin:2px 0}}
+      @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:calc(26px * var(--plkh, 1));margin:2px 0}}
       /* no menu button here, so the labels sit at the scene's top edge, above the creature (736: they covered its head) */
       .pl-fc .pl-pills{top:calc(12px + env(safe-area-inset-top))}
       .pl-fc .pl-fc-bar{display:inline-block;vertical-align:middle;width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;margin-left:4px}
@@ -344,7 +344,7 @@
       .pl-fc .pl-fc-more>*{flex-shrink:0}
       .pl-fc .pl-fc-more.pl-fc-longer{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
       .pl-fc .pl-fc-below{font-weight:700}
-      .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700}
+      .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:calc(13px * var(--plk, 1));font-weight:700}
       .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
       /* this list scrolls, so each is read whole */
       .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%;display:block;-webkit-line-clamp:unset}
@@ -353,7 +353,7 @@
       .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .pl-fc .pl-fc-row:has(.pl-fc-leaves){grid-template-columns:2fr 3fr}
       .pl-fc .pl-choice.pl-fc-leaves small{-webkit-line-clamp:unset;display:block}
-      .pl-fc .pl-fc-known{display:block;font-style:normal;font-size:13px;font-weight:400;color:#F5A524;line-height:1.3;margin-top:3px}
+      .pl-fc .pl-fc-known{display:block;font-style:normal;font-size:calc(13px * var(--plk, 1));font-weight:400;color:#F5A524;line-height:1.3;margin-top:3px}
       .pl-fc .pl-fc-run{border-color:#7A5B3A}
     `;
     document.head.appendChild(css);
