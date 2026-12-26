@@ -17367,13 +17367,16 @@
   {
    "id": "refusal-holds-person",
    "area": "conversation",
-   "why": "the hold is only the village's latest refusal: a second refusal there frees the first person to ask the same thing again",
+   "why": "the hold is only the village's latest refusal: a second refusal there frees the first person to ask the same thing again (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
-   "replace": "      return !!(home && home.asks === asks);",
+   "find": "      if (mine) return !this.applicantChanges(mine.life, now, 'person').length;",
+   "replace": "      if (mine) return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-refusal-holds.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -17381,10 +17384,10 @@
   {
    "id": "refusal-holds-village",
    "area": "conversation",
-   "why": "someone else from the refused village asks the same thing on nothing new",
+   "why": "someone else from the refused village asks the same thing on nothing new (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
-   "replace": "      return !!(mine && mine.asks === asks);",
+   "find": "      return !this.applicantChanges(home.life, now, 'village').length;",
+   "replace": "      return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-refusal-holds.js"
@@ -17395,13 +17398,13 @@
   {
    "id": "refusal-holds-lifts-famine",
    "area": "conversation",
-   "why": "their home going hungry does not lift the hold (retargeted 2026-12-25: joining b added a shortage at home to the same key; both are removed, so neither lifts the hold)",
+   "why": "their home going hungry does not lift the hold (retargeted 2026-12-25: joining b added a shortage at home to the same key; both are removed, so neither lifts the hold) (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "ov.famine ? 'famine' : (this.villageShort(ov) ? 'short' : ''), trouble",
-   "replace": "'', trouble",
+   "find": "      if ((now.home | 0) > (prev.home | 0)) out.push('home');",
+   "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -17409,13 +17412,13 @@
   {
    "id": "refusal-holds-lifts-ties",
    "area": "conversation",
-   "why": "a new person from their home at Haven does not lift the hold",
+   "why": "a new person from their home at Haven does not lift the hold (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');",
-   "replace": "0].join('|');",
+   "find": "      if ((now.ties | 0) > (prev.ties | 0)) out.push('word');",
+   "replace": "",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -17423,13 +17426,13 @@
   {
    "id": "refusal-holds-lifts-card",
    "area": "conversation",
-   "why": "the card's own reasons (pantry, room) do not lift the hold",
+   "why": "the card's own reasons (pantry, room) do not lift the hold (retargeted to the life rule, w10 2026-12-25)",
    "file": "src/js/membership.js",
-   "find": "return [app.cause || '', reasons.join(' '),",
-   "replace": "return [app.cause || '', '',",
+   "find": "      var knows = (now.ties | 0) > 0 || !!now.knows;",
+   "replace": "      var knows = true;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
@@ -30508,15 +30511,93 @@
    ]
   },
   {
-   "id": "refusal-holds-nights-count",
+   "id": "reask-since-unsaid",
    "area": "conversation",
-   "why": "A no is held against the card's food answer, not the nights count that moves every day; with the count in the hold, the same person asks again the next day.",
+   "why": "A person asking again after a no says on the card what changed since they last asked, in their words.",
    "file": "src/js/membership.js",
-   "find": "if (jd.foodAt != null && jd.foodAt < reasons.length) reasons[jd.foodAt] = 'fed:' + !!jd.fed;",
-   "replace": "if (false) reasons[jd.foodAt] = 'fed:' + !!jd.fed;",
+   "find": "            if (told) app.reason = 'Since I last asked: ' + app.reason + (w ? ' ' + w : '');",
+   "replace": "            if (told) app.reason = app.reason;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-refusal-holds.js"
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-old-save-asks",
+   "area": "conversation",
+   "why": "An old save's refusal (no life kept) takes the state when first read as the last ask; it does not let them ask at once.",
+   "file": "src/js/membership.js",
+   "find": "      if (mine && !mine.life) mine.life = now;",
+   "replace": "      if (mine && !mine.life) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-trouble-silent",
+   "area": "conversation",
+   "why": "A new or different trouble at home lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "      if (now.trouble && now.trouble !== prev.trouble) out.push('trouble');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-partner-silent",
+   "area": "conversation",
+   "why": "A partner newly at Haven lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (now.partnerHere && !prev.partnerHere) out.push('partner');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-bereaved-silent",
+   "area": "conversation",
+   "why": "A partner buried lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (now.partnerDead && !prev.partnerDead) out.push('bereaved');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-haven-food-silent",
+   "area": "conversation",
+   "why": "Haven able to feed one more, when their village would know, lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.fed === false && now.fed === true) out.push('haven-food');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
+    }
+   ]
+  },
+  {
+   "id": "reask-haven-room-silent",
+   "area": "conversation",
+   "why": "Haven with a roof to spare, when their village would know, lets a refused person ask again.",
+   "file": "src/js/membership.js",
+   "find": "        if (prev.room === false && now.room === true) out.push('haven-room');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reask-changed.js"
     }
    ]
   }

@@ -12,7 +12,8 @@
 //   - judgeApplication(app)
 //   - applicationFoodWords(fs) -> the card's food line from the real stores (foodSupports(1)): whether the day carries one more and the nights the stores hold with them in; "can't feed" on every no (w10 2026-12-24)
 //   - considerApplications()
-//   - applicationAsks(app) -> what a request to join puts to you: its cause, the card's reasons and the home's state; a refusal is held against this until it changes; applicationHeld(app) -> true while a refused person (or the same ask from their village) has nothing new to say (w13 r5)
+//   - applicationAsks(app) -> what a request to join puts to you: its cause, the card's reasons and the home's state (the join log's record); applicationHeld(app) -> true while a refused person (or the same ask from their village) has nothing new in their own life since they last asked (w13 r5; w10 2026-12-25)
+//   - applicantLife(app) -> what is true for the one asking when they ask: their reason, their home's stores (ok/short/famine), the trouble they feel, a partner at Haven or dead, their own people at Haven, their trade, and the card's food and roof answers; applicantChanges(prev, now, scope) -> what changed for them since (a new reason, home worse, a new or different trouble, a partner gone to Haven or buried, word from one of their own at Haven, or Haven's food or roof turning over when their village would know: met Haven at its fire or has someone there); applicantSinceWords(app, keys) -> the card's words for it (w10 2026-12-25)
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
 //   - newcomerExpectedDaily(p) -> what a newcomer would bring home a day on arriving, by the residents' reader (villagerExpectedDaily at 0 days settled); foodSupports(n, who) counts it (w10 2026-12-25)
@@ -51,7 +52,7 @@
 //   - guest_meal_wastes_nothing: a full player is not served — the ally's pantry is never charged for zero gain. (code: membership.js)
 //   - people_are_finite: every person lives in one village. A newcomer left another village by choice (only while Haven has room and food and looks better than home: famine there, or lower standing) or was carried off; that village is not asked, can be emptied, and resents each loss (migration.json lossOpinion), which feeds its raids (grudge raids). Haven's people leave the same ways (low trust walks out, more readily while Haven is crowded or hungry; an overrunning raid carries off) and whoever leaves Haven alive lands in a real village. No automatic top-up, no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village." / "It's not necessarily cooperative."). (code: membership.js migration section, removeVillager wrap; betrayal.js invite; hierarchy.js answerRaid; villageAgency.js answerRaidDefense)
 //   - food_judged_by_work: with work food on, whether Haven can feed one more (arrivals) or is hungry (leaving) reads each person's food brought home lately (foodStore.js foodLately, a week known), not the flat expectation; with a hard season ahead or here, one more is fed only if the stores hold leanReserveDays for everyone, the newcomer too (code: foodSupports)
-//   - a_no_holds: a refused request to join holds until something real changes: the reason they come (their famine, their home's trouble), a new person from their home at Haven, or the card's own reasons (Haven's room, the pantry, the home's standing); the same person does not ask again, nor someone else from that village asking the same thing, on nothing new (Steve: "Decisions, not chores."; w9's count, 2026-12-22: app:refuse was 2,661 of 5,082 answered asks) (code: refuseApplication, applicationHeld, applicantResolveTick)
+//   - a_no_holds: a refused request to join holds until something in the person's own life changes since they last asked: a new reason, their home's stores worse, a new or different trouble, a partner gone to Haven or buried, one of their own people newly at Haven (who sends word), or what Haven was short of (food, a roof) no longer short when their village would know it (it met Haven at its fire, or has someone at Haven). No timer, no roll: on nothing new they do not ask. Someone else from that village asking the same thing on nothing new holds too; a trade Haven needs is a new question. The card says what changed, in their words. An old save's refusal counts the state when first read after load as the last ask (Steve: "Decisions, not chores."; the lead 2026-12-25: 39 same-reason asks again in the who-comes 16) (code: refuseApplication, applicationHeld, applicantLife, applicantChanges, applicantSinceWords, genApplicant, applicantResolveTick)
 // consumes:
 //   - village.members
 /* VILLAGE MEMBERSHIP — src/js/membership.js
@@ -706,7 +707,7 @@
         try { shown = this.pantryDaysEstimate ? this.pantryDaysEstimate() : null; } catch (e1) { console.warn('[membership] join log days', e1 && e1.message); }
         return this.joinLogNote(app, {
           day: day, via: via || app.via || (app.road ? 'road' : 'applicant'), arch: app.arch || null,
-          cause: app.cause || null, trouble: trouble,
+          cause: app.cause || null, trouble: trouble, since: app.since || null,
           village: app.fromVillage || null, villageName: app.fromVillageName || null,
           storesKcal: fs.stores, storesNights: fs.nightsShown, putByNights: fs.storeNights, pantryDaysShown: shown,
           foodWords: this.applicationFoodWords(fs), hardSeason: !!fs.hardSeason,
@@ -802,12 +803,101 @@
     // applicationHeld(app): a no holds. True while this person was turned
     // away, or someone from their village was turned away asking the same
     // thing, and nothing they would say or the card would show has changed.
+    // A no is held against what is true for them (applicantLife), compared
+    // with when they last asked: only a change in their own life, or in what
+    // Haven was short of when their village would know, brings a new ask.
+    // An old save's record (no life kept) takes today's as the last ask.
     applicationHeld(app) {
       if (!app) return false;
       var m = this.mshipState(), ta = m.turnedAway || {};
-      var asks = this.applicationAsks(app);
       var mine = app.faceId && ta['p:' + app.faceId], home = app.fromVillage && ta['v:' + app.fromVillage];
-      return !!((mine && mine.asks === asks) || (home && home.asks === asks));
+      if (!mine && !home) return false;
+      var now = this.applicantLife(app);
+      if (mine && !mine.life) mine.life = now;
+      if (home && !home.life) home.life = now;
+      // Their own record decides for them; the village's speaks only for
+      // someone else from there asking the same thing.
+      if (mine) return !this.applicantChanges(mine.life, now, 'person').length;
+      return !this.applicantChanges(home.life, now, 'village').length;
+    },
+    // applicantLife(app): what is true for this person as they ask. Pure read.
+    applicantLife(app) {
+      var out = { cause: '', home: 0, trouble: '', partnerHere: false, partnerDead: false, ties: 0, knows: false, need: false, fed: null, room: null };
+      if (!app) return out;
+      try {
+        var ov = ((this.state && this.state.otherVillages) || []).find(function (o) { return o && o.id === app.fromVillage; }) || {};
+        var face = (ov.roster || []).find(function (q) { return q && q.id === app.faceId; }) || null;
+        out.cause = app.cause || '';
+        out.home = ov.famine ? 2 : (this.villageShort(ov) ? 1 : 0);
+        var tk = ov.id ? this.villageTroubleFor(ov, face) : null;
+        out.trouble = tk ? tk.kind : '';
+        if (face && face.partner) {
+          var pHere = (ov.goneToHaven || {})[face.partner];
+          out.partnerHere = !!(pHere && !(this.deadMarked && this.deadMarked(pHere)) && ((this.state.village || {}).roster || []).indexOf(pHere) >= 0);
+          var pr = (ov.roster || []).find(function (q) { return q && q.id === face.partner; });
+          out.partnerDead = !!(pr && pr.alive === false);
+        }
+        out.ties = app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0;
+        out.knows = app.fromVillage ? !!this.villageKnowsHavenByContact(app.fromVillage) : false;
+        var occ = String(app.formerOccupation || '').toLowerCase();
+        for (var i = 0; i < NEEDY_OCC.length; i++) if (occ.indexOf(NEEDY_OCC[i]) >= 0) { out.need = true; break; }
+        out.fed = !!this.foodSupports(1, [app]).ok;
+        out.room = (this.growthStatus().room || 0) > 0;
+      } catch (e) { console.warn('[membership] applicant life', e && e.message); }
+      return out;
+    },
+    // applicantChanges(prev, now, scope): what changed for them since they
+    // last asked, as keys. scope 'village': someone else from that village,
+    // so their trade is the question and a partner's fate is not theirs.
+    // Haven's own food and roof count only when their village would know:
+    // it met Haven at its fire or swore a bond, or one of theirs is at Haven.
+    applicantChanges(prev, now, scope) {
+      var out = [];
+      if (!prev || !now) return out;
+      if ((now.cause || '') !== (prev.cause || '')) out.push('reason');
+      if ((now.home | 0) > (prev.home | 0)) out.push('home');
+      if (now.trouble && now.trouble !== prev.trouble) out.push('trouble');
+      if (scope !== 'village') {
+        if (now.partnerHere && !prev.partnerHere) out.push('partner');
+        if (now.partnerDead && !prev.partnerDead) out.push('bereaved');
+      } else if (!!now.need !== !!prev.need) out.push('need');
+      if ((now.ties | 0) > (prev.ties | 0)) out.push('word');
+      var knows = (now.ties | 0) > 0 || !!now.knows;
+      if (knows) {
+        if (prev.fed === false && now.fed === true) out.push('haven-food');
+        if (prev.room === false && now.room === true) out.push('haven-room');
+      }
+      return out;
+    },
+    // applicantSinceWords(app, keys): what the card says has changed since
+    // they last asked, in their words (at most two things). Pure.
+    applicantSinceWords(app, keys) {
+      if (!app || !keys || !keys.length) return '';
+      var ov = ((this.state && this.state.otherVillages) || []).find(function (o) { return o && o.id === app.fromVillage; }) || {};
+      var home = ov.name || 'home', self = this;
+      var first = function (n) { return String(n || '').split(' ')[0]; };
+      var face = (ov.roster || []).find(function (q) { return q && q.id === app.faceId; }) || {};
+      var partner = (ov.roster || []).find(function (q) { return q && q.id === face.partner; }) || {};
+      var tieName = null;
+      try {
+        var v = this.state.village || {}, cf = v.cameFrom || {}, hf = v.homeOf || {};
+        var ours = (v.roster || []).filter(function (id) { return (cf[id] === ov.id || hf[id] === ov.id) && !(self.deadMarked && self.deadMarked(id)); });
+        if (ours.length && this.displayName) tieName = first(this.displayName(ours[ours.length - 1]));
+      } catch (e) { console.warn('[membership] since tie', e && e.message); }
+      var W = {
+        reason: 'It is not what I came about before.',
+        home: ov.famine ? 'Since I last asked, the stores at ' + home + ' ran out.' : 'Since I last asked, the stores at ' + home + ' ran low.',
+        trouble: 'Since I last asked, things at ' + home + ' got worse.',
+        partner: 'Since I last asked, ' + (first(partner.name) || 'my partner') + ' came to you.',
+        bereaved: 'Since I last asked, I buried ' + (first(partner.name) || 'the one I loved') + '.',
+        word: 'Since I last asked, ' + (tieName || 'one of ours') + ' at Haven sent word for me.',
+        need: '',
+        'haven-food': 'Word reached ' + home + ' that Haven can feed one more now.',
+        'haven-room': 'Word reached ' + home + ' that Haven has a roof to spare now.',
+      };
+      var said = [];
+      for (var i = 0; i < keys.length && said.length < 2; i++) if (W[keys[i]]) said.push(W[keys[i]]);
+      return said.join(' ');
     },
     // genApplicant(pick): the application of a real person in a real
     // village ({ov, face, cause} from applicantResolveTick). They are the
@@ -830,7 +920,7 @@
       var reasons = { partner: partnerName + ' is with you. I am coming to them.' };
       reasons[pick1.cause] = this.applicantOwnReason(ov, face, pick1.cause) || reasons[pick1.cause];
       if (!reasons[pick1.cause]) reasons[pick1.cause] = 'Word of Haven reached ' + home + '. I want to see if it is true.';
-      return {
+      var app = {
         id: 'mig_' + face.id, faceId: face.id, name: face.name, age: face.age, temperament: face.temperament || null,
         formerOccupation: occ, charId: null, keepName: true,
         reputation: regard >= 20 ? 'good' : regard <= -20 ? 'bad' : 'unknown',
@@ -838,6 +928,25 @@
         day: (this.state.scholar || {}).day || 0,
         reason: reasons[pick1.cause],
       };
+      // Asking again after a no: the card says what changed since (their words).
+      try {
+        var prev = ((this.mshipState().turnedAway) || {})['p:' + face.id];
+        if (prev && prev.life) {
+          var ch = this.applicantChanges(prev.life, this.applicantLife(app), 'person');
+          if (ch.length) {
+            app.since = ch;
+            // When their new reason is itself the change (the stores ran out,
+            // a partner came to Haven), it is said once, as what changed.
+            var own = { famine: 'home', shortage: 'home', trouble: 'trouble', partner: 'partner', ties: 'word' }[pick1.cause];
+            var told = ch.indexOf('reason') >= 0 || (own && ch.indexOf(own) >= 0);
+            var rest = told ? ch.filter(function (k) { return k !== 'reason' && k !== own && !(pick1.cause === 'trouble' && k === 'bereaved'); }) : ch;
+            var w = this.applicantSinceWords(app, rest);
+            if (told) app.reason = 'Since I last asked: ' + app.reason + (w ? ' ' + w : '');
+            else if (w) app.reason = w + ' ' + app.reason;
+          }
+        }
+      } catch (e) { console.warn('[membership] since', e && e.message); }
+      return app;
     },
     // havenNightsWithOneMore(extra): the evening header's count of Haven's
     // food (game.js pantryDaysEstimate: the stores over the measured draw,
@@ -966,8 +1075,9 @@
       try {
         var asks = this.applicationAsks(app), day = (this.state.scholar || {}).day || 0;
         m.turnedAway = m.turnedAway || {};
-        if (app.faceId) m.turnedAway['p:' + app.faceId] = { asks: asks, day: day };
-        if (app.fromVillage) m.turnedAway['v:' + app.fromVillage] = { asks: asks, day: day };
+        var life = this.applicantLife(app);
+        if (app.faceId) m.turnedAway['p:' + app.faceId] = { asks: asks, day: day, life: life };
+        if (app.fromVillage) m.turnedAway['v:' + app.fromVillage] = { asks: asks, day: day, life: life };
       } catch (e) { console.warn('[membership] turned away', e && e.message); }
       m.applications.splice(idx, 1);
       this.joinLogNote(app, { answer: 'refuse', answerDay: (this.state.scholar || {}).day || 0 });
