@@ -1,0 +1,87 @@
+# A crowded place folds the news, not the beast (w9 2026-12-26) [needs-eyes]
+
+Branch agent/w9-cards-share, on lead/next cc6125c8fc (which already has the fight loop, 5182ed001b).
+
+## What ran over
+
+r-bodies failed "one phone screen". Three cards can land on the same ground: the dead resident (the risk line "Vera found dead here" and "Vera lies here, today."), the new camp's smoke (the news card), and a beast with its moves and the way home. Text length varies with what is drawn.
+
+Measured on cc6125c8fc, px from the top at 390x736:
+
+| Part | Height |
+|---|---|
+| Scene | 150 |
+| Route bar | 23 |
+| Title and risk line | 86 |
+| Message, two lines | 46 |
+| "Vera lies here, today." | 17 |
+| News card | 160, or 180 with the longest first sight |
+| The beast's two moves plus Head home | 172 |
+| Foot | 44 |
+
+Total page height on that commit:
+
+| Case | 736 | 844 |
+|---|---|---|
+| Body and news, no beast | 740 | 855 |
+| With a beast | 797 | 912 |
+| With a beast and the longest news | 817 | 954 |
+
+My earlier news fold acts only when "More here" is open, so it did nothing on arrival.
+
+## What folds
+
+The news card. It is the one card here that is not urgent:
+
+- The beast, its moves and the way out are the next decision.
+- The body is said in one 17px line.
+- The news folds to a heading that still says whose smoke it is and how many people, so it costs 36px.
+
+It is measured, not a rule about which cards share the place:
+
+- The place is drawn whole first.
+- Only if the page runs past the phone screen does the news fold (wire: `ui.newsSqueeze`). So a lone news card, or one that fits, is still read whole on arrival (n-news-fold still passes).
+- Folded unread, its words are marked cut (`playCut`), so they stay unread for the night's "You may have missed" until opened.
+- One tap on the heading opens the news, which counts it as read (`playShow` 'opened'). If the opened card would still run the page over, it gives back exactly that much, scrolls inside itself and says "more below", as the place's message line does.
+- A second tap folds it again.
+
+Nothing is cut. Every fact is on the screen or one tap away. The beast's moves and Head home stay on the screen in every case.
+
+## Proof
+
+`scripts/screen-truth/r-bodies-crowd.js` runs at 390x736 and 390x844. The set-up:
+
+- a resident dead on the day's first ground, told of at the fire (PREPARED);
+- the game's own first-sight line, when the walk did not see a camp (PREPARED);
+- a beast on the place that has not seen the bearer, when none came (PREPARED). The scene asserts that the beast is shown.
+
+It plays two rounds, "crowd" and "longest" (the longest first sight the camp voices can say), and checks:
+
+- one phone screen;
+- the beast is shown, and its moves lead and are hit by touch at their centres;
+- Head home is hit by touch;
+- who lies here is said;
+- the news is either whole because it fits, or folded to a heading naming whose smoke and how many;
+- opened, the news is whole, the page still fits, it says "more below" if it scrolls, and the moves and Head home are still reached;
+- a second tap folds it again;
+- the longest news must fold, at both sizes.
+
+| Run | 736 | 844 |
+|---|---|---|
+| Fix: r-bodies-crowd, r-bodies and n-news-fold | 108 passed, 0 failed | 108 passed, 0 failed |
+| Control: r-bodies-crowd and r-bodies on cc6125c8fc | 33 passed, 6 failed | 33 passed, 6 failed |
+
+On the control, the page is 797 and 817 at 736, and 912 and 954 at 844. Head home is pushed off the screen at 844 with the longest news. r-bodies itself is at 740 at 736.
+
+Mutants (`--par 1`), 3 of 3 killed:
+- crowded-place-news-never-folds
+- crowded-place-opened-news-runs-over
+- crowded-place-opened-news-more-unsaid
+
+## Pictures (390x736, longest round)
+
+- `before-736.png`: on cc6125c8fc. The full news card pushes Head home past the screen's edge.
+- `after-736.png`: the news is its heading; the beast's moves and Head home are on the screen.
+- `after-736-opened.png`: one tap opened it. It scrolls inside itself and says "more below"; the moves and Head home stay on the screen.
+
+The beast differs between runs (the scene's world draws its own): a toad in one pilot, a boulder in these pictures. The checks hold for either.

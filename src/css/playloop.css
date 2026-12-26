@@ -236,6 +236,8 @@ button.pl-news { display: flex; flex-direction: column; text-align: left; width:
 .pl-news.fold { flex-direction: row; align-items: baseline; gap: 10px; padding: 7px 16px; }
 .pl-news.fold .pl-eyebrow { flex: none; }
 .pl-news-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 18px; color: var(--pl-body); }
+/* Opened on a crowded place, the news scrolls inside itself and says so. */
+.pl-news p.below::after { content: 'more below \25BE'; position: sticky; bottom: 0; display: block; margin-top: -20px; text-align: right; background: linear-gradient(90deg, transparent, var(--pl-s1) 45%); color: var(--pl-amber); font-weight: 600; font-size: 14px; line-height: 20px; pointer-events: none; }
 /* A short phone (390x736, phone proof 2026-12-16): a place with three
    choices overran the screen by 6px, one with a news card by 70px. The
    scene gives up height (and, under a news card, the message two lines; a

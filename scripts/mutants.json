@@ -37019,6 +37019,45 @@
      "cmd": "scripts/test-patch-reach.js"
     }
    ]
+  },
+  {
+   "id": "crowded-place-news-never-folds",
+   "area": "conversation",
+   "why": "A place crowded past one phone screen (a body, a beast and the news) folds the news to its heading so the beast, its moves and the way out stay on the screen (w9 2026-12-26, r-bodies). Never folding; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 1 && !ui.newsSqueeze && !ui.newsOpen) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-opened-news-runs-over",
+   "area": "conversation",
+   "why": "Opened on a crowded place, the news gives back what the page runs over and scrolls inside itself. Letting it run the page over; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 1 && p) {",
+   "replace": "      if (false && p) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
+  },
+  {
+   "id": "crowded-place-opened-news-more-unsaid",
+   "area": "conversation",
+   "why": "Opened news that scrolls inside itself says 'more below'. Never saying it; screen-truth-check r-bodies-crowd must see it.",
+   "file": "src/js/playloop.js",
+   "find": "        const below = () => p.classList.toggle('below', p.scrollTop + p.clientHeight < p.scrollHeight - 2);",
+   "replace": "        const below = () => p.classList.toggle('below', false);",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only r-bodies-crowd"
+    }
+   ]
   }
  ]
 }
