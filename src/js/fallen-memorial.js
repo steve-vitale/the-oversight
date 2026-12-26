@@ -109,7 +109,7 @@
           : '';
         return '<p class="small">🕯️ ' + nameHtml + ' — day ' + e.day + ', ' + esc(e.cause) + '</p>' + epi;
       }).join('');
-      return '<h1 class="title" style="font-size:18px">THE FALLEN</h1>' +
+      return '<h1 class="title"' + (rows ? '' : ' data-bare') + ' style="font-size:18px">THE FALLEN</h1>' +
         '<p class="small"><i>the village remembers who fell. every name here was earned — if you didn\'t know them, neither does this page.</i></p>' +
         (rows || '<p class="small" style="opacity:.8">No one has fallen. The village holds its breath.</p>');
     },

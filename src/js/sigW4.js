@@ -823,14 +823,14 @@
       if (liveMonsters(this, 'congregation').length) {
         var C = congState(liveMonsters(this, 'congregation')[0]);
         if (C.offered && !p.acted) {
-          btn('tbCongAccept', '🙏 Accept', 'Accept absolution — heal 40, cleanse trauma, take the 2-round geas.');
-          btn('tbCongRefuse', '🚫 Refuse', 'Refuse the invitation — no leash, no washing. Its liturgy cannot compel the uninvited.');
+          btn('tbCongAccept', '🙏 Accept', 'Heal 40, cleanse trauma, and take the 2-round geas.');
+          btn('tbCongRefuse', '🚫 Refuse', 'No leash, no washing. It cannot compel the uninvited.');
         }
         if (C.geas > 0 && !p.acted) btn('tbCongHeresy', '⛪ Heresy', 'Argue theology — break the geas (25 damage to it).');
       }
       if (liveMonsters(this, 'strike').length) {
         var S = strikeState(liveMonsters(this, 'strike')[0]);
-        if (S.demands && S.demands.length && !p.acted) btn('tbStrikeMeet', '🤝 Meet demand', 'Meet the first demand: ' + S.demands[0].label + ' — the strike ends.');
+        if (S.demands && S.demands.length && !p.acted) btn('tbStrikeMeet', '🤝 Meet demand', S.demands[0].label.charAt(0).toUpperCase() + S.demands[0].label.slice(1) + '. The strike ends.');
         if (!p.acted) btn('tbStrikeScab', '🧤 Scab', 'Learn the grid\'s job — your shutdown rounds work at half strength.');
       }
       if (liveMonsters(this, 'influencer').length && !p.acted) {
@@ -843,7 +843,7 @@
         var SU = suburbState(liveMonsters(this, 'suburb')[0]);
         if (SU.restsLeft > 0) btn('tbSuburbRest', '🛋️ Rest', 'Rest inside — heal 30, +1 complacency (' + SU.restsLeft + ' rests left).');
         btn('tbSuburbLeave', '🚶 Leave', 'Walk to the edge — escape the suburb (' + SU.leaveMoves + '/' + (SU.complacency >= 3 ? 3 : 2) + ').');
-        btn('tbSuburbAlive', '🔥 Alive', 'Bring something alive inside — break complacency to 0 (it hits harder).');
+        btn('tbSuburbAlive', '🔥 Alive', 'Something alive inside: complacency to 0. It hits harder.');
       }
       if (liveMonsters(this, 'eulogy').length && !p.acted) {
         var E = eulogyState(liveMonsters(this, 'eulogy')[0]);
@@ -851,10 +851,10 @@
         if (E.contradicted >= 3) btn('tbEulogyRewrite', '✍️ Rewrite', 'Give it a better ending — dismiss the Eulogy kindly.');
       }
       if (liveMonsters(this, 'algorithm').length && !p.acted) {
-        btn('tbAlgoTank', '🖱️ Tank', 'Tank on purpose — feed it bad data, predictions go soft 2 rounds.');
+        btn('tbAlgoTank', '🖱️ Tank', 'Feed it bad data: its predictions go soft for 2 rounds.');
       }
       if (liveMonsters(this, 'eater').length && !p.acted) {
-        btn('tbEaterPoison', '☠️ Poison meal', 'Offer a poisoned meal — 2 rounds vomiting (needs poison/tainted meat/knowledge).');
+        btn('tbEaterPoison', '☠️ Poison meal', 'Vomiting, 2 rounds. Needs poison, tainted meat or the know-how.');
       }
       return out.join('');
     },

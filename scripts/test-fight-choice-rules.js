@@ -26,9 +26,13 @@ const F = require('./lib/fight-fixture');
   // Counters: known (codex slain) vs unknown.
   F.meet(Game, 'belltoad', { i: 0, known: true, hp: 400 });
   const shout = choices().find(c => c.id === 'act:shout');
-  T.ok('known choir toad: the shout says it is what works on it', !!(shout && shout.counter && /What you know works on it/.test(shout.promise)), JSON.stringify(shout));
+  const works = (c) => !!c.counter || /You know this works|What you know works/.test(`${c.known || ''} ${c.promise || ''}`);
+  // The button says it on a line of its own (c.known), apart from the promise.
+  const trick = (((foeOf('belltoad') || {}).mdef || {}).counter || {}).trick;
+  T.ok('known choir toad: the shout says it is what works on it', !!(trick && shout && shout.counter === trick && shout.known === `You know this works: ${trick}.` && !!shout.promise), JSON.stringify(shout));
+  T.ok('known choir toad: no other choice says so', choices().filter(works).map(c => c.id).join() === 'act:shout', JSON.stringify(choices().filter(works)));
   F.meet(Game, 'belltoad', { i: 0, known: false, hp: 400 });
-  T.ok('unknown choir toad: nothing is named as what works', !choices().some(c => c.counter), JSON.stringify(choices().filter(c => c.counter)));
+  T.ok('unknown choir toad: nothing is named as what works', choices().some(c => c.id === 'act:shout') && !choices().some(works), JSON.stringify(choices().filter(works)));
 
   F.meet(Game, 'union_rep', { i: 1, known: true, hp: 400, kit: { weapon: 'hunting_spear' } });
   let rep = foeOf('union_rep');
