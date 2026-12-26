@@ -31643,6 +31643,32 @@
      "cmd": "scripts/godpath/test-own-past.js"
     }
    ]
+  },
+  {
+   "id": "own-past-voice-draws",
+   "area": "people",
+   "why": "what the records do to a voice never changes which line is said or what it draws",
+   "file": "src/js/conversation.js",
+   "find": "dr = now ? full : (full.had || full);",
+   "replace": "dr = full;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
+  },
+  {
+   "id": "own-past-not-shown",
+   "area": "people",
+   "why": "a line said bare is shown the way their past makes them talk",
+   "file": "src/js/conversation.js",
+   "find": "if (shown) entry.shown = shown;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-own-past.js"
+    }
+   ]
   }
  ]
 }

@@ -36,6 +36,7 @@
 //   - convoVoiceSig(vid)
 //   - convoDriftNote(vid)
 //   - convoPastNote(vid)
+//   - convoPastShown(vid, line)
 //   - convoThreadAbout(vid, tid, label)
 //   - convoCloseLine(vid)
 //   - convoLapseLine(vid)
@@ -584,7 +585,9 @@
     // who's been threatened, betrayed, or grieved sounds different than on
     // day 1. Derived from memory + trust + mood; no state writes.
     // (Steve 2026-10-06: unique-person law — not the same person throughout.)
-    voiceMods(vid) {
+    // Without `now` it leaves out what livedDeath and its kin wrote: those only
+    // change how a line is shown (convoPastShown), never which line it is.
+    voiceMods(vid, now) {
       const v = this.state.village || {};
       const mods = [];
       const mem = (v.memory || {})[vid] || [];
@@ -601,7 +604,7 @@
       // the voice. A grieving person halts; a betrayed one hardens. These
       // states resolve through convoVoiceState() (drift table under data).
       try {
-        const dr = this.convoDrift(vid) || {};
+        const full = this.convoDrift(vid) || {}, dr = now ? full : (full.had || full);
         if ((dr.grief || 0) >= 2) mods.push('haunted');
         if ((dr.bitterness || 0) >= 2) mods.push('embittered');
         if ((dr.wariness || 0) >= 2) mods.push('guarded');
@@ -694,7 +697,9 @@
     // closer — never both; restraint is what keeps it voice, not mannerism.
     // Only touches plain quoted speech; stage directions pass through.
     // Never call on choice labels (sibling's lane) or turn-flow text.
-    voiceLine(vid, line) {
+    // `past` (convoPastShown) marks a line with those states alone, off its own
+    // numbers and without touching a cycle.
+    voiceLine(vid, line, past) {
       const t = String(line == null ? '' : line);
       if (!/^".*"$/.test(t)) return line;
       // Requests already carry a precise action and response contract.
@@ -705,16 +710,16 @@
       const temp = String(this.npcTemper(vid) || 'steady').toLowerCase();
       const V = (this.data.characterGen || {}).voice || {};
       const prof = (V.profiles || {})[temp] || (V.profiles || {}).steady || {};
-      const mods = this.voiceMods(vid);
+      const mods = past ? past.mods : this.voiceMods(vid), random = past ? past.random : Math.random;
       let p = prof.p || 0.3;
-      let opens = (prof.open || []).slice();
-      let closes = (prof.close || []).slice();
+      let opens = past ? [] : (prof.open || []).slice();
+      let closes = past ? [] : (prof.close || []).slice();
       // AGE VOICE (Steve 2026-10-06): a brash young bold villager and a
       // flinty elder bold villager share a temperament and sound nothing
       // alike. The age set layers with temperament -- never overrides it.
       const ageSetId = this.npcVoiceSet(vid);
       const ageBand = (this.npcAgeBand ? this.npcAgeBand(vid) : 'adult') || 'adult';
-      if (ageSetId) {
+      if (ageSetId && !past) {
         const aset = (((V.ageSets || {})[ageBand] || {})[ageSetId]) || {};
         if (aset.open) opens = opens.concat(aset.open);
         if (aset.close) closes = closes.concat(aset.close);
@@ -732,13 +737,16 @@
       // the same temperament. Same restraint as everything else: the pools
       // merge, still one marker per line, cycling never exhausting.
       try {
-        const dna = this.convoSpeechMarkers(vid);
+        const dna = past ? null : this.convoSpeechMarkers(vid);
         if (dna) {
           if (dna.open) opens = opens.concat(dna.open);
           if (dna.close) closes = closes.concat(dna.close);
         }
       } catch (e) {}
-      if ((!opens.length && !closes.length) || Math.random() >= p) return line;
+      if ((!opens.length && !closes.length) || random() >= p) {
+        if (!past) this._plainVoiced = { vid, line: t };
+        return line;
+      }
       const inner = t.slice(1, -1);
       // isQ stays terminal-mark only so opener/closer RNG and mannerism
       // cycles match prior sittings. asksQ (any "?") is the honesty gate
@@ -754,7 +762,7 @@
       // doubling.
       const favorHead = (typeof this.convoFavorHead === 'function') && this.convoFavorHead(t);
       // Openers don't lead questions ("I think are you okay?" is broken).
-      let useOpen = opens.length && (!closes.length || (!isQ && Math.random() < 0.45));
+      let useOpen = opens.length && (!closes.length || (!isQ && random() < 0.45));
       if (favorHead) useOpen = false;
       // RE-ANCHOR GUARD (journey-succession r224, F4b): a "Still on X."
       // body is itself a re-anchor — a voice opener stacked on it doubles
@@ -780,7 +788,7 @@
       }
       // Mannerisms cycle, never exhaust: real people repeat their tics.
       // convoPickCycle reshuffles when the pool runs dry.
-      let bit = this.convoPickCycle(vid, 'voice:' + temp + ':' + ageBand + ':' + (ageSetId || 'none') + ':' + mods.join('+') + ':' + (useOpen ? 'o' : 'c'), pool);
+      let bit = past ? pool[Math.floor(random() * pool.length)] : this.convoPickCycle(vid, 'voice:' + temp + ':' + ageBand + ':' + (ageSetId || 'none') + ':' + mods.join('+') + ':' + (useOpen ? 'o' : 'c'), pool);
       if (!bit) return line;
       // FORMAL QUESTION GUARD (dialog audit #5 2026-11-08): authored questions
       // often trail the mark ("Okay, real question: …? I desperately need
@@ -856,6 +864,21 @@
       // return early above.)
       if (!useOpen && /^\s/.test(bit)) sep = '';
       return useOpen ? '"' + bit + said + '"' : '"' + said + sep + bit + '"';
+    },
+
+    // convoPastShown: a line they said bare, marked the way what they have been
+    // through lately makes them talk. For the screen only: the talk keeps the
+    // bare line, so nothing it counts, compares or draws can change with it.
+    convoPastShown(vid, line) {
+      const plain = this._plainVoiced;
+      if (!plain || plain.vid !== vid || plain.line !== line) return null;
+      const was = this.voiceMods(vid), mods = this.voiceMods(vid, true).filter(m => !was.includes(m));
+      if (!mods.length) return null;
+      let n = 0;
+      const day = (this.state.scholar || {}).day || 1;
+      const random = () => (Math.abs(this._hashStr(`past:${vid}:${day}:${n++}:${line}`)) % 1000) / 1000;
+      const shown = this.voiceLine(vid, line, { mods, random });
+      return shown === line ? null : shown;
     },
 
     // sayLine: THE single emission point for NPC speech (convo rebuild
@@ -1136,6 +1159,7 @@
         const entry = { who: 'them', text: chunk };
         if (this.convoRecordSpokenBeat) this.convoRecordSpokenBeat(vid, chunk, fellBack ? { tag: 'endtopic' } : opts);
         if (opts && opts.foreign) entry.foreign = opts.foreign;
+        else if (useChunks.length === 1 && !fellBack) { const shown = this.convoPastShown(vid, chunk); if (shown) entry.shown = shown; }
         // (beat/topic tags are stamped by convo-beats' transcript-push wrapper
         // from c.lastBeat when present — same as before.)
         c.transcript.push(entry);
@@ -3320,7 +3344,7 @@
       const addr = String(dna.address || '').replace(/\s*\(.*\)\s*/, '').trim().split(/\s+/)[0];
       if (addr && addr !== 'you' && addr.length <= 8) close.push(', ' + addr + '.');
       try {
-        const d = this.convoDrift(vid) || {};
+        const all = this.convoDrift(vid) || {}, d = all.had || all;
         if ((d.grief || 0) >= 2 || (d.wariness || 0) >= 2) {
           open = ['I… '].concat(open.filter(o => o !== 'I… '));
           close.push(' …sorry.');

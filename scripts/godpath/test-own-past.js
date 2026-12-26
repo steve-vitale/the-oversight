@@ -77,13 +77,13 @@ const K = require('./lib'), T = K.reporter('own past');
   const plain = G.convoDriftedTemper(c);
   die(d, { witnesses: [a, c] });
   G.state.village.grief = 0; G.state.scholar.day++;
-  T.ok('seeing a friend die: withdrawn, and halting', G.convoDriftedTemper(a) === 'withdrawn' && G.voiceMods(a).includes('haunted') && G.convoSpeechDNA(a) && /hollowed out/.test(G.convoPastNote(a) || ''), JSON.stringify([G.convoDriftedTemper(a), G.voiceMods(a)]));
-  T.ok('one of the two alone does not change a voice', G.convoDriftedTemper(c) === plain && !G.voiceMods(c).includes('haunted'), G.convoDriftedTemper(c));
+  T.ok('seeing a friend die: withdrawn, and halting', G.convoDriftedTemper(a) === 'withdrawn' && G.voiceMods(a, true).includes('haunted') && G.convoSpeechDNA(a) && /hollowed out/.test(G.convoPastNote(a) || ''), JSON.stringify([G.convoDriftedTemper(a), G.voiceMods(a)]));
+  T.ok('one of the two alone does not change a voice', G.convoDriftedTemper(c) === plain && !G.voiceMods(c, true).includes('haunted'), G.convoDriftedTemper(c));
   G.vpOf(a).lifeseed.lived = []; delete G.vpOf(a).convoDrift;
-  T.ok('control: with nothing written, nothing in the voice', !G.voiceMods(a).includes('haunted'));
+  T.ok('control: with nothing written, nothing in the voice', !G.voiceMods(a, true).includes('haunted'));
   G.vpOf(b).lifeseed.lived.push({ kind: 'death_witnessed', day: G.state.scholar.day, about: d });
   G.state.scholar.day += 15;
-  T.ok('two weeks on it no longer bends the voice', !G.voiceMods(b).includes('haunted'));
+  T.ok('two weeks on it no longer bends the voice', !G.voiceMods(b, true).includes('haunted'));
 
   T.section('5. It is wording, not a beat');
   // The same talk, twice from the same saved moment: once with the records and
@@ -107,6 +107,28 @@ const K = require('./lib'), T = K.reporter('own past');
   T.ok('the look is on the screen', w.asides === 1 && /hollowed out/.test(w.shown) && !/hollowed out/.test(wo.shown), JSON.stringify(w));
   T.ok('the talk is no longer for it, and earns the same', w.lines > 0 && w.lines === wo.lines && w.practice === wo.practice, JSON.stringify([w.lines, wo.lines, w.practice, wo.practice]));
   T.ok('said once: not again the next day', (() => { G.state = JSON.parse(at); const vp = G.vpOf(a), day = G.state.scholar.day - 1; delete vp.convoDrift; delete vp.convoPastNoted; (vp.lifeseed = vp.lifeseed || {}).lived = [{ kind: 'loss', day, about: d }, { kind: 'death_witnessed', day, about: d }]; const one = G.convoPastNote(a); G.state.scholar.day++; return !!one && !G.convoPastNote(a); })());
+
+  // Forty lines from the same moment on the same numbers. What they say, what it
+  // draws and what the lines are chosen from must not move; only the look may.
+  const forty = (withPast) => {
+    G.state = JSON.parse(at); G._plainVoiced = null;
+    const vp = G.vpOf(a); delete vp.convoDrift; delete vp.convoPastNoted;
+    const day = G.state.scholar.day - 1;
+    (vp.lifeseed = vp.lifeseed || {}).lived = withPast ? [{ kind: 'loss', day, about: d }, { kind: 'death_witnessed', day, about: d }] : [];
+    const real = Math.random; let x = 7, draws = 0, c0;
+    Math.random = () => { draws++; x = (x * 16807) % 2147483647; return x / 2147483647; };
+    const pool = Array.from({ length: 8 }, (_, i) => '"' + (i % 2 ? 'Short ' + i : 'A long one that goes on for a good while longer than anybody terse would ever let it run ' + i) + '."');
+    let shown;
+    try {
+      G.startConvo(a); c0 = G.convoGet(a); c0.transcript.length = 0;
+      for (let i = 0; i < 40; i++) G.sayLine(a, G.voiceLine(a, '"The ' + ['well', 'gate', 'fire', 'wall'][i % 4] + ' held on night ' + i + '."'));
+      shown = G.havenTalkState(a).said.map(l => l.text);
+    } finally { Math.random = real; }
+    return { texts: c0.transcript.map(e => e.text), marked: c0.transcript.filter(e => e.shown), shown, draws, pool: G.voicePool(a, pool).length };
+  };
+  const f1 = forty(true), f0 = forty(false);
+  T.ok('the lines, the draws and the pool are the same', f1.texts.length >= 40 && JSON.stringify([f1.texts, f1.draws, f1.pool]) === JSON.stringify([f0.texts, f0.draws, f0.pool]), JSON.stringify([f1.texts.length, f0.texts.length, f1.draws, f0.draws, f1.pool, f0.pool]));
+  T.ok('some of them are shown halting, and only for who carries it', f1.marked.length > 0 && f1.marked.length < 30 && f1.marked.every(e => /sorry|Or something|I keep thinking/.test(e.shown)) && f0.marked.length === 0, JSON.stringify(f1.marked.slice(0, 3)));
 
   T.section('6. Real days');
   const seen = {}; const rec = G.recordLifeseedEvent;

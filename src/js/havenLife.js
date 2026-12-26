@@ -700,7 +700,7 @@
     havenTalkState(vid) {
       const c = this.convoUI(vid);
       // aside: how they look as they say it (conversation.js convoPastNote)
-      const ts = (c.transcript || []).filter(t => t && t.text).map(t => t.aside ? { who: t.who, text: t.aside + ' ' + t.text } : t);
+      const ts = (c.transcript || []).filter(t => t && t.text).map(t => t.aside || t.shown ? { who: t.who, text: (t.aside ? t.aside + ' ' : '') + (t.shown || t.text) } : t);
       return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id), sub: x.sub || (x.id === 'invite_party' && this.standWord ? this.standWord(vid) : '') })) };
     },
     havenTalkReply(vid, choiceId) {
