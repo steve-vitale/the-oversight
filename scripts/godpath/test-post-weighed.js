@@ -167,6 +167,10 @@ const T = K.reporter('test-post-weighed');
     T.ok('counted that day', (v.postCoverDays || {}).medic === 1, JSON.stringify(v.postCoverDays));
     ready(other); tryLeave(other);
     T.ok('not counted twice the same day', (v.postCoverDays || {}).medic === 1, JSON.stringify(v.postCoverDays));
+    // kept for the day, not by a roll: the parts until evening, at the post's work
+    G.dayPart = 2; ready(other); tryLeave(other);
+    T.ok('the cover lasts the parts until evening, at the sickroom\'s fire', G.objOf(other).kind === 'HAVEN_CHORE' && G.objOf(other).partsLeft === 1 && G.objOf(other).chore === 'fire', JSON.stringify(G.objOf(other)));
+    G.dayPart = 0;
     G.medicDutyTick();
     T.ok('the medic duty passes to the one who said yes, not the one who said no', v.medicDuty === other, String(v.medicDuty));
     T.ok('the one who said no keeps their own day', !G.objPostCovering(kee));
@@ -288,6 +292,7 @@ const T = K.reporter('test-post-weighed');
     T.ok('the line names who sees to the beds', said.some(x => x.includes('to see to the beds') && x.includes(G.firstRef(other))), JSON.stringify(said));
     tryLeave(other);
     T.ok('the hand keeps the beds, their own trip does not happen', !out(other) && (G.objPostCovering(other) || {}).post === 'keeper', JSON.stringify({ o: G.objOf(other), c: v.postCover }));
+    T.ok('at the beds, for the day: three parts from dawn', G.objOf(other).chore === 'garden' && G.objOf(other).partsLeft === 3, JSON.stringify(G.objOf(other)));
     {
       // the beds that day go to the one who said yes (gardenKeeperTurn)
       const due0 = G.gardenWorkDue, res0 = G.resolveOneAssignment; const worked = [];

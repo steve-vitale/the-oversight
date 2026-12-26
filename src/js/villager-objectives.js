@@ -2590,9 +2590,15 @@
       var covering = this.objPostCovering ? this.objPostCovering(rid) : null;
       if (covering) {
         if (covering.counted !== true) { covering.counted = true; v.postCoverDays = v.postCoverDays || { medic: 0, keeper: 0 }; v.postCoverDays[covering.post] = (v.postCoverDays[covering.post] || 0) + 1; }
+        // Kept for the day, not by a roll (Steve: very few things dice-
+        // driven): the parts left until evening, as a forage day reads them
+        // (objPostTrip), at the post's own work: the beds for a keeper's
+        // post, the fire and the sickroom for a medic's.
+        var dpc = 0;
+        try { dpc = this.dayPart || 0; } catch (e) { console.warn('[objectives] cover part', e && e.message); }
         o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-        o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
+        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dpc < 3 ? 3 - dpc : 1;
+        o.chore = covering.post === 'keeper' ? 'garden' : 'fire';
         o.targetVid = null; o.companion = null;
         return;
       }
