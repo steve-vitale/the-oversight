@@ -103,6 +103,8 @@
         const rec = L[vid] = L[vid] || {};
         rec[sid] = lvl + 1;
         try { this.tele && this.tele('villager_skill_deepen', { vid, skill: sid, level: lvl + 1 }); } catch (e2) { warn('tele deepen', e2); }
+        // its top opens its family's evolution, as the bearer's does (villager-magic.js)
+        if (lvl + 1 >= 3 && this.npcSkillTopsOut) this.npcSkillTopsOut(vid, sid);
         return true;
       } catch (e) { warn('npcSkillUse', e); return false; }
     },

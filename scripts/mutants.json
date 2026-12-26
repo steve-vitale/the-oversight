@@ -34144,14 +34144,14 @@
   },
   {
    "id": "evo-reach-skill-lane-offers",
-   "why": "Puppet and Beloved are named unreachable because their only sources are skill-lane; a slotted source must make the named list fail.",
+   "why": "Open Book is a skill (Reading People) whose card sits in system_social: the skill route must still lead only to investigation, and a slotted Open Book would be a magic gift instead.",
    "file": "src/data/abilities.json",
    "area": "abilities",
    "find": "\"You read souls: one glance tells you who they are.\"\n    },\n    \"lane\": \"skill\",",
    "replace": "\"You read souls: one glance tells you who they are.\"\n    },\n    \"lane\": \"magic\",",
    "checks": [
     {
-     "cmd": "scripts/test-evolution-reach.js"
+     "cmd": "scripts/test-skill-evolutions.js"
     }
    ]
   },
@@ -40403,6 +40403,265 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-bearer-hook",
+   "why": "A human skill at its top must open its evolution for the bearer.",
+   "file": "src/js/game.js",
+   "area": "abilities",
+   "find": "if (curLevel < 3 && newLevel >= 3) { try { evoTold = this.skillTopsOut(skillId);",
+   "replace": "if (false) { try { evoTold = this.skillTopsOut(skillId);",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    },
+    {
+     "cmd": "scripts/test-evolution-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-human-lane-only",
+   "why": "A skill route must lead only to a human family (Steve: \"let's not confuse human skills and alien abilities\").",
+   "file": "src/js/game.js",
+   "area": "abilities",
+   "find": "if (!fams[fam] || fams[fam].lane !== 'human') continue;",
+   "replace": "if (!fams[fam]) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-one-per-family",
+   "why": "One evolution per family per person: a second skill of a family opens nothing more.",
+   "file": "src/js/game.js",
+   "area": "abilities",
+   "find": "if (list.some(r => r.laneFamily === family)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-felt-words",
+   "why": "A skill's turning is told in felt words, never by name.",
+   "file": "src/js/game.js",
+   "area": "words",
+   "find": "if (ab.laneFamily) this.say('\\u{1F4AD} ' + (choice.choiceText || choice.verb));",
+   "replace": "if (false) this.say('');",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-root-once",
+   "why": "A skill evolution adds its own modifiers and never its root's again.",
+   "file": "src/js/engine/modifiers.js",
+   "area": "abilities",
+   "find": "const a = entry && entry.laneFamily ? null : (byId[id]",
+   "replace": "const a = (byId[id]",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-loud-once",
+   "why": "On the day an evolution is told, a gift's growth is quiet.",
+   "file": "src/js/game.js",
+   "area": "abilities",
+   "find": "const gives = s.evoLoudDay !== s.day && this.giftDepthGives(abilityId, ab.level);",
+   "replace": "const gives = this.giftDepthGives(abilityId, ab.level);",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-resident-hook",
+   "why": "A villager's skill at its top by use opens its evolution.",
+   "file": "src/js/villager-learning.js",
+   "area": "abilities",
+   "find": "if (lvl + 1 >= 3 && this.npcSkillTopsOut) this.npcSkillTopsOut(vid, sid);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    },
+    {
+     "cmd": "scripts/test-evolution-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-resident-magic",
+   "why": "A villager's skill evolution counts in their magic.",
+   "file": "src/js/villager-magic.js",
+   "area": "abilities",
+   "find": ".concat(skillTurned(g, vid).map(e => ({ id: e.id, modifiers: e.modifiers || [] })))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "skilltop-resident-triggers",
+   "why": "A villager's skill evolution brings its triggers.",
+   "file": "src/js/engine/triggers.js",
+   "area": "abilities",
+   "find": "const sk = ((game.state.village || {}).npcSkillEvo || {})[L.id] || {};",
+   "replace": "const sk = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "crowd-favorite-follows-lane",
+   "why": "crowd_favorite is magic and opens the alien social evolutions, not Kingmaker or Confessor.",
+   "file": "src/data/abilities.json",
+   "area": "abilities",
+   "find": "\"id\": \"crowd_favorite\",\n    \"evolutionFamily\": \"system_social\",",
+   "replace": "\"id\": \"crowd_favorite\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "puppet-also-bribe",
+   "why": "bribe also opens Puppet and Beloved.",
+   "file": "src/data/abilities.json",
+   "area": "abilities",
+   "find": "\"id\": \"bribe\",\n    \"alsoEvolves\": [\n      \"system_social__puppet\",\n      \"system_social__beloved\"\n    ],",
+   "replace": "\"id\": \"bribe\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "herd-dream-beast-calm",
+   "why": "beast_calm opens Herd Dream.",
+   "file": "src/data/abilities.json",
+   "area": "abilities",
+   "find": "\"id\": \"beast_calm\",\n    \"alsoEvolves\": [\n      \"fieldcraft__herd_dream\"\n    ],",
+   "replace": "\"id\": \"beast_calm\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    },
+    {
+     "cmd": "scripts/test-evolution-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "herd-met-encounter",
+   "why": "A living herd animal on your own ground is a meeting.",
+   "file": "src/js/encounters.js",
+   "area": "prey",
+   "find": "try { if (this.noteHerdMet && this.noteHerdMet('p', animal.id))",
+   "replace": "try { if (false && this.noteHerdMet('p', animal.id))",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "herd-met-hunt",
+   "why": "A villager's own hunt of a herd animal is their meeting.",
+   "file": "src/js/foodStore.js",
+   "area": "prey",
+   "find": "if (this.noteHerdMet) for (const id of out.faced) this.noteHerdMet(vid, id);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "herd-dream-cause",
+   "why": "Herd Dream fires on a real meeting the day before, never without one.",
+   "file": "src/js/engine/triggers.js",
+   "area": "abilities",
+   "find": "if (c.metHerd != null && !!(",
+   "replace": "if (false && c.metHerd != null && !!(",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-evolution-behaviours.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-words-blocked",
+   "why": "A push stopped by what stands behind is not told as two steps.",
+   "file": "src/js/engine/triggers.js",
+   "area": "combat",
+   "find": "if (!n) return 'wants to go, and has nowhere to';",
+   "replace": "if (!n) return 'backs two steps out of the fight';",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "paid-to-leave-words-after",
+   "why": "A line that names a push is said after the push, from what happened.",
+   "file": "src/js/engine/triggers.js",
+   "area": "combat",
+   "find": "    if (!after) speak();",
+   "replace": "    speak();",
+   "checks": [
+    {
+     "cmd": "scripts/test-pair-feed.js"
+    }
+   ]
+  },
+  {
+   "id": "beast-calm-herd-lesson",
+   "why": "A day a Beast Calm holder meets a herd is a day they used it: one lesson, the bearer and a villager alike.",
+   "file": "src/js/game.js",
+   "area": "prey",
+   "find": "try { if (this.giftTaught) this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food'); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "beast-calm-herd-lesson-bearer",
+   "why": "The bearer reads the same herd day as a villager: the bearer is \"p\" in herd-met, \"player\" to giftTaught.",
+   "file": "src/js/game.js",
+   "area": "prey",
+   "find": "this.giftTaught(who === 'p' ? 'player' : who, 'beast_calm', 'herd', 'food')",
+   "replace": "this.giftTaught(who, 'beast_calm', 'herd', 'food')",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
     }
    ]
   }

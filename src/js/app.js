@@ -16513,7 +16513,8 @@
 
   function evolutionOffer() {
     const scholar=Game.state?.scholar;if(!scholar)return null;
-    const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
+    // a skill at its top waits here too (Game.skillTopsOut), before a gift of the same root
+    const ability=(scholar.skillEvolutions||[]).concat(scholar.abilities||[],scholar.backgroundAbilities||[])
       .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
     const choices=scholar.evolutionChoices;
     const others=Game.evolutionsWaiting?Game.evolutionsWaiting().filter(a=>a!==ability).map(a=>a.name||a.id):[];
@@ -16523,11 +16524,12 @@
 
   function renderEvolutionOffer() {
     const offer=evolutionOffer();if(!offer)return '';
-    return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
-      <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+    const felt=!!offer.ability.laneFamily; // a skill's turning: felt, not named
+    return `<section class="evolution-offer"><h3>${felt?'💭':'🌀 Evolve'} ${esc(offer.ability.name||offer.ability.id)}</h3>
+      <p class="small">${felt?'This has settled into you. It could go one of two ways.':'Choose what this power becomes. The choice replaces its current form.'}</p>
       ${offer.behind?`<p class="small">${esc(offer.behind)}</p>`:''}
       ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
-        <p class="small">${esc(c.verb||c.choiceText||'')}</p>
+        <p class="small">${esc(felt?(c.choiceText||c.verb||''):(c.verb||c.choiceText||''))}</p>
         ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
         <button class="btn" data-evolution-choice="${esc(c.id)}">Choose ${esc(c.name)}</button></section>`).join('')}
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
@@ -16543,16 +16545,18 @@
     if (!offer || sheetQueued('offer-evolution')) return;
     const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
     const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
-    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+    const felt = !!offer.ability.laneFamily; // a skill's turning: felt, not named
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">${felt ? '\u{1F4AD}' : '\u{1F300}'}</span>` +
       `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      (felt ? `<span class="lu-desc">${esc(c.choiceText || c.verb || '')}</span>` :
       `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
-      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '')) +
       (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
     openSheet({
       id: 'offer-evolution',
-      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      title: felt ? `\u{1F4AD} ${esc(offer.ability.name || offer.ability.id)}` : `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
       cls: 'sheet-levelup sheet-evolve',
-      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
+      html: `<div class="lu-wrap"><p class="lu-intro">${felt ? 'This has settled into you. It could go one of two ways.' : 'Choose what this power becomes. The choice replaces its current form.'}${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
       buttons: offer.choices.map(c => ({
         label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
         onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
