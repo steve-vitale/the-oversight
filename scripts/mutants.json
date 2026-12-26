@@ -1341,6 +1341,19 @@
    ]
   },
   {
+   "id": "bot-mute-field-old-name",
+   "area": "instruments",
+   "why": "the bot steps out of the field when strike is muted (the fight Continue change renamed what it read, and it stood still)",
+   "file": "scripts/policies/competent.js",
+   "find": "const _field = Array.isArray(_mod.modField) ? new Set(_mod.modField) : null;",
+   "replace": "const _field = (_mod.modFieldSet instanceof Set) ? _mod.modFieldSet : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-journey-landing-r148-moderator-mute-20261119.js"
+    }
+   ]
+  },
+  {
    "id": "commons-capable-bot-stays-home",
    "area": "instruments",
    "why": "the reference bot never walks to answer a grievance",
