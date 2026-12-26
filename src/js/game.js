@@ -9991,6 +9991,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } catch (eDGK) { console.warn('[depositgate] homecoming keep', eDGK); }
         let kept = 0;
         const give = [];
+        // SEED NAMED (w8 2026-12-26): what seed you know the pack held before
+        // the pool, so the line can say when the pool took the last of it.
+        let seedBefore = {};
+        try { seedBefore = this.seedUnitsIn(s.inventory); } catch (eSB) { console.warn('[garden] seed before unload', eSB); }
         // PANTRY CAP (break-it food r5): the homecoming haul is a pantry
         // writer like any other — the cap binds here too (same class as the
         // stockSurplus fix). A full pantry leaves the haul in your pack,
@@ -10071,8 +10075,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const givenKcal = Math.round(give.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0));
         // (Fix 2026-10-07: "unload 0 kcal" reads awkward when the whole day's
         // food is kept — say so honestly instead.)
+        // SEED NAMED: seed of a plant you know that went into the pantry and
+        // left the pack short of the 2 units a bed needs is named in the line.
+        let seedLine = '';
+        try {
+          const after = this.seedUnitsIn(s.inventory), pooled = new Set(give.map(i => i.plantId).filter(Boolean));
+          const last = Object.keys(seedBefore).filter(pid => seedBefore[pid] >= 2 && (after[pid] || 0) < 2 && pooled.has(pid));
+          if (last.length) seedLine = `, and with it the last of your ${this.seedNames(last)} seed`;
+        } catch (eSL) { console.warn('[garden] seed line', eSL); }
         if (givenKcal > 0) {
-          this.say(`You keep a day's food (${Math.round(kept)} kcal) and unload ${givenKcal} kcal into Haven's pantry.`);
+          this.say(`You keep a day's food (${Math.round(kept)} kcal) and unload ${givenKcal} kcal into Haven's pantry${seedLine}.`);
         } else {
           this.say(`You keep a day's food (${Math.round(kept)} kcal) — nothing extra for the pantry this time.`);
         }
@@ -25034,6 +25046,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return null;
     },
 
+    // SEED YOU KNOW (w8 2026-12-26, agent decision on the lead's order):
+    // seed is 2+ units of a plant you know (L1+) in a gardenable form, the
+    // same plants sowOptions offers on your own knowledge. A plant you do not
+    // know is never named as seed ("If you don't know, it doesn't show").
+    // -> the plant, or null
+    seedYouKnow(pid) {
+      if (!pid) return null;
+      const entry = ((this.state.codex || {}).plants || {})[pid];
+      if (!(entry && (entry.level || 0) >= 1)) return null;
+      const plant = (this.data.plants || []).find(p => p.id === pid);
+      return plant && ['shoots', 'berries', 'roots'].includes(plant.form) ? plant : null;
+    },
+    // Units of each known seed plant in a list of food rows (pack or pantry),
+    // spoiled rows left out. -> {pid: units}
+    seedUnitsIn(rows) {
+      const out = {};
+      for (const i of rows || []) {
+        if (!i || !this.seedYouKnow(i.plantId)) continue;
+        if (this.isSpoiled && this.isSpoiled(i)) continue;
+        out[i.plantId] = (out[i.plantId] || 0) + Math.max(0, i.units ?? 1);
+      }
+      return out;
+    },
+    // Names joined for a line: "sunchoke", "sunchoke and purslane", "a, b and c".
+    seedNames(pids) {
+      const n = pids.map(pid => ((this.data.plants || []).find(p => p.id === pid) || {}).name || pid);
+      return n.length <= 1 ? (n[0] || '') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+    },
     // sowOptions(): seed-eligible plants in your pack — known (L1+),
     // gardenable form, 2+ units (one to eat, one to sow — seed stock).
     // VILLAGER-GUIDED (bal-survival 2026-10-10): a gardener on garden duty
@@ -25377,9 +25417,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                    reason: 'No empty plot — make a new one first.' };
         let opts = [];
         try { opts = this.sowOptions() || []; } catch (e) {}
-        if (!opts.length)
+        if (!opts.length) {
+          // SEED IN THE PANTRY (w8 2026-12-26): when Haven's pantry holds
+          // seed of a plant you know, say so instead of sending you to forage.
+          let held = [];
+          try { const u = this.seedUnitsIn((this.state.village || {}).pantry); held = Object.keys(u).filter(pid => u[pid] >= 2); } catch (eSP) { console.warn('[garden] pantry seed', eSP); }
+          if (held.length)
+            return { ok: false, short: 'seed in the pantry',
+                     reason: `No seed in your pack, but Haven's pantry holds ${this.seedNames(held)} seed. Take 2 units from the pantry to sow.` };
           return { ok: false, short: 'no seed stock',
                    reason: 'No seed stock — forage 2+ units of a known gardenable plant (shoots, berries, roots).' };
+        }
         return { ok: true };
       }
       if (action === 'tend') {
