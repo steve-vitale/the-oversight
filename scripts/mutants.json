@@ -29427,6 +29427,76 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "wander-itch-free",
+   "area": "abilities",
+   "why": "Resting on the same ground most of the day costs the holder rest.",
+   "file": "src/js/party.js",
+   "find": "      s.energy = Math.max(0, was - ITCH);\n      if (!r.told)",
+   "replace": "      if (!r.told)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-hurt-itches",
+   "area": "abilities",
+   "why": "Lying up hurt or sick is not idling.",
+   "file": "src/js/party.js",
+   "find": "!this._roams('player') || this._unfit('player') ||",
+   "replace": "!this._roams('player') ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-said-daily",
+   "area": "abilities",
+   "why": "The itch is said once for each spell of staying.",
+   "file": "src/js/party.js",
+   "find": "if (!r.told) { r.told = true; this.say(\"Your feet",
+   "replace": "if (true) { r.told = true; this.say(\"Your feet",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-work-is-rest",
+   "area": "abilities",
+   "why": "A villager at work is not resting.",
+   "file": "src/js/party.js",
+   "find": "const resting = job ? job === 'rest' : !!(o && o.kind === 'REST');",
+   "replace": "const resting = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-new-ground-nothing",
+   "area": "abilities",
+   "why": "Ground never stood on lifts the one who has Wanderlust.",
+   "file": "src/js/party.js",
+   "find": "      n.energy = Math.min(100, was + ITCH);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "eye-weeps-unseen",
    "area": "abilities",
    "why": "With Third Eye open the lie is seen through, whatever the draw.",
