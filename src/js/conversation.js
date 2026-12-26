@@ -3693,7 +3693,8 @@
     // convoNoteFlora: the green world came up in this conversation. Later
     // teaching can connect to it (Rule 2: show/teach relates to what's being
     // discussed). Read from what the line is, never from its wording: a plant
-    // the line is about, or a talk about plants and food. A word such as "food"
+    // the line is about (a remembered lesson names its own), or a favour or goal
+    // about plants and food. A word such as "food"
     // in a line about the neighbours used to count (w10, w16 2026-12-26).
     convoNoteFlora(vid, pid) {
       const c = this.convoGet(vid), p = pid ? (this.data.plants || []).find(x => x.id === pid) : null;
@@ -3701,7 +3702,7 @@
       if (p) { c.floraMentioned = { pid: p.id, name: p.name }; return; }
       const favor = (c.want && c.want.favor) || (this.convoGetFavor && this.convoGetFavor(vid)) || {};
       const green = (c.thread === 'want' && c.want && ['ask_favor', 'repay'].includes(c.want.id) && ['forage_help', 'food_share'].includes(favor.kind)) ||
-        (c.thread === 'goal' && this.npcGoal(vid) === 'feed') || c.thread === 'taughtref';
+        (c.thread === 'goal' && this.npcGoal(vid) === 'feed');
       c.floraMentioned = green ? { pid: null, name: null } : null;
     },
 

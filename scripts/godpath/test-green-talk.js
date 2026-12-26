@@ -12,7 +12,7 @@ const K = require('./lib'), T = K.reporter('green talk');
   T.ok('a line about one plant names that plant', (note('trade', null, plants[3].id) || {}).pid === plants[3].id);
   T.ok('a favour to forage or for food is green talk', ['forage_help', 'food_share'].every(kind => (note('want', { id: 'ask_favor', favor: { kind } }) || {}).pid === null));
   T.ok('a favour of water is not', note('want', { id: 'ask_favor', favor: { kind: 'water_haul' } }) === null);
-  T.ok('nor is a village, a past or a neighbour', ['village', 'past', 'gossip', 'request', 'small'].every(t => note(t) === null));
+  T.ok('nor is a village, a past, a neighbour or what follows a remembered lesson', ['village', 'past', 'gossip', 'request', 'small', 'taughtref'].every(t => note(t) === null));
   T.ok('green talk does not outlast the line', (note('trade', null, plants[3].id), c.thread = 'past', G.convoNoteFlora(vid), c.floraMentioned) === null);
 
   T.section('2. Wording changes nothing');
