@@ -107,3 +107,25 @@ Fumble, 5 differ: engineer (none, now machine), fisher (animal, now none), fishm
 - Everything else is reported and is neither pass nor fail. A clear move there, wins included, is looked into before the merge.
 - An empty or failed run is rerun and named, never dropped.
 - **Exposure first:** `expose.js` plays the code before the change on seeds 727205-727208 and counts where each change would have acted. It is read and sent before any outcome is opened.
+
+## Exposure (read before any outcome)
+
+8 runs of the code before, seeds 727205-727208, 90 days asked:
+
+| | capable | playloop |
+|---|---|---|
+| Lies told about work | 8 | 14 |
+| ...where the kind of work differs | 7 | 8 |
+| Doubts pressed | 29 | 37 |
+| Watching someone fumble a trade | 0 | 0 |
+| A story heard again; a press with a repeated note; a doubt answered with another lie; your own note said aloud | 0 | 0 |
+
+A loose pattern first counted 2 "own note" lines; both were the doubt's own wording, so the count is 0.
+
+## Result: no measure moved, in any pair
+
+All 32 pairs are the same in every field collected (`summary.txt.gz` is the readout). Resident-days 879.69 for capable and 1,486.63 for playloop in both arms; lost Havens 1 of 16 per bot in both. No clear harm.
+
+That is not because the same code ran twice: `lies.js` shows the same person in seed 727301, playloop, a locksmith, saying "journalist" before and "welder" after. The believable cover changes what is said, and nothing these bots do depends on which trade it is.
+
+What this 16 cannot show: the three evidence faults never came up in bot play (exposure 0), so their fixes rest on the prepared cases in test-what-it-is.js, not on these runs.
