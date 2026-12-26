@@ -1460,6 +1460,9 @@
       for (const c of ((this.corpses ? this.corpses() : this.state.corpses) || [])) {
         if (c && c.node && c.node.x === this.map.px && c.node.y === this.map.py) kg += (c.items || []).reduce((n, it) => n + kgOf(it), 0);
       }
+      // and what the people with you carry of a kill (killCarry.js)
+      const mates = (this.state.village || {}).killShares || [];
+      if (mates.length) { const w = this.travelingWith(); kg += mates.reduce((n, q) => n + (w.includes(q.vid) ? kgOf(q.item) : 0), 0); }
       return kg >= 4 ? 2 : kg >= 0.5 ? 1 : 0;
     },
     // What that is worth to this one: a nose takes all of it, a hungry or

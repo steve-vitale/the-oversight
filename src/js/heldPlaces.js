@@ -414,7 +414,7 @@
         const adef = fish[i % fish.length];
         const c = adef.calories || 200;
         const it = G.foodCarcass(adef, c, d, 'fished');
-        s.inventory.push(it);
+        G.landKill(it, adef);
         out.kcal += c; kg += it.kg || 0; n++;
         out.items[it.name] = (out.items[it.name] || 0) + 1;
       }

@@ -757,7 +757,7 @@ scripts/test-titan-variety.js quick
 scripts/test-titan-pin.js quick
 scripts/test-topic-title-leak-20261014.js
 scripts/test-trader-pool-growth-20261012.js
-scripts/test-trap-balance-20261010.js
+scripts/test-trap-balance-20261010.js quick
 scripts/test-trapline-20261011.js
 scripts/test-trapline-20261013.js
 scripts/test-trapline-set-20261012.js
@@ -981,7 +981,7 @@ scripts/test-assembly.js
 scripts/test-villager-abilities.js
 scripts/test-playloop-own-actions.js
 scripts/test-fire-tongue.js
-scripts/test-mutation-catalog.js quick
+scripts/test-mutation-catalog.js slow   # 2 min 13 s alone (2026-12-25), past the 2 minute limit: full run only
 scripts/test-duel-rules.js quick
 scripts/test-eat-order-and-need.js quick
 scripts/test-table-seat-rules.js quick
@@ -1032,6 +1032,10 @@ scripts/test-buildseek.js quick
 scripts/godpath/test-leaver-lands.js quick
 scripts/godpath/test-trip-falls.js quick
 scripts/godpath/test-hunt-reads.js quick
+scripts/godpath/test-hunt-ground.js quick
+scripts/godpath/test-hunt-hardness.js quick
+scripts/godpath/test-hunt-rate.js quick
+scripts/godpath/test-hunt-finds-nothing.js quick
 scripts/godpath/test-stage-pacing.js quick
 scripts/godpath/test-long-table-pot.js quick
 scripts/godpath/test-god-keeps-kit.js quick
@@ -1205,6 +1209,12 @@ scripts/godpath/test-gifts-eat.js quick
 scripts/godpath/test-near-miss.js quick
 scripts/test-goals-bands.js quick
 scripts/test-nofood-arm.js quick
+scripts/test-asked-forage.js quick
+scripts/test-asked-hunt.js quick
+scripts/test-asked-day.js quick
+scripts/test-ask-says-food.js quick
+scripts/test-lead-day.js quick
+scripts/test-knowledge-early-flow.js quick
 scripts/godpath/test-well-fed.js quick
 scripts/test-honest-draw.js quick
 scripts/test-env-arms.js quick
