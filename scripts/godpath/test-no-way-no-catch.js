@@ -81,6 +81,29 @@ const CLOSED = NARROW.map((r, y) => y === 2 ? '....#....' : r);
     T.ok('and the fight goes on', !f.over && m.alive && m.hp === was && /runs you down: it never stops/.test(G.log.join('\n')));
   }
 
+  T.section('the button counts reach as the blow does');
+  {
+    // Trees everywhere but under the two of them: it cannot take a step, so whether it
+    // can get at you is only whether its blow is declared from where it stands.
+    // Whatever measures the blow (today a wide one's top left square), the two agree.
+    let n = 0, blow = 0, apart = [];
+    for (const id of ['sweeps_week', 'cliffhanger', 'rut_king', 'hushwolf']) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const kind = G.data.monsters.find(q => q.id === id), size = kind.size || 1, b = [4 + dx, 4 + dy];
+      if (b[0] + size > 9 || b[1] + size > 9 || (dx <= 0 && dx + size > 0 && dy <= 0 && dy + size > 0)) continue;
+      const rows = [...Array(9)].map((_, y) => [...Array(9)].map((_, x) => (x === 4 && y === 4) || (x >= b[0] && x < b[0] + size && y >= b[1] && y < b[1] + size) ? '.' : '#').join(''));
+      // One plain blow, two squares long, and quick enough to be a danger to a runner.
+      const hit = { name: 'Swipe', damage: [5, 5], pattern: { type: 'direct', range: 2, windup: 1 } };
+      const { f, m } = lay(id, rows, b, [4, 4], { attack: hit, attacks: [hit], speed: 6, relentless: true, follows: true, waterAffinity: null, scentHunter: false, encounter: {} });
+      m.speed = 6; m.moveAtk = hit;
+      const caught = G.fightEscapePlan('haul').caught.length === 1;
+      f.turnIdx = 1; G.tbMonsterTurn(m);
+      n++; if (m.telegraph) blow++;
+      if (!!m.telegraph !== caught) apart.push([id, dx, dy, caught ? 'the button says it reaches' : 'it strikes, the button says it cannot']);
+    }
+    console.log(`  ${n} places, struck from ${blow}`);
+    T.ok('from every side, at every distance', n > 200 && blow > 30 && blow < n && !apart.length, JSON.stringify(apart.slice(0, 4)) + ' ' + apart.length);
+  }
+
   T.section('the button and what happens agree, on any ground');
   {
     const R = K.H.mulberry32(31), ids = ['sweeps_week', 'hushwolf', 'rut_king', 'bulldozer', 'sweeps_week+wings', 'moderator'];

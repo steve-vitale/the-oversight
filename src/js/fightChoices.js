@@ -51,7 +51,7 @@
 //   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), one with no way for its whole body to within its longest reach of you cannot catch you and one that catches you stands only where it could have walked (comesTo), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
-//   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach
+//   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach, tbBlowGap
 //   - Game.activatableAbilities, combatBarAbilityActions, abilityTargetChoices, useAbility, sig*CombatButtons, sigCombatAct
 //   - Game.playerSpeed, packWeight, packCapacity, tbDamage, tbEnd, tileAt, monsterDisplayName
 //   - Game.counterIsLead, urIs, isTitan, playerAtHaven, havenFightOpen, havenLeaveNote, markLeftHaven, state.monsterCounters, state.codex.monsters (what you know of it)
@@ -771,9 +771,8 @@
   function comesTo(m, p, stand) {
     const held = heldByGround(m), gm = G.tbGridMax(), size = G.fighterSize(m), det = G.genDetail(G.map.px, G.map.py);
     const touch = (x, y) => Math.max(x - p.mx, p.mx - x - size + 1, y - p.my, p.my - y - size + 1, 0);
-    // As its blows measure it (game.js tbMonsterTurn): a wide beast's from its top
-    // left square, until reach goes by the nearest part of the body (tbGap).
-    const gap = (x, y) => G.tbGap || m.battleSize ? touch(x, y) : cheb(x, y, p.mx, p.my);
+    // Its own blow's measure, whatever that is (game.js tbBlowGap).
+    const there = Object.assign({}, m), gap = (x, y) => { there.mx = x; there.my = y; return G.tbBlowGap(there, p); };
     const fits = (x, y) => {
       if (x < 0 || y < 0 || x + size - 1 > gm || y + size - 1 > gm || touch(x, y) < 1) return false; // not over you
       if (held) for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) if (G.cellProps((det[y + dy] || [])[x + dx]).blocks) return false;
