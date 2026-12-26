@@ -31526,6 +31526,149 @@
    "file": "src/js/keepsakes.js",
    "find": "Math.min(this.villagerMaxHealth(who), (h[who] == null ? 100 : h[who]) + 3));",
    "replace": "0), h[who] = Math.min(100, (h[who] == null ? 100 : h[who]) + 3);"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-magic-ignored",
+   "why": "a resident whose hands make plants grow never sows unless their trade works plants",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (this.gardenMagicPlan(vid)) return true;\n      const need = Number((rules().sowing || {}).learnedHarvests);",
+   "replace": "      const need = Number((rules().sowing || {}).learnedHarvests);"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-harvests-ignored",
+   "why": "a resident who has learned the rows by bringing in the harvests still never sows",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      return Number.isFinite(need) && need > 0 && n >= need;",
+   "replace": "      return false;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-anyone",
+   "why": "anyone on garden duty sows, with no magic, no harvests and no plant trade",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenMaySow(vid)) return null;",
+   "replace": "      if (vid == null) return null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-sow-player-gated",
+   "why": "the player who knows a plant is refused the sowing unless they qualify like a resident",
+   "file": "src/js/game.js",
+   "find": "      const opt = this.sowOptions().find(o => o.pid === plantId);",
+   "replace": "      const opt = this.gardenMaySow(this.villagerId) ? this.sowOptions().find(o => o.pid === plantId) : null;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-from-nothing",
+   "why": "a resident's seed is gathered from the wild whether or not the plant grows here or is in season",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (this.gardenGrowsWildHere(pid) && this.gardenInSeason(pid)) {",
+   "replace": "      if (true) {"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-season-ignored",
+   "why": "seed is gathered from the wild out of season",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (this.gardenGrowsWildHere(pid) && this.gardenInSeason(pid)) {",
+   "replace": "      if (this.gardenGrowsWildHere(pid)) {"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-generic-food",
+   "why": "plain foraged food in the pantry counts as seed of any plant",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0",
+   "replace": "      const fresh = i => i && (i.units || 0) > 0"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-not-taken",
+   "why": "seed from the pantry or a store is sown and never leaves it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        it.units -= u; need -= u; took += u;",
+   "replace": "        need -= u; took += u;"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-last-night",
+   "why": "the pantry's last night of food is taken for seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (nights > 1) return { how: 'pantry', labourDays: 0, units };",
+   "replace": "        return { how: 'pantry', labourDays: 0, units };"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-gathering-free",
+   "why": "gathering seed costs the garden day no time",
+   "file": "src/js/game.js",
+   "find": "          budget -= this.gardenLabour(this.gardenLastSown, 'sow') + (this.gardenLastSeedWork || 0);",
+   "replace": "          budget -= this.gardenLabour(this.gardenLastSown, 'sow');"
+  },
+  {
+   "area": "food",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-sow.js"
+    }
+   ],
+   "id": "garden-seed-spoiled-counts",
+   "why": "spoiled named units count as seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0 && !(i.spoilDay != null && i.spoilDay <= d);",
+   "replace": "      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0;"
   }
  ]
 }

@@ -18,6 +18,7 @@
   "growth": {"hot": 1, "warm": 1, "mild": 1, "cool": 0.5, "cold": 0, "frozen": 0},
   "growthCool": {"hot": 0.5, "warm": 1, "mild": 1, "cool": 1, "cold": 0, "frozen": 0},
   "_growthDoc": "growth: a warm-season crop by the season's warmth. growthCool: a cool-season crop (coolSeason: greens such as dandelion, chickweed, plantain, nettle, wild onion, and burdock) grows full in cool weather and slows in the heat. Neither grows in the cold. Estimates from the usual 4-10 C floor for growth [U].",
+  "sowing": {"learnedHarvests": 8, "seedUnits": 2, "_doc": "Who sows and with what (w8 2026-12-25, the lead's decision): a resident sows when they work garden magic, have a trade that works plants, or have brought in learnedHarvests harvests at Haven (the count at which practices.byHarvests already credits a hand with good seed). The seed is real: gathered (the plant grows wild here and is in season; gathering seedUnits units costs the time a day of foraging takes to bring in that much of it), or seedUnits units from their own store or from the pantry when the bearer brought that plant home by name, never when Haven is down to its last night. seedUnits matches what sowing costs the player (sowPlot). The player's own sowing is not gated."},
   "volunteer": {"skipSharing": ["selfish", "hoarder", "stingy", "grudging", "secretive"], "standIn": false},
   "sowHorizonDays": 120,
   "profiles": {
