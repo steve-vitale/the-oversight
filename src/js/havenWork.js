@@ -393,7 +393,7 @@
       hw.wear = (hw.wear || 0) + extra * (m.wearPerHead || 1) * scale * this.havenWeatherWear();
       const hb = this.havenHearthBurn(day);
       const burn = hb.logs;
-      if (this.magicHearthTold) this.magicHearthTold();
+      const tender = this.magicHearth ? this.magicHearth() : null;
       const hearth = v.hearth = v.hearth || { cold: false, owed: 0 };
       const w = v.water || {};
       // The boiling's wood, at the best boiler's litres a log (villager-learning.js hearthBoiler).
@@ -513,6 +513,7 @@
       const want = Math.floor(hearth.owed + 1e-9);
       const fire = this.havenBurnLogs(want);
       out.burned = fire.logs; out.fromStash = fire.stash + fire.branches;
+      if (this.magicHearthTold) this.magicHearthTold(tender, fire.logs);
       hearth.owed = Math.max(0, hearth.owed - fire.logs);
       if (fire.logs < want) {
         out.cold = true;

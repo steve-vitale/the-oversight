@@ -35142,8 +35142,8 @@
    "area": "abilities",
    "why": "A meal that would have done no harm teaches Iron Stomach nothing.",
    "file": "src/js/game.js",
-   "find": "if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved",
-   "replace": "if (had + dose * gutResist < 1 - 1e-9) ironSaved",
+   "find": "if (had + dose * g.without >= 1 - 1e-9) g.saved = true;",
+   "replace": "g.saved = true;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-roads-food.js"
@@ -35156,7 +35156,7 @@
    "area": "abilities",
    "why": "A meal it saved them from teaches Iron Stomach.",
    "file": "src/js/game.js",
-   "find": "      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');\n",
+   "find": "      if (gutResist < _half && this.npcHasAbility(vid, 'iron_stomach')) guts.push({ id: 'iron_stomach', without: _half });\n",
    "replace": "",
    "checks": [
     {
@@ -35164,6 +35164,71 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "road-purify-unlearned",
+   "area": "abilities",
+   "why": "A meal Purify cleared, that would have made them sick, teaches it.",
+   "file": "src/js/game.js",
+   "find": "if (_half < 1) guts.push({ id: 'purify', without: gutResist / _half });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "road-hearth-unlearned",
+   "area": "abilities",
+   "why": "A night the hearth burned on less wood teaches whoever tended it.",
+   "file": "src/js/villager-magic.js",
+   "find": "this.giftWorked(h.vid, 'fire', [['fire.heat', 0]]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "road-hearth-cold-teaches",
+   "area": "abilities",
+   "why": "A night with nothing to burn teaches nobody.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (!h || !h.vid || !(logs > 0)) return;",
+   "replace": "if (!h || !h.vid) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "road-own-fire-unlearned",
+   "area": "abilities",
+   "why": "The bearer's own fire, lit or fed, teaches them.",
+   "file": "src/js/villager-magic.js",
+   "find": "fireTaught(burn) { this.giftWorked(",
+   "replace": "fireTaught(burn) { if (0) this.giftWorked(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-heat-never-deepens",
+   "area": "abilities",
+   "why": "The deeper it goes, the less wood the hearth takes.",
+   "file": "src/data/abilities.json",
+   "find": "\"value\": 1,\n        \"scale\": \"level\"",
+   "replace": "\"value\": 1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
   },
   {
    "id": "road-table-any-feast",
