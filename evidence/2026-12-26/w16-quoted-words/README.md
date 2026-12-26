@@ -44,3 +44,78 @@ Changes 1 and 2 alter which lines come next and so the draws after them. Runs ar
 All three fire. The look is by far the most common. Goodbyes and quoted narration are rare, so the 16 says little about them alone.
 
 Read by eye, most lines only the new rule finds are right ("About the pantry run, still need hands"). Two sorts were wrong: later lines of a talk that opened on a remembered lesson, fixed since, so the 72 and 29 above are a little high; and a few talks taken up again on another subject while a food favour stands open, not fixed.
+
+## Result, 64 of 64 runs, none empty or rerun
+
+**No clear harm for either bot.** Resident-days in the shared window: capable +10.3 [-16.6, 44.4] of 853, playloop -26.1 [-127.6, 71.7] of 1317. Lost Havens: 2 and 2 for each bot, on the same seeds.
+
+- **What this cannot rule out:** for playloop the interval still allows about 10% fewer resident-days.
+- **The first reading was wrong and was changed after I had seen it.** It cut the window only at a win, so days that only one arm played were counted, and it missed wins that came between two dawns. The rule says shared window, so now the earlier end of the two cuts both; a fallen Haven still counts nobody after its fall. The first reading, below, also shows no clear harm.
+- **One clear move, looked into:** playloop's pantry held 23,390 kcal more a day [2,836, 46,939], about 10%. Food brought in is level (29,549 and 29,557 a day). The pantry was fuller on 8 seeds and emptier on 8; seeds 727004, 727005, 727010 and 727014 make the mean. With 21 measures for each of two bots, about two clear moves are expected by chance. I found no cause in the change and did not run more seeds.
+- Deaths at Haven went from 0.69 to 1.00 (capable) and from 0.56 to 1.00 (playloop) a run. Neither is clear, and both go the same way.
+- Two capable pairs have the same daily rows; no playloop pair does.
+
+```
+capable: 16 pairs, 2 with the same daily rows
+resident-days, shared window (HARM)        852.81 ->     863.13  diff 10.31 [-16.63, 44.44]
+lost Havens (HARM)                           0.13 ->       0.13  diff 0.00 [0.00, 0.00]
+residents left                              11.50 ->      10.94  diff -0.56 [-1.56, 0.50]
+wins                                         0.13 ->       0.06  diff -0.06 [-0.25, 0.13]
+days played                                 90.94 ->      92.31  diff 1.38 [-0.31, 3.44]
+deaths, Haven                                0.69 ->       1.00  diff 0.31 [-0.13, 0.75]
+deaths, others                               0.50 ->       0.44  diff -0.06 [-0.56, 0.38]
+hungry nights per 100                        0.20 ->       0.48  diff 0.27 [-0.14, 0.94]
+kcal eaten a night                        2023.74 ->    2025.98  diff 2.23 [-13.92, 20.94]
+pantry kcal, mean                       214410.10 ->  217954.75  diff 3544.65 [-18088.42, 30052.84]
+clean water, mean                           93.45 ->      93.53  diff 0.08 [-18.69, 17.73]
+trust, mean                                 76.68 ->      77.08  diff 0.40 [-1.38, 2.17]
+talks a day                                  4.81 ->       4.83  diff 0.01 [-0.02, 0.05]
+turns a talk                                 2.18 ->       2.19  diff 0.01 [-0.12, 0.13]
+lessons shown                               59.94 ->      60.75  diff 0.81 [-3.50, 4.50]
+social practice, you                        84.13 ->      91.94  diff 7.81 [-1.75, 17.88]
+social practice, them, each                 41.64 ->      43.30  diff 1.66 [-2.14, 5.56]
+work brought in a day                    27631.27 ->   27435.06  diff -196.21 [-2225.88, 1263.89]
+cases                                        1.56 ->       1.56  diff 0.00 [-0.31, 0.25]
+votes held                                   1.50 ->       1.50  diff 0.00 [-0.19, 0.19]
+exiles                                       1.25 ->       1.38  diff 0.13 [-0.25, 0.56]
+deaths by cause talkA {"the wild":2,"dehydration":1,"monster":6,"alien_beam":3,"combat":5,"ambush":1,"the arena":1}
+deaths by cause talkB {"the arena":2,"combat":7,"monster":8,"The Spoiler":1,"the wild":2,"dehydration":1,"alien_beam":2}
+
+playloop: 16 pairs, 0 with the same daily rows
+resident-days, shared window (HARM)       1317.13 ->    1291.06  diff -26.06 [-127.56, 71.69]
+lost Havens (HARM)                           0.13 ->       0.13  diff 0.00 [0.00, 0.00]
+residents left                              16.38 ->      15.25  diff -1.13 [-3.69, 1.38]
+wins                                         0.50 ->       0.69  diff 0.19 [-0.06, 0.44]
+days played                                112.38 ->     115.69  diff 3.31 [-9.44, 14.56]
+deaths, Haven                                0.56 ->       1.00  diff 0.44 [-0.13, 1.06]
+deaths, others                               2.00 ->       2.56  diff 0.56 [-0.13, 1.31]
+hungry nights per 100                        0.54 ->       0.83  diff 0.29 [-0.44, 1.34]
+kcal eaten a night                        2016.63 ->    2035.27  diff 18.65 [-7.29, 44.06]
+pantry kcal, mean                       225652.16 ->  249042.26  diff 23390.10 [2836.06, 46938.50]  clear move
+clean water, mean                           74.21 ->      80.18  diff 5.96 [-10.05, 18.99]
+trust, mean                                 72.40 ->      73.28  diff 0.88 [-0.52, 2.54]
+talks a day                                  1.95 ->       1.91  diff -0.04 [-0.12, 0.05]
+turns a talk                                 3.77 ->       3.79  diff 0.02 [-0.08, 0.13]
+lessons shown                               42.38 ->      44.13  diff 1.75 [-3.75, 7.25]
+social practice, you                        80.13 ->      81.38  diff 1.25 [-8.69, 11.81]
+social practice, them, each                 32.28 ->      36.77  diff 4.48 [-2.68, 11.50]
+work brought in a day                    29548.86 ->   29556.67  diff 7.82 [-2825.46, 2885.75]
+cases                                        1.19 ->       1.31  diff 0.13 [-0.25, 0.50]
+votes held                                   1.19 ->       1.31  diff 0.13 [-0.25, 0.50]
+exiles                                       2.00 ->       2.25  diff 0.25 [-0.44, 1.00]
+deaths by cause talkA {"sickness":1,"the Indian Crested Porcupine":1,"combat":26,"the Amur Tiger":2,"alien_beam":6,"monster":3,"the Eurasian Badger":1,"the night":1}
+deaths by cause talkB {"sickness":1,"the Indian Crested Porcupine":1,"alien_beam":11,"combat":30,"monster":7,"the Amur Tiger":2,"starvation":1,"the arena":2,"aid-runner":2}
+```
+
+The first reading of the two harm measures:
+
+```
+capable: 16 pairs, 2 with the same daily rows
+resident-days, shared window (HARM)        858.00 ->     869.13  diff 11.13 [-20.88, 48.44]
+lost Havens (HARM)                           0.13 ->       0.13  diff 0.00 [0.00, 0.00]
+playloop: 16 pairs, 0 with the same daily rows
+resident-days, shared window (HARM)       1418.38 ->    1418.94  diff 0.56 [-170.50, 176.81]
+lost Havens (HARM)                           0.13 ->       0.13  diff 0.00 [0.00, 0.00]
+```
+
+`summary.json.gz` holds each run: totals, and day, residents, pantry, clean water and mean trust for each day.

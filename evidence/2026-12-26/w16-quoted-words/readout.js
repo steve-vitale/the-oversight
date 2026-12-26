@@ -7,7 +7,9 @@ let g = 1; const rnd = () => { g = (g * 16807) % 2147483647; return g / 21474836
 const ci = d => { g = 20261226; const m = []; for (let i = 0; i < 2000; i++) m.push(mean(d.map(() => d[Math.floor(rnd() * d.length)]))); m.sort((x, y) => x - y); return [m[50], m[1949]]; };
 const last = r => r.rows[r.rows.length - 1] || {};
 // Shared window: a win cuts both arms at the win; a fallen run counts nobody after its fall.
-const cut = (a, b) => Math.min(...[a, b].map(r => r.won && r.wonDay != null ? r.wonDay : Infinity));
+// A run still going when it stopped ends the window too: days only one arm played are not shared.
+// OLD=1 gives the first reading, which cut at a win only, and missed a win between two dawns.
+const cut = (a, b) => Math.min(...[a, b].map(r => process.env.OLD ? (r.won && r.wonDay != null ? r.wonDay : Infinity) : r.lost ? Infinity : last(r).day));
 const rd = (r, T) => sum(r.rows.filter(x => x.day <= T).map(x => x.res));
 const avg = (r, T, k) => mean(r.rows.filter(x => x.day <= T).map(x => x[k] || 0));
 const M = {
