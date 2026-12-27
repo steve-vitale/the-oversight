@@ -22,7 +22,8 @@
 //   - real_engine: a press runs Game.contestChoose, as the classic box does
 //   - ending_shown: the verdict, the prize and what it cost are read before the day resumes; a bearer's death goes to the fallen card instead
 //   - own_lines: only the contest's own lines are read while it is on; a line about anything else waits and is shown in the usual place after "Go on" (Game.playHold)
-//   - banners_wait: a card (a keepsake's memory, a System banner) said while the ending is up is shown after "Go on"
+//   - banners_wait: a card (a keepsake's memory, a System banner) said while the ending is up is shown after "Go on", at the top, clear of the next screen's choices
+//   - own_cards: the winner's card and a fallen name come up with the ending, on its picture; "Broadcast over" does not, the ending says it
 //   - offers_wait: the app opens a gift or a keepsake's choice (Scattering.PlayLoopContest.showing) after "Go on", not over the contest
 //   - lines_counted: a System line drawn here counts as shown (Game.playShow, systemFeed.js)
 // consumes:
@@ -192,6 +193,11 @@
     D.spawn = function (html) {
       const words = String(html || '').replace(/<[^>]*>/g, ' ');
       if (!ending() || !/[A-Za-z]{2}/.test(words)) return was.apply(this, arguments);
+      const cls = arguments[2];
+      if (cls === 'drama-broadcast-exit') return document.createElement('div'); // the ending says it in its own words
+      // The contest's own, the winner's card and a fallen name, belong to the
+      // ending: on its picture, where the show's opening and guest cards sit.
+      if (cls === 'drama-float' || /data-contest-card/.test(html)) return clear(was.apply(this, arguments));
       banners.push([was, this, arguments]);
       return document.createElement('div'); // painters style what they get back
     };
@@ -200,7 +206,17 @@
   function releaseBanners() {
     const list = banners; banners = [];
     let at = 0;
-    for (const [was, D, args] of list) { setTimeout(() => was.apply(D, args), at); at += (args[3] || 600) + 150; }
+    for (const [was, D, args] of list) {
+      setTimeout(() => clear(was.apply(D, args)), at); at += (args[3] || 600) + 150;
+    }
+  }
+  // A centred card goes to the top, small: on the picture of a contest, and on
+  // the next screen above the choices in its middle.
+  function clear(el) {
+    if (!el || !el.style || el.style.left !== '50%' || !document.querySelector('.pl')) return el;
+    el.style.transitionProperty = 'opacity, transform'; // it appears there, it doesn't slide there across them
+    el.style.zoom = '.64'; el.style.top = Math.round((el.offsetHeight || 0) / 2 + 18) + 'px'; // some drift up by their own height
+    return el;
   }
   // Leaving it, by "Go on" or by a death: what waited goes on.
   function leave(g) {
@@ -297,16 +313,21 @@
       .pl-cx .pl-pad{min-height:0}
       .pl-cx .pl-title,.pl-cx .pl-choices,.pl-cx .pl-fc-sign{flex:none}
       .pl-cx.long .pl-fc-art{height:120px;min-height:120px}
-      .pl-cx .pl-cx-body{flex:1 1 auto;min-height:66px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:21px;color:var(--pl-body)}
+      .pl-cx .pl-cx-body{flex:1 1 auto;min-height:66px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;font-size:calc(15px * var(--plk, 1));line-height:calc(21px * var(--plk, 1));color:var(--pl-body)}
       .pl-cx .pl-cx-body p{flex:none}
       .pl-cx .pl-cx-body.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
       .pl-cx .pl-cx-did{color:var(--pl-text)}
-      .pl-cx .pl-cx-booth{font-size:13px;line-height:18px;padding-left:10px;border-left:2px solid var(--pl-amber)}
+      .pl-cx .pl-cx-booth{font-size:calc(13px * var(--plk, 1));line-height:calc(18px * var(--plk, 1));padding-left:10px;border-left:2px solid var(--pl-amber)}
       .pl-cx .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 16px}
       .pl-cx .pl-choice small{text-align:left;max-width:none}
       /* the guest's name card sits on the scene, never on a choice */
       body.playloop:has(.pl-cx) .drama-broadcast-lowerthird{bottom:auto !important;top:56px !important}
       body.playloop:has(.pl-cx) .drama-broadcast-entry{top:92px !important;zoom:.72}
+      /* and so do the judging, the replay stamp and a memory the last blow opened */
+      body.playloop:has(.pl-cx) :is(.drama-broadcast-replay-stamp,.dfx-soft){top:62px !important;zoom:.64}
+      body.playloop:has(.pl-cx) .drama-judge-text{top:142px !important;zoom:.64;transition-property:opacity,transform}
+      /* the arena's memory layer was laid over the fight's grid: here it is the screen */
+      body.playloop:has(.pl-cx) .drama-screen{top:0 !important;left:0 !important;width:100% !important;height:100% !important}
     `;
     document.head.appendChild(css);
   }

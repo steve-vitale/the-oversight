@@ -87,6 +87,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   for (const [f, set] of Object.entries(fams)) {
     const pair = [...set];
     for (const e of pair) if (!e.leans || !e.felt || !e.said || !e.felt.includes('{name}') || /\d/.test(e.felt + e.said) || e.felt.includes(e.name)) bad.push(e.id);
+    // A family of one (Herd Dream, opened beside latent_knack by beast_calm's
+    // alsoEvolves, w13 2026-12-26) has no pair to split the leans with.
+    if (pair.length < 2) continue;
     for (const [k, all] of [['nature', temps], ['use', ['strike', 'guard', 'food', 'table']], ['trade', ['combat', 'craft', 'field', 'social', 'strange']]])
       for (const x of all) if (pair.filter(e => e.leans && e.leans[k].includes(x)).length !== 1) bad.push(f + ':' + x);
   }

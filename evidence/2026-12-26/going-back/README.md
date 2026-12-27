@@ -10,7 +10,20 @@ Proof: `scripts/godpath/test-of-use.js`, 51 checks, `--control` fails; 19 mutant
 
 Two old checks said the opposite on purpose (somebody going in, or anybody under it, keeps the rest). They now ask it of somebody the person cares about, because the rule changed.
 
-## Panel, terms fixed before any run (2026-12-26)
+## Panel 2, terms fixed before any run (2026-12-26, after the join with 5566e632aa)
+
+The lead asked for a fresh 64 on the version joined with lead/next 5566e632aa, checking harm and the main claim in one read. Same bot, length, landings and recorders as the panel below. Seeds **719601-719664**, unused before; throwaway seeds 719591 and 719592. Arms, frozen before the first run: lead/next 5566e632aa, and this branch's join with it. Read with `readgb.py`, which refuses an incomplete set and was written before any counted result of either panel was opened. Intervals are 95%, pairs resampled 10,000 times.
+
+It may merge when all three hold:
+- resident-days over each pair's shared window not wholly below zero;
+- lost Havens not clearly up (the interval not wholly above zero);
+- capped stalled rounds (each fight counted for at most 10) clearly down (the interval wholly below zero).
+
+If only the last fails: "no harm shown, main claim not shown", and the lead decides. If either of the first two fails it does not merge. Finale or Network wins falling clearly is told first. Printed beside, deciding nothing: the same list as below. Before the counted runs, the throwaway pair must show people going back; if nobody does, no panel. Nothing in the branch or in these terms changes after the first counted run.
+
+## Panel 1b, superseded and never read (2026-12-26)
+
+**Stopped at 30 of 64 pairs, no result opened.** Its base, ed2d1634dd, is no longer what this would merge into: 5566e632aa changed the game under both arms, so the lead asked for panel 2 above instead. Its terms are kept as they were written.
 
 Road bot (it marches on titans; it does not stand for ordinary play), 180 days, varied landings, 64 fresh pairs, seeds 719301-719364. Arms: lead/next ed2d1634dd, and that plus this branch, frozen, one driver for both. First two throwaway seeds outside the set must show people going back; if nobody does, no panel.
 

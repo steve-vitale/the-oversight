@@ -16,9 +16,12 @@
 //   - withoutGift(who, id, target, base, ctx) -> what their gifts come to with that one left out; pure
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
 //   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
+//   - noteGiftHow(ab, kind) -> the bearer's gift keeps what it was used for (ab.how), as a villager's record does (rec.how)
 //   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
 //   - giftEvolution(who, id) -> the evolution a villager's gift has taken, or null; villagerTurned(flag) in a fight -> the villagers up and fighting whose evolution carries that flag
-//   - giftTurnsSeen(who) -> the change in them, felt when the bearer is there to see it
+//   - giftTurnsSeen(who) -> the change in them, felt when the bearer is there to see it (a gift's turning or a skill's)
+//   - leanPick(who, choices, how) -> {e, score}: the evolution a villager takes from a choice, by leans; no draw
+//   - npcSkillTopsOut(vid, sid) -> a villager's human skill at its top by use opens its family's evolution, one per family, theirs by leanPick (state.village.npcSkillEvo)
 //   - giftPractice(who, day) -> {rec, n}: the gift they used most that day, for a full plate to grow (foodStore.js wellFedPractice)
 //   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
@@ -76,7 +79,14 @@
     const rest = g.magicResting(vid);
     return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c) && !empty(g, c)))
       .flatMap(c => { const e = turned(g, vid, c.id); return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c]; })
+      .concat(skillTurned(g, vid).map(e => ({ id: e.id, modifiers: e.modifiers || [] })))
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
+  }
+  // What a villager's skills at their top turned into (npcSkillTopsOut).
+  function skillTurned(g, vid) {
+    const mine = ((((g.state || {}).village || {}).npcSkillEvo || {})[vid]) || {};
+    const all = ((g.data || {}).evolutions || {}).evolutions || [];
+    return Object.keys(mine).map(f => all.find(e => e.id === (mine[f] || {}).evo)).filter(Boolean);
   }
   // The evolution on a villager's own record of the gift, whoever asks.
   function turned(g, vid, id) {
@@ -85,7 +95,8 @@
   }
   // what they turned into treats others for nothing, bearer or villager
   const treatsFree = (g, who) => isPlayer(g, who) ? !!(g.hasEvoFlag && g.hasEvoFlag('treat_free'))
-    : (((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'));
+    : ((((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'))
+      || skillTurned(g, who).some(e => (e.flags || []).includes('treat_free')));
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
   // In a villager's hands a gift that does nothing eats nothing.
   const empty = (g, c) => !!(g.villagerGiftEmpty && g.villagerGiftEmpty(c.id));
@@ -329,7 +340,8 @@
       const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []).find(a => a && (a.id === id || a.evolvedFrom === id)) : null;
       if (me && !own) return false;
       this.tele('gift_worked', { who: me ? 'player' : who, ability: id, work });
-      return me ? this.bearerGiftGrows(own) : this.practiceGift(who, id, 1, kind);
+      if (me) { this.noteGiftHow(own, kind || this.giftUseKind('player', id)); return this.bearerGiftGrows(own); }
+      return this.practiceGift(who, id, 1, kind);
     },
     // The bearer feels it settle. Nothing is counted or named to them; what a
     // gift becomes at its bottom is theirs to choose, as it always was.
@@ -381,8 +393,17 @@
       if (sees(this, who) && this.giftDepthGives(id, rec.level, who)) this.say(lines[name.length % lines.length](name));
       return true;
     },
+    // noteGiftHow(ab, kind): what the bearer used a gift for, kept on the
+    // gift as a villager's record keeps it (practiceGift's rec.how): the
+    // same tally, read by the same leans when it turns. Villagers and
+    // players are treated the same (lead 2026-12-26).
+    noteGiftHow(ab, kind) {
+      if (!ab || typeof ab !== 'object' || !kind) return;
+      const how = ab.how = ab.how || {};
+      how[kind] = (how[kind] || 0) + 1;
+    },
     giftUseKind(who, id) {
-      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who);
+      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who || (isPlayer(this, who) && x.kind === 'player'));
       if (!me) return 'strike';
       const low = x => x && x.alive && !x.fled && (x.hp || 0) <= (x.maxHp || 100) / 2;
       return f.fighters.some(x => (x.kind === 'player' || x.kind === 'villager' || x.kind === 'ally') && low(x)) ? 'guard' : 'strike';
@@ -390,18 +411,7 @@
     giftTurns(who, id, rec) {
       try {
         if (rec.evo || rec.evolution || !(rec.level >= 3)) return false;
-        const D = this.data.evolutions || {}, W = D.leanWeights || {}, p = this.vpOf ? this.vpOf(who) : null;
-        const how = rec.how || {}, trade = (this.occupationLean && this.occupationLean(p && p.occupationId)) || {};
-        const temper = this.npcTemper ? this.npcTemper(who) : ((p || {}).personality || {}).temperament;
-        const share = (o, keys) => { const all = Object.values(o).reduce((n, x) => n + x, 0); return all > 0 ? (keys || []).reduce((n, k) => n + (o[k] || 0), 0) / all : 0; };
-        let best = null;
-        for (const e of this.evolutionChoicesFor(id)) {
-          const L = e.leans; if (!L) continue;
-          const use = share(how, L.use), nature = (L.nature || []).includes(temper) ? 1 : 0;
-          const score = (W.use || 0) * use + (W.trade || 0) * share(trade, L.trade) + (W.nature || 0) * nature;
-          // Even: what they did with it decides, then who they are.
-          if (!best || score > best.score || (score === best.score && (use > best.use || (use === best.use && nature > best.nature)))) best = { e, score, use, nature };
-        }
+        const best = this.leanPick(who, this.evolutionChoicesFor(id), rec.how || {});
         if (!best) return false;
         // An old save's record in the kit is the bearer's shape: keep it so.
         const mine = this.state.village.npcGifts[who] = this.state.village.npcGifts[who] || {}, own = mine[id] = mine[id] || rec;
@@ -413,11 +423,59 @@
         return true;
       } catch (e) { warn('giftTurns', e); return false; }
     },
+    // leanPick(who, choices, how): the choice a villager makes, from what
+    // they did with it (how), their trade and their temperament
+    // (evolutions.json leans, leanWeights); no draw. {e, score, use, nature}.
+    leanPick(who, choices, how) {
+      const D = this.data.evolutions || {}, W = D.leanWeights || {}, p = this.vpOf ? this.vpOf(who) : null;
+      const trade = (this.occupationLean && this.occupationLean(p && p.occupationId)) || {};
+      const temper = this.npcTemper ? this.npcTemper(who) : ((p || {}).personality || {}).temperament;
+      const share = (o, keys) => { const all = Object.values(o).reduce((n, x) => n + x, 0); return all > 0 ? (keys || []).reduce((n, k) => n + (o[k] || 0), 0) / all : 0; };
+      let best = null;
+      for (const e of choices || []) {
+        const L = e.leans; if (!L) continue;
+        const use = share(how || {}, L.use), nature = (L.nature || []).includes(temper) ? 1 : 0;
+        const score = (W.use || 0) * use + (W.trade || 0) * share(trade, L.trade) + (W.nature || 0) * nature;
+        // Even: what they did with it decides, then who they are.
+        if (!best || score > best.score || (score === best.score && (use > best.use || (use === best.use && nature > best.nature)))) best = { e, score, use, nature };
+      }
+      return best;
+    },
+    // npcSkillTopsOut(vid, sid): a villager's human skill reached its top by
+    // use (villager-learning.js npcSkillUse). Its family's evolution, one per
+    // family, theirs by leanPick (one left: that one). Same rule as the
+    // bearer's skillTopsOut; felt when the bearer is there to see it.
+    npcSkillTopsOut(vid, sid) {
+      try {
+        const v = this.state.village; if (!v || !vid || isPlayer(this, vid)) return false;
+        const all = ((this.data.evolutions || {}).evolutions) || [];
+        const mine = (v.npcSkillEvo = v.npcSkillEvo || {})[vid] = (v.npcSkillEvo[vid] || {});
+        const held = new Set(skillTurned(this, vid).map(e => e.id));
+        const gifts = (v.npcGifts || {})[vid] || {};
+        for (const id of Object.keys(gifts)) if (gifts[id] && gifts[id].evo) held.add(gifts[id].evo);
+        let any = false;
+        for (const { family, root } of (this.skillEvoFamilies ? this.skillEvoFamilies(sid) : [])) {
+          if (mine[family]) continue;
+          const choices = all.filter(e => e.family === family && !held.has(e.id));
+          if (!choices.length) continue;
+          const best = choices.length === 1 ? { e: choices[0] } : this.leanPick(vid, choices, {});
+          if (!best) continue;
+          mine[family] = { evo: best.e.id, from: sid, root, untold: 1, day: ((this.state.scholar || {}).day) || 0 };
+          held.add(best.e.id);
+          this.tele('ability_evolved', { from: root, to: best.e.id, who: vid, route: 'skill', skill: sid });
+          if (this.remember && best.e.said) this.remember(vid, 'not_as_before', best.e.said, { sticky: true });
+          any = true;
+        }
+        if (any && sees(this, vid)) this.giftTurnsSeen(vid);
+        return any;
+      } catch (e) { warn('npcSkillTopsOut', e); return false; }
+    },
     giftEvolution(who, id) { return isPlayer(this, who) || !this.giftOn(id, who) ? null : turned(this, who, id); },
     villagerTurned(flag) {
       const gifts = (this.state.village || {}).npcGifts || {};
       return ((this.tbfight || {}).fighters || []).filter(f => f.kind === 'villager' && f.alive && !f.fled && gifts[f.villagerId] &&
-        Object.keys(gifts[f.villagerId]).some(id => gifts[f.villagerId][id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag)));
+        Object.keys(gifts[f.villagerId]).some(id => gifts[f.villagerId][id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag))
+        || skillTurned(this, f.villagerId).some(e => (e.flags || []).includes(flag)));
     },
     giftTurnsSeen(who) {
       const mine = ((this.state.village || {}).npcGifts || {})[who] || {};
@@ -425,6 +483,13 @@
         if (!mine[id].untold) continue;
         delete mine[id].untold;
         const e = turned(this, who, id);
+        if (e && e.felt) this.say(e.felt.split('{name}').join(nameOf(this, who)));
+      }
+      const sk = ((this.state.village || {}).npcSkillEvo || {})[who] || {};
+      for (const f of Object.keys(sk)) {
+        if (!sk[f] || !sk[f].untold) continue;
+        delete sk[f].untold;
+        const e = (((this.data.evolutions || {}).evolutions) || []).find(x => x.id === sk[f].evo);
         if (e && e.felt) this.say(e.felt.split('{name}').join(nameOf(this, who)));
       }
     },

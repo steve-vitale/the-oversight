@@ -82,9 +82,11 @@
   function ownedEntries(scholar) {
     const base = (scholar.abilities || []).concat(scholar.backgroundAbilities || []);
     const lane = laneEntries(scholar);
-    if (!lane.length) return base;
+    // A skill's evolution (game.js skillTopsOut), once it has turned.
+    const turned = (scholar.skillEvolutions || []).filter(e => e && e.evolution);
+    if (!lane.length) return turned.length ? base.concat(turned) : base;
     const have = new Set(base.map(e => (e && e.id) || e));
-    return base.concat(lane.filter(e => !have.has(e.id)));
+    return base.concat(lane.filter(e => !have.has(e.id)), turned);
   }
 
   function collectModifiers(scholar, abilitiesData, synergiesData) {
@@ -100,7 +102,8 @@
       const id = (entry && entry.id) || entry;
       // EVOLUTION: evolved forms keep their root's modifiers (look up by
       // evolvedFrom), scaled at the entry's level (3, the capstone).
-      const a = byId[id] || (entry && entry.evolvedFrom ? byId[entry.evolvedFrom] : null);
+      // A skill's evolution adds its own; its root's are the skill's (lane entry).
+      const a = entry && entry.laneFamily ? null : (byId[id] || (entry && entry.evolvedFrom ? byId[entry.evolvedFrom] : null));
       // A gift lying still on a hungry day does nothing (villager-magic.js settleGifts).
       if (scholar.giftRest && byId[id] && global.Scattering.modifiers.giftRests && global.Scattering.modifiers.giftRests(byId[id])) return;
       if (a && a.modifiers) {

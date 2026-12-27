@@ -12,6 +12,7 @@
 //   - vbrainLastLog(vid)
 //   - vbrainLogs(live)
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
+//   - vbrainNearBest(vid, purpose, hx, hy, toward) -> {tx, ty, why, score} | null: the best of the four tiles one step from (hx, hy), by what this person knows (spatialScores, never the true map); equal scores go to the step toward (toward.x, toward.y), the way they were heading; no draw
 //   - vbrainNotePlace(vid, x, y, patch)
 //   - vbrainTellPlace(fromVid, toVid)
 //   - vbrainForageYield(vid, away, roll, opts)
@@ -100,8 +101,21 @@
     if (!v.vbrain.commit) v.vbrain.commit = {};
     if (!v.vbrain.perception) v.vbrain.perception = {};
     if (!v.vbrain.logs) v.vbrain.logs = [];
+    keepLatest(v.vbrain.logs);
     if (!v.vbrain.stats) v.vbrain.stats = { picks: 0, gates: 0, expeditions: 0, winPlan: 0 };
     return v.vbrain;
+  }
+  // The pick log is read back for one thing, a person's own latest entry
+  // (vbrainLastLog). The rest is for sims and probes, which read it live. So it
+  // is whole while the game is open, and a save takes each person's latest only
+  // (it was about 165,000 characters of a late save).
+  function keepLatest(logs) {
+    if (logs.toJSON) return;
+    Object.defineProperty(logs, 'toJSON', { enumerable: false, configurable: true, value: function () {
+      var last = new Map();
+      for (var i = 0; i < this.length; i++) { var e = this[i]; if (e) { last.delete(e.vid); last.set(e.vid, e); } }
+      return Array.from(last.values());
+    } });
   }
   function clearPerception(br, vid) {
     if (!br || !br.perception) return;
@@ -1827,6 +1841,22 @@
     // Returns {tx, ty, dist, why} or null (seam off / nothing in range).
     // Failing-control seam: vbrainDisableSpatial → null, callers fall back
     // to the old random facing.
+    // A short leash (objectives.js objTightenOrDefer): the best of the four
+    // steps out from (hx, hy) by this person's own knowledge, the same scores
+    // as vbrainSpatialTarget's, the top one taken (no draw). Equal scores go
+    // to the step the way they were heading (toward), else in a fixed order.
+    vbrainNearBest: function (vid, purpose, hx, hy, toward) {
+      try { if (this.vbrainDisableSpatial) return null; } catch (e) { return null; }
+      try {
+        var ranked = spatialScores(this, vid, purpose, hx, hy, 1).filter(function (t) { return Math.abs(t.x - hx) + Math.abs(t.y - hy) === 1; });
+        if (!ranked.length) return null;
+        var tdx = toward ? Math.sign(toward.x - hx) : 0, tdy = toward ? Math.sign(toward.y - hy) : 0;
+        var along = function (t) { var dx = t.x - hx, dy = t.y - hy; return (tdx && dx === tdx ? 1 : 0) + (tdy && dy === tdy ? 1 : 0); };
+        ranked.sort(function (a, b) { return (b.score - a.score) || (along(b) - along(a)) || (a.y - b.y) || (a.x - b.x); });
+        var t = ranked[0];
+        return { tx: t.x, ty: t.y, why: t.why, score: t.score };
+      } catch (e) { brainWarn('nearBest', e); return null; }
+    },
     vbrainSpatialTarget: function (vid, purpose, hx, hy, maxD) {
       try { if (this.vbrainDisableSpatial) return null; } catch (e) { return null; }
       var t = null;

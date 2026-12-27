@@ -320,8 +320,8 @@
   // engine-only — the narration staged them but the player had no buttons.
   // Everything built must be reachable.)
   // how long a neighbour waits at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
-  function fireWaits(openDay) {
-    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
+  function fireWaits(openDay, who) {
+    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay, who) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
   }
   function beatsRowHTML() {
     const out = [];
@@ -496,7 +496,7 @@
       }
       const psf = st.pendingSystemFavor;
       if (psf) {
-        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute. <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute.${psf.waitsForAnswer ? fireWaits(psf.heard == null ? null : psf.heard, 'It') : ''} <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
       }
       const aidOut = (st.aidOut || []).concat(st.aidInbound || []);
       if (aidOut.length) {
@@ -847,7 +847,14 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    renderSaves(document.getElementById('saves')); // always: a damaged save must be said even when none is left
+    // Always: a damaged save must be said even when none is left. Its earlier
+    // copy may lie in the phone's larger store, which has to be asked first.
+    const saves = document.getElementById('saves'), list = () => { if (saves.isConnected) renderSaves(saves); };
+    if (!Game.copiesWaiting()) list();
+    else {
+      saves.innerHTML = '<p class="small" style="margin:18px 0 6px;opacity:.8">Looking for your saved expedition\u2026</p>';
+      Game.recallCopies().then(list);
+    }
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
@@ -14105,8 +14112,13 @@
   // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
   // said after the action it paid for. Alone it took the whole box and hid
   // what the action did: the beat before it is shown with the bill attached.
+  // The round's call ('ROUND 2!', game.js tbRoundWrap) is said after the last
+  // blow of the round before, and hid it the same way: that beat keeps the box,
+  // and the round has its own place at the end of the foe line. A round in
+  // which nothing was said shows the call.
   function latestBeat(stream) {
     const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const round = /^📺 SYSTEM: "ROUND \d+!"$/, opening = /ROUND \d+( — FIGHT)?!"$/;
     const beats = [];
     for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
       const e = stream[i];
@@ -14116,6 +14128,12 @@
       if (!beats.length) {
         // foodPower tags a bill with the action's own first line (billFor).
         if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        if (round.test(String(t).trim())) {
+          // A call or the fight's opening just before it: nothing was said.
+          const said = stream.slice(0, i).filter(x => { const sf = (x && typeof x === 'object') ? (x.surface || 'narration') : 'narration'; return sf === 'narration' || sf === 'feedback'; });
+          const prev = said[said.length - 1], was = String((prev && typeof prev === 'object' ? prev.text : prev) || '').trim();
+          return was && !opening.test(was) ? latestBeat(said) : t;
+        }
         beats.push(t); if (!bill.test(String(t).trim())) break;
       }
       else if (!bill.test(String(t).trim())) beats.push(t);
@@ -16506,7 +16524,8 @@
 
   function evolutionOffer() {
     const scholar=Game.state?.scholar;if(!scholar)return null;
-    const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
+    // a skill at its top waits here too (Game.skillTopsOut), before a gift of the same root
+    const ability=(scholar.skillEvolutions||[]).concat(scholar.abilities||[],scholar.backgroundAbilities||[])
       .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
     const choices=scholar.evolutionChoices;
     const others=Game.evolutionsWaiting?Game.evolutionsWaiting().filter(a=>a!==ability).map(a=>a.name||a.id):[];
@@ -16516,11 +16535,12 @@
 
   function renderEvolutionOffer() {
     const offer=evolutionOffer();if(!offer)return '';
-    return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
-      <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+    const felt=!!offer.ability.laneFamily; // a skill's turning: felt, not named
+    return `<section class="evolution-offer"><h3>${felt?'💭':'🌀 Evolve'} ${esc(offer.ability.name||offer.ability.id)}</h3>
+      <p class="small">${felt?'This has settled into you. It could go one of two ways.':'Choose what this power becomes. The choice replaces its current form.'}</p>
       ${offer.behind?`<p class="small">${esc(offer.behind)}</p>`:''}
       ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
-        <p class="small">${esc(c.verb||c.choiceText||'')}</p>
+        <p class="small">${esc(felt?(c.choiceText||c.verb||''):(c.verb||c.choiceText||''))}</p>
         ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
         <button class="btn" data-evolution-choice="${esc(c.id)}">Choose ${esc(c.name)}</button></section>`).join('')}
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
@@ -16536,16 +16556,18 @@
     if (!offer || sheetQueued('offer-evolution')) return;
     const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
     const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
-    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+    const felt = !!offer.ability.laneFamily; // a skill's turning: felt, not named
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">${felt ? '\u{1F4AD}' : '\u{1F300}'}</span>` +
       `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      (felt ? `<span class="lu-desc">${esc(c.choiceText || c.verb || '')}</span>` :
       `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
-      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '')) +
       (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
     openSheet({
       id: 'offer-evolution',
-      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      title: felt ? `\u{1F4AD} ${esc(offer.ability.name || offer.ability.id)}` : `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
       cls: 'sheet-levelup sheet-evolve',
-      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
+      html: `<div class="lu-wrap"><p class="lu-intro">${felt ? 'This has settled into you. It could go one of two ways.' : 'Choose what this power becomes. The choice replaces its current form.'}${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
       buttons: offer.choices.map(c => ({
         label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
         onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
@@ -18274,7 +18296,7 @@
           const away = Game.awayMembers().length;
           const apps = (m.applications || []).map(a => {
             const j = Game.judgeApplication(a);
-            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
+            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}${Game.fireWaitSays ? ' ' + esc(Game.fireWaitSays(a.heard == null ? null : a.heard, 'They')) : ''}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
           }).join('');
           const ben = Game.memberBenefits ? Game.memberBenefits().map(b => String(b.label).split(' — ')[0]).join(' · ') : '';
           return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.8">Membership means: ${esc(ben)}</span>` : ''}</p>
@@ -18766,7 +18788,7 @@
     // life-and-death info — the phoenix beats need you to SEE who's hurt.
     // Rendered only when allies are actually in the fight.
     const _allyStrip = (Game.allyStripHTML ? Game.allyStripHTML() : '') || '';
-    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}</div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
+    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}<span class="fight-round">Round ${tf.round || 1}</span></div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
       <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>

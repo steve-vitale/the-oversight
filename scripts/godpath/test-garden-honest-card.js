@@ -7,7 +7,10 @@
 // On the real engine (gardenBedWorth, gardenOutlook, gardenChoices,
 // gardenSeedNote):
 // 1. Plain beds read honestly as little: in a growing season with no garden
-//    magic known, the card's line says so, a known seed's note sets its
+//    magic known, the card's line says a bed gives little (without naming
+//    garden magic: changed on purpose by w8 2026-12-26, the lead's call on
+//    "If you don't know, it doesn't show."; the old line named garden
+//    magic to a player who knew of none), a known seed's note sets its
 //    harvest against a day's foraging (under one), and New bed says a bed
 //    gives little.
 // 2. The player's own garden magic shows: the seed note gives the magic's
@@ -17,7 +20,8 @@
 //    reads as no magic; after a cast the player stood by, it names them.
 // 4. Winter needs glass: in the cold, with magic and no light, the line says
 //    to glaze; with a light over the empty bed the note gives a ripe day
-//    under glass. Without magic, Glaze says nothing grows under it.
+//    under glass. Without magic known, the line says only that it is too
+//    cold for anything to grow, naming no magic (changed on purpose, as 1).
 // 5. The card comes up by itself only for a decision (gardenChoices raise):
 //    an empty bed and seed whose plain harvest does not pay its labour does
 //    not raise it; the player's magic (in the cold, under glass) does; weeds
@@ -75,10 +79,11 @@ const K = require('./lib');
     const gc = G.gardenChoices();
     const o = seedOf(gc), note = o ? G.gardenSeedNote(o, o.units) : '';
     const w = G.gardenBedWorth(plant.id, plant.form);
-    T.ok('no magic known: the card says a bed gives little', /Without garden magic a bed gives little/.test((gc.outlook || {}).say || ''), (gc.outlook || {}).say);
+    // Changed on purpose (w8 2026-12-26): was /Without garden magic a bed gives little/.
+    T.ok('no magic known: the card says a bed gives little, naming no magic', /^A bed gives little/.test((gc.outlook || {}).say || '') && !/magic/i.test((gc.outlook || {}).say || ''), (gc.outlook || {}).say);
     T.ok('the plain harvest is under a day\'s foraging, and the note says so against a forage day', o && o.kcalHarvest > 0 && o.kcalHarvest < forageDay && /of a day's foraging|beside a day's foraging/.test(note) && !/with your magic/.test(note), note);
     T.ok('no magic known: the worth has no magic side', w.magic === null && w.plain.kcal > 0, JSON.stringify(w));
-    T.ok('New bed says a plain bed gives little', /gives little/.test((choiceOf(gc, 'make') || {}).note || '') || !choiceOf(gc, 'make'), JSON.stringify(choiceOf(gc, 'make')));
+    T.ok('New bed says a plain bed gives little, naming no magic', (/gives little/.test((choiceOf(gc, 'make') || {}).note || '') && !/magic/i.test((choiceOf(gc, 'make') || {}).note || '')) || !choiceOf(gc, 'make'), JSON.stringify(choiceOf(gc, 'make')));
     T.ok('the card does not raise itself for a plain sow that does not pay its labour', gc.sowMagic === false && gc.sowWorth < 1 && gc.raise === false, JSON.stringify({ sowWorth: gc.sowWorth, sowMagic: gc.sowMagic, raise: gc.raise }));
   }
 
@@ -100,7 +105,8 @@ const K = require('./lib');
   v.npcAbilities[caster] = ['green_thumb'];
   {
     const w = G.gardenBedWorth(plant.id, plant.form);
-    T.ok('a resident\'s unseen magic does not show', w.magic === null && /Without garden magic/.test(G.gardenOutlook().say) && G.gardenMagicAtHaven(), JSON.stringify(w.magic));
+    // Changed on purpose (w8 2026-12-26): was /Without garden magic/ on the line.
+    T.ok('a resident\'s unseen magic does not show', w.magic === null && /^A bed gives little/.test(G.gardenOutlook().say) && !/magic/i.test(G.gardenOutlook().say) && G.gardenMagicAtHaven(), JSON.stringify({ magic: w.magic, say: G.gardenOutlook().say }));
     // They cast on a growing bed while the player stands at the beds. The
     // player already knows Green Thumb well from someone else, so the codex
     // records no new source for this resident: the beds' own record of the
@@ -119,8 +125,9 @@ const K = require('./lib');
   resetMagic(); s.day = coldDay;
   {
     const gc0 = G.gardenChoices();
-    T.ok('cold, no magic: nothing grows without magic under glass; Glaze says so', /nothing grows now without garden magic/.test(gc0.outlook.say)
-      && (!choiceOf(gc0, 'glaze') || /Nothing grows under it/.test(choiceOf(gc0, 'glaze').note || '')), JSON.stringify({ say: gc0.outlook.say, glaze: choiceOf(gc0, 'glaze') }));
+    // Changed on purpose (w8 2026-12-26): was /nothing grows now without garden magic/.
+    T.ok('cold, no magic known: too cold for anything to grow, no magic named; no Glaze', /^It is too cold for anything to grow now/.test(gc0.outlook.say) && !/magic/i.test(gc0.outlook.say)
+      && !choiceOf(gc0, 'glaze'), JSON.stringify({ say: gc0.outlook.say, glaze: choiceOf(gc0, 'glaze') }));
     s.abilities = (s.abilities || []).concat([{ id: 'green_thumb', level: 1 }]);
     const gc = G.gardenChoices(), o = seedOf(gc);
     const w = G.gardenBedWorth(plant.id, plant.form);
