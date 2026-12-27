@@ -11,6 +11,8 @@ w16, 2026-12-26. Asked for by the lead. Branch agent/w16-talk-words: agent/w16-r
 - **Shared window:** the earlier end of the two runs cuts both; a fallen Haven counts nobody after its fall.
 - An empty or failed run is rerun and named, never dropped.
 
+- **Seen early:** with about 23 of the 64 in, I printed the start of one result while looking for something else: "before", playloop, seed 727401 (69 days, won at the Table, 27 residents left). Nothing was compared and no term changed. Nothing else is opened until all 64 are in.
+
 ## Exposure (counts only, sent before any outcome run)
 
 8 runs in each arm, seeds 727209-727212, 90 days asked. The runs drift apart once talk differs, so totals are not matched one to one.
