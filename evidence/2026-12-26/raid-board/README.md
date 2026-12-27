@@ -79,7 +79,7 @@ All 64 runs in, no errors, every fight settled once. Reader output: `raid16-read
 | fights fought | 43 by the line / 49 on the board | 33 / 39 |
 | bearers who died in one | 0 / 0 | 0 / 0 |
 | Haven's dead, hurt | 0, 124 of 340 / 0, 88 of 374 | 0, 106 of 280 / 0, 97 of 330 |
-| theirs dead, ran, gave up | 0 of 203 / 114, 14, 11 of 234 | 0 of 146 / 65, 10, 9 of 178 |
+| theirs dead, ran, gave up | not recorded / 114, 14, 11 of 234 | not recorded / 65, 10, 9 of 178 |
 | resident-days from the first raid | -20 [-88, 48] | -19 [-75, 36] |
 | resident-days, whole window | -20 [-88, 48] | -23 [-79, 33] |
 | lost Havens | 5 to 6, 0.06 [-0.35, 0.47] | 0 to 0 |
@@ -109,16 +109,16 @@ every fight settled once. Reader output: `raid16-read-2.txt.gz`.
 | rounds, middle and most | 3, 7 | 5, 11 |
 | bearers who died in one | 0 / 0 | 0 / 0 |
 | Haven's dead, hurt | 0, 124 of 340 / 0, 108 of 386 | 0, 106 of 280 / 0, 113 of 323 |
-| theirs dead, ran, gave up | 0 of 203 / 148, 21, 20 of 241 | 0 of 146 / 97, 18, 20 of 176 |
+| theirs dead, ran, gave up | not recorded / 148, 21, 20 of 241 | not recorded / 97, 18, 20 of 176 |
 | resident-days from the first raid | -13 [-81, 54] | -7 [-41, 26] |
 | resident-days, whole window | -13 [-81, 54] | -10 [-44, 23] |
 | lost Havens | 5 to 7, 0.13 [-0.30, 0.55] | 0 to 0 |
 | wins | 10 to 8 | 15 to 16 |
 
 - No clear harm in either bot, so nothing stops it. No fight ended "calmed".
-- **To be told plainly:** three in five of a raiding band now die where the line fight killed none of them (245 of
-  417 against 0 of 349). That is what the board does to people who do not stop; each is a death in the
-  neighbour's village.
+- **To be told plainly:** three in five of a raiding band die on the board (245 of 417), each a death in the
+  neighbour's village. The hook did not write down the band's dead in the line fight, so whether that is more than before is
+  not known from these runs (the reader prints 0 there; it means not recorded).
 - The bearer hardly bleeds. With the bots' rule, Haven always has at least as many as the band, and the
   hurt falls on the residents. Fought short-handed it is another matter: the prepared grid above.
 - 11 of playloop's fights cost Haven's stores 1,500 to 3,200 kcal, 27,000 in all: not looked into. A likely

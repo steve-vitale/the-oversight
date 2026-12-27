@@ -2841,7 +2841,7 @@
       "abilityWeights": { "care": 3, "fieldcraft": 1, "system": 1 },
       "backstories": [
         "{first} held the stop sign at Elm and Third for seventeen years. {They} know every kid's name, every parent's car, and every driver who runs the light.",
-        "{first} guarded that crossing for twenty years, rain and snow. The neighborhood kids grew up and brought their own kids to {them}.",
+        "{first} guarded that crossing for twenty years, rain and snow. The ones {first} walked across grew up, and came back to wave at {them} on their way to work.",
         "{first} worked the school crossing for a dozen years. {They} could spot a distracted driver a block away and a scared kindergartner from farther."
       ],
       "backstory": "{first} held the stop sign at Elm and Third for seventeen years. {They} know every kid's name, every parent's car, and every driver who runs the light.",
@@ -4671,10 +4671,15 @@
       "mostly": 0.5
     },
     "huntWound": {
-      "_doc": "A hunt duty wounds the hunter from what they closed with, never a roll (game.js huntDutyWound; w9 2026-12-17). Threat: a fleeDifficulty 'dangerous' animal (it turns on the hunter, kill or miss) is 'dangerous'; an animal of bigKcal or more cornered at the kill is 'big'; anything else none. Guard: competence x (1 + weapon bonus) x stance by temperament (bold closes in, cautious keeps its distance). Guard short of the threat wounds by how far short: minDmg..maxDmg health, the old duty's 10-30.",
+      "_doc": "A hunt wounds the hunter from what they closed with and the moment they met it, never a roll (game.js huntDutyWoundWhy; w9 2026-12-17, causes 2026-12-27). Threat: the animal's own close defense (animals.json closeDefense, the biting kinds bite) by its weight (defense) times its difficulty; an animal with none never wounds unless it turns on its hunter (fleeDifficulty 'dangerous': at least 'dangerous'). It rises by threatBy: cornered at the kill, a charger coming at a hunter who walked up and missed, and in its rut (animals.json rutSeason, only where the codex says so). An animal with a way out that is not charging or turning breaks away. Stalking progress (huntTrail) is not a strike and adds nothing (lead 2026-12-27). Guard: competence x (1 + weapon bonus) x stance by temperament, falling by guardBy alone (nobody walked with them), tired (hunger over tiredHunger or energy under tiredEnergy, the brain's own going-home thresholds) and hurt (under hurtShare of their ceiling). Guard short of the threat wounds by how far short: minDmg..maxDmg health. Factors are agent decisions, to be set by simulation on non-goal seeds.",
       "dangerous": 1,
-      "big": 0.5,
-      "bigKcal": 10000,
+      "defense": { "claws": 1.2, "tusks": 1.1, "bite": 1, "horns": 1, "antlers": 0.8, "quills": 0.6, "beak": 0.4, "spurs": 0.3, "pinch": 0.2 },
+      "difficulty": { "trivial": 0.2, "easy": 0.4, "medium": 0.7, "hard": 1, "deadly": 1.5 },
+      "threatBy": { "cornered": 1.25, "charger": 1, "rut": 1.5 },
+      "guardBy": { "alone": 0.75, "tired": 0.8, "hurt": 0.8 },
+      "tiredHunger": 70,
+      "tiredEnergy": 20,
+      "hurtShare": 0.5,
       "stance": { "bold": 0.8, "steady": 1, "cautious": 1.25 },
       "minDmg": 10,
       "maxDmg": 30
@@ -5501,6 +5506,7 @@
             "react": "\"Okay.\" A nod. \"Some things you keep. I get that.\""
           }
         ],
+        "recallAsks": {"a_tell": "yn"},
         "recalls": {
 "a_tell": "You told me you're from {region}. Do you think about it much?"
         },
@@ -5535,6 +5541,7 @@
             "react": "\"Nobody's decided. We're all improvising. Don't let the confident ones fool you.\""
           }
         ],
+        "recallAsks": {"a_survive": "open", "a_find": "yn"},
         "recalls": {
 "a_survive": "\"You said one day at a time. How's that holding — still day by day, or are you thinking further out yet?\"",
 "a_lead": "\"You said your plan was keeping this group alive — all of us. I told you I'd hold you to the good parts of it.\"",
@@ -5566,6 +5573,7 @@
             "react": "\"Nights are the worst. The quiet has teeth.\""
           }
         ],
+        "recallAsks": {"a_yes": "yn"},
         "recalls": {
 "a_yes": "\"You were honest about being scared. Nights haven't gotten any easier, have they?\"",
 "a_no": "\"You said fear's a luxury you can't afford. From what I can see, you're paying for it anyway.\"",
@@ -5601,6 +5609,7 @@
             "react": "\"The smell of it. I can almost get there and then it's gone.\""
           }
         ],
+        "recallAsks": {"a_food": "yn"},
         "recalls": {
 "a_food": "\"You missed a real hot meal. Soup, you said — with a spoon. Any of that turn up?\"",
 "a_people": "\"You said you missed your people. The specific ones. I haven't forgotten that.\"",
@@ -5727,6 +5736,7 @@
         "recall": null,
         "follow": "\"I'll keep my eyes open. Two sets are better than one.\"",
         "deeper": "\"Watch the quiet ones. Not the loud — the loud tell you everything. The quiet are either thinking or planning, and you can't tell which until it matters.\"",
+        "recallAsks": {"a_honest": "yn", "a_name": "yn"},
         "recalls": {
 "a_honest": "\"You said you're still figuring everyone out. Figure anything out yet? Anyone you're watching?\"",
 "a_name": "\"We talked about who to watch. Still figuring people out?\"",
@@ -5790,6 +5800,7 @@
         "recall": null,
         "follow": "\"If you hear it again — wake me. I mean that. Nobody listens alone.\"",
         "deeper": "\"I sleep in shifts now — two hours, up, listen, two more. My body learned it before my head agreed. {origin} never taught me that. The treeline did.\"",
+        "recallAsks": {"a_yes": "yn"},
         "recalls": {
 "a_yes": "\"You heard the sounds past the treeline too, that night. They haven't stopped, have they?\"",
 "a_no": "\"You said you slept fine that night, heard nothing. I still envy that.\"",
@@ -5827,6 +5838,7 @@
           "\"There's a laugh I keep hearing in my head — not anyone here, just from before. Sometimes I borrow it. I'll be hauling water and laugh at nothing, and for a second it's like the old world left the door open a crack.\"",
           "\"I used to laugh easy, before. Now it has to climb over everything to get out. But when it does — when it actually gets out — it's the most honest thing I do all day. Everything else I'm performing a little. Not that.\""
         ],
+        "recallAsks": {"a_dark": "yn"},
         "recalls": {
 "a_story": "\"That thing you told me — the funny one, when I was desperate for it. I still think about it.\"",
 "a_dark": "\"You said the fact that we're alive is pretty funny. Gallows humor. Still holding?\""
@@ -5889,6 +5901,7 @@
         ],
         "follow": "\"The brain keeps what it needs. I wonder what it's keeping from all this.\"",
         "deeper": "\"Mine's {origin}, I think — heat on pavement, someone's hand huge around mine. Or I invented it. First memories are half real and half the story you needed.\"",
+        "recallAsks": {"a_tell": "yn"},
         "recalls": {
 "a_tell": "\"You told me about that kitchen — morning light, three years old. Have any other memories come back since?\"",
 "a_deflect": "\"You asked why I wanted to know, about your first memory. Fair question. I'm still curious, if you ever feel like telling it.\""
@@ -5919,6 +5932,7 @@
         ],
         "follow": "\"Regrets are just love with nowhere to go. That's what I tell myself, anyway.\"",
         "deeper": "\"I regret the ordinary days I rushed through. All those {origin} mornings I spent annoyed at small things. I'd pay anything for one annoyed morning now.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said there was something you needed to say, to someone, and now you can't. Found another way to say it yet?\"",
 "a_deflect": "\"You said regrets are a luxury now. If you had one to spend — still wouldn't?\""
@@ -5978,6 +5992,7 @@
         ],
         "follow": "\"Belief's personal. But thanks for saying yours out loud. That takes guts.\"",
         "deeper": "\"I believe in breakfast. In people showing up. Small, provable things. The big beliefs all broke — the small ones held.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said you believe we get through this — the alternative doesn't work. Still holding the line?\"",
 "a_vague": "\"You said you believe in breakfast. One day at a time. Did you get one today? Breakfast, I mean.\"",
@@ -6008,6 +6023,7 @@
         ],
         "follow": "\"Eyes open, mouth shut. That's the policy. For now.\"",
         "deeper": "\"I don't distrust anyone exactly — I just haven't finished trusting most of them yet. There's a difference. A slow one.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You said there's someone you don't trust. You never said who. Do you trust them any more now?\"",
 "a_vague": "\"You said you didn't know anyone well enough to distrust yet. Know us well enough now?\"",
@@ -6038,6 +6054,7 @@
         ],
         "follow": "\"Changed or revealed? I go back and forth. Maybe both.\"",
         "deeper": "\"I used to be {an_occ} who worried about being on time. Now I worry about being alive. Same worry, bigger font. So yes — and also no.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn", "a_deflect": "open"},
         "recalls": {
 "a_tell": "\"You said you don't recognize the person in your head anymore. Still a stranger to yourself?\"",
 "a_vague": "\"You said you weren't sure this has changed you, whatever everyone says. Decided yet?\"",
@@ -6069,6 +6086,7 @@
         ],
         "follow": "\"The math doesn't add up out here. Be kind to yourself about the remainders.\"",
         "deeper": "\"I don't answer that one myself. Not yet. Maybe when I've decided whether surviving counts as an excuse or just a reason.\"",
+        "recallAsks": {"a_tell": "yn"},
         "recalls": {
 "a_tell": "\"You said there was something you regretted. You didn't want to get into it. I won't ask. Just — are you carrying it any lighter?\"",
 "a_deflect": "\"You told me to define 'worst.' I still can't. The question stands, if you ever want it.\""
@@ -6098,6 +6116,7 @@
         ],
         "follow": "\"Small hopes are the load-bearing kind. Keep collecting them.\"",
         "deeper": "\"A full night's sleep. Not safety, not answers — just eight hours where nothing needs me. That's my whole theology now.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "open"},
         "recalls": {
 "a_tell": "\"You wanted one full night's sleep — no waking up listening. Had it yet?\"",
 "a_vague": "\"You wanted something sweet — couldn't remember the last sweet thing. I'm keeping an eye out. That's a promise I'm saying out loud.\"",
@@ -6128,6 +6147,7 @@
         ],
         "follow": "\"Take your walks. I'll cover for you. Everyone needs somewhere to be alone with it.\"",
         "deeper": "\"I go to the treeline edge and count my breaths. Ten of them. That's my alone. Then I come back — alone is a luxury, and also a little bit a lie.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You take those walks that don't need to happen. Still breathing your own air?\"",
 "a_vague": "\"You said the quiet scares you more than the crowd. Still true?\"",
@@ -6159,6 +6179,7 @@
         ],
         "follow": "\"Consider it a project, then. Project: laugh. I'm assigning us both.\"",
         "deeper": "\"Three days ago. Someone dropped a whole basket of tubers and we just stood there laughing. It wasn't even funny. It was the standing there.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You told me about the stolen laugh — someone tripping over nothing. Have you stolen any more since?\"",
 "a_vague": "\"You couldn't remember the last time you laughed. Did you ever come up with one?\"",
@@ -6189,6 +6210,7 @@
         ],
         "follow": "\"It's easier to learn alongside someone than listen to an explanation.\"",
         "deeper": "\"I'd like to learn something I can use today. Show me while you work, when you have a moment.\"",
+        "recallAsks": {"a_vague": "yn"},
         "recalls": {
 "a_tell": "\"You offered to show me while we work. I'd still like to learn, when there's time.\"",
 "a_vague": "\"You said we're all guessing out here — you didn't know what you knew that I didn't. Has anything surfaced since?\"",
@@ -6220,6 +6242,7 @@
         ],
         "follow": "\"Staying's a choice you make daily. I'll keep making it if you do.\"",
         "deeper": "\"I stay where I'm useful. Right now that's here. {origin} is a direction, not a plan. Here is a plan, even if it's a hard one.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said you're staying — you didn't expect to say it, but you said it. Still true?\"",
 "a_deflect": "\"You asked if I'd heard something, when I asked if you're staying. I hadn't. But now I'm asking again — are you staying?\""
@@ -6249,6 +6272,7 @@
         ],
         "follow": "\"Fear's information. Listen to what it's telling you, then decide.\"",
         "deeper": "\"That we're interesting to it. Being watched means being kept. I'd rather be boring to the sky. Boring things get left alone.\"",
+        "recallAsks": {"a_tell": "open", "a_vague": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said the scary part is this might be on purpose. That someone's watching. Believing it more or less these days?\"",
 "a_vague": "\"You said you're scared this will start feeling normal. Has it? Be honest.\"",
@@ -6279,6 +6303,7 @@
         ],
         "follow": "\"Kindness compounds. I'm keeping track — mentally. It's a good ledger.\"",
         "deeper": "\"Someone saved me the last of the stew once. Didn't say anything, just put the bowl down and walked off. I think about that bowl more than I think about the monsters.\"",
+        "recallAsks": {"a_tell": "yn", "a_vague": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You told me about people sharing food they couldn't spare. Quiet. No performance. Seen it again since?\"",
 "a_vague": "\"You said you couldn't pick one kindest thing — probably luckier than you admit. Still lucky?\"",
@@ -6310,6 +6335,7 @@
         ],
         "follow": "\"Nothing's wasted. Not really. It all comes back around.\"",
         "deeper": "\"Being {an_occ} taught me to read people fast — who's lying, who's scared, who needs a job. Turns out that's a survival skill. Who knew.\"",
+        "recallAsks": {"a_tell": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_tell": "\"You said patience was your old-life superpower — really waiting, without fidgeting. Still your answer?\"",
 "a_deflect": "\"You said your old life feels like a TV show you watched once. Any episodes worth rewatching?\""
@@ -6369,6 +6395,7 @@
         ],
         "follow": "\"Someone should sing. Not me. But someone.\"",
         "deeper": "\"Under my breath, when I'm working. Old songs from {origin}. The words are half gone but the tune holds. Tunes outlast everything.\"",
+        "recallAsks": {"a_yes": "yn", "a_no": "yn"},
         "recalls": {
 "a_yes": "\"You've been singing in the creek. Badly, by your own admission. Heard anything worth stealing yet?\"",
 "a_no": "\"You said singing feels wrong, somehow. Does it still? Or has that moved?\"",
@@ -6404,6 +6431,7 @@
           "\"Work. I just worked — fixed things, carried things, dug. If my hands were busy my head couldn't do the math on what we'd lost.\"",
           "\"Honestly? I don't think anything got me through. I just didn't stop. Some mornings that's the whole story — you keep not-stopping until not-stopping feels like a plan.\""
         ],
+        "recallAsks": {"a_shock": "open", "a_person": "yn"},
         "recalls": {
 "a_shock": "\"You said shock got you through the first week. Just kept moving. What's carrying you now?\"",
 "a_person": "\"You said one person kept you going, that first week. Are they still here? Still keeping you going?\""
@@ -6433,6 +6461,7 @@
         ],
         "follow": "\"Feel it, then use it. That's the whole trick. I'm still learning it myself.\"",
         "deeper": "\"Anger's a fire — useful if you cook with it, deadly if you sleep next to it. I cook with mine. Most days.\"",
+        "recallAsks": {"a_yes": "yn", "a_tired": "yn"},
         "recalls": {
 "a_yes": "\"You said you were furious. Most days. Still carrying it?\"",
 "a_tired": "\"You said you were too tired to be angry. Rested any since?\"",
@@ -6463,6 +6492,7 @@
         ],
         "follow": "\"Dreams are the one place they can't touch. Guard them.\"",
         "deeper": "\"{origin}, always. Same dream: I'm walking home and the street keeps getting longer. I wake up tired, like I actually walked it.\"",
+        "recallAsks": {"a_before": "yn", "a_now": "open"},
         "recalls": {
 "a_before": "\"You said you dream about before. Every night — the only place it still exists. Is it still there?\"",
 "a_now": "\"You said the dreams are all this now. Still just here? Or has before come back?\""
@@ -6521,6 +6551,7 @@
         ],
         "follow": "\"Days, weeks — we'll make new names for them if we have to.\"",
         "deeper": "\"I count meals, not days. Three meals since the rain. Two since the alarm. Days are for people with calendars. I have a stomach.\"",
+        "recallAsks": {"a_count": "day", "a_lost": "yn", "a_guess": "yn"},
         "recalls": {
 "a_count": "\"You said you count the days — someone has to. What's the count today? Still keeping it?\"",
 "a_lost": "\"You'd lost track of the days too. Decided yet whether it matters?\"",
@@ -6551,6 +6582,7 @@
         ],
         "follow": "\"We're all students of the same hard school. Share your notes sometime.\"",
         "deeper": "\"{skill}. Sounds small. But small useful things stack — and one day you look up and you're the person everyone asks. That's how it happens.\"",
+        "recallAsks": {"a_hunger": "yn", "a_self": "yn"},
         "recalls": {
 "a_hunger": "\"You said the most useful thing you learned is being hungry and going anyway. Still the lesson?\"",
 "a_self": "\"You said you'd learned you can do more than you thought. Proven it again since?\""
@@ -6581,6 +6613,7 @@
         ],
         "follow": "\"We should do something fun. Deliberately. Like medicine.\"",
         "deeper": "\"I was {an_occ} — fun was whatever I could steal between shifts. Now fun is watching the fire and not being afraid. It's a downgrade and an upgrade.\"",
+        "recallAsks": {"a_people": "yn", "a_hobby": "yn", "a_deflect": "yn"},
         "recalls": {
 "a_people": "\"You said fun was just being around your people. Do we count? Are we trying?\"",
 "a_hobby": "\"You had a whole thing — hobbies, projects. Ever think about starting one here?\"",
@@ -7702,6 +7735,25 @@
       "\"Checking in. No agenda. How's your head?\"",
       "\"I've got tea. Well — hot leaf water. But it's warm and I'm sharing.\"",
       "\"Walk the perimeter with me? Quiet company. No big talk.\""
+    ]
+  },
+  "mysteries": {
+    "monsters": [
+      "The treeline, this morning — something moved out there, big. By the time I looked properly it was gone. But I saw it.",
+      "Something's been moving out past the treeline. I'm not the only one who's seen it.",
+      "I don't know what's moving out there, but something is. Keep your eyes up past the treeline.",
+      "Something's been moving out past the treeline. I can't name it, but I can feel it. Don't go out alone.",
+      "The woods don't feel empty tonight. They haven't for a while. Stay close to the fire.",
+      "You said it was just the wind. Probably. I'm still not sure 'probably' covers it."
+    ],
+    "system": [
+      "The System never answers, but it leaves fingerprints. I collect those.",
+      "The System? It forgot food. I don't trust anything that forgets food."
+    ],
+    "situation": [
+      "You said something's testing us. I've been turning that over ever since.",
+      "You said something took us. Something big. I keep watching the sky since you said it.",
+      "You thought it felt like a test. I'm still turning that over."
     ]
   },
   "theorizeAsks": [

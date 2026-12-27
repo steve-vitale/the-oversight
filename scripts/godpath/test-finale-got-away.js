@@ -44,7 +44,7 @@ const T = K.reporter('finale-got-away');
   T.ok('with all of them up it says so, short enough for the button', /Still to face: all three, one of them hurt\.$/.test(G.assaultLeaveNote()), G.assaultLeaveNote());
   place(); start(); foe('finale_crew').alive = false; foe('finale_crew').hp = 0; foe('spoiler').hp = 100;
   const leave = G.assaultLeaveNote();
-  T.ok('before you do, it says what leaving means: who is still to face, and how hurt', /^The assault ends for all of you\. Still to face: The Spoiler \(badly hurt\); The Network Note\.$/.test(leave), leave);
+  T.ok('before you do, it says what leaving means: who is still to face, and how hurt', /^The assault ends\. Still to face: The Spoiler \(badly hurt\); The Network Note\.$/.test(leave), leave);
   const run = G.fightChoices ? G.fightChoices().choices.filter(c => /^escape:/.test(c.id)) : [];
   T.ok('on the way out itself', run.length > 0 && run.every(c => c.promise.includes('Still to face: The Spoiler')), run.map(c => c.promise).join(' | '));
   r = end({}, 'fled');

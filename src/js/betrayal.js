@@ -5758,7 +5758,7 @@
           // pilot: tellside/askheard/bribe dry streaks). Game logic already
           // guards true repeats (tellSide's toldSide, etc.). Same exemption
           // the r24 inviteBeat gave the accept outcome.
-          line = this.sayLine(vid, line, Object.assign({ fallback: () => this.convoSelfRepeatLine(vid), diegeticAct: true }, sopts)) || line;
+          line = this.sayLine(vid, line, Object.assign({ fallback: () => this.convoSelfRepeatLine(vid), diegeticAct: true, aside: act !== 'askheard' }, sopts)) || line;
         }
         c.exchanges = (c.exchanges || 0) + 1;
       } catch (e) {}

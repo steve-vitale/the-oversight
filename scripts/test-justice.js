@@ -169,9 +169,9 @@ function ok(name, cond) {
 
   // --- 10. bribe with food can end the fight ---
   Game.state.scholar.inventory.push({ itemId: 'dried_meat', name: 'Dried meat', units: 20, kcalEach: 500 });
-  // monkeypatch Math.random for deterministic success
+  // a bribe buys off the hungry (w13 2026-12-26: tbTalkRead, a cause, not a coin)
+  for (const h of Game.tbfight.fighters.filter(f => f.kind === 'hostile' && f.villagerId)) Game.npcNeeds(h.villagerId).hunger = 75;
   const origRandom = Math.random;
-  Math.random = () => 0.01;
   Game.tbfight.turnIdx = Game.tbfight.order.indexOf('p');
   Game.tbFighter('p').acted = false;
   Game.tbPlayerTalk(hk, 'bribe');

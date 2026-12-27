@@ -166,6 +166,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
       return times(at.length, i => { s.day++; s.inventory = []; s.equipped = {}; s.mx = 4; s.my = 4; s.animal = { id: deer.id, mx: 4, my: 4, aware: 0, hunger: 10, stamina: 3, pstate: 'graze', edgeTurns: 0 };
         const R = Math.random, pr = G.encStrikeReact, lr = G.luckRoll, xb = G.encHuntXPBonus; let chance = null, n = 0; G.encHuntXPBonus = () => 0; G.encStrikeReact = () => false; const hw = G.encHuntWeapon; G.encHuntWeapon = () => ({ name: 'bow', range: 8 });
         G.luckRoll = function (k, c) { if (k === 'hunt') { chance = c; nth = n; } return lr ? lr.apply(this, arguments) : undefined; }; Math.random = () => (++n === nth ? at[i] : 0.999);
+        // Since 2026-12-26 a hard shot lands by the per-species tally, not a roll (test-hunt-read): a tally of
+        // 1 - at stands in for the old roll at 'at' (it lands exactly when its odds reach at).
+        G.state.causeTally = G.state.causeTally || {}; (G.state.causeTally.hunt = G.state.causeTally.hunt || {})[deer.id] = Math.max(0, 1 - at[i]);
         try { G.huntAnimal(); } finally { Math.random = R; G.encStrikeReact = pr; G.luckRoll = lr; G.encHuntXPBonus = xb; G.encHuntWeapon = hw; }
         return { chance, got: !s.animal, at: seen('p', 'night_eyes') }; }); };
     const dark = go([], true, [0.999, 0.999])[1].chance, eyes = go(['night_eyes'], true, [0.999, 0.999])[1].chance, mid = (dark + eyes) / 2;

@@ -84,11 +84,35 @@ function makeLink(asSub) {
   // A link made mid-week owes nothing for that week (2026-10-10): this one stood all of it.
   link.day = 7;
   var trustBefore = link.trust;
+  // The master answers by who it is (tributeWeek.js, w8 2026-12-25): a
+  // fed master that sees a fed Haven writes the short week down as owed.
+  // A starving one takes the week off Haven's shelf instead (4b).
+  Game.state.otherVillages[0].pantryKcal = 400000;
+  Game.state.village.pantry = [{ name: 'Test food', kcalEach: 1000, units: 400, spoilDay: 99 }];
+  var mr = Game.masterRead ? Game.masterRead(link) : null;
+  ok('scene 4: a fed master, a fed Haven, not hard', !mr || (!mr.mHungry && !mr.havenHungry && !mr.hard));
   Game.mshipState().lastLinkWeek = -99;
   Game.state.scholar.day = 14; // new week
   Game.linkTick();
   ok('unpaid tribute accrues arrears', link.arrears > 0);
   ok('unpaid tribute costs trust', link.trust < trustBefore);
+
+  // 4b. a starving master takes the unpaid week off Haven's shelf
+  freshGame();
+  link = makeLink(true);
+  link.tributePaidWeek = -5;
+  link.day = 7;
+  trustBefore = link.trust;
+  Game.state.village.pantry = [{ name: 'Test food', kcalEach: 1000, units: 40, spoilDay: 99 }];
+  var kcalBefore = Game.state.village.pantry[0].units;
+  Game.mshipState().lastLinkWeek = -99;
+  Game.state.scholar.day = 14;
+  Game.linkTick();
+  if (Game.tributeWeekSettle) {
+    ok('a starving master takes the week off the shelf', Game.state.village.pantry[0].units === kcalBefore - 2);
+    ok('what it took is not also owed', link.arrears === 0);
+    ok('taking it still costs trust', link.trust < trustBefore);
+  }
 
   // 5. demands: the primary calls; honor or refuse, both remembered
   freshGame();
