@@ -31,3 +31,18 @@ docs/OPEN-QUESTIONS.md, row "w5 traps close by nights, not dice".
   finds harm, this one says only what this change does on top of it.
 - Tracers only read the game. By sha1: trace6.js 9bb72cd20b, t62.js c4a86520b4,
   run-tc.sh 9f76fb10b0, read-tc.js f12cf26c5e. The reader refuses until all 64 are in.
+
+## Restarted on the final trap line: what changed in the terms, before any run was read
+
+The 64 were paused on the lead's order when the trap line was found at fault.
+The few runs then finished were never read, and were deleted on the lead's order.
+
+- Same seeds, 91301-91316, since nothing was read from them.
+- Base: the final trap line, src/, index.html and sw.js of 2465441c9b (later
+  commits on that branch change only docs), with scripts/ from the arm.
+  Arm: 1edbf0bdf9. Everything else above stands.
+- The neighbours' catch adds nothing to their stores in either arm.
+- **Lost Havens, the lead's count of 2026-12-27:** one that starved out counts
+  when the arm loses it and the base keeps it, same bot and seed. Two or more
+  of those is unresolved, whatever the interval says.
+- It starts after the trap line's confirm (91901-91916) has been read.
