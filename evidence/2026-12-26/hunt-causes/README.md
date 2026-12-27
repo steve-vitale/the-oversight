@@ -159,6 +159,19 @@ Spawning comes after the hunt roll, per the lead.
   - hunted kcal, with the land's apex predators (isRegionPredator) and other
     prey apart;
   - every carcass by how it was taken (hunted, trapped, netted, fished).
+- **Ending kind** (amended 2026-12-27 before any panel run, on the lead's
+  caution; neutrality on 93429 re-run with it). The observer records how each
+  run ended:
+  - day cap;
+  - Table won, downgraded or rock bottom;
+  - lone death;
+  - a failed mantle;
+  - the road's end;
+  - village lost, which is G.villageLost only, with its why.
+  The harness label over-other is never used as an outcome. Havens lost is
+  read from G.villageLost. Table wins and death endings are paired like the
+  other outcomes. The tools are in panel-tools/: hko.js is the observer, mk.js
+  builds the probe, run.sh runs the panel, an.js does the analysis.
 - **Outcomes.** Paired by seed and policy, each with a bootstrap 95%
   interval: resident days, havens lost, human deaths, hungry days,
   low-pantry days, pantry at the end, and wins.
