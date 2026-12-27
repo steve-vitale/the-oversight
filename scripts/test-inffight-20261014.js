@@ -325,7 +325,10 @@ async function newDuelGame(seed, opts) {
     const wrFgDirect = Game.encWantRange(fg, { type: 'direct', range: 3 });
     console.log(`G3: wantRange hummice=${wrHum} toad=${wrToad} focus_group/burst=${wrFg} focus_group/direct=${wrFgDirect}`);
     ok('G3: hummice burst want-range unchanged', wrHum === 2, 'got ' + wrHum);
-    ok('G3: toad burst want-range unchanged', wrToad === 3, 'got ' + wrToad);
+    // Changed on purpose (w8 2026-12-27): every beast closes to its own blow. The toad
+    // used to stop at radius + 1 (3 for this bare burst), one square outside its croak;
+    // it now closes to the burst's own reach, like every beast.
+    ok('G3: toad burst want-range is its own reach', wrToad === Game.tbBlowReach(burst) && wrToad === 1, 'got ' + wrToad);
     if (FIX_ON) {
       ok('G3: focus_group burst want-range calibrated', wrFg === 1, 'got ' + wrFg);
       ok('G3: focus_group direct unaffected', wrFgDirect === 3, 'got ' + wrFgDirect);

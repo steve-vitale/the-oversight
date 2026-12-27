@@ -3070,3 +3070,14 @@ Sending people to meet a Producer is survival-affecting (deaths, resident-days,
 veterans). An agent decision on the lead's call (a), not Steve's words;
 measured on fresh seeds 77001-77016 against 1241c35459 before merging
 (evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.
+
+## Every beast closes to what its own blow reaches (2026-12-27, w8, agent/w8-close-reach)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How near a beast comes before it stops to strike | game.js encWantRange (new tbBlowReach), read by the approach loop in tbMonsterTurn | 4 squares for any line, beam, charge, burst or ambush blow, whatever its reach (the Herald reaches 3 at most); the belltoad radius + 1 | the blow's own reach, at most 4: line/beam/charge its length, burst/ambush its radius, melee its reach, lunge/direct its range; the Focus Group closes to its radius as before, the hummice still 2 |
+
+An agent decision on the lead's task from w14's find, not Steve's words. A bow
+could shoot about 20 kinds from outside their blow for free. Survival-affecting
+(fights land harder on bearers and helpers): measured by the danger 16 on seeds
+91801-91816 against 0a90c60774 (evidence/2026-12-27/close-reach). [needs-eyes]

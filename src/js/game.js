@@ -46945,7 +46945,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // spear reach. Bombarding from 3 made them unhittable; the fight is a
       // brawl around the hum, not a siege.
       if (pat.type === 'burst' && this.humiceIs(m)) return 2;
-      if (pat.type === 'burst' && this.toadIs(m)) return (pat.radius || 2) + 1;
+      // BELLTOAD: it closed to radius + 1, one square outside its own croak, so a
+      // bearer who held still was never hit (w8 2026-12-27): it closes to its
+      // reach like every beast (below).
       // FOCUS GROUP CLOSE (longsim scale-wall r19 arm 1, 2026-10-14): the
       // lead's Deliberation is a SELF-CENTERED burst (radius 1 — patternCells
       // centers burst on the attacker), but the default want-range for burst
@@ -46958,8 +46960,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // can actually land. Follows the hummice/toad calibration precedent.
       // Steve's rule: monsters were sent to fight — the group closes; it
       // never leaves, never disengages. FOCUSGROUP_CLOSE=0 disables (RED).
-      if (pat.type === 'burst' && this.focusGroupIs(m) && this.focusGroupCloseOn()) return pat.radius || 1;
-      return 4;
+      if (pat.type === 'burst' && this.focusGroupIs(m)) return this.focusGroupCloseOn() ? (pat.radius || 1) : 4;
+      // EVERY BEAST CLOSES TO ITS OWN BLOW (w8 2026-12-27, from w14's find; the
+      // lead: the rule for all). The generic stop was 4 squares whatever the
+      // blow reached: the Herald's First Omen reaches 3 and its bursts 1, so a
+      // bow 4 off was never touched, and about 20 kinds had the same gap in
+      // their data. A beast now stops where its blow can land, and no farther
+      // off than it stopped before (tbBlowReach).
+      return Math.min(4, this.tbBlowReach(pat));
+    },
+    // tbBlowReach(pat): how far a blow reaches from its square, in the
+    // squares tbBlowGap counts: a line, beam or charge its length (5 when
+    // the data gives none), a burst or ambush its radius (1), melee its
+    // reach, a lunge or a direct strike its range; a sweeping beam and a
+    // blow that lands on the aim point wherever it is reach without limit
+    // (combat.js patternCells, tbBeamCells). Per blow; tbMonsterReach (walking
+    // clear of a fight) reads the primary attack its own way.
+    tbBlowReach(pat) {
+      const t = (pat || {}).type;
+      if (t === 'line' || t === 'beam' || t === 'charge') return pat.sweep ? Infinity : (pat.length || 5);
+      if (t === 'burst' || t === 'ambush') return pat.radius || 1;
+      if (t === 'melee') return pat.reach || 1;
+      if (t === 'direct' || t === 'lunge') return pat.range || 3;
+      return Infinity;
     },
     // FOCUS-GROUP CLOSE gate (longsim scale-wall r19 arm 1, 2026-10-14):
     // default ON; FOCUSGROUP_CLOSE=0 disables for before/after measurement

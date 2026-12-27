@@ -40,9 +40,13 @@ const F = require('../lib/fight-fixture');
   };
   const n = { saidHit: 0, saidMiss: 0, quietHit: 0, quietMiss: 0 }, wrong = [];
   const FOES = ['callback', 'belltoad', 'murkcap', 'gallowdeer', 'stiltstalker', 'bulldozer', 'mirror_stag', 'redactor'].filter(id => (G.data.monsters || []).some(m => m.id === id));
+  // The second meeting brings two people of Haven (w8 2026-12-27): every beast now
+  // closes to its own blow, so a bearer alone is nearly always inside it and the
+  // misses this claim needs came from beasts stopping short. With a party, some
+  // blows go for a helper and miss the bearer who stood still.
   for (const id of FOES) for (let i = 0; i < 2; i++) {
     Math.random = K.H.mulberry32(9101 * 7919 + i * 104729 + id.length);
-    try { F.meet(G, id, { i, known: true, hp: 4000 }); } catch (e) { wrong.push(id + ' would not start: ' + e.message); continue; }
+    try { F.meet(G, id, { i, known: true, hp: 4000, party: i ? 2 : 0 }); } catch (e) { wrong.push(id + ' would not start: ' + e.message); continue; }
     const f = G.tbfight;
     for (let g = 0; f && G.tbfight === f && !f.over && g < 24; g++) {
       if (!G.tbIsPlayerTurn()) { G.tbAdvance(); continue; }
