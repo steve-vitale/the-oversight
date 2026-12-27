@@ -42008,6 +42008,19 @@
      "cmd": "scripts/test-burial.js"
     }
    ]
+  },
+  {
+   "id": "their-fight-our-deed",
+   "area": "table",
+   "why": "Another haven's party that fights a kind over held ground and gets away must not count as Haven having faced it. test-whose-fight must see our deeds and the seat stay as they were.",
+   "file": "src/js/progression.js",
+   "find": "const theirs = String(args[0]).startsWith('aid:');",
+   "replace": "const theirs = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-whose-fight.js"
+    }
+   ]
   }
  ]
 }
