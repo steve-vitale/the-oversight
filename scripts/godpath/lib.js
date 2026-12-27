@@ -265,8 +265,29 @@ function noSnareTheft(Game) {
   return () => { if (had) ev.snares = old; else delete ev.snares; };
 }
 
+// Haven knows its water the way play teaches it (w12 2026-12-26): one
+// resident at home stood on the nearest true water ground to Haven, and the
+// night's hearth told everyone there (villager-brain.js vbrainHallWater).
+// Returns {x, y, terrain, by} or null when the board holds no water.
+function hallKnowsWater(G, by) {
+  const v = G.state.village, hx = v.px ?? 4, hy = v.py ?? 4;
+  let best = null;
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+    const t = G.tileAt(x, y);
+    if (!t || !G.vbrainIsWaterGround(t.type) || (x === hx && y === hy)) continue;
+    const d = Math.max(Math.abs(x - hx), Math.abs(y - hy));
+    if (!best || d < best.d) best = { x, y, d, terrain: t.type };
+  }
+  if (!best) return null;
+  const home = (v.roster || []).filter(id => id !== G.villagerId && !(v.away || {})[id] && G.getPerson(id) && !G.getPerson(id).dead);
+  const who = by || home[0];
+  G.vbrainNotePlace(who, best.x, best.y);
+  G.vbrainHallWater();
+  return { x: best.x, y: best.y, terrain: best.terrain, by: who };
+}
+
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
-  deedGates, withDeedGates, raidDen, standWild, noSnareTheft,
+  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, hallKnowsWater,
 };
