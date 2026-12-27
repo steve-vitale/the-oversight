@@ -110,7 +110,7 @@ Math.random = function () { return rng(); };
 function reseed(s) { rng = mulberry32(s); }
 
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
+const FILES = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
   'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',

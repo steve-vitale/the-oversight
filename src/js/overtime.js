@@ -258,6 +258,7 @@
     const w = function () {
       const r = orig.apply(this, arguments);
       try { this.overtimeTick(); } catch (e) { console.warn('overtime endDay', e); }
+      try { if (typeof this.tableReadTick === 'function') this.tableReadTick(); } catch (e) { console.warn('table read endDay', e); }
       return r;
     };
     w.__overtimeWrapped = true;

@@ -25,10 +25,20 @@
 //     (challenge/end_it_before cost time_min 5 -> 3 ticks; success also
 //     burns a 40 kcal tier per the prior arm).
 //   C dive boundary: water_breathing.dive_deep costs time_min 30 -> 15
-//     ticks and is once per tile per day, but its precheck reads the
-//     PRE-payment day — the predictor's missed coverage. Boundary = 500
-//     (500+15 >= 512 rolls the day). Pair: flag-set boundary (expect
-//     precheck refuse) vs flag-unset boundary (expect success, new day).
+//     ticks and is once per tile per day. Boundary = 500 (500+15 >= 512
+//     rolls the day). PREMISE MOVED (w12 2026-12-27): this arm first pinned
+//     the precheck reading the PRE-payment day, which refused a dive the
+//     impl keys to tomorrow. sim-divedeep-fix-b (0761aab9bd, 2026-10-28)
+//     fixed that on purpose: the precheck now predicts the post-payment
+//     day. So, at the boundary:
+//       C-500-flag (today's flag set): a dive that lands tomorrow is
+//         offered and goes through, stamped on the NEW day; today's stamp
+//         stays.
+//       C-500-flag-tomorrow (tomorrow's flag already set): refused before
+//         payment with the dive sentence, 0/0/0 (the refusal reads the
+//         right day, not a weaker check).
+//       C-500-noflag: succeeds as tomorrow's dive.
+//       C-100-flag: away from the boundary, refused before payment.
 //   D target=null matrix: _actionAvailable (forced null) for every
 //     target-sensitive action, in states where a real-target tap would
 //     succeed and where it would not. Button state recorded verbatim.
@@ -170,7 +180,8 @@ async function groupC(seed) {
   const wt = findWaterTile(G0);
   if (!wt) { rec({ group: 'C-dive', seed, skipped: 'no-water-tile' }); console.log(`C seed=${seed} SKIPPED no water tile`); return; }
   const cases = [
-    { id: 'C-500-flag', ticks: 500, flag: true, expect: 'refuse-boundary' },
+    { id: 'C-500-flag', ticks: 500, flag: true, expect: 'success-tomorrow' },
+    { id: 'C-500-flag-tomorrow', ticks: 500, flag: true, flagDay: 1, expect: 'refuse-boundary' },
     { id: 'C-500-noflag', ticks: 500, flag: false, expect: 'success-boundary' },
     { id: 'C-100-flag', ticks: 100, flag: true, expect: 'refuse' },
   ];
@@ -178,7 +189,9 @@ async function groupC(seed) {
     const { Game, s, v } = await base(seed, ['water_breathing']);
     const w = findWaterTile(Game);
     Game.map.px = w.x; Game.map.py = w.y;
-    const key = w.x + ',' + w.y + ':' + s.day;
+    const day0 = s.day;
+    const key = w.x + ',' + w.y + ':' + (day0 + (c.flagDay || 0));
+    const todayKey = w.x + ',' + w.y + ':' + day0, tomorrowKey = w.x + ',' + w.y + ':' + (day0 + 1);
     s.diveDayTiles = c.flag ? { [key]: true } : {};
     setPos(Game, c.ticks);
     const before = snap(Game);
@@ -188,8 +201,10 @@ async function groupC(seed) {
     try { result = Game.useAbility('water_breathing', 'dive_deep'); } catch (e) { err = String(e && (e.stack || e.message)); }
     cap.restore();
     const after = snap(Game);
+    const tiles = s.diveDayTiles || {};
     rec({ group: 'C-dive', seed, case: c.id, tile: w, before, after, d: delta(before, after),
-      result, err, btnOk: btn.ok, btnWhy: btn.why, sayTail: cap.lines.slice(-2) });
+      result, err, btnOk: btn.ok, btnWhy: btn.why, sayTail: cap.lines.slice(-2),
+      todayStamp: !!tiles[todayKey], tomorrowStamp: !!tiles[tomorrowKey] });
     console.log(`C ${c.id} seed=${seed} tile=${w.type}@${w.x},${w.y} result=${result} day=${before.day}->${after.day} ticks=${before.dayTicks}->${after.dayTicks} kcal=${before.kcal}->${after.kcal} btn=${btn.ok} why=${(btn.why || '').slice(0, 80)}`);
   }
 }
@@ -221,8 +236,10 @@ async function groupD(seed) {
   }
   // D3: calm_beast — scaffolded fight (repo's own test pattern: direct
   // Game.tbfight assignment, as in test-abilities-break-20261010.js).
-  // The precheck only reads tbfight.fighters via tbFighter, so this pins
-  // the button half exactly; the tap half is attempted and reported raw.
+  // Design change (w12 2026-12-27): Calm reaches animals on the hunt and
+  // never a person, and there is nothing to calm in a fight. Beside a
+  // hostile person the button is refused with 'Nothing here to calm', and
+  // the explicit-target tap at that person is refused before any payment.
   {
     const { Game, s, v, partner } = await base(seed, ['animal_ken']);
     const before = snap(Game);
@@ -341,9 +358,15 @@ async function groupE(seed) {
     } else if (r.group === 'C-dive') {
       if (r.skipped) continue;
       if (r.case === 'C-500-flag') {
-        if (r.btnOk !== false) failures.push(`C seed=${r.seed}: boundary flag-set dive button should be disabled (pre-payment-day precheck)`);
+        if (r.btnOk !== true) failures.push(`C seed=${r.seed}: boundary dive with only today's stamp lands tomorrow, its button should be enabled, got ${r.btnOk} (${(r.btnWhy || '').slice(0, 80)})`);
+        if (r.result !== true || r.d.dDay !== 1 || r.after.dayTicks !== 0)
+          failures.push(`C seed=${r.seed}: boundary dive with only today's stamp should go through as tomorrow's dive, got result=${r.result} d=${JSON.stringify(r.d)} afterTicks=${r.after.dayTicks}`);
+        if (!r.tomorrowStamp || !r.todayStamp)
+          failures.push(`C seed=${r.seed}: tomorrow's dive should be stamped on the new day and keep today's stamp, got today=${r.todayStamp} tomorrow=${r.tomorrowStamp}`);
+      } else if (r.case === 'C-500-flag-tomorrow') {
+        if (r.btnOk !== false) failures.push(`C seed=${r.seed}: boundary dive already stamped for tomorrow, button should be disabled (post-payment-day precheck)`);
         if (r.result !== false || r.d.dDay !== 0 || r.d.dTicks !== 0 || r.d.dKcal !== 0)
-          failures.push(`C seed=${r.seed}: boundary flag-set dive tap should refuse pre-payment, got result=${r.result} d=${JSON.stringify(r.d)}`);
+          failures.push(`C seed=${r.seed}: boundary dive already stamped for tomorrow should refuse pre-payment, got result=${r.result} d=${JSON.stringify(r.d)}`);
         if (!(r.btnWhy || '').includes('Already worked this water today'))
           failures.push(`C seed=${r.seed}: boundary dive button reason should be the dive sentence, got: ${(r.btnWhy || '').slice(0, 100)}`);
       } else if (r.case === 'C-500-noflag') {
@@ -365,6 +388,8 @@ async function groupE(seed) {
       if (r.ability === 'animal_ken') {
         if (r.btnOk !== false) failures.push(`D seed=${r.seed} calm_beast: null-target button should be disabled, got ${r.btnOk}`);
         if (!(r.btnWhy || '').includes('Nothing here to calm')) failures.push(`D seed=${r.seed} calm_beast: button reason should be 'Nothing here to calm', got: ${(r.btnWhy || '').slice(0, 100)}`);
+        if (r.tapResult !== false || r.tapErr) failures.push(`D seed=${r.seed} calm_beast: a tap at a person in a fight should be refused, got ${r.tapResult} err=${r.tapErr ? 'yes' : 'no'}`);
+        if (r.before && r.after && (r.after.day !== r.before.day || r.after.dayTicks !== r.before.dayTicks || r.after.kcal !== r.before.kcal)) failures.push(`D seed=${r.seed} calm_beast: a refused tap moved state ${JSON.stringify({ before: r.before, after: r.after })}`);
       }
       if (r.ability === 'mediator') {
         if (r.hasDispute === false && r.btnOk !== false) failures.push(`D seed=${r.seed} mediator: no-dispute button should be disabled`);
@@ -386,6 +411,9 @@ async function groupE(seed) {
       else if (r.flagSet === false && r.rowAvailable !== true) failures.push(`E seed=${r.seed} ${r.ability}: flag-unset legacy button should be enabled`);
     }
   }
+  // The dive boundary must actually run: a seed with no water would pass C vacuously.
+  for (const id of ['C-500-flag', 'C-500-flag-tomorrow', 'C-500-noflag', 'C-100-flag'])
+    if (!rows.some((r) => r.group === 'C-dive' && r.case === id)) failures.push(`C: case ${id} never ran (no water tile on any seed)`);
   if (failures.length) {
     console.log('FAILURES (' + failures.length + '):');
     for (const f of failures) console.log('  - ' + f);

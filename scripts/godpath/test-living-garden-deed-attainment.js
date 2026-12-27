@@ -9,15 +9,16 @@ const cp = require('child_process');
 const path = require('path');
 const K = require('./lib');
 
-// Sixteen villages, eight in a row from each of two seeded loads. It took 120
+// Eight villages, four in a row from each of two seeded loads. It took 120
 // seconds: one load a village, every dawn reading back the saves of finished
 // runs, and rosters of 2, 4 and 8 that no check reads (w16 2026-12-24). For
 // the old panel, one load a village on 16 seeds, the full run has
-// scripts/test-living-garden-16-loads.js.
+// scripts/test-living-garden-16-loads.js. (Quick had sixteen villages until
+// 2026-12-27: 620 dawns, with no one part of a dawn to blame.)
 const SCREENING = (process.env.SEEDS
   ? process.env.SEEDS.split(',').map(s => Number(s.trim())).filter(Number.isFinite)
   : [7, 42]);
-const VILLAGES = Number(process.env.VILLAGES || 8);
+const VILLAGES = Number(process.env.VILLAGES || 4);
 const ROSTERS = (process.env.ROSTERS || '9').split(',').map(Number);
 const PANEL = SCREENING.length * VILLAGES;
 

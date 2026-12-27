@@ -57,7 +57,7 @@ const ROOT = path.join(__dirname, '..');
 const BEFORE = !!process.env.BEFORE;
 const MODE = process.env.MODE || 'parent'; // parent | child
 
-const PRE = ['src/js/engine/state.js', 'src/js/game.js'];
+const PRE = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/game.js'];
 if (BEFORE && MODE === 'parent') {
   for (const f of PRE) {
     execSync(`git show HEAD:${f} > /tmp/bp4-before-${path.basename(f)}`, { cwd: ROOT });

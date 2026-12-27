@@ -56,6 +56,10 @@ const K = require('./lib'), T = K.reporter('standing asks');
     vw.clean = 0; vw.dirty = 0;
     const cap = G.waterCapL(), carry = G.waterCarryL(R, 1);
     v.assignments[R].lastDay = null;
+    // PREPARED (w12 2026-12-26): a day at the creek needs a creek within a
+    // day's walk that they know; this seed's nearest is three rings out (a
+    // long walk, test-water-far.js). A Haven beside a creek, told at the hearth.
+    G.map.tiles[v.py ?? 4][(v.px ?? 4) + 1].type = 'creek'; K.hallKnowsWater(G, R);
     calls.length = 0;
     day();
     const got = vw.clean + vw.dirty;

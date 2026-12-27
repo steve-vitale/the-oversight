@@ -626,6 +626,21 @@
     } catch (e) { return []; }
   }
 
+  // WHY A FIRE WILL NOT ANSWER (w8 2026-12-25, the lead): a debt between
+  // Haven and an allied village keeps its people home, and the words say
+  // which way it runs and how much, in food: they still owe, or we do.
+  // Every reason that holds is named, not only the first.
+  function titanRefuseWhy(trust, opinion, arrears, havenOwes) {
+    var why = [];
+    if (trust < 25) why.push('they do not trust this coalition with their people');
+    if (opinion < -10) why.push('old blood between you');
+    if ((arrears || 0) > 0) {
+      var n = Math.round(arrears).toLocaleString();
+      why.push(havenOwes ? 'Haven still owes them ' + n + ' kcal of tribute' : 'they still owe Haven ' + n + ' kcal of tribute');
+    }
+    return why.length > 1 ? why.slice(0, -1).join(', ') + ' and ' + why[why.length - 1] : (why[0] || 'debts unpaid between you');
+  }
+
   function titanLinkOther(link) {
     try {
       if (Game._linkOther) return Game._linkOther(link, 'haven');
@@ -812,7 +827,7 @@
         } catch (e) { freeAdults = 0; }
         var contribution = wouldRefuse ? 0 : faces.length;
         out.links.push({ villageId: vid, name: (ov && ov.name) || null, trust: trust, opinion: opinion,
-          arrears: arrears, quota: quota, already: already, snapFree: snapFree,
+          arrears: arrears, havenOwes: link.subordinate === 'haven', quota: quota, already: already, snapFree: snapFree,
           generatedHere: generatedHere, freeAdults: freeAdults,
           wouldRefuse: wouldRefuse, contribution: contribution,
           naiveContribution: faces.length,
@@ -961,8 +976,7 @@
           if (refusals.length) {
             rLine += ' ' + refusals.map(function (l) {
               var nm = l.name || 'them';
-              var why = l.trust < 25 ? 'they do not trust this coalition with their people' :
-                l.opinion < -10 ? 'old blood between you' : 'debts unpaid between you';
+              var why = titanRefuseWhy(l.trust, l.opinion, l.arrears, l.havenOwes);
               return nm + ' cannot answer while ' + why + '.';
             }).join(' ');
           } else {
@@ -1107,8 +1121,7 @@
       // refusal: fear, hatred, arrears, recent grief — said aloud with reasons.
       // A yoked village has no say (roads.js levy).
       if (!levy && (trust < 25 || opinion < -10 || (link.arrears || 0) > 0)) {
-        var why = trust < 25 ? 'they do not trust this coalition with their people' :
-          opinion < -10 ? 'old blood between you' : 'debts unpaid between you';
+        var why = titanRefuseWhy(trust, opinion, link.arrears || 0, link.subordinate === 'haven');
         link.trust = Math.max(0, trust - 8);
         Game.say('— ' + nm + ' REFUSES. ' + why + '. (trust −8 — refusals are remembered.)');
         return;
@@ -2324,7 +2337,7 @@
     var kept = lead && lead.hp < lead.maxHp ? ' It keeps its wounds' : '';
     if (net && Game.networkBreaksUp && Game.networkBreaksUp(f)) return 'The march ends here for good: too few blades are left to go on.';
     // The crew is several bodies: who is left, and how hurt, is what you leave.
-    if (node === 'finale_crew' && Game.finaleStillToFace) return 'The assault ends for all of you. Still to face: ' + Game.finaleStillToFace(f) + '.';
+    if (node === 'finale_crew' && Game.finaleStillToFace) return 'The assault ends. Still to face: ' + Game.finaleStillToFace(f) + '.';
     if (march) return 'The assault ends here.' + (kept ? kept + '; your' : ' Your') + ' blades fall back with you.';
     return 'The assault ends here' + (kept ? '.' + kept + '; the' : ', and the') + ' muster breaks up.';
   }

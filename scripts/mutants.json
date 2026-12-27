@@ -874,8 +874,8 @@
    "area": "table",
    "why": "the lesser seat needs a recognised god class",
    "file": "src/js/table.js",
-   "find": "const lesser = !gaps.early && !gaps.late",
-   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && !gaps.early && !gaps.late",
+   "find": "const lesser = this.lesserShort(detail).length === 0;",
+   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && this.lesserShort(detail).length === 0;",
    "mustKill": "\"the table prices the run, never gates on godhood\" (AGENTS.md, docs/TABLE.md)"
   },
   {
@@ -1530,8 +1530,8 @@
    "area": "abilities",
    "why": "a press is answered but the skill never runs",
    "file": "src/js/journeys.js",
-   "find": "      G.activateAbility(id);\n      // What the action taught",
-   "replace": "      void 0;\n      // What the action taught",
+   "find": "      const r = G.activateAbility(id);\n      // What the action taught",
+   "replace": "      const r = void 0;\n      // What the action taught",
    "checks": [
     {
      "cmd": "scripts/test-playloop-own-actions.js"
@@ -2789,7 +2789,7 @@
    "area": "instruments",
    "why": "the probe is blind to villagers casting abilities, so held-but-never-used lists every villager power",
    "file": "scripts/sim-value-probe.js",
-   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) inc(R.abilities.used, id, n);",
+   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) used(id, n);",
    "replace": "",
    "checks": [
     {
@@ -6239,7 +6239,7 @@
    "area": "instruments",
    "why": "a misspelt sit rule quietly plays the old one, so an arm compares the old rule with itself",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (rule && rule !== 'seen') throw",
+   "find": "  if (rule !== 'seen' && rule !== 'price') throw",
    "replace": "  if (false) throw",
    "checks": [
     {
@@ -8223,7 +8223,7 @@
     },
     {
      "file": "scripts/policies/capable.js",
-     "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+     "find": "    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
      "replace": "    void 0;"
     }
    ],
@@ -8741,7 +8741,7 @@
    "area": "food",
    "why": "the food trip is never offered at the dawn pick",
    "file": "src/js/villager-objectives.js",
-   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; }",
+   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; }",
    "replace": "try { wfPicks = null; }",
    "checks": [
     {
@@ -9223,10 +9223,10 @@
   {
    "id": "work-food-water-half-day",
    "area": "food",
-   "why": "a water run takes a drawn half-day again",
+   "why": "a water run takes a drawn half-day again, not its walk there and back (a part a ring each way; objWaterRun)",
    "file": "src/js/villager-objectives.js",
-   "find": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);",
-   "replace": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(2, dist + 1);",
+   "find": "o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;",
+   "replace": "o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 + Math.floor(R() * 2);",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -9316,8 +9316,8 @@
    "area": "food",
    "why": "a hunt wound is a roll again",
    "file": "src/js/game.js",
-   "find": "      if (guard >= threat) return 0;",
-   "replace": "      if (Math.random() >= 0.15) return 0;",
+   "find": "      if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };",
+   "replace": "      if (Math.random() >= 0.15) return { dmg: 0, causes, defense: def, threat, guard };",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -9329,8 +9329,8 @@
    "area": "food",
    "why": "small game wounds as a dangerous animal does",
    "file": "src/js/game.js",
-   "find": "      if (threat <= 0) return 0;\n      const stance",
-   "replace": "      if (threat <= 0) threat = 0.5;\n      const stance",
+   "find": "      if (!(base > 0)) return none;",
+   "replace": "      if (!(base > 0)) base = 0.5;",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -12169,7 +12169,7 @@
    "area": "instruments",
    "why": "lead 2026-12-18: the warned walk home was blocked 141 of 246 times (33011: rubble, 0 kcal, four tiles from Haven, days 15-18); a starving bearer clears the way the game lets anyone clear",
    "file": "scripts/policies/capable.js",
-   "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+   "find": "    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
    "replace": "",
    "checks": [
     {
@@ -19092,6 +19092,71 @@
    ]
   },
   {
+   "id": "pack-topped-up-every-meal",
+   "area": "food",
+   "why": "a pack is filled from Haven's stores at every meal instead of once a day, so nobody away ever runs short",
+   "file": "src/js/game.js",
+   "find": "      if (p && !p.topUpDone) {",
+   "replace": "      if (p) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-topped-up",
+   "area": "food",
+   "why": "a short pack is not filled at the meal (6d3e3f5c96), so people away go hungry beside full stores",
+   "file": "src/js/game.js",
+   "find": "        if (dawn < want) {\n          try {\n            const extra",
+   "replace": "        if (false) {\n          try {\n            const extra",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-never-raised",
+   "area": "conversation",
+   "why": "a stranger who has a reason to raise the beam never does",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!why) return false;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-not-kept",
+   "area": "conversation",
+   "why": "Vex raises the beam at someone unhurt, whatever Vex wants it for",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (kept) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-same-turn",
+   "area": "conversation",
+   "why": "the raise and the hit land on one turn, with nothing to answer",
+   "file": "src/js/alienPlayers.js",
+   "find": "        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "replace": "        this.apFireBeam(fighter);\n        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
@@ -21411,9 +21476,9 @@
   {
    "id": "detox-presses-early",
    "area": "food",
-   "why": "The mash ferments its days before it can be pressed (plants.json detox.days). Pressing at once skips the ferment; test-manioc-detox.js must see it.",
+   "why": "The mash ferments its days before it can be pressed (plants.json detox.days). Pressing at once skips the ferment; test-manioc-detox.js must see it. The step lives in detoxStep, shared by the bearer and the village cook.",
    "file": "src/js/food.js",
-   "find": "      if (day < ready) { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${ready}.`); return null; }",
+   "find": "      if (day < ready) return { step: 'wait', ready, dx };",
    "replace": "",
    "checks": [
     {
@@ -22410,19 +22475,6 @@
    ]
   },
   {
-   "id": "calm-your-own-blade",
-   "area": "abilities",
-   "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
-   "file": "src/js/abilityActions.js",
-   "find": "m.kind !== 'villager' && m.kind !== 'ally' && ",
-   "replace": "m.kind !== 'villager' && ",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-pieces-hold.js"
-    }
-   ]
-  },
-  {
    "id": "honestdraw-silent-waste",
    "area": "food",
    "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
@@ -22631,19 +22683,6 @@
    ]
   },
   {
-   "id": "calm-sends-a-stranger-off",
-   "area": "abilities",
-   "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
-   "file": "src/js/abilityActions.js",
-   "find": "&& !m.alienPid;",
-   "replace": ";",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rival-returns.js"
-    }
-   ]
-  },
-  {
    "id": "quiet-ending-booed-as-running",
    "area": "combat",
    "why": "A fight that ends quietly, or that drives a stranger off, is not one you ran from; it used to cost the crowd's favor and let them gloat; scripts/godpath/test-rival-returns.js must see it.",
@@ -22752,8 +22791,8 @@
    "area": "combat",
    "why": "A threat said aloud sent any stranger off one time in four, whole or hurt; it follows the same rule as a look; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/justice.js",
-   "find": "const ch = read ? (read.turns ? 1 : 0) : 0.25 +",
-   "replace": "const ch = 0.25 +",
+   "find": "const lands = read ? read.turns : this.tbTalkRead(t, 'intimidate').lands;",
+   "replace": "const lands = Math.random() < 0.25;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -23644,7 +23683,7 @@
    "area": "food",
    "why": "The village fire left raw-food disease on a piece that needed cooking, while your own fire cleans it.",
    "file": "src/js/game.js",
-   "find": "(atVillageFire && item.needsCooking)",
+   "find": "(atVillageFire && (item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned')))",
    "replace": "false",
    "checks": [
     {
@@ -23657,7 +23696,7 @@
    "area": "food",
    "why": "The village meal draw did not ask the one fire reader whether it cooked the piece.",
    "file": "src/js/game.js",
-   "find": "if (opts.cook) cooked = this.fireCooked(item, cooked, true);",
+   "find": "if (fire) cooked = this.fireCooked(item, cooked, true);",
    "replace": "if (false) cooked = this.fireCooked(item, cooked, true);",
    "checks": [
     {
@@ -23842,7 +23881,7 @@
    "area": "combat",
    "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-people-falter.js must see it.",
    "file": "src/js/game.js",
-   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
+   "find": "if ((c.kind === 'hostile' && !c.alienPid) || c.kind === 'kneeling') return this.tbHostileTurn(c);",
    "replace": "",
    "checks": [
     {
@@ -26174,8 +26213,8 @@
    "area": "food",
    "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "drinksDirty && this.cisternCupDose(vid))",
-   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+   "find": "drinksDirty && this.cisternCupDose(vid)",
+   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -26876,8 +26915,8 @@
    "area": "food",
    "why": "pantryDraw sorts by a comparator of its own",
    "file": "src/js/game.js",
-   "find": "      cands.sort((a, b) => this.pantryEatOrder(a, b));",
-   "replace": "      cands.sort((a, b) => ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
+   "find": ": 0) || this.pantryEatOrder(a, b));",
+   "replace": ": 0) || ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-goodfood.js"
@@ -27305,8 +27344,8 @@
    "area": "food",
    "why": "Nothing is said of being hurt where nothing they could take would hurt them.",
    "file": "src/js/game.js",
-   "find": "return hp > 0 ? { hp, words:",
-   "replace": "return hp >= 0 ? { hp, words:",
+   "find": "        if (!(hp > 0)) return null;",
+   "replace": "        if (!(hp > 0)) return { hp, words: `Could come home hurt, up to ${hp} health`, causes: [] };",
    "checks": [
     {
      "cmd": "scripts/test-asked-hunt.js"
@@ -31570,8 +31609,8 @@
    "why": "The hint that states how to make the pair is said before it is found.",
    "file": "src/js/game.js",
    "area": "paths",
-   "find": "if (line) this.say(line);",
-   "replace": "if (line) this.say(line); if (dm.hint) this.say(dm.hint);",
+   "find": "const line = this.pairStirringLine(syn.id);\n        if (line) this.say(line);",
+   "replace": "const line = this.pairStirringLine(syn.id);\n        if (line) this.say(line); if (dm.hint) this.say(dm.hint);",
    "checks": [
     {
      "cmd": "scripts/test-hidden-pairs.js"
@@ -35362,8 +35401,8 @@
    "area": "abilities",
    "why": "A meal that would have done no harm teaches Iron Stomach nothing.",
    "file": "src/js/game.js",
-   "find": "if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved",
-   "replace": "if (had + dose * gutResist < 1 - 1e-9) ironSaved",
+   "find": "if (had + dose * g.without >= 1 - 1e-9) g.saved = true;",
+   "replace": "g.saved = true;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-gift-roads-food.js"
@@ -35376,7 +35415,7 @@
    "area": "abilities",
    "why": "A meal it saved them from teaches Iron Stomach.",
    "file": "src/js/game.js",
-   "find": "      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');\n",
+   "find": "      if (gutResist < _half && this.npcHasAbility(vid, 'iron_stomach')) guts.push({ id: 'iron_stomach', without: _half });\n",
    "replace": "",
    "checks": [
     {
@@ -37180,7 +37219,7 @@
    "area": "combat",
    "why": "A person bleeds to death from your knife and nobody is dead on the record; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/statusEffects.js",
-   "find": "if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls",
+   "find": "if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls",
    "replace": "if (false) self.tbHostileFalls",
    "checks": [
     {
@@ -37193,7 +37232,7 @@
    "area": "combat",
    "why": "An attacker spends the turn saving the one they came for; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/minds.js",
-   "find": "const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid :",
+   "find": "const side = o => v.kind === 'hostile' ? (o.kind === 'hostile' || o.kind === 'kneeling') && !o.alienPid :",
    "replace": "const side = o => v.kind === 'hostile' ? true :",
    "checks": [
     {
@@ -37206,7 +37245,7 @@
    "area": "combat",
    "why": "A person bleeds to death in front of you and the fight card says nothing; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/fightChoices.js",
-   "find": "concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))",
+   "find": "concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid), R.knelt)",
    "replace": "concat(allies)",
    "checks": [
     {
@@ -37271,8 +37310,8 @@
    "area": "combat",
    "why": "A slowed person comes on as fast as ever; scripts/godpath/test-people-falter.js must see it.",
    "file": "src/js/party.js",
-   "find": "h._rooted ? 0 : this.seSteps(h)",
-   "replace": "h._rooted ? 0 : h.speed || 3",
+   "find": "while (moves < (h._rooted ? 0 : this.seSteps(h))) {",
+   "replace": "while (moves < (h._rooted ? 0 : h.speed || 3)) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-people-falter.js"
@@ -37380,6 +37419,162 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "attackers-queue-behind-each-other",
+   "why": "w15 2026-12-24: half of an uprising's turns went on standing behind one of their own",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());\n        if (!to) break;",
+   "replace": "const to = { x: h.mx + Math.sign(foe.mx - h.mx), y: h.my + Math.sign(foe.my - h.my) };\n        if (blocked(to.x, to.y)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-attackers-walk-round.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-one-kneels-all-stop",
+   "why": "One person giving up must not end the fight for the others: each decides alone.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "      if (said) this.say(said);\n      this.tbEndCheck();",
+   "replace": "      if (said) this.say(said);\n      this.tbEnd('betrayal_yielded');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-on-a-roll",
+   "why": "Whether somebody gives up comes from their wounds and what they saw, never from a roll.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (!h._yielded && this.tbBroken(h)) return { act: 'broken', why: 'had enough' };",
+   "replace": "if (!h._yielded && this.tbBroken(h) && Math.random() < 0.55) return { act: 'broken', why: 'had enough' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-shaken-by-what-was-not-seen",
+   "why": "Somebody out of sight of a fall is not shaken by it.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (this.canSee(h.mx, h.my, o.mx, o.my)) saw[o.key] = now;",
+   "replace": "if (true) saw[o.key] = now;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-striking-the-kneeling-is-free",
+   "why": "Striking somebody who has given up is a crime, not a defence of yourself.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (ok !== false && this.recordCrime) this.recordCrime('attack'",
+   "replace": "if (false) this.recordCrime('attack'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-uprising-ending-unheard",
+   "why": "An uprising that gave up reaches its own written ending.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (rose) this.uprisingAftermath();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-friend-who-hurt-them-ignored",
+   "why": "A friend of yours who stands beside an attacker hitting them is somebody they deal with, not somebody the code never lets them look at.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (foes.some(o => hurt[o.key] > 0)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-your-blows-not-counted",
+   "why": "What you did to them counts as much as what your friend did.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "this.tbFighter(sourceKey || (sourceLabel === 'you' ? 'p' : null));",
+   "replace": "this.tbFighter(sourceKey);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "beaten-cannot-run-with-one-beside",
+   "why": "One enemy beside somebody beaten does not hold them: with open ground to reach, they run for it.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "runner-never-caught",
+   "why": "Somebody running who is run down gives up; they do not slip away for ever.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "near && !h._running && !h._rooted",
+   "replace": "near && !h._rooted",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-unseen-blow-counted",
+   "why": "An attacker holds nobody to a blow whose striker they never saw.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (by && by !== t && this.canSee(t.mx, t.my, by.mx, by.my))",
+   "replace": "if (by && by !== t)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-runs-down-the-beaten",
+   "why": "The sims' player turns to whoever still means it, and lets a runner go.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "area": "instruments",
+   "find": "const gone = process.env.FB_CHASE === '1' ? []",
+   "replace": "const gone = true ? []",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
     }
    ]
   },
@@ -37661,8 +37856,8 @@
    "area": "conversation",
    "why": "a week of unpaid tribute costs nothing",
    "file": "src/js/hierarchy.js",
-   "find": "                  link.arrears += short;",
-   "replace": "                  link.arrears += 0;",
+   "find": "if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, short);",
+   "replace": "if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, 0);",
    "checks": [
     {
      "cmd": "scripts/test-hierarchy.js"
@@ -39283,6 +39478,84 @@
    ]
   },
   {
+   "id": "kept-line-aside-forgotten",
+   "area": "conversation",
+   "why": "What a talk was about is never the thanks at the end of it.",
+   "file": "src/js/conversation.js",
+   "find": "if (!log[i].aside && this.convoSnippetIsRealBeat",
+   "replace": "if (this.convoSnippetIsRealBeat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-answers",
+   "area": "conversation",
+   "why": "An answer to your move is an aside.",
+   "file": "src/js/conversation.js",
+   "find": "let aside = /^(gq:|nv:|(agree|joke|silence|leave|invite_party)$)/.test(choiceId || '');",
+   "replace": "let aside = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-mood",
+   "area": "conversation",
+   "why": "A change of mood is an aside.",
+   "file": "src/js/conversation.js",
+   "find": "if (hb.aside || hb.winddown || hb.moodBeat || hb.stageDirection || hb.genericFollowup) goonOpts.aside = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-outing",
+   "area": "conversation",
+   "why": "An outing is told, not said.",
+   "file": "src/js/betrayal.js",
+   "find": "aside: act !== 'askheard' }, sopts)",
+   "replace": "}, sopts)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-news-out",
+   "area": "conversation",
+   "why": "The end of the news is taken for the news: next time they come back to having nothing more to say.",
+   "file": "src/js/convo-dialogue.js",
+   "find": "this.sayLine(vid, composed, { aside: out })",
+   "replace": "this.sayLine(vid, composed)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "kept-line-nothing",
+   "area": "conversation",
+   "why": "What they go on to tell you is kept.",
+   "file": "src/js/conversation.js",
+   "find": "c.threadLog.push(aside ?",
+   "replace": "c.threadLog.push(true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kept-lines.js"
+    }
+   ]
+  },
+  {
    "id": "green-talk-by-words",
    "area": "conversation",
    "why": "a word in a line never makes it talk about plants",
@@ -39951,6 +40224,84 @@
    ]
   },
   {
+   "id": "means-what-by-word",
+   "area": "conversation",
+   "why": "A word inside another word is not a mystery.",
+   "file": "src/js/convo-beats.js",
+   "find": "return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;",
+   "replace": "return /system|monster|strange|weird|don't understand|why/.test(said.toLowerCase()) ? 'situation' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-any-topic",
+   "area": "conversation",
+   "why": "Asked what something means, they answer about that.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "means-what-system-early",
+   "area": "conversation",
+   "why": "Nobody explains the System before it has come.",
+   "file": "src/js/conversation.js",
+   "find": "const topic = (left.includes(about) && about) || left[0] || 'situation';",
+   "replace": "const topic = about || left[0] || 'situation';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-means-what.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-by-words",
+   "area": "conversation",
+   "why": "A person who asks about something you told them can be answered.",
+   "file": "src/js/conversation.js",
+   "find": "this.convoGenericQ(vid, opLine, op && op.asks);",
+   "replace": "this.convoGenericQ(vid, opLine);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-any-kind",
+   "area": "conversation",
+   "why": "Either-or questions are not answered yes or no.",
+   "file": "src/js/conversation.js",
+   "find": "{ kind: asks, q: askedOf(line) }",
+   "replace": "{ kind: 'yn', q: askedOf(line) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
+   "id": "remembered-question-unmarked",
+   "area": "conversation",
+   "why": "Every remembered line that asks says so.",
+   "file": "src/data/characterGen.json",
+   "find": "\"recallAsks\": {\"a_food\": \"yn\"},",
+   "replace": "\"recallAsks\": {},",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-remembered-questions.js"
+    }
+   ]
+  },
+  {
    "area": "food",
    "checks": [
     {
@@ -40176,8 +40527,8 @@
    "area": "gardens",
    "why": "a resident whose trade works plants no longer counts as one who may sow; test-garden-sow's trade-alone scene must see it",
    "file": "src/js/gardenCultivation.js",
-   "find": "const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
-   "replace": "const trade = false;",
+   "find": "return ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/test-garden-sow.js"
@@ -41526,19 +41877,6 @@
    ]
   },
   {
-   "id": "cassava-warning-names-preparation",
-   "area": "food",
-   "why": "Cassava stays on plain cooking for now (the lead's call (c)), and its raw warning names its preparation from its data (rawNote). Dropping the plant's own note for the general one is the bug; test-manioc-raw.js must see the preparation named.",
-   "file": "src/js/food.js",
-   "find": "      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});",
-   "replace": "      item.diseaseRisk = Object.assign({}, RISK.mustCook);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-manioc-raw.js"
-    }
-   ]
-  },
-  {
    "id": "burial-no-snapshot",
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
@@ -42339,7 +42677,7 @@
    "area": "combat",
    "why": "Leaving the Finale's crew is read whole on the phone, with two of the three badly hurt and in reach",
    "file": "src/js/titans.js",
-   "find": "return 'The assault ends for all of you. Still to face: '",
+   "find": "return 'The assault ends. Still to face: '",
    "replace": "return 'The assault ends here; your blades fall back with you. Still to face: '",
    "checks": [
     {
@@ -42435,6 +42773,5142 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-vanish",
+   "why": "what is left in a pack is gone the next day",
+   "find": "        const over = this.packLeft(vid), old = over > 0 ? p : null;",
+   "replace": "        const over = 0, old = null;",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-doubled",
+   "why": "home with food in the pack, they eat a whole supper from the stores as well",
+   "find": "          dayWant -= fromPack;\n",
+   "replace": "",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-never-off",
+   "why": "food in a pack never goes off",
+   "find": "p && p.kcal > 0 && !this.isSpoiled({ spoilDay: p.goes }, 0) ? p.kcal : 0;",
+   "replace": "p && p.kcal > 0 ? p.kcal : 0;",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-whole-piece",
+   "why": "Someone home with leftovers is served only what they still want; the rest of a piece goes back to the stores.",
+   "find": "if (fromPack && pile.taken > dayWant) {",
+   "replace": "if (false) {",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-leftovers-put-back-lost",
+   "why": "What is not eaten of a piece goes back to the stores.",
+   "find": "this.stockPantry(putBack, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "replace": "this.stockPantry(0, 'Meal leftovers', { spoilBy: this.drawSpoilBy(pile)",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-keeps-less-than-the-stores",
+   "why": "What Haven's preserver kept good in the stores is as good in a pack.",
+   "find": "by === undefined ? by : by + (kept || 0)",
+   "replace": "by",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-meal-not-charged",
+   "why": "A meal from a pack is what the pack gives up, no more.",
+   "find": "Math.min(p ? this.packLeft(vid) : pool, want); // the meal",
+   "replace": "Math.min(p ? p.kcal : pool, want); // the meal",
+   "area": "food",
+   "file": "src/js/game.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-leftovers.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-supper-empty",
+   "why": "The pack counter never fills its supper field: the fault it replaced, which two 64s reported as zero.",
+   "find": "E.home.suppers++; E.home.kcal += x;",
+   "replace": "",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-supper-road",
+   "why": "The pack counter counts meals on the road as supper at Haven too.",
+   "find": "if (!inMeal && x > 0)",
+   "replace": "if (x > 0)",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-lost-all",
+   "why": "The pack counter calls food carried into the next pack thrown away.",
+   "find": "E.lost += had - good;",
+   "replace": "E.lost += had;",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-hook-old-build-zero",
+   "why": "The pack counter reads zero suppers, not null, on a build where nobody can eat a pack at home.",
+   "find": "kcal: 0 }, home: null,",
+   "replace": "kcal: 0 }, home: { suppers: 0, kcal: 0 },",
+   "area": "instruments",
+   "file": "scripts/pack-hook.js",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "free-blow-rolled",
+   "area": "combat",
+   "why": "how hard the blow at a leaver's back lands is a die again, not what the player can see",
+   "file": "src/js/fightChoices.js",
+   "find": "return !d ? 0 : woundUp(m) ? d[1] : d[0];",
+   "replace": "return !d ? 0 : S.combat.roll(d);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "free-blow-finish-unsaid",
+   "area": "combat",
+   "why": "the card does not say that leaving would finish you",
+   "file": "src/js/fightChoices.js",
+   "find": "if (e.finishes) bits.push('You would die.');",
+   "replace": "if (e.finishes) bits.push('');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-raises-at-the-whole",
+   "area": "combat",
+   "why": "Vex raises the beam at someone unhurt who is leaving",
+   "file": "src/js/alienPlayers.js",
+   "find": "var kept = this.strangerKeeps();",
+   "replace": "var kept = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-armed-unkept",
+   "area": "combat",
+   "why": "the place says she will raise it at you when she would not",
+   "file": "src/js/alienPlayers.js",
+   "find": " && !this.strangerKeeps(); }",
+   "replace": "; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "heavy-ignores-restraint",
+   "area": "combat",
+   "why": "Sarge and Old Tam wind up the heavy strike at someone nearly down",
+   "file": "src/js/encounters.js",
+   "find": "if (!gear && !spares && m.apTurns % 3",
+   "replace": "if (!gear && m.apTurns % 3",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "heavy-lands-on-the-spared",
+   "area": "combat",
+   "why": "the heavy strike falls on someone who is nearly down by then",
+   "file": "src/js/encounters.js",
+   "find": "if (spared) { this.say(spared); continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-ignores-restraint",
+   "area": "combat",
+   "why": "Sarge raises the beam at someone nearly down",
+   "file": "src/js/minds.js",
+   "find": "if (spared) return spared;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "predator-answers-twice",
+   "area": "combat",
+   "why": "one close swing that misses costs the maul and the answer to the miss",
+   "file": "src/js/encounters.js",
+   "find": "      mauled = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "rich-fight-on-an-empty-purse",
+   "area": "combat",
+   "why": "a rich stranger with nothing left to buy with still never thinks of leaving",
+   "file": "src/js/alienPlayers.js",
+   "find": "return wealth === 'rich' && this.apPurse(pid) < 1 ? 'broke' : wealth;",
+   "replace": "return wealth;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-field-body-20",
+   "area": "combat",
+   "why": "a village field fight meets a stranger with 20 health",
+   "file": "src/js/alienPlayers.js",
+   "find": "hp: fighter.hp, maxHp: fighter.maxHp }, {",
+   "replace": "hp: 20, maxHp: 20 }, {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-runs-to-its-death",
+   "area": "instruments",
+   "why": "a bot takes a way out the card says would finish it",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "c.check && c.check.clear && !c.check.finishes)",
+   "replace": "c.check && c.check.clear)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "own-hunt-never-wounds",
+   "why": "w9 2026-12-26 a hunt people chose for themselves would never wound them, whatever they met",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);",
+   "replace": "const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-own-hunt-wound.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-wound-past-gear",
+   "why": "w9 2026-12-26 a hunt's wound would be written straight to health, past worn gear",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "this.hurtVillager(vid, dmg, 'hunting');",
+   "replace": "v.health[vid] = Math.max(0, was - dmg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-own-hunt-wound.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-wound-says-raw",
+   "why": "w9 2026-12-26 the words of a hunt's wound would name the blow, not what landed",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "return Math.max(0, was - now);",
+   "replace": "return dmg;",
+   "checks": [
+    {
+     "cmd": "scripts/test-own-hunt-wound.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-blow-direct",
+   "why": "w9 2026-12-26 an animal's blow in an encounter would write the bearer's health directly, past worn gear",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "this.addHealth(-n, { rng: Math.random, scene: 'encounter' });",
+   "replace": "s.health = Math.max(0, was - n);",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-blow-says-raw",
+   "why": "w9 2026-12-26 the words of an encounter blow would name the blow, not what landed",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "return Math.max(0, was - (s.health || 0));",
+   "replace": "this.addHealth(-n, { rng: Math.random, scene: 'encounter' }) && 0; return n;",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-territorial-unrouted",
+   "why": "w9 2026-12-26 a territorial animal's answer to a miss would not hurt at all",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "wd = this.encHurt(wd); // through addHealth: worn gear can turn it",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "deed-heal-unset-unseen",
+   "why": "w9 2026-12-26 a deed heal from no health entry would go unseen, and the fight's wound would be refused as stale",
+   "file": "src/js/fieldFights.js",
+   "area": "combat",
+   "find": "          if (_hBefore === undefined) _hBefore = vHpStart;\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unset-health-settlement.js"
+    }
+   ]
+  },
+  {
+   "id": "encounter-maul-direct",
+   "why": "w9 2026-12-26 the predator's maul in huntAnimal would take health directly, past a worn shawl, while its words named the blow",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "      if (!dry) maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it; a dry read hurts no one",
+   "replace": "      if (!dry) s.health = Math.max(0, s.health - maulDmg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
+  },
+  {
+   "id": "water-nearest-farthest",
+   "area": "brain",
+   "why": "a water run goes to the farthest water they know, not the nearest",
+   "file": "src/js/villager-brain.js",
+   "find": "if (!best || c.dist < best.dist ||",
+   "replace": "if (!best || c.dist > best.dist ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-range-ignored",
+   "area": "brain",
+   "why": "water out of the person's range is chosen",
+   "file": "src/js/villager-brain.js",
+   "find": "          if (reach != null && dist > reach) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-time-one-way",
+   "area": "brain",
+   "why": "the run's time is the walk out only, not there and back",
+   "file": "src/js/villager-objectives.js",
+   "find": "        o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;",
+   "replace": "        o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = d;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-search-unsaid",
+   "area": "brain",
+   "why": "knowing no water, the run is not a search: the door line and the trip record say nothing",
+   "file": "src/js/villager-objectives.js",
+   "find": "o.tightness = r; o.partsLeft = 2 * r; o.waterSearch = true;",
+   "replace": "o.tightness = r; o.partsLeft = 2 * r; o.waterSearch = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-dry-brings-water",
+   "area": "brain",
+   "why": "a run that stood on no water still brings water home",
+   "file": "src/js/villager-objectives.js",
+   "find": "          carry = 0;\n        }\n",
+   "replace": "        }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-found-unmarked",
+   "area": "brain",
+   "why": "standing on water is not recorded, so even a run that reached water brings none",
+   "file": "src/js/villager-objectives.js",
+   "find": "away.waterFound = { x: nx, y: ny, terrain: _wt.type };",
+   "replace": "away.waterFoundAt = { x: nx, y: ny };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-dry-said-wrong",
+   "area": "brain",
+   "why": "a run that reached dry ground says it never reached the water",
+   "file": "src/js/villager-objectives.js",
+   "find": ": away.waterReached ? `",
+   "replace": ": false ? `",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-known-meanders",
+   "area": "brain",
+   "why": "a run to known water meanders like a search, and a roll decides whether it reaches the water",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (away && away.waterRun === 'known') leashed = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-asked-dry-carries",
+   "area": "brain",
+   "why": "an asked water run that found no water still carries water home",
+   "file": "src/js/game.js",
+   "find": "        if (!_run.found) {\n",
+   "replace": "        if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-assigned.js"
+    }
+   ]
+  },
+  {
+   "id": "water-asked-card-silent",
+   "area": "brain",
+   "why": "the ask card does not say a hauler who knows no water faces a search",
+   "file": "src/js/havenWork.js",
+   "find": "      return this.havenWaterUnknown(vid);\n",
+   "replace": "      return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-assigned.js"
+    }
+   ]
+  },
+  {
+   "id": "water-asked-ground-blind",
+   "area": "brain",
+   "why": "an asked water run takes any ground it stands on for water",
+   "file": "src/js/havenWork.js",
+   "find": "        const wet = !!(t && this.vbrainIsWaterGround(t.type));\n",
+   "replace": "        const wet = !!t;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-assigned.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-away-hears",
+   "area": "brain",
+   "why": "someone away from Haven hears what the hearth tells",
+   "file": "src/js/villager-brain.js",
+   "find": "          if (id === this.villagerId || away[id]) continue;\n",
+   "replace": "          if (id === this.villagerId) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-never-told",
+   "area": "brain",
+   "why": "the night's hearth never tells Haven's water",
+   "file": "src/js/game.js",
+   "find": "      if (this.dayPart === 3) { try { if (this.vbrainHallWater) this.vbrainHallWater(); } catch (eHW) { console.warn('[hall] water', eHW); } }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-player-anywhere",
+   "area": "brain",
+   "why": "the player's sightings reach the hall when the player is not at Haven",
+   "file": "src/js/villager-brain.js",
+   "find": "        try { here = !!(this.map && this.map.px === hx && this.map.py === hy); }",
+   "replace": "        try { here = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-dry-untold",
+   "area": "brain",
+   "why": "ground looked at for water and found dry is not told, so the hall searches it again",
+   "file": "src/js/villager-brain.js",
+   "find": "            if (TERRAIN_WATER[p.terrain] != null || p.waterLooked) add(k, p.terrain, present[i]);\n",
+   "replace": "            if (TERRAIN_WATER[p.terrain] != null) add(k, p.terrain, present[i]);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-player-shown",
+   "area": "brain",
+   "why": "ground the player was only shown is told as if they stood on it",
+   "file": "src/js/villager-brain.js",
+   "find": "|| !seen[sk] || seen[sk].k !== 'v') continue;",
+   "replace": "|| !seen[sk]) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-reach-duty-short",
+   "area": "brain",
+   "why": "a search reaches the day's four parts out, not a day's walk there and back",
+   "file": "src/js/villager-brain.js",
+   "find": "      return Math.max(1, Math.floor(parts / 2));\n",
+   "replace": "      return Math.max(1, Math.floor(parts));\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-blind",
+   "area": "brain",
+   "why": "Haven's starting residents do not know the water within their range",
+   "file": "src/js/villager-brain.js",
+   "find": "            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }\n",
+   "replace": "            if (false) { notePlace(this, id, x, y, { known: true }); out++; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-newcomers",
+   "area": "brain",
+   "why": "a newcomer joining later is given Haven's water as if they had always lived there",
+   "file": "src/js/villager-brain.js",
+   "find": "        if (!br || br.foundersKnewWater) return 0;\n",
+   "replace": "        if (!br) return 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-old-saves",
+   "area": "brain",
+   "why": "an old save past day 1 has its residents seeded with water they never learned",
+   "file": "src/js/villager-brain.js",
+   "find": "        if (dayOf(this) > 1) return 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-tight-drawn",
+   "area": "brain",
+   "why": "a danger-tightened water run goes to a drawn neighbour, not to water they know",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (o.kind === 'WATER' && this.vbrainNearestWater) {\n",
+   "replace": "      if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-unknown",
+   "area": "brain",
+   "why": "on a board with no water the founders do not know the water past it",
+   "file": "src/js/villager-brain.js",
+   "find": "        var far = boardHasWater(this, hx, hy) ? null : nearestBeyondWater(this, hx, hy);\n",
+   "replace": "        var far = null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-board-wet",
+   "area": "brain",
+   "why": "founders on a board with water are given far water too",
+   "file": "src/js/villager-brain.js",
+   "find": "        var far = boardHasWater(this, hx, hy) ? null : nearestBeyondWater(this, hx, hy);\n",
+   "replace": "        var far = nearestBeyondWater(this, hx, hy);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-asked-instant",
+   "area": "brain",
+   "why": "an asked run to water past a day's walk carries at once, with no days away",
+   "file": "src/js/havenWork.js",
+   "find": "      if (wk && wk.dist > reach) {\n",
+   "replace": "      if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-edge-never",
+   "area": "brain",
+   "why": "a known run to water past the board never reaches it from the edge",
+   "file": "src/js/villager-objectives.js",
+   "find": "          if (_off && away.waterRun === 'known' && !away.waterReached",
+   "replace": "          if (false && _off && away.waterRun === 'known' && !away.waterReached",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-day-creek-waits",
+   "area": "instruments",
+   "why": "Thirsty at Haven by day (Water under 30, no bottles), the play-loop bearer drinks the cistern's creek water from the stores' row, not only at bedtime.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }",
+   "replace": "if (false) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-day-creek.js"
+    }
+   ]
+  },
+  {
+   "id": "road-purify-unlearned",
+   "area": "abilities",
+   "why": "A meal Purify cleared, that would have made them sick, teaches it.",
+   "file": "src/js/game.js",
+   "find": "if (_half < 1) guts.push({ id: 'purify', without: gutResist / _half });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "road-hearth-unlearned",
+   "area": "abilities",
+   "why": "A night the hearth burned on less wood teaches whoever tended it.",
+   "file": "src/js/villager-magic.js",
+   "find": "this.giftWorked(h.vid, 'fire', [['fire.heat', 0]]);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "road-hearth-cold-teaches",
+   "area": "abilities",
+   "why": "A night with nothing to burn teaches nobody.",
+   "file": "src/js/villager-magic.js",
+   "find": "if (!h || !h.vid || !(logs > 0)) return;",
+   "replace": "if (!h || !h.vid) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "road-own-fire-unlearned",
+   "area": "abilities",
+   "why": "The bearer's own fire, lit or fed, teaches them.",
+   "file": "src/js/villager-magic.js",
+   "find": "fireTaught(burn) { this.giftWorked(",
+   "replace": "fireTaught(burn) { if (0) this.giftWorked(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-heat-never-deepens",
+   "area": "abilities",
+   "why": "The deeper it goes, the less wood the hearth takes.",
+   "file": "src/data/abilities.json",
+   "find": "\"value\": 1,\n        \"scale\": \"level\"",
+   "replace": "\"value\": 1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gift-roads-food.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-stops-at-empty",
+   "area": "gardens",
+   "why": "one answer for every empty bed also skips the ripe and dead beds after it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (this.gardenSowChoice(vid)) return true; } continue; }",
+   "replace": "if (this.gardenSowChoice(vid)) return true; } return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-no-seed-sown",
+   "area": "gardens",
+   "why": "the early seed check is lost and a resident sows with no seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        const seed = this.gardenSeedFor(vid, pid);\n        if (!seed) continue;\n",
+   "replace": "        const seed = this.gardenSeedFor(vid, pid) || { how: \"none\", labourDays: 0, units: 2 };\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-asks-each-bed",
+   "area": "gardens",
+   "why": "every empty bed asks again (slow: test-synergy-stall 60s to 177s with the seed check)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (!asked) { asked = true;",
+   "replace": "if (!asked) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-sit-on-hidden-price",
+   "area": "instruments",
+   "why": "The bots sit on what a player sees (the seat row), not on a door price printed only after the seat is taken.",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "const DEFAULT_RULE = 'seen';",
+   "replace": "const DEFAULT_RULE = 'price';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-door-reach-ignores-reads",
+   "area": "instruments",
+   "why": "the bot's door reach stops counting the reads the card shows as met (+2 each), so Feared with one read is seen as near as Beloved with both and a least-short door is misjudged",
+   "file": "scripts/policies/capable.js",
+   "find": "DOOR_CLIMB0[pid] + price + READ_GAIN * met - b.bar",
+   "replace": "DOOR_CLIMB0[pid] + price - b.bar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-door-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-wait-ignores-lost-veteran",
+   "area": "instruments",
+   "why": "the bot keeps holding a ready Table seat after a veteran dies during the wait, so the endgame's fights keep eating what the price counts (VETGUARD r49)",
+   "file": "scripts/policies/capable.js",
+   "find": "  return v < ctx.capWaitVetPeak;\n",
+   "replace": "  return false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-wait-vetguard.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-always-growing",
+   "area": "table",
+   "why": "the seat row says the case is still growing however long the price has stood still, so a player (and the bot) waits through overtime for nothing",
+   "file": "src/js/table.js",
+   "find": "        const growing = !m || best.margin > (m.best | 0) || (day - (m.day | 0)) < span;\n",
+   "replace": "        const growing = true;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-never-ticked",
+   "area": "table",
+   "why": "the day's end no longer records the best price, so the read can never say the case stopped growing in play",
+   "file": "src/js/overtime.js",
+   "find": "      try { if (typeof this.tableReadTick === 'function') this.tableReadTick(); } catch (e) { console.warn('table read endDay', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-seen-ignores-growing",
+   "area": "instruments",
+   "why": "the seen bot no longer waits while the row says the case is still growing, so it sits before the door can carry (the sit-seen panel's loss)",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-carry-off-by-one",
+   "area": "table",
+   "why": "the seat read says the door would not be moved at the price where the sitting's best answers just carry it (the read and the resolution disagree by one)",
+   "file": "src/js/table.js",
+   "find": "carries: have >= bar0.bar,",
+   "replace": "carries: have > bar0.bar,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-skips-reads",
+   "area": "table",
+   "why": "the seat read's walk never plays the door's reads, so it can say a door would not be moved that the run's reads carry",
+   "file": "src/js/table.js",
+   "find": "            if (c.stay) { best = Math.max(best, walk(Ty)); continue; }\n",
+   "replace": "            if (c.stay) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-walks-live-run",
+   "area": "table",
+   "why": "the seat read's walk runs on the live run instead of a separate copy, so a door's answers (the Defiant tribute, a villager named away) change the real run each time the row is read",
+   "file": "src/js/table.js",
+   "find": "        this.state = JSON.parse(JSON.stringify(live));\n",
+   "replace": "        this.state = live;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-loses-run-functions",
+   "area": "table",
+   "why": "after the seat read the run is replaced by a JSON copy instead of the live object, so what JSON cannot hold (a function kept on the run) is lost and references to the run go stale",
+   "file": "src/js/table.js",
+   "find": "        this.state = live;\n        for (const k of Object.keys(own))",
+   "replace": "        this.state = JSON.parse(JSON.stringify(live));\n        for (const k of Object.keys(own))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-relay-simile-child",
+   "area": "table",
+   "why": "Adults only: the relay door's light answer said 'the way you'd show a child to bank a fire'; it now says a newcomer, and the adults-only scan must catch the child coming back",
+   "file": "src/data/table-beats.json",
+   "find": "the way you'd show a newcomer to bank a fire",
+   "replace": "the way you'd show a child to bank a fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-belladonna-children-die",
+   "area": "table",
+   "why": "Adults only: belladonna's warning said 'which is why children die of it'; it now warns of a small or weak body, and the adults-only scan must catch the children coming back",
+   "file": "src/data/plants.json",
+   "find": "a few berries can kill a small or weak body. Sweet-tasting, which is what makes it so easy to eat too many.",
+   "replace": "a few berries can kill. Sweet-tasting, which is why children die of it.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-ginkgo-children-fewer",
+   "area": "table",
+   "why": "Adults only: the ginkgo limit said 'about 10 nuts a day for adults; children far fewer'; it now says a small handful, fewer for a small or weak body, and the scan must catch the children coming back",
+   "file": "src/data/plants.json",
+   "find": "Limit: a small handful a day, and fewer for a small or weak body.",
+   "replace": "Limit: about 10 nuts a day for adults; children far fewer.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-crossing-guard-their-kids",
+   "area": "table",
+   "why": "Adults only: the crossing guard's backstory said the neighborhood kids 'brought their own kids'; it is now past and about grown neighbors, and the scan must catch the kids coming back",
+   "file": "src/data/characterGen.json",
+   "find": "The ones {first} walked across grew up, and came back to wave at {them} on their way to work.",
+   "replace": "The neighborhood kids grew up and brought their own kids to {them}.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-lily-pad-holds-child",
+   "area": "table",
+   "why": "Adults only: the giant water lily's leaves were 'wide enough to hold a child'; the measure is now a curled-up person, and the adults-only scan must catch the child coming back",
+   "file": "src/data/plants.json",
+   "find": "some wide enough to hold a curled-up person",
+   "replace": "some wide enough to hold a child",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-nobody-knows",
+   "area": "gardens",
+   "why": "the technique does nothing again: nobody holds seed back",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!pid || !this.knowsSeedSaving(vid)) return 0;",
+   "replace": "      return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-everyone-knows",
+   "area": "gardens",
+   "why": "anybody keeps seed, whatever their work was",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!pid || !this.knowsSeedSaving(vid)) return 0;",
+   "replace": "      if (!pid) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-free-seed",
+   "area": "gardens",
+   "why": "a resident's kept seed is extra, not taken out of the food",
+   "file": "src/js/game.js",
+   "find": "(grew > 0 ? (grew - seed) / grew : 1));\n",
+   "replace": "1);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-bearer-free-seed",
+   "area": "gardens",
+   "why": "the bearer's kept seed is extra, not taken out of the food",
+   "file": "src/js/game.js",
+   "find": "        const units = grew - seed;",
+   "replace": "        const units = grew;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-not-spent",
+   "area": "gardens",
+   "why": "sowing leaves the dry seed at Haven",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        store[pid] = (store[pid] || 0) - took;",
+   "replace": "        store[pid] = store[pid] || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-codex-unread",
+   "area": "gardens",
+   "why": "a farming village's codex teaches seed saving and nothing reads it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-silent",
+   "area": "gardens",
+   "why": "a harvest is short and nobody says why",
+   "file": "src/js/game.js",
+   "find": "${this.plantCalledName(p.pid)} held back to dry for seed.`",
+   "replace": "${this.plantCalledName(p.pid)}.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-past-the-cold",
+   "area": "gardens",
+   "why": "dry seed gets round the winter sowing rule",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-packet-before-frost",
+   "area": "gardens",
+   "why": "the packet sows with the cold still to come",
+   "file": "src/js/game.js",
+   "find": "held.filter(h => h.from === 'packet' && this.gardenPastFrost(h.pid))",
+   "replace": "held.filter(h => h.from === 'packet')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-vault-eaten-sows",
+   "area": "gardens",
+   "why": "seed eaten in a hunger winter is sown afterwards",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!ids.has(id) || u.eaten) continue;",
+   "replace": "        if (!ids.has(id)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-packet-unknown-worth",
+   "area": "gardens",
+   "why": "the seed packet tells a player who does not know the plant what it would feed",
+   "file": "src/js/game.js",
+   "find": "${o.guided || o.unknown || o.notFood ?",
+   "replace": "${o.guided || o.notFood ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-partial-regrows",
+   "area": "gardens",
+   "why": "a bed picked in part grows its kept seed again",
+   "file": "src/js/game.js",
+   "find": "p.pickedUnits = (p.pickedUnits || 0) + n + seed;",
+   "replace": "p.pickedUnits = (p.pickedUnits || 0) + n;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-dry-not-offered",
+   "area": "gardens",
+   "why": "the bearer is never offered Haven's dry seed",
+   "file": "src/js/game.js",
+   "find": "if (this.seedYouKnow(pid)) extra.push({ pid, from: 'dry', units: store[pid] });",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-pack-food-first",
+   "area": "gardens",
+   "why": "food in the pack is sown while dry seed of the same crop sits at Haven",
+   "file": "src/js/game.js",
+   "find": "            if (inPack >= 0) opts.splice(inPack, 1);",
+   "replace": "            if (inPack >= 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-small-harvest",
+   "area": "gardens",
+   "why": "half of a two-unit harvest is held back",
+   "file": "src/js/gardenCultivation.js",
+   "find": "Math.floor(units || 0) - 2));",
+   "replace": "Math.floor(units || 0) - 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hungry-haven-charged",
+   "area": "food",
+   "why": "A steady master's wagons that see a hungry Haven charge it as a fed one (trust -6) instead of waiting; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "} else if (r.havenHungry || (ans && ans.how === 'time' && ans.went)) {",
+   "replace": "} else if ((ans && ans.how === 'time' && ans.went)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-no-floor",
+   "area": "food",
+   "why": "A hard master takes the whole shelf, leaving none of the nights its leader's temper leaves a vassal; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "const room = Math.max(0, this._tributeShelf() - floorK);",
+   "replace": "const room = this._tributeShelf();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-starving-master-ignored",
+   "area": "food",
+   "why": "A master that is itself starving answers like a fed one by its temper; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "} else if (r.mHungry) {",
+   "replace": "} else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hands-not-counted",
+   "area": "food",
+   "why": "Hands sent to work a fed master's fields do not count as the week; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "if (ans && ans.how === 'hands' && ans.went && !r.mHungry) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hands-never-balk",
+   "area": "food",
+   "why": "Anyone sent goes, whatever their temper and Haven's trust in the master; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "if (how === 'hands' && typeof bar === 'number' && (l.trust || 0) < bar) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-grain-from-nothing",
+   "area": "food",
+   "why": "Grain sent to a hungry Haven is not taken out of the master's own pantry (minted); test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          r.ov.pantryKcal = (r.ov.pantryKcal || 0) - send;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-demand-without-reason",
+   "area": "food",
+   "why": "The master calls on the obligation every week whatever its stores and bond; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "if (r.mNights < num(C.demandNights, 3)) return 'tribute';",
+   "replace": "if (true) return 'tribute';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-card-unpriced",
+   "area": "food",
+   "why": "The week's card offers pay without saying what it leaves Haven; test-tribute-week.js must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "sub: this._tributeWords(payK, shelf), ok: payK > 0",
+   "replace": "sub: '', ok: payK > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-settle-unhooked",
+   "area": "food",
+   "why": "The weekly tick never asks the master (tributeWeekSettle), so a hungry Haven is charged as a fed one; test-tribute-week.js must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, short);",
+   "replace": "if (false) self.tributeWeekSettle(link, settledWeek, short);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-counter-unpriced",
+   "area": "food",
+   "why": "A bow's counter-offer does not say what a week of it leaves Haven; test-tribute-week.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "cost = ` A week of it: ${num(p.tributeKcalPerWeek)} kcal. ${G.havenTakeWords(p.tributeKcalPerWeek)}`;",
+   "replace": "cost = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-answer-unweighted",
+   "area": "food",
+   "why": "The master's answer at the week's end is not weighted for first light, so a crowded morning drops it into Messages; test-tribute-week.js section 12 must see it go.",
+   "file": "src/js/systemFeed.js",
+   "find": "      if (/\\b(tribute|owed|arrears)\\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;",
+   "replace": "      // (tribute weight removed)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "meal-sickness-unfolded",
+   "area": "food",
+   "why": "Several people sickened by the same spoiled stores are told one line each again, burying the night; test-tribute-week.js section 12 must see it.",
+   "file": "src/js/game.js",
+   "find": "        const fold = this._mealFold;\n        if (fold) { fold.spoiled.push(nm);",
+   "replace": "        const fold = null;\n        if (fold) { fold.spoiled.push(nm);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-answer-underweighted",
+   "area": "food",
+   "why": "The master's answer weighs as little as before the crowded morning (3), below the night's open questions; test-tribute-week.js section 12 must see it dropped.",
+   "file": "src/js/systemFeed.js",
+   "find": "      if (/\\b(tribute|owed|arrears)\\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;",
+   "replace": "      if (/\\b(tribute|owed|arrears)\\b|off Haven's shelf|comes the other way/i.test(t)) w += 3;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-next-week-forgives-last",
+   "area": "food",
+   "why": "Paying the new week on its first day forgives the unpaid week being settled that night (the old tributePaidWeek >= rule); test-tribute-week.js section 13 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "                var settled = byWeekPaid >= link.tributeKcalPerWeek || link.tributePaidWeek === settledWeek;",
+   "replace": "                var settled = (link.tributePaidWeek || -1) >= settledWeek || byWeekPaid >= link.tributeKcalPerWeek;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-answer-not-kept-by-week",
+   "area": "food",
+   "why": "The settled week's answer is lost once the next week's card is answered; test-tribute-week.js section 13 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "      if (byWeek[wk]) return byWeek[wk];",
+   "replace": "      if (false) return byWeek[wk];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-full-week-wipes-arrears",
+   "area": "food",
+   "why": "A week paid in full forgives the old debt as a side effect (the old arrears = 0); test-tribute-week.js section 14 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "        link.tributePaidWeek = week;\n        this._trustGain(link, 3);",
+   "replace": "        link.tributePaidWeek = week; link.arrears = 0;\n        this._trustGain(link, 3);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-debt-before-week",
+   "area": "food",
+   "why": "A payment goes to the old debt before the current week; test-tribute-week.js section 14 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "      var toWeek = Math.min(paid, weekRoom), toDebt = Math.max(0, paid - toWeek);",
+   "replace": "      var toDebt = Math.min(paid, debt), toWeek = Math.min(weekRoom, Math.max(0, paid - toDebt));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-card-hides-debt",
+   "area": "food",
+   "why": "The tribute card does not say what Haven owes from past weeks; test-tribute-week.js section 14 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        owes += ` Haven still owes ${nm} ${fmt(debt)} kcal from past weeks.`;",
+   "replace": "        owes += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-card-hides-their-debt",
+   "area": "food",
+   "why": "The tribute card does not say what a village under Haven owes Haven; test-tribute-week.js section 14 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          owes += ` ${this._ovName(o.subordinate)} owes Haven ${fmt(Math.round(o.arrears))} kcal.`;",
+   "replace": "          owes += '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-refusal-hides-debt-direction",
+   "area": "food",
+   "why": "A fire refusing a titan call for a debt does not say which way it runs or how much; test-titan-debt-words.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "      why.push(havenOwes ? 'Haven still owes them ' + n + ' kcal of tribute' : 'they still owe Haven ' + n + ' kcal of tribute');",
+   "replace": "      why.push('debts unpaid between you');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-titan-debt-words.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-paydebt-ignores-comfort-days",
+   "area": "instruments",
+   "why": "The play-loop bot pays old debt without the stores having been comfortable for days; test-playloop-new-cards.js must see it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (debt && (ctx.plComfortRun || 0) >= DEBT_DAYS && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) {",
+   "replace": "      if (debt && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-paydebt-ignores-hunger",
+   "area": "instruments",
+   "why": "The play-loop bot counts a day as comfortable with someone at Haven on short food; test-playloop-new-cards.js must see it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  ctx.plComfortRun = (H.days >= DEBT_NIGHTS && !short) ? (ctx.plComfortRun || 0) + 1 : 0;",
+   "replace": "  ctx.plComfortRun = (H.days >= DEBT_NIGHTS) ? (ctx.plComfortRun || 0) + 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-paid-vanishes",
+   "area": "food",
+   "why": "Tribute paid leaves Haven and reaches no master (the old fault); test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "      try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] to master', eTM); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-taken-vanishes",
+   "area": "food",
+   "why": "A starving master's wagons take the week and it never reaches its stores; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, need));\n          this.tributeToMaster(link, took);",
+   "replace": "          const took = this._removePantryKcal(Math.min(short, need));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-take-vanishes",
+   "area": "food",
+   "why": "A hard master's take never reaches its stores; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, room));\n          this.tributeToMaster(link, took);",
+   "replace": "          const took = this._removePantryKcal(Math.min(short, room));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-call-vanishes",
+   "area": "food",
+   "why": "Food sent to answer a master's call reaches no one; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "          try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] call to master', eTM); }",
+   "replace": "          ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-master-famine-sticks",
+   "area": "food",
+   "why": "A fed master's famine never lifts; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "      if (ov.famine && ov.pantryKcal >= (ov.population | 0) * 2000) ov.famine = false;\n      return kcal;",
+   "replace": "      return kcal;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-vassal-deposit-lost",
+   "area": "food",
+   "why": "A vassal's grain that cannot be laid in is lost on the road; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "                      if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _give;\n                      _give = 0; _amt = 0;",
+   "replace": "                      _amt = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-national-gain-unnamed",
+   "area": "food",
+   "why": "More grain arrives than a vassal sent and nothing says why; test-tribute-week.js section 15 must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "                    var _gain = (_amt > _give) ?",
+   "replace": "                    var _gain = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-starving-takes-whole-week",
+   "area": "food",
+   "why": "A starving master takes the whole week whatever its own stores need; test-tribute-week.js section 16 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, need));",
+   "replace": "          const took = this._removePantryKcal(short);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-starving-takes-past-week",
+   "area": "food",
+   "why": "A starving master takes more than the week owed when it needs more; test-tribute-week.js section 16 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const took = this._removePantryKcal(Math.min(short, need));",
+   "replace": "          const took = this._removePantryKcal(Math.max(short, need));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-silence-free",
+   "area": "food",
+   "why": "A hungry Haven's silence costs nothing, as good as answering; test-tribute-week.js section 17 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const cost = Math.max(0, num(C.silenceTrust, 2));",
+   "replace": "          const cost = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-silence-ignores-hunger",
+   "area": "food",
+   "why": "Silence asks for time even when Haven is fed; test-tribute-week.js section 17 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        } else if (!ans && r.havenHungry) {",
+   "replace": "        } else if (!ans) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-silence-unsaid",
+   "area": "food",
+   "why": "Haven's people asking for time is not said at first light; test-tribute-week.js section 17 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          this.say(`Nobody at Haven answered ${nm}'s wagons.",
+   "replace": "          if (false) this.say(`Nobody at Haven answered ${nm}'s wagons.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-takes-tonight",
+   "area": "food",
+   "why": "A hard master takes Haven's shelf down to nothing, tonight's food included; test-tribute-week.js section 4 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const nights = num(C.hardKeepNights, 2);",
+   "replace": "          const nights = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hard-keep-one-night",
+   "area": "food",
+   "why": "A hard master leaves one night, not tonight and tomorrow; test-tribute-week.js section 4 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "          const nights = num(C.hardKeepNights, 2);",
+   "replace": "          const nights = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-answers-week-always-pays",
+   "area": "instruments",
+   "why": "The bot pays the week whatever it leaves Haven; test-capable-answers-week.js must see it.",
+   "file": "scripts/policies/capable-answers.js",
+   "find": "    if (by('pay') && shelf - owed >= AFFORD_DAYS * burn) pick = 'pay';",
+   "replace": "    if (by('pay')) pick = 'pay';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-answers-week.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-answers-week-never-asks",
+   "area": "instruments",
+   "why": "Under 3 nights the bot pays part instead of asking for time; test-capable-answers-week.js must see it.",
+   "file": "scripts/policies/capable-answers.js",
+   "find": "    else if (nights < ASK_UNDER) pick = by('time') ? 'time' : by('hands') ? 'hands' : null;",
+   "replace": "    else if (false) pick = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-answers-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-hungry-ask-takes-speaker",
+   "area": "food",
+   "why": "A hungry Haven asking for time loses its speaker for days, worse than silence; test-tribute-week.js section 18 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        if (how === 'time' && r.havenHungry) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-fed-ask-free",
+   "area": "food",
+   "why": "A fed Haven asks for time every week at no cost; test-tribute-week.js section 18 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        if (how === 'time' && r.havenHungry) {",
+   "replace": "        if (how === 'time') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-ask-card-hides-case",
+   "area": "food",
+   "why": "The card does not say before the choice that a hungry Haven's ask sends nobody; test-tribute-week.js section 18 must see it.",
+   "file": "src/js/tributeWeek.js",
+   "find": "        else if (r.havenHungry) choices.push({ id: 'time',",
+   "replace": "        else if (false) choices.push({ id: 'time',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-tribute-week.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-banner-covers-reading",
+   "area": "contests",
+   "why": "The contest banner docks where no reading text lies under it, or waits (drama.js announcePlace, w8 2026-12-26). Placed blind, it stands over the morning's lines; k-tribute-crowded's covered-text check must see it.",
+   "file": "src/js/drama.js",
+   "find": "        if (!this.textUnder({ left: cx - hw, right: cx + hw, top: cy - hh, bottom: cy + hh })) return { y, scale };",
+   "replace": "        return { y, scale };",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
+  },
+  {
+   "id": "contest-banner-guard-off",
+   "area": "contests",
+   "why": "Up, the contest banner steps aside when reading text comes under it (drama.js announceGuard). Without that, a banner that came up on a clear screen stays over the next one when it opens.",
+   "file": "src/js/drama.js",
+   "find": "        if (!under) return;",
+   "replace": "        return;",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
+  },
+  {
+   "id": "contest-banner-guard-leaks",
+   "area": "contests",
+   "why": "Nothing outlives the contest banner: stop() ends the observer and, by mo = null, the frame loop (drama.js announceGuard). Kept alive, the loop runs on after the banner is gone; the k-tribute-crowded scene's guard count must see it.",
+   "file": "src/js/drama.js",
+   "find": "        mo.disconnect(); mo = null;",
+   "replace": "        mo.disconnect();",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
+  },
+  {
+   "id": "contest-banner-waits-forever",
+   "area": "contests",
+   "why": "The banner's half-second wait poll ends at announceWaitMs (drama.js announceLater). Without the cap it polls for ever; the scene's probe with a 1.5 s wait must see the poll still running.",
+   "file": "src/js/drama.js",
+   "find": "      if (Date.now() - since >= this.announceWaitMs) { this._announceWait = null; return; }",
+   "replace": "      if (false) { this._announceWait = null; return; }",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
+  },
+  {
+   "id": "panic-bearing-nerve",
+   "area": "combat",
+   "why": "How they look says how near they are to having had enough (tbNerve), before they give up.",
+   "file": "src/js/party.js",
+   "find": "if (n && n.sum >= n.line - 0.1) return 'close to giving up';",
+   "replace": "if (false) return 'close to giving up';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-yield-fear",
+   "why": "Fear is a cause of giving up: the frightened break sooner (tbNerve).",
+   "file": "src/js/party.js",
+   "find": "if (this.tbFear(h) >= 50) sum += 0.15;",
+   "replace": "if (false) sum += 0.15;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-freeze-once",
+   "why": "A hard blow freezes them once a fight.",
+   "file": "src/js/party.js",
+   "find": "if (!h._froze && hpFrac < 0.5 && shock > 0",
+   "replace": "if (hpFrac < 0.5 && shock > 0",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-freeze-temper",
+   "why": "The cautious freeze at a lighter blow.",
+   "file": "src/js/party.js",
+   "find": "const shockAt = (temp === 'cautious' ? 0.15 : temp === 'bold' ? 0.4 : 0.25) - fear / 200;",
+   "replace": "const shockAt = 0.25 - fear / 200;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-bearing-shown",
+   "why": "How a villager who turned on you carries themselves shows before you act.",
+   "file": "src/js/fightChoices.js",
+   "find": "(G.tbPanicBearing(m) || null)",
+   "replace": "null",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-beg-hurt",
+   "why": "A plea reaches the hurt.",
+   "file": "src/js/justice.js",
+   "find": "lands = !t._heardBeg && (likes || hurt);",
+   "replace": "lands = !t._heardBeg && (likes);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-beg-once",
+   "why": "Each kind of word reaches a person once a fight.",
+   "file": "src/js/justice.js",
+   "find": "lands = !t._heardBeg && (likes || hurt);",
+   "replace": "lands = (likes || hurt);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-reason-vote",
+   "why": "Reason reaches someone here for the village vote.",
+   "file": "src/js/justice.js",
+   "find": "(trust >= 25 && (followsVote || yourBlow))",
+   "replace": "(trust >= 25 && (yourBlow))",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-lie-fear",
+   "why": "The System lie reaches only the frightened.",
+   "file": "src/js/justice.js",
+   "find": "!!this.state.systemArrived && frightened;",
+   "replace": "!!this.state.systemArrived;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-threat-anger",
+   "why": "A threat angers someone whole and unafraid.",
+   "file": "src/js/justice.js",
+   "find": "enrages = !lands && hpFrac >= 0.7 && !frightened;",
+   "replace": "enrages = false;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-bribe-hunger",
+   "why": "A bribe buys off the hungry.",
+   "file": "src/js/justice.js",
+   "find": "lands = hungry || (hurt && followsVote);",
+   "replace": "lands = (hurt && followsVote);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-taunt-hurt",
+   "why": "A taunt stalls the hurt.",
+   "file": "src/js/justice.js",
+   "find": "lands = frightened || hurt; enrages = !lands;",
+   "replace": "lands = frightened; enrages = !lands;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-past-hearing",
+   "why": "Nothing but a taunt reaches someone past hearing.",
+   "file": "src/js/justice.js",
+   "find": "if (raging && tactic !== 'taunt')",
+   "replace": "if (false)",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-hostile-speaks-vote",
+   "why": "Sent by the vote, they speak first.",
+   "file": "src/js/justice.js",
+   "find": "((f && f.uprising) || (_vt == null",
+   "replace": "((_vt == null",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-card-cue",
+   "why": "The card says what you can see of them.",
+   "file": "src/js/fightChoices.js",
+   "find": "+ cueOf(h, t),",
+   "replace": ",",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "id": "react-lash-any",
+   "area": "prey",
+   "why": "A cornered animal with a way out past you breaks for it; it lashes out only when you stand in that way or it has none.",
+   "file": "src/js/encounters.js",
+   "find": "r.lash = dist <= 1 && (inWay || noWay);",
+   "replace": "r.lash = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-snap-arrive",
+   "area": "prey",
+   "why": "A hissing turtle snaps only at one who stayed beside it through its turn.",
+   "file": "src/js/encounters.js",
+   "find": "r.snap = dist <= 1 && prev != null && prev <= 1;",
+   "replace": "r.snap = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-strike-held",
+   "area": "prey",
+   "why": "A rattling snake strikes only at one who steps closer after the warning.",
+   "file": "src/js/encounters.js",
+   "find": "r.strike = dist <= 1 && prev != null && prev > dist;",
+   "replace": "r.strike = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-bite-calm",
+   "area": "prey",
+   "why": "A grabbed animal bites only when it is watching you (a biter) or knows you are there.",
+   "file": "src/js/encounters.js",
+   "find": "r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');",
+   "replace": "r.bite = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-grip-armed",
+   "area": "prey",
+   "why": "Bitten with a weapon in hand, you hold on; only a bare hand lets go.",
+   "file": "src/js/encounters.js",
+   "find": "        if (unarmedHunt) { // bitten barehanded",
+   "replace": "        if (true) { // bitten barehanded",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-charge-far",
+   "area": "prey",
+   "why": "A boar comes at a miss only from within its charge of you, and not when spent.",
+   "file": "src/js/encounters.js",
+   "find": "r.charge = dist <= 3 && a.pstate !== 'winded';",
+   "replace": "r.charge = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-chip-word",
+   "area": "prey",
+   "why": "What a close animal will do if pressed shows on its chip before you act.",
+   "file": "src/js/fieldChoices.js",
+   "find": "return (G.encReactRead && (G.encReactRead(a, p) || {}).word) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-bite-spent",
+   "area": "prey",
+   "why": "A spent animal, sides heaving, does not bite the hand that takes it.",
+   "file": "src/js/encounters.js",
+   "find": "if (!bites || a.pstate === 'winded') r.bite = false;",
+   "replace": "if (!bites) r.bite = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-defense-any",
+   "area": "prey",
+   "why": "An animal with no close defense in its data (a rabbit) never strikes or shows teeth at a grab.",
+   "file": "src/js/encounters.js",
+   "find": "var bites = !!r.defense && beh",
+   "replace": "var bites = beh",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-defense-word",
+   "area": "prey",
+   "why": "The chip shows the animal's own defense (a deer's antlers), never teeth it does not use.",
+   "file": "src/js/encounters.js",
+   "find": "r.word = SHOWS[r.defense] || 'teeth bared';",
+   "replace": "r.word = 'teeth bared';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-shifted",
+   "area": "prey",
+   "why": "A lion's close defense is its own (claws in its codex), never a shifted neighbour's horns.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"predator\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"predator\",\r\n    \"closeDefense\": \"horns\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-apex-missing",
+   "area": "prey",
+   "why": "Every regions.json apex predator names a close defense (a black bear's claws).",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"cautious\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"cautious\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-new-words",
+   "area": "prey",
+   "why": "The board shows claws and quills in their own words, not the teeth fallback.",
+   "file": "src/js/encounters.js",
+   "find": ", claws: 'claws out', quills: 'quills up' };",
+   "replace": " };",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "venom-from-data-grab",
+   "area": "prey",
+   "why": "A grabbed porcupine, javelina or badger poisons no one: venom only where its data names one.",
+   "file": "src/js/encounters.js",
+   "find": "if (bDef.venom) {",
+   "replace": "if (bBeh === 'defensive') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "venom-from-data-turn",
+   "area": "prey",
+   "why": "Pressed, an animal with no venom in its data strikes with its own weapon, never venom.",
+   "file": "src/js/encounters.js",
+   "find": "if (!standDef.venom) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "grab-own-weapon-first",
+   "area": "prey",
+   "why": "A grabbed defensive animal answers with its own weapon (quills), not the rattlesnake fangs line.",
+   "file": "src/js/encounters.js",
+   "find": "this.feedback(bDef.venom && !bDef.closeDefense",
+   "replace": "this.feedback(bBeh === 'defensive'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "water-tight-heading-waits",
+   "area": "brain",
+   "why": "A short water run with no sense of the ground goes the way they were heading, onto ground not known dry, instead of waiting.",
+   "file": "src/js/villager-objectives.js",
+   "find": "        if (!wk1 && !sp1 && this.objTightenTile) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-saw-game",
+   "area": "brain",
+   "why": "A founder knows their water as origin ground, not as a visit today with game seen there (which fired a known-prey hunt duty for every founder on day 1).",
+   "file": "src/js/villager-brain.js",
+   "find": "if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }",
+   "replace": "if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat-social-duty-dawn.js"
+    }
+   ]
+  },
+  {
+   "id": "chaser-set-down-by-its-corner",
+   "area": "combat",
+   "why": "What chases you over the edge of a fight is set down by its corner alone: a ten-wide body hangs off the board and never moves again (seed 719202; test-chase-lands-whole.js: all of it is on the board, on free ground).",
+   "file": "src/js/game.js",
+   "find": "this.tbStand(m, inX, inY);",
+   "replace": "m.mx = inX; m.my = inY;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-chase-lands-whole.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-dawn-not-counted",
+   "area": "villages",
+   "why": "A dawn away from Haven with you is a day of their own lost; it is counted (once a day).",
+   "file": "src/js/party.js",
+   "find": "        if ((this.dayPart || 0) !== 0) return;",
+   "replace": "        return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-missed-hook-gone",
+   "area": "villages",
+   "why": "The dawn is counted where departures are decided (objMaybeDepart away from Haven).",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }",
+   "replace": "      if (!atHaven || outWithYou) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-line-one-dawn",
+   "area": "villages",
+   "why": "The cost is said only when 2 or more of their dawns were lost this week.",
+   "file": "src/js/party.js",
+   "find": "        if (this.partyMissedTrips(vid) >= 2) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);",
+   "replace": "        if (this.partyMissedTrips(vid) >= 1) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-sickroom-never-gone",
+   "area": "villages",
+   "why": "The sickroom is named only for a medic who has been gone with you.",
+   "file": "src/js/party.js",
+   "find": "        if (gone && this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {",
+   "replace": "        if (this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-button-always",
+   "area": "villages",
+   "why": "The send-home row shows only with the true cost line.",
+   "file": "src/js/havenLife.js",
+   "find": "          if (line) out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });",
+   "replace": "          out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-uncapped",
+   "area": "villages",
+   "why": "A person sent home for food owes at most 3 trips.",
+   "file": "src/js/party.js",
+   "find": "      const owed = need === 'food' ? Math.min(SEND_HOME_RUNS_MAX, this.partyMissedTrips(vid)) : 0;",
+   "replace": "      const owed = need === 'food' ? this.partyMissedTrips(vid) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-stores-never-free",
+   "area": "villages",
+   "why": "The hold ends when the stores read better to them than when they were sent.",
+   "file": "src/js/party.js",
+   "find": "      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "replace": "      return { holds: runsLeft > 0, need: 'food', runsLeft, storesNoBetter };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trips-never-free",
+   "area": "villages",
+   "why": "The hold ends when the missed trips are made.",
+   "file": "src/js/party.js",
+   "find": "      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "replace": "      return { holds: !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-refusal-apart",
+   "area": "villages",
+   "why": "The refusal reads the hold's own cause: said exactly when the hold holds.",
+   "file": "src/js/party.js",
+   "find": "      if (!why.holds) return null;",
+   "replace": "      if (!why.holds) { /* mutant */ }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trip-not-counted",
+   "area": "villages",
+   "why": "A food trip made while held counts toward the trips owed.",
+   "file": "src/js/party.js",
+   "find": "        if (rec && rec.need === 'food' && PARTY_FOOD_WORK[kind]) rec.made = (rec.made || 0) + 1;",
+   "replace": "        if (false) rec.made = (rec.made || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trip-hook-gone",
+   "area": "villages",
+   "why": "The trip is counted where the person sets out (objDepart).",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-bot-ignores-stores",
+   "area": "instruments",
+   "why": "The bots press only on an evening the stores read under 3 days.",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (pd >= 3) return;",
+   "replace": "    ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-bot-ignores-card",
+   "area": "instruments",
+   "why": "The bots press only where the card offers it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (!row) continue;",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-capable-ignores-card",
+   "area": "instruments",
+   "why": "The capable bot presses only where the card offers it.",
+   "file": "scripts/policies/capable.js",
+   "find": "      if (!row) continue;\r\n      const r = Game.havenPersonDo(vid, 'sendhome');",
+   "replace": "      const r = Game.havenPersonDo(vid, 'sendhome');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-companion-at-haven",
+   "area": "villages",
+   "why": "a companion out with you is read as at Haven by their node, so no dawn is ever missed and the send-home row never shows in play",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { outWithYou = atHaven && !(this.map.px === hx",
+   "replace": "try { outWithYou = false && !(this.map.px === hx",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-home-counts",
+   "area": "villages",
+   "why": "a companion at Haven with you at dawn is counted as away, so a party home every night shows the row",
+   "file": "src/js/villager-objectives.js",
+   "find": "outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && ",
+   "replace": "outWithYou = atHaven && true && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-pick-blind",
+   "area": "villages",
+   "why": "Sent home to help with food, their own pick leans to food work while the runs are owed (as the feed goal does).",
+   "file": "src/js/villager-objectives.js",
+   "find": "owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid));",
+   "replace": "owedFood = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-home-pick-stale",
+   "area": "villages",
+   "why": "Sent home, a trip picked while away with you is weighed again from Haven.",
+   "file": "src/js/party.js",
+   "find": "        if (o && o.state === 'ready') { o.kind = 'idle'; o.state = 'idle'; }",
+   "replace": "        if (false) { o.kind = 'idle'; o.state = 'idle'; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-filled-words-silent",
+   "area": "villages",
+   "why": "When others filled the stores first, the hold ends with nothing owed and they say so.",
+   "file": "src/js/party.js",
+   "find": "(shWhy.runsLeft || 0) > 0) this.say(",
+   "replace": "(shWhy.runsLeft || 0) > 0 && false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-need-partial",
+   "area": "villages",
+   "why": "Owed food runs weigh food work by the pantry's whole need (foodWorkPick opts.owed).",
+   "file": "src/js/foodStore.js",
+   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);",
+   "replace": "const need = this.havenFoodNeed(pantryKcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-needs-knowledge",
+   "area": "food",
+   "why": "The village cook works a counter detox only for a plant they know (plantKnownBy). Any cook detoxing is the bug; test-village-detox.js must see the unknowing cook leave it.",
+   "file": "src/js/food.js",
+   "find": "        const knows = pid => !!(this.plantKnownBy && this.plantKnownBy(cookId, pid));",
+   "replace": "        const knows = pid => true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-to-pantry",
+   "area": "food",
+   "why": "Finished detox food leaves the counter for the pantry, where the meal draws it. Leaving it on the counter is the bug; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "              stash.splice(i, 1);\r\n              (v.pantry = v.pantry || []).push(it);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-called-at-meal",
+   "area": "food",
+   "why": "The cook's detox runs at the nightly meal (villageEats). Removing the call leaves every root on the counter; test-village-detox.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (this.villageDetox) this.villageDetox(v, cookId);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-detox-knowledge-bar",
+   "area": "food",
+   "why": "The bearer's detox is held to the same bar as a resident's: knowing the preparation (L2 or prepKnown). Without it the bearer detoxes at L1; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!this.detoxKnown(it.plantId)) { this.say('You do not know how this is prepared.'); return null; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "detox-roast-needs-fire",
+   "area": "food",
+   "why": "The roast step needs a fire (the hearth for the village). Without the check a cold hearth roasts; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!opts.fire) return { step: 'nofire', ready, dx };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "cassava-own-detox",
+   "area": "food",
+   "why": "Cassava follows its own preparation (soak, ferment, roast), worked by the village cook who knows it. test-manioc-raw.js must see it need its detox.",
+   "file": "src/data/plants.json",
+   "find": "    \"id\": \"cassava\",\r\n    \"detox\": {",
+   "replace": "    \"id\": \"cassava\",\r\n    \"detoxOff\": {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-raised-at-the-unhurt-r7",
+   "area": "combat",
+   "why": "Vex raises the beam at someone whole, which she keeps for the hurt; the old round-7 test asks both halves (scripts/test-alien-r7-breakit-20261009.js).",
+   "file": "src/js/minds.js",
+   "find": "if (way === 'hurt' && whole) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-alien-r7-breakit-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-gift-never",
+   "area": "food",
+   "why": "A villager's spare food can deepen a gift, as the bearer's does.",
+   "file": "src/js/foodStore.js",
+   "find": "done = this.feedGift(who, t.id);",
+   "replace": "done = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-gift-own-price",
+   "area": "food",
+   "why": "It costs a villager what it costs the bearer.",
+   "file": "src/js/foodStore.js",
+   "find": "kcal: this.feedPrice(who, { kind: 'ability', level: g.level })",
+   "replace": "kcal: 500",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-unused-first",
+   "area": "food",
+   "why": "The gift they lean on most comes first, and one they never used last.",
+   "file": "src/js/foodStore.js",
+   "find": "out.push(...gifts.filter(g => g.used > 0), t, ...gifts.filter(g => !(g.used > 0)));",
+   "replace": "out.push(...gifts.filter(g => !(g.used > 0)), t, ...gifts.filter(g => g.used > 0));",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-past-the-bottom",
+   "area": "food",
+   "why": "A gift at its bottom takes no more food.",
+   "file": "src/js/villager-magic.js",
+   "find": "}).filter(g => g.level < 3).sort(",
+   "replace": "}).sort(",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "bearing-peek-saw",
+   "area": "combat",
+   "why": "Reading a hostile's bearing writes nothing: what they saw is remembered only on their turn.",
+   "file": "src/js/party.js",
+   "find": "saw = peek ? Object.assign({}, h._saw || {}) : (h._saw = h._saw || {});",
+   "replace": "saw = (h._saw = h._saw || {});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ]
+  },
+  {
+   "id": "bearing-peek-leader",
+   "area": "combat",
+   "why": "Reading a hostile's bearing does not settle who leads them.",
+   "file": "src/js/party.js",
+   "find": "        if (peek) return who; // a look settles nothing",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-always-cooked",
+   "area": "food",
+   "why": "supper is cooked whether or not the hearth is lit: the hole this closed",
+   "file": "src/js/game.js",
+   "find": "fire = opts.cook && !noFire;",
+   "replace": "fire = opts.cook;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-raw-first",
+   "area": "food",
+   "why": "with no fire, people eat raw food before food that needs no cooking",
+   "file": "src/js/game.js",
+   "find": "(noFire ? (this.needsFire(a) ? 1 : 0) - (this.needsFire(b) ? 1 : 0) : 0) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-cook-blamed",
+   "area": "food",
+   "why": "a cook is blamed for a meal eaten raw at a cold hearth",
+   "file": "src/js/game.js",
+   "find": "cookId = noFire ? null : ctx.cookId;",
+   "replace": "cookId = ctx.cookId;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-bearer-spared",
+   "area": "food",
+   "why": "the bearer's own plate of raw food carries no danger",
+   "file": "src/js/game.js",
+   "find": "if (entry.noFire && item.diseaseRisk && !cookedLike)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-own-fire-ignored",
+   "area": "food",
+   "why": "a fire the bearer lit at Haven cooks nothing",
+   "file": "src/js/game.js",
+   "find": "return !!(bearer && this.nearFire && this.nearFire());",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-clean-rolls",
+   "area": "prey",
+   "why": "A clean shot, the causes clearly with you, always lands.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-miss-rolls",
+   "area": "prey",
+   "why": "A sure miss, the causes clearly against you, never lands.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'clean' ? true : this.tallyCause('hunt', a.id, chance);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-hard-dice",
+   "area": "prey",
+   "why": "A hard shot is decided by the strikes before it, not a coin.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : Math.random() < chance;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-flinch-coin",
+   "area": "prey",
+   "why": "An animal bolts at your strike when its alertness passes the line, not on a coin.",
+   "file": "src/js/food.js",
+   "find": "      if (fleeP > 0.5) {",
+   "replace": "      if (Math.random() < fleeP) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-read-consumes",
+   "area": "prey",
+   "why": "Reading the strike for the chip changes nothing (a lined-up shot is spent only by the strike).",
+   "file": "src/js/encounters.js",
+   "find": "try { if (s.cleanShotReady) { cleanShotLined = true; if (!dry) s.cleanShotReady = false; } } catch (e) {}",
+   "replace": "try { if (s.cleanShotReady) { cleanShotLined = true; s.cleanShotReady = false; } } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-chip-word",
+   "area": "prey",
+   "why": "How a strike from here would go shows on the chip before you act.",
+   "file": "src/js/fieldChoices.js",
+   "find": "return (b && b.word) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-miss-why",
+   "area": "prey",
+   "why": "A sure miss names its cause: alertness, the tool, or skill.",
+   "file": "src/js/encounters.js",
+   "find": "var why = (r.aware || 0) >= 0.5 ? 'alert' : (r.wrongTool || r.unprepared) ? 'tool' : 'skill';",
+   "replace": "var why = 'skill';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-wound-before-fall",
+   "area": "words",
+   "why": "A bleed that kills says 'is losing blood' before 'falls' and the grave (w15's list). Putting the tick line back after the fall is the old order; test-wording-faults.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));\r\n                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {\r\n                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes\r\n                  // someone was put there by st.by, the fighter who applied it.\r\n                  var byPerson = null;\r\n                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }\r\n                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;\r\n                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);\r\n                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.\r\n                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }\r\n                  catch (e4) { console.warn('[status] tick onKill', e4); }\r\n                  try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}\r\n                }\r\n",
+   "replace": "                if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {\r\n                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes\r\n                  // someone was put there by st.by, the fighter who applied it.\r\n                  var byPerson = null;\r\n                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }\r\n                  if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;\r\n                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);\r\n                  // TRIGGER BUS: a status tick dropped them — credit whoever applied it.\r\n                  try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }\r\n                  catch (e4) { console.warn('[status] tick onKill', e4); }\r\n                  try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}\r\n                }\r\n                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-person-they",
+   "area": "words",
+   "why": "A person on the fight card is 'they' ('They watch you.'), never 'It watches you' (w15's list). Without the person branch the card speaks of a person as a beast.",
+   "file": "src/js/playloop-fight.js",
+   "find": "    if (f.person && !t) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-person-no-feel",
+   "area": "words",
+   "why": "A person has no beast's feel on the card (monsterThreatSense read an empty mdef as 'it feels skittish').",
+   "file": "src/js/fightChoices.js",
+   "find": "        feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,",
+   "replace": "        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-stun-not-call",
+   "area": "words",
+   "why": "Only the warranty caller's connect (onLineBy) is a call; any other stun on a friend reads as a stun, not 'is on the line' (w15's list).",
+   "file": "src/js/game.js",
+   "find": "      const onLine = !!v.onLineBy;",
+   "replace": "      const onLine = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-no-bolt",
+   "area": "words",
+   "why": "The land's predator does not bolt on a clean miss: it is still there, and answers (encMissReact). It said \"bolts\" first (w15's list); test-wording-faults.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "    var missVerb = this.isRegionPredator(a.id) ? ' is still there. (-100 kcal)'",
+   "replace": "    var missVerb = false ? ' is still there. (-100 kcal)'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-hunt-trip-words",
+   "area": "words",
+   "why": "A hunter's or a fisher's food trip says 'heads out to hunt' / 'to fish', not 'heads out to forage' (w15's list).",
+   "file": "src/js/villager-objectives.js",
+   "find": "        var fvRole = obj.purpose === 'forage' && (obj.foodRole === 'hunt' || obj.foodRole === 'fish') ? obj.foodRole : null;",
+   "replace": "        var fvRole = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-call-marks-line",
+   "area": "words",
+   "why": "The warranty caller's connect marks the friend on the line (onLineBy); without the mark a real call reads as any stun. test-wording-faults.js drives a real pitch onto a dialed friend.",
+   "file": "src/js/game.js",
+   "find": "              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;",
+   "replace": "              t.stunned = Math.max(t.stunned || 0, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-predator-subject",
+   "area": "words",
+   "why": "An unseen predator is 'It' as a subject, never its glimpse ('Stripes resolving out of the bamboo is ON you'); known, it is its description.",
+   "file": "src/js/encounters.js",
+   "find": "    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return mid ? 'it' : 'It';",
+   "replace": "    if (!a) return mid ? 'it' : 'It';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-glimpse-subject-prey",
+   "area": "words",
+   "why": "The prey's own reaction (food.js preyReaction) names an unseen animal 'It', not its glimpse ('A large brown quadruped, white tail raised in alarm explodes away').",
+   "file": "src/js/food.js",
+   "find": "      const cap = this.encWho ? this.encWho(a, label) : label; // \"It\" until known (encounters.js encWho)",
+   "replace": "      const cap = (this.encCap ? this.encCap(label) : label);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-home-near",
+   "area": "instruments",
+   "why": "a step off Haven counts as home again (the narration gate), and the warned drink never comes",
+   "file": "scripts/policies/capable.js",
+   "find": "return Game.map.px === (v.px != null ? v.px : 4) && Game.map.py === (v.py != null ? v.py : 4);",
+   "replace": "return Game.playerAtHaven();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-no-step-on",
+   "area": "instruments",
+   "why": "next to Haven, the bearer no longer steps on first",
+   "file": "scripts/policies/capable.js",
+   "find": "  bump(ctx, 'capWarned');\n  stepOnHaven(Game, ctx);",
+   "replace": "  bump(ctx, 'capWarned');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-skipped",
+   "area": "instruments",
+   "why": "a full pack goes on pressing Fill Water without making room",
+   "file": "scripts/policies/capable.js",
+   "find": "(s.water || []).length < 3 && roomForWater(Game, ctx)) Game.fillWater();",
+   "replace": "(s.water || []).length < 3) Game.fillWater();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-no-stash",
+   "area": "instruments",
+   "why": "the pack's materials are not stashed to make room",
+   "file": "scripts/policies/capable.js",
+   "find": "try { Game.donateMaterial(x.mat, x.units); } catch (e) { note(ctx, 'room stash: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-no-drop",
+   "area": "instruments",
+   "why": "with nothing to stash, nothing is left to make room",
+   "file": "scripts/policies/capable.js",
+   "find": "try { Game.dropItem(best); } catch (e) { note(ctx, 'room drop: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-alone",
+   "area": "brain",
+   "why": "Alone, nobody at their back, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (alone) { guard *= num(gb, 'alone', 1);",
+   "replace": "if (false) { guard *= num(gb, 'alone', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-tired",
+   "area": "brain",
+   "why": "Tired (the brain's own going-home line), a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (tired) { guard *= num(gb, 'tired', 1);",
+   "replace": "if (false) { guard *= num(gb, 'tired', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-hurt",
+   "area": "brain",
+   "why": "Setting out hurt, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (hurt) { guard *= num(gb, 'hurt', 1);",
+   "replace": "if (false) { guard *= num(gb, 'hurt', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-cornered",
+   "area": "brain",
+   "why": "An animal cornered at the kill fights harder.",
+   "file": "src/js/game.js",
+   "find": "if (closed) { threat = base * num(tb, 'cornered', 1);",
+   "replace": "if (closed) { threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-charger",
+   "area": "brain",
+   "why": "A charger comes at a hunter who walked up and missed.",
+   "file": "src/js/game.js",
+   "find": "else if (an.behavior === 'charger') { threat",
+   "replace": "else if (false) { threat",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-rut",
+   "area": "brain",
+   "why": "In its rut (animals.json rutSeason) an animal is more dangerous.",
+   "file": "src/js/game.js",
+   "find": "if (an.rutSeason && season === an.rutSeason) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-breaks-away",
+   "area": "brain",
+   "why": "An animal with a way out, not charging, turning or trailed, breaks away.",
+   "file": "src/js/game.js",
+   "find": "      else if (turns) threat = base;",
+   "replace": "      else if (true) threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-threat-flat",
+   "area": "brain",
+   "why": "The threat is the animal's own close defense by its size, not the old flat figure.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-no-defense-wounds",
+   "area": "brain",
+   "why": "An animal with no close defense never wounds.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = num(cfg.defense, def, 1) * size;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-words-cause",
+   "area": "brain",
+   "why": "The wound comes home told by its cause.",
+   "file": "src/js/game.js",
+   "find": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health): ${_fCatch.woundWords || 'the wild charges interest.'}`);",
+   "replace": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-ask-rut-unknown",
+   "area": "brain",
+   "why": "The ask card names a rut only when the codex tells of it.",
+   "file": "src/js/game.js",
+   "find": "(c === 'rut' && ((((this.state.village || {}).animals || {})[worst.aid] || {}).level || 0) >= 3)",
+   "replace": "c === 'rut'",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-one-reading",
+   "area": "brain",
+   "why": "The board reads its close defense through the same helper as a villager's hunt.",
+   "file": "src/js/game.js",
+   "find": "return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);",
+   "replace": "return an.closeDefense || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-stalk-not-strike",
+   "area": "brain",
+   "why": "Days already spent stalking a kind of animal are not a strike: they do not make it fiercer.",
+   "file": "src/js/game.js",
+   "find": "      const vid = hr.vid, v = this.state.village || {};",
+   "replace": "      const vid = hr.vid, v = this.state.village || {}; if (vid && this.huntTrail && this.huntTrail(vid, aid) > 0) base *= 1.2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-any-term-short",
+   "area": "brain",
+   "why": "The first-Producer seek fires only when a Producer faced is the one term the lesser seat lacks; firing whenever w5 is among the short terms sends holders out for a seat a Producer cannot buy",
+   "file": "src/js/win-plan.js",
+   "find": "    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;",
+   "replace": "    return short.indexOf('w5') >= 0 ? 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-default-off",
+   "area": "brain",
+   "why": "The first-Producer seek is on by default (W5SEEK_FIRST=0 is the old rule); flipping the switch leaves the lesser seat's first Producer unsought",
+   "file": "src/js/win-plan.js",
+   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-never-stands-down",
+   "area": "brain",
+   "why": "A first-Producer seek is done once one Producer is faced unless the lesser seat it opened wants the second; without the stand-down the holder hunts wave 5 for nothing",
+   "file": "src/js/win-plan.js",
+   "find": "(faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))",
+   "replace": "(faced >= 2)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "table-lesser-short-forgets-contests",
+   "area": "table",
+   "why": "lesserShort decides the lesser seat (tableSeat) and the first-Producer seek; dropping a term would open the seat and send holders out early",
+   "file": "src/js/table.js",
+   "find": "      if (!(((d && d.contestsN) | 0) >= 3)) out.push('contests');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "silent-grace-staged",
+   "area": "combat",
+   "why": "A silent weapon's first miss from range does not spook the prey (staged as a miss by a spent tally).",
+   "file": "src/js/encounters.js",
+   "find": "var silentShot = !!(w && w.silent && dist >= 2 && !a._silentShotUsed && a.pstate !== 'winded');",
+   "replace": "var silentShot = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weapon-identity.js"
+    }
+   ]
+  },
+  {
+   "id": "thief-drops-when-struck",
+   "area": "combat",
+   "why": "A thief struck while it bolts with your gear drops it (the cause the alone staging sets aside).",
+   "file": "src/js/game.js",
+   "find": "        if (ph === 'bolt' && m.stolen) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cell-action-handoff.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-day-unwired",
+   "area": "abilities",
+   "why": "the day never asks it",
+   "file": "src/js/game.js",
+   "find": "if (this.purifyDay) this.purifyDay();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-unwired",
+   "area": "abilities",
+   "why": "a gift never takes the creek water out of anyone",
+   "file": "src/js/game.js",
+   "find": " && !(this.purifyCup && this.purifyCup(vid))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-any-depth",
+   "area": "abilities",
+   "why": "the cistern is reached before the third depth",
+   "file": "src/js/villager-magic.js",
+   "find": "const by = this.purifier(home, 3), n",
+   "replace": "const by = this.purifier(home, 2), n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-bottomless",
+   "area": "abilities",
+   "why": "one use clears all of it",
+   "file": "src/js/villager-magic.js",
+   "find": "n = Math.min(left, this.purifyLitres())",
+   "replace": "n = left",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-before-fire",
+   "area": "abilities",
+   "why": "the gift is spent on water the fire would boil",
+   "file": "src/js/villager-magic.js",
+   "find": "const w = v.water || {}, left = Math.floor(w.dirty || 0) - this.hearthCanBoil().litres",
+   "replace": "const w = v.water || {}, left = Math.floor(w.dirty || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-free-for-villagers",
+   "area": "abilities",
+   "why": "a villager pays nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "if (!this.feedUse(id, 'purify')) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-again-same-day",
+   "area": "abilities",
+   "why": "as often as they like",
+   "file": "src/js/villager-magic.js",
+   "find": "(v.purifyDay || {})[id] !== day && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-first-depth",
+   "area": "abilities",
+   "why": "the first depth reaches other people",
+   "file": "src/js/villager-magic.js",
+   "find": "(home.includes(vid) ? this.purifier(home, 2) : null)",
+   "replace": "(home.includes(vid) ? this.purifier(home, 1) : null)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-no-lesson",
+   "area": "abilities",
+   "why": "gut rot prevented teaches nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "      this.giftTaught(by, 'purify', 'water', 'food');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-chemical-too",
+   "area": "abilities",
+   "why": "works water comes clean",
+   "file": "src/js/villager-magic.js",
+   "find": "b.quality === 'risky' && !b.chemical",
+   "replace": "b.quality === 'risky'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-hold-forgotten",
+   "area": "abilities",
+   "why": "poison takes hold again the same day",
+   "file": "src/js/statusEffects.js",
+   "find": "this.purifyHolds && this.purifyHolds('player')",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-growth-silent",
+   "area": "abilities",
+   "why": "the depths are not announced",
+   "file": "src/js/villager-magic.js",
+   "find": "    purify: [2, 3], aegis",
+   "replace": "    aegis",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-unread",
+   "area": "food",
+   "why": "the bearer's first depth does not reach creek water, as a villager's does",
+   "file": "src/js/villager-magic.js",
+   "find": "creek: this.purifyCreek(), ",
+   "replace": "creek: false, ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-any-day",
+   "area": "food",
+   "why": "creek water comes out of the bearer days after it took hold",
+   "file": "src/js/villager-magic.js",
+   "find": "return !!c && c.day === (s.day || 0) && ",
+   "replace": "return !!c && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-chemical",
+   "area": "food",
+   "why": "the bearer clears works water like creek water",
+   "file": "src/js/game.js",
+   "find": "if (!chemical && !had && ",
+   "replace": "if (!had && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-health-kept",
+   "area": "food",
+   "why": "the health the creek water took is not given back",
+   "file": "src/js/villager-magic.js",
+   "find": "        this.addHealth(s.creekSick.hp || 0); delete",
+   "replace": "        delete",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-creek-unread",
+   "area": "food",
+   "why": "the bearer's second depth leaves creek water in someone beside them",
+   "file": "src/js/villager-magic.js",
+   "find": " || r.creekDay >= (this.state.scholar.day || 0) - 1)",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-trumpet-silent",
+   "area": "combat",
+   "why": "The Herald opens its fight without the trumpet note its text gives it (test-herald-omens.js: the trumpet is heard as it opens).",
+   "file": "src/js/game.js",
+   "find": "if ((mdef.encounter || {}).announces) { const note",
+   "replace": "if (false) { const note",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warns-before-it-is-known",
+   "area": "combat",
+   "why": "The Herald's written warning shows before any omen has landed: the first one no longer surprises anybody (test-herald-omens.js: the first omen takes you by surprise).",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: warningOf(m, tg),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "every-foe-speaks-its-warning",
+   "area": "combat",
+   "why": "Every foe with a written telegraph line speaks it, not only the Herald (test-herald-omens.js: no other foe speaks its warning).",
+   "file": "src/js/fightChoices.js",
+   "find": "    if (!(md.encounter || {}).announces) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-count-stands-still",
+   "area": "combat",
+   "why": "The Naming says three rounds on every turn, though two or one are left (test-herald-omens.js: it counts them down).",
+   "file": "src/js/fightChoices.js",
+   "find": "w => ROUNDS[tg.turnsLeft] || w)",
+   "replace": "w => w)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warning-hides-whom",
+   "area": "combat",
+   "why": "The Herald's own words no longer say whom the blow goes for, which every other foe's line does (test-herald-omens.js: followed by whom it goes for).",
+   "file": "src/js/playloop-fight.js",
+   "find": "${t.here ? ' You are standing in it.' : !t.goes ? ''",
+   "replace": "${t.here ? ' You are standing in it.' : true ? ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-follows-prose-again",
+   "area": "words",
+   "why": "Prose goes back into the Herald's follows field, one of the eight known errors the content gate no longer carries: at 73 the gate must fail on it (test-validate-data-schema.js: the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"followsNote\": \"it does not follow. It precedes.\",",
+   "replace": "\"follows\": \"it does not follow. It precedes.\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "monster-note-not-a-string",
+   "area": "words",
+   "why": "behaviorNote is declared as text and still checked: a number there fails the gate (test-validate-data-schema.js: no error outside the known remainder; the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"behaviorNote\": \"It announces. Every move is an omen first. The tutorial is: read, move, live.\",",
+   "replace": "\"behaviorNote\": 7,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-words-gone-as-it-lands",
+   "area": "combat",
+   "why": "The Herald's words leave the card on the last turn, the one on which they are needed; the small party must be told on the turn before each blow lands.",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: k && !landsNext(m) ? warningOf(m, tg) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "step-out-steps-into-the-blow",
+   "area": "combat",
+   "why": "'Out of its attack' puts you on a square the blow still covers; whoever heeds the Herald must lose less for it.",
+   "file": "src/js/fightChoices.js",
+   "find": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === true)",
+   "replace": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-runs-you-down",
+   "area": "combat",
+   "why": "What keeps its ground is counted among the chasers, and catches you when a load slows you; you must be able to leave the Herald.",
+   "file": "src/js/fightChoices.js",
+   "find": "if ((m.mdef || {}).follows === false) { outrun.push({ m, why: 'it does not chase' }); continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-comes-over-the-edge",
+   "area": "combat",
+   "why": "What keeps its ground comes over the edge of the fight after you; stepping over it must leave the Herald behind.",
+   "file": "src/js/game.js",
+   "find": "const chasers = mons.filter(m => (m.mdef || {}).follows !== false);",
+   "replace": "const chasers = mons;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-starts-git-each-load",
+   "area": "instruments",
+   "why": "every game load starts a git process again to name the commit: about 0.2 of 1.0 second, in nearly every test",
+   "file": "scripts/sim-harness.js",
+   "find": "  if (head) return head;",
+   "replace": "  if (false) return head;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-from-stale-pack",
+   "area": "instruments",
+   "why": "a branch that moved on after git packed it is named by its old commit, so a run's record points at code it did not run",
+   "file": "scripts/lib/git-head.js",
+   "find": "  if (loose) return",
+   "replace": "  if (loose && !read(path.join(shared, 'packed-refs'))) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-worktree-main",
+   "area": "instruments",
+   "why": "a worktree on a branch kept in the shared folder is not found there, so its load asks git every time",
+   "file": "scripts/lib/git-head.js",
+   "find": "shared = common ? path.resolve(dir, common) : dir;",
+   "replace": "shared = dir;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-offer-by-words",
+   "area": "conversation",
+   "why": "In a real confession, what the secret is about decides the offer, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);",
+   "replace": "return /can't read/.test(proto.secret || '') ? 'cannot_read' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-journey-deepening-r120-secret-response-20261108.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-store",
+   "area": "food",
+   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
+   "file": "src/js/villager-learning.js",
+   "find": " && it.spoilDay <= today(this)) { // before its day",
+   "replace": " && true) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-pack",
+   "area": "food",
+   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay === null)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-day-late",
+   "area": "food",
+   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-forgets-preserver",
+   "area": "food",
+   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
+   "file": "src/js/villager-learning.js",
+   "find": "it.spoilDay <= today(this)) { // before its day",
+   "replace": "it.spoilDay > today(this)) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-passive-second",
+   "area": "abilities",
+   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
+   "file": "src/js/game.js",
+   "find": "            combined = otherResonant(order[1]);",
+   "replace": "            combined = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-at-dawn",
+   "area": "abilities",
+   "why": "Two gifts with nothing to press stir at dawn, or they stall",
+   "file": "src/js/game.js",
+   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
+   "replace": "          if (qualifies) { break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-after-two",
+   "area": "abilities",
+   "why": "The third combined use finds it",
+   "file": "src/js/game.js",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-streak-stalls",
+   "area": "abilities",
+   "why": "Three days running find a sustained pair",
+   "file": "src/js/game.js",
+   "find": "              if (days >= 3) {",
+   "replace": "              if (days >= 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-any-leg",
+   "area": "abilities",
+   "why": "A pair needs both",
+   "file": "src/js/game.js",
+   "find": "          reqsMet = reqs.every(hasReq);",
+   "replace": "          reqsMet = reqs.some(hasReq);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cast-time-free",
+   "area": "gardens",
+   "why": "A resident's garden cast takes the bearer's cast time from their day (gardenCastTime, the lead 2026-12-27: villagers and players are treated the same). Without it, a resident casts for no time at all.",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if(npc)this.gardenCastTime(vid);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-cast-held-still-works",
+   "area": "gardens",
+   "why": "The part a resident's casting took is given up: their standing ask is not worked in it (castHolds in resolveAssignments).",
+   "file": "src/js/game.js",
+   "find": "        if (this.castHolds && this.castHolds(vid)) continue; // the garden magic took this part (gardenCastTime); the ask stands\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-difficulty",
+   "area": "brain",
+   "why": "Close danger comes from body size, not the catching word difficulty.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = def ? num(cfg.defense, def, 1) * num({ trivial: 0.2, easy: 0.4, medium: 0.7, hard: 1, deadly: 1.5 }, an.difficulty, 1) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-linear",
+   "area": "brain",
+   "why": "Size is a length: the cube root of the body, not the body itself.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "replace": "const size = an.venom ? 1 : (Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-load",
+   "area": "brain",
+   "why": "Size is measured against one person's carry load from the data.",
+   "file": "src/js/game.js",
+   "find": "const load = num(cc, 'kg', 20) * num(cc, 'kcalPerKg', 1000);",
+   "replace": "const load = 20000;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-venom-by-size",
+   "area": "brain",
+   "why": "A venomous animal brings its venom up close, not its size: a 0-kcal snake still bites.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(",
+   "replace": "const size = Math.cbrt(",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-bobcat-none",
+   "area": "prey",
+   "why": "A bobcat turns on its hunter with its own claws.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"stalker\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"stalker\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-dhole-none",
+   "area": "prey",
+   "why": "A dhole turns on its hunter with its own bite.",
+   "file": "src/data/animals.json",
+   "find": "\"closeDefense\": \"bite\",\r\n    \"behaviorDesc\": \"Hunts in disciplined packs",
+   "replace": "\"behaviorDesc\": \"Hunts in disciplined packs",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-off",
+   "area": "brain",
+   "why": "One party per Producer: without the check every holder at Haven takes the same wave-5 seek at once (playloop 77006: 16 holders)",
+   "file": "src/js/win-plan.js",
+   "find": "      if (seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {",
+   "replace": "      if (false && seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-counts-the-dead",
+   "area": "brain",
+   "why": "A dead holder's seek must not hold the rest back; the next holder goes when the first party can no longer",
+   "file": "src/js/win-plan.js",
+   "find": "        if (!alive(self, hid)) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-ignores-target",
+   "area": "brain",
+   "why": "One party per Producer, not one party for all of them: a holder who heard of a different kind may seek it",
+   "file": "src/js/win-plan.js",
+   "find": "        if ((hp.target || null) !== (target || null)) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-splits-own-party",
+   "area": "brain",
+   "why": "A holder in the seeking party is part of it, not a second party; blocking it would split the party's own hands",
+   "file": "src/js/win-plan.js",
+   "find": "        if ((hp.party || []).indexOf(vid) >= 0 || mine.indexOf(hid) >= 0) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "rut-schema-unknown",
+   "area": "prey",
+   "why": "rutSeason is a known animal field in the content schema.",
+   "file": "src/data/schemas.json",
+   "find": "\"rutSeason\": [\"spring\", \"summer\", \"fall\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "replace": "\"rutSeasonX\": \"string?\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "rut-schema-not-a-season",
+   "area": "prey",
+   "why": "A rutSeason is one of the calendar's seasons: fall (moose, red deer) is one.",
+   "file": "src/data/schemas.json",
+   "find": "\"rutSeason\": [\"spring\", \"summer\", \"fall\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "replace": "\"rutSeason\": [\"spring\", \"summer\", \"winter\", \"wet\", \"dry\", \"hot\", \"cool\", \"dry_hot\", \"dry_cool\"],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-starving-settles",
+   "area": "abilities",
+   "why": "a starving animal settles to Calm again",
+   "file": "src/js/encounters.js",
+   "find": "    if (hunger != null && hunger > 70) return { settles: false, why: 'starving', word: 'too hungry to settle' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-blood-settles",
+   "area": "abilities",
+   "why": "an animal coming on and not fed settles to Calm again",
+   "file": "src/js/encounters.js",
+   "find": "    if (blood && !fed) return { settles: false, why: 'blood up', word: 'set on you, and not fed' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-fed-unread",
+   "area": "abilities",
+   "why": "Calm no longer reads a fed animal",
+   "file": "src/js/encounters.js",
+   "find": "    var fed = hunger != null && hunger <= 35;",
+   "replace": "    var fed = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-fear-unread",
+   "area": "abilities",
+   "why": "Calm no longer reads a frightened animal",
+   "file": "src/js/encounters.js",
+   "find": "    var afraid = !blood && (aw >= 0.5 || st === 'bolt' || st === 'hiding' || st === 'cornered' || st === 'hunkered' || st === 'playing_dead');",
+   "replace": "    var afraid = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-never-leaves",
+   "area": "abilities",
+   "why": "a cornered or charging animal settles beside you instead of leaving the ground",
+   "file": "src/js/encounters.js",
+   "find": "leaves: blood || st === 'cornered' || apex,",
+   "replace": "leaves: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-board-unchanged",
+   "area": "abilities",
+   "why": "a settled animal goes on as before: Calm changes the numbers, not the board",
+   "file": "src/js/encounters.js",
+   "find": "    a.pstate = 'graze'; a.aware = Math.min(a.aware || 0, 0.1); a.edgeTurns = 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-coin-back",
+   "area": "abilities",
+   "why": "Calm is an even coin again",
+   "file": "src/js/encounters.js",
+   "find": "    if (!r.settles) {\n      this.feedback(r.why === 'starving'",
+   "replace": "    if (!r.settles || Math.random() < 0.5) {\n      this.feedback(r.why === 'starving'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-in-fight",
+   "area": "abilities",
+   "why": "Calm is offered in a fight again",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (!a || game.inCombat()) return { ok: false, why: 'Nothing here to calm.', hide: true };",
+   "replace": "      if (!a) return { ok: false, why: 'Nothing here to calm.', hide: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-row-hidden",
+   "area": "abilities",
+   "why": "the hunt card no longer offers Calm, so a player in the play loop cannot reach it",
+   "file": "src/js/fieldChoices.js",
+   "find": "    if (cm) moves.push(cm);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "dive-boundary-preday",
+   "area": "abilities",
+   "why": "Dive Deep's precheck reads today, not the day the dive lands: at dayTicks 500 the 15-tick dive rolls into tomorrow, so today's stamp must not refuse it (sim-divedeep-fix-b; onceaday-scope-b C-500-flag).",
+   "file": "src/js/abilityActions.js",
+   "find": "      var dayKey = (postDay === null) ? s.day : postDay;\n",
+   "replace": "      var dayKey = s.day;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-onceaday-scope-b.js"
+    }
+   ]
+  },
+  {
+   "id": "dive-precheck-no-stamp",
+   "area": "abilities",
+   "why": "Dive Deep's precheck stops reading the once-per-tile-per-day stamp: a dive already made for that day would be offered and paid for, then refused (onceaday-scope-b C-500-flag-tomorrow, C-100-flag).",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (s.diveDayTiles && s.diveDayTiles[key]) return { ok: false, why: 'Already worked this water today.' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-onceaday-scope-b.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-second-row",
+   "area": "abilities",
+   "why": "The hunt card shows Calm twice again: the place's ability row 'Calm' beside the hunt row 'Calm it' (w12 2026-12-27).",
+   "file": "src/js/journeys.js",
+   "find": "    'animal_ken.calm_beast': () => { const a = (G.state.scholar || {}).animal; return !!(a && a.id && Number.isFinite(a.mx) && Number.isFinite(a.my)); },\n",
+   "replace": "    'animal_ken.calm_beast': () => false,\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-stored-ready",
+   "area": "food",
+   "why": "flesh is stored as food that needs nothing, as before",
+   "file": "src/js/game.js",
+   "find": "          ...(opts.raw ? this.rawFlesh() : {}),\n",
+   "replace": "          ...(opts.raw ? { foodKind: 'meat' } : {}),\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-surplus-ready",
+   "area": "food",
+   "why": "a hunter's share for the pot is stored ready",
+   "file": "src/js/game.js",
+   "find": "kind && kind.raw ? this.rawFlesh() :",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-lit-hearth-blind",
+   "area": "food",
+   "why": "a lit hearth does not cook raw flesh",
+   "file": "src/js/game.js",
+   "find": "(item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned'))",
+   "replace": "item.needsCooking",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-pack-always-cooked",
+   "area": "food",
+   "why": "a pack is cooked at a cold hearth",
+   "file": "src/js/game.js",
+   "find": "this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks })",
+   "replace": "this.pantryDraw(v, want - over, { cook: true, exposure: risks })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-pack-never-cooked",
+   "area": "food",
+   "why": "a pack goes in raw beside a lit fire, as before",
+   "file": "src/js/game.js",
+   "find": "this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks })",
+   "replace": "this.pantryDraw(v, want - over, { cook: false, exposure: risks })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-harmless",
+   "area": "food",
+   "why": "raw flesh carries no danger",
+   "file": "src/js/food.js",
+   "find": "foodState: 'cleaned', diseaseRisk: Object.assign({}, RISK.rawMeat) }; },",
+   "replace": "foodState: 'cleaned' }; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "bare-hands-big-game",
+   "area": "prey",
+   "why": "Bare hands cannot take a deer (calories 10000 and up): the practice-deeds hunt loop carries a spear for that, and its control kills no deer bare-handed.",
+   "file": "src/js/encounters.js",
+   "find": "      if ((animal.calories || 0) >= 10000) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-practice-deeds-20261012.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-buff-past-dawn",
+   "area": "food",
+   "why": "The feast buff runs through the dawn it should end at: the morning's strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; w12 2026-12-27).",
+   "file": "src/js/feastBuff.js",
+   "find": "        if (day >= (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "replace": "        if (day > (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
+    }
+   ]
+  },
+  {
+   "id": "drifter-follower-copied",
+   "area": "journeys",
+   "why": "A spawned world monster is listed twice: the follower would be two objects on the board (proof-drifter A7 counts the follower after every crossing).",
+   "file": "src/js/game.js",
+   "find": "      this.worldMonsters().push(mon);\n",
+   "replace": "      this.worldMonsters().push(mon);\n      this.worldMonsters().push(mon);\n",
+   "checks": [
+    {
+     "cmd": "scripts/proof-drifter-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "drifter-follower-vanishes",
+   "area": "journeys",
+   "why": "A beast a villager killed leaves the board without removeWorldMonster: the follower would be lost with no recorded removal (proof-drifter A7: on seed 20261010 a resident kills it on the sixth crossing; it may leave the board only by a removal, once, and never come back).",
+   "file": "src/js/game.js",
+   "find": "        } catch (e) {}\n        this.removeWorldMonster(m);\n        // KILL LOOT",
+   "replace": "        } catch (e) {}\n        { const _wa = this.worldMonsters(), _wi = _wa.indexOf(m); if (_wi >= 0) _wa.splice(_wi, 1); }\n        // KILL LOOT",
+   "checks": [
+    {
+     "cmd": "scripts/proof-drifter-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-book-never-closes",
+   "area": "journeys",
+   "why": "Word of a death reaches the bearer and the person's book stays open: no death note, no epitaph (test-codex-people 8, the bearer told at the fire).",
+   "file": "src/js/corpses.js",
+   "find": "        try { this.closePersonBook(rec.vid, { cause: rec.cause, place: 'out there' }); } catch (e) { console.warn('[corpses] death news book', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-people.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-unseen",
+   "area": "food",
+   "why": "a beast seen on the ground Haven watches is not laid in for before the muster (the old rule) (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const seen = !mustered && yardOpen && !!this.havenSiegeSeen();\n",
+   "replace": "      const seen = false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-whole-map",
+   "area": "food",
+   "why": "Haven lays in for a beast anywhere on the map, not on the ground it watches (the muster's stand-down reach) (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const reach = this.musterWatchReach ? this.musterWatchReach() : 3;\n",
+   "replace": "      const reach = 9;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-mend-first",
+   "area": "food",
+   "why": "laying in for a siege, the mending still goes ahead of the wood (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const woodFirst = cold || fuelShort || siege;\n",
+   "replace": "      const woodFirst = cold || fuelShort;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-ordinary-keep",
+   "area": "food",
+   "why": "a beast seen is answered with the ordinary keep, not the siege stock (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const keep = siege ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);\n",
+   "replace": "      const keep = mustered && yardOpen ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-beside-haven",
+   "area": "combat",
+   "why": "a fight on the ground beside Haven is told as a thing that got inside",
+   "file": "src/js/game.js",
+   "find": "if (!tableTrial && !this.state.arenaContest && this.fightInsideHaven() && this.fireCrisis)",
+   "replace": "if (!tableTrial && !this.state.arenaContest && this.playerAtHaven() && this.fireCrisis)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-untold",
+   "area": "combat",
+   "why": "a thing that chased you to the gate is no breach at all",
+   "file": "src/js/game.js",
+   "find": "      this.syncMonsterAlias();\n      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });\n",
+   "replace": "      this.syncMonsterAlias();\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-says-inside",
+   "area": "combat",
+   "why": "what only came to the gate is told as having got inside",
+   "file": "src/js/progression.js",
+   "find": "line: (ctx) => ctx.gate\n",
+   "replace": "line: (ctx) => ctx.nothing\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "sight-stops-at-nine",
+   "area": "combat",
+   "why": "on a titan's twelve squares nobody sees past the ninth",
+   "file": "src/js/game.js",
+   "find": "const edge = this.tbfight ? this.tbGridMax() : 8;",
+   "replace": "const edge = 8;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "burst-from-four-off",
+   "area": "combat",
+   "why": "a one-square beast winds up a burst that cannot reach anybody",
+   "file": "src/js/game.js",
+   "find": "if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;",
+   "replace": "if (false) return pat.radius || 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eel-shocks-dry-ground",
+   "area": "combat",
+   "why": "the eel's discharge crosses dry ground, though its counter says it cannot",
+   "file": "src/js/game.js",
+   "find": "if (pattern.burstStyle === 'discharge') return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-sharpens-friends",
+   "area": "combat",
+   "why": "the followers sharpen the blows that land on the Influencer, not its own",
+   "file": "src/js/sigW4.js",
+   "find": "if (by && by.mdef && by.mdef.id === 'influencer') {",
+   "replace": "if (t && t.mdef && t.mdef.id === 'influencer' && (by = t)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-grows-by-one-meal",
+   "area": "combat",
+   "why": "the Eater grows only when one meal alone holds 1000 kcal, and none does",
+   "file": "src/js/sigW4.js",
+   "find": "E.growth = Math.floor(E.eaten / 1000) * 15;",
+   "replace": "E.growth += Math.floor(kcal / 1000) * 15;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-never-finds-pack",
+   "area": "combat",
+   "why": "the Eater beside you leaves your food alone",
+   "file": "src/js/sigW4.js",
+   "find": "var stolen = game.playerPackSpend(500)",
+   "replace": "var stolen = 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-winner-told-hurt",
+   "area": "brain",
+   "why": "somebody who fought the attacker off is told as badly hurt",
+   "file": "src/js/corruption.js",
+   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
+   "replace": "if (rec.outcome === 'victory') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-leaves-no-wound",
+   "area": "brain",
+   "why": "the attack is said to hurt somebody and costs them nothing",
+   "file": "src/js/corruption.js",
+   "find": "if (rec.vTaken > 0) this.hurtVillager(target, rec.vTaken, 'attack', rec, { killerId: psychoId });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-cuts-its-own-blow",
+   "area": "combat",
+   "why": "being dull lifts you out from under the blow already wound up",
+   "file": "src/js/sigW5.js",
+   "find": "if (m.tsWait > 0) { m.tsWait--; return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-sleeps-through-blows",
+   "area": "combat",
+   "why": "you can strike the Timeslot in the daytime slot for as long as the slot lasts",
+   "file": "src/js/sigW5.js",
+   "find": "var woke = !!V.benign && struck;",
+   "replace": "var woke = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-slot-only-lit",
+   "area": "combat",
+   "why": "the Timeslot's slot is lit and nobody is put in it",
+   "file": "src/js/sigW5.js",
+   "find": "    game.tbStand(p, to.x, to.y);\r\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-owning-moves-you",
+   "area": "combat",
+   "why": "owning the venue does not keep you where you stand",
+   "file": "src/js/sigW5.js",
+   "find": "    if (native) return 'You own the ground",
+   "replace": "    if (false) return 'You own the ground",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-dull-for-ever",
+   "area": "combat",
+   "why": "it moves a dull act to the daytime slot again and again, and never goes",
+   "file": "src/js/sigW5.js",
+   "find": "var dropped = m.tsBump && m.tsBumps > 1;",
+   "replace": "var dropped = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "own-strike-nobodys",
+   "area": "combat",
+   "why": "what a wave-5 fight says it does to your strikes passes them by",
+   "file": "src/js/sigW5.js",
+   "find": ": sourceLabel === 'you' ? this.tbFighter('p') : null;",
+   "replace": ": null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-followers-no-bodies",
+   "area": "combat",
+   "why": "the Influencer's followers are a number again",
+   "file": "src/js/sigW4.js",
+   "find": "    f.fighters.push(nf);\r\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-drains-nothing",
+   "area": "combat",
+   "why": "it says your favor drains and none does",
+   "file": "src/js/sigW4.js",
+   "find": "game.apAdjustFavor(-I.followers, null, lane);",
+   "replace": "game.apAdjustFavor(0, null, lane);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-followers-stay-behind",
+   "area": "combat",
+   "why": "the fight hangs on followers with nobody to follow",
+   "file": "src/js/sigW4.js",
+   "find": "left.forEach(function (x) { x.fled = true; });",
+   "replace": "left.forEach(function () {});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "audit-bill-free",
+   "area": "combat",
+   "why": "the Audit says 500 kcal and takes nothing from the pack",
+   "file": "src/js/sigW4.js",
+   "find": "'(' + game.playerPackSpend(500) +",
+   "replace": "'(' + 500 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "audit-taxes-nothing",
+   "area": "combat",
+   "why": "what the Audit taxes stays at full strength",
+   "file": "src/js/sigW4.js",
+   "find": "f.sigW4auditTaxed = { verb: best || 'strike', detail: detail, until: round + 2 };",
+   "replace": "f.sigW4auditTaxed = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-kcal-free",
+   "area": "combat",
+   "why": "the Strike's 2,000 kcal costs no food",
+   "file": "src/js/sigW4.js",
+   "find": "var gave = G.playerPackSpend(2000);",
+   "replace": "var gave = 2000;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-still-free",
+   "area": "combat",
+   "why": "three rounds of stillness are owed and never counted",
+   "file": "src/js/sigW4.js",
+   "find": "S.still = { left: 3, x: p.mx, y: p.my };",
+   "replace": "S.still = { left: 1, x: p.mx, y: p.my };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-slain-got-away",
+   "area": "combat",
+   "why": "Kill the Influencer with a follower still up and it reads as one that got away: no win, and a line that is not true.",
+   "file": "src/js/game.js",
+   "find": "x.kind === 'monster' && x.alive && !x.fanOf);",
+   "replace": "x.kind === 'monster' && x.alive);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-follower-is-a-kill",
+   "area": "combat",
+   "why": "A follower struck down counts as the beast you killed.",
+   "file": "src/js/game.js",
+   "find": "!x.alive && x.mdef && !x.fanOf);",
+   "replace": "!x.alive && x.mdef);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "no-use-of-anyone",
+   "why": "A friend left only watching looks for something to do, and goes back when there is nothing.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (this.ofUseNext && this.ofUseNext(v, foeWas)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "nobody-goes-to-their-own",
+   "why": "A friend goes to someone they care about who is about to die within reach.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (this.ofUseFirst && this.ofUseFirst(v)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "cares-for-everyone",
+   "why": "Whom they go to is whom they have a bond with.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (bond && ((bond.v || 0) >= 20 || (bond.depth || 0) >= 1)) return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "bow-stays-on-the-back",
+   "why": "Someone who can shoot or throw from where they stand does.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (shoot(v, foes) || tend(v, foes))",
+   "replace": "if (tend(v, foes))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "arrows-never-spent",
+   "why": "Each shot spends one of their own arrows.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "else shot.person.items.splice(shot.person.items.indexOf(shot.item), 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "hurt-friend-left-lying",
+   "why": "Someone with nothing else to do binds the hurt near them.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (shoot(v, foes) || tend(v, foes))",
+   "replace": "if (shoot(v, foes))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "leaves-the-moment-it-is-said",
+   "why": "They say they are going a turn before they go, so you can still stop it.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "won't go closer. \"I'm going back.\"${last}`);\n    return true;",
+   "replace": "won't go closer. \"I'm going back.\"${last}`);\n    v.fled = true; return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "your-word-not-heeded",
+   "why": "Asked to stay, or given an order, they stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "    if (v.leaving) return false;\n    if (v.bid || (v.rallied || 0) > 0",
+   "replace": "    if (v.leaving) return false;\n    if ((v.rallied || 0) > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "leaves-friends-under-it",
+   "why": "Nobody goes back while one of their own is where the enemy can hit them.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (reached(v) || ours.some(o => cares(v, o) && reached(o))) return false;",
+   "replace": "if (reached(v)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-left-alone",
+   "why": "The last who would stand with a bearer they care about does not leave them alone while fit for it.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (alone && !hurt && cares(v, p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "a-stranger-keeps-them",
+   "why": "Each is asked about themselves and their own; one person in reach no longer keeps everyone.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "ours.some(o => cares(v, o) && reached(o))",
+   "replace": "ours.some(o => reached(o))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "said-does-not-stand",
+   "why": "What they said stands: only a named cause turns them round, not where somebody happens to stand.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "    if (cause(v)) { v.leaving = null;",
+   "replace": "    if (cause(v) || oursOf(v).some(o => foesOf(v).some(m => canHit(m, o)))) { v.leaving = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-changes-nothing",
+   "why": "Attacked after saying they are going, they stay and take their turn.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (v.leaving.hit || at) return 'attacked';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-friend-changes-nothing",
+   "why": "One of their own going down within their reach makes them stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "return fell ? 'one of theirs went down' : null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-friend-any-distance",
+   "why": "Only one they could get to makes them stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "!up(o) && cheb(v, o) <= stepsOf(v) + 1",
+   "replace": "!up(o)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "card-out-of-step",
+   "why": "The card says who is going only while they still will.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "o.leaving && !cause(o) &&",
+   "replace": "o.leaving &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "blow-not-marked",
+   "why": "A blow that lands on one who is going is marked where every blow lands.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (t.leaving && dmg > 0 && sourceKey) t.leaving.hit = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "walks-off-with-held-feet",
+   "why": "Held feet go nowhere, back to camp included.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": " || (v.heldFeet || 0) > 0) return false; // no way",
+   "replace": " ) return false; // no way",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "waiting-for-room-is-useless",
+   "why": "Somebody fit and willing, held up only by friends at the front, is not of no use.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (willGoIn(v) && wayIn(v, foes)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-only-after-going-back",
+   "area": "instruments",
+   "why": "The count sees a bearer left alone only when somebody went back, so the arm without going back always reads 0 and nothing can be compared.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "const alone = f => ours(f).length > 0 &&",
+   "replace": "const alone = f => ours(f).some(q => q.wentBack) &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-with-company",
+   "area": "instruments",
+   "why": "One friend down reads as standing alone while another still stands there.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "!ours(f).some(up) && up(",
+   "replace": "ours(f).some(q => !up(q)) && up(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-draws-a-die",
+   "area": "instruments",
+   "why": "The count draws a die, and every later one in the run moves with it.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "row = { day:",
+   "replace": "Math.random(); row = { day:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "activate-fired-returns-null",
+   "area": "abilities",
+   "why": "activateAbility must say whether a legacy press fired; null read every press as a refusal (telemetry, witness, census)",
+   "file": "src/js/game.js",
+   "find": "      return !!fired;\n",
+   "replace": "      return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "activate-refusal-told-as-success",
+   "area": "abilities",
+   "why": "a legacy refusal after the food burn must state only the food it took, not a treatment",
+   "file": "src/js/foodPower.js",
+   "find": "        else if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "replace": "        else if (false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "modwatch-counts-null-modifiers",
+   "area": "abilities",
+   "why": "an add of 0 or a multiply of 1 changes nothing and must not count as a modifier applied",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      if ((m.op === 'add' && m.value) || (m.op === 'multiply' && m.value !== 1)) out.push(m);\n",
+   "replace": "      out.push(m);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-modifier-watch.js"
+    }
+   ]
+  },
+  {
+   "id": "modwatch-never-called",
+   "area": "abilities",
+   "why": "modTarget must tell the observer which held modifiers changed a value",
+   "file": "src/js/game.js",
+   "find": "        try { watch(target, M.applying(target, mods, ctx || {})); } catch (e) { console.warn('[modTarget] watch', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-legacy-not-activatable",
+   "area": "instruments",
+   "why": "the legacy pressable abilities are activatable, not passives, in the census",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": " || legacy.includes(a.id))) activatable.push(a.id);\n",
+   "replace": ")) activatable.push(a.id);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-applied-ignored",
+   "area": "instruments",
+   "why": "a passive seen applied is not held-never-triggered",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id) && !runsOf('applied', id));\n",
+   "replace": "    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id));\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-applied-counts-own-reads",
+   "area": "instruments",
+   "why": "the observer's own modTarget reads are not the game's",
+   "file": "scripts/sim-value-probe.js",
+   "find": "  G._modWatch = (target, mods) => { if (A.quiet) return; for",
+   "replace": "  G._modWatch = (target, mods) => { for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-action-owner-dropped",
+   "area": "instruments",
+   "why": "a villager cast told by its action (settle_debt) credits its ability (trade_of_blows)",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    else if ((cat.actionOwner || {})[id]) inc(R.abilities.used, cat.actionOwner[id], n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-verbs-as-abilities",
+   "area": "instruments",
+   "why": "god and keepsake verbs are not abilities.json entries and are counted apart",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    else if (id === 'god' || id === 'keepsake') inc(verbs, id, n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-legacy-list-silent",
+   "area": "instruments",
+   "why": "a source without _legacyActivatables must be an error, not an empty legacy list",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (at < 0) throw Error('abilityActions.js has no _legacyActivatables');\n",
+   "replace": "  if (at < 0) return [];\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-dropped",
+   "area": "abilities",
+   "why": "a legacy press its own branch refuses burns no food (foodPower: refusals burn nothing)",
+   "file": "src/js/foodPower.js",
+   "find": "      if (refunded) s.kcal += kc;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-pays-dowsing-back",
+   "area": "abilities",
+   "why": "dowsing on dry ground spends its food by design; only a refusal is given back",
+   "file": "src/js/foodPower.js",
+   "find": "      const refunded = r === false && id !== 'dowsing';",
+   "replace": "      const refunded = r === false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "placeskill-refusal-as-run",
+   "area": "journeys",
+   "why": "the play loop is told a refused press as a refusal, not a run",
+   "file": "src/js/journeys.js",
+   "find": "      return r === false ? { ok: false, why: 'refused' } : { ok: true, ran: true };",
+   "replace": "      return { ok: true, ran: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
     }
    ]
   }

@@ -204,6 +204,26 @@ viability. The shared real-menu proof runs in both quick and full checks.
 | `winseek`, `leadcourt`, `socialite`, `kind`, `oraclev2`… | Niche behaviours (see `scripts/policies/README.md`). Note: `kind` currently behaves like `competent` |
 | `zero`, `mvc`, `leader` | Do-nothing baselines |
 
+### Bot changes
+
+Bot changes are methodology changes. A measure is valid only when both arms
+use the same bot files. Each entry names its old-bot switch.
+
+- **capable, home is the haven tile; room for a bottle** (w12, 2026-12-27;
+  test-capable-drink-faults.js). The final measures use this bot in both arms.
+  - Warned of thirst or hunger, the bearer counts as home only on the haven
+    tile itself. Next to it, they step on first. Game.playerAtHaven() is the
+    narration gate and is true within a step of Haven. Reading it as home left
+    the bearer a step off, where Enter and Fill Water both refuse. They sat at
+    Water 0 beside a full cistern: 99 of 206 such parts on the water
+    re-measure (77302, 77311, 77316). Old bot: CAP_HOMENEAR=1.
+  - When Fill Water refuses a full pack ("Drink some or drop weight before
+    filling"), the bearer makes room. They drink what they carry, then stash
+    the pack's materials, heaviest first. If that is not enough, they leave
+    the heaviest thing that is not food, a weapon, armour, a tool, medicine,
+    a keepsake or bonded. This covered 36 parts on 77312 (five stripped
+    hides). Old bot: CAP_NOROOM=1.
+
 Policies draw randomness from their own seeded stream
 (`global.__policyRandom`), so changing a bot doesn't change the game's luck.
 
@@ -796,3 +816,10 @@ not make the general feature census a historical garden-use measurement.
 seeds and count. The road bot (`endgame-reach.js`, policy `capable`) leaves fights by the grid's edge
 and never presses the card's run: 16 paired seeds of a change to that run came out identical and said
 nothing (w14 2026-12-26). `playloop` plays fights from the card.
+
+**Bot change: capable no longer scores Calm as a fight verb (w12 2026-12-27).** Calm reaches an animal
+on the hunt, never a fighter, so `capable`'s fight score and escape entry for `animal_ken.calm_beast`
+could never fire and were removed. No bot presses Calm on the hunt yet. The Calm 16
+(evidence/2026-12-27/w12-calm) ran on the old bot file, the same in both arms, and every run came out
+identical. Later measures run the new file in both arms. Do not compare a pre-change capable arm with
+a post-change one as if only the game moved.

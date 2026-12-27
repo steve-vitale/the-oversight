@@ -793,15 +793,20 @@
                     if (this.fieldFight) rec = this.fieldFight(target, psychoMdef, { name: psychoName }, {});
                   } catch (e2) {}
                   if (rec) {
-                    if (rec.outcome === 'victory') {
-                      // Victim survived/won — psycho is exposed
+                    // The wounds are real (nothing took them, though the line
+                    // said "hurt badly"), and the words follow how the fight
+                    // ended: fieldFight's own outcomes, never 'victory'.
+                    if (rec.vTaken > 0) this.hurtVillager(target, rec.vTaken, 'attack', rec, { killerId: psychoId });
+                    if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {
                       this.say(tname + ' fought them off! ' + psychoName + ' is exposed as the attacker.');
-                      if (this.recordCrime) this.recordCrime('assault', { villain: psychoId, victim: target, witnessed: true });
+                    } else if (rec.outcome === 'vDie') {
+                      this.say('It was brutal. ' + tname + ' did not get up again.');
+                    } else if (!(rec.vTaken > 0)) {
+                      this.say(tname + ' got away without a mark. ' + psychoName + ' is exposed as the attacker.');
                     } else {
-                      // Psycho won — victim hurt or dead
-                      this.say('It was brutal. ' + tname + ' is hurt badly.');
-                      if (this.recordCrime) this.recordCrime('assault', { villain: psychoId, victim: target, witnessed: true });
+                      this.say('It was brutal. ' + tname + ' is hurt' + (rec.vHpLeft < 50 ? ' badly.' : ', and got away.'));
                     }
+                    if (this.recordCrime) this.recordCrime('assault', { villain: psychoId, victim: target, witnessed: true });
                   } else {
                     // Fallback if fieldFight not available
                     if (this.recordCrime) this.recordCrime('assault', { villain: psychoId, victim: target, witnessed: true });

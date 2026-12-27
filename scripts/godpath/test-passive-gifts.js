@@ -72,25 +72,31 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     try { G.giftWorked('player', 'gather', [['luck.global', 1, x => Math.round(100 * x)]]); G.giftWorked(id, 'gather', [['luck.global', 1, x => Math.round(100 * x)]]); } finally { Math.random = R; }
     T.ok('nothing is rolled to find out', n === 0 && both('lucky_rock') === '1,1', n + ' ' + both('lucky_rock')); }
 
-  // ---- the hunt, read off the one throw ----
-  // The real hunt, its throw set: just under the chance as it stands, just
-  // under what it would be without the nose, and past both.
+  // ---- the hunt, read off its causes ----
+  // The real hunt. A hard shot lands when the animal's tally (state.causeTally)
+  // and the shot's chance reach 1 (encounters.js encStrike; no throw since
+  // hunt-read). The tally is set so the nose's chance reaches 1 and the plain
+  // chance does not; so both do; so neither does.
   {
     const deer = G.data.animals.find(a => a.difficulty === 'medium');
     let nth = -1; fresh();
-    const go = (nose, at) => {
+    const go = (nose, tally) => {
       s.abilities = []; s.giftDays = {}; s.day++; s.inventory = []; if (nose) K.giveAbility(G, 'bloodhound'); // one person throughout
       s.mx = 4; s.my = 4; s.animal = { id: deer.id, mx: 4, my: 4, aware: 0, stamina: 3, pstate: 'graze', edgeTurns: 0 };
+      const CT = G.state.causeTally = G.state.causeTally || {}; CT.hunt = CT.hunt || {};
+      if (tally == null) delete CT.hunt[deer.id]; else CT.hunt[deer.id] = tally;
       const R = Math.random, pr = G.encStrikeReact, lr = G.luckRoll, xb = G.encHuntXPBonus; let chance = null, n = 0;
       G.encHuntXPBonus = () => 0; // each hunt teaches the hunter; hold that still
       G.encStrikeReact = () => false; // it does not bolt first
       G.luckRoll = function (k, c) { if (k === 'hunt') { chance = c; nth = n; } return lr ? lr.apply(this, arguments) : undefined; };
-      Math.random = () => (++n === nth ? at : 0.999); // the throw alone; nothing else happens
+      Math.random = () => { n++; return 0.999; }; // no dice decide it; nothing else happens
       try { G.huntAnimal(); } finally { Math.random = R; G.encStrikeReact = pr; G.luckRoll = lr; G.encHuntXPBonus = xb; }
       return { chance, learned: mine('bloodhound') };
     };
-    const plain = go(false, 0.999).chance, withNose = go(true, 0.999).chance; // the throw's place in the draws is read off the run just before
-    const made = go(true, (withNose + plain) / 2).learned, anyway = go(true, plain * 0.99).learned, miss = go(true, 0.999).learned;
+    const plain = go(false, 0).chance, withNose = go(true, 0).chance; // tally 0: a hard shot misses, and its chance is read
+    const hard = c => c > 0.1 && c < 0.7; // between the sure miss and the clean shot (encStrikeBand)
+    const made = go(true, 1 - (withNose + plain) / 2).learned, anyway = go(true, 1 - plain + 0.001).learned, miss = go(true, 0).learned;
+    T.ok('the nose and plain shots are both hard shots, so the tally decides', hard(plain) && hard(withNose), JSON.stringify({ plain, withNose }));
     T.ok('a catch the nose made is practice', withNose > plain && made === 1, JSON.stringify({ withNose, plain, made }));
     T.ok('control: a catch they would have had anyway is not, nor a miss', anyway === 0 && miss === 0, JSON.stringify({ anyway, miss }));
   }

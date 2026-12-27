@@ -110,7 +110,7 @@ reseed(parseInt(process.env.SEED || '20261009', 10) || 20261009);
 
 global.window = global;
 // index.html order, minus DOM-only (app.js, sprites.js, tile-scenes.js, move-anim.js, drama.js)
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
+const FILES = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
   'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
