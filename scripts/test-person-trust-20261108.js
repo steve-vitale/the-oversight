@@ -503,24 +503,26 @@ const BASELINE = {
   // 84102 gives WATER 71, EAT 23, VISIT 74, FORAGE 9, SEEK 21, HUNT 15 (all
   // within 25% but HUNT); 2 deaths more by day 30 on the branch (an ambush
   // on day 13 and a contest on day 17, not thirst: water came in from day 1).
+  // Re-pinned again 2026-12-27 (agent/w12-water-fixes): the founders' own
+  // water was noted as a visit today, game seen there included, so every
+  // founder 'saw' prey on day 1 and a known-prey hunt duty fired for all
+  // (test-combat-social-duty-dawn caught it). Founders now know their water
+  // as origin ground. Same seed, same rule; measured on the fix: LEAVE 1,
+  // WATER 59, EAT 20, VISIT 50, FORAGE 9, SEEK 19, HUNT 16 (the faulty
+  // pin's 62, 18, 66, 7, 19, 10 above; the base's 71, 23, 74, 9, 21, 15).
   // Tolerance stays 25%; no assertion loosened.
   // Re-pinned 2026-12-27 (w6's feeding, on purpose: a villager eating past
-  // full can deepen a gift). FORAGE 7 -> 3 and HUNT 10 -> 13 leave the bar;
-  // every other kind stays inside and keeps its number. Measured twice on the
-  // joined branch, identical. The cause is the feeding change and nothing
-  // else: lead/next ef55b03e75, which the branch is joined with, passes, and
-  // the two differ in src only by it. Seeds 84101-84109, 30 days:
-  //   FORAGE  lead/next  2  7  2  7  4  2  7  8  6 =  45
-  //           feeding    2  3  2  7  4  2  7  4  4 =  35
-  //   HUNT    lead/next  2 11 41 35  2  2 35 20 19 = 167
-  //           feeding    2 13 32 30  2  2 36 22 20 = 159
-  //   WATER   lead/next 1291, feeding 1329
-  // NOT KNOWN: whether people forage less because of it. Three seeds fell and
-  // none rose, which is few. Over 32 paired runs of 130 days the food Haven
-  // held did not move (evidence/2026-12-26/fed-gifts). On this seed two more
-  // people are gone by day 30, so fewer hands go out; over the nine, 89 people
-  // were left against 91. Tolerance stays 25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 3, SEEK: 19, HUNT: 13 },
+  // full can deepen a gift). HUNT 16 -> 21 leaves the bar; every other kind
+  // stays inside and keeps its number. Measured twice on the branch joined with
+  // lead/next d85e52bc28, identical; that lead/next alone gives the old 16, and
+  // the two differ in src only by feeding, so feeding is the cause.
+  // It moves the course of a run, not its lean. On an earlier join the same
+  // change took this seed's FORAGE from 7 to 3; here it goes 9 to 10. Nine
+  // seeds then, 84101-84109, 30 days, lead/next ef55b03e75 against feeding:
+  // FORAGE 45 and 35, HUNT 167 and 159, WATER 1291 and 1329, people left 91
+  // and 89. Over 32 paired runs of 130 days the food Haven held did not move
+  // (evidence/2026-12-26/fed-gifts). Tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 9, SEEK: 19, HUNT: 21 },
 
 
 };

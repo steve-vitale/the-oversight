@@ -1083,6 +1083,16 @@
       }
       p = places[key] = { terrain: null, visits: 0, lastDay: day, forage: null, src: 'seen' };
     }
+    // ground they have always known (patch.known: a founder's own water,
+    // vbrainFoundersKnowWater): its terrain, as origin knowledge, never a
+    // visit today and never game seen there today; their own eyes outrank it
+    if (patch && patch.known) {
+      if (p.src === 'seen' && p.visits > 0) return p;
+      p.terrain = terrainAt(self, x, y) || p.terrain;
+      if (p.src !== 'seen') { p.src = 'origin'; p.toldBy = null; }
+      p.lastDay = day;
+      return p;
+    }
     if (patch && patch.secondhand) {
       if (p.src === 'seen' && p.visits > 0) return p; // their own eyes outrank a story
       p.terrain = patch.terrain || p.terrain;
@@ -1974,7 +1984,7 @@
             var x = hx + dx, y = hy + dy;
             if (x < 0 || x > 8 || y < 0 || y > 8) continue;
             var ter = terrainAt(this, x, y);
-            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }
+            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }
           }
         }
         // A BOARD WITH NO WATER (the lead's decision, w12 2026-12-26): people
@@ -1989,7 +1999,7 @@
             if (fid === this.villagerId) continue;
             var fp = this.getPerson ? this.getPerson(fid) : null;
             if (!fp || fp.dead) continue;
-            notePlace(this, fid, far.x, far.y, null); out++;
+            notePlace(this, fid, far.x, far.y, { known: true }); out++;
           }
           br.foundersFarWater = { x: far.x, y: far.y, terrain: far.terrain, dist: far.dist };
         }

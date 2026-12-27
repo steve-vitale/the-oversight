@@ -9223,10 +9223,10 @@
   {
    "id": "work-food-water-half-day",
    "area": "food",
-   "why": "a water run takes a drawn half-day again",
+   "why": "a water run takes a drawn half-day again, not its walk there and back (a part a ring each way; objWaterRun)",
    "file": "src/js/villager-objectives.js",
-   "find": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);",
-   "replace": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(2, dist + 1);",
+   "find": "o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;",
+   "replace": "o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 + Math.floor(R() * 2);",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -22752,8 +22752,8 @@
    "area": "combat",
    "why": "A threat said aloud sent any stranger off one time in four, whole or hurt; it follows the same rule as a look; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/justice.js",
-   "find": "const ch = read ? (read.turns ? 1 : 0) : 0.25 +",
-   "replace": "const ch = 0.25 +",
+   "find": "const lands = read ? read.turns : this.tbTalkRead(t, 'intimidate').lands;",
+   "replace": "const lands = Math.random() < 0.25;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -37245,8 +37245,8 @@
    "why": "Whether somebody gives up comes from their wounds and what they saw, never from a roll.",
    "file": "src/js/party.js",
    "area": "combat",
-   "find": "if (!h._yielded && this.tbBroken(h)) {",
-   "replace": "if (!h._yielded && this.tbBroken(h) && Math.random() < 0.55) {",
+   "find": "if (!h._yielded && this.tbBroken(h)) return { act: 'broken', why: 'had enough' };",
+   "replace": "if (!h._yielded && this.tbBroken(h) && Math.random() < 0.55) return { act: 'broken', why: 'had enough' };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-each-gives-up-alone.js"
@@ -43197,8 +43197,8 @@
    "area": "brain",
    "why": "Haven's starting residents do not know the water within their range",
    "file": "src/js/villager-brain.js",
-   "find": "            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }\n",
-   "replace": "            if (false) { notePlace(this, id, x, y, null); out++; }\n",
+   "find": "            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }\n",
+   "replace": "            if (false) { notePlace(this, id, x, y, { known: true }); out++; }\n",
    "checks": [
     {
      "cmd": "scripts/godpath/test-water-hall.js"
@@ -44385,6 +44385,462 @@
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only k-tribute-crowded --height 844"
+    }
+   ]
+  },
+  {
+   "id": "panic-bearing-nerve",
+   "area": "combat",
+   "why": "How they look says how near they are to having had enough (tbNerve), before they give up.",
+   "file": "src/js/party.js",
+   "find": "if (n && n.sum >= n.line - 0.1) return 'close to giving up';",
+   "replace": "if (false) return 'close to giving up';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-yield-fear",
+   "why": "Fear is a cause of giving up: the frightened break sooner (tbNerve).",
+   "file": "src/js/party.js",
+   "find": "if (this.tbFear(h) >= 50) sum += 0.15;",
+   "replace": "if (false) sum += 0.15;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-freeze-once",
+   "why": "A hard blow freezes them once a fight.",
+   "file": "src/js/party.js",
+   "find": "if (!h._froze && hpFrac < 0.5 && shock > 0",
+   "replace": "if (hpFrac < 0.5 && shock > 0",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-freeze-temper",
+   "why": "The cautious freeze at a lighter blow.",
+   "file": "src/js/party.js",
+   "find": "const shockAt = (temp === 'cautious' ? 0.15 : temp === 'bold' ? 0.4 : 0.25) - fear / 200;",
+   "replace": "const shockAt = 0.25 - fear / 200;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-bearing-shown",
+   "why": "How a villager who turned on you carries themselves shows before you act.",
+   "file": "src/js/fightChoices.js",
+   "find": "(G.tbPanicBearing(m) || null)",
+   "replace": "null",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-beg-hurt",
+   "why": "A plea reaches the hurt.",
+   "file": "src/js/justice.js",
+   "find": "lands = !t._heardBeg && (likes || hurt);",
+   "replace": "lands = !t._heardBeg && (likes);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-beg-once",
+   "why": "Each kind of word reaches a person once a fight.",
+   "file": "src/js/justice.js",
+   "find": "lands = !t._heardBeg && (likes || hurt);",
+   "replace": "lands = (likes || hurt);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-reason-vote",
+   "why": "Reason reaches someone here for the village vote.",
+   "file": "src/js/justice.js",
+   "find": "(trust >= 25 && (followsVote || yourBlow))",
+   "replace": "(trust >= 25 && (yourBlow))",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-lie-fear",
+   "why": "The System lie reaches only the frightened.",
+   "file": "src/js/justice.js",
+   "find": "!!this.state.systemArrived && frightened;",
+   "replace": "!!this.state.systemArrived;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-threat-anger",
+   "why": "A threat angers someone whole and unafraid.",
+   "file": "src/js/justice.js",
+   "find": "enrages = !lands && hpFrac >= 0.7 && !frightened;",
+   "replace": "enrages = false;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-bribe-hunger",
+   "why": "A bribe buys off the hungry.",
+   "file": "src/js/justice.js",
+   "find": "lands = hungry || (hurt && followsVote);",
+   "replace": "lands = (hurt && followsVote);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-taunt-hurt",
+   "why": "A taunt stalls the hurt.",
+   "file": "src/js/justice.js",
+   "find": "lands = frightened || hurt; enrages = !lands;",
+   "replace": "lands = frightened; enrages = !lands;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-past-hearing",
+   "why": "Nothing but a taunt reaches someone past hearing.",
+   "file": "src/js/justice.js",
+   "find": "if (raging && tactic !== 'taunt')",
+   "replace": "if (false)",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-hostile-speaks-vote",
+   "why": "Sent by the vote, they speak first.",
+   "file": "src/js/justice.js",
+   "find": "((f && f.uprising) || (_vt == null",
+   "replace": "((_vt == null",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-card-cue",
+   "why": "The card says what you can see of them.",
+   "file": "src/js/fightChoices.js",
+   "find": "+ cueOf(h, t),",
+   "replace": ",",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "id": "react-lash-any",
+   "area": "prey",
+   "why": "A cornered animal with a way out past you breaks for it; it lashes out only when you stand in that way or it has none.",
+   "file": "src/js/encounters.js",
+   "find": "r.lash = dist <= 1 && (inWay || noWay);",
+   "replace": "r.lash = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-snap-arrive",
+   "area": "prey",
+   "why": "A hissing turtle snaps only at one who stayed beside it through its turn.",
+   "file": "src/js/encounters.js",
+   "find": "r.snap = dist <= 1 && prev != null && prev <= 1;",
+   "replace": "r.snap = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-strike-held",
+   "area": "prey",
+   "why": "A rattling snake strikes only at one who steps closer after the warning.",
+   "file": "src/js/encounters.js",
+   "find": "r.strike = dist <= 1 && prev != null && prev > dist;",
+   "replace": "r.strike = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-bite-calm",
+   "area": "prey",
+   "why": "A grabbed animal bites only when it is watching you (a biter) or knows you are there.",
+   "file": "src/js/encounters.js",
+   "find": "r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');",
+   "replace": "r.bite = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-grip-armed",
+   "area": "prey",
+   "why": "Bitten with a weapon in hand, you hold on; only a bare hand lets go.",
+   "file": "src/js/encounters.js",
+   "find": "        if (unarmedHunt) { // bitten barehanded",
+   "replace": "        if (true) { // bitten barehanded",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-charge-far",
+   "area": "prey",
+   "why": "A boar comes at a miss only from within its charge of you, and not when spent.",
+   "file": "src/js/encounters.js",
+   "find": "r.charge = dist <= 3 && a.pstate !== 'winded';",
+   "replace": "r.charge = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-chip-word",
+   "area": "prey",
+   "why": "What a close animal will do if pressed shows on its chip before you act.",
+   "file": "src/js/fieldChoices.js",
+   "find": "return (G.encReactRead && (G.encReactRead(a, p) || {}).word) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-bite-spent",
+   "area": "prey",
+   "why": "A spent animal, sides heaving, does not bite the hand that takes it.",
+   "file": "src/js/encounters.js",
+   "find": "if (!bites || a.pstate === 'winded') r.bite = false;",
+   "replace": "if (!bites) r.bite = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-defense-any",
+   "area": "prey",
+   "why": "An animal with no close defense in its data (a rabbit) never strikes or shows teeth at a grab.",
+   "file": "src/js/encounters.js",
+   "find": "var bites = !!r.defense && beh",
+   "replace": "var bites = beh",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-defense-word",
+   "area": "prey",
+   "why": "The chip shows the animal's own defense (a deer's antlers), never teeth it does not use.",
+   "file": "src/js/encounters.js",
+   "find": "r.word = SHOWS[r.defense] || 'teeth bared';",
+   "replace": "r.word = 'teeth bared';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-shifted",
+   "area": "prey",
+   "why": "A lion's close defense is its own (claws in its codex), never a shifted neighbour's horns.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"predator\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"predator\",\r\n    \"closeDefense\": \"horns\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-apex-missing",
+   "area": "prey",
+   "why": "Every regions.json apex predator names a close defense (a black bear's claws).",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"cautious\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"cautious\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-new-words",
+   "area": "prey",
+   "why": "The board shows claws and quills in their own words, not the teeth fallback.",
+   "file": "src/js/encounters.js",
+   "find": ", claws: 'claws out', quills: 'quills up' };",
+   "replace": " };",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "venom-from-data-grab",
+   "area": "prey",
+   "why": "A grabbed porcupine, javelina or badger poisons no one: venom only where its data names one.",
+   "file": "src/js/encounters.js",
+   "find": "if (bDef.venom) {",
+   "replace": "if (bBeh === 'defensive') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "venom-from-data-turn",
+   "area": "prey",
+   "why": "Pressed, an animal with no venom in its data strikes with its own weapon, never venom.",
+   "file": "src/js/encounters.js",
+   "find": "if (!standDef.venom) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "grab-own-weapon-first",
+   "area": "prey",
+   "why": "A grabbed defensive animal answers with its own weapon (quills), not the rattlesnake fangs line.",
+   "file": "src/js/encounters.js",
+   "find": "this.feedback(bDef.venom && !bDef.closeDefense",
+   "replace": "this.feedback(bBeh === 'defensive'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "water-tight-heading-waits",
+   "area": "brain",
+   "why": "A short water run with no sense of the ground goes the way they were heading, onto ground not known dry, instead of waiting.",
+   "file": "src/js/villager-objectives.js",
+   "find": "        if (!wk1 && !sp1 && this.objTightenTile) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-saw-game",
+   "area": "brain",
+   "why": "A founder knows their water as origin ground, not as a visit today with game seen there (which fired a known-prey hunt duty for every founder on day 1).",
+   "file": "src/js/villager-brain.js",
+   "find": "if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }",
+   "replace": "if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat-social-duty-dawn.js"
+    }
+   ]
+  },
+  {
+   "id": "chaser-set-down-by-its-corner",
+   "area": "combat",
+   "why": "What chases you over the edge of a fight is set down by its corner alone: a ten-wide body hangs off the board and never moves again (seed 719202; test-chase-lands-whole.js: all of it is on the board, on free ground).",
+   "file": "src/js/game.js",
+   "find": "this.tbStand(m, inX, inY);",
+   "replace": "m.mx = inX; m.my = inY;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-chase-lands-whole.js"
     }
    ]
   },
