@@ -35,6 +35,8 @@ const K = require('./lib'), T = K.reporter('haven-work');
   v.water = { clean: 0, dirty: 0 };
   const eff = G.villagerCompetence(vid, 'water') * G.trustTaskMult(vid);
   const [carry, drewC] = noDice(() => G.waterCarryL(vid, eff));
+  // an asked run walks to water they know (w12 2026-12-26): told at the hearth
+  K.hallKnowsWater(G);
   G.resolveOneAssignment(vid, { task: 'water' });
   T.ok('an assigned run brings the carry rule\'s load, as creek water', v.water.dirty === carry && v.water.clean === 0, `${v.water.dirty} vs ${carry}`);
   T.ok('own run and carry rule agree for the same person', own === G.waterCarryL(vid, G.villagerCompetence(vid, 'water')));

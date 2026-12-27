@@ -2324,7 +2324,7 @@
     var kept = lead && lead.hp < lead.maxHp ? ' It keeps its wounds' : '';
     if (net && Game.networkBreaksUp && Game.networkBreaksUp(f)) return 'The march ends here for good: too few blades are left to go on.';
     // The crew is several bodies: who is left, and how hurt, is what you leave.
-    if (node === 'finale_crew' && Game.finaleStillToFace) return 'The assault ends for all of you. Still to face: ' + Game.finaleStillToFace(f) + '.';
+    if (node === 'finale_crew' && Game.finaleStillToFace) return 'The assault ends. Still to face: ' + Game.finaleStillToFace(f) + '.';
     if (march) return 'The assault ends here.' + (kept ? kept + '; your' : ' Your') + ' blades fall back with you.';
     return 'The assault ends here' + (kept ? '.' + kept + '; the' : ', and the') + ' muster breaks up.';
   }

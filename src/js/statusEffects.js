@@ -453,7 +453,7 @@
           n = (fx.damage || 0) + (fx.damagePerStack || 0) * stacks;
           if (n > 0 && isObj && target.alive && target.key && this.tbDamage && this.tbfight && !this.tbfight.over) {
             // Through tbDamage: worn avoidance, armor, kills and the bus all apply.
-            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true });
+            this.tbDamage(target.key, n, ix.name || ix.id, (opts && opts.by) || null, { quiet: true, undodgeable: true, indirect: true });
           }
           fired++;
           try { if (this.tele) this.tele('statusInteraction', { id: ix.id, on: effectId }); } catch (e) { console.warn('[status] interaction tele', e); }
@@ -619,7 +619,7 @@
                   var byPerson = null;
                   try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }
                   if (!self.tbPersonFalls(target, { byPerson: byPerson })) target.alive = false;
-                  if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
+                  if ((target.kind === 'hostile' || target.kind === 'kneeling') && target.villagerId && !target.alienPid) self.tbHostileFalls(target, byPerson);
                   // TRIGGER BUS: a status tick dropped them — credit whoever applied it.
                   try { if (st.by && self.trig) self.trig('onKill', { actor: st.by, target: target, amount: n, label: st.id, statusId: st.id }); }
                   catch (e4) { console.warn('[status] tick onKill', e4); }

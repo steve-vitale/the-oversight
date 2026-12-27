@@ -46,9 +46,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   T.ok('they do not come on for as long as the rope holds', !turn(h).moved && !turn(h).moved && turn(h).moved);
   h = fight(); G.applyControl(h, 'bound', 2);
   T.ok('but their hands are free', turn(h).blows === 1);
-  h = fight({ hp: 5, mx: 8, my: 4, _yielded: true }); G.applyControl(h, 'bound', 40);
+  h = fight({ hp: 5, mx: 8, my: 4 }); G.applyControl(h, 'bound', 40);
   const mr = Math.random; Math.random = () => 0.35; for (let i = 0; i < 6; i++) G.tbHostileTurn(h); const tied = h.fled;
-  h = fight({ hp: 5, mx: 8, my: 4, _yielded: true }); for (let i = 0; i < 6 && !h.fled; i++) G.tbHostileTurn(h); Math.random = mr;
+  h = fight({ hp: 5, mx: 8, my: 4 }); for (let i = 0; i < 6 && !h.fled; i++) G.tbHostileTurn(h); Math.random = mr;
   T.ok('and nobody tied runs away (control: untied, they do)', !tied && h.fled === true, tied + ' ' + h.fled);
 
   T.section('slowed, or afraid');

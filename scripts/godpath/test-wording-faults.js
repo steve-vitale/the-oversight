@@ -103,6 +103,8 @@ const K = require('./lib'), T = K.reporter('wording faults');
         s.mx = 4; s.my = 4; s.health = 100; s.kcal = 2000;
         s.equipped = s.equipped || {}; s.equipped.weapon = { itemId: 'stone_knife' };
         s.animal = { id, mx: 5, my: 4, aware: 0, stamina: 1, pstate: 'graze', edgeTurns: 0, wild: true };
+        // PREPARED: each strike meets it unseen; three meetings teach what it is (canShow)
+        if (G.state.codex && G.state.codex.animalEncounters) delete G.state.codex.animalEncounters[id];
         said.length = 0;
         G.huntAnimal();
         if (said.some(l => until.test(l))) got.push(said.join(' / '));
@@ -113,7 +115,7 @@ const K = require('./lib'), T = K.reporter('wording faults');
     T.ok('(prepared: the tiger is the land\'s predator, missed clean)', G.isRegionPredator('amur_tiger') && tiger.length > 0, tiger[0]);
     T.ok('a clean miss at it never says "bolts"', tiger.length > 0 && tiger.every(t => !/bolts/.test(t)), tiger[0]);
     T.ok('it stays, and says so once', tiger.length > 0 && tiger.every(t => /does not run/.test(t)), tiger[0]);
-    T.ok('unseen for what it is, it is "It": never its glimpse as a subject', tiger.every(t => /\bIt is ON you\b/.test(t) || !/ON you/.test(t)) && tiger.every(t => /Missed! It turns/.test(t) && /\bIt does not run\b/.test(t)) && tiger.every(t => !/Stripes resolving[^/]* (is|does|turns)\b/.test(t)), tiger[0]);
+    T.ok('unseen for what it is, it is "It": never its glimpse as a subject', tiger.every(t => /\bIt is ON you\b/.test(t) || !/ON you/.test(t)) && tiger.every(t => /Missed! It is still there\./.test(t) && /\bIt does not run\b/.test(t)) && tiger.every(t => !/Stripes resolving[^/]* (is|does|turns)\b/.test(t)), tiger[0]);
     T.ok('(control: the maul came at close range)', tiger.some(t => /ON you/.test(t)), tiger[0]);
     const known0 = G.encAnimalKnown;
     G.encAnimalKnown = function (id) { return id === 'amur_tiger' ? true : known0.apply(this, arguments); }; // PREPARED: the tiger known
