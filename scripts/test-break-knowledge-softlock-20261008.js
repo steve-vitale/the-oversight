@@ -31,7 +31,7 @@ async function main() {
 
   // read surfaces agree
   const line = G.codexPlantLine(pid), pj = G.plantJournalEntry(pid), gaps = G.knowledgeGaps(pid);
-  check('S1 codexPlantLine agrees (L1, true name)', !!line && line.includes('L1') && line.includes(pdef.name),
+  check('S1 codexPlantLine agrees (known by sight, no level, true name)', !!line && line.includes('you know it by sight') && line.includes(pdef.name),
     (line || '').slice(0, 80));
   check('S1b plantJournalEntry agrees (non-null at L1)', !!pj && pj.pid === pid);
   check('S1c knowledgeGaps honest (non-empty at L1)', Array.isArray(gaps) && gaps.length > 0);

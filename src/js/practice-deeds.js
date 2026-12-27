@@ -110,8 +110,7 @@
         const track = this.convertDeedToTrackXP ? this.convertDeedToTrackXP(practiceKey, def.id) : null;
         if (!track) return null; // already credited
         if (this.state.systemArrived) {
-          const label = (((this.trackData && this.trackData()) || {}).labels || {})[track] || track;
-          this.say(`◈ PRACTICE RECOGNIZED — the System has been watching. ${this.practiceDeedLine(practiceKey)} (${label} track +)`);
+          this.say(`◈ PRACTICE RECOGNIZED — the System has been watching. ${this.practiceDeedLine(practiceKey)}`);
         }
         return 'track:' + track;
       } catch (e) { return null; }

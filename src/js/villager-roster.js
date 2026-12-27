@@ -121,7 +121,12 @@
         const s = this.state.scholar || {};
         let ids = [];
         try { ids = this.npcIds ? this.npcIds() : []; } catch (e) { warn('npcIds', e); }
-        const entries = ids.map(id => this.rosterEntryOf(id))
+        // DEATH NEWS (w9 2026-12-25): the dead the bearer does not know of
+        // are listed as they were last known: out (away), not back yet.
+        let unknown = [];
+        try { unknown = this.deathsUnknownToBearer ? this.deathsUnknownToBearer().map(r => r.vid).filter(id => ids.indexOf(id) < 0) : []; } catch (e) { warn('death news', e); }
+        ids = ids.concat(unknown);
+        const entries = ids.map(id => { const e = this.rosterEntryOf(id); if (unknown.indexOf(id) >= 0) { e.away = true; e.health = (this.deathNewsOf(id) || {}).lastHealth != null ? this.deathNewsOf(id).lastHealth : e.health; } return e; })
           .sort((a, b) => String(a.name).localeCompare(String(b.name)));
         const snap = { v: 1, day: s.day || 0, dayPart: s.dayPart || null, reason: reason || 'haven', takenBy: this.villagerId, entries };
         this.state.officeRoster = snap;
@@ -149,16 +154,13 @@
       if (!R.entries.length) return head + '<p class="small">No one else was on the roster.</p>';
       const rows = R.entries.map(e => {
         const hb = e.health >= 70 ? '🟢' : e.health >= 40 ? '🟡' : '🔴';
-        const tr = (e.tracks || []).filter(t => t.level > 0)
-          .map(t => `${(T.icons || {})[t.track] || ''}${esc((T.labels || {})[t.track] || t.track)} ${t.level}`).join(' · ');
         const ab = e.abilities.length ? esc(e.abilities.join(', ')) : '<span style="opacity:.8">none</span>';
         const gear = e.gear.length ? esc(e.gear.map(x => x.name).join(', ')) : '<span style="opacity:.8">nothing worn</span>';
         return `<div class="card roster-row" data-roster-id="${esc(e.id)}" style="margin:6px 0;padding:8px 10px">
           <p class="small"><b>${esc(e.name)}</b>${e.age ? ', ' + e.age : ''} — ${esc(e.occupation || 'survivor')}${e.away ? ' · <i>away</i>' : ''}</p>
-          <p class="small">${hb} ${e.health}/100${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
-          <p class="small">✦ ${ab}${e.sheets ? ` <span style="opacity:.75">(+${e.sheets} level-up pending)</span>` : ''}</p>
+          <p class="small">${hb} ${e.health}/${Math.max(100, e.health)}${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
+          <p class="small">✦ ${ab}${e.sheets ? ` <span style="opacity:.75">(something in them is waiting to settle)</span>` : ''}</p>
           ${e.skills.length ? `<p class="small" style="opacity:.8">Skills: ${esc(e.skills.join(', '))}</p>` : ''}
-          <p class="small" style="opacity:.8">${tr || 'No track levels yet'}</p>
           <p class="small" style="opacity:.8">🛡 ${gear}</p>
         </div>`;
       }).join('');

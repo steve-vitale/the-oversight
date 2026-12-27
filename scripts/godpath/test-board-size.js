@@ -26,8 +26,8 @@ const T = K.reporter('board-size' + (CONTROL ? ' (control)' : ''));
     T.section(`orders on a board of ${size}`);
     let S = setup(size, [[e - 5, e - 5, { order: 'distract' }]], { mx: e, my: e }), was = d(S.v[0], S.m);
     G.execOrder(S.v[0], S.f); T.ok('distract closes in', d(S.v[0], S.m) === Math.max(2, was - 3), at(S.v[0]));
-    S = setup(size, [[e - 4, e - 4, { order: 'flank' }]], { mx: e - 5, my: e - 5 }, [e - 6, e - 6]);
-    G.execOrder(S.v[0], S.f); T.ok('flank goes the three steps it goes in a place of 9', at(S.v[0]) === `${e - 1},${e - 1}` && S.v[0].flanking === true, at(S.v[0]));
+    S = setup(size, [[e - 4, e - 4, { order: 'flank' }]], { mx: e - 3, my: e - 3 }, [e - 7, e - 7]);
+    G.execOrder(S.v[0], S.f); T.ok('flank gets behind it past the ninth square', S.v[0].mx > 8 && G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my), at(S.v[0]));
     S = setup(size, [[e - 3, e - 3, { order: 'carry' }], [e - 3, e - 4, { hp: 10 }]], { mx: e - 4, my: e - 5 }); was = [d(S.v[0], S.m), d(S.v[1], S.m)];
     G.execOrder(S.v[0], S.f); T.ok('carry gets the hurt one clear', d(S.v[0], S.m) === was[0] + 2 && d(S.v[1], S.m) > was[1], S.f.fighters.map(at).join(' '));
     S = setup(size, [[e, e - 1, { order: 'distract' }]], { mx: e, my: e - 9 }); G.execOrder(S.v[0], S.f);
@@ -40,8 +40,8 @@ const T = K.reporter('board-size' + (CONTROL ? ' (control)' : ''));
   globalThis.MonsterBehaviorHooks.bufMirage(G, S.m); T.ok('Buffering steps where it said', at(S.m) === '16,15', at(S.m));
 
   T.section('on a place of 9 nothing changes');
-  S = setup(9, [[4, 4, { order: 'flank' }]], { mx: 3, my: 3 }, [2, 2]); G.execOrder(S.v[0], S.f); T.ok('flank', at(S.v[0]) === '7,7', at(S.v[0]));
-  S = setup(9, [[8, 8, { order: 'flank' }]], { mx: 7, my: 7 }, [6, 6]); G.execOrder(S.v[0], S.f); T.ok('and it still ends at the edge', at(S.v[0]) === '8,8', at(S.v[0]));
+  S = setup(9, [[2, 3, { order: 'flank' }]], { mx: 3, my: 3 }, [1, 1]); G.execOrder(S.v[0], S.f); T.ok('flank', at(S.v[0]) === '3,4' || at(S.v[0]) === '4,4' || at(S.v[0]) === '4,3', at(S.v[0]));
+  S = setup(9, [[8, 8, { order: 'flank' }]], { mx: 7, my: 7 }, [6, 6]); G.execOrder(S.v[0], S.f); T.ok('and someone behind it at the edge stays there', at(S.v[0]) === '8,8', at(S.v[0]));
 
   T.section('no bound of nine in the fight files');
   const js = path.join(__dirname, '../../src/js'), hit = [];

@@ -12,13 +12,17 @@ SCENES['b3-gone-and-word'] = async (P, ok) => {
   // PREPARED: after the night has said its list, a villager dies of a beast
   // (hurtVillager, the real path) and a snare's catch is noted for first
   // light (nightNote, the traps' own listener).
-  const who = await P.prep((G) => {
-    const id = G.state.village.roster.filter(x => x !== G.villagerId)[0];
+  const seen = await P.prep((G) => {
+    // someone at Haven that night: the death of a person out on an errand is
+    // not said until word of it comes home (corpses.js deathNewsOpen).
+    const id = G.state.village.roster.filter(x => x !== G.villagerId && !(G.state.village.away || {})[x])[0];
     const n = String(G.displayName(id));
     G.hurtVillager(id, 99999, 'monster', null, { monsterName: 'a beast' });
     G.nightNote('trap', 'your snare by the creek took a hare');
-    return n;
+    return { n, known: G.bearerKnowsDeath(id) };
   });
+  const who = seen.n;
+  ok('PREPARED: the one who died was at Haven, so you know of it', seen.known === true, seen);
   await P.tap('[data-pl="sleep"]'); await P.sheets();
   await P.page.waitForSelector('.pl-dawn', { timeout: 10000 }).catch(() => {});
   if (await P.has('button', 'Speak for the dead')) { await P.tap('button', 'Speak for the dead'); await P.sheets(); }

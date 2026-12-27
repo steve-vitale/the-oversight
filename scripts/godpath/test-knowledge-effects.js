@@ -190,7 +190,9 @@ const fixed = (x, fn) => { const r = Math.random; Math.random = () => x; try { r
     const vid = (v.roster || []).find(id => id !== G.villagerId);
     const plain = G.trustTone(vid);
     learn('read_people', 1);
-    T.ok('Reading People L1 (social.trust_read): the card shows where they actually stand', /\(\d+\/100\)$/.test(G.trustTone(vid)) && !/\d/.test(plain), `${plain} -> ${G.trustTone(vid)}`);
+    // In words since 2026-12-25 (w12, coordinator): a finer read than the
+    // band, never the number.
+    T.ok('Reading People L1 (social.trust_read): the card shows where they actually stand, in words', /\((near|barely|firmly) [A-Z][a-z]+\)$/.test(G.trustTone(vid)) && G.trustTone(vid) !== plain && !/\d/.test(G.trustTone(vid)) && !/\d/.test(plain), `${plain} -> ${G.trustTone(vid)}`);
     T.ok('control: without the knowledge modifiers it is the band alone', noMods(() => G.trustTone(vid)) === plain);
     forget('read_people');
   }

@@ -650,7 +650,7 @@
 
       // ---- villager stats (real) ----
       var vv = this.state.village || {};
-      var vHpMax = 100;
+      var vHpMax = this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100;
       var vHp = (vv.health && vv.health[vid] !== undefined) ? vv.health[vid] : 100;
       var vHpStart = vHp;
       var vBeamTaken = 0; // landed light, after all defenses; not raw attack damage
@@ -850,6 +850,7 @@
       var GPf = (_g.Scattering || {}).Godpath || null, gpF = null;
       try { if (GPf && GPf.fieldBegin) gpF = GPf.fieldBegin(this, vid, vAbs); } catch (e) { console.warn('[godpath] fieldBegin', e); }
       if (gpF && gpF.armorAdd) varmor += gpF.armorAdd; // chitin_skin's armor.flat, held
+      if (gpF) gpF.beast = mdef.id;
       rec.realArmor = { on: !!realArmorOn, leadArmor: varmor }; // REALARMOR audit (sim-realarmor-b)
       var gpC = function (extra) {
         var c = { round: rec.rounds, vHp: vHp, vHpMax: vHpMax, allyIn: allyIn, allyHp: allyHp, allyMax: allyMax, RR: RR, lroll: lroll, vName: vName, mName: mName, log: rec.log, members: members };
@@ -983,18 +984,12 @@
       // own hunger (kcal/25), refused at the same hunger>=80 gate the
       // godpath villager verbs use (godpath.js vCanPay/vPay parity).
       var ffKcal = function (id, actId) {
-        try {
-          var defs = _G.data.abilities || [];
-          for (var di = 0; di < defs.length; di++) {
-            if (defs[di].id !== id) continue;
-            var acts = defs[di].actions || [];
-            for (var ai2 = 0; ai2 < acts.length; ai2++)
-              if (acts[ai2].id === actId) return (acts[ai2].cost || {}).kcal || 0;
-            return acts.length ? ((acts[0].cost || {}).kcal || 0) : 0;
-          }
-        } catch (e) { console.warn('[fieldAbilities] kcal lookup', e); }
+        try { return _G.useKcalFor ? _G.useKcalFor(vid, id, actId) : 0; } // the one price of a use (foodPower.js)
+        catch (e) { console.warn('[fieldAbilities] kcal lookup', e); }
         return 0;
       };
+      // A gift that takes no turn here still takes its food (foodPower.js).
+      var ffFeed = function (id, act) { return !G.feedUse || G.feedUse(vid, id, act); };
       var ffCanPay = function (kcal) {
         if (!kcal) return true;
         try {
@@ -1008,10 +1003,7 @@
       var ffPay = function (kcal) {
         if (!kcal) return;
         try {
-          if (typeof _G.npcNeeds === 'function') {
-            var n2 = _G.npcNeeds(vid);
-            if (n2) n2.hunger = Math.min(100, (n2.hunger || 0) + Math.round(kcal / 25));
-          }
+          _G.burnFood(vid, kcal);
         } catch (e) { console.warn('[fieldAbilities] pay', e); }
       };
       var ffModAdd = function (id, target) {
@@ -1026,6 +1018,13 @@
           }
         } catch (e) { console.warn('[fieldAbilities] mod lookup', e); }
         return 0;
+      };
+      // A stare's weight: the card's own, then their held magic on the same
+      // number (social.intimidate: war_cry, Fear Itself), the bearer's way.
+      var ffIntim = function () {
+        var base = ffModAdd('intimidating_presence', 'social.intimidate');
+        try { return Math.max(0, _G.magicTarget ? _G.magicTarget(vid, 'social.intimidate', base) : base); }
+        catch (e) { console.warn('[fieldAbilities] intimidate', e); return base; }
       };
       var ffHasRope = function () {
         try {
@@ -1061,7 +1060,7 @@
       var ffFired = function (id) {
         try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true });
           // a gift used is practice (villager-magic.js); hearing them coming is not a use
-          if (id !== 'echo_location') G.practiceGift(vid, id, 2); }
+          if (id !== 'echo_location') G.practiceGift(vid, id, 2, vHp <= vHpMax / 2 ? 'guard' : 'strike'); }
         catch (e) { console.warn('[fieldAbilities] fired record', e); }
       };
       // "Controlled" in the tactical engine's own terms (tbPlayerShove /
@@ -1103,6 +1102,14 @@
         var behaviorMod = { ambush: -0.15, pack: -0.10, swarm: -0.05, snake: -0.05,
           territorial: 0.05, curious: 0.05, drifter: 0.10 }[mBehavior];
         if (behaviorMod === undefined) behaviorMod = 0;
+        // EYES IN THE BACK, theirs or somebody's beside them: what lies in wait
+        // gets nothing for hiding, and deeper on, neither does anything that
+        // comes quietly. It is no easier to see than a thing that never hid.
+        var _hid = 0, _eyes = null;
+        if (behaviorMod < 0) {
+          _eyes = [vid].concat(opts.allyVids || []).find(id => this.giftOn('eyes_in_back', id) && (mBehavior === 'ambush' || this.npcAbilityLevel(id, 'eyes_in_back') >= 2)) || null;
+          if (_eyes) { _hid = behaviorMod; behaviorMod = 0; }
+        }
         var mNotice = (mdef.encounter && mdef.encounter.noticeRange) || 5;
         var mSize = mdef.size || 1;
         var evade = 0.35 + Math.min(0.30, tracking * 0.01) + behaviorMod
@@ -1116,7 +1123,10 @@
         // DETECTION, HELD (godpath-buff 2026-10-14): the monster.detect_chance
         // modifiers a villager holds (bird_whisperer, third_eye, beast_calm)
         // read here the way they read for the player: seen first, given room.
-        if (gpF) { try { evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
+        var _bareEvade = evade, _hidEvade = evade + _hid;
+        if (gpF && _eyes) { try { _hidEvade = GPf.fieldEvade(gpF, _hidEvade); } catch (e) { console.warn('[godpath] fieldEvade hid', e); } }
+        _hidEvade = clamp(_hidEvade, 0.05, 0.90);
+        if (gpF) { try { _bareEvade = clamp(GPf.fieldEvade(gpF, evade, true), 0.05, 0.90); evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
         evade = clamp(evade, 0.05, 0.90);
         // WHO SEES WHOM FIRST (Steve 2026-12-17: "ver few things in this
         // should be 'dice3 driven"): the villager's attention against the
@@ -1133,6 +1143,14 @@
             if (!_ag.wary) _ag.wary = {};
             var _w = (_ag.wary[vid] == null ? 0.5 : Number(_ag.wary[vid]) || 0) + evade;
             _seenFirst = _w >= 1;
+            if (_seenFirst && gpF) GPf.fieldSeenFirst(gpF, _w - evade, _bareEvade);
+            // without those eyes, would it have been on them first?
+            if (_seenFirst && _eyes && _w - evade + _hidEvade < 1) {
+              (rec.ffFired || (rec.ffFired = [])).push('eyes_in_back');
+              this.villagerAbilityEffect(_eyes, 'eyes_in_back', { field: true });
+              this.giftTaught(_eyes, 'eyes_in_back', 'road', 'guard');
+              rec.log.push((_eyes === vid ? vName : this.displayName(_eyes)) + ' turned round before there was anything to hear.');
+            }
             _ag.wary[vid] = _seenFirst ? _w - 1 : _w;
           }
         } catch (e) { console.warn('[field] wariness', e); }
@@ -1152,7 +1170,7 @@
         // ABILITY — AMBUSH (lay_wait): they were waiting too. Contact was
         // made, but the monster didn't see THEM first: one free opening
         // strike before round 1, the tactical formula, verbatim.
-        if (vHasAb('ambush')) {
+        if (vHasAb('ambush') && ffFeed('ambush', 'set_ambush')) {
           ffFired('ambush');
           var _od = lroll([4 + wb, 8 + wb]);
           // TIERSTRIKE (sim-gearup-b2): the ambush is the lead's own strike.
@@ -1612,6 +1630,7 @@
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       if (day >= 7) holdBonus += 0.08;                       // post-System desperation
       if (gpF && gpF.holdBonus) holdBonus += gpF.holdBonus;  // RALLY AURA held (godpath.js)
+      var _bareBreak = clamp(vBreak - holdBonus + ((gpF && gpF.holdBonus) || 0), 0.05, 0.6); // where they'd break without it
       vBreak = clamp(vBreak - holdBonus, 0.05, 0.6);
       // PARTY-UP (Steve 2026-10-09): when the trajectory turns hopeless and
       // help is near, they shout instead of scattering. One ally answers per
@@ -1991,6 +2010,7 @@
       // the per-round deltas sum to damageDealt minus this, stated here so
       // the books balance without re-deriving the volley.
       if (_flOn) rec.flPreRoundDealt = rec.mDealt;
+      if (GPf && GPf.fieldFeud && !rec.outcome) abStun += GPf.fieldFeud(mdef.id, members, rec.log); // a quarrel left over from last time
       for (var round = 1; round <= MAX_ROUNDS && !rec.outcome; round++) {
         rec.rounds = round;
         // FINISHERSIZE (sim-finishersize-a, 2026-11-06): the commit's
@@ -2026,7 +2046,7 @@
         // winds up — the strike below lands double, but the windup leaves
         // them open (the monster's hits land +2 this round). The telegraph
         // is the price.
-        abHaymakerRound = (round % 3 === 0) && vHasAb('haymaker');
+        abHaymakerRound = (round % 3 === 0) && vHasAb('haymaker') && ffFeed('haymaker', 'throw_haymaker');
         // HAYMAKER-FIRED (r103 instrument): the windup is the use — the
         // strike below is its payoff, the monster's +2 this round its price.
         if (abHaymakerRound) ffFired('haymaker');
@@ -2367,6 +2387,7 @@
                 var absorbed = Math.min(total - 1, Math.round(total * r));
                 total = total - absorbed;
                 rec.log.push(vName + "'s gear absorbs " + absorbed + '.');
+                if (gpF) GPf.fieldArmour(gpF, absorbed);
               }
               // WINFIELD-DMG (2026-11-03): the same curve for the ally.
               // The old code skipped armor entirely on ally hits, so a
@@ -2478,7 +2499,7 @@
                 // fight, reactively, the first hit after they've felt the
                 // monster's strength (vHp < max): same 60% reduction, same
                 // once-per-fight honesty.
-                if (!abBraced && vHasAb('unbreakable') && total > 0 && vHp < vHpMax) {
+                if (!abBraced && vHasAb('unbreakable') && total > 0 && vHp < vHpMax && ffFeed('unbreakable', 'brace')) {
                   abBraced = true;
                   ffFired('unbreakable');
                   var _pre = total;
@@ -2559,6 +2580,7 @@
                 // fight's allyMax (the ally block below reads allyHp).
                 if (gpOut.allyHp != null && allyIn) allyHp = gpOut.allyHp;
                 if (gpOut.abStun) abStun += gpOut.abStun;
+                if (gpOut.selfHit) { vHp -= gpOut.selfHit; rec.vTaken += gpOut.selfHit; } // Retribution's quarter
                 if (gpOut.dealt) rec.mDealt += gpOut.dealt;
                 if (gpOut.extraAlly && allyIn && allyHp > 0) {
                   for (var _xa = 0; _xa < gpOut.extraAlly && lead.hp > 0; _xa++) {
@@ -2792,7 +2814,7 @@
                 // (consumed in sigW5FieldMonster via rec.actionKinds).
                 rec.log.push('R' + round + ': ' + vName + ' goes off-script — improvises, wild and unplanned. There is nothing to cancel.');
               }
-            } else if (!abMedicated && vHasAb('field_medicine') && vHp > 0 && vHp < vHpMax * 0.6) {
+            } else if (!abMedicated && vHasAb('field_medicine') && vHp > 0 && vHp < vHpMax * 0.6 && ffFeed('field_medicine')) {
               abMedicated = true;
               ffFired('field_medicine');
               var _mh = Math.min(20, vHpMax - vHp);
@@ -2806,7 +2828,7 @@
             // Full health, fresh monster: spend this turn going still. The
             // next strike is 2.5x and cannot miss — the exposure is the
             // rounds already survived un-aimed.
-            } else if (!abAimed && vHasAb('patient_aim') && !abAim && vHpRoundStart >= vHpMax && lead.hp > lead.maxHp * 0.5) {
+            } else if (!abAimed && vHasAb('patient_aim') && !abAim && vHpRoundStart >= vHpMax && lead.hp > lead.maxHp * 0.5 && ffFeed('patient_aim', 'take_aim')) {
               abAimed = true; abAim = true;
               ffFired('patient_aim');
               rec.log.push('R' + round + ': ' + vName + ' goes still. Breath slows. The world narrows to the target. (Take Aim — next shot 2.5x)');
@@ -2875,10 +2897,10 @@
             // foes are immune and the turn is still spent, honestly.
             // Success is a disengage, not a kill: the beast backs off
             // (mFlee) and stays out there, unwounded by the stare.
-            } else if (!abStared && vHasAb('intimidating_presence') && round <= 2) {
+            } else if (!abStared && vHasAb('intimidating_presence') && round <= 2 && ffFeed('intimidating_presence', 'stare_down')) {
               abStared = true;
               ffFired('intimidating_presence');
-              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffIntim()) : null;
               if (_sr) {
                 // A stranger answers by who they are and how hurt (alienPlayers.js).
                 if (_sr.turns) {
@@ -2890,7 +2912,7 @@
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
               } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
-              } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
+              } else if (RR() < Math.min(0.95, 0.5 + ffIntim())) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down)');
                 break;
@@ -2905,7 +2927,7 @@
             // kill and no loot of war. Failure: exposed — the next blow
             // lands a quarter harder (monster phase above). Round 1
             // only: you walk into a fight as it starts, not as it ends.
-            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1) {
+            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1 && ffFeed('peacemaker', 'walk_in')) {
               abPeaced = true;
               ffFired('peacemaker');
               if (RR() < 0.35) {
@@ -2921,7 +2943,7 @@
             // +2 speed for the rest of it. Field initiative is rolled
             // from vSpeed every round, so the +2 lands in the engine's
             // own terms from the next round on.
-            } else if (!abReadFight && vHasAb('brawler_instinct')) {
+            } else if (!abReadFight && vHasAb('brawler_instinct') && ffFeed('brawler_instinct', 'read_fight')) {
               abReadFight = true;
               vSpeed += 2;
               ffFired('brawler_instinct');
@@ -2943,13 +2965,13 @@
               if (round === 1 && vHasAb('stalk')) { ffFired('stalk'); vd += 4; abNote += ' (stalker\'s opening +4)'; }
               // ABILITY — DEAD AIM: the executioner's shot — a wounded lead
               // gets the patient kill.
-              if (lead.hp < lead.maxHp * 0.35 && vHasAb('dead_aim')) { ffFired('dead_aim'); vd = vd * 2; abNote += ' (dead aim x2)'; }
+              if (lead.hp < lead.maxHp * 0.35 && vHasAb('dead_aim') && ffFeed('dead_aim', 'dead_aim_shot')) { ffFired('dead_aim'); vd = vd * 2; abNote += ' (dead aim x2)'; }
               // ABILITY — BLOOD TRAIL: the blood tells everything — follow
               // it in, +2 against a bleeding lead.
               else if (lead.hp < lead.maxHp * 0.5 && vHasAb('blood_trail')) { ffFired('blood_trail'); vd += 2; abNote += ' (blood trail +2)'; }
               // ABILITY — TRADE OF BLOWS (settle_debt): every hit taken is a
               // hit given back with interest. Once per fight.
-              if (!abDebtSettled && vHasAb('trade_of_blows') && abLastRoundTaken > 20) {
+              if (!abDebtSettled && vHasAb('trade_of_blows') && abLastRoundTaken > 20 && ffFeed('trade_of_blows', 'settle_debt')) {
                 abDebtSettled = true; ffFired('trade_of_blows'); vd = Math.round(vd * 1.5); abNote += ' (debt settled 1.5x)';
               }
               // APEXHOOK (2026-10-16): the apex-trick villager-damage effects.
@@ -3879,7 +3901,7 @@
             abRallied = true;
             ffFired('rally');
             rec.log.push(vName + ' looks at ' + liveAllyName() + ' standing with them — and does not run. For them. (Rally)');
-          } else if (!abWarCried && vHasAb('war_cry') && !opts.noFlee) {
+          } else if (!abWarCried && vHasAb('war_cry') && !opts.noFlee && ffFeed('war_cry', 'bellow')) {
             abWarCried = true; abStun = 1;
             ffFired('war_cry');
             fleeAt = Math.max(0.05, fleeAt - 0.15);
@@ -3909,12 +3931,18 @@
             }
           }
         }
+        // RALLY AURA learns when they stand where they would have run without
+        // it: past the line they'd have had, everyone runs. No draw.
+        if (gpF && vHp > 0 && (vHp / vHpMax) >= fleeAt && !(this.contestFleeSealed ? this.contestFleeSealed({ noFlee: !!opts.noFlee }) : opts.noFlee)) {
+          var _bareLine = fleeAt === vBreak ? _bareBreak : fleeAt === Math.max(0.05, vBreak - 0.15) ? Math.max(0.05, _bareBreak - 0.15) : 0;
+          GPf.fieldHeld(gpF, vHp / vHpMax, _bareLine);
+        }
         if ((vHp / vHpMax) < fleeAt) {
           // ABILITY — SCREAM CHEESE (scream): once per fight, hurting, the
           // scream comes out — "AAAAA! The milk is cheese now!" — and the
           // monster reels, dizzy. It loses its next attack. The throat
           // hurts. Worth it.
-          if (!abScreamed && vHasAb('scream_cheese')) {
+          if (!abScreamed && vHasAb('scream_cheese') && ffFeed('scream_cheese', 'scream')) {
             abScreamed = true; abStun = 1;
             ffFired('scream_cheese');
             rec.log.push(vName + ' SCREAMS — the milk is cheese now! ' + mPhraseCap + ' reels, dizzy. (Scream Cheese)');
@@ -4099,6 +4127,7 @@
 
       rec.vHpLeft = Math.max(0, vHp);
       rec.mHpLeft = Math.max(0, members[0].hp);
+      if (gpF) GPf.fieldEnd(gpF, rec, members);
       // wounds persist onto the world entity — part of the world, not RNG
       try { if (m && rec.outcome !== 'vKill') m.hp = rec.mHpLeft; } catch (e) {}
       // VILLAGER XP (Steve 2026-10-09): fighting teaches. Kills teach double.

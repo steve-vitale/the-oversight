@@ -414,13 +414,13 @@
       f.rrBigArmed = !!(f.rrMsgBig); // "save the big hit" re-arms every take
       var takeNo = 12 + f.rrTakes;
       try { game.audioEvent('rrClap', { take: takeNo }); } catch (err) {}
-      game.say('🎬 CLAP — "TAKE ' + takeNo + '." The world rewinds. HP, positions — everything back to the top of the scene. (IT remembers. Its hits +' + (m.rrAdapt * 10) + '%. You don\'t.)');
+      game.say('🎬 CLAP — "TAKE ' + takeNo + '." You and it are back on your marks, your health and its as they were when this began.' + (f.fighters.some(function (z) { return z.kind === 'villager' && z.alive && !z.fled; }) ? ' Your people are not rewound.' : '') + ' (IT remembers. Its hits +' + (m.rrAdapt * 10) + '%. You don\'t.)');
       game.say('Between takes the set is visible — exposed rigging. (' + (f.rrRigging ? 'x2' : 'x1.5') + ' damage to it until its next turn.)');
       var msgs = f.rrMessages || [];
       if (msgs.length) {
         game.say('The clapperboard cannot see the margins. Your handwriting survives: ' + msgs.map(function (g) { return '"' + g.text + '"'; }).join(' '));
       } else {
-        game.say('(No messages in the margins. Write between resets — tbRrLeaveMessage. Or win fast.)');
+        game.say('(You left yourself no notes. A note in the margins outlasts the reset. Or win before the next one.)');
       }
       try { game.tbRefreshTelegraphUI(); } catch (err) {}
       if (game.tbEndCheck()) return true;
@@ -583,6 +583,7 @@
         m.tsHi = null; m.tsBump = false; m.tsN = 1;
         p.tsNative = null; // you owned the venue, not the schedule
         f.tsVenue = nv.id; f.tsDmgMult = nv.dmgMult || 1;
+        if (nv.benign) m.telegraph = null; // what it was winding up belongs to the other slot
         try { game.audioEvent('tsReschedule', { venue: nv.id }); } catch (err) {}
         game.say('📅 RESCHEDULED — welcome to ' + nv.name + '. ' + nv.desc + '. (Hold onto something. The guide already eyes the next slot.)');
         try { game.tbRefreshTelegraphUI(); } catch (err) {}
@@ -596,9 +597,11 @@
         game.say('📅 The TV guide flips. HIGHLIGHTED: ' + nn2.name + ' — ' + nn2.desc + '. One round. (Own this venue, or get bumped.)');
         try { game.audioEvent('tsHighlight', { venue: nn2.id }); } catch (err) {}
       }
+      // THE DAYTIME SLOT: nothing happens here. It aims nothing and nothing lands.
+      if (V.benign) m.telegraph = null;
       try { game.tbRefreshTelegraphUI(); } catch (err) {}
       if (game.tbEndCheck()) return true;
-      return false;
+      return !!V.benign;
     },
 
     // NIELSEN (Steve 2026-10-10): ratings, embodied. It doesn't attack — it
@@ -1359,30 +1362,32 @@
       const btn = (fn, label, title, arg) =>
         '<button class="self-btn" data-sigw5="' + fn + '"' + (arg ? ' data-arg="' + arg + '"' : '') + ' ' + dis + ' title="' + title + '">' + label + '</button>';
       if (w5monster(this, 'cancellation') && ((w5monster(this, 'cancellation').cxDescend || 0) > 0)) {
-        out.push(btn('tbCxOffScript', '🎭 Off-script', 'Do something unscripted — the stamp can\'t cancel what\'s not in the script'));
+        out.push(btn('tbCxOffScript', '🎭 Off-script', 'The stamp can\'t cancel what\'s not in the script.'));
         out.push(btn('tbCxSpendFavor', '📢 Spend favor', 'The audience overrules the cancellation (−15 favor, needs 10)'));
       }
       const ed = w5monster(this, 'editor');
       if (ed) {
-        if ((f.edFloorItems || []).length) out.push(btn('tbEdRetrieve', '🎬 Retrieve', 'Take back everything on the cutting-room floor (stand by the marked tile)'));
+        if ((f.edFloorItems || []).length) out.push(btn('tbEdRetrieve', '🎬 Retrieve', 'All of the cutting-room floor. Stand by the marked tile.'));
         out.push(btn('tbEdContradict', '🌀 Contradict', 'Do two contradictory things at once — jam the next cut'));
       }
       const rr = w5monster(this, 'rerun');
       if (rr) {
         const has = k => (f.rrMessages || []).some(g => g.kind === k);
-        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Rigging', 'Write in the margins: HIT THE RIGGING WHEN THE SET SHOWS (post-reset x2)', 'rigging'));
-        if (!has('left')) out.push(btn('tbRrLeaveMessage', '⬅️ Left', 'Write in the margins: IT LEADS WITH ITS LEFT (your strikes +15%)', 'left'));
-        if (!has('big')) out.push(btn('tbRrLeaveMessage', '💥 Big hit', 'Write in the margins: SAVE THE BIG HIT FOR AFTER THE CLAP (first strike x2)', 'big'));
-        if ((f.rrMessages || []).length) out.push(btn('tbRrReadMessages', '📖 Notes', 'Read your margin messages (free)'));
+        // In play words (lead 2026-12-25): "Rigging", "Left" and "Big hit" said nothing of what they do.
+        const lasts = ' Costs your action.';
+        if (!has('rigging')) out.push(btn('tbRrLeaveMessage', '📝 Note: hit it after the reset', 'After each reset, blows on it are doubled.' + lasts, 'rigging'));
+        if (!has('left')) out.push(btn('tbRrLeaveMessage', '📝 Note: how it swings', 'Your blows land 15% harder, resets or no.' + lasts, 'left'));
+        if (!has('big')) out.push(btn('tbRrLeaveMessage', '📝 Note: save the big hit', 'Doubles your next blow, and one after each reset.' + lasts, 'big'));
+        if ((f.rrMessages || []).length) out.push(btn('tbRrReadMessages', '📖 Read your notes', 'What you wrote in the margins (free)'));
       }
       const sp = w5monster(this, 'spoiler');
       if (sp) {
         out.push(btn('tbSpAsk', '❓ Binding Q', 'Ask the question it must answer true — it binds IT too'));
         if (sp.spProp && !sp.spProp.fulfilled && sp.spProp.kind !== 'blink') {
-          out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'Fulfill the prophecy on your terms — a sated voiceover announces less'));
+          out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'On your terms: a sated voiceover announces less.'));
         }
       }
-      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Declare this venue yours — its hazards skip you until reschedule'));
+      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Yours: its hazards skip you until the reschedule.'));
       // Hidden counters as pinned signs once its attack has been survived
       // ("If you don't know, it doesn't show"; after you know, it shows).
       const knownTo = (m) => { try { return !!(this.encTelegraphKnown && this.encTelegraphKnown(m)); } catch (e) { console.warn('[sigW5] known', e); return false; } };
@@ -1393,9 +1398,17 @@
         const H = ts.tsHi != null ? TS_VENUES[ts.tsHi] : null;
         out.push(strip('📅 NOW: ' + (V.name || '?') + (H ? ' · NEXT: ' + (ts.tsBump ? TS_VENUES[5].name + ' (bumped)' : H.name) : '') + ' · BORING: ' + (ts.tsBump ? 'bumped' : (ts.tsBoring || 0) + '/2 (two still turns and you are bumped to daytime)')));
       }
+      // The reset count shows from the first round: its own words are "You can
+      // count down. The number is always visible." Counted in rounds from here,
+      // so it is one less when it has yet to act this round.
+      if (rr && f.rrBase) {
+        const at = (k) => (f.order || []).indexOf(k), turns = 5 - ((rr.rrN || 0) % 5);
+        const k = at(rr.key) > (f.turnIdx || 0) ? turns - 1 : turns;
+        out.push(strip('🎬 TAKE ' + (12 + (f.rrTakes || 0)) + ' · resets ' + (k <= 0 ? 'this round' : k === 1 ? 'next round' : 'in ' + k + ' rounds') + ((f.rrMessages || []).length ? '' : ' · win first, or leave yourself a note')));
+      }
       const cx = w5monster(this, 'cancellation');
       if (cx && (cx.cxDescend || 0) > 0 && knownTo(cx)) out.push(strip('❌ STAMP: ' + cx.cxDescend + '/3' + (cx.cxDescend >= 3 ? ' — it falls next' : '')));
-      if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', 'Mug for the camera — +15 viewers, but the next gaze is just watching'));
+      if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', '+15 viewers, but the next gaze is just watching.'));
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {
         // It said the number out loud; the number stays up until it lands or it is fed.

@@ -33,12 +33,27 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutcat-'));
 const bad = { id: 'css-brace-broken', area: 'conversation', why: 'control', file: css, find: cssSrc.slice(firstRule.index - 40, firstRule.index + 1), replace: cssSrc.slice(firstRule.index - 40, firstRule.index), checks: [{ cmd: 'scripts/test-mutation-catalog.js' }] };
 const good = Object.assign({}, bad, { id: 'css-brace-kept', replace: bad.find.replace('}', ' }') });
 const cat = path.join(tmpDir, 'mutants.json');
-fs.writeFileSync(cat, JSON.stringify({ mutants: [bad, good] }));
+// The same for scripts and data: a .js mutant that breaks its file is refused.
+const js = 'src/js/lifeseed.js', jsSrc = fs.readFileSync(path.join(ROOT, js), 'utf8'), jsTail = jsSrc.trimEnd().slice(-120);
+const badJs = Object.assign({}, bad, { id: 'js-broken', file: js, find: jsTail, replace: jsTail + ' }' });
+const goodJs = Object.assign({}, badJs, { id: 'js-kept', replace: jsTail + ' ;' });
+fs.writeFileSync(cat, JSON.stringify({ mutants: [bad, good, badJs, goodJs] }));
 let cOut = '';
 try { cOut = execFileSync(process.execPath, ['scripts/mutation-standard.js', '--catalog-check', '--catalog', cat], { cwd: ROOT, encoding: 'utf8' }); }
 catch (e) { cOut = String(e.stdout || '') + String(e.stderr || ''); }
 ok(/css-brace-broken: src\/css\/playloop\.css no longer parses under the mutant/.test(cOut) && !/css-brace-kept: .*(no longer parses|not game source)/.test(cOut) && !/css-brace-broken: .*not game source/.test(cOut),
   'control: a CSS mutant that breaks a brace is refused by the catalog; one that keeps the braces is game source and accepted');
+ok(/js-broken: src\/js\/lifeseed\.js no longer parses under the mutant/.test(cOut) && !/js-kept: .*(no longer parses|find )/.test(cOut) && !/js-broken: .*find /.test(cOut),
+  'control: a JS mutant that breaks its file is refused by the catalog; one that keeps it whole is not');
+// A file already broken without the mutant is not the mutant's doing, and the
+// untouched file is compiled only when the mutated one fails.
+const { mutantParseError } = require('./mutation-standard.js');
+let reads = 0;
+const orig = s => () => { reads++; return s; };
+ok(/Unexpected/.test(mutantParseError('a.js', 'let a = 1; }', orig('let a = 1;')) || '') && reads === 1, 'a mutant that breaks a sound file is reported as the cause');
+ok(mutantParseError('a.js', 'let a = 2; }', orig('let a = 1; }')) === null && reads === 2, 'a file already broken without the mutant is told apart: the mutant is not blamed');
+ok(mutantParseError('a.json', '{"a":1', orig('{"a":1}')) !== null && mutantParseError('a.json', '{"a":1', orig('{"a":')) === null && reads === 4, 'the same holds for data files');
+ok(mutantParseError('a.js', 'let a = 2;', orig('let a = 1;')) === null && reads === 4, 'a mutant that parses never needs the untouched file');
 const mf = path.join(tmpDir, 'm.json');
 fs.writeFileSync(mf, JSON.stringify(bad));
 let invalid = 0;

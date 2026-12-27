@@ -5,6 +5,8 @@
 //   - useAbility(abilityId, actionId, target)
 //   - abilityActionDef(abilityId, actionId)
 //   - activatableAbilities()
+//   - walkInChance() -> out of 100: the talk check Walk In is drawn at, and the button speaks from
+//   - stareChance() -> 0 to 1: the same for Stare Down, against anything that can be frightened
 //   - payActionCost(cost)
 //   - actionContextValid(action)
 // rules:
@@ -136,6 +138,21 @@
       }
       this.say('Unknown ability: ' + id);
       return false;
+    },
+
+    // walkInChance: the odds of peacemaker.walk_in, out of 100. The button
+    // (fightChoices.js) says them in words; the draw uses the same number.
+    walkInChance: function () {
+      var bonus = 0;
+      try { bonus = Math.round(this.modTarget('drama.resolve_bonus', 0)); } catch (e) { console.warn('[abilities] resolve bonus', e); }
+      return Math.min(90, 35 + bonus * 2);
+    },
+
+    // stareChance: the odds of intimidating_presence.stare_down, the same way.
+    stareChance: function () {
+      var menace = 0;
+      try { menace = this.modTarget('social.intimidate', 0, {}); } catch (e) { console.warn('[abilities] menace', e); }
+      return Math.min(0.95, 0.5 + menace);
     },
 
     // abilityActionDef: look up an action definition from abilities.json.
@@ -649,6 +666,8 @@
       // Brink (undying) load a multiplier for the next N strikes (godpath.js).
       if (s._nextStrikes && s._nextStrikes.n > 0) {
         d = Math.round(d * s._nextStrikes.mult);
+        var _brink = (_g.Scattering || {}).buildarounds;
+        if (s._nextStrikes.back && _brink && _brink.swung) _brink.swung(this, { id: this.villagerId, isPlayer: true, fighter: p }, 'back_from_the_brink', s._nextStrikes.mult / s._nextStrikes.back);
         s._nextStrikes.n--;
         this.say(s._nextStrikes.label + ': ×' + s._nextStrikes.mult + (s._nextStrikes.n > 0 ? ' (' + s._nextStrikes.n + ' left).' : '.'));
         if (s._nextStrikes.n <= 0) delete s._nextStrikes;
@@ -751,7 +770,7 @@
       if (hasAb('dowsing')) out.push({
         abilityId: 'dowsing', actionId: null, id: 'dowsing',
         target: 'none', name: 'Dowse',
-        desc: 'A forked stick twitches toward water. 70% accurate.', available: true
+        desc: 'A forked stick pulls toward the nearest water you haven\'t found, if it is within a walk.', available: true
       });
       if (hasAb('echo_location')) out.push({
         abilityId: 'echo_location', actionId: null, id: 'echo_location',
@@ -802,12 +821,12 @@
         });
       }
       if (hasAb('compost_king')) {
-        var food = (s.inventory || []).find(function (i) { return (i.kcalEach || 0) > 0; });
+        var rot = self.rotToBury() >= 0, fed = !!self.playerTile().compost;
         out.push({
           abilityId: 'compost_king', actionId: null, id: 'compost_king',
-          target: 'none', name: 'Bury Food',
-          desc: 'Bury food as fertilizer: +10% forage on this tile.',
-          available: !!food, why: food ? null : 'No food to bury.'
+          target: 'none', name: 'Bury Spoiled Food',
+          desc: 'Bury food that has gone bad. From now on, this ground gives 10% more when you gather here.',
+          available: rot && !fed, why: !rot ? 'You carry nothing that has gone bad.' : fed ? 'This ground is already fed.' : null
         });
       }
       // RED HUNGER (Steve 2026-10-09): pipeline shortcut, not a free lunch.
@@ -1014,7 +1033,7 @@
       for (var i = 0; i < f.fighters.length; i++) {
         var m = f.fighters[i];
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || m.fled) continue;
-        if (Math.abs((m.mx || 0) - (p.mx || 0)) + Math.abs((m.my || 0) - (p.my || 0)) <= 1) return { ok: true };
+        if (Math.max(Math.abs((m.mx || 0) - (p.mx || 0)), Math.abs((m.my || 0) - (p.my || 0))) <= 1) return { ok: true };
       }
       return { ok: false, why: 'No one adjacent to take it — the stored fury stays stored.' };
     },
@@ -1301,6 +1320,8 @@
       var kills = game.state.villageSlain || {};
       var types = Object.keys(kills).filter(function (k) { return kills[k] > 0; });
       if (!types.length) return { ok: false, why: 'Trophy Room: no kills recorded yet — hunt something first, then mark it.' };
+      var BAp = (_g.Scattering || {}).buildarounds;
+      if (BAp && !BAp.trophyPick(game)) return { ok: false, why: 'Everything you could hang there is already on the wall today.' };
       return { ok: true };
     },
   };
@@ -1710,7 +1731,7 @@
             // nothing read. applyStatus bridges to m.stunned, which
             // tbMonsterTurn consumes.
             try {
-              if (game.applyStatus) game.applyStatus(m, 'stun', { turns: 1, source: 'War Cry' });
+              if (game.applyStatus) game.applyStatus(m, 'stun', { turns: 1, source: 'War Cry', by: 'p' });
               else m.stunned = (m.stunned || 0) + 1;
             } catch (e) { try { m.stunned = (m.stunned || 0) + 1; } catch (e2) {} }
             affected++;
@@ -1865,6 +1886,11 @@
           if (!best) break;
           m.mx = best.x; m.my = best.y; moved++;
         }
+        // Loom keeps its own field (w13 2026-12-25, agent decision with the
+        // lead): tbMonsterTurn spends m.loomHesitate before status ticks and
+        // before a pending telegraph. The hesitate status is read later, after
+        // a telegraph resolves (where nine foes end their turn), so moving
+        // Loom onto it would weaken it.
         if (moved > 0) { m.loomHesitate = true; backed++; }
         else { m.loomHesitate = false; m.loomCornered = true; cornered++; }
       }
@@ -1948,10 +1974,7 @@
         game.say('You lock eyes. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. It\'s still coming. (Stare Down — truly fearless.)');
         return true; // Action worked (you tried), effect failed honestly
       }
-      var intim = 0;
-      try { intim = game.modTarget('social.intimidate', 0, {}); } catch (e) {}
-      var backOff = Math.min(0.95, 0.5 + intim);
-      if (Math.random() < backOff) {
+      if (Math.random() < game.stareChance()) {
         game.say('You lock eyes and don\'t look away. It falters — then backs off, disengaging. Smart. (Stare Down — it backed down.)');
         // DISENGAGE (Steve 2026-10-07): was m.disengaging, which nothing
         // read. m.fled is the engine's real disengage (cf. lockpick raccoon).
@@ -2017,6 +2040,7 @@
     // LIGHT FINGERS (wired 2026-10-08, break-it): the data action existed but
     // had no implementation — the button said "isn't wired up yet". Effect per
     // data: steal from the pantry, 50% clean (no trust loss), caught = -20 trust.
+    // (2026-12-25: the 50% is gone; who is in the hall decides, below.)
     // Theft is allowed; it's socially punished. A lift, not a haul: 2 units max.
     'thief.steal_pantry': function (game, target) {
       var s = game.state.scholar, v = game.state.village;
@@ -2060,23 +2084,15 @@
       var existing = inv.find(function (it) { return game.stacksMatch(it, takenStack); });
       if (existing) { game.mergeHarvestShares(existing, takenStack, take); existing.units += take; }
       else inv.push(takenStack);
-      var caught = Math.random() < 0.5;
-      if (caught) {
-        var vid = s.villagerId;
-        // CAUGHT-LIFT FIX (sim-caughtlift-fix-b 2026-10-28): the -20 used
-        // to be written directly onto v.trust, bypassing bumpTrust, so no
-        // tele('trust') event, reason, or milestone check ever fired, and
-        // the observe() call below was a no-op (no table entry). Route
-        // through bumpTrust: losses land whole, so 50 -> 30 exactly, and
-        // an unset villager still floors at 0 (bumpTrust default 10 vs
-        // the old || 15: max(0, 10-20) == max(0, 15-20) == 0 — no reachable
-        // value changes). Narration line unchanged, verbatim.
-        try { game.bumpTrust(vid, -20, 'caught stealing from the pantry'); } catch (e) {}
-        try { game.observe('caught_you_stealing'); } catch (e) {}
-        game.say('A hand closes on your wrist. "Really?" -20 trust. The pantry remembers. (Light Fingers — caught.)');
-      } else {
-        game.say('The food disappears. Magic. (It\'s not magic. Nobody saw. Light Fingers.)');
-      }
+      // NO COIN (w9 2026-12-25, agent decision, OPEN-QUESTIONS.md): the lift
+      // is seen as any take by the gift is (foodStore.js lightFingersTake):
+      // within the day's allowance it is no theft at all; past it, the
+      // sharpest one in the hall sees it when what was lifted past it today
+      // is more than they let by; nobody there, nobody sees. Caught still
+      // costs -20 through bumpTrust (sim-caughtlift-fix-b 2026-10-28).
+      var lf = null;
+      try { lf = game.lightFingersTake ? game.lightFingersTake(take * (item.kcalEach || 0)) : null; } catch (e) { console.warn('[thief] lift', e); }
+      if (lf && lf.within) game.say('Within your share today: nobody would call it stealing. (Light Fingers)');
       return true;
     },
 
@@ -2100,6 +2116,7 @@
         game.say('The new skin isn\'t ready yet — you already molted this week. (Molt: once per week' + (max > 1 ? ', twice with Refuses Death' : '') + '.)');
         return false;
       }
+      if (uses >= 1) game.tele('pair_payoff', { id: 'refuses_death', who: 'player', what: 'molt' });
       s.moltWeek = week; s.moltUses = uses + 1;
       var had = s.equipped && Object.keys(s.equipped).length;
       s.equipped = {};
@@ -2139,7 +2156,7 @@
         if (d < bestD) { bestD = d; best = m; }
       }
       if (!best) { game.say('Nothing left to throw sand at.'); return false; }
-      game.applyControl(best, 'blind', 2);
+      game.applyControl(best, 'blind', 2, { by: 'p' });
       var label = game.encSubject ? game.encSubject(best) : (best.name || 'it');
       game.say('You fling a handful of grit into ' + label + '\'s eyes. It reels, clawing at its face — half-blind for 2 rounds. (Pocket Sand: attacks at disadvantage.)');
       return true;
@@ -2215,7 +2232,7 @@
       catch (eC) { console.warn('[godpath] crowd favorite', eC); }
       var label = game.encSubject ? game.encSubject(m) : (m.name || 'it');
       game.say('You hurl the wheel — it SCREAMS the whole way there, homing in on ' + label + '! It cannot miss. (Cheese Wheel: ' + dmg + '.)');
-      game.tbDamage(m.key, dmg, 'cheese wheel', 'p');
+      _g.Scattering.Godpath.wheelLands(m, dmg, 'p', game.abilityLevel('cheese_wheel'));
       return true;
     },
 
@@ -2238,7 +2255,7 @@
     'tripwire.string': function (game, target) {
       var f = game.tbfight;
       if (f._tripwireSet) { game.say('The wire is already strung. (Tripwire: one at a time.)'); return false; }
-      f._tripwireSet = true;
+      f._tripwireSet = true; f._tripwireBy = 'p';
       game.say('You string a wire at ankle height, almost invisible. The next monster that moves eats dirt. (Tripwire: set.)');
       return true;
     },
@@ -2259,8 +2276,7 @@
           if (td < tbest) { tbest = td; b = live[ti]; }
         }
       }
-      a._turncoatTarget = b.key; a._turncoatRounds = 2;
-      b._turncoatTarget = a.key; b._turncoatRounds = 2;
+      var rounds = _g.Scattering.Godpath.turnThem(a, b, game.abilityLevel('turncoat'));
       var la = game.encSubject ? game.encSubject(a) : (a.name || 'it');
       var lb = game.encSubject ? game.encSubject(b) : (b.name || 'it');
       // r131: the opener rotates per fight — one fight used Turncoat 5
@@ -2275,7 +2291,7 @@
       ];
       var li = (f._turncoatLineIdx || 0) % turnLines.length;
       f._turncoatLineIdx = (f._turncoatLineIdx || 0) + 1;
-      game.say(turnLines[li] + la + ' and ' + lb + ' believe you — for 2 rounds, anyway. (Turncoat: they fight each other.)');
+      game.say(turnLines[li] + la + ' and ' + lb + ' believe you — for ' + rounds + ' rounds, anyway. (Turncoat: they fight each other.)');
       return true;
     },
 
@@ -2295,9 +2311,9 @@
         m = best;
       }
       if (!m) { game.say('Nothing adjacent to tag. (Freeze Tag: touch range.)'); return false; }
-      game.applyControl(m, 'frozen', 2);
+      var told = _g.Scattering.Godpath.tagThem(p, m, game.abilityLevel('freeze_tag'));
       var label = game.encSubject ? game.encSubject(m) : (m.name || 'it');
-      game.say('You touch ' + label + ' and yell "YOU\'RE IT!" It freezes — rooted for 2 rounds. Nobody\'s coming to tag it back. (Freeze Tag: cannot move.)');
+      game.say('You touch ' + label + ' and yell "YOU\'RE IT!" It freezes — rooted for 2 rounds. Nobody\'s coming to tag it back.' + told + ' (Freeze Tag: cannot move.)');
       return true;
     },
 
@@ -2394,9 +2410,7 @@
       var p = game.tbFighter ? game.tbFighter('p') : null;
       var foes = f.fighters.filter(function (m) { return m.kind === 'monster' && m.alive && !m.fled; });
       if (!foes.length) { game.say('Nothing left to talk down.'); return false; }
-      var bonus = 0;
-      try { bonus = Math.round(game.modTarget('drama.resolve_bonus', 0)); } catch (e) {}
-      var chance = Math.min(90, 35 + bonus * 2);
+      var chance = game.walkInChance();
       var talkable = foes.filter(function (m) { return !m.elderCalm; });
       if (Math.random() * 100 < chance && talkable.length) {
         for (var i = 0; i < talkable.length; i++) {
@@ -2474,11 +2488,12 @@
       var f = game.tbfight;
       var p = game.tbFighter ? game.tbFighter('p') : null;
       if (!f || !p) { game.say('Retribution needs a fight to answer.'); return false; }
-      var hit = 0;
+      var hit = 0, struck = [];
       for (var i = 0; i < f.fighters.length; i++) {
         var m = f.fighters[i];
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || m.fled) continue;
-        var d = Math.abs((m.mx || 0) - (p.mx || 0)) + Math.abs((m.my || 0) - (p.my || 0));
+        // A diagonal neighbour is adjacent, as for Strike, Shove and a villager's own.
+        var d = Math.max(Math.abs((m.mx || 0) - (p.mx || 0)), Math.abs((m.my || 0) - (p.my || 0)));
         if (d <= 1) {
           // RETRIBUTION-ORDER (sim-retribution-b 2026-11-13): same
           // inversion class as #2303 (strike-after-fall) — the falls
@@ -2488,13 +2503,14 @@
           // precedes its kills. Mechanics untouched; the death-throes
           // line stays inline deliberately (see tbDamage).
           game.tbDamage(m.key, stored, 'your retribution', 'p', { quiet: true, deferDeathLines: true });
-          hit++;
+          hit++; struck.push(m);
         }
       }
       if (!hit) game.say('The shockwave finds no one adjacent — the stored fury dissipates into the air.');
       else {
         game.say(`RETRIBUTION: ${stored} damage erupts outward — ${hit} ${hit === 1 ? 'enemy' : 'enemies'} caught in it.`);
         game.tbFlushDeathLines();
+        _g.Scattering.Godpath.retributionStaggers(struck, game.abilityLevel('retribution'), 'p');
       }
       try { game.audioEvent('buildaround', { path: 'shieldbearer', id: 'retribution' }); } catch (e) {}
       return true;
@@ -2510,7 +2526,8 @@
       var types = Object.keys(kills).filter(function (k) { return kills[k] > 0; });
       if (!types.length) { game.say('Trophy Room: no kills recorded yet — hunt something first, then mark it.'); return false; }
       // If a target type was passed, use it; otherwise mark the most-killed.
-      var markType = target || types.sort(function (a, b) { return kills[b] - kills[a]; })[0];
+      var markType = target || BA2.trophyPick(game);
+      if (!markType) { game.say('Everything you could hang there is already on the wall today.'); return false; }
       BA2.mark(game, markType);
       return true;
     },

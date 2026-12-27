@@ -10,12 +10,28 @@
 // Usage: node scripts/test-nofood-arm.js [--run <arm>] (its own child process)
 'use strict';
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const K = require('./godpath/lib.js'); // installs the mutation hook first
 const PROBE = require('./goals-probe.js');
-const SEED = 9203, DAYS = 30;
+// Seed 9206 (was 9203; changed 2026-12-25 on purpose, w10 package): on
+// 9203 the only food cards in 30 days were begs from unvisited villages in
+// the flat-drain famine that the package removes (unvisited villages now
+// live a real food day), so no food card ever opened and nothing could be
+// left alone. On 9206 a food card is left to lapse on both lead/next
+// ae55464812 (two begs) and the package (an aid offer). Same days, same
+// assertion.
+// THE SEEDS, WALKED (w12 2026-12-26, the lead's call): a card left alone
+// is counted only once it closes unanswered (goals-probe watchFood), and a
+// card still open when the 30 days end is not. Which seed first closes one
+// depends on how the world draws: on 9206 lead/next d53a245ff0 closes two
+// begs, while the post rule (posts3) draws a world whose aid offer and aid
+// beg stay open from day 20 to the end (traced: evidence/2026-12-26/
+// w12-nofood-cards). So the test walks this fixed list in order, the arm
+// and the bot as itself side by side on each seed, until the arm has left
+// a card to close; it fails if no seed in the list does.
+const SEEDS = [9206, 9207, 9208, 9209, 9210], DAYS = 30;
 if (process.argv[2] === '--run') {
-  PROBE.probe({ seed: SEED, policyName: 'playloop', days: DAYS, arm: process.argv[3] })
+  PROBE.probe({ seed: Number(process.argv[4]), policyName: 'playloop', days: DAYS, arm: process.argv[3] })
     .then(o => { process.stdout.write('\nRESULT ' + JSON.stringify({ n: o.foodAnswers, by: o.foodAnswered, promises: o.foodPromises, lapsed: o.foodLapsed }) + '\n'); process.exit(0); },
       e => { console.error(e && e.stack || e); process.exit(2); });
 } else main();
@@ -71,16 +87,25 @@ function main() {
   C.state.havenLifeLog.answers['beg:give'] = 1; C.asks = []; L.look();
   T.ok('the tribute left alone lapsed; the beg answered and the card with no food did not', JSON.stringify(L.lapsed) === '{"tribute":1}', JSON.stringify(L.lapsed));
 
-  T.section(`the real game, seed ${SEED}, ${DAYS} days`);
-  const play = arm => {
-    const r = spawnSync(process.execPath, [__filename, '--run', arm], { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 28 });
-    const m = /^RESULT (.*)$/m.exec(r.stdout || '');
-    return m ? JSON.parse(m[1]) : { error: String(r.stderr || '').slice(-400) };
-  };
-  const on = play('none'), off = play('nofood');
-  T.ok('control: the bot as itself answers food decisions', on.n > 0, JSON.stringify(on));
-  T.ok('the arm answers none and promises none', off.n === 0 && !off.promises, JSON.stringify(off));
-  T.ok('what it left alone is counted', Object.values(off.lapsed || {}).reduce((a, b) => a + b, 0) > 0, JSON.stringify(off.lapsed));
-  console.log('       as itself ' + JSON.stringify(on) + '\n       the arm   ' + JSON.stringify(off));
-  T.done();
+  const play = (arm, seed) => new Promise(res => {
+    const c = spawn(process.execPath, [__filename, '--run', arm, String(seed)], { cwd: path.join(__dirname, '..') });
+    let out = '', err = ''; c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { err += d; });
+    c.on('close', () => { const m = /^RESULT (.*)$/m.exec(out); res(m ? JSON.parse(m[1]) : { error: err.slice(-400) }); });
+  });
+  const left = o => Object.values((o && o.lapsed) || {}).reduce((a, b) => a + b, 0);
+  (async () => {
+    let seed = null, on = null, off = null; const walked = [];
+    for (const s of SEEDS) {
+      [on, off] = await Promise.all([play('none', s), play('nofood', s)]);
+      walked.push(s + ':' + left(off));
+      if (left(off) > 0 || off.error || on.error) { seed = s; break; }
+    }
+    T.section(`the real game, ${DAYS} days, seeds walked ${walked.join(' ')}`);
+    T.ok('a seed in the list has the arm leave a food card to close', seed != null && left(off) > 0, JSON.stringify({ walked, off }));
+    T.ok('control: the bot as itself answers food decisions', !!on && on.n > 0, JSON.stringify(on));
+    T.ok('the arm answers none and promises none', !!off && off.n === 0 && !off.promises, JSON.stringify(off));
+    T.ok('what it left alone is counted', left(off) > 0, JSON.stringify(off && off.lapsed));
+    console.log('       as itself ' + JSON.stringify(on) + '\n       the arm   ' + JSON.stringify(off));
+    T.done();
+  })();
 }

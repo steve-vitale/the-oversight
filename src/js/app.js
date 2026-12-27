@@ -71,6 +71,17 @@
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
+  // In a fight, what each person really holds: their weapon, or a fist.
+  function heldInFight(key) {
+    const f = Game.tbfight, m = f && !f.over && (f.fighters || []).find(x => x.key === key && x.alive && !x.fled);
+    if (!m || !Game.fighterHandKnown(m)) return '';
+    const w = Game.fighterInHand(m);
+    return `<span class="foe-hand" aria-hidden="true">${w ? itemSpriteHtml(w) || '🔪' : '✊'}</span>`;
+  }
+  function heldWords(m) {
+    const w = Game.fighterInHand(m);
+    return w ? 'holding ' + (/^[aeiou]/i.test(w.name) ? 'an ' : 'a ') + String(w.name).toLowerCase() : 'bare-handed';
+  }
   function itemSpriteHtml(it) {
     try {
       const Sp = S.Sprites;
@@ -241,8 +252,8 @@
         btn('cold', '⚖️ Cold ink (tribute +10%)', true), refuse].join(' ');
     } else if (shape === 'conquest') {
       title = `⚔️ <b>The Iron Court:</b> ${names} kneel because they lost — Haven sets terms for the taken.`;
-      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust −12)'),
-        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust +8)', true),
+      btns = [btn('yoke', '⚔️ Hold the yoke (tribute +10%, trust falls)'),
+        btn('mercy', '🕊️ Show mercy (tribute 4,000 kcal/wk, trust grows)', true),
         btn('release', '🕊️ Release them (realm dissolves, no national)', true), refuse].join(' ');
     } else if (shape === 'belong') {
       let pnm = 'them'; try { pnm = Game._ovName(pn.primary); } catch (e) {}
@@ -254,13 +265,13 @@
     } else if (shape === 'covenant') {
       let rate = 2000; try { rate = Game._leaguePoolRate(); } catch (e) {}
       title = `🤝 <b>The Founding Council:</b> ${names} sit as equals — no throne, no kneeling.`;
-      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust +8)'),
-        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust +6)`, true),
+      btns = [btn('pact', '🤝 Swear the war-pact (mutual defense, trust grows)'),
+        btn('pool', `🌾 Found the shared pool (every fire pours ${rate.toLocaleString()} kcal now + weekly, trust grows a little)`, true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else if (shape === 'trade') {
       title = `📜 <b>The Charter:</b> ${names} wait for Haven's seal — pooled routes, no mutual defense.`;
-      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust +6)'),
-        btn('bargain', '📜 Bargain for 1,500 (trust −5 if accepted, −3 if refused)', true),
+      btns = [btn('sign', '📜 Sign (1,000 kcal/wk tariff per route, trust grows a little)'),
+        btn('bargain', '📜 Bargain for 1,500 (trust falls a little, accepted or not)', true),
         btn('walk', '🚶 Walk for now (this offer waits 14 days)', true), refuse].join(' ');
     } else {
       // Unknown shape: the engine kills such a beat on any answer but
@@ -308,6 +319,10 @@
   // its honest answer buttons. (parity 2026-10-10: these beats were
   // engine-only — the narration staged them but the player had no buttons.
   // Everything built must be reachable.)
+  // how long a neighbour waits at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
+  function fireWaits(openDay, who) {
+    try { const s = Game.fireWaitSays ? Game.fireWaitSays(openDay, who) : ''; return s ? ' ' + esc(s) : ''; } catch (e) { console.warn('[beats] wait words', e); return ''; }
+  }
   function beatsRowHTML() {
     const out = [];
     try {
@@ -347,7 +362,7 @@
       if (pb) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pb.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal). <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pb.speaker || 'A speaker')}</b> of ${esc(vnm)} begs food (~${(pb.amount || 1500).toLocaleString()} kcal).${fireWaits(pb.day)} <button class="btn sm" data-beat="beg:give">Give it</button> <button class="btn sm ghost" data-beat="beg:refuse">Refuse</button>${challengeBeatBtns('beg', 'beg')}</div>`);
       }
       // THE LONG WAY HOME (2026-10-15): a foreign village on the road holds
       // its mood-gated actions open as a beat — trade / rest / fight / walk
@@ -383,7 +398,9 @@
         const mootBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm" data-beat="pet:moot:${pp.id}">Call a moot</button>` : '';
         const voteBtns = pp.awaitingPlayerVote ? `<button class="btn sm" data-beat="pet:vote:accept:${pp.id}">Vote: take them in</button> <button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Vote: turn away</button>${challengeBeatBtns('petition', 'pet:vote', ':' + pp.id)}` : '';
         const doorBtn = (!pp.vote && !pp.awaitingPlayerVote) ? `<button class="btn sm ghost" data-beat="pet:vote:reject:${pp.id}">Turn them away at the fire</button>` : '';
-        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
+        let food = '';
+        try { food = Game.petitionFoodWords ? ' ' + Game.petitionFoodWords(pp).text : ''; } catch (e) { console.warn('[app] petition food', e && e.message); }
+        out.push(`<div class="statrow beat-open">🌒 <b>Petitioners at your fire:</b> ${esc(names)}${pp.cause ? ` (${esc(pp.cause)})` : ''}.${esc(food)}<br>${qbtns} ${mootBtn} ${voteBtns} ${doorBtn}</div>`);
       }
       let ac = null;
       try { ac = Game.aidCrisis ? Game.aidCrisis() : null; } catch (e) {}
@@ -469,17 +486,17 @@
       if (pao) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pao.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute). <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
+        out.push(`<div class="statrow beat-open">🎁 <b>${esc(pao.face || 'Someone')}</b> of ${esc(vnm)} offers ${esc(pao.kind)} (~${(pao.amount || 0).toLocaleString()} kcal, no tribute).${fireWaits(pao.offerDay)} <button class="btn sm" data-beat="aidoffer:accept">Accept</button> <button class="btn sm ghost" data-beat="aidoffer:refuse">Refuse (pride)</button></div>`);
       }
       const pab = st.pendingAidBeg;
       if (pab) {
         let vnm = 'their fire';
         try { const v = Game._otherVillage ? Game._otherVillage(pab.villageId) : null; if (v && v.name) vnm = v.name; } catch (e) {}
-        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal). <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🥣 <b>${esc(pab.face || 'Someone')}</b> of ${esc(vnm)} begs food (~${(pab.amount || 0).toLocaleString()} kcal).${fireWaits(pab.begDay)} <button class="btn sm" data-beat="aidbeg:give">Give it</button> <button class="btn sm ghost" data-beat="aidbeg:refuse">Refuse</button></div>`);
       }
       const psf = st.pendingSystemFavor;
       if (psf) {
-        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute. <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
+        out.push(`<div class="statrow beat-open">🔔 <b>The System collects its favor:</b> ${(psf.demandKcal || 1500).toLocaleString()} kcal of tribute.${psf.waitsForAnswer ? fireWaits(psf.heard == null ? null : psf.heard, 'It') : ''} <button class="btn sm" data-beat="fav:pay">Pay it</button> <button class="btn sm ghost" data-beat="fav:refuse">Refuse</button></div>`);
       }
       const aidOut = (st.aidOut || []).concat(st.aidInbound || []);
       if (aidOut.length) {
@@ -607,7 +624,7 @@
       chip('🍽', foodVal, st.kcal / cap * 100, st.kcal < 500, 'Food (you)' + (banked > 0 ? ' — banked war chest' : ''), null, 'statc-food') +
       chip('💧', st.hydration + '%' + (st.waterCleanL ? ' · ' + st.waterCleanL + 'L clean' : ''), st.hydration, st.hydration < 30, 'Hydration') +
       chip('🎒', st.packKg + '/' + st.packCap + 'kg', st.packKg / st.packCap * 100, st.packKg >= st.packCap, 'Pack: ' + st.invKcal + ' kcal carried', 'pack') +
-      (sys ? chip('◈', st.integration + '%', st.integration, false, 'System integration', null, 'sys-ui') : '') +
+      (sys ? chip('◈', '', st.integration, false, 'System integration', null, 'sys-ui') : '') +
       `</div>` + contestRow + beatsRowHTML() + afflictionRow(st);
   }
 
@@ -692,19 +709,24 @@
     // QUARANTINE NOTICE (break-it persistence r7 2026-10-09): corrupt saves
     // are set aside, never destroyed — but the expedition vanished from this
     // list with no word. Say so honestly, once.
-    try {
-      const n = Game.takeQuarantineNotice && Game.takeQuarantineNotice();
-      if (n) toast('One saved expedition\u2019s data was damaged and was set aside (not deleted).');
-    } catch (e) {}
     // STALE-VERSION HONESTY (break-it persistence 2026-10-09): saves from an
     // older version can't load, but hiding them pretends the expedition never
     // existed. Render them greyed with an honest line instead — Delete only.
     // MIGRATABLE (break-it persistence r7 2026-10-09): willMigrate entries
     // have a registered upgrade path — Continue works, the save upgrades on
     // load. Say so.
+    // Reading the list is what finds a damaged save, so ask for the notice after.
     const saves = Game.listSaves({ includeStale: true });
-    if (!saves.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
+    const damaged = Game.takeQuarantineNotice();
+    let lost = !damaged || saves.some(sv => sv.earlier && sv.key === damaged.key) ? '' : '<p class="small" style="margin:18px 0 6px;color:#e0b060">' + (damaged.empty
+      ? 'A saved expedition was empty and can\u2019t be opened.'
+      : 'A saved expedition was damaged and can\u2019t be opened. It was set aside (not deleted).') + '</p>';
+    // Play that was never saved is said again here, on its own run or, when
+    // nothing of that run was ever saved, on a line of its own.
+    const un = Game.unsavedNote(), later = sv => un && un.key === sv.key ? `<p class="small" style="margin:0 0 2px;color:#e0b060">Saved on day ${sv.day || 1}. Later play was not saved${un.reached > sv.day ? `: you had reached day ${un.reached}` : ''}.</p>` : '';
+    if (un && !saves.some(sv => sv.key === un.key)) lost += `<p class="small" style="margin:18px 0 6px;color:#e0b060">An expedition that reached day ${un.reached} was never saved. Storage may be full.</p>`;
+    if (!saves.length) { el.innerHTML = lost; return; }
+    el.innerHTML = lost + `<p class="small" style="margin:18px 0 6px;opacity:.8">SAVED EXPEDITIONS</p>` + saves.map(sv => {
       if (sv.stale) {
         const name = sv.runName || `Expedition · ${sv.villagerName || 'unknown'}`;
         return `<div class="card" style="text-align:left;opacity:.55">
@@ -718,6 +740,8 @@
       return `<div class="card" style="text-align:left">
         <h3 style="margin:0 0 4px">${esc(name)}</h3>
         <p class="small" style="margin:0 0 2px">${esc(sub)}</p>
+        ${sv.earlier ? `<p class="small" style="margin:0 0 2px;color:#e0b060">The last save was damaged${sv.setAside ? ' and set aside (not deleted)' : ''}. This is the save before it: you are back to day ${sv.day || 1}.</p>` : ''}
+        ${later(sv)}
         ${sv.willMigrate ? '<p class="small" style="margin:0 0 2px;opacity:.8">from an older version — upgrades on load</p>' : ''}
         <p class="small" style="margin:0 0 8px;opacity:.8">last played ${fmtWhen(sv.lastPlayed)}</p>
         <button class="btn sm" data-load="${esc(sv.key)}">Continue</button>
@@ -793,6 +817,7 @@
     }).join('');
   }
   function title() {
+    showUnsaved(null); // the saved list says it here
     // MUSIC (Steve 2026-10-12): the title screen gets its music-box theme.
     // Pre-gesture this only records the request — the first tap unlocks it.
     try { Game.music('menu'); } catch (e) {}
@@ -806,7 +831,7 @@
       <h1 class="title">THE OVERSIGHT</h1>
       <div class="subtitle">a system-apocalypse survival roguelite<br>hunger is the final boss</div>
       <button class="btn" id="b-new">New Expedition</button>
-      ${Game.hasSave() ? '<div id="saves"></div>' : ''}
+      <div id="saves"></div>
       <button class="btn ghost" id="b-codex0">Codex</button>
       <button class="btn ghost" id="b-records">🏆 Records</button>
       ${(Game.state && Game.state.telemetry && Game.state.telemetry.length) ? '<button class="btn ghost" id="b-tel">📊 Telemetry</button>' : ''}
@@ -822,8 +847,14 @@
       <div id="build-notes" style="display:none;max-width:340px;margin:0 auto"></div>`;
     // UI taps are covered by the global Game.uiBlip() capture listener (boot).
     document.getElementById('b-new').onclick = () => obColdOpen();
-    const savesDiv = document.getElementById('saves');
-    if (savesDiv) renderSaves(savesDiv);
+    // Always: a damaged save must be said even when none is left. Its earlier
+    // copy may lie in the phone's larger store, which has to be asked first.
+    const saves = document.getElementById('saves'), list = () => { if (saves.isConnected) renderSaves(saves); };
+    if (!Game.copiesWaiting()) list();
+    else {
+      saves.innerHTML = '<p class="small" style="margin:18px 0 6px;opacity:.8">Looking for your saved expedition\u2026</p>';
+      Game.recallCopies().then(list);
+    }
     document.getElementById('b-codex0').onclick = () => { toast('The Codex is empty. For now.'); };
     // META PROGRESSION (prog-meta 2026-10-10): cross-run achievement codex.
     const br = document.getElementById('b-records');
@@ -868,7 +899,7 @@
         showBtn('📲 Install', () => {
           if (hint) {
             hint.style.display = '';
-            hint.innerHTML = 'On iPhone: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. <a href="#" id="install-dx" style="color:inherit">dismiss</a>';
+            hint.innerHTML = 'On iPhone: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. The app keeps its own runs: ones begun here stay in Safari. <a href="#" id="install-dx" style="color:inherit">dismiss</a>';
             const dx = document.getElementById('install-dx');
             if (dx) dx.onclick = (e) => { e.preventDefault(); dismiss(); };
           }
@@ -1556,7 +1587,7 @@
     const passList = Object.entries(passives).filter(([id, t]) => t > 0)
       .map(([id, t]) => {
         const def = Game.PASSIVES ? Game.PASSIVES[id] : null;
-        return def ? `<span class="passive" title="${esc(def.tiers[t-1])}">${esc(def.name)} ${'●'.repeat(t)}${'○'.repeat(3-t)}</span>` : '';
+        return def ? `<span class="passive" title="${esc(def.tiers[t-1])}">${esc(def.name)}</span>` : '';
       }).join(' ');
     return `<div class="statsbar"><span class="ctx-label">you:</span> ${statLine}${passList ? ' <span class="ctx-label">·</span> ' + passList : ''}</div>`;
   }
@@ -2196,7 +2227,7 @@
   }
 
   // refresh: full expedition screen re-render after an action.
-  function refresh() { expeditionScreen(); }
+  function refresh() { expeditionScreen(); saveSoon(); }
 
   function runCellAction(action) {
     // Combat wrappers add the real party after core entry has rendered.
@@ -2287,9 +2318,9 @@
 
   function _isSynTeaseLine(l, teases) {
     if (teases.has(l)) return true;
-    // game.js's attempt-2 nudge ("Something wants to happen when you do...
-    // whatever you just did. (2/3)") is part of the tease beat.
-    return /^Something wants to happen when you do/.test(l);
+    // game.js's attempt-2 feeling (intuitions.json pools.pair_stirring,
+    // 2026-12-25) is part of the tease beat.
+    try { return ((((Game.data || {}).intuitions || {}).pools || {}).pair_stirring || []).includes(l); } catch (e) { return false; }
   }
 
   // ONE SURFACE (Steve 2026-10-12): the separate feedback card is retired —
@@ -13193,7 +13224,9 @@
   let fieldSeenLog = null;
 
   function rememberFieldMessage(text) {
-    const clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    // Trust changes in words, as every screen says them (systemFeed.js screenWords).
+    let clean = String(text || '').replace(/<[^>]*>/g, '').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[messages] screen words', e); }
     if (clean) fieldMessages.push(clean);
     if (fieldMessages.length > 80) fieldMessages.shift();
   }
@@ -13667,7 +13700,7 @@
         : (trust < 30 ? 'Guarded.' : trust < 60 ? 'Warming up.' : 'Trusts you.');
       const hb = health >= 70 ? '\uD83D\uDFE2' : health >= 40 ? '\uD83D\uDFE1' : '\uD83D\uDD34';
       infoHtml = `<p class="small">${esc(vp.formerOccupation || '')}${vp.homeRegion ? ' · ' + esc(vp.homeRegion) : ''}</p>
-        <p class="small">${hb} Health ${health}/100 · ${tone}</p>
+        <p class="small">${hb} Health ${health}/${Math.max(100, health)} · ${tone}</p>
         <p class="small" style="opacity:.8">🗣 ${esc(Game.langLabel(Game.npcLangs(villagerId)))}</p>
         ${(() => { const w = Game.goalWant(villagerId); return w ? `<p class="small" style="opacity:.8">🎯 Wants ${esc(w)}.</p>` : ''; })()}
         <p class="small" style="opacity:.8">👁 Sees you as: ${esc(Game.repWords(villagerId))}.</p>
@@ -13688,6 +13721,7 @@
       // PRE-SYSTEM: observed info only. No names unless earned, no health
       // bars, no stats. You're just a person meeting strangers.
       const commNote = comm.level === 'none' ? 'You share no words.'
+        : comm.via ? (comm.via === villagerId ? 'You share no words, and they understand you anyway.' : `You share no words. ${Game.displayName(comm.via)} can carry them between you.`)
         : comm.level === 'partial' ? 'A few shared words. Gestures. Patience.' : 'You can talk.';
       const rough = health < 40 ? " They look rough — hurt or sick, you can't tell which." : '';
       infoHtml = `<p class="small">${esc(Game.personActivityLine(villagerId))}${rough}</p>
@@ -13982,7 +14016,7 @@
       body = `<div class="dlg-line">…</div>`;
     } else {
       const e = transcript[mi];
-      const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+      const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
       const isSpeech = /^\s*"/.test(clean);
       const who = e.who === 'you' ? 'You' : titleName;
       const ftag = e.foreign
@@ -13999,7 +14033,7 @@
     const more = !thinking && !atEnd;
     const choiceBtns = choices.map(cn => {
       const cleanLabel = Game.cleanDialogue ? Game.cleanDialogue(cn.label) : cn.label;
-      return `<button class="btn sm dlg-choice${cn.id === 'leave' ? ' ghost' : ''}" data-cid="${esc(cn.id)}"${thinking ? ' disabled' : ''}>${esc(cleanLabel)}</button>`;
+      return `<button class="btn sm dlg-choice${cn.id === 'leave' ? ' ghost' : ''}" data-cid="${esc(cn.id)}"${thinking ? ' disabled' : ''}>${esc(cleanLabel)}${cn.sub ? `<br><span class="small">${esc(cn.sub)}</span>` : ''}</button>`;
     }).join('');
     // HISTORY (Steve 2026-10-05): tap the speaker tab to see the whole
     // conversation. One message at a time is the default (one screen, no
@@ -14007,7 +14041,7 @@
     let histBody = '';
     if (cv.history && transcript.length) {
       const renderEntry = (e) => {
-        const clean = Game.cleanDialogue ? Game.cleanDialogue(e.text) : String(e.text || '');
+        const line = (e.aside ? e.aside + ' ' : '') + (e.shown || e.text || ''), clean = Game.cleanDialogue ? Game.cleanDialogue(line) : line;
         const isSpeech = /^\s*"/.test(clean);
         const who = e.who === 'you' ? 'You' : titleName;
         const ftag = e.foreign
@@ -14078,8 +14112,13 @@
   // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
   // said after the action it paid for. Alone it took the whole box and hid
   // what the action did: the beat before it is shown with the bill attached.
+  // The round's call ('ROUND 2!', game.js tbRoundWrap) is said after the last
+  // blow of the round before, and hid it the same way: that beat keeps the box,
+  // and the round has its own place at the end of the foe line. A round in
+  // which nothing was said shows the call.
   function latestBeat(stream) {
     const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const round = /^📺 SYSTEM: "ROUND \d+!"$/, opening = /ROUND \d+( — FIGHT)?!"$/;
     const beats = [];
     for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
       const e = stream[i];
@@ -14089,6 +14128,12 @@
       if (!beats.length) {
         // foodPower tags a bill with the action's own first line (billFor).
         if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        if (round.test(String(t).trim())) {
+          // A call or the fight's opening just before it: nothing was said.
+          const said = stream.slice(0, i).filter(x => { const sf = (x && typeof x === 'object') ? (x.surface || 'narration') : 'narration'; return sf === 'narration' || sf === 'feedback'; });
+          const prev = said[said.length - 1], was = String((prev && typeof prev === 'object' ? prev.text : prev) || '').trim();
+          return was && !opening.test(was) ? latestBeat(said) : t;
+        }
         beats.push(t); if (!bill.test(String(t).trim())) break;
       }
       else if (!bill.test(String(t).trim())) beats.push(t);
@@ -14181,6 +14226,7 @@
     // Strip HTML, show as plain narration (</p> boundaries become spaces
     // so adjacent feedback lines don't glue: "slams through!A woman..." fix
     let clean = String(text).replace(/<\/p>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    try { if (Game.screenWords) clean = Game.screenWords(clean); } catch (e) { console.warn('[narration] screen words', e); }
     if (!clean) return '';
     // SYNERGY TEASE (unified surface): the in-the-moment shiver keeps its
     // purple accent and mark inside the one box.
@@ -14788,7 +14834,7 @@
       html:
         '<p>"We have detected elevated attachment to Unit ' + esc(rc.itemName.toUpperCase()) +
         '. This is inefficient. This is also... [PROCESSING] ...valuable? Optimization available."</p>' +
-        '<p>Your <b>' + esc(rc.itemName) + '</b> (bond ' + rc.threshold + ') can become more. Choose one:</p>',
+        '<p>Your <b>' + esc(rc.itemName) + '</b> can become more. Choose one:</p>',
       buttons: rc.options.map(o => ({
         label: '<b>' + esc(o.name) + '</b><br><span class="small">' + esc(o.description) + '</span>' +
           (o.systemCommentary ? '<br><i class="small">' + esc(Game.quoteWrap(o.systemCommentary)) + '</i>' : ''),
@@ -14919,9 +14965,7 @@
     const s = Game.state.scholar;
     const track = String(choices[0].src || '').slice('level_up:'.length);
     const td = Game.trackData ? Game.trackData() : {};
-    const label = ((td.labels || {})[track]) || track;
     const icon = ((td.icons || {})[track]) || '';
-    const lvl = choices[0].level || '';
     const full = (s.abilities || []).length >= Game.abilitySlots();
     // THREE CARDS (presentation B 2026-10-14): each pick shows what it IS at
     // a glance — track icon, path/subclass (only once your class is
@@ -14930,9 +14974,9 @@
     const cards = choices.map((c, i) => levelUpCardHTML(c, i, icon, full)).join('');
     openSheet({
       id: 'offer-ability',
-      title: `${icon} ${esc(label)} ${lvl} \u2014 Level up`,
+      title: `${icon} ${esc(Game.trackFelt ? Game.trackFelt('asks', track) : 'What it left in you')}`,
       cls: 'sheet-levelup',
-      html: `<div class="lu-wrap"><p class="lu-intro">"We've been counting your ${esc(((td.nouns || {})[track]) || 'deeds')}. Pick one."</p>` +
+      html: `<div class="lu-wrap">${Game.trackFelt ? `<p>${esc(Game.trackFelt('own', track, choices[0].level))}</p>` : ''}<p class="lu-intro">"We've been watching: all those ${esc(((td.nouns || {})[track]) || 'deeds')}. Pick one."</p>` +
         (full ? `<p class="lu-full"><b>Slots full (${(s.abilities || []).length}/${Game.abilitySlots()}).</b> A pick replaces one you hold \u2014 you choose which next.</p>` : '') +
         `<div class="lu-cards">${cards}</div></div>`,
       buttons: choices.map(c => ({
@@ -15039,7 +15083,7 @@
       title: 'Make room for ' + esc(choice.name),
       html: '<p>Which ability do you let go? It\u2019s gone for good.</p>',
       buttons: held.map(e => ({
-        label: '<b>' + esc(e.name || e.id) + '</b> <span class="small">(L' + (e.level || 1) + ')</span>',
+        label: '<b>' + esc(e.name || e.id) + '</b>',
         onClick: () => { Game.chooseAbility(choice.id, e.id); refresh(); },
       })).concat([
         { label: 'Keep what I have', onClick: () => { Game.keepAbilities(); refresh(); } },
@@ -15107,24 +15151,61 @@
   // saved this run newer than this tab's copy — the write was refused so it
   // wouldn't destroy that tab's progress. Tell the player what to do (close
   // the other tab, reload here), once, then stay quiet.
-  let __saveFailToasted = false;
-  setInterval(() => {
-    try {
-      const r = Game.save();
-      if (r === true) {
-        __saveFailToasted = false;
-      } else if ((r === false || r === 'tombstoned' || r === 'stale' || r === 'settlement_failed') && !__saveFailToasted) {
-        __saveFailToasted = true;
-        toast(r === 'settlement_failed'
-          ? 'Time could not finish. Reload and Continue from your last saved checkpoint.'
-          : r === 'tombstoned'
-          ? "This expedition's save was ended somewhere else (another tab?) — progress since your last save is at risk."
-          : r === 'stale'
-          ? 'Another tab saved this expedition more recently — this tab paused saving so it would not overwrite that progress. Close the other tab and reload here to keep playing.'
-          : 'Could not save — storage may be full. Progress since your last save is at risk.');
-      }
-    } catch (e) {}
-  }, 30000);
+  // The standing line above the game says so (Game.onSave below).
+  setInterval(() => { try { Game.save(); } catch (e) { console.warn('[save] every 30 seconds', e); } }, 30000);
+
+  // UNSAVED (w16 2026-12-25): a save that fails is said at the first failure
+  // and stays said, above the game and never over it, until one succeeds. It
+  // names the day that is really saved. The title says it again (renderSaves).
+  const unsavedEl = document.createElement('div');
+  unsavedEl.id = 'unsaved'; unsavedEl.setAttribute('role', 'alert');
+  document.body.insertBefore(unsavedEl, document.getElementById('app'));
+  function unsavedLine(n) {
+    if (n.why === 'stale') return 'Not saving: another tab has a newer save.';
+    if (n.why === 'tombstoned') return 'Not saving: this run ended in another tab.';
+    if (n.why === 'blocked') return 'This browser won\u2019t let the game save. ' + (n.savedBefore ? 'New play isn\u2019t kept.' : 'Nothing is saved yet.');
+    const kept = n.saved == null ? 'Nothing is saved yet.' : `Last save: day ${n.saved}.`;
+    return n.why === 'settlement_failed' ? `Not saving: reload the page. ${kept}` : `Can\u2019t save: storage may be full. ${kept}`;
+  }
+  function showUnsaved(n) {
+    const text = n ? unsavedLine(n) : '';
+    if (unsavedEl.textContent !== text) unsavedEl.textContent = text;
+    document.body.classList.toggle('has-unsaved', !!n);
+    document.documentElement.style.setProperty('--unsaved-h', unsavedEl.offsetHeight + 'px');
+  }
+  let askedToKeep = false;
+  Game.onSave = (n, saved) => {
+    if (saved === 'deferred') return; // time is still settling; its own save follows
+    showUnsaved(n); Game.unsavedWhy = n && n.why;
+    // LASTING STORAGE: ask the browser not to clear this run when the phone is
+    // short of space. A no, or a browser that can't, changes nothing.
+    if (askedToKeep) return;
+    askedToKeep = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => false); }
+    catch (e) { console.warn('[save] lasting storage', e); }
+  };
+  // The play loop has no save of its own: once a press has settled and been
+  // drawn, save if anything a player could lose has moved. A late run's save
+  // takes a slow phone a third of a second, so saving never takes more than a
+  // twentieth of the time: the next one waits twenty times what the last cost.
+  let saveTimer = 0, savedAs = '', restUntil = 0;
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveAfterPress, Math.max(300, restUntil - performance.now()));
+  }
+  function saveAfterPress() {
+    const s = Game.state && Game.state.scholar;
+    if (!s || Game.over) return;
+    // Never on the enemy's turn: their moves are drawn one by one, and the
+    // redraw that hands the turn back comes here again.
+    if (Game.tbfight && !Game.tbfight.over && !Game.tbIsPlayerTurn()) return;
+    const now = [Game.state.runKey, s.day, s.dayTicks, Math.round(s.kcal), Math.round(s.health), (s.inventory || []).length].join();
+    if (now === savedAs) return;
+    savedAs = now;
+    const t = performance.now();
+    try { Game.save(); } catch (e) { console.warn('[save] after a press', e); }
+    restUntil = performance.now() + 20 * (performance.now() - t);
+  }
 
   // invSheet: what are you carrying? always accessible, not hidden.
   // Crafting lives here too — supplies to feed yourself.
@@ -15292,22 +15373,19 @@
       const arch = Game.buildArchetype();
       if (!arch) return '';
       const bonus = Game.buildBonus();
-      const title = bonus ? esc(bonus.desc) : '';
-      if (arch.type === 'specialist') {
-        const icons = { combat: '\u2694\uFE0F', care: '\u{1F49A}', fieldcraft: '\u{1F33F}', craft: '\u{1F528}', social: '\u{1F4AC}', exploration: '\u{1F9ED}', investigation: '\u{1F50E}' };
-        const verbs = { combat: 'strikes hit harder', care: 'healing flows stronger', fieldcraft: 'the land yields more', craft: 'your craft holds true', social: 'your words carry weight', exploration: 'you cover ground faster', investigation: "the truth can't hide" };
-        const poolName = arch.pool.charAt(0).toUpperCase() + arch.pool.slice(1);
-        return `<p class="small buildbadge" title="${title}">${icons[arch.pool] || '\u{1F3AF}'} <b>${esc(poolName)} Specialist</b> <span style="color:#ffd166">+25%</span> <span style="opacity:.75">\u2014 ${esc(verbs[arch.pool] || 'your mastery deepens')}. Mastery has its rewards.</span></p>`;
-      }
-      return `<p class="small buildbadge" title="${title}">\u{1F310} <b>Versatile Generalist</b> <span style="color:#ffd166">+10%</span> <span style="opacity:.75">to everything \u2014 no lock you can't work around.</span></p>`;
+      // What it does, in felt words: no name for the way of being, no percent.
+      const does = (bonus && bonus.desc) || '';
+      if (!does) return '';
+      const icons = { combat: '\u2694\uFE0F', care: '\u{1F49A}', fieldcraft: '\u{1F33F}', craft: '\u{1F528}', social: '\u{1F4AC}', exploration: '\u{1F9ED}', investigation: '\u{1F50E}' };
+      const one = arch.type === 'specialist';
+      return `<p class="small buildbadge">${(one && icons[arch.pool]) || '\u{1F310}'} <b>${esc(does[0].toUpperCase() + does.slice(1))}.</b> <span style="opacity:.75">${one ? 'It is where your gifts keep taking you.' : 'Your gifts pull every way at once.'}</span></p>`;
     } catch (e) { return ''; }
   }
 
   // SYNERGY STIRRINGS (Steve 2026-10-07): an undiscovered synergy with 1-2
   // attempts whose requirements you hold is ALIVE — surface its tease in the
-  // pack so the thread stays warm between visits. The full hint is earned at
-  // attempt 2 (mirrors game.js: tease1 -> tease2 + hint) — showing it at
-  // attempt 1 would short-circuit the discovery loop. Knowledge gating holds.
+  // pack so the thread stays warm between visits: the feeling only (tease1,
+  // then tease2), never the pair's name, a count or the hint (2026-12-25).
   function renderSynergyStirrings() {
     try {
       const sch = Game.state.scholar;
@@ -15338,21 +15416,19 @@
         const paths = syn.requires_any || [syn.requires || []];
         const held = paths.some(p => p.every(legHeld));
         if (!held) continue;
+        // FELT, NOT NAMED (Steve 2026-12-14; lead 2026-12-25): only the
+        // feeling. No pair name, no pips counting toward it, no hint that
+        // states the method.
         const tease = n === 1 ? dm.tease1 : dm.tease2;
-        const pips = '\u25CF'.repeat(n) + '\u25CB'.repeat(3 - n);
-        let line = `<b>\u{1F300} ${esc(syn.name)}</b> <span style="opacity:.8">${pips}</span>`;
-        if (tease) line += ` \u2014 <i>${esc(tease)}</i>`;
-        // attempt 2: the game itself nudges toward the hint — the HUD may
-        // name it outright. Attempt 1 keeps only the tease.
-        if (n === 2 && dm.hint) line += ` <span style="opacity:.85">\u{1F4A1} ${esc(dm.hint)}</span>`;
-        rows.push(`<p class="small">${line}</p>`);
+        if (!tease) continue;
+        rows.push(`<p class="small" data-stirring>\u{1F300} <i>${esc(tease)}</i></p>`);
       }
       return rows.join('');
     } catch (e) { return ''; }
   }
 
   // SYSTEM INTEGRATION LEVEL (Steve 2026-10-07): game.js tracks linkedCodices
-  // -> systemIntegrationLevel 0-3. One compact line: pips, what the System
+  // -> systemIntegrationLevel 0-3. One compact line: what the System
   // sees at this level, and the next step. The level-up itself announces in
   // the moment (feedback card) — this is the standing readout.
   function renderIntegrationLevel() {
@@ -15362,12 +15438,11 @@
       const linked = (sch.linkedCodices || []).length;
       const lvl = Game.systemIntegrationLevel();
       if (!Game.state.systemArrived && lvl === 0) return '';
-      const pips = '\u25CF'.repeat(lvl) + '\u25CB'.repeat(Math.max(0, 3 - lvl));
       const sees = ['the System barely knows you', 'village power on the map', 'wildlife + travelers tracked', 'full rosters, codex summaries, strategy intel'];
       const prog = lvl >= 3
         ? 'fully integrated'
-        : `study 1 more village codex \u2192 L${lvl + 1}`;
-      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="color:#b48cff">${pips}</span> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
+        : "one more village's way of doing things to learn, from its codex";
+      return `<p class="small" title="Study village codices to link them. The System integrates — and the HUD literally gets smarter."><b>\u2B22 Integration</b> <span style="opacity:.75">${esc(sees[Math.min(lvl, 3)] || sees[0])}</span> <span style="opacity:.8">\u00B7 ${esc(prog)}</span></p>`;
     } catch (e) { return ''; }
   }
 
@@ -15401,13 +15476,9 @@
         const def = defs.find(d => d.id === (ab.id || ab)) || defs.find(d=>d.id===ab.evolvedFrom) || {};
         const name = ab.name || def.name || ab.id || 'Unknown';
         const level = ab.level || 1;
-        const xp = ab.xp || 0;
-        // HONESTY (break-it abilities 2026-10-10): the bar used level*100 --
-        // L1 showed 9% at 9/10 real. The engine's thresholds are 10 (L1) and
-        // 25 (L2) (game.js gainAbilityXP); L3 is maxed.
-        const xpNeed = level === 1 ? 10 : 25;
-        const xpPct = level >= 3 ? 100 : Math.min(100, Math.round((xp / xpNeed) * 100));
         const isActive = !!(def.actions && def.actions.length);
+        // No depth and no count: a gift's growth is felt, not named. The
+        // number below is what it does.
         const badge = isActive
           ? `<span style="background:#4df3ff22;border:1px solid var(--sys-cyan);border-radius:3px;padding:1px 5px;font-size:12px;color:var(--sys-cyan)">ACTIVE</span>`
           : `<span style="background:#8882;border:1px solid var(--muted-2);border-radius:3px;padding:1px 5px;font-size:12px;color:var(--muted)">PASSIVE</span>`;
@@ -15441,8 +15512,7 @@
         // exists in canon; removed rather than left lying.)
         return `<details style="border:1px solid #333;border-radius:6px;padding:6px 8px;margin:4px 0">
           <summary style="cursor:pointer;list-style:none">
-            <b>${esc(name)}</b> ${badge} <span style="opacity:.8">L${level}</span>
-            <div style="background:#222;border-radius:3px;height:4px;margin:4px 0"><div style="background:#4df3ff;height:4px;border-radius:3px;width:${xpPct}%"></div></div>
+            <b>${esc(name)}</b> ${badge}
             ${paths ? `<div>${paths}</div>` : ''}
           </summary>
           <div style="margin-top:6px">${detail}</div>
@@ -15504,15 +15574,11 @@
           const entry = codexSkills[sk.id] || {};
           const lvl = entry.level || 0;
           const levels = sk.levels || {};
-          // PIPS: the data has 3 levels (the old 4th pip was never fillable).
           const maxL = Math.max(1, Object.keys(levels).length || 3);
-          const pips = '\u25CF'.repeat(Math.min(lvl, maxL)) + '\u25CB'.repeat(Math.max(0, maxL - lvl));
           let levelDetail = '';
           for (let l = 1; l <= maxL; l++) {
-            if (levels[String(l)]) {
-              const unlocked = lvl >= l;
-              levelDetail += `<p class="small" style="margin:2px 0 2px 12px;${unlocked ? '' : 'opacity:.4'}"><b>L${l}:</b> ${unlocked ? esc(levels[String(l)]) : '???'}</p>`;
-            }
+            // what they know of it, in its own words: no level, no dots
+            if (levels[String(l)] && lvl >= l) levelDetail += `<p class="small" style="margin:2px 0 2px 12px">${esc(levels[String(l)])}</p>`;
           }
           // Techniques from abilitySynergies
           let techHtml = '';
@@ -15541,7 +15607,7 @@
             if (mechHtml) mechHtml = `<p class="small" style="margin-top:4px"><b>In practice:</b></p>` + mechHtml;
           }
           html += `<details style="margin:4px 0">
-            <summary style="cursor:pointer"><b>${esc(sk.name)}</b> <span style="color:#ffd166">${pips}</span></summary>
+            <summary style="cursor:pointer"><b>${esc(sk.name)}</b></summary>
             <div style="margin-top:4px">${levelDetail}${mechHtml}${techHtml}</div>
           </details>`;
         }
@@ -15553,12 +15619,17 @@
   }
 
   // SYNERGIES MENU (Steve 2026-10-07): Discoveries below Skills.
-  // Three states: Active (firing), Near (1 away), Discovered (known, inactive).
+  // Two states: Active (firing) and Discovered (found, dormant). A pair not
+  // yet found is never listed, named or counted here (Steve 2026-12-14: "We
+  // shouldn't be telling people the exact path available"; lead 2026-12-25):
+  // the old Near list ("one piece away", have/total, need <gift>) is gone.
   function renderSynergiesSection() {
     try {
       const active = Game.getActiveSynergies ? Game.getActiveSynergies() : [];
-      const near = Game.getNearSynergies ? Game.getNearSynergies() : [];
-      const discovered = Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : [];
+      // Found pairs one gift short are dormant, and still yours: they go with
+      // the dormant ones, by what they do. Unfound ones are not shown.
+      const nearFound = (Game.getNearSynergies ? Game.getNearSynergies() : []).filter(s => s.discovered).map(s => { const d = (Game.data.synergies || []).find(x => x.id === s.id) || {}; return { id: s.id, name: s.name, flavor: d.flavor || d.description || '' }; });
+      const discovered = (Game.getDiscoveredSynergies ? Game.getDiscoveredSynergies() : []).concat(nearFound);
 
       let html = `<details style="margin:10px 0;border-top:1px solid #333;padding-top:8px">
         <summary style="cursor:pointer;font-size:15px;font-weight:bold">✦ Synergies <span style="opacity:.8;font-weight:normal">(${active.length} active)</span></summary>
@@ -15576,17 +15647,9 @@
         }
       }
 
-      // NEAR (1 away)
-      if (near.length) {
-        html += `<p class="small" style="color:#ffd166;margin-top:8px"><b>◐ Near</b> <span style="opacity:.8">(one piece away)</span></p>`;
-        for (const s of near) {
-          html += `<p class="small" style="margin:4px 0">🔶 <b>${esc(s.name)}</b> <span style="opacity:.8">${s.have}/${s.total}</span> — need <b>${esc(s.needName)}</b></p>`;
-        }
-      }
-
       // DISCOVERED (known, inactive)
       if (discovered.length) {
-        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(dormant)</span></p>`;
+        html += `<p class="small" style="opacity:.8;margin-top:8px"><b>○ Discovered</b> <span style="opacity:.8">(quiet for now)</span></p>`;
         for (const s of discovered) {
           html += `<details style="margin:4px 0;opacity:.8">
             <summary style="cursor:pointer">${esc(s.name)}</summary>
@@ -15595,7 +15658,7 @@
         }
       }
 
-      if (!active.length && !near.length && !discovered.length) {
+      if (!active.length && !discovered.length) {
         html += `<p class="small" style="opacity:.5">No synergies yet. Combine abilities and skills — the resonances will find you.</p>`;
       }
       html += `</div></details>`;
@@ -15698,7 +15761,7 @@
     if(Game.state===state&&!Game.over&&(ate||gifted||acted)){
       const saved=Game.save();
       const action=gifted?'transfer':ate?'meal':'action';
-      if(saved===false)saveNote=`The ${action} finished, but could not be saved. Storage may be full.`;
+      if(saved===false)saveNote=`The ${action} finished, but could not be saved. ${Game.unsavedWhy==='blocked'?'This browser won\u2019t let the game save.':'Storage may be full.'}`;
       else if(saved==='stale')saveNote=`Another tab has a newer save. This ${action} was not saved over it.`;
       else if(saved==='tombstoned')saveNote=`This expedition’s save ended elsewhere. This ${action} was not saved.`;
       else if(saved==='settlement_failed')saveNote='Time could not finish safely. Reload and Continue from the last saved checkpoint.';
@@ -15876,7 +15939,7 @@
               if (isPlant && !Game.canShow('plant', i.plantId, 'kcal')) return "?";
             }
             return (i.kcalEach || 0) * i.units;
-          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">bond ${i.bond || 0}${(i.enhancements || []).length ? ' \u00B7 ' + i.enhancements.join(', ') : ''}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (${Game.timeWords(128)}, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
+          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">${esc([(Game.isKeepsake && Game.isKeepsake(i)) ? '' : Game.keepsakeFelt(i)].concat(i.enhancements || []).filter(Boolean).join(' \u00B7 '))}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (${Game.timeWords(128)}, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
         }).join('') : '<p class="small">Empty. The world provides.</p>'}
         ${stashSectionHtml()}
         ${tools.length ? `<h3 style="margin-top:12px">🔧 Tools</h3>${tools.map(t => `<p class="small"><b>${t.name}</b> (${t.uses} uses left) <button class="btn ghost sm" data-settrap="${t.recipeId}">Set</button></p>`).join('')}` : ''}
@@ -16408,17 +16471,16 @@
     } catch (e) { return ''; }
   }
 
-  // KEEPSAKE GROWTH (Steve 2026-10-14, COHERENCE-SPINE.md): level pips 0-3
-  // on the item card; the title carries the honest detail (passive, action,
-  // worn = growing / pack = dormant). Compact for 390px.
+  // KEEPSAKE GROWTH (Steve 2026-10-14, COHERENCE-SPINE.md), felt and not
+  // counted: a few words on the item card; the title carries what it does
+  // and whether it is worn. Compact for 390px.
   function ksPips(item) {
     try {
       if (!Game.keepsakeLevel) return '';
-      const lv = Game.keepsakeLevel(item);
-      const pips = '●'.repeat(lv) + '○'.repeat(3 - lv);
+      const felt = Game.keepsakeFelt ? Game.keepsakeFelt(item) : '';
       const t = Game.keepsakeLevelText ? Game.keepsakeLevelText(item) : '';
       const ta = esc(t).replace(/"/g, '&quot;');
-      return ` <span class="small" style="opacity:.8;letter-spacing:1px;white-space:nowrap" title="${ta}" aria-label="${ta}">${pips}</span>`;
+      return ` <span class="small" style="opacity:.8" title="${ta}" aria-label="${ta}">${esc(felt)}</span>`;
     } catch (e) { return ''; }
   }
   function ksWearable(item) {
@@ -16462,18 +16524,23 @@
 
   function evolutionOffer() {
     const scholar=Game.state?.scholar;if(!scholar)return null;
-    const ability=(scholar.abilities||[]).concat(scholar.backgroundAbilities||[])
+    // a skill at its top waits here too (Game.skillTopsOut), before a gift of the same root
+    const ability=(scholar.skillEvolutions||[]).concat(scholar.abilities||[],scholar.backgroundAbilities||[])
       .find(a=>a.id===scholar.pendingEvolution&&a.level>=3&&!a.evolution);
     const choices=scholar.evolutionChoices;
-    return ability&&Array.isArray(choices)&&choices.length ? {ability,choices} : null;
+    const others=Game.evolutionsWaiting?Game.evolutionsWaiting().filter(a=>a!==ability).map(a=>a.name||a.id):[];
+    const behind=others.length?`${others.join(' and ')} ${others.length>1?'are':'is'} waiting too.`:'';
+    return ability&&Array.isArray(choices)&&choices.length ? {ability,choices,behind} : null;
   }
 
   function renderEvolutionOffer() {
     const offer=evolutionOffer();if(!offer)return '';
-    return `<section class="evolution-offer"><h3>🌀 Evolve ${esc(offer.ability.name||offer.ability.id)}</h3>
-      <p class="small">Choose what this power becomes. The choice replaces its current form.</p>
+    const felt=!!offer.ability.laneFamily; // a skill's turning: felt, not named
+    return `<section class="evolution-offer"><h3>${felt?'💭':'🌀 Evolve'} ${esc(offer.ability.name||offer.ability.id)}</h3>
+      <p class="small">${felt?'This has settled into you. It could go one of two ways.':'Choose what this power becomes. The choice replaces its current form.'}</p>
+      ${offer.behind?`<p class="small">${esc(offer.behind)}</p>`:''}
       ${offer.choices.map(c=>`<section style="margin:10px 0"><b>${esc(c.name)}</b>
-        <p class="small">${esc(c.verb||c.choiceText||'')}</p>
+        <p class="small">${esc(felt?(c.choiceText||c.verb||''):(c.verb||c.choiceText||''))}</p>
         ${c.choiceText?`<details><summary class="small">More about this choice</summary><p class="small">${esc(c.choiceText)}</p>${c.flavor?`<p class="small">${esc(c.flavor)}</p>`:''}</details>`:''}
         <button class="btn" data-evolution-choice="${esc(c.id)}">Choose ${esc(c.name)}</button></section>`).join('')}
       <button class="btn ghost" data-evolution-choice="defer">Not yet</button></section>`;
@@ -16489,16 +16556,18 @@
     if (!offer || sheetQueued('offer-evolution')) return;
     const s = Game.state.scholar, root = s.pendingEvolution, signature = JSON.stringify(offer.choices);
     const still = () => { const cur = evolutionOffer(); return !!(cur && cur.ability === offer.ability && s.pendingEvolution === root && JSON.stringify(cur.choices) === signature && Game.state.scholar === s); };
-    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">\u{1F300}</span>` +
+    const felt = !!offer.ability.laneFamily; // a skill's turning: felt, not named
+    const cards = offer.choices.map((c, i) => `<button class="lu-card" data-sheetpick="${i}"><span class="lu-icon" aria-hidden="true">${felt ? '\u{1F4AD}' : '\u{1F300}'}</span>` +
       `<span class="lu-name">${esc(c.name)}</span><span></span>` +
+      (felt ? `<span class="lu-desc">${esc(c.choiceText || c.verb || '')}</span>` :
       `<span class="lu-desc">${esc(c.verb || c.choiceText || '')}</span>` +
-      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '') +
+      (c.verb && c.choiceText ? `<span class="lu-desc">${esc(c.choiceText)}</span>` : '')) +
       (c.flavor ? `<span class="lu-flavor">${esc(Game.quoteWrap ? Game.quoteWrap(c.flavor) : c.flavor)}</span>` : '') + `</button>`).join('');
     openSheet({
       id: 'offer-evolution',
-      title: `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
+      title: felt ? `\u{1F4AD} ${esc(offer.ability.name || offer.ability.id)}` : `\u{1F300} Evolve ${esc(offer.ability.name || offer.ability.id)}`,
       cls: 'sheet-levelup sheet-evolve',
-      html: `<div class="lu-wrap"><p class="lu-intro">Choose what this power becomes. The choice replaces its current form.</p><div class="lu-cards">${cards}</div></div>`,
+      html: `<div class="lu-wrap"><p class="lu-intro">${felt ? 'This has settled into you. It could go one of two ways.' : 'Choose what this power becomes. The choice replaces its current form.'}${offer.behind ? ' ' + esc(offer.behind) : ''}</p><div class="lu-cards">${cards}</div></div>`,
       buttons: offer.choices.map(c => ({
         label: '<b>' + esc(c.name) + '</b>', primary: true, hidden: true,
         onClick: () => { if (still()) Game.chooseEvolution(c.id); refresh(); },
@@ -16547,7 +16616,7 @@
                 return `<p class="small" style="opacity:.35"><b>${lbl}:</b> <span style="text-decoration:line-through">blocked</span> <span style="opacity:.8">(covered by ${esc((eq.torso||{}).name||'full-body gear')})</span></p>`;
               }
               if (!item) return `<p class="small" style="opacity:.5"><b>${lbl}:</b> —</p>`;
-              const bond = item.bonded ? ` <span class="small" style="opacity:.75">bond ${item.bond||0}${item.heirloom ? ' \u00B7 heirloom' : ''}</span>` : '';
+              const bond = item.bonded ? ` <span class="small" style="opacity:.75">${esc([Game.isKeepsake && Game.isKeepsake(item) ? '' : Game.keepsakeFelt(item), item.heirloom ? 'heirloom' : ''].filter(Boolean).join(' \u00B7 '))}</span>` : '';
               const isKs = !!(Game.isKeepsake && Game.isKeepsake(item));
               const chan = (isKs && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel-slot="${slot}">${esc(Game.channelLabel ? Game.channelLabel() : '💛 Channel')}</button>` : '';
               return `<p class="small"><b>${lbl}:</b> ${itemSpriteHtml(item)}${isKs ? '💛 ' : ''}${esc(item.name)}${bond}${isKs ? ksPips(item) : ''} <button class="btn ghost sm" data-unequip-slot="${slot}">Take off</button>${chan}</p>`;
@@ -17717,6 +17786,7 @@
     const st = Game.status();
     if (st.over) return ending();
     expeditionScreen();
+    saveSoon();
   }
 
   function panelFor(st, n) {
@@ -17850,6 +17920,16 @@
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
       <div class="inline-body">${bodyHtml}</div>
       <p class="small pantry-leaves" id="ps-leaves" style="margin:6px 10px 0" hidden></p>
+      ${(() => {
+        // LIGHT FINGERS (foodStore.js lightFingersWatch, w9 2026-12-25): with the
+        // gift, who is in the hall and how watchful each is, in words, as far
+        // as the bearer knows them, before anything is packed. No numbers.
+        let w = null;
+        try { w = Game.lightFingersWatch ? Game.lightFingersWatch() : null; } catch (e) { console.warn('[pantry] watch', e); }
+        if (!w) return '';
+        const txt = w.length ? 'In the hall: ' + w.map(e => e.name + ', ' + e.words).join('; ') + '.' : 'Nobody in the hall to see.';
+        return `<p class="small pantry-watch" id="ps-watch" style="margin:4px 10px 0;opacity:.85">${esc(txt)}</p>`;
+      })()}
       <div class="inline-btns"><button class="btn sm" data-act="pack" id="pack-btn" disabled>Pack it</button></div>
     </div>`;
     wireInlineX(slot);
@@ -18216,7 +18296,7 @@
           const away = Game.awayMembers().length;
           const apps = (m.applications || []).map(a => {
             const j = Game.judgeApplication(a);
-            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
+            return `<p class="small">📨 <b>${a.name}</b>${a.fromVillageName ? ' <span style="opacity:.8">of ' + a.fromVillageName + '</span>' : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"<br><span style="opacity:.8">${j.reasons.join(' ')}${Game.fireWaitSays ? ' ' + esc(Game.fireWaitSays(a.heard == null ? null : a.heard, 'They')) : ''}</span><br><button class="btn sm" data-mship-accept="${a.id}">Accept</button> <button class="btn sm ghost" data-mship-refuse="${a.id}">Turn away</button></p>`;
           }).join('');
           const ben = Game.memberBenefits ? Game.memberBenefits().map(b => String(b.label).split(' — ')[0]).join(' · ') : '';
           return `<p class="small" style="margin-top:6px"><b>🏠 Membership:</b> ${gs.used}/${gs.housing} housed${away ? ' · ' + away + ' away (still ours — no check-ins)' : ''}${gs.room <= 0 ? ' · ⚠ FULL' : ''}${ben ? `<br><span style="opacity:.8">Membership means: ${esc(ben)}</span>` : ''}</p>
@@ -18373,7 +18453,7 @@
                   const paid = (l.tributePaidWeek >= Math.floor(Game.state.scholar.day / 7));
                   const termsSeg = isPeerLink ? (l.kind === 'covenant' ? `pool ${(l.poolKcalPerWeek || 2000).toLocaleString()} kcal/wk` : `tariff ${(l.tariffRate || 1000).toLocaleString()} kcal/wk`) : `tribute ${(l.tributeKcalPerWeek || 0).toLocaleString()} kcal/wk`;
                   const relSeg = sub ? 'Bows to ' + nm : (isPeerLink ? (l.kind === 'covenant' ? 'League with ' : 'Charter with ') + nm : nm + ' bows to Haven');
-                  let h = `<p class="small">⛓️ ${relSeg} · trust ${l.trust} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
+                  let h = `<p class="small">⛓️ ${relSeg} · trust ${(typeof Game.trustWord === 'function') ? Game.trustWord(l.trust) : ''} · ${termsSeg}${sub ? (paid ? ' (paid ✓)' : ' (DUE ⚠)') : ''}`;
                   if (sub && !paid) h += ` <button class="btn sm" data-link-pay="${l.id}">Pay tribute</button>`;
                   // SCALE-WALL FIX (2026-10-12): "send grain" — the tending
                   // verb for our subordinates, extended to peer leagues/
@@ -18706,7 +18786,7 @@
     // life-and-death info — the phoenix beats need you to SEE who's hurt.
     // Rendered only when allies are actually in the fight.
     const _allyStrip = (Game.allyStripHTML ? Game.allyStripHTML() : '') || '';
-    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}</div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
+    return `<div class="combat-enemies" style="font-size:12px;opacity:.85;margin:0 6px 4px">${enemyLine}<span class="fight-round">Round ${tf.round || 1}</span></div><div class="combat-turn-status" role="status">Your turn · ${p.moveLeft || 0} move · ${p.acted ? 0 : 1} action</div>` +
     (_allyStrip ? `<div class="combat-allies" style="font-size:12px;opacity:.9;margin:0 6px 4px">${_allyStrip}</div>` : '') +
     `<div class="selfbar">
       <button class="self-btn" id="c-strike" title="${esc(wname)} — range ${wrange}" ${(!adj.length || p.acted) ? 'disabled' : ''}>⚔ ${noAmmo ? `No ${esc(/s$/.test(ew.ammo) ? ew.ammo : ew.ammo + 's')}` : 'Strike'}${adj.length > 1 ? '…' : ''}</button>
@@ -19314,7 +19394,7 @@
           // Steve 2026-10-07: player name ALWAYS shows above sprite. No flicker.
           // Fall back to 'You' if villager record not found.
           const meName = meVp ? meVp.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
+          g = `<span class="vent${_alert ? ' ' + _alert : ''}" data-ent="me"><span class="vtoken">${_mspr || '🧍'}</span>` + heldInFight('p') + (meName ? `<span class="vname">${esc(meName)}</span>` : '') + `</span>`;
           cls += ' me';
           // TAP YOURSELF (2026-11-19): the pods and the jackpot wheel answer
           // from your own square; it carries the attention dot while they wait.
@@ -19442,7 +19522,7 @@
           const meVp2 = Game.data.villagers.find(v => v.id === Game.villagerId) || (Game.data.background_survivors || []).find(v => v.id === Game.villagerId);
           const _mspr2 = villagerSpriteHtml(meVp2);
           const meName2 = meVp2 ? meVp2.name.split(' ')[0] : 'You';
-          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
+          g = `<span class="vent${_alert2 ? ' ' + _alert2 : ''}" data-ent="me"><span class="vtoken">${_mspr2 || '🧍'}</span>` + heldInFight('p') + (meName2 ? `<span class="vname">${esc(meName2)}</span>` : '') + `</span>` +
             (_stoodGlyph ? `<span class="stood-glyph${isDepleted ? ' depleted' : ''}" title="Standing on ${_stoodName}" aria-hidden="true">${_stoodGlyph}</span>` : '');
           // TITAN FIGHT (Steve 2026-10-11): spotlight the player among the ants
           try {
@@ -19473,7 +19553,7 @@
             const fullName = showName ? String(ally.name || (person && person.name) || 'Companion') : 'Companion';
             const name = showName ? fullName.split(' ')[0] : '';
             const label = fullName.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>`
+            g = `<span class="vent" data-ent="ally:${encodeURIComponent(ally.key)}" role="img" aria-label="${label}" title="${label}"><span class="vtoken">${villagerSpriteHtml(person) || '🧍'}</span>` + heldInFight(ally.key)
               + (name ? `<span class="vname">${esc(name)}</span>` : '') + '</span>';
             cls += ' villager coalition-ally';
             if (tbf && tbf.actingKey === ally.key) cls += ' acting';
@@ -19539,8 +19619,8 @@
               // them by, and what is really in their hand; not a knife standing alone.
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
-                const _pf = Game.displayName(mf.villagerId), _ph = Game.fighterInHand(mf);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${_ph ? esc('holding ' + (/^[aeiou]/i.test(_ph.name) ? 'an ' : 'a ') + String(_ph.name).toLowerCase()) : 'bare-handed'}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span><span class="foe-hand" aria-hidden="true">${_ph ? itemSpriteHtml(_ph) || '🔪' : '✊'}</span>${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                const _pf = Game.displayName(mf.villagerId);
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;
@@ -20484,7 +20564,7 @@
             el.ineligible.map(e => `<p class="small" style="opacity:.8">🚫 <b>${esc(e.name)}</b> — <i>${esc(e.reason || 'not castable')}</i></p>`).join('')
           : '');
     }
-    return head + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
+    return head.replace('<h1 ', '<h1 data-bare ') + `<p class="small">${esc(el.reason || "The show isn't casting yet.")}</p>`;
   }
 
   // VILLAGE MAP (Steve 2026-10-06): the codex keeps the VILLAGE's
@@ -20547,11 +20627,28 @@
       }).join('');
   }
 
+  // JUMP ROW (the lead 2026-12-25): the sections of the page, in its own order,
+  // so plants aren't several screens under everybody's file. Read from the
+  // headings that are there. A section with nothing of the player's in it yet
+  // (data-bare) is left out: its name alone would tell of something unmet.
+  function codexJumps() {
+    const nav = screen.querySelector('.journal-reader-jump'), body = screen.querySelector('.journal-reader-body');
+    const heads = [...body.querySelectorAll('h1.title:not([data-bare])')];
+    if (heads.length < 2) return;
+    for (const h of heads) {
+      const b = document.createElement('button'), t = h.textContent.replace(/[^A-Za-z ]/g, '').trim();
+      b.className = 'btn ghost'; b.textContent = t[0] + t.slice(1).toLowerCase();
+      b.onclick = () => { body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top; };
+      nav.appendChild(b);
+    }
+    nav.hidden = false;
+  }
+
   function codexScreen() {
     const entries = Game.codexEntries();
     const inprog = Game.codexInProgress();
     const mons = Game.state.codex.monsters || {};
-    const LVL = { 1: 'L1 · Named', 2: 'L2 · Parts', 3: 'L3 · Uses', 4: 'L4 · Mastery' };
+    const LVL = { 1: 'you know it by sight', 2: 'you know its parts', 3: 'you know its uses', 4: 'you know its uses, and it holds nothing back from you' };
     // KNOWLEDGE TAXONOMY: skills section — knowledge about ANYTHING, not just plants
     const skills = Object.entries(Game.state.codex.skills || {}).map(([sid, e]) => {
       const k = (Game.data.knowledge || []).find(x => x.id === sid);
@@ -20564,16 +20661,17 @@
       <section class="journal-reader">
       <header class="journal-reader-head"><h1 class="title">${esc(Game.journalName())}</h1>
         <button class="btn ghost" id="b-back">Back</button></header>
+      <nav class="journal-reader-jump" aria-label="Jump to" hidden></nav>
       <div class="journal-reader-body" tabindex="0" aria-label="Journal entries">
       <p class="small">${Game.journalName() === 'Codex' ? '<i>the village keeps what you write. the System is watching.</i>' : '<span class="journal-hand">field journal — your handwriting. what you learned, so far just yours.</span>'}</p>
       ${peopleSection()}
       ${(() => { try { const jo = Game.journalOpening ? Game.journalOpening() : null; return jo && jo.line ? `<p class="hand note">${esc(jo.line)}</p>` : ''; } catch (e) { console.warn('[codex] journalOpening', e && e.message); return ''; } })()}
       ${villageMapSection()}
-      ${entries.length ? entries.map(e => `
-        <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || 'L1'}]</span></h3>
+      ${entries.length ? '<h1 class="title" style="font-size:18px">PLANTS</h1>' + entries.map(e => `
+        <div class="card codex"><h3>${e.wrongAs ? esc(e.wrongAs) + ' <span class="small" style="opacity:.8">(as taught)</span>' : e.name} <span class="small">· ${e.kcalKnown ? `${e.kcal} kcal/${e.unit}` : `<i>kcal unknown — learn preparation</i>`}</span> <span class="small" style="opacity:.8">[${LVL[e.level] || LVL[1]}]</span></h3>
         ${e.contested ? `<p class="small" style="color:#e8a13c"><b>⚠ Disputed:</b> ${esc(e.contested.byName)} insists this is <b>${esc(e.contested.claim)}</b> — you know it's ${esc(e.name)}.${e.contested.deliberate ? ' (You think they knew better.)' : ''}</p>` : ''}
         ${e.wrongAs ? `<p class="small" style="color:#e8a13c"><b>⚠ Taught wrong:</b> ${esc(e.taughtByName || 'someone')} taught you this as <b>${esc(e.wrongAs)}</b>. You haven't verified it yourself.</p>` : ''}
-        <p class="small"><b>Prep:</b> ${e.prepKnown ? (e.prep || '—') : '<i>unknown — eat it or reach L2 to learn</i>'}</p>
+        <p class="small"><b>Prep:</b> ${e.prepKnown ? (e.prep || '—') : '<i>unknown — eat it, or learn its parts</i>'}</p>
         <p class="small"><b>Uses:</b> ${e.uses ? esc(e.uses) : '<i>unknown — harvest and taste to learn</i>'}</p>
         ${(e.knowledgeGaps || []).length ? `<p class="small" style="opacity:.8">🔍 <i>still to learn:</i> ${esc(e.knowledgeGaps.join(' '))}</p>` : ''}
         ${(e.journalMarks || []).length ? e.journalMarks.map(m => `<p class="hand note" style="color:#e8a13c">⚠ ${esc(m.kind)} — day ${m.day}${m.note ? ': ' + esc(m.note) : ''}</p>`).join('') : ''}
@@ -20582,7 +20680,7 @@
         <p class="small"><i>${esc(e.knowledge || '')}</i></p>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div>`).join('')
         : '<div class="card"><h3>No entries yet.</h3><p>Forage something. Survive it. Write it down.</p></div>'}
       ${skills.length ? '<h1 class="title" style="font-size:18px">SKILLS</h1><p class="small"><i>knowledge about anything — not just plants. your old life, books, strangers, hard lessons.</i></p>' + skills.map(s => `
-        <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.8">[L${s.level} · ${esc(s.domain)}]</span></h3>
+        <div class="card codex"><h3>${esc(s.name)} <span class="small" style="opacity:.8">[${esc(s.domain)}]</span></h3>
         <p class="small"><i>${esc(s.text)}</i></p>${s.via ? `<p class="small" style="opacity:.5">via ${esc(s.via)}</p>` : ''}</div>`).join('') : ''}
       ${languagesSection()}
       ${techniques.length ? '<h1 class="title" style="font-size:18px">TECHNIQUES</h1><p class="small"><i>preparation, practical skills, and knowledge that amplifies power.</i></p>' + techniques.map(t => `
@@ -20590,7 +20688,7 @@
       ${Game.codexDeeds && Game.codexDeeds().length ? '<h1 class="title" style="font-size:18px">DEEDS</h1><p class="small"><i>the village remembers who did what. synced to the book.</i></p>' + Game.codexDeeds().slice(0, 12).map(d => `
         <div class="card codex"><h3>${esc(Game.displayName ? Game.displayName(d.vid) : 'Someone')} <span class="small" style="opacity:.8">· day ${d.day}</span></h3><p class="small">${esc(d.text)}</p></div>`).join('') : ''}
       ${(() => { try { return Game.fallenMemorialHTML ? Game.fallenMemorialHTML() : ''; } catch (e) { console.warn('[codex] fallen memorial', e && e.message); return ''; } })()}
-      ${Game.villagerBoard ? '<h1 class="title" style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
+      ${Game.villagerBoard ? '<h1 class="title"' + (Game.villagerBoard().some(r => r.score) ? '' : ' data-bare') + ' style="font-size:18px">CONTEST</h1><p class="small"><i>the leaderboard. the show is watching.</i></p>' + Game.villagerBoard().slice(0, 6).map((r, i) => `
         <p class="small">${i + 1}. <b>${esc(r.name)}</b> — ${r.score}${r.you ? ' (you)' : ''}${r.trend ? ' ' + r.trend : ''}</p>`).join('') : ''}
       ${oversightPanel()}
       ${inprog.length ? '<h1 class="title" style="font-size:18px">UNIDENTIFIED</h1><p class="small"><i>seen, not named. keep looking.</i></p>' + inprog.map(u => `
@@ -20640,13 +20738,14 @@
         const aName = aKnown ? (ad.name || aid) : (ad.unknown || 'something');
         const aLvl = e.level || 1;
         const aText = ((ad.knowledgeLevels || {})[String(aLvl)] || '');
-        return `<div class="card codex"><h3>${esc(aName)} <span class="small" style="opacity:.8">[L${aLvl}]</span></h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
+        return `<div class="card codex"><h3>${esc(aName)}</h3>${aText ? `<p class="small"><i>${esc(aText)}</i></p>` : ''}${e.learnedFrom ? `<p class="small" style="opacity:.5">via ${esc(e.via || 'discovery')}${e.learnedFrom ? ' — ' + esc(e.learnedFrom) : ''}</p>` : ''}</div>`;
       }).join('') : ''}
       ${Object.entries(Game.state.codex.trees || {}).length ? '<h1 class="title" style="font-size:18px">TREES</h1><p class="small"><i>timber you know by name.</i></p>' + Object.entries(Game.state.codex.trees).map(([sp, e]) => {
-        return `<div class="card codex"><h3>${esc(sp)} <span class="small" style="opacity:.8">[L${e.level || 1}]</span></h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
+        return `<div class="card codex"><h3>${esc(sp)}</h3>${e.via ? `<p class="small" style="opacity:.5">via ${esc(e.via)}</p>` : ''}</div>`;
       }).join('') : ''}
       ${codexAliensSection(Game.state.codex.aliens || {})}
       </div></section>`;
+    codexJumps();
     // THE FALLEN (rogue P0-3 2026-10-22): tapping a name with a journal
     // epitaph toggles their last line.
     screen.querySelectorAll('[data-fallen-epitaph]').forEach(btn => {

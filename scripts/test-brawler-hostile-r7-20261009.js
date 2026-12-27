@@ -145,11 +145,14 @@ function note(t) { console.log('  note ' + t); }
       `wait in candidates [${top2}]`);
     // Even with strike "muted", move + wait keep the fight winnable.
     const m = f.fightersByKey[Object.keys(f.fightersByKey).find(k => k !== 'p')];
-    m.modMuted = ['strike']; m.beamPhase = 'muting'; m.modFieldSet = new Set(['4,4']);
+    m.modMuted = ['strike']; m.beamPhase = 'muting';
     const origLive = Game.modLive; Game.modLive = () => m;
     const origFifo = Game.encUsesFifo; Game.encUsesFifo = () => true;
     const p = Game.tbFighter('p'); p.acted = false; p.moveLeft = 3; p.mx = 4; p.my = 4;
     f.turnIdx = Math.max(0, f.order.indexOf('p'));
+    // The game projects its own field, so this holds whatever the field is kept in.
+    m.mx = 4; m.my = 3; Game.modProjectField(m, 1, 'suppressed');
+    check('3.3 the player stands in the field the game projected', Game.modPlayerInField(m) === true);
     const blockedStrike = Game.modVerbBlocked('strike');
     const blockedMove = Game.modVerbBlocked('move');
     note(`3.3 modMuted=['strike']: strike blocked=${blockedStrike}, move blocked=${blockedMove}`);
@@ -201,7 +204,11 @@ function note(t) { console.log('  note ' + t); }
     const f = Game.tbfight;
     const t = Game.tbFighter(mk);
     const p = Game.tbFighter('p');
-    t.mx = 6; t.my = 4; p.mx = 1; p.my = 1; // 5 tiles apart, turtle can't chase
+    // You walk clear only of what you have been near (91d756f2ed, 2026-12-24,
+    // w15, agent decision of the lead's), so they stand beside it first.
+    t.mx = 6; t.my = 4; p.mx = 5; p.my = 4;
+    check('5.0 beside it, the fight holds', !Game.tbEndCheck() && !f.over);
+    p.mx = 1; p.my = 1; // 5 tiles apart, turtle can't chase
     clearLines();
     const ended = Game.tbEndCheck();
     note(`5.0 disengage: ended=${ended} result=${f.result} p.fled=${p.fled} monster.fled=${t.fled}`);

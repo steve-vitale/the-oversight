@@ -567,6 +567,11 @@
         } else if ((pg && pg.tableWaiting) || active) {
           tableEv = { kind: 'table', phase: (pg && pg.tableWaiting && !active) ? 'waiting' : 'sitting', seat };
         }
+        // NO SPOILERS (Steve 2026-10-14: "Not just greyed out before 90,
+        // nonexistent."): the village talks about the Table only once it is
+        // set (tableKnown). A run saved while the Table waited unannounced
+        // (the old day-90 floor) must not hear "the table's coming".
+        if (tableEv && typeof this.tableKnown === 'function' && !this.tableKnown()) tableEv = null;
       } catch (e) { tableEv = null; }
       // SHOW MEMORY (journey crisis r17 2026-10-15): a televised grab within
       // the 7-day window. Computed up here so the naming debate can yield to
@@ -644,8 +649,8 @@
           const _isPerson = (typeof this.corpseIsPerson === 'function')
             ? (c) => { try { return this.corpseIsPerson(c); } catch (e) { return false; } }
             : (c) => c && (c.kind === 'person' || c.kind === 'villager');
-          const _fresh = corpses.filter(c => c && _isPerson(c) &&
-            (_mday - (c.dayDied || 0)) >= 0 && (_mday - (c.dayDied || 0)) <= 3);
+          // Mourned from the day Haven heard (corpses.js deathMournDay; w9 2026-12-25).
+          const _fresh = corpses.filter(c => { if (!c || !_isPerson(c)) return false; const md = this.deathMournDay ? this.deathMournDay(c) : (c.dayDied || 0); return md != null && (_mday - md) >= 0 && (_mday - md) <= 3; });
           // MOURNING NAME (journey crisis r8 2026-10-12): firstRef, never
           // split(' ')[0] — the split truncated stranger descriptors
           // ("A person, maybe 40s, with a scarred cheek") to the bare "A"
@@ -857,6 +862,14 @@
           catch (e) { return false; }
         }).length;
         if (hungry > 2) return { kind: 'hunger', n: hungry };
+        // The strange thing in them has turned into something (villager-magic.js
+        // giftTurns). They bring it to someone they are close to, if they are
+        // the kind who would: a secretive or withdrawn person keeps it.
+        const turn = this.t2mem(vid).find(m => m.t === 'not_as_before' && day - (m.day || 0) <= 10);
+        if (turn && ((v.trust || {})[vid] || 0) >= 50) {
+          const who = (this.getPerson(vid) || {}).personality || {};
+          if (who.temperament !== 'withdrawn' && !/secretive|hoarder|strategic/.test(who.sharing || '')) return { kind: 'changed', note: turn.note };
+        }
         const good = mem.find(m => /promise_kept|gift|comforted|ally|mediated/i.test(m.t || ''));
         // CARE RETURN (journey crisis r18 2026-10-16): the care arc's lately
         // slot. Below fresh grief, the mantle, the table, severe AND mild
@@ -1814,6 +1827,8 @@
             '"Four fires, one head — and the head is us. The speakers rode in and... I still can\'t quite believe it."',
             '"Tribute\'s coming IN now. Their grain, our fire. Feels strange to be on this end of it."'];
         }
+        case 'changed':
+          return ['"' + ev.note + '"'];
         case 'tension':
           return ['"Everyone\'s choosing sides and pretending they aren\'t. I hate it."',
             '"You feel that? The air before a storm. That\'s the village right now."'];
@@ -1922,6 +1937,9 @@
       // one line. Variant 0 of each pool is always the original line: tone
       // preserved, pool deepened.
       const cope = {
+        changed: ['"I {habitI}, and for a while I am exactly who I was."',
+          '"I stopped fighting it. That helped more than I like."',
+          '"Badly, at first. Now I mostly forget, until someone looks at me."'],
         naming: ['"I\'m staying out of the naming fight. For now. Someone always gets precious about their pick."',
           '"I have opinions about the name. I am saving them for when they count."',
           '"Names are for when it\'s dead or known. Right now it\'s neither, so I {habitI} instead."'],
@@ -1963,6 +1981,9 @@
           '"Same weather, different day. I keep notes."'],
       };
       const next = {
+        changed: ['"I don\'t know. I think it has finished. I think this is it."',
+          '"I find out what it wants to be used for. Then I decide if I agree."',
+          '"Nothing. I get up tomorrow and see who I am."'],
         naming: ['"We\'ll land on something. We always do — usually the loudest person\'s idea."',
           '"The fire\'ll settle it. It settles everything, eventually."',
           '"Give it three more days of arguing. Then someone says the obvious thing and we all pretend it was theirs."'],
@@ -2004,6 +2025,9 @@
           '"The plan is the plan until it isn\'t. Then we make a new one."'],
       };
       const part = {
+        changed: ['"Mine is to say so, if it ever stops feeling like me. Yours is to believe me."',
+          '"I chose it. A little at a time, but I did."',
+          '"I carry it. I\'d rather it was me than someone who enjoyed it."'],
         naming: ['"My vote? I\'m keeping it to myself until the shouting stops."',
           '"I listen to everyone and nod. It\'s a strategy. Probably."',
           '"My part? I {habitI} and stay neutral until there\'s a winner."'],

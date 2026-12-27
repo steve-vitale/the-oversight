@@ -722,8 +722,7 @@
       kcal = Math.round(kcal * costMultFor(C));
       if (C.isP) { const s = Game.state.scholar; s.kcal = Math.max(0, (s.kcal || 0) - kcal); return; }
       if (!C.vid) return;
-      const n = Game.npcNeeds && Game.npcNeeds(C.vid);
-      if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25));
+      Game.burnFood(C.vid, kcal);
     } catch (e) { warn('pay', e); }
   }
 
@@ -834,7 +833,9 @@
           s.ambushReady = { mult: Math.max(mult, (s.ambushReady && s.ambushReady.mult) || 0) };
         }
         else p._nextStrikes = { mult, n: 1, label: 'AMBUSH' };
-        for (const m of mons) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
+        const _wind = Game.windupNote(mons);
+        for (const m of mons) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
+        if (_wind) Game.say(_wind.trim() + ' (Choose the Terms)');
         let armed = 0;
         for (const a of liveOurs(f)) {
           const allyId = a.kind === 'player' ? Game.villagerId : a.villagerId;
@@ -871,7 +872,7 @@
           `${C.name} sets the distance: ${moved} foe${moved === 1 ? '' : 's'} driven back. (Choose the Terms: Range)`);
       } else {
         const root = P.groundRoot || 2;
-        for (const m of mons) Game.applyControl(m, 'frozen', root, { mode: 'max' });
+        for (const m of mons) Game.applyControl(m, 'frozen', root, { mode: 'max', by: p.key });
         line(C, `The ground is yours: every foe is rooted ${root} rounds${mons.some(isTitanish) ? ', even the titan' : ''}, and you dodge +${Math.round((P.groundDodge || 0.25) * 100)}% until contact. (Choose the Terms: Ground)`,
           `${C.name} picks the ground: every foe rooted ${root} rounds. (Choose the Terms: Ground)`);
       }
@@ -897,9 +898,10 @@
       // Charge the actual speaker before commanded turns can pass the mantle.
       if (P.grounding) Game.addGrounding(-P.grounding, 'the voice', C.isP ? Game.villagerId : C.vid);
       const rr = P.rallyRounds || 3;
-      for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max' });
-      line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates. (Speak and Be Heard)`,
-        `${C.name} speaks and every ally hears it at once. Every foe hesitates. (Speak and Be Heard)`);
+      const _wind = Game.windupNote(liveMons(f));
+      for (const m of liveMons(f)) Game.applyControl(m, 'hesitate', 1, { mode: 'max', by: p.key });
+      line(C, `You speak and every ally hears it at once. ${allies.length} act${allies.length === 1 ? 's' : ''} NOW, emboldened. Every foe hesitates.${_wind} (Speak and Be Heard)`,
+        `${C.name} speaks and every ally hears it at once. Every foe hesitates.${_wind} (Speak and Be Heard)`);
       for (const v of allies) {
         // Commanded turns can settle the fight before the next recipient.
         if (Game.tbfight !== f || f.over) break;
@@ -1262,11 +1264,11 @@
         if (!canPay(C, kcal)) return false;
         const voice = id === 'rally_cry';
         const needs = voice && C.vid && game.npcNeeds ? game.npcNeeds(C.vid) : null;
-        const beforeHunger = needs && needs.hunger;
+        const beforeHunger = needs && needs.hunger, owed = C.vid && game.burnBook ? game.burnBook(C.vid) : 0;
         if (voice) { markUsed(f, v, k); pay(C, kcal); }
         const r = VERB_IMPL[implKey](v, act, target);
         if (!voice) markUsed(f, v, k);
-        if (r === false) { if (voice && needs) needs.hunger = beforeHunger; return false; }
+        if (r === false) { if (voice && needs) { game.burnFood(C.vid, owed - game.burnBook(C.vid)); needs.hunger = beforeHunger; } return false; }
         if (!voice) pay(C, kcal);
         try { game.npcWitnessAbility && game.npcWitnessAbility('god_' + gid, liveOurs(f).map(a => a.villagerId).filter(Boolean), C.vid); } catch (e) { warn('witness', e); }
         if (voice && !game.over && !game.won) { try { game.save(); } catch (e) { warn('settled NPC Voice save', e); } }
@@ -1556,9 +1558,9 @@
     const kcal = godPlay('unkillable').passive?.kcal || 500;
     const C = { isP: false, vid, name: game.displayName(vid) };
     if (!canPay(C, kcal) || !game.phoenixLivingVillagers().some(id => id !== vid)) return false;
-    const needs = game.npcNeeds(vid), before = needs.hunger;
+    const needs = game.npcNeeds(vid), before = needs.hunger, owed = game.burnBook(vid);
     pay(C, kcal);
-    if (!game.phoenixVillagerTrigger(vid)) { needs.hunger = before; return false; }
+    if (!game.phoenixVillagerTrigger(vid)) { game.burnFood(vid, owed - game.burnBook(vid)); needs.hunger = before; return false; }
     tele('god_verb', { god: 'unkillable', verb: 'phoenix', who: vid, scene: 'world' });
     return true;
   }

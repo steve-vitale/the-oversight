@@ -201,7 +201,8 @@ async function arenaRun(mode, seed) {
     const plant = G.data.plants.find(x => !G.plantKnown(x.id));
     T.ok('setup: there is a plant left to learn', !!plant);
     const drawn = [];
-    S.Drama = { spawn(h) { drawn.push(h); return {}; } };
+    const placed = [], find = document.querySelector;
+    S.Drama = { spawn(h, css) { drawn.push(h); const el = { style: { left: /left:50%/.test(css) ? '50%' : '' }, offsetHeight: 160 }; placed.push(el); return el; } };
     CX.render(root, {}, PL);
     S.Drama.spawn('<b>a card mid-contest</b>', '', '', 1);
     T.ok('control: a card while it is played is drawn at once', drawn.length === 1);
@@ -211,7 +212,12 @@ async function arenaRun(mode, seed) {
     G._cxPrizeKnowledgeDump();
     G._ledgerAnnounce(9, 3, { barsPerWave: { 9: 5 } });
     G._contestEnd(G.state.activeContest, 'won', false);
-    S.Drama.spawn('<b>Dog Tags</b> a memory opens', '', '', 1);
+    S.Drama.spawn('<b>Dog Tags</b> a memory opens', 'left:50%;top:40%;', '', 1);
+    S.Drama.spawn('<b>Broadcast over</b> Back to your life.', 'left:50%;top:40%;', 'drama-broadcast-exit', 1);
+    document.querySelector = q => (q === '.pl' ? {} : null); // a place screen is up
+    S.Drama.spawn('<div data-contest-card>You WIN</div>', 'left:50%;top:40%;', 'drama-hero', 1);
+    const winner = placed[placed.length - 1], winnerDrawn = /You WIN/.test(drawn[drawn.length - 1]);
+    document.querySelector = find;
     S.Drama.spawn('<i></i>', '', '', 1);
     CX.takes(G, {}); CX.render(root, {}, PL);
     html = strip(root.innerHTML);
@@ -219,11 +225,16 @@ async function arenaRun(mode, seed) {
     T.ok('a plant learned otherwise is not', !!other && !html.includes(other.name), html.slice(0, 600));
     T.ok('nor is the wave\'s tally of kills', !/WAVE LEDGER/.test(html), html.slice(0, 400));
     T.ok('and the offers still wait while the ending is read', CX.showing() === true);
-    T.ok('a card said at the end waits, a wordless effect does not', drawn.length === 2 && !drawn[1].includes('Dog Tags'), JSON.stringify(drawn));
+    T.ok('a card said at the end waits, a wordless effect does not', drawn.length === 3 && !drawn.some(h => h.includes('Dog Tags')), JSON.stringify(drawn));
     goOn()();
     T.ok('control: after "Go on" they may open', CX.showing() === false);
-    await new Promise(r => setTimeout(r, 30));
-    T.ok('it is drawn after "Go on"', drawn.length === 3 && drawn[2].includes('Dog Tags'), JSON.stringify(drawn));
+    document.querySelector = q => (q === '.pl' ? {} : null); // the next place screen
+    await new Promise(r => setTimeout(r, 400));
+    document.querySelector = find;
+    T.ok('it is drawn after "Go on"', drawn.length === 4 && drawn[3].includes('Dog Tags'), JSON.stringify(drawn));
+    T.ok('at the top of the next screen, clear of its choices', !!placed[3] && placed[3].style.top === '98px' && !!placed[3].style.zoom, JSON.stringify(placed[3]));
+    T.ok('the winner\'s card doesn\'t wait: it is on the ending\'s picture', winnerDrawn && winner.style.top === '98px', JSON.stringify(winner));
+    T.ok('"Broadcast over" is not put up again: a live ending has said it', !drawn.some(h => /Broadcast over/.test(h)), JSON.stringify(drawn));
     const after = G.playLines({ at: before }, true).map(l => l.text).join(' | ');
     T.ok('and the meal, the other plant and the tally are told then', /Village meal/.test(after) && after.includes(other.name) && !/KNOWLEDGE DUMP/.test(after) && /WAVE LEDGER/.test(after), after.slice(0, 500));
     delete S.Drama;

@@ -313,7 +313,7 @@ const T = K.reporter('Kill XP: the System harvests a person for whoever kills th
     ], round: 1 };
     const tgt = G.tbfight.fighters[1];
     G.applyStatus(tgt, 'bleed', { by: 'h_' + bk, source: 'a test blade', silent: true });
-    G.tickStatuses(tgt, 'combat');
+    G.tickStatuses(tgt, 'combat'); G.tickStatuses(tgt, 'combat'); // the first tick finishes nobody (first_tick_spares)
     const last = heard[heard.length - 1] || {};
     T.ok('the bleed killed them', tgt.alive === false);
     T.ok('the one who opened the wound takes the harvest', heard.length === n0 + 1 && last.killerId === bk && last.victimId === bv && last.xp > 0, JSON.stringify(last));

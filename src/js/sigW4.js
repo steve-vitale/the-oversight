@@ -25,6 +25,8 @@
 //   - Game.tbEulogyRewrite()
 //   - Game.tbAlgoTank()
 //   - Game.tbEaterPoison()
+//   - Game.tbFindRichestFood()
+//   - Game.tbEaterMeals()
 //   - Game.sigW4CombatButtons()
 //   - Game.sigW4WireCombat()
 //   - Game.sigW4FieldMonster()
@@ -605,6 +607,28 @@
 
   // ================= 8. THE ALGORITHM =================
   // Thumbnail previews; predicts repeats; unpredictability or tanking counters.
+  // What the bearer did with a turn: the act, or the step if there was no act.
+  // Written as the act is made, because the monsters' turn can follow inside
+  // the same call.
+  function noteTurn(game, verb) {
+    var f = game.tbfight;
+    if (!f || f.over) return;
+    var t = f.sigW4turn;
+    if ((verb === 'move' || verb === 'wait') && t && t.round === f.round && t.verb !== 'wait') return; // a step or a pause after an act is still that act
+    f.sigW4turn = { verb: verb, round: f.round };
+  }
+  // Read once a turn. No act and no step is standing still; an act nobody
+  // named is one it has never seen.
+  function lastTurn(game, f) {
+    var t = f.sigW4turn, p = playerFighter(game);
+    f.sigW4turn = null;
+    if (t && (f.round || 1) - (t.round || 1) <= 1) return t.verb;
+    return p && p.acted ? null : 'wait';
+  }
+  function turnWords(verb) {
+    var said = { strike: 'striking again', shoot: 'shooting again', move: 'moving again', wait: 'standing still again', shout: 'shouting again', talk: 'talking again', tank: 'losing on purpose again' };
+    return said[verb] || 'doing the same thing again';
+  }
   function algoState(m) {
     if (!m.sigAlgo) m.sigAlgo = { lastVerb: null, tankRounds: 0, whiff: 0 };
     return m.sigAlgo;
@@ -614,15 +638,20 @@
     try { f = game.tbfight; } catch (e) {}
     if (!f || f.over) return false;
     var A = algoState(m);
-    if (A.tankRounds > 0) A.tankRounds--;
     // Thumbnail previews: 3 options, one highlighted.
     var thumbs = ['a lunge', 'a feint', 'a grab'];
     var hot = Math.floor(Math.random() * 3);
-    // If the player repeats, the prediction is GOOD (highlighted = real).
-    var verbs = f.sigW4verbs || {};
-    var lastVerb = f.sigW4lastVerb || null;
-    var predicted = (lastVerb && A.lastVerb === lastVerb && A.tankRounds <= 0);
-    say(game, '🖱️ Thumbnails: "' + thumbs[0] + '" | "' + thumbs[1] + '" | "' + thumbs[2] + '" — "' + thumbs[hot] + '" is highlighted. ' + (predicted ? '(It has your number — you repeated "' + lastVerb + '". Engagement optimized: it COUNTERS.)' : '(The trailer may lie — be unpredictable.)'));
+    // It showed you what it expected of you, a full turn ago (A.lastVerb). Do
+    // that again and its blow is waiting for you. A tanked turn is bad data:
+    // it cannot call that turn or the next two.
+    var did = lastTurn(game, f), soft = A.tankRounds > 0;
+    var predicted = !!(did && A.lastVerb === did && !soft);
+    if (soft && did !== 'tank') A.tankRounds--; // the two turns after it are yours
+    say(game, '🖱️ Thumbnails: "' + thumbs[0] + '" | "' + thumbs[1] + '" | "' + thumbs[2] + '" — "' + thumbs[hot] + '" is highlighted. ' + (predicted ? '(It has your number — it called ' + turnWords(did) + '. Engagement optimized: it COUNTERS.)' : '(The trailer may lie — be unpredictable.)'));
+    A.lastVerb = did;
+    A.shown = A.tankRounds > 0 || !did ? 'IT CAN\'T CALL YOUR NEXT MOVE' : 'IT EXPECTS YOU ' + turnWords(did).toUpperCase();
+    if (A.tankRounds > 0 || !did) say(game, '🖱️ One thumbnail should be you. It is static: it can\'t call your next move.');
+    else say(game, '🖱️ One thumbnail is you, five seconds from now, ' + turnWords(did) + '. Do that, and it will be ready.');
     f.sigW4algoCounter = predicted;
     f.sigW4algoHot = hot;
     return false; // generic Engagement [45,65] runs; counter applied in wrap
@@ -633,6 +662,7 @@
     if (!spendPlayerTurn(G)) return false;
     var A = algoState(m);
     A.tankRounds = 2;
+    noteTurn(G, 'tank');
     say(G, '🖱️ You tank on purpose — a weak, boring, utterly unengaging turn. The Algorithm\'s thumbnails glitch: "content underperforming." Its predictions go soft for 2 rounds. (Data poisoning: the oldest trick.)');
     endPlayerTurn(G);
     return true;
@@ -643,6 +673,56 @@
   function eaterState(m) {
     if (!m.sigEater) m.sigEater = { eaten: 0, growth: 0, poisoned: 0 };
     return m.sigEater;
+  }
+  // Has the bearer learned that it can be fed something bad? The village has
+  // pieced it together, or a carcass has been read.
+  function knowsEaterMeal(game) {
+    var e = (((game.state || {}).codex || {}).monsters || {}).eater;
+    return !!((e && e.stage === 'slain') || (game.villageKnowsTrick && game.villageKnowsTrick('eater')));
+  }
+  // The meals in the pack that would turn its belly: food gone bad, or food
+  // the bearer has tested and found to be no food at all. Never a guess:
+  // untested food is not offered as poison.
+  function badMeals(game) {
+    var codex = game.state.codex || {}, plants = codex.plants || {}, beasts = codex.monsters || {};
+    return ((game.state.scholar || {}).inventory || []).filter(function (it) {
+      if (!it || it.bonded || !((it.units == null ? 1 : it.units) > 0)) return false;
+      var id = it.itemId || it.id;
+      if (id === 'poison' || id === 'tainted_meat') return true;
+      if ((it.kcalEach || 0) > 0 && game.isSpoiled(it)) return true;
+      var pid = String(it.plantId || '');
+      if (pid.indexOf('meat_') === 0) return (beasts[pid.slice(5)] || {}).foodTested === 'poison';
+      return !!pid && (plants[pid] || {}).tested === 'avoid';
+    });
+  }
+  // What grows on the board, square by square: the same yield the bearer
+  // would pick there, at the plant's own calories.
+  function boardFood(game) {
+    var t = game.tileAt(game.map.px, game.map.py), d = game.genDetail(game.map.px, game.map.py), out = [];
+    if (!t || t.type === 'haven' || !t.secrets) return out;
+    for (var y = 0; y < d.length; y++) for (var x = 0; x < d[y].length; x++) {
+      var c = d[y][x], sec = t.secrets[x + ',' + y];
+      if (!sec || !((sec.yield || 0) > 0) || ['plant', 'bush', 'tree', 'bigtree'].indexOf(c) < 0) continue;
+      var pid = game.cellPlantSpecies(t, x, y, c), pl = pid && (game.data.plants || []).find(function (q) { return q.id === pid; });
+      var kcal = pl ? sec.yield * (pl.caloriesPerUnit || 0) : 0;
+      if (kcal > 0) out.push({ x: x, y: y, cell: c, kcal: kcal, secret: sec, tile: t, detail: d });
+    }
+    return out;
+  }
+  // tbFindRichestFood: the richest square on the board, or nothing.
+  function tbFindRichestFood() {
+    return boardFood(this).reduce(function (a, b) { return b.kcal > a.kcal ? b : a; }, { kcal: 0, label: null });
+  }
+  // What it eats is gone from the land: the plant or the bush to the root,
+  // the nuts off the tree.
+  function eatSquare(food) {
+    food.secret.yield = 0;
+    if (food.cell === 'plant' || food.cell === 'bush') {
+      food.detail[food.y][food.x] = 'dirt';
+      var k = food.x + ',' + food.y, t = food.tile;
+      ['secrets', 'modifiers', 'plantSpecies', 'bushSpecies'].forEach(function (g) { if (t[g]) delete t[g][k]; });
+      if (t.stock > 0) t.stock--;
+    }
   }
   function sigEaterHook(game, m) {
     var f = null;
@@ -656,19 +736,17 @@
       return true;
     }
     // Eat the richest food on the grid.
-    var meal = 0, what = null;
-    try {
-      if (game.tbFindRichestFood) { var found = game.tbFindRichestFood(); meal = found.kcal || 0; what = found.label || 'scraps'; }
-      else { meal = 300; what = 'forage'; } // fallback: it finds something
-    } catch (e3) { meal = 300; what = 'forage'; }
+    var found = game.tbFindRichestFood(), meal = found.kcal, what = meal > 0 ? { plant: 'a green patch', bush: 'a bush, branch and all', tree: 'the nuts off a tree', bigtree: 'the nuts off a great tree' }[found.cell] : null;
+    if (meal > 0) eatSquare(found);
+    var hint = knowsEaterMeal(game) ? ' Poison the meal, or end it.' : '';
     if (meal > 0) {
       E.eaten += meal;
       var gain = Math.floor(meal / 1000) * 15;
       E.growth += gain;
-      say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (+' + gain + ' damage growth. Total eaten: ' + E.eaten + ' kcal. Poison the meal, starve the field, or end it.)');
+      say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (' + (gain > 0 ? '+' + gain + ' damage growth. ' : '') + 'Total eaten: ' + E.eaten + ' kcal.' + hint + ')');
       try { game.audioEvent('eaterGorge'); } catch (e4) {}
     } else {
-      say(game, '👄 It smacks at empty dirt — nothing left to eat. The belly rumbles, angry. (Starved: no growth this round.)');
+      say(game, '👄 It smacks at empty dirt — nothing left to eat. The belly rumbles, angry.');
     }
     // Adjacent pack-snacking.
     try {
@@ -688,14 +766,13 @@
   function tbEaterPoison() {
     var m = liveMonsters(G, 'eater')[0];
     if (!m) return false;
-    var hasPoison = false;
-    try { hasPoison = G.hasItem('poison') || G.hasItem('tainted_meat') || (G.state && G.state.scholar && (G.state.scholar.knowledgeLevels || {}).poison >= 2); } catch (e) {}
-    if (!hasPoison) { say(G, 'Nothing poisonous to offer. (You need poison, tainted meat, or real poison-knowledge.)'); return false; }
+    var meals = knowsEaterMeal(G) ? badMeals(G) : [], meal = meals[0];
+    if (!meal) { say(G, 'You have nothing it would choke on.'); return false; }
     if (!spendPlayerTurn(G)) return false;
-    var E = eaterState(m);
+    var E = eaterState(m), inv = G.state.scholar.inventory;
     E.poisoned = 2;
-    try { if (G.hasItem('poison')) G.consumeItem('poison'); else if (G.hasItem('tainted_meat')) G.consumeItem('tainted_meat'); } catch (e2) {}
-    say(G, '☠️ You offer the meal — rich, steaming, wrong. It SMACKS it down whole. Then the belly sloshes wrong. (Poisoned: 2 rounds vomiting, 20 damage/round. The knownCue was honest: "it can\'t tell.")');
+    if ((meal.units || 1) > 1) meal.units--; else inv.splice(inv.indexOf(meal), 1);
+    say(G, '☠️ You offer the ' + String(meal.name || 'meal').toLowerCase() + ' — rich, steaming, wrong. It SMACKS it down whole. Then the belly sloshes wrong. (Poisoned: 2 rounds vomiting, 20 damage/round. It can\'t tell good food from bad.)');
     endPlayerTurn(G);
     return true;
   }
@@ -719,18 +796,28 @@
     var orig = G[name];
     if (typeof orig !== 'function') return;
     G[name] = function () {
+      // Strikes, steps and waits are noted where they are made (modNoteVerb).
+      var noted = verb === 'shout' || verb === 'talk', f0 = this.tbfight, was = f0 && f0.sigW4turn;
+      if (noted) noteTurn(this, verb);
       var r = orig.apply(this, arguments);
+      if (r === false && f0) f0.sigW4turn = was; // refused: it was never done
       try {
         var f = this.tbfight;
         if (f && !f.over) {
           sigNoteVerbW4(this, verb);
-          f.sigW4lastVerb = verb;
           if (verb === 'ability' && arguments[0]) sigNoteVerbW4(this, verb, String(arguments[0]));
         }
       } catch (e) {}
       return r;
     };
   }
+  var origNote = G.modNoteVerb;
+  G.modNoteVerb = function (verb) {
+    var w = null;
+    if (verb === 'strike') w = this.equippedWeapon();
+    noteTurn(this, w && w.type === 'ranged' ? 'shoot' : verb);
+    return origNote.apply(this, arguments);
+  };
   wrapVerb('tbPlayerWait', 'wait');
   wrapVerb('tbPlayerMove', 'move');
   wrapVerb('tbPlayerStrike', 'strike');
@@ -740,10 +827,13 @@
     var origUA = G.useAbility;
     if (typeof origUA === 'function') {
       G.useAbility = function () {
+        var f0 = this.tbfight, was = f0 && f0.sigW4turn;
+        noteTurn(this, 'ability:' + String(arguments[0] || ''));
         var r = origUA.apply(this, arguments);
+        if (!r && f0) f0.sigW4turn = was;
         try {
           var f = this.tbfight;
-          if (r && f && !f.over) { sigNoteVerbW4(this, 'ability', String(arguments[0] || '')); f.sigW4lastVerb = 'ability'; }
+          if (r && f && !f.over) { sigNoteVerbW4(this, 'ability', String(arguments[0] || '')); }
         } catch (e) {}
         return r;
       };
@@ -766,7 +856,8 @@
               if (n >= 3) { dmg = Math.round(dmg * Math.pow(0.85, n - 2)); }
             }
             // Algorithm: predicted repeats get countered.
-            if (t && t.mdef && t.mdef.id === 'algorithm' && f.sigW4algoCounter && sourceKey !== 'p') {
+            var by = sourceKey ? this.tbFighter(sourceKey) : null;
+            if (targetKey === 'p' && by && by.mdef && by.mdef.id === 'algorithm' && f.sigW4algoCounter) {
               dmg = Math.round(dmg * 1.5);
             }
             // Influencer: followers sharpen the Ratio.
@@ -808,6 +899,8 @@
     tbEulogyRewrite: tbEulogyRewrite,
     tbAlgoTank: tbAlgoTank,
     tbEaterPoison: tbEaterPoison,
+    tbFindRichestFood: tbFindRichestFood,
+    tbEaterMeals: function () { return badMeals(this); },
 
     sigW4CombatButtons: function () {
       var f = null;
@@ -823,14 +916,14 @@
       if (liveMonsters(this, 'congregation').length) {
         var C = congState(liveMonsters(this, 'congregation')[0]);
         if (C.offered && !p.acted) {
-          btn('tbCongAccept', '🙏 Accept', 'Accept absolution — heal 40, cleanse trauma, take the 2-round geas.');
-          btn('tbCongRefuse', '🚫 Refuse', 'Refuse the invitation — no leash, no washing. Its liturgy cannot compel the uninvited.');
+          btn('tbCongAccept', '🙏 Accept', 'Heal 40, cleanse trauma, and take the 2-round geas.');
+          btn('tbCongRefuse', '🚫 Refuse', 'No leash, no washing. It cannot compel the uninvited.');
         }
         if (C.geas > 0 && !p.acted) btn('tbCongHeresy', '⛪ Heresy', 'Argue theology — break the geas (25 damage to it).');
       }
       if (liveMonsters(this, 'strike').length) {
         var S = strikeState(liveMonsters(this, 'strike')[0]);
-        if (S.demands && S.demands.length && !p.acted) btn('tbStrikeMeet', '🤝 Meet demand', 'Meet the first demand: ' + S.demands[0].label + ' — the strike ends.');
+        if (S.demands && S.demands.length && !p.acted) btn('tbStrikeMeet', '🤝 Meet demand', S.demands[0].label.charAt(0).toUpperCase() + S.demands[0].label.slice(1) + '. The strike ends.');
         if (!p.acted) btn('tbStrikeScab', '🧤 Scab', 'Learn the grid\'s job — your shutdown rounds work at half strength.');
       }
       if (liveMonsters(this, 'influencer').length && !p.acted) {
@@ -843,18 +936,23 @@
         var SU = suburbState(liveMonsters(this, 'suburb')[0]);
         if (SU.restsLeft > 0) btn('tbSuburbRest', '🛋️ Rest', 'Rest inside — heal 30, +1 complacency (' + SU.restsLeft + ' rests left).');
         btn('tbSuburbLeave', '🚶 Leave', 'Walk to the edge — escape the suburb (' + SU.leaveMoves + '/' + (SU.complacency >= 3 ? 3 : 2) + ').');
-        btn('tbSuburbAlive', '🔥 Alive', 'Bring something alive inside — break complacency to 0 (it hits harder).');
+        btn('tbSuburbAlive', '🔥 Alive', 'Something alive inside: complacency to 0. It hits harder.');
       }
       if (liveMonsters(this, 'eulogy').length && !p.acted) {
         var E = eulogyState(liveMonsters(this, 'eulogy')[0]);
         btn('tbEulogyContradict', '📖 Contradict', 'Contradict the verse — strike a line from the record.');
         if (E.contradicted >= 3) btn('tbEulogyRewrite', '✍️ Rewrite', 'Give it a better ending — dismiss the Eulogy kindly.');
       }
-      if (liveMonsters(this, 'algorithm').length && !p.acted) {
-        btn('tbAlgoTank', '🖱️ Tank', 'Tank on purpose — feed it bad data, predictions go soft 2 rounds.');
+      // What it expects of you, pinned where you choose: on a phone the line it
+      // is said in sits behind the warning of its blow.
+      var al = liveMonsters(this, 'algorithm')[0];
+      if (al && al.sigAlgo && al.sigAlgo.shown) out.push('<div class="sig-strip">🖱️ ' + al.sigAlgo.shown + '</div>');
+      if (al && !p.acted) {
+        btn('tbAlgoTank', '🖱️ Tank', 'Feed it bad data: its predictions go soft for 2 rounds.');
       }
-      if (liveMonsters(this, 'eater').length && !p.acted) {
-        btn('tbEaterPoison', '☠️ Poison meal', 'Offer a poisoned meal — 2 rounds vomiting (needs poison/tainted meat/knowledge).');
+      if (liveMonsters(this, 'eater').length && !p.acted && knowsEaterMeal(this) && !(eaterState(liveMonsters(this, 'eater')[0]).poisoned > 0)) { // not while it still heaves: it can't swallow
+        var bad = badMeals(this), n = bad.reduce(function (a, it) { return a + (it.units || 1); }, 0);
+        if (n) btn('tbEaterPoison', '☠️ Poison meal', 'Feed it the ' + String(bad[0].name || 'bad meal').toLowerCase() + '. It vomits for 2 rounds. ' + (n > 1 ? 'You have ' + n + '.' : 'You have one.'));
       }
       return out.join('');
     },

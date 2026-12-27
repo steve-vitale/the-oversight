@@ -40,7 +40,12 @@ for (const a of list) {
     const key = m.target + '|' + m.op;
     if (seen.has(key)) continue;
     seen.add(key);
-    const out = MOD.describe(m, 1);
+    // A modifier with its own number per depth can be nothing at first
+    // (Mourner's Bond's story moments, 2026-12-25): the card must not promise
+    // it there, and must say it from the first depth that has it.
+    const from = m.value === 0 && m.at ? Math.min(...Object.keys(m.at).map(Number)) : 1;
+    if (from > 1) ok(`${key} is not promised before depth ${from}`, MOD.describe(m, 1) === null);
+    const out = MOD.describe(m, from);
     ok(`describe ${key}`, !!out && !jargon(out), JSON.stringify(out));
   }
 }

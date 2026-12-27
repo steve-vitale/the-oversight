@@ -6,7 +6,9 @@ const fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_p
   // loads exactly one actual shared Game. The frozen parent has25 failures.
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'oversight-parity-')),out=path.join(temp,'callers.json');
   try{
-    const run=cp.spawnSync(process.execPath,[path.join(K.ROOT,'scripts/lib/human-parity-callers.js'),K.ROOT,out],{encoding:'utf8',timeout:60000});
+    const run=cp.spawnSync(process.execPath,[path.join(K.ROOT,'scripts/lib/human-parity-callers.js'),K.ROOT,out],{encoding:'utf8',timeout:110000});
+    // Stopped for time says so: on a full machine it read as a failed fixture.
+    if(run.error)throw Error('Caller fixture stopped: '+run.error.code);
     if(run.status!==0)throw Error(run.stderr||run.stdout||'Caller fixture failed');
     const report=JSON.parse(fs.readFileSync(out));assert.strictEqual(report.cases.length,6);
     for(const c of report.cases)for(const [label,value]of Object.entries(c.checks))T.ok(c.label+': '+label,value);

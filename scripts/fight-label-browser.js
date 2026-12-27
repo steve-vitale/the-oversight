@@ -12,6 +12,7 @@ const ROOT = path.join(__dirname, '..');
 const i = process.argv.indexOf('--out');
 const OUT = path.resolve(i >= 0 ? process.argv[i + 1] : path.join(os.tmpdir(), 'fight-label-browser'));
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 (async () => {
@@ -28,7 +29,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     for (const h of [736, 844]) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       const p = await ctx.newPage();
-      await p.addInitScript(() => { let a = 4242; Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
+      await p.addInitScript(runDice, 4242);
       await p.goto('http://127.0.0.1:' + srv.address().port + '/');
       await p.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters);
       await p.evaluate(() => {

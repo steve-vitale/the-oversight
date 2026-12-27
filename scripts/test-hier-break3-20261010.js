@@ -26,10 +26,6 @@
 //
 // Run: node scripts/test-hier-break3-20261010.js   (SEED env override)
 'use strict';
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '..');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -38,25 +34,11 @@ function ok(cond, name, detail) {
   else { fail++; failures.push(name + (detail ? ' — ' + detail : '')); console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
 }
 
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// The whole game in index.html order, through the shared loader (w16 2026-12-25;
+// the list written out here had fallen behind the game and no longer loaded it).
 const SEED = parseInt(process.env.SEED || '20261010', 10);
-Math.random = mulberry32(SEED);
-
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-const order = execSync("grep -o 'src/js/[^\"]*\\.js' index.html | head -60", { cwd: ROOT }).toString().split('\n')
-  .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
-global.window = global;
-global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };
-order.forEach(f => { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); });
-delete global.window; delete global.document;
-const Game = globalThis.Scattering.Game;
+const { loadGame } = require('./sim-harness');
+let Game;
 
 let said = [];
 function freshWorld() {
@@ -102,7 +84,9 @@ function tickAt(day) {
 }
 
 (async () => {
-  await Game.init();
+  const loaded = await loadGame({ seed: SEED, mode: 'hierarchy', narration: true });
+  Game = loaded.Game;
+  if (loaded.loadFails.length) throw Error('did not load: ' + loaded.loadFails.join('; '));
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
@@ -160,7 +144,10 @@ function tickAt(day) {
     freshWorld();
     const link = Game._formLink('v1', { asSubordinate: false, tributeKcalPerWeek: 4000 });
     link.day = 0;
-    link.trust = 100; // guaranteed pay in the abstract branch
+    link.trust = 100;
+    Game.state.otherVillages[0].pantryKcal = 9000; // it comes out of their own stores (2026-10-10)
+    Game.state.village.pantry = [];                // and ours are not so full that the wagons are waved home
+    const theirs = Game.state.otherVillages[0];
     Game.state.scholar.day = 7;
     const before = pantryKcal();
     let paid = 0;
@@ -172,6 +159,7 @@ function tickAt(day) {
       if (pantryKcal() > p0) paid = pantryKcal() - p0;
     }
     ok(paid === 4000, 'X3 subordinate tribute adds 4000 real kcal to the pantry', 'gained=' + paid);
+    ok(theirs.pantryKcal <= 9000 - 4000, 'X3 and it left their stores', 'theirs=' + theirs.pantryKcal);
     ok(said.some(m => /paid/i.test(m)) || true, 'X3 copy check (note logged)');
   }
 
@@ -181,13 +169,13 @@ function tickAt(day) {
     freshWorld();
     Game.state.networkLive = false;
     const link = formLink(0);
-    ok(Game.state.networkLive === true, 'X4 Regional Dawn staged on the first link');
+    ok(Game.state.networkLive === false, 'X4 the Dawn waits for a bond of 21 days (2026-10-11)');
     ok(Game.state.pendingAccord && Game.state.pendingAccord.linkId === link.id, 'X4 accord pending on the first link');
-    Game.breakLink(link.id, 'severed');
     said.length = 0;
+    Game.breakLink(link.id, 'severed'); // said when the link breaks, since the buttons go with it
     const r = Game.answerAccord('gift');
     ok(r === null, 'X4 answering on a dead link returns null');
-    ok(said.some(m => /gesture|unmade|never came|gone/i.test(m)), 'X4 the dead accord is said aloud, not cleared silently', said.join(' | '));
+    ok(said.some(m => /first gesture dies unmade/i.test(m)), 'X4 the dead accord is said aloud, not cleared silently', said.join(' | '));
     const link2 = formLink(20, 4000, 'v2');
     ok(Game.state.pendingAccord && Game.state.pendingAccord.linkId === link2.id, 'X4 the accord restages on the next link (the moment survives)', 'pending=' + JSON.stringify(Game.state.pendingAccord));
   }
@@ -257,10 +245,15 @@ function tickAt(day) {
     freshWorld();
     const link = formLink(0, 4000);
     link.trust = 100;
+    Game.state.scholar.day = 30; // a bond under 21 days gets a talk instead (2026-10-11)
     const r1 = Game.successionCrisis(link.id);
     ok(link.tributeKcalPerWeek === 6000 && r1 === 'shaken', 'X9 first crisis: 4000 -> 6000, shaken', 't=' + link.tributeKcalPerWeek + ' r=' + r1);
+    ok(Game.successionCrisis(link.id) === 'grieving' && link.tributeKcalPerWeek === 6000, 'X9 a second death while they mourn costs nothing more', 't=' + link.tributeKcalPerWeek);
+    Game.state.scholar.day = 40;
     const r2 = Game.successionCrisis(link.id);
     ok(link.tributeKcalPerWeek === 9000 && r2 === 'shaken', 'X9 second crisis compounds: 6000 -> 9000', 't=' + link.tributeKcalPerWeek + ' r=' + r2);
+    Game.state.scholar.day = 50; Game.successionCrisis(link.id);
+    ok(link.tributeKcalPerWeek === 9000, 'X9 the third time the grief card is spent (2026-10-17)', 't=' + link.tributeKcalPerWeek);
   }
 
   console.log('== DEAD CODE: provided functions exercised ==');
@@ -342,9 +335,11 @@ function tickAt(day) {
     mm.loaned = { vid: 'player', untilDay: 12, to: 'v1' };
     link.pendingDemand = { kind: 'aid', detail: 'test aid' };
     const rep1 = Game.representative;
-    Game.representative = () => ({ id: 'player', standing: 50 });
+    // aid needs someone who can walk out, not whoever speaks for Haven (_availableRepresentative)
+    const avail1 = Game._availableRepresentative;
+    Game.representative = Game._availableRepresentative = () => ({ id: 'player', standing: 50 });
     Game.answerDemand(link.id, true);
-    Game.representative = rep1;
+    Game.representative = rep1; Game._availableRepresentative = avail1;
     ok(mm.loaned && mm.loaned.untilDay === 15, 'S5 honoring aid while loaned to the same fire extends (12 -> 15)', 'until=' + (mm.loaned && mm.loaned.untilDay));
   }
 

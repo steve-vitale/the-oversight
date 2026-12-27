@@ -600,7 +600,7 @@
         "note": "fallen fruit baits traps well"
       }
     ],
-    "form": "shoots",
+    "form": "berries",
     "edibility": "safe",
     "taxon": [
       "bush",
@@ -2320,16 +2320,18 @@
       "meadow",
       "thicket"
     ],
-    "waterContent": "very high",
+    "waterContent": "high",
     "codex": "Desert grocery store. Food, water, and medicine in one spiny package.",
     "uses": [
       {
         "kind": "food",
-        "detail": "pads and fruits"
+        "minLevel": 2,
+        "note": "pads and fruits"
       },
       {
         "kind": "water",
-        "detail": "chew pads for moisture"
+        "minLevel": 3,
+        "note": "chew pads for moisture"
       }
     ]
   },
@@ -2374,11 +2376,13 @@
     "uses": [
       {
         "kind": "food",
-        "detail": "pods, flour"
+        "minLevel": 2,
+        "note": "pods, flour"
       },
       {
         "kind": "fuel",
-        "detail": "premium firewood"
+        "minLevel": 2,
+        "note": "premium firewood"
       }
     ]
   },
@@ -2418,12 +2422,13 @@
       "grove",
       "creek"
     ],
-    "waterContent": "very high",
+    "waterContent": "high",
     "codex": "Spring's first gift. Not calorie-dense, but they tell you the forest is waking up.",
     "uses": [
       {
         "kind": "food",
-        "detail": "berries, shoots"
+        "minLevel": 2,
+        "note": "berries, shoots"
       }
     ]
   },
@@ -2468,7 +2473,8 @@
     "uses": [
       {
         "kind": "food",
-        "detail": "berries, dried"
+        "minLevel": 2,
+        "note": "berries, dried"
       }
     ]
   },
@@ -2516,11 +2522,13 @@
     "uses": [
       {
         "kind": "stimulant",
-        "detail": "caffeinated tea"
+        "minLevel": 2,
+        "note": "caffeinated tea"
       },
       {
         "kind": "trade",
-        "detail": "valuable"
+        "minLevel": 4,
+        "note": "valuable"
       }
     ]
   },
@@ -2564,7 +2572,8 @@
     "uses": [
       {
         "kind": "food",
-        "detail": "berries"
+        "minLevel": 2,
+        "note": "berries"
       }
     ]
   },
@@ -2608,11 +2617,13 @@
     "uses": [
       {
         "kind": "food",
-        "detail": "sap, syrup"
+        "minLevel": 2,
+        "note": "sap, syrup"
       },
       {
         "kind": "trade",
-        "detail": "syrup is valuable"
+        "minLevel": 4,
+        "note": "syrup is valuable"
       }
     ]
   },
@@ -4071,7 +4082,8 @@
       "finishTicks": 32,
       "into": "Manioc farinha",
       "keepsDays": 90,
-      "note": "Unprocessed until detoxed (blind study 1, H): peel and grate, ferment the mash 2 days, press out the juice, roast dry. Its preparation text is the source."
+      "dangerShows": "learned",
+      "note": "Unprocessed until detoxed (blind study 1, H): peel and grate, ferment the mash 2 days, press out the juice, roast dry. Its preparation text is the source. dangerShows learned (w11 2026-12-26, the lead's call): it looks exactly like the sweet kind, so the raw danger shows only once learned."
     },
     "idDifficulty": 3,
     "knowledgeLevels": {
@@ -7171,6 +7183,7 @@
     "edibility": "cook",
     "form": "tubers",
     "id": "cassava",
+    "rawNote": "raw (it needed peeling, soaking and cooking through)",
     "idDifficulty": 2,
     "knowledgeLevels": {
       "1": "Cassava. Shrub, thick roots. The roots are food ONLY after proper processing.",

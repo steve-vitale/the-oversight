@@ -123,3 +123,28 @@ In the play loop you can only fall asleep outdoors at a camp on the road, after
 Haven is lost: when the clock runs out elsewhere the day turns without anyone
 lying down, and nothing is woken. That camp's night screen now carries the same
 warning (screen: `roadmeat-roadmeat`).
+
+## Plots against you follow the rule villagers' plots do
+`betrayal.js` plotNewCause, plotCooled, plotConscience, plotTell. 64 matched pairs a
+bot, seeds 84501-84564, 120 days, looked at once (`plots-64.json.gz`, a line for each
+run). Brackets are 95% intervals over the pairs.
+
+| | playloop | capable | both |
+|---|---|---|---|
+| lost Havens, % | 10.9 to 12.5 [-6.3, +7.8] | 9.4 to 4.7 [-12.5, +1.6] | 10.2 to 8.6 [-6.3, +3.1] |
+| wins, % | 81.2 to 79.7 [-12.5, +7.8] | 28.1 to 34.4 [-4.7, +18.8] | 54.7 to 57.0 [-5.5, +10.2] |
+| resident-days | 1,749 to 1,828 [-204, +408] | 1,338 to 1,334 [-63, +58] | 1,543 to 1,581 [-112, +207] |
+
+Every interval holds zero: no sign of harm, no claim of a gain.
+
+| what the plots did | playloop | capable |
+|---|---|---|
+| plots against the bearer | 116 to 49 | 89 to 59 |
+| of those, begun again by the same leader | 76 to 7 | 64 to 22 |
+| most by one leader in one run | 9 to 2 | 19 to 4 |
+| told by one of their own | 40 | 55 |
+| ambushes (against anyone) | 92 to 59 | 71 to 53 |
+| people killed by a plot | 1 to 1 | 3 to 3 |
+
+Fewer plots, and the same number of people killed by one. That what is left is the
+quarrels with something behind them is likely, not proved.

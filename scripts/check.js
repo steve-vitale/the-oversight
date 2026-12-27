@@ -43,6 +43,12 @@ const TIMEOUT_MS = Number(val('--timeout', 120)) * 1000;
 // `slow` in the green list: a long sim proof gets this long instead, so it
 // passes or fails on what it checks. Every other test keeps TIMEOUT_MS.
 const SLOW_TIMEOUT_MS = Math.max(TIMEOUT_MS, 900 * 1000);
+// `limit:600` in the green list gives one test that many seconds, in quick and in
+// full; the time it was measured at stands beside it. It never shortens a limit.
+function limitOf(job) {
+  const own = job.tags.map(t => /^limit:(\d+)$/.exec(t)).filter(Boolean).map(m => m[1] * 1000);
+  return Math.max(job.tags.includes('slow') ? SLOW_TIMEOUT_MS : TIMEOUT_MS, ...own);
+}
 
 function readList(rel) {
   const p = path.join(ROOT, rel);
@@ -86,7 +92,7 @@ function run(job) {
   return new Promise(resolve => {
     const t0 = Date.now();
     let out = '';
-    const limit = job.tags.includes('slow') ? SLOW_TIMEOUT_MS : TIMEOUT_MS;
+    const limit = limitOf(job);
     const child = spawn(process.execPath, [job.file], { cwd: ROOT, env: process.env });
     child.stdout.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });
     child.stderr.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });

@@ -72,18 +72,29 @@ function areaTests(area, tests) {
 const editsOf = m => m.edits || [{ file: m.file, find: m.find, replace: m.replace }];
 
 // ---- quick: the catalog still applies ----
+function parseError(file, src) {
+  try {
+    if (/\.json$/.test(file)) JSON.parse(src.replace(/^\uFEFF/, ''));
+    else if (/\.css$/.test(file)) return require('./lib/mutant-fs.js').cssParseError(src);
+    else new vm.Script(src.replace(/^#!.*/, ''), { filename: file });
+    return null;
+  } catch (e) { return e.message; }
+}
+// The error a mutant caused: null when its file parses, or when the file was
+// already broken without it. The untouched file is compiled only when the
+// mutated one fails, which is the only time the answer matters: compiling both
+// for every mutant was most of this check's time.
+function mutantParseError(file, mutated, readOriginal) {
+  const bad = parseError(file, mutated);
+  return bad && !parseError(file, readOriginal()) ? bad : null;
+}
 function catalogCheck() {
   const problems = [];
   let list;
   try { list = loadCatalog(CATALOG); } catch (e) { console.log('FAIL catalog: ' + e.message); return 1; }
-  const parseError = (file, src) => {
-    try {
-      if (/\.json$/.test(file)) JSON.parse(src.replace(/^﻿/, ''));
-      else if (/\.css$/.test(file)) return require('./lib/mutant-fs.js').cssParseError(src);
-      else new vm.Script(src.replace(/^#!.*/, ''), { filename: file });
-      return null;
-    } catch (e) { return e.message; }
-  };
+  // Each file is read once: nothing writes to the checkout while this runs.
+  const texts = new Map();
+  const textOf = file => { if (!texts.has(file)) texts.set(file, fs.readFileSync(path.join(ROOT, file), 'utf8')); return texts.get(file); };
   for (const m of list) {
     if (!m.area) problems.push(`${m.id}: no area (every mutant belongs to an area of the standard)`);
     else if (!STD.areas[m.area]) problems.push(`${m.id}: unknown area ${m.area}`);
@@ -94,7 +105,7 @@ function catalogCheck() {
       const own = m.area && STD.areas[m.area] && STD.areas[m.area].files ? new RegExp(STD.areas[m.area].files) : null;
       if (!/^src\/(js|data|css)\//.test(e.file) && !(own && own.test(e.file))) problems.push(`${m.id}: ${e.file} is not game source (src/js, src/data or src/css)${own ? '' : ', and its area names no instrument files'}`);
       if (!fs.existsSync(p)) { problems.push(`${m.id}: ${e.file} does not exist`); continue; }
-      let src = byFile[e.file] != null ? byFile[e.file] : fs.readFileSync(p, 'utf8');
+      let src = byFile[e.file] != null ? byFile[e.file] : textOf(e.file);
       const eol = src.includes('\r\n') ? '\r\n' : '\n';
       const find = e.find.replace(/\r?\n/g, eol), rep = e.replace.replace(/\r?\n/g, eol);
       const at = src.indexOf(find);
@@ -104,8 +115,8 @@ function catalogCheck() {
       byFile[e.file] = src.slice(0, at) + rep + src.slice(at + find.length);
     }
     for (const [file, src] of Object.entries(byFile)) {
-      const bad = parseError(file, src), was = parseError(file, fs.readFileSync(path.join(ROOT, file), 'utf8'));
-      if (bad && !was) problems.push(`${m.id}: ${file} no longer parses under the mutant: ${bad}`);
+      const bad = mutantParseError(file, src, () => textOf(file));
+      if (bad) problems.push(`${m.id}: ${file} no longer parses under the mutant: ${bad}`);
     }
     for (const c of m.checks || []) {
       const script = c.cmd.trim().split(/\s+/)[0];
@@ -357,4 +368,4 @@ if (require.main === module) {
   const go = has('--catalog-check') ? Promise.resolve(catalogCheck()) : has('--map') ? Promise.resolve(map()) : has('--sim') ? runSim() : run();
   go.then(code => process.exit(code), e => { console.error(e); process.exit(2); });
 }
-module.exports = { suite, areaTests, catalogCheck, pairedGoal };
+module.exports = { suite, areaTests, catalogCheck, mutantParseError, pairedGoal };

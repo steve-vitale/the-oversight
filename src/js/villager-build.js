@@ -135,6 +135,29 @@
     'green_thumb', 'green_whisper',
     // godpath.js villagerLeech (Leech Stance) and villagerDive (the fish duty)
     'leech', 'water_breathing',
+    // godpath.js KIT_TB and fieldFights.js (Freeze Tag); buildarounds.js, held
+    // by either (Trophy Room, Nowhere Man)
+    'freeze_tag', 'trophy_room', 'nowhere_man',
+    // buildarounds.js payoffs that fire in a villager's hands too, and
+    // fieldFights.js (Echo Location, away at night)
+    'battlefield_grace', 'blood_frenzy', 'feast_engine', 'echo_location',
+    // party.js eyesBehind, on the road with the bearer; fieldFights.js, away
+    'eyes_in_back',
+    // game.js dowserHome: water felt on the way, told when they are home
+    'dowsing',
+    // conversation.js tongueBridge, tonguesDay
+    'translator',
+  ];
+  // THE EMPTY ONES: magic a villager can hold and nothing they do ever reads.
+  // It is still offered and still counts toward a class or a synergy, but it
+  // eats nothing in their hands (villager-magic.js magicPrice): food is paid
+  // for what a gift does. Every magic gift must be wired, read or listed here,
+  // and never two of them (test-villager-build-usable.js), so a gift leaves
+  // this list, and starts to cost, in the change that makes it work.
+  const NPC_EMPTY = [
+    'beard_moss', 'blood_magic', 'cannibal_frenzy', 'cartographers_eye', 'cornered_rat', 'crowd_favorite',
+    'haggle', 'harvest_table', 'hive_mind', 'hoarder', 'keepers_oath',
+    'loud_chewer', 'night_eyes', 'pact', 'taste_vision', 'time_skip',
   ];
   // Modifier targets the villager fight engines sum over a villager's
   // abilities (godpath.js field kit: strike, dodge, armor).
@@ -150,6 +173,12 @@
     'travel.cost_mult', 'carry.weight_mult',
     // the hearth
     'fire.heat',
+    // keepsakes.js: what they wear and grieve over
+    'keepsake.bond_mult',
+    // godpath.js fieldBegin: what they see coming, and what does not see them
+    'monster.detect_chance', 'animal.notice_mult',
+    // villagerMaxHealth
+    'health.max_add',
   ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }
@@ -344,7 +373,8 @@
         const ownedSet = new Set(owned);
         // The card's daily food price, read like the rest of the card: 1 off
         // for each 1000 kcal a day (extra_stomach's 2200 is a second mouth).
-        let sc = 1 - (f.price || 0) / 1000;
+        // A gift that does nothing in a villager's hands eats nothing there.
+        let sc = 1 - (!isPlayerWho(this, who) && this.villagerGiftEmpty(id) ? 0 : (f.price || 0)) / 1000;
         if (f.role === 'payoff') sc += 1; else if (f.role === 'enabler') sc += 0.5;
         if (f.combatAction) sc += 1; // "It should be a fight." Fights decide runs
         // same track: a build that keeps to its lane
@@ -460,6 +490,8 @@
       try { const f = features(this)[id]; return f ? (f.npcUse || null) : null; }
       catch (e) { warn('villagerAbilityUsable', e); return null; }
     },
+    // villagerGiftEmpty(id): magic no villager gets anything from yet.
+    villagerGiftEmpty(id) { return NPC_EMPTY.indexOf(id) !== -1; },
 
     // villagerTargetBuild(vid): up to 6 magic abilities they're building
     // toward, chosen from what they KNOW (L2+) and hold. Re-planned at most
@@ -606,7 +638,6 @@
           const d = this.buildDecide(vid, offers);
           q.shift();
           x.seekFor = null;
-          const label = (T.labels || {})[sh.track] || sh.track;
           const vname = (() => { try { return this.displayName ? this.displayName(vid) : 'Someone'; } catch (e) { return 'Someone'; } })();
           if (d.keep) {
             try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, kept: true, offers }); } catch (e) { warn('tele', e); }
@@ -618,8 +649,8 @@
           this.npcLearnAbility(vid, d.pick, 3, 'held');
           const aname = ((this.abilityDef && this.abilityDef(d.pick)) || {}).name || d.pick;
           const rname = d.replace ? (((this.abilityDef && this.abilityDef(d.replace)) || {}).name || d.replace) : null;
-          this.say(`◈ THE SYSTEM has been watching ${vname} — ${label} ${sh.level}. Three offers; they took ${aname}${rname ? ', letting go of ' + rname : ''}. Earned, chosen. (${d.pick}: villager level-up)`);
-          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname} (${d.pick}) at ${label} ${sh.level}.`); } catch (e) { warn('journalNote', e); }
+          this.say(`${this.trackFelt('seen', sh.track, sh.level, vname)} ◈ The System has been watching too. It held out three things, and ${vname} took ${aname}${rname ? ', letting go of ' + rname : ''}.`);
+          try { this.journalNote && this.journalNote('system', 'grant-' + vid + '-' + d.pick, `${vname} chose ${aname}.`); } catch (e) { warn('journalNote', e); }
           try { this.tele('villager_grant', { vid, ability: d.pick, track: sh.track, xp: x[sh.track] }); } catch (e) { warn('tele', e); }
           try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, pick: d.pick, replaced: d.replace || null, offers }); } catch (e) { warn('tele', e); }
           last = d.replace ? 'replaced' : 'picked';
@@ -788,6 +819,9 @@
     mantleBecome(oldId, newId) {
       const s = this.state.scholar, v = this.state.village || {};
       const T = this.trackData();
+      // Whatever is asked of another system here answers for itself: one that
+      // fails is reported, and the heir still gets the rest of what is theirs.
+      const ask = (what, f, or) => { try { return f(); } catch (e) { warn('mantle ' + what, e); return or; } };
       try {
         // fusion singularity (Steve 2026-10-12: "only affect a single one of
         // the villagers"): a dead bearer's reactor goes with the body and the
@@ -801,27 +835,39 @@
         const mine = ((v.npcAbilities || {})[newId] || []).slice();
         const knack = ((v.npcKnacks || {})[newId]) || null;
         s.abilities = mine.map(id => {
-          const d = (this.abilityDef && this.abilityDef(id)) || {};
+          const d = ask('ability', () => this.abilityDef && this.abilityDef(id)) || {};
           const g = ((v.npcGifts || {})[newId] || {})[id] || {}; // as deep as they had taken it
           const e = { id, name: d.name || id, desc: d.description || '', level: g.level || 1, xp: g.xp || 0 };
           if (id === knack) e.latent = true;
           return e;
         });
-        s.evoFlags = {}; // what the dead bearer's gifts had turned into ends with them
+        // what a gift had turned into in them, it still is; the dead bearer's own turnings end with them
+        s.evoFlags = {};
+        for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) ask('turning', () => this.evolveAbility(a, g.evo)); }
+        // what their skills at the top turned into is theirs too (npcSkillTopsOut); the dead bearer's ends with them
+        s.skillEvolutions = [];
+        ask('skill turning', () => {
+          const skEvo = (v.npcSkillEvo || {})[newId] || {};
+          for (const fam of Object.keys(skEvo)) {
+            const r = skEvo[fam] || {}, k = (this.data.knowledge || []).find(x => x.id === r.from) || {};
+            const rec = { id: r.root, name: k.name || r.from, level: 3, xp: 0, lane: 'skill', laneFamily: fam, fromSkill: r.from, choiceIds: [r.evo] };
+            if (r.root && r.evo && this.evolveAbility && this.evolveAbility(rec, r.evo)) s.skillEvolutions.push(rec);
+          }
+        });
+        if (v.npcSkillEvo) delete v.npcSkillEvo[newId];
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
-        const ripe = s.abilities.find(a => a.level >= 3);
-        if (ripe && this.stageEvolution) this.stageEvolution(ripe);
+        ask('choice', () => { const ripe = this.evolutionsWaiting ? this.evolutionsWaiting()[0] : null; if (ripe) this.stageEvolution(ripe); });
         s.knackChoices = null; s.knackChosen = true; // their first ability is already theirs
         // tracks: theirs
-        const x = (v.npcXp || {})[newId] || (this.npcXp ? this.npcXp(newId) : null) || {};
+        const x = (v.npcXp || {})[newId] || ask('tracks', () => this.npcXp ? this.npcXp(newId) : null) || {};
         s.tracks = {};
         for (const t of T.tracks) {
           const xp = x[t] || 0;
-          s.tracks[t] = { xp, level: this.trackLevelFor(xp) };
+          s.tracks[t] = { xp, level: ask('level', () => this.trackLevelFor(xp), 0) };
         }
         // a level-up sheet open for the dead bearer closes; theirs carry over
-        if (this.isLevelUpSheet && this.isLevelUpSheet()) s.abilityChoices = null;
+        if (ask('sheet', () => this.isLevelUpSheet && this.isLevelUpSheet(), true)) s.abilityChoices = null;
         s.levelUpQueue = (x.sheets || []).map(sh => ({ track: sh.track, level: sh.level, xp: x[sh.track] || 0 }));
         s.deedDay = Object.assign({}, ((v.npcDeedDay || {})[newId]) || {});
         // godhood: a person's build
@@ -846,7 +892,7 @@
         // names, without a new discovery, XP, integration or witness event.
         // A mistaken memory cannot overrule correct written knowledge.
         cx.plants = cx.plants || {};
-        const plants = this.plantsKnownBy ? this.plantsKnownBy(newId, v) : [];
+        const plants = ask('plants', () => this.plantsKnownBy ? this.plantsKnownBy(newId, v) : [], []);
         for (const pid of plants) {
           if (!(this.data.plants || []).some(p => p.id === pid)) continue;
           const old = cx.plants[pid], wrong = v.wrongAbout?.[newId]?.[pid];
@@ -858,7 +904,7 @@
           if (mistaken) {
             const named = (this.data.plants || []).find(p => p.id === wrong.wrongPid);
             entry.wrongAs = named?.name || wrong.wrongPid; entry.wrongPid = wrong.wrongPid;
-          } else if (entry.wrongAs) this.resolveWrongName(pid, 'their own memory');
+          } else if (entry.wrongAs) ask('plant name', () => this.resolveWrongName(pid, 'their own memory'));
           else delete entry.wrongPid;
         }
         const sk = ((v.npcSkills || {})[newId]) || [];
@@ -866,7 +912,7 @@
         // gear: what they owned and wore
         const eq = EQ();
         const defs = this.data.items || [];
-        const person = this.getPerson ? this.getPerson(newId) : null;
+        const person = ask('person', () => this.getPerson ? this.getPerson(newId) : null, null);
         const personItems = ((person && person.items) || []).slice();
         const BODY = ['melee', 'ranged', 'head', 'torso', 'legs', 'hands', 'shoes'];
         const WORN_SLOTS = BODY.concat(['acc1', 'acc2', 'acc3', 'acc4']);
@@ -953,7 +999,7 @@
         } catch (e) { warn('mantle languages', e); }
         if (person) { person.items = []; person.equipped = {}; person.stashed = []; } // the bearer's kit lives on scholar.* now — never counted twice
         // they are the bearer now: no villager records
-        for (const k of ['npcAbilities', 'npcGifts', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
+        for (const k of ['npcAbilities', 'npcGifts', 'npcBurn', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
         try { if (this.recomputeActiveSynergies) this.recomputeActiveSynergies(); } catch (e) { warn('mantle synergies', e); }
         try { this.tele('mantle_become', { from: oldId, to: newId, abilities: s.abilities.length, gear: Object.keys(s.equipped).length }); } catch (e) { warn('tele', e); }
         return true;

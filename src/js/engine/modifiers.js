@@ -61,6 +61,9 @@
   }
 
   function scaledValue(m, level) {
+    if (level > 1 && m.at) { // a card that names its number at a depth keeps it from there on
+      for (let l = level; l > 1; l--) if (m.at[l] !== undefined) return m.at[l];
+    }
     if (!m.scale || m.scale !== 'level' || level <= 1) return m.value;
     if (m.op === 'multiply') return Math.pow(m.value, level);
     return m.value * level; // add
@@ -79,9 +82,11 @@
   function ownedEntries(scholar) {
     const base = (scholar.abilities || []).concat(scholar.backgroundAbilities || []);
     const lane = laneEntries(scholar);
-    if (!lane.length) return base;
+    // A skill's evolution (game.js skillTopsOut), once it has turned.
+    const turned = (scholar.skillEvolutions || []).filter(e => e && e.evolution);
+    if (!lane.length) return turned.length ? base.concat(turned) : base;
     const have = new Set(base.map(e => (e && e.id) || e));
-    return base.concat(lane.filter(e => !have.has(e.id)));
+    return base.concat(lane.filter(e => !have.has(e.id)), turned);
   }
 
   function collectModifiers(scholar, abilitiesData, synergiesData) {
@@ -97,13 +102,14 @@
       const id = (entry && entry.id) || entry;
       // EVOLUTION: evolved forms keep their root's modifiers (look up by
       // evolvedFrom), scaled at the entry's level (3, the capstone).
-      const a = byId[id] || (entry && entry.evolvedFrom ? byId[entry.evolvedFrom] : null);
+      // A skill's evolution adds its own; its root's are the skill's (lane entry).
+      const a = entry && entry.laneFamily ? null : (byId[id] || (entry && entry.evolvedFrom ? byId[entry.evolvedFrom] : null));
       // A gift lying still on a hungry day does nothing (villager-magic.js settleGifts).
       if (scholar.giftRest && byId[id] && global.Scattering.modifiers.giftRests && global.Scattering.modifiers.giftRests(byId[id])) return;
       if (a && a.modifiers) {
         const lvl = levelOf(entry);
         for (const m of a.modifiers) {
-          out.push(Object.assign({}, m, { value: scaledValue(m, lvl) }));
+          out.push(Object.assign({}, m, { value: scaledValue(m, lvl), gift: a.id }));
         }
       }
       // EVOLUTION (2026-10-11): evolved forms carry their own modifiers on
@@ -111,7 +117,7 @@
       // still apply via byId above — evolution ADDS, never replaces.
       if (entry && entry.evolution && entry.evolution.modifiers) {
         for (const m of entry.evolution.modifiers) {
-          out.push(Object.assign({ source: 'evolution:' + entry.evolution.id }, m));
+          out.push(Object.assign({ source: 'evolution:' + entry.evolution.id }, m, a ? { gift: a.id } : {}));
         }
       }
     });
@@ -409,10 +415,8 @@
   // and never speaks engine. Level scaling mirrors scaledValue().
   function describeModifier(m, level) {
     if (!m || !m.target) return null;
-    var v = m.value;
-    if (m.scale === 'level' && level > 1) {
-      v = (m.op === 'multiply') ? Math.pow(m.value, level) : m.value * level;
-    }
+    var v = scaledValue(m, level || 1);
+    if (m.op === 'add' && v === 0) return null; // nothing at this depth yet
     var T = MOD_NOUNS[m.target];
     if (!T) {
       // cleaned generic fallback — better than "multiply 0.85"
@@ -438,6 +442,7 @@
   // phrasings (v>1 good-news / v<1 reduction); `noun` is the add phrasing
   // with `chance:true` for probability-point adds (shown as %).
   var MOD_NOUNS = {
+    'forage.yield':            { more: 'from foraging', less: 'from foraging' },
     'travel.cost_mult':        { more: 'travel cost', less: 'travel cost' },
     'travel.encounter_chance': { more: 'run-ins while traveling', less: 'run-ins while traveling' },
     'carry.weight_mult':       { more: 'pack weight', less: 'pack weight' },
@@ -448,6 +453,7 @@
     'combat.trade_window':     { noun: 'attack when trading blows' },
     'craft.success':           { more: 'crafting success', less: 'crafting success' },
     'drama.resolve_bonus':     { noun: 'resolve when settling village drama' },
+    'healing.true_cure':       { custom: function () { return 'a treated sickness ends, not just eases'; } },
     'fire.heat':               { noun: 'fire heat (each point: fires burn ~25% stronger)' },
     'fire.success':            { noun: 'fire-starting success', chance: true },
     'food.bank_mult':          { custom: function (op, v) { return (op === 'multiply' ? trimNum(v) + 'x calorie bank' : '+' + trimNum(v) + ' calorie bank'); } },
@@ -472,6 +478,7 @@
     'water.rain_catch':        { more: 'rainwater caught', less: 'rainwater caught', noun: 'L rainwater caught' },
     'armor.flat':              { noun: 'armor' },
     // GOD-PATH (2026-10-14): keeper and dealer modifiers.
+    'keepsake.story_bond':     { custom: function () { return 'what you live through sinks deeper into a worn keepsake'; } },
     'keepsake.bond_mult':      { custom: function (op, v) { return (op === 'multiply' ? trimNum(v) + 'x keepsake growth while worn' : '+' + trimNum(v) + ' keepsake bond'); } },
     'trade.price_mult':        { more: 'trader prices', less: 'trader prices' },
     'trade.tariff_mult':       { more: 'trade-route income', less: 'trade-route income' },

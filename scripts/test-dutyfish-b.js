@@ -12,6 +12,13 @@
 // SENSE: prints the widening voice lines from a lean run for human reading.
 //
 // Usage: FEASTSCALE_R13=1 node scripts/test-dutyfish-b.js
+//
+// A PARKED EXPERIMENT, on no list (w5 2026-12-24). It guards a bot arm that is
+// off by default, not the game. Run it with FEASTSCALE_R13=1; without it five
+// checks fail only because the arm stops. With it 12 pass and 3 fail, because
+// the game moved on and is right: people may refuse an ask, so 4 of the 6 free
+// people fish, not 5 (G2a, G2b); and a prepared stock of raw food rots on day
+// 4, so the pantry is lean again that evening (G1a).
 'use strict';
 const { execSync } = require('child_process');
 const { loadGame, setupGame, runDays } = require('./sim-harness');

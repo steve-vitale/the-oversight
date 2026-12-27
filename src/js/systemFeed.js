@@ -26,7 +26,8 @@
 //   - playCut(items): a screen drew these lines cut short ("..."): unread again until the line is opened (playShow(items, 'opened'))
 //   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text]}: the narration lines no screen let you read, oldest first, for the night's and first light's "You may have missed"; taken once
 //   - missedTake(day, n, surface): the taker both use; only lines that matter (missWeight >= 3), best first, at most MISS_SHOW; the rest marked dropped (in Messages) -> {top, rest, dropped}
-//   - missWeight(text) -> how much a missed line matters: an ask or decision, harm or loss, your own things, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
+//   - missWeight(text, entry?) -> how much a missed line matters (an entry its sayer flagged with missFloor counts at least that): an ask or decision, harm or loss, your own things, asked work that stopped, food ground given out, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
+//   - screenWords(text) -> string: a log line as a screen says it: a trust change printed as a number ("(Trust +5.)", "Trust -5.", "trust +3", "Trust in you: -8") becomes words (trustShiftWords); nothing else changes. The log keeps its numbers (tests, analyzers, missWeight read the original)
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
 // rules:
 //   - nothing_dropped: every noted line ends shown on a surface, listed at night, or filtered with a recorded reason; the night takes every line still unseen
@@ -157,7 +158,25 @@
         const m = (G._miss || []).find(x => x.e === it.e);
         if (m && m.seen !== 'opened') m.seen = surface || 'place';
       }
-      return (items || []).map(it => it.text).join(' ');
+      return G.screenWords((items || []).map(it => it.text).join(' '));
+    },
+    // TRUST IN WORDS AT THE SCREEN (w12 2026-12-25, coordinator: "Growth is
+    // felt" / "If you don't know, it doesn't show"): about 150 log lines
+    // print a trust change as a number. The log keeps them (tests and
+    // analyzers read it, missWeight ranks it); each screen that draws a log
+    // line passes it through here. Only the known forms; every other number
+    // (kcal, days, HP, tension) comes through unchanged.
+    screenWords(text) {
+      const t = String(text == null ? '' : text);
+      if (!/[Tt]rust/.test(t)) return t;
+      const words = (n) => { try { return G.trustShiftWords ? G.trustShiftWords(n) : (n > 0 ? 'trust grows' : n < 0 ? 'trust falls' : 'trust holds'); } catch (err) { console.warn('[systemFeed] trust words', err); return n > 0 ? 'trust grows' : 'trust falls'; } };
+      const num = (sign, d) => (sign === '-' || sign === '\u2212' ? -1 : 1) * Number(d);
+      const keepCase = (T, w) => T === 'T' ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+      return t
+        // "Trust in you: -8", "Trust with Ashford: +3"
+        .replace(/\b([Tt])rust (in|with) ([^:()\n]{1,40}): ([+\u2212-]?)(\d+)/g, (m, T, prep, who, sign, d) => keepCase(T, words(num(sign || '+', d)).replace(/^trust/, `trust ${prep} ${who}`)))
+        // "(Trust +5.)", "Trust -5.", "trust +3 with each", "trust -15)"
+        .replace(/\b([Tt])rust ([+\u2212-])\s?(\d+)/g, (m, T, sign, d) => keepCase(T, words(num(sign, d))));
     },
     feedTonight(day) { return G.feedTake(day, 2, 'night'); },
     feedDawn(day) { return G.feedTake(day, 1, 'dawn'); },
@@ -171,7 +190,7 @@
       const top = ranked.slice(0, n), rest = ranked.slice(n);
       for (const x of top) x.shown = surface;
       for (const x of rest) x.listed = surface;
-      const order = arr => arr.slice().sort((a, b) => open.indexOf(a) - open.indexOf(b)).map(n => n.text);
+      const order = arr => arr.slice().sort((a, b) => open.indexOf(a) - open.indexOf(b)).map(n => G.screenWords(n.text));
       return { top: order(top), rest: order(rest) };
     },
     // ---- Words the top line never let you read (blind study 1, B1) ----
@@ -201,12 +220,15 @@
     // dawn of day 2: nobody reads 49 lines, and they buried the death at
     // the top). The rest stay in Messages (the log); they are marked
     // dropped, never silently lost. -> {top, rest, dropped}
-    missWeight(text) {
+    missWeight(text, e) {
       const t = String(text || '');
       // Haven's routine (who walks out, gossip at the fire, a lesson passed
       // on, a plant mulled over) stays in Messages.
       if (MISS_ROUTINE.some(re => re.test(t))) return 0;
       let w = 0;
+      // A line its sayer flagged as one that must show (seenWord.js: dangerous
+      // sign, or the first news of a kind), by what it is, never by its words.
+      if (e && typeof e === 'object' && (e.missFloor | 0) > 0) w = e.missFloor | 0;
       if (/\((Talk to|Ask them|Answer)|weigh in|wants to know|asks you|\?"/.test(t)) w += 4;
       if (/\b(died|dead|death|killed|dying|hurt|hurting|wounded|bleed|sick|fever|poison|starv|thirst|stole|stolen|raid|missing|lost|left Haven|ran off)/i.test(t)) w += 4;
       if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
@@ -217,6 +239,10 @@
       // (4 and a name), above an open question (4): in the famine the card
       // is for, a crowded morning of sickness and asks had dropped it.
       if (/\b(tribute|owed|arrears)\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;
+      // Work you asked for that has stopped, and food ground that has given
+      // out: both wait on what you do next (w5 2026-12-24).
+      if (/"I'm not doing that for you any more\."|\bstop .{3,40} until you ask again\./.test(t)) w += 4;
+      if (/The village needs new ground\.|the water's fished out\./.test(t)) w += 3;
       try {
         const v = (G.state && G.state.village) || {};
         for (const id of v.roster || []) {
@@ -232,10 +258,11 @@
       const d = day == null ? today() : day;
       const open = (G._miss || []).filter(x => !x.seen && !x.listed && x.day <= d);
       for (const x of open) x.listed = surface;
-      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text) })).filter(r => r.w >= 3)
+      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text, x.e) })).filter(r => r.w >= 3)
         .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, MISS_SHOW).map(r => r.x);
       for (const x of open) if (ranked.indexOf(x) < 0) x.dropped = true;
-      return { top: ranked.slice(0, n).map(x => x.text), rest: ranked.slice(n).map(x => x.text), dropped: open.length - ranked.length };
+      // Ranked on the original line (missWeight above); shown in words.
+      return { top: ranked.slice(0, n).map(x => G.screenWords(x.text)), rest: ranked.slice(n).map(x => G.screenWords(x.text)), dropped: open.length - ranked.length };
     },
     missedTonight(day) { return G.missedTake(day, 2, 'night'); },
     missedDawn(day) { return G.missedTake(day, 2, 'dawn'); },

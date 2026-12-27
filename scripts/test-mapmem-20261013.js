@@ -64,13 +64,13 @@ async function main() {
   v.pantry = []; v.pantryKcal = 0;
 
   // rig a monster corpse on another node with meat on it
-  // hushwolf: edible.calories 1400, unknown descriptor pre-identification
+  // dustboar: edible.calories 22000; a body worth the walk: since w16 2026-12-24 a haul is weighed as a food trip, unknown descriptor pre-identification
   const node = { x: hx + 2, y: hy + 1 };
   const corpse = {
-    id: 'probe-corpse-mapmem-1', kind: 'monster', monsterId: 'hushwolf',
+    id: 'probe-corpse-mapmem-1', kind: 'monster', monsterId: 'dustboar',
     name: 'something', descriptor: 'a hound of static',
     node, mx: 4, my: 4, dayDied: day, cause: 'combat', killerId: vid,
-    items: [carcassItem('hushwolf', 1400, day + 3)],
+    items: [carcassItem('dustboar', 22000, day + 3)],
     looted: false, buried: false,
   };
   Game.corpses().push(corpse);
@@ -85,14 +85,14 @@ async function main() {
   console.log('PASS a: villager perceives corpse on another node and remembers it');
 
   // --- (f) knowledge gating: label is the descriptor, not the true name
-  const mdef = (Game.data.monsters || []).find(m => m.id === 'hushwolf');
+  const mdef = (Game.data.monsters || []).find(m => m.id === 'dustboar');
   const trueName = mdef && mdef.name;
   assert(site.label !== trueName, `label must not be the true name pre-identification (got "${site.label}")`);
   console.log(`PASS f: stored label is knowledge-gated ("${site.label}" not "${trueName}")`);
 
   // mark the species food-safe (village learned it) so the haul is honest
   Game.state.codex.monsters = Game.state.codex.monsters || {};
-  Game.state.codex.monsters.hushwolf = { foodSafe: true, foodSafeHow: 'tested' };
+  Game.state.codex.monsters.dustboar = { foodSafe: true, foodSafeHow: 'tested' };
 
   // --- (g) gossip spread: tell another villager
   const vid2 = (v.roster || []).find(id => id !== Game.villagerId && id !== vid);
@@ -176,10 +176,10 @@ async function main() {
 
   // --- (e) expired memories purge
   const corpse2 = {
-    id: 'probe-corpse-mapmem-2', kind: 'monster', monsterId: 'hushwolf',
+    id: 'probe-corpse-mapmem-2', kind: 'monster', monsterId: 'dustboar',
     name: 'something', node: { x: hx - 2, y: hy }, mx: 4, my: 4,
     dayDied: day - 10, cause: 'combat',
-    items: [carcassItem('hushwolf', 1400, day - 7)], // long spoiled
+    items: [carcassItem('dustboar', 22000, day - 7)], // long spoiled
     looted: false, buried: false,
   };
   Game.corpses().push(corpse2);
@@ -188,7 +188,7 @@ async function main() {
   // age the first site past its spoil clock
   const mem2 = Game.mapmemOf(vid);
   mem2.sites.push({ nx: node.x, ny: node.y, kind: 'corpse', ref: 'gone',
-    label: 'x', mid: 'hushwolf', estKcal: 100, seenDay: day - 9,
+    label: 'x', mid: 'dustboar', estKcal: 100, seenDay: day - 9,
     spoilBy: day - 6, secondhand: false, toldBy: null });
   const purged = Game.mapmemPurge(vid);
   assert(!purged.some(x => x.ref === 'gone'), 'expired memory must purge');
@@ -197,15 +197,15 @@ async function main() {
   // --- cap: memory bounded
   for (let i = 0; i < 20; i++) {
     Game.mapmemOf(vid).sites.push({ nx: hx, ny: hy, kind: 'corpse', ref: 'cap-' + i,
-      label: 'x', mid: 'hushwolf', estKcal: 10 + i, seenDay: day,
+      label: 'x', mid: 'dustboar', estKcal: 10 + i, seenDay: day,
       spoilBy: day + 3, secondhand: false, toldBy: null });
   }
   // trigger cap enforcement via a fresh remember
   const corpse3 = {
-    id: 'probe-corpse-mapmem-3', kind: 'monster', monsterId: 'hushwolf',
+    id: 'probe-corpse-mapmem-3', kind: 'monster', monsterId: 'dustboar',
     name: 'something', node: { x: hx + 1, y: hy }, mx: 4, my: 4,
     dayDied: day, cause: 'combat',
-    items: [carcassItem('hushwolf', 1400, day + 3)],
+    items: [carcassItem('dustboar', 22000, day + 3)],
     looted: false, buried: false,
   };
   Game.corpses().push(corpse3);

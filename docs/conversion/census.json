@@ -14,7 +14,7 @@
    "system": "abilityActions",
    "file": "abilityActions.js",
    "reach": "play-loop",
-   "functions": 5,
+   "functions": 7,
    "playLoop": 1,
    "classicOnly": 1
   },
@@ -38,7 +38,7 @@
    "system": "betrayal",
    "file": "betrayal.js",
    "reach": "classic",
-   "functions": 59,
+   "functions": 72,
    "playLoop": 0,
    "classicOnly": 4
   },
@@ -46,7 +46,7 @@
    "system": "bond-initiation",
    "file": "bond-initiation.js",
    "reach": "engine",
-   "functions": 23,
+   "functions": 25,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -72,6 +72,14 @@
    "reach": "play-loop",
    "functions": 15,
    "playLoop": 1,
+   "classicOnly": 0
+  },
+  {
+   "system": "burial",
+   "file": "burial.js",
+   "reach": "play-loop",
+   "functions": 13,
+   "playLoop": 3,
    "classicOnly": 0
   },
   {
@@ -158,7 +166,7 @@
    "system": "conversation",
    "file": "conversation.js",
    "reach": "play-loop",
-   "functions": 38,
+   "functions": 44,
    "playLoop": 2,
    "classicOnly": 0
   },
@@ -214,17 +222,17 @@
    "system": "corpses",
    "file": "corpses.js",
    "reach": "play-loop",
-   "functions": 17,
-   "playLoop": 1,
-   "classicOnly": 10
+   "functions": 23,
+   "playLoop": 7,
+   "classicOnly": 4
   },
   {
    "system": "corruption",
    "file": "corruption.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 9,
-   "playLoop": 0,
-   "classicOnly": 1
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "system": "darkPulls",
@@ -270,7 +278,7 @@
    "system": "encounters",
    "file": "encounters.js",
    "reach": "play-loop",
-   "functions": 22,
+   "functions": 24,
    "playLoop": 3,
    "classicOnly": 1
   },
@@ -313,6 +321,14 @@
    "functions": 4,
    "playLoop": 0,
    "classicOnly": 1
+  },
+  {
+   "system": "farCopy",
+   "file": "engine/farCopy.js",
+   "reach": "play-loop",
+   "functions": 4,
+   "playLoop": 2,
+   "classicOnly": 0
   },
   {
    "system": "favor-company",
@@ -406,8 +422,8 @@
    "system": "finale-campaign",
    "file": "finale-campaign.js",
    "reach": "play-loop",
-   "functions": 11,
-   "playLoop": 1,
+   "functions": 13,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -422,7 +438,7 @@
    "system": "food",
    "file": "food.js",
    "reach": "play-loop",
-   "functions": 32,
+   "functions": 33,
    "playLoop": 14,
    "classicOnly": 0
   },
@@ -430,7 +446,7 @@
    "system": "foodPower",
    "file": "foodPower.js",
    "reach": "engine",
-   "functions": 10,
+   "functions": 12,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -438,7 +454,7 @@
    "system": "foodStore",
    "file": "foodStore.js",
    "reach": "play-loop",
-   "functions": 23,
+   "functions": 28,
    "playLoop": 3,
    "classicOnly": 1
   },
@@ -462,23 +478,23 @@
    "system": "game-core",
    "file": "game.js",
    "reach": "play-loop",
-   "functions": 103,
-   "playLoop": 22,
+   "functions": 105,
+   "playLoop": 23,
    "classicOnly": 16
   },
   {
    "system": "game-state",
    "file": "engine/state.js",
    "reach": "play-loop",
-   "functions": 18,
+   "functions": 22,
    "playLoop": 1,
-   "classicOnly": 5
+   "classicOnly": 7
   },
   {
    "system": "gardenCultivation",
    "file": "gardenCultivation.js",
    "reach": "play-loop",
-   "functions": 68,
+   "functions": 78,
    "playLoop": 1,
    "classicOnly": 4
   },
@@ -494,7 +510,7 @@
    "system": "godpath",
    "file": "godpath.js",
    "reach": "play-loop",
-   "functions": 32,
+   "functions": 33,
    "playLoop": 4,
    "classicOnly": 1
   },
@@ -518,8 +534,8 @@
    "system": "haven-life",
    "file": "havenLife.js",
    "reach": "play-loop",
-   "functions": 16,
-   "playLoop": 12,
+   "functions": 17,
+   "playLoop": 13,
    "classicOnly": 0
   },
   {
@@ -550,7 +566,7 @@
    "system": "hierarchy",
    "file": "hierarchy.js",
    "reach": "play-loop",
-   "functions": 69,
+   "functions": 71,
    "playLoop": 32,
    "classicOnly": 1
   },
@@ -574,8 +590,8 @@
    "system": "journeys",
    "file": "journeys.js",
    "reach": "play-loop",
-   "functions": 26,
-   "playLoop": 15,
+   "functions": 31,
+   "playLoop": 19,
    "classicOnly": 1
   },
   {
@@ -590,9 +606,17 @@
    "system": "keepsakes",
    "file": "keepsakes.js",
    "reach": "play-loop",
-   "functions": 26,
-   "playLoop": 3,
+   "functions": 29,
+   "playLoop": 4,
    "classicOnly": 2
+  },
+  {
+   "system": "killCarry",
+   "file": "killCarry.js",
+   "reach": "play-loop",
+   "functions": 12,
+   "playLoop": 1,
+   "classicOnly": 0
   },
   {
    "system": "ladder",
@@ -606,15 +630,15 @@
    "system": "landmarks",
    "file": "landmarks.js",
    "reach": "play-loop",
-   "functions": 9,
-   "playLoop": 3,
+   "functions": 10,
+   "playLoop": 5,
    "classicOnly": 2
   },
   {
    "system": "leadership",
    "file": "ledger.js",
    "reach": "classic",
-   "functions": 20,
+   "functions": 21,
    "playLoop": 0,
    "classicOnly": 1
   },
@@ -622,7 +646,7 @@
    "system": "lifeseed",
    "file": "lifeseed.js",
    "reach": "engine",
-   "functions": 9,
+   "functions": 13,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -638,7 +662,7 @@
    "system": "membership",
    "file": "membership.js",
    "reach": "play-loop",
-   "functions": 31,
+   "functions": 43,
    "playLoop": 9,
    "classicOnly": 3
   },
@@ -654,7 +678,7 @@
    "system": "metaProgression",
    "file": "metaProgression.js",
    "reach": "classic",
-   "functions": 33,
+   "functions": 34,
    "playLoop": 0,
    "classicOnly": 2
   },
@@ -662,7 +686,7 @@
    "system": "minds",
    "file": "minds.js",
    "reach": "engine",
-   "functions": 18,
+   "functions": 23,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -702,7 +726,7 @@
    "system": "network-campaign",
    "file": "network-campaign.js",
    "reach": "play-loop",
-   "functions": 9,
+   "functions": 12,
    "playLoop": 1,
    "classicOnly": 1
   },
@@ -774,7 +798,7 @@
    "system": "party",
    "file": "party.js",
    "reach": "play-loop",
-   "functions": 33,
+   "functions": 36,
    "playLoop": 1,
    "classicOnly": 4
   },
@@ -1027,6 +1051,14 @@
    "classicOnly": 0
   },
   {
+   "system": "seen-word",
+   "file": "seenWord.js",
+   "reach": "unwired",
+   "functions": 5,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "shelter",
    "file": "shelter.js",
    "reach": "play-loop",
@@ -1054,7 +1086,7 @@
    "system": "sig-w4",
    "file": "sigW4.js",
    "reach": "classic",
-   "functions": 26,
+   "functions": 28,
    "playLoop": 0,
    "classicOnly": 2
   },
@@ -1107,6 +1139,14 @@
    "classicOnly": 1
   },
   {
+   "system": "stand-or-run",
+   "file": "standOrRun.js",
+   "reach": "play-loop",
+   "functions": 4,
+   "playLoop": 2,
+   "classicOnly": 0
+  },
+  {
    "system": "standing",
    "file": "standing.js",
    "reach": "engine",
@@ -1126,7 +1166,7 @@
    "system": "statusEffects",
    "file": "statusEffects.js",
    "reach": "classic",
-   "functions": 24,
+   "functions": 26,
    "playLoop": 0,
    "classicOnly": 4
   },
@@ -1134,15 +1174,15 @@
    "system": "systemFeed",
    "file": "systemFeed.js",
    "reach": "play-loop",
-   "functions": 15,
+   "functions": 16,
    "playLoop": 10,
-   "classicOnly": 0
+   "classicOnly": 1
   },
   {
    "system": "table",
    "file": "table.js",
    "reach": "play-loop",
-   "functions": 54,
+   "functions": 55,
    "playLoop": 5,
    "classicOnly": 0
   },
@@ -1278,9 +1318,9 @@
    "system": "tracks",
    "file": "tracks.js",
    "reach": "play-loop",
-   "functions": 39,
+   "functions": 40,
    "playLoop": 3,
-   "classicOnly": 6
+   "classicOnly": 7
   },
   {
    "system": "trial-deeds",
@@ -1326,8 +1366,8 @@
    "system": "villageAgency",
    "file": "villageAgency.js",
    "reach": "play-loop",
-   "functions": 36,
-   "playLoop": 7,
+   "functions": 40,
+   "playLoop": 8,
    "classicOnly": 0
   },
   {
@@ -1350,7 +1390,7 @@
    "system": "villager-brain",
    "file": "villager-brain.js",
    "reach": "play-loop",
-   "functions": 21,
+   "functions": 22,
    "playLoop": 1,
    "classicOnly": 0
   },
@@ -1382,7 +1422,7 @@
    "system": "villager-magic",
    "file": "villager-magic.js",
    "reach": "engine",
-   "functions": 21,
+   "functions": 32,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -1390,7 +1430,7 @@
    "system": "villager-mapmem",
    "file": "villager-mapmem.js",
    "reach": "engine",
-   "functions": 10,
+   "functions": 14,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -1398,7 +1438,7 @@
    "system": "villager-objectives",
    "file": "villager-objectives.js",
    "reach": "play-loop",
-   "functions": 24,
+   "functions": 42,
    "playLoop": 1,
    "classicOnly": 0
   },
@@ -1451,6 +1491,14 @@
    "classicOnly": 1
   },
   {
+   "system": "whole-action",
+   "file": "wholeAction.js",
+   "reach": "engine",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "win-plan",
    "file": "win-plan.js",
    "reach": "engine",
@@ -1470,7 +1518,7 @@
  "areas": [
   {
    "area": "TIME ECONOMY",
-   "line": 291,
+   "line": 301,
    "reach": "classic",
    "methods": 1,
    "playLoop": 0,
@@ -1478,7 +1526,7 @@
   },
   {
    "area": "REGIONS",
-   "line": 396,
+   "line": 408,
    "reach": "play-loop",
    "methods": 23,
    "playLoop": 1,
@@ -1486,15 +1534,15 @@
   },
   {
    "area": "EXPEDITION SETUP",
-   "line": 638,
+   "line": 650,
    "reach": "play-loop",
-   "methods": 52,
+   "methods": 53,
    "playLoop": 2,
    "classicOnly": 4
   },
   {
    "area": "NON-VERBAL COMMUNICATION",
-   "line": 3168,
+   "line": 3192,
    "reach": "play-loop",
    "methods": 30,
    "playLoop": 5,
@@ -1502,7 +1550,7 @@
   },
   {
    "area": "THEFT & INTIMIDATION",
-   "line": 4440,
+   "line": 4464,
    "reach": "classic",
    "methods": 5,
    "playLoop": 0,
@@ -1510,7 +1558,7 @@
   },
   {
    "area": "SOCIAL ACTIONS: paths to the content",
-   "line": 4715,
+   "line": 4739,
    "reach": "play-loop",
    "methods": 11,
    "playLoop": 4,
@@ -1518,7 +1566,7 @@
   },
   {
    "area": "LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC",
-   "line": 5675,
+   "line": 5699,
    "reach": "play-loop",
    "methods": 27,
    "playLoop": 9,
@@ -1526,7 +1574,7 @@
   },
   {
    "area": "LEADER PLAYSTYLE: DELEGATION",
-   "line": 6640,
+   "line": 6664,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 3,
@@ -1534,47 +1582,47 @@
   },
   {
    "area": "REMOTE ASSIGNMENT: leadership abilities",
-   "line": 7048,
-   "reach": "classic",
-   "methods": 23,
-   "playLoop": 0,
+   "line": 7076,
+   "reach": "play-loop",
+   "methods": 24,
+   "playLoop": 1,
    "classicOnly": 1
   },
   {
    "area": "LIVING WORLD: the land remembers",
-   "line": 9402,
+   "line": 9320,
    "reach": "play-loop",
-   "methods": 10,
+   "methods": 9,
    "playLoop": 1,
    "classicOnly": 1
   },
   {
    "area": "VILLAGE KNOWLEDGE POOL",
-   "line": 9636,
+   "line": 9533,
    "reach": "play-loop",
-   "methods": 114,
+   "methods": 119,
    "playLoop": 26,
-   "classicOnly": 27
+   "classicOnly": 26
   },
   {
    "area": "DISEASE REWORK",
-   "line": 15158,
+   "line": 15157,
    "reach": "play-loop",
    "methods": 28,
-   "playLoop": 2,
+   "playLoop": 4,
    "classicOnly": 10
   },
   {
    "area": "LINE OF SIGHT",
-   "line": 15967,
+   "line": 15968,
    "reach": "play-loop",
-   "methods": 112,
+   "methods": 114,
    "playLoop": 26,
    "classicOnly": 23
   },
   {
    "area": "ALIVE: needs-driven villagers",
-   "line": 19120,
+   "line": 19173,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1582,15 +1630,15 @@
   },
   {
    "area": "STRANGERS → PEOPLE",
-   "line": 19144,
+   "line": 19197,
    "reach": "play-loop",
    "methods": 22,
-   "playLoop": 4,
-   "classicOnly": 4
+   "playLoop": 5,
+   "classicOnly": 3
   },
   {
    "area": "GOALS",
-   "line": 19459,
+   "line": 19512,
    "reach": "classic",
    "methods": 7,
    "playLoop": 0,
@@ -1598,7 +1646,7 @@
   },
   {
    "area": "REPUTATION",
-   "line": 19595,
+   "line": 19648,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1606,15 +1654,15 @@
   },
   {
    "area": "LEADERSHIP COMPETITION",
-   "line": 20393,
+   "line": 20446,
    "reach": "play-loop",
-   "methods": 25,
+   "methods": 27,
    "playLoop": 2,
    "classicOnly": 0
   },
   {
    "area": "KNOWLEDGE TAXONOMY: knowledge about ANYTHING",
-   "line": 21736,
+   "line": 21836,
    "reach": "classic",
    "methods": 16,
    "playLoop": 0,
@@ -1622,7 +1670,7 @@
   },
   {
    "area": "NPC TIME ECONOMY",
-   "line": 22132,
+   "line": 22238,
    "reach": "play-loop",
    "methods": 5,
    "playLoop": 2,
@@ -1630,7 +1678,7 @@
   },
   {
    "area": "DAY/NIGHT: continuous time",
-   "line": 22279,
+   "line": 22387,
    "reach": "play-loop",
    "methods": 32,
    "playLoop": 2,
@@ -1638,7 +1686,7 @@
   },
   {
    "area": "SLEEP",
-   "line": 23535,
+   "line": 23655,
    "reach": "play-loop",
    "methods": 13,
    "playLoop": 6,
@@ -1646,7 +1694,7 @@
   },
   {
    "area": "THE COMMONS",
-   "line": 24724,
+   "line": 24862,
    "reach": "engine",
    "methods": 2,
    "playLoop": 0,
@@ -1654,7 +1702,7 @@
   },
   {
    "area": "HAVEN RAID COOLDOWN",
-   "line": 24833,
+   "line": 24971,
    "reach": "engine",
    "methods": 4,
    "playLoop": 0,
@@ -1662,15 +1710,15 @@
   },
   {
    "area": "FARMING",
-   "line": 24916,
+   "line": 25054,
    "reach": "play-loop",
-   "methods": 25,
+   "methods": 29,
    "playLoop": 3,
    "classicOnly": 11
   },
   {
    "area": "ALIVE: monsters are animals",
-   "line": 25636,
+   "line": 25875,
    "reach": "engine",
    "methods": 2,
    "playLoop": 0,
@@ -1678,15 +1726,15 @@
   },
   {
    "area": "MONSTER KNOWLEDGE: progressive disclosure",
-   "line": 25646,
+   "line": 25885,
    "reach": "play-loop",
-   "methods": 28,
-   "playLoop": 3,
-   "classicOnly": 3
+   "methods": 29,
+   "playLoop": 4,
+   "classicOnly": 4
   },
   {
    "area": "VILLAGE NAMING",
-   "line": 26323,
+   "line": 26566,
    "reach": "play-loop",
    "methods": 15,
    "playLoop": 2,
@@ -1694,7 +1742,7 @@
   },
   {
    "area": "STANCE MACHINE: monsters are animals",
-   "line": 26835,
+   "line": 27078,
    "reach": "play-loop",
    "methods": 27,
    "playLoop": 5,
@@ -1702,15 +1750,15 @@
   },
   {
    "area": "RELIC BOND",
-   "line": 28112,
+   "line": 28367,
    "reach": "play-loop",
-   "methods": 49,
+   "methods": 60,
    "playLoop": 3,
-   "classicOnly": 7
+   "classicOnly": 8
   },
   {
    "area": "1. FAN CARE PACKAGE",
-   "line": 29633,
+   "line": 30022,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1718,7 +1766,7 @@
   },
   {
    "area": "2. THE QUIET WOODS",
-   "line": 29684,
+   "line": 30073,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1726,7 +1774,7 @@
   },
   {
    "area": "3. SYSTEM COOKING LESSON",
-   "line": 29755,
+   "line": 30144,
    "reach": "unwired",
    "methods": 1,
    "playLoop": 0,
@@ -1734,7 +1782,7 @@
   },
   {
    "area": "4. RIVER TRADER",
-   "line": 29816,
+   "line": 30205,
    "reach": "play-loop",
    "methods": 4,
    "playLoop": 3,
@@ -1742,7 +1790,7 @@
   },
   {
    "area": "5. TRIAL OF THE SYSTEM",
-   "line": 29946,
+   "line": 30335,
    "reach": "engine",
    "methods": 5,
    "playLoop": 0,
@@ -1750,7 +1798,7 @@
   },
   {
    "area": "6. STORM FRONT",
-   "line": 30121,
+   "line": 30510,
    "reach": "play-loop",
    "methods": 9,
    "playLoop": 3,
@@ -1758,7 +1806,7 @@
   },
   {
    "area": "SYSTEM QUESTS",
-   "line": 30995,
+   "line": 31401,
    "reach": "play-loop",
    "methods": 18,
    "playLoop": 4,
@@ -1766,15 +1814,15 @@
   },
   {
    "area": "ABILITY LANES",
-   "line": 31906,
+   "line": 32341,
    "reach": "play-loop",
-   "methods": 16,
+   "methods": 18,
    "playLoop": 2,
    "classicOnly": 2
   },
   {
    "area": "KNOWLEDGE EFFECTS",
-   "line": 32171,
+   "line": 32636,
    "reach": "engine",
    "methods": 10,
    "playLoop": 0,
@@ -1782,31 +1830,31 @@
   },
   {
    "area": "ABILITY SYNERGIES",
-   "line": 32325,
+   "line": 32790,
    "reach": "play-loop",
-   "methods": 66,
+   "methods": 68,
    "playLoop": 5,
    "classicOnly": 4
   },
   {
    "area": "THE FEAST BUNDLE",
-   "line": 35210,
+   "line": 35720,
    "reach": "play-loop",
    "methods": 37,
-   "playLoop": 4,
+   "playLoop": 5,
    "classicOnly": 2
   },
   {
    "area": "TURN-BASED GRID COMBAT",
-   "line": 37890,
+   "line": 38440,
    "reach": "play-loop",
-   "methods": 39,
+   "methods": 40,
    "playLoop": 6,
    "classicOnly": 2
   },
   {
    "area": "earned knowledge",
-   "line": 39779,
+   "line": 40362,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1814,7 +1862,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 39837,
+   "line": 40420,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 1,
@@ -1822,7 +1870,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 40178,
+   "line": 40761,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1830,15 +1878,15 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 40781,
+   "line": 41364,
    "reach": "play-loop",
-   "methods": 82,
-   "playLoop": 5,
+   "methods": 98,
+   "playLoop": 6,
    "classicOnly": 17
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 45405,
+   "line": 46155,
    "reach": "classic",
    "methods": 31,
    "playLoop": 0,
@@ -1846,7 +1894,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 45917,
+   "line": 46667,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1854,7 +1902,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 46835,
+   "line": 47585,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1862,7 +1910,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 47129,
+   "line": 47880,
    "reach": "classic",
    "methods": 15,
    "playLoop": 0,
@@ -1870,15 +1918,15 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 48424,
+   "line": 49186,
    "reach": "play-loop",
-   "methods": 31,
-   "playLoop": 2,
+   "methods": 37,
+   "playLoop": 3,
    "classicOnly": 4
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 52203,
+   "line": 53075,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 8,
@@ -1951,6 +1999,7 @@
     "game.js",
     "heldPlaces.js",
     "journeys.js",
+    "killCarry.js",
     "perceive.js",
     "placeLore.js",
     "playloop.js",
@@ -2064,6 +2113,7 @@
     "villageAgency.js",
     "villager-agency.js",
     "villager-build.js",
+    "villager-objectives.js",
     "villager-roster.js"
    ]
   },
@@ -2158,7 +2208,8 @@
    "reach": "classic",
    "readers": [
     "app.js",
-    "game.js"
+    "game.js",
+    "villager-magic.js"
    ]
   },
   {
@@ -2202,7 +2253,8 @@
    "reach": "engine",
    "readers": [
     "game.js",
-    "gardenCultivation.js"
+    "gardenCultivation.js",
+    "villager-objectives.js"
    ]
   },
   {
@@ -2276,6 +2328,7 @@
     "havenLife.js",
     "havenWork.js",
     "intuitions.js",
+    "killCarry.js",
     "ledger.js",
     "lifeseed.js",
     "party.js",
@@ -2290,6 +2343,7 @@
     "villager-brain.js",
     "villager-build.js",
     "villager-goals.js",
+    "villager-mapmem.js",
     "villager-objectives.js",
     "villager-roster.js",
     "win-plan.js"
@@ -2332,6 +2386,7 @@
     "progression.js",
     "safetynets.js",
     "skill-teaching.js",
+    "villager-build.js",
     "villager-learning.js",
     "villager-roster.js"
    ]
@@ -2429,6 +2484,7 @@
     "progression.js",
     "records.js",
     "roads.js",
+    "seenWord.js",
     "shelter.js",
     "standoff.js",
     "table.js",
@@ -2459,6 +2515,16 @@
    "reach": "classic",
    "readers": [
     "app.js",
+    "game.js"
+   ]
+  },
+  {
+   "file": "party-orders.json",
+   "keys": [
+    "partyOrders"
+   ],
+   "reach": "engine",
+   "readers": [
     "game.js"
    ]
   },
@@ -2508,12 +2574,14 @@
     "nomad-wild.js",
     "perceive.js",
     "rivals.js",
+    "sigW4.js",
     "spawn-knack.js",
     "sprites.js",
     "table.js",
     "villager-agency.js",
     "villager-build.js",
-    "villager-magic.js"
+    "villager-magic.js",
+    "villager-objectives.js"
    ]
   },
   {
@@ -2687,6 +2755,8 @@
    ],
    "reach": "engine",
    "readers": [
+    "burial.js",
+    "corpses.js",
     "endingKey.js",
     "foodStore.js",
     "game.js",

@@ -3,6 +3,75 @@
   "tracks": ["combat", "field", "social", "craft", "strange"],
   "labels": { "combat": "Combat", "field": "Field", "social": "Social", "craft": "Craft", "strange": "Strange" },
   "icons": { "combat": "⚔️", "field": "🌲", "social": "🗣️", "craft": "🛠️", "strange": "👁️" },
+  "felt": {
+    "_doc": "GROWTH IS FELT, NOT NAMED (Steve 2026-12-14: \"Yes probably stop showing that\"): what is said when somebody's work has changed them. asks = the heading over a choice; own = what the bearer notices; seen = what others notice in a villager ({name}); taught = the bearer finds a skill in their hands ({skill}). No level, count or track name anywhere (test-growth-felt.js). The line is picked by how far along they are, so it varies and never rolls.",
+    "asks": {
+      "combat": "What the fights left in you",
+      "field": "What the land left in you",
+      "social": "What the talk left in you",
+      "craft": "What the work left in your hands",
+      "strange": "What looked back at you"
+    },
+    "own": {
+      "combat": [
+        "You were moving before you knew why, and it was the right way.",
+        "It swung, and you had time. You do not remember ever having time before.",
+        "You notice where everybody's feet are now. You cannot stop noticing."
+      ],
+      "field": [
+        "You set the snare without looking, and it set itself right.",
+        "You walked past three good places to stop because you could tell there was a better one.",
+        "The ground tells you what went over it. You had not asked."
+      ],
+      "social": [
+        "Somebody started to say one thing and told you the other. You had only waited.",
+        "You heard the end of the quarrel in its first word, and went and stood in the way of it.",
+        "They go quiet when you sit down now. It is the good kind of quiet."
+      ],
+      "craft": [
+        "Your hands found the grain before you looked for it.",
+        "You heard the knot slip a moment before it slipped, and it did not.",
+        "You put it down finished, and could not say which part had been hard."
+      ],
+      "strange": [
+        "Something out there has started leaving you room.",
+        "You knew the wires were humming before you were near enough to hear.",
+        "You looked at the wrong part of the sky, and it looked away first."
+      ]
+    },
+    "seen": {
+      "combat": [
+        "{name} steps out of the way of things before they arrive. People have begun standing behind them.",
+        "Nobody spars with {name} for fun any more. They say it is like arguing with a door.",
+        "{name} looked at the treeline and picked up a stick, and four people got up without asking."
+      ],
+      "field": [
+        "{name}'s snares are full on days when nobody else's are. They only shrug.",
+        "Somebody asked {name} how they knew there would be water there. {name} seemed not to understand the question.",
+        "{name} comes home with mud to the knee and both hands full, again."
+      ],
+      "social": [
+        "Two people who were not speaking are speaking. {name} was seen sitting between them, saying nothing much.",
+        "People have started saving things to tell {name}.",
+        "{name} said about six words at the fire and the whole matter was over."
+      ],
+      "craft": [
+        "{name} mended it in the dark and it will outlast the thing it holds up.",
+        "People have begun leaving broken things where {name} will find them.",
+        "You watch {name}'s hands go straight to the fault, without stopping to look for it."
+      ],
+      "strange": [
+        "{name} stops in the middle of things and listens. Whatever it is, it has begun to answer.",
+        "The wires go quiet when {name} walks under them.",
+        "{name} set out the bowls before the rain. The sky was clear."
+      ]
+    },
+    "taught": [
+      "Your hands have been doing it for days before you notice: {skill}.",
+      "Nobody showed you. The work did: {skill}.",
+      "You catch yourself doing it right without thinking: {skill}."
+    ]
+  },
   "nouns": {
     "combat": "fights",
     "field": "days worked on the land",
@@ -56,6 +125,19 @@
       "_doc": "A TAKE FROM HAVEN'S STORES (foodStore.js pantryTakeJudge; agent decision 2026-12-24, OPEN-QUESTIONS.md). Past the day's allowance (a day's food plus the stores' plenty) someone at Haven who saw it reacts by temperament: the same situation, the same line (the day picks among a temperament's lines). trust is the old silent notice's size, said aloud; nobody near, nobody reacts. words are what a take leaves Haven, in the evening header's whole nights.",
       "allowDays": 2,
       "trust": 2,
+      "lightFingers": {
+        "_doc": "LIGHT FINGERS (the thief gift; agent decision w9 2026-12-25, OPEN-QUESTIONS.md; no dice). Past the day's allowance, a take is seen only by someone in the hall sharp enough for what has been lifted past it that day: cover is how much past the allowance slips by a watcher of sharpness 0 (a watcher of sharpness s lets cover x (1 - s) by). Sharpness is the watcher's temperament, plus hunger (food on their mind) and a grudge against the bearer. Unseen: no one reacts. Seen: caught, trust -caughtTrust, the only reaction to that take. Within the allowance a take is never theft. watch are the words for how watchful someone is, as the bearer knows them.",
+        "cover": 4000,
+        "caughtTrust": 20,
+        "temper": { "cautious": 0.6, "anxious": 0.55, "prickly": 0.5, "intense": 0.5, "sardonic": 0.45, "dry": 0.4, "steady": 0.35, "earnest": 0.3, "bold": 0.25, "warm": 0.2, "cheerful": 0.15, "gentle": 0.15, "withdrawn": 0.1, "default": 0.3 },
+        "hungry": 0.3,
+        "hungerAt": 60,
+        "grudge": 0.3,
+        "grudgeFull": 40,
+        "watch": { "close": "watches everything", "keen": "keeps an eye on the food", "half": "half watching", "dull": "hardly looks up", "unknown": "you don't know them well enough to tell" },
+        "palm": "You palm the food cleanly. No one sees.",
+        "caught": "Caught red-handed! {name} saw you take it. Trust -{n}."
+      },
       "words": {
         "has": "Haven has food for {n}",
         "leaves": "this leaves {n}",
@@ -210,5 +292,23 @@
       "corruptionEases": 0.3,
       "cap": 60
     }
+  },
+  "_deathNews": "DEATH NEWS (w9 2026-12-25, our decision under Steve's 'If you don't know, it doesn't show'; the lead's call, not Steve's): Haven hears of a death away from it only when word comes home. Someone out longer than their errand takes is overdue, then given up. Both are counted from that errand's own length (its parts away), never one number for all: overdue after the errand's length times overdueOver past its due part (at least overdueMinParts), given up after giveUpOver times its length past the due part (at least giveUpMinParts: 16 parts, four days, the lead's call 2026-12-25: two days is too quick to stop hoping for someone you live with, in a world where trips go wrong; longer trips keep twice their length). A death with no errand of its own (out with the bearer, or wandering) counts from the part they died, with the minimums. Parts: four to a day.",
+  "deathNews": {
+    "overdueOver": 0.5,
+    "overdueMinParts": 2,
+    "giveUpOver": 2,
+    "giveUpMinParts": 16
+  },
+  "_burial": "BURIAL (w9 2026-12-26, the lead's call, ours under Steve's 'Design through people'): residents bury their own dead. Who wants to: those close to the dead when they died (pairAffinity at least closeAffinity, the closest maxMourners). They go only when they know where the body lies (they carried the word, or word came home from someone who knew), can reach it (npcMaxDist), and are fit (health at least the range floor, not sick, hunger at most hungerMax). Grief is their closeness over 60. Ground known deadly (the dead were killed by a beast or a person: the cause says so (deadlyCause, or a beast's name from monsters or animals), or a beast or killer is named) is weighed by temper: they go unasked when grief is more than that temper's fear. Asked to wait, they stay when their trust in the bearer (over 100) plus that fear reaches their grief; asking the same person again past waitsFree costs waitTrustCost trust. digParts: parts spent at the body.",
+  "burial": {
+    "closeAffinity": 25,
+    "maxMourners": 2,
+    "hungerMax": 55,
+    "digParts": 1,
+    "waitsFree": 1,
+    "waitTrustCost": 3,
+    "deadlyCause": "combat|raid|ambush|titan|alien|monster|fight|sortie|expedition|muster|patrol|beast|bear|wolf|split",
+    "fear": { "steady": 0.4, "dry": 0.4, "warm": 0.4, "bold": 0.1, "cautious": 0.8, "gentle": 0.6, "prickly": 0.3, "withdrawn": 0.5, "restless": 0.25, "intense": 0.2, "anxious": 0.9 }
   }
 }
