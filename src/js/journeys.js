@@ -1225,12 +1225,17 @@
       // A plant that must be detoxed (bitter manioc): two steps, days apart.
       try {
         const dx = G.detoxOf && G.detoxOf(it);
-        if (dx) {
+        // Not knowing how it is prepared: the step shows shut, saying so, where
+        // the danger already shows (cassava); a danger still to be learned
+        // (bitter manioc) shows nothing ("If you don't know, it doesn't show.").
+        if (dx && G.detoxKnown && !G.detoxKnown(it.plantId) && it.diseaseRisk && !(it.diseaseRisk.learned && !(G.rawDangerKnown && G.rawDangerKnown(it.plantId))))
+          opt('detox', 'Grate and ferment it', `The first step of the detox · ferments ${dx.days || 2} days`, null, 'you do not know how it is prepared');
+        if (dx && G.detoxKnown && G.detoxKnown(it.plantId)) { // the same bar as a resident's: knowing how it is prepared
           const day = G.state.scholar.day || 1;
           if (it.detoxFrom == null) opt('detox', 'Grate and ferment it', `The first step of the detox · ferments ${dx.days || 2} days · ${tw(dx.startTicks || 24)}`);
           else {
             const ready = it.detoxFrom + (dx.days || 2);
-            opt('detox', 'Press and roast it', `${cap1(tw(dx.finishTicks || 32))} · keeps ~${Math.max(1, Math.round((dx.keepsDays || 30) / 30))} ${Math.round((dx.keepsDays || 30) / 30) > 1 ? 'months' : 'month'}`, null, day < ready ? `fermenting until day ${ready}` : null);
+            opt('detox', 'Press and roast it', `${cap1(tw(dx.finishTicks || 32))} · keeps ~${Math.max(1, Math.round((dx.keepsDays || 30) / 30))} ${Math.round((dx.keepsDays || 30) / 30) > 1 ? 'months' : 'month'}`, null, day < ready ? `fermenting until day ${ready}` : !(G.nearFire && G.nearFire()) ? 'roasting needs a fire' : null);
           }
         }
       } catch (e) { console.warn('[journeys] detox', e); }

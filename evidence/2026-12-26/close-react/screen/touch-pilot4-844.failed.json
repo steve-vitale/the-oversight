@@ -1,0 +1,19 @@
+{
+ "height": 844,
+ "seed": 4242,
+ "prep": [],
+ "failure": "page.goto: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:55994/\", waiting until \"load\"\u001b[22m\n\n    at run (D:\\owtmp\\w13\\cr\\evidence\\2026-12-26\\close-react\\close-touch-r1.js:128:16)\n    at async D:\\owtmp\\w13\\cr\\evidence\\2026-12-26\\close-react\\close-touch-r1.js:173:17",
+ "errors": [
+  "failure shot page.evaluate: TypeError: Cannot read properties of undefined (reading 'state')\n    at eval (eval at evaluate (:377:30), <anonymous>:2:54)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)"
+ ],
+ "taps": [],
+ "trace": [],
+ "served": {
+  "/src/js/encounters.js": "77559eb8acdce59895dd6c82131fc66e7ad38c1a197161bc5a48eeb09cdfc770"
+ },
+ "disk": {
+  "/src/js/encounters.js": "77559eb8acdce59895dd6c82131fc66e7ad38c1a197161bc5a48eeb09cdfc770"
+ },
+ "servedMatchesDisk": false,
+ "allTouchesTrusted": true
+}

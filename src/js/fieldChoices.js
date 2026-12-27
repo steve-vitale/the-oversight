@@ -170,6 +170,10 @@
       id: a.id, name: G.encAnimalLabel(a), known, dist, dx: a.mx - p.x, dy: a.my - p.y, mood, moodWord: MOOD[mood], badge,
       water: G.encWaterPrey(a.id), hidden, reach: reach(), weapon: weaponWord(),
       cue: G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+      // What it will do if you press it, in words (encounters.js encReactRead).
+      react: (() => { try { return (G.encReactRead && (G.encReactRead(a, p) || {}).word) || ''; } catch (e) { warn('react', e); return ''; } })(),
+      // How a strike from here would go, in words (encounters.js encStrikeRead/encStrikeBand): a clean shot, a hard shot, or why it cannot land.
+      shot: (() => { try { const b = G.encStrikeBand && G.encStrikeBand(G.encStrikeRead()); return (b && b.word) || ''; } catch (e) { warn('shot', e); return ''; } })(),
       // Tracked (tracker.track): where it would bolt from where you stand,
       // recomputed as you move (food.js preyBoltPreview). Untracked, unread.
       bolt: a.tracked && G.preyBoltPreview ? G.preyBoltPreview(a) : null,
