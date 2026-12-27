@@ -79,6 +79,7 @@ Math.random = function () { return rng(); };
 
 global.window = global;
 eval(srcOf('src/js/engine/state.js'));
+eval(srcOf('src/js/engine/farCopy.js')); // where the save before this one is kept
 delete global.window;
 const S = globalThis.Scattering;
 
@@ -157,6 +158,7 @@ function sandboxState(bumpedSrc, st) {
   const sandbox = { localStorage: sbStore, console };
   vm.createContext(sandbox);
   vm.runInContext(bumpedSrc, sandbox);
+  vm.runInContext(srcOf('src/js/engine/farCopy.js'), sandbox);
   return { Sx: sandbox.Scattering, sbStore };
 }
 {

@@ -17579,7 +17579,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
         // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
         // each risky drink doses 0.3; the 4th close together sickens.
-        if (this.riskyWaterDose()) {
+        if (this.riskyWaterDose(undefined, b.chemical)) {
           this.say(`Drank risky water (${b.source}). Stomach cramps within the hour — something's wrong in the gut. (-5 health. Boil it next time.)`);
         } else {
           this.say(`Drank risky water (${b.source}). Got lucky this time.`);
@@ -17595,9 +17595,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
     // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
     // drinkWater's. True when it sickened.
-    riskyWaterDose(source) {
+    riskyWaterDose(source, chemical) {
       if (!this.exposeBody('scholar', 'water', 0.3)) return false;
-      this.waterSickens(source);
+      this.waterSickens(source, chemical);
       return true;
     },
     // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
@@ -17614,9 +17614,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
     },
     // waterSickens: the bearer's gut rot from unboiled water (-5 health).
-    waterSickens(source) {
+    // creekSick is the day it took them and what it cost: Purify can take
+    // creek water back out of them that day (villager-magic.js purifyCreek).
+    waterSickens(source, chemical) {
+      const s = this.state.scholar, had = this.hasStatus('scholar', 'gutrot'), hp = s.health;
       this.addHealth(-5);
       this.contractDisease('gutrot', { source: source || 'the creek water' });
+      if (!chemical && !had && this.hasStatus('scholar', 'gutrot')) s.creekSick = { day: s.day || 0, hp: Math.max(0, hp - s.health) };
       this.state.codex = this.state.codex || {};
       this.state.codex.waterWise = true; // learned the hard way
       // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
@@ -29219,10 +29223,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true;
       } else if (id === 'purify') {
         if (s.purifyDay === s.day) { this.say('Already purified today.'); return false; }
-        if (!(s.poisons || []).length) { this.say('Not poisoned.'); return false; }
-        s.purifyDay = s.day;
-        // CURE (statusEffects engine, Steve 2026-10-07): clears engine + legacy.
-        this.cureStatus('scholar', 'poison', 'purify');
+        const reach = this.purifyReach();
+        if (!Object.values(reach).some(Boolean)) { this.say('Nothing here to clear.'); return false; }
+        // themselves, and with depth someone beside them and the water (villager-magic.js)
+        return this.purifyUse();
       } else if (id === 'compost_king') {
         // Steve 2026-10-08 (break-it): this body used to live inside the
         // purify branch — purifying poison buried your food, and "Bury Food"
@@ -37055,12 +37059,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // becomes clean at 6L per wood from the village woodpile. No wood — no
     // boiling — and the village drinks dirty. (The hearth itself stays lit;
     // Haven's heart doesn't go out. Boiling is the work.)
-    hearthBoil() {
-      const v = this.state.village;
-      if (!v) return;
-      const vw = v.water = v.water || { clean: 0, dirty: 0 };
-      const dirty = Math.floor(vw.dirty || 0);
-      if (dirty <= 0) return;
+    // hearthCanBoil: tonight's creek water the fire can make clean, and with
+    // whose hands. The boil itself and Purify (villager-magic.js purifyDay) read it.
+    hearthCanBoil() {
+      const v = this.state.village || {}, dirty = Math.floor((v.water || {}).dirty || 0);
       // HAVEN'S FUEL (havenWork.js havenFuelLogs, w11 2026-12-18): the
       // woodpile, then the logs and branches in the hall's stash.
       const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);
@@ -37070,7 +37072,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let boiler = { vid: null, perLog: 6 };
       try { if (this.hearthBoiler) boiler = this.hearthBoiler(); } catch (e) { console.warn('[hearth] boiler', e); }
       const perLog = boiler.perLog || 6;
-      const canBoil = Math.min(dirty, Math.floor(wood * perLog));
+      return { wood, boiler, perLog, litres: Math.min(dirty, Math.floor(wood * perLog)) };
+    },
+    hearthBoil() {
+      const v = this.state.village;
+      if (!v) return;
+      const vw = v.water = v.water || { clean: 0, dirty: 0 };
+      const dirty = Math.floor(vw.dirty || 0);
+      if (dirty <= 0) return;
+      const { wood, boiler, perLog, litres: canBoil } = this.hearthCanBoil();
       // A cold hearth was said once when it went (havenWork.js
       // havenUpkeepDay): no nightly line on top of it.
       if (canBoil <= 0 && this.havenHearthCold && this.havenHearthCold()) return;
@@ -37181,7 +37191,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           `🤢 ${nm}'s stomach knots — something in their meal was off.`, 'bad belly from their meal');
       // POISON
       for (const r of (exposure.poison || [])) {
-        if (!armored && dosed('toxin', r.p || 0.2))
+        if (!armored && !(this.purifyHolds && this.purifyHolds(vid)) && dosed('toxin', r.p || 0.2))
           return sicken('poisoned (' + (r.note || 'toxin') + ')', 3 + Math.floor(Math.random() * 3), 2,
             `☠️ ${nm} was poisoned — ${r.note || 'something toxic in the meal'}.`, 'poisoned by their meal');
       }
@@ -37506,7 +37516,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid)) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid) && !(this.purifyCup && this.purifyCup(vid))) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;
@@ -37517,6 +37527,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (vector && (v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }
         if (vector) {
           v.sick[vid] = { name: vector, daysLeft: 3 + Math.floor(Math.random() * 4), severity };
+          if (vector === 'gut rot') v.sick[vid].creekDay = (this.state.scholar || {}).day || 0; // the night they drank it; Purify can still reach it in the morning (villager-magic.js)
           // SYMPTOM-ONLY (disease rework 2026-10-09): the camp sees symptoms,
           // not names. A healer's presence changes the feeling of the news.
           // OUTBREAK HONESTY (crisis leg 2026-10-12): the reassurance used to
@@ -38334,6 +38345,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // WATER REALITY (Steve 2026-10-08): the hearth boils the day's haul,
       // then everyone drinks — villagers drink like people now.
       if (this.magicWater) this.magicWater(); // rain caught, water cleaned (villager-magic.js)
+      if (this.purifyDay) this.purifyDay(); // poison and creek water no fire will reach (villager-magic.js)
       if (this.eyesNight) this.eyesNight(); // a night alone with eyes that never close (party.js)
       if (this.tonguesDay) this.tonguesDay(); // what they heard spoken round them (conversation.js)
       try { this.hearthBoil(); } catch (e) {}
@@ -40343,6 +40355,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[fear_aura] resident aura', e); }
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
+      // What announces itself is heard as the fight opens (the Herald, w14 2026-12-25). Said last,
+      // so the card, which shows the last two lines, still has it after "12 allies join you".
+      if ((mdef.encounter || {}).announces) { const note = [].concat((mdef.cues || {}).curious || [])[0]; if (note) this.say(note); }
       this.audioEvent('combatStart');
       // WITNESS JUDGEMENT (Steve 2026-10-05): people nearby SEE the fight and
       // they react visibly — not just silent reputation dims. Brave ones watch,

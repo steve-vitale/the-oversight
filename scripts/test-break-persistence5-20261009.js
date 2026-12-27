@@ -35,7 +35,7 @@ const { execSync, execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const BEFORE = !!process.env.BEFORE;
 
-const PRE = ['src/js/engine/state.js', 'src/js/game.js'];
+const PRE = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/game.js'];
 if (BEFORE) {
   for (const f of PRE) {
     execSync(`git show HEAD:${f} > /tmp/bp5-before-${path.basename(f)}`, { cwd: ROOT });
@@ -95,7 +95,7 @@ Math.random = function () { return rng(); };
 function reseed(s) { rng = mulberry32(s); }
 
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
+const FILES = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
   'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',
@@ -307,7 +307,10 @@ function buildLoadable(vid, extra) {
     const lines = srcOf(f).split('\n');
     lines.forEach((ln, i) => {
       if (/this\.over\s*=\s*true/.test(ln)) {
-        const win = lines.slice(i, i + 9).join('\n');
+        // To where the path returns, or nine lines on if that is further. The
+        // last bearer's death names the unheard dead before it wipes (2026-12-25).
+        const ret = lines.findIndex((l, k) => k > i && /^\s*return\b/.test(l));
+        const win = lines.slice(i, Math.max(i + 9, ret + 1)).join('\n');
         if (!/\.wipe\(\)/.test(win)) bad.push(`${f}:${i + 1}`);
       }
     });
