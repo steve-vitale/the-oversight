@@ -41517,6 +41517,19 @@
      "cmd": "scripts/test-bearer-gift-how.js"
     }
    ]
+  },
+  {
+   "id": "bots-sit-on-hidden-price",
+   "area": "table",
+   "why": "The bots sit on what a player sees (the seat row), not on a door price printed only after the seat is taken.",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "const DEFAULT_RULE = 'seen';",
+   "replace": "const DEFAULT_RULE = 'price';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
   }
  ]
 }

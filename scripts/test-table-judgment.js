@@ -29,12 +29,13 @@ function withEnv(env, fn) {
 
 console.log('The bots\' Table judgment');
 ok(LATE_DAY === 125, 'the late sit is at day 125');
-ok(withEnv({}, () => priceReady(game({ day: 40, open: 5 }))) === false, 'a weak price on day 40: the bot waits');
-ok(withEnv({}, () => priceReady(game({ day: 40, open: 20 }))) === true, 'a price at the bar: the bot sits');
-ok(withEnv({}, () => priceReady(game({ day: LATE_DAY, open: 5 }))) === true, 'day 125 with a weak price: the late sit takes the seat');
-ok(withEnv({ TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: LATE_DAY + 10, open: 5 }))) === false, 'TABLE_LATE_SIT=0: no late sit, the bot keeps waiting on a weak price');
-ok(withEnv({ TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: LATE_DAY + 10, open: 20 }))) === true, 'TABLE_LATE_SIT=0: a strong price still sits');
-ok(withEnv({ TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: 10, open: 0 }))) === true, 'TABLE_JUDGE=0 still sits the day it opens');
+const P = { TABLE_SIT_RULE: 'price' };
+ok(withEnv(P, () => priceReady(game({ day: 40, open: 5 }))) === false, 'price rule: a weak price on day 40: the bot waits');
+ok(withEnv(P, () => priceReady(game({ day: 40, open: 20 }))) === true, 'price rule: a price at the bar: the bot sits');
+ok(withEnv(P, () => priceReady(game({ day: LATE_DAY, open: 5 }))) === true, 'price rule: day 125 with a weak price: the late sit takes the seat');
+ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: LATE_DAY + 10, open: 5 }))) === false, 'TABLE_LATE_SIT=0: no late sit, the bot keeps waiting on a weak price');
+ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: LATE_DAY + 10, open: 20 }))) === true, 'TABLE_LATE_SIT=0: a strong price still sits');
+ok(withEnv({ TABLE_SIT_RULE: 'price', TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: 10, open: 0 }))) === true, 'TABLE_JUDGE=0 still sits the day it opens');
 
 // The arm that reads only the seat row. The stand-in throws on any read of a
 // price or a door's standing, so a rule that peeks fails here.
@@ -57,8 +58,17 @@ ok(withEnv({ TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, () => priceReady(game({ da
   g = seen(); sits(g, 40);
   ok(sits(g, 60, { ready: false }) === false, 'seen: a seat that cannot be taken is not');
   let msg = ''; try { withEnv({ TABLE_SIT_RULE: 'sean' }, () => priceReady(seen())); } catch (e) { msg = e.message; }
-  ok(/only other rule/.test(msg), 'a misspelt rule is an error, not the old rule');
-  ok(withEnv({}, () => priceReady(game({ day: 40, open: 20 }))) === true && withEnv({}, () => priceReady(game({ day: 40, open: 5 }))) === false, 'the old rule is still the default');
+  ok(/only rules/.test(msg), 'a misspelt rule is an error, not a silent default');
+  // DESIGN CHANGE ON PURPOSE (the lead, 2026-12-26): the default is now the
+  // seat row. With no rule set, a game that throws on any price read still
+  // gets an answer; the old default read the price and threw (control).
+  const dflt = (g, d) => { g.state.scholar.day = d; try { return withEnv({}, () => priceReady(g)); } catch (e) { return e.message; } };
+  g = seen();
+  ok(dflt(g, 40) === false && dflt(g, 40 + STALL_DAYS) === true, 'the default reads only the seat row: no price is read, and a stalled lesser seat is taken');
+  g = seen(); g.row.seat = 'full';
+  ok(dflt(g, 40) === true, 'the default takes a full seat with a door open on sight');
+  let old = ''; g = seen(); g.state.scholar.day = 40; try { withEnv(P, () => priceReady(g)); } catch (e) { old = e.message; }
+  ok(/no player has seen/.test(old), 'control: the price rule on the same game reads the hidden price');
 }
 
 console.log(`\ntest-table-judgment: ${pass} passed, ${fail} failed`);
