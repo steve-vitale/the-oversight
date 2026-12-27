@@ -49,9 +49,13 @@ function startFight(G) {
   endFight(G);
   G.startCombat('hummice');
   const p = G.tbFighter('p');
-  const m = (G.tbfight.fighters || []).find(f => f.kind === 'monster');
+  // Hummice are faster than the scholar, so startCombat runs opening turns.
+  // Nearby villagers can kill a mouse before this dummy strike. tbDamage
+  // returns 0 on a dead fighter, and overwriting HP does not restore alive.
+  const mice = (G.tbfight.fighters || []).filter(f => f.kind === 'monster');
+  const m = mice.find(f => f.alive) || mice[0];
   if (p) { p.hp = 5000; p.maxHp = 5000; }
-  if (m) { m.hp = 5000; m.maxHp = 5000; }
+  if (m) { m.alive = true; m.hp = 5000; m.maxHp = 5000; }
   return { p, m };
 }
 function strike(G, mKey, dmg, srcKey, srcLabel) {
