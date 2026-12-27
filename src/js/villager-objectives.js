@@ -3798,7 +3798,7 @@
         if (_snareRoll) {
           _caught = true;
           _kcal = 100 + Math.floor(R() * 300);
-          try { this.stockPantry(_kcal, 'Snared meat'); } catch (e) {}
+          try { this.stockPantry(_kcal, 'Snared meat', { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _kcal); } catch (eB) { console.warn('[objectives] brought snare', eB); }
           if (playerAtHaven) this.say(`🪤 ${nm} is back from the snares: +${_kcal} kcal to the pantry.`);
           // FELT (villager-learning.js): the catch only their skill made.
@@ -3841,7 +3841,7 @@
           try { _pitAn = (this.data.animals || []).find(function (a) { return a.id === _pitSpecies; }); } catch (e) {}
           var _pitName = (_pitAn && _pitAn.name) || _pitSpecies;
           _pitKcal = 400 + Math.floor(R() * 601);
-          try { this.stockPantry(_pitKcal, 'Pit meat (' + _pitName + ')'); } catch (e) {}
+          try { this.stockPantry(_pitKcal, 'Pit meat (' + _pitName + ')', { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _pitKcal); } catch (eB) { console.warn('[objectives] brought pit', eB); }
           if (playerAtHaven) this.say(`🪤 ${nm} is back from the pit line: ${_pitName} in the pit — +${_pitKcal} kcal to the pantry.`);
           try { this.tele('npc_pit', { vid: vid, species: _pitSpecies, kcal: _pitKcal }); } catch (e) {}
@@ -4011,7 +4011,7 @@
           ho.haulKcal = 0; // deposited — don't double-count on re-return
         } catch (e) {}
         if (hk > 0) {
-          try { this.stockPantry(hk, hn); } catch (e) {}
+          try { this.stockPantry(hk, hn, { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, hk); } catch (eB) { console.warn('[objectives] brought haul', eB); }
           if (playerAtHaven) this.say(`🥩 ${nm} is back with meat: +${hk} kcal to the pantry.`);
           try { this.bumpTrust(vid, 1); } catch (e) {}

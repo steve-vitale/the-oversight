@@ -23644,7 +23644,7 @@
    "area": "food",
    "why": "The village fire left raw-food disease on a piece that needed cooking, while your own fire cleans it.",
    "file": "src/js/game.js",
-   "find": "(atVillageFire && item.needsCooking)",
+   "find": "(atVillageFire && (item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned')))",
    "replace": "false",
    "checks": [
     {
@@ -46713,6 +46713,84 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-stored-ready",
+   "area": "food",
+   "why": "flesh is stored as food that needs nothing, as before",
+   "file": "src/js/game.js",
+   "find": "          ...(opts.raw ? this.rawFlesh() : {}),\n",
+   "replace": "          ...(opts.raw ? { foodKind: 'meat' } : {}),\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-surplus-ready",
+   "area": "food",
+   "why": "a hunter's share for the pot is stored ready",
+   "file": "src/js/game.js",
+   "find": "kind && kind.raw ? this.rawFlesh() :",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-lit-hearth-blind",
+   "area": "food",
+   "why": "a lit hearth does not cook raw flesh",
+   "file": "src/js/game.js",
+   "find": "(item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned'))",
+   "replace": "item.needsCooking",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-pack-always-cooked",
+   "area": "food",
+   "why": "a pack is cooked at a cold hearth",
+   "file": "src/js/game.js",
+   "find": "this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks })",
+   "replace": "this.pantryDraw(v, want - over, { cook: true, exposure: risks })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-pack-never-cooked",
+   "area": "food",
+   "why": "a pack goes in raw beside a lit fire, as before",
+   "file": "src/js/game.js",
+   "find": "this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks })",
+   "replace": "this.pantryDraw(v, want - over, { cook: false, exposure: risks })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-harmless",
+   "area": "food",
+   "why": "raw flesh carries no danger",
+   "file": "src/js/food.js",
+   "find": "foodState: 'cleaned', diseaseRisk: Object.assign({}, RISK.rawMeat) }; },",
+   "replace": "foodState: 'cleaned' }; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
     }
    ]
   }

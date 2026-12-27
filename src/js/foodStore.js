@@ -78,8 +78,8 @@
 
   // What a day's catch is, by what the villager did and who they are.
   const KINDS = {
-    meat: { kind: 'meat', name: 'Fresh meat', foodKind: 'meat', dried: 'Dried meat' },
-    fish: { kind: 'fish', name: 'Fresh fish', foodKind: 'meat', dried: 'Smoked fish' },
+    meat: { kind: 'meat', name: 'Fresh meat', foodKind: 'meat', raw: true, dried: 'Dried meat' },
+    fish: { kind: 'fish', name: 'Fresh fish', foodKind: 'meat', raw: true, dried: 'Smoked fish' },
     greens: { kind: 'greens', name: 'Foraged greens', foodKind: 'plant', dried: 'Dried greens' },
   };
 

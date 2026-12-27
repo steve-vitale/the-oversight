@@ -4502,12 +4502,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // so there is often some over. It used to vanish with yesterday's
         // pack; now today's is filled up around it, until it goes off.
         const over = this.packLeft(vid), old = over > 0 ? p : null;
+        // A pack is put up at Haven's hearth: lit, what must be cooked is cooked
+        // before it goes in; cold, it goes in raw (w6 2026-12-27).
         // HONEST RATIONS (2026-10-08): the ration is real items drawn from
         // the pantry at dawn — not phantom kcal. Risks ride along in
         // p.risks for the eat-time roll (claimed once, see packMeal).
         const risks = this.freshExposure();
         let drawn = {taken:0,items:[]};
-        try { if (want > over) drawn = this.pantryDraw(v, want - over, { cook: false, exposure: risks }); }
+        try { if (want > over) drawn = this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks }); }
         catch (e) { console.warn('[food] ration draw failed', e); }
         p = v.pack[vid] = { day: today, kcal: Math.round(drawn.taken) + over, risks };
         // the first piece in it to go off: past that day what is left is no food
@@ -7726,7 +7728,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // no game they could take on that ground: the hunt brought nothing,
         // and the food was gathered (foodStore.js foodTripCatch)
         const picked = got.role === 'gather';
-        if (kcal > 0) { if (picked) this.stockPantry(kcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' }); else this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' }); }
+        if (kcal > 0) { if (picked) this.stockPantry(kcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' }); else this.stockPantry(kcal, 'Game meat', { raw: true }); }
         try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
         this.noteFoodWork(vid, 'hunt', picked ? 0 : kcal);
         if (picked) this.noteFoodWork(vid, 'gather', kcal);
@@ -7984,7 +7986,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (eD) { console.warn('[godpath] villager dive', eD); }
           const fkcal = Math.round(trip.kcal * share), fish = trip.kind === 'fish';
           if (fkcal > 0) {
-            if (fish) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
+            if (fish) this.stockPantry(fkcal, 'Fish catch', { raw: true });
             else this.stockPantry(fkcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' });
           }
           try { if (fkcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, fkcal); } catch (eB) { console.warn('[workFood] brought fish', eB); }
@@ -9925,6 +9927,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           ...(opts.harvestShares ? { harvestShares: opts.harvestShares } : {}),
           ...(opts.gardenShares ? { gardenShares: opts.gardenShares } : {}),
           ...(opts.foodKind ? { foodKind: opts.foodKind } : {}),
+          // raw: flesh as it came home, uncooked (food.js rawFlesh, w6 2026-12-27)
+          ...(opts.raw ? this.rawFlesh() : {}),
           // keepDays: a stored crop that keeps (garden roots, w9 2026-12-18)
           spoilDay: day + (opts.keepDays > 0 ? Math.round(opts.keepDays) : 3) + _sgb,
           safe: true, kg: Math.max(0.05, Math.round(pk / 5) / 1000),
@@ -19222,7 +19226,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const depKcalR = kcal - keptR - dgEasedR;
               if (depKcalR > 0) {
                 if (_fKind === 'greens') this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid), foodKind:'plant'});
-                else this.stockPantry(depKcalR, _fKind === 'fish' ? 'Fish catch' : 'Game meat', { foodKind: 'meat' });
+                else this.stockPantry(depKcalR, _fKind === 'fish' ? 'Fish catch' : 'Game meat', { raw: true });
               }
               // Only announce if you're at Haven to see it. A haul of a
               // thousand or more is the day of their life (the old ambient
@@ -34346,13 +34350,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // diners' exposure (trackMealExposure), the bearer's plate
     // (playerMealConsequences) and what goes back in the bins
     // (drawReturnRisk). Cooked: the draw cooked it, it was already cooked,
-    // or it is at the village fire and needs cooking (the pot cooks it, as
-    // your own fire would). Cooking kills raw-food disease; it makes the
+    // or it is at the village fire and is raw flesh or needs cooking (the pot
+    // cooks it, as your own fire would). Cooking kills raw-food disease; it makes the
     // piece safe only if it was food that wanted cooking. Poison, monster
     // meat and food that needs no cooking are not the fire's to fix.
     fireCooked(item, drawCooked, atVillageFire) {
       if (!item) return false;
-      return !!(drawCooked || item.foodState === 'cooked' || (atVillageFire && item.needsCooking));
+      return !!(drawCooked || item.foodState === 'cooked' || (atVillageFire && (item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned'))));
     },
     // needsFire(item): food that is raw until a fire has been at it.
     needsFire(item) {
@@ -34461,7 +34465,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (give <= 0) return 0;
       v.pantry = v.pantry || [];
       const kName = (kind && kind.name) || 'Foraged food';
-      const kFood = kind && kind.foodKind ? { foodKind: kind.foodKind } : {};
+      const kFood = kind && kind.raw ? this.rawFlesh() : kind && kind.foodKind ? { foodKind: kind.foodKind } : {};
       const freshDay = v.day + 3;
       // REMAINDER-CARRY (phantomfood-b 2026-10-17, reconciled onto the
       // capdoor-landed master in the sim-phantomrerun-b re-run): the
@@ -34591,7 +34595,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dawn = (p.dawnKcal != null ? p.dawnKcal : pool);
         if (dawn < want) {
           try {
-            const extra = this.pantryDraw(v, want - dawn, { cook: false, exposure });
+            const extra = this.pantryDraw(v, want - dawn, { cook: true, noFire: !this.supperFire(), exposure });
             if (extra && extra.taken > 0) {
               p.kcal = (p.kcal || 0) + Math.round(extra.taken);
               this.packGoes(p, extra, p.goes);
@@ -35744,7 +35748,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const exposure = this.freshExposure();
       let pile = { taken: 0, items: [] };
       let cookId = null, fromPack = 0, putBack = 0;
-      const noFire = !away && !this.supperFire();
+      const noFire = !this.supperFire(); // a pack is put up at the same hearth
       if (!fasting && dayWant > 50) {
         if (!away) {
           cookId = noFire ? null : ctx.cookId; // no fire, nobody cooked it
@@ -35771,7 +35775,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (!fasting && burnWant > 0) {
-        const extra = this.pantryDraw(v, burnWant, { cook: !away, noFire, exposure, round: 'near' });
+        const extra = this.pantryDraw(v, burnWant, { cook: true, noFire, exposure, round: 'near' });
         pile.taken += extra.taken; burnWant -= extra.taken;
         if (!away) pile.items = pile.items.concat(extra.items);
         else if (extra.taken > 0) this.recordHarvestDraw(this.captureIntakeEater(vid), { items: extra.items }, 'ration', extra.taken);

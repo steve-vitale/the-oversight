@@ -597,6 +597,7 @@ function carryOut(Game, ctx) {
     if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0 || it.edible === false || it.plantId === 'meat_human') return -1;
     if (it.gardenShares && (it.needsCooking || it.safe === false || it.diseaseRisk || it.poisonRisk || it.parasiteRisk)) return -1;
     try { if (Game.isSpoiled && Game.isSpoiled(it)) return -1; } catch (e) { note(ctx, 'carry spoiled: ' + e.message); }
+    if (it.foodKind === 'meat' && it.diseaseRisk) return -1; // the row says it is raw
     const fs = it.foodState || '';
     if (fs === 'cooked' || fs === 'smoked' || fs === 'preserved' || fs === 'rendered') return 3;
     if (fs === 'raw' && String(it.plantId || '').startsWith('meat_')) return -1;
