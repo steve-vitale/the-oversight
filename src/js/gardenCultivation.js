@@ -740,12 +740,12 @@
     },
     // Out of a harvest of `units`, how many they hold back to dry for seed:
     // what a bed takes to sow, less what Haven already holds of that crop,
-    // and never the whole harvest. It comes out of the food.
+    // always leaving 2 units or more to eat. It comes out of the food.
     gardenSeedWanted(vid, pid, units) {
       if (!pid || !this.knowsSeedSaving(vid)) return 0;
       const full = Math.max(1, Number((rules().sowing || {}).seedUnits) || 2);
       const held = ((this.state.village || {}).seedStore || {})[pid] || 0;
-      return Math.max(0, Math.min(full - held, Math.floor(units || 0) - 1));
+      return Math.max(0, Math.min(full - held, Math.floor(units || 0) - 2));
     },
     gardenSaveSeed(vid, pid, n) {
       if (!(n > 0)) return 0;

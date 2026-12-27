@@ -89,6 +89,23 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('dry seed is offered', o6 && o6.from === 'dry' && /Haven's dry seed/.test(G.gardenSeedNote(o6, 2)), JSON.stringify(o6));
   await quietLog(() => G.sowPlot(pid));
   ok('sowing it spends it', b6.pid === pid && !v.seedStore[pid], JSON.stringify({ bed: b6.pid, store: v.seedStore }));
+  // Food of the same plant in the pack: one button, and the dry seed goes first.
+  { bed(); v.seedStore = { [pid]: 2 }; s.inventory = [{ name: crop.name, plantId: pid, units: 5, kcalEach: each, foodKind: 'plant', foodState: 'fresh', spoilDay: s.day + 9, safe: true, edible: true, kg: 0.1 }];
+    const same = G.sowOptions().filter(o => o.pid === pid);
+    ok('with that crop in the pack too: one button, the dry seed', same.length === 1 && same[0].from === 'dry', JSON.stringify(same));
+    await quietLog(() => G.sowPlot(pid));
+    ok('and the food in the pack is left alone', G.gardenPlots()[0].pid === pid && s.inventory.filter(i => i.plantId === pid).reduce((t, i) => t + i.units, 0) === 5 && !v.seedStore[pid]);
+    s.inventory = []; bed(); }
+  // A small harvest is eaten, not kept; a pack that takes part of a bed leaves the right number in it.
+  ok('nothing is held back from 2 units, 1 from 3, 2 from 4', [2, 3, 4].map(n => { v.seedStore = {}; return G.gardenSeedWanted(hand, pid, n); }).join() === '0,1,2');
+  { fresh(); const p = ripeBed(), all = G.gardenHarvestUnits(p), cap0 = G.pantryCapKcal, carry0 = G.canCarry; s.inventory = [];
+    G.pantryCapKcal = () => 0; G.canCarry = () => false; // staged: a full pantry and a bed heavier than the pack
+    const kgEach = G.foodForageItem(crop, true, 1, each, s.day).kg || 0.1, pw = G.packWeight; G.packWeight = () => G.packCapacity() - kgEach * 5.5;
+    await quietLog(() => G.harvestGarden());
+    G.pantryCapKcal = cap0; G.canCarry = carry0; G.packWeight = pw;
+    const got = s.inventory.filter(i => i.plantId === pid).reduce((t, i) => t + i.units, 0);
+    ok('part of a bed: pack, seed and what still stands add up to the bed', got > 0 && v.seedStore[pid] === 2 && got + 2 + G.gardenHarvestUnits(p) === all, JSON.stringify({ got, seed: v.seedStore, left: G.gardenHarvestUnits(p), all }));
+    s.inventory = []; bed(); }
   delete G.state.codex.plants[pid]; v.seedStore = { [pid]: 2 };
   ok('seed of a plant the bearer does not know is not shown', !G.sowOptions().some(o => o.from === 'dry'));
   G.state.codex.plants[pid] = { level: 1 }; v.seedStore = {};

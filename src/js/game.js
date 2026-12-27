@@ -25291,9 +25291,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // a vault holds every crop you know: show the few that feed Haven best
           extra.push(...held.filter(h => h.from === 'vault').map(h => ({ h, w: this.gardenSowValue(h.pid, this.seedYouKnow(h.pid).form).perDay || 0 }))
             .filter(x => x.w > 0).sort((a, b) => (b.w - a.w) || (a.h.pid < b.h.pid ? -1 : 1)).slice(0, 3).map(x => x.h));
+          const took = {};
           for (const e of extra) {
-            if (seen[e.pid] || e.units < 2) continue;
-            const plant = (this.data.plants || []).find(p => p.id === e.pid), entry = codex[e.pid], known = !!this.seedYouKnow(e.pid);
+            if (took[e.pid] || e.units < 2) continue;
+            const plant = (this.data.plants || []).find(p => p.id === e.pid);
+            if (!plant) continue;
+            // seed that is not food before food out of the pack; one button a plant
+            const inPack = opts.findIndex(o => o.pid === e.pid);
+            if (inPack >= 0) opts.splice(inPack, 1);
+            took[e.pid] = true;
+            const entry = codex[e.pid], known = !!this.seedYouKnow(e.pid);
             const val = this.gardenSowValue(e.pid, plant.form), prof = this.gardenProfile(e.pid);
             seen[e.pid] = true;
             opts.push({ pid: e.pid, name: known ? plant.name : 'what is in the seed packet', form: plant.form, units: e.units, growthDays: val.ripeIn,
@@ -25345,7 +25352,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fromPantry = opt.from === 'pantry';
       const inv = fromPantry ? ((this.state.village || {}).pantry || []) : this.state.scholar.inventory;
       // not food: the dry seed, the packet or the vault (gardenSeedSpend)
-      if (['dry', 'packet', 'vault'].includes(opt.from)) need -= this.gardenSeedSpend(plantId, need, opt.from, opt.item);
+      if (['dry', 'packet', 'vault'].includes(opt.from)) { this.gardenSeedSpend(plantId, need, opt.from, opt.item); need = 0; }
       for (let i = inv.length - 1; i >= 0 && need > 0; i--) {
         if (inv[i].plantId !== plantId) continue;
         if (fromPantry && this.isSpoiled && this.isSpoiled(inv[i])) continue;
@@ -25539,7 +25546,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.gardenHarvestTaken(p, day);
           pooledBits.push(`${units}\u00d7 ${item.name} (${plotKg} kg, ${itemKcal} kcal)`);
           took = true;
-        } else if (this.gardenCropProfile(p).version === 2 && (item.kg || 0.1) > 0 && Math.floor((packCap - this.packWeight()) / (item.kg || 0.1)) >= 1) {
+        } else if (units >= 2 && this.gardenCropProfile(p).version === 2 && (item.kg || 0.1) > 0 && Math.floor((packCap - this.packWeight()) / (item.kg || 0.1)) >= 1) {
           // A real bed is more than a pack (w9 2026-12-18): carry what fits;
           // the rest stays in the bed, still ripe, for the next trip.
           const n = Math.min(units - 1, Math.floor((packCap - this.packWeight()) / (item.kg || 0.1)));
@@ -25558,7 +25565,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const why = !finished
             ? 'it still needs identifying or preparing before the pantry can take it'
             : (!v ? 'there is no pantry here' : `the pantry has only ${pantryRoom()} kcal of room`);
-          deferredBits.push(`${units}\u00d7 ${item.name} (${plotKg} kg, ${why})`);
+          deferredBits.push(`${grew}\u00d7 ${item.name} (${Math.round(grew * (item.kg || 0.1) * 10) / 10} kg, ${why})`); // nothing taken, so no seed held back either
         }
       }
       if (bits.length) this.say(`Harvest: ${bits.join(', ')}.${allKnown ? ` About ${totalKcal} kcal before preparation.` : ''}${needsPrep ? ' Check Pack for identification or preparation before eating.' : ''}`);

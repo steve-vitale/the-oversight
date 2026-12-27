@@ -42697,6 +42697,58 @@
      "cmd": "scripts/godpath/test-seed-saving.js"
     }
    ]
+  },
+  {
+   "id": "seed-saving-partial-regrows",
+   "area": "gardens",
+   "why": "a bed picked in part grows its kept seed again",
+   "file": "src/js/game.js",
+   "find": "p.pickedUnits = (p.pickedUnits || 0) + n + seed;",
+   "replace": "p.pickedUnits = (p.pickedUnits || 0) + n;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-dry-not-offered",
+   "area": "gardens",
+   "why": "the bearer is never offered Haven's dry seed",
+   "file": "src/js/game.js",
+   "find": "if (this.seedYouKnow(pid)) extra.push({ pid, from: 'dry', units: store[pid] });",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-pack-food-first",
+   "area": "gardens",
+   "why": "food in the pack is sown while dry seed of the same crop sits at Haven",
+   "file": "src/js/game.js",
+   "find": "            if (inPack >= 0) opts.splice(inPack, 1);",
+   "replace": "            if (inPack >= 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-small-harvest",
+   "area": "gardens",
+   "why": "half of a two-unit harvest is held back",
+   "file": "src/js/gardenCultivation.js",
+   "find": "Math.floor(units || 0) - 2));",
+   "replace": "Math.floor(units || 0) - 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
   }
  ]
 }

@@ -56,7 +56,8 @@ What changed (rules in the `gardenCultivation.js` header; proof
 - **Seed saving** (agent decision, the lead's, 2026-12-27; not Steve's words).
   Someone whose old work was with plants knows it; the bearer can learn it from
   a farming village's codex. They hold 2 units of a crop back from the harvest
-  they bring in, up to 2 a crop at Haven. It comes out of the food, is not
+  they bring in, up to 2 a crop at Haven, always
+  leaving 2 or more to eat. It comes out of the food, is not
   counted as food and does not spoil. Seed growing wild now is used first, then
   dry seed, then seed that is food. The seed packet sows one bed once, "after
   last frost"; a seed vault sows each crop the bearer knows once, until its
