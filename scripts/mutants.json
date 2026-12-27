@@ -2139,8 +2139,8 @@
    "area": "combat",
    "why": "the card drops the signature's pinned lines (the focus group's ratings, a trial's charge, what the redactor points at), so a choice player cannot see what the grid pins",
    "file": "src/js/fightChoices.js",
-   "find": ", signs: sigSigns(R) };",
-   "replace": ", signs: [] };",
+   "find": ", signs: packSign(R).concat(sigSigns(R)) };",
+   "replace": ", signs: packSign(R) };",
    "checks": [
     {
      "cmd": "scripts/test-fight-choice-rules.js"
@@ -42019,6 +42019,149 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-whose-fight.js"
+    }
+   ]
+  },
+  {
+   "id": "always-says-you",
+   "why": "With company the blow goes for whoever is nearest, not always the bearer.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "{ o = near(); closest = true; }",
+   "replace": "{ o = R.p; closest = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "held-blow-names-the-nearest",
+   "why": "A blow held on one person names that person.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "if (tg.kind === 'direct') o = G.tbFighter(tg.targetKey);",
+   "replace": "if (tg.kind === 'direct') o = near();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "names-before-you-know",
+   "why": "A blow not yet known names nobody.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "!R.allies.length || !known(m) || sweeping(tg)",
+   "replace": "!R.allies.length || sweeping(tg)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "sweep-names-somebody",
+   "why": "A sweeping beam with company makes no claim.",
+   "file": "src/js/fightChoices.js",
+   "area": "combat",
+   "find": "!known(m) || sweeping(tg) || tg.unavoidable) return null;\n    const type = (tg.pattern || {}).type, near",
+   "replace": "!known(m) || tg.unavoidable) return null;\n    const type = 'single', near",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "nearest-said-as-settled",
+   "why": "The nearest can change with a step: the line says just now.",
+   "file": "src/js/playloop-fight.js",
+   "area": "combat",
+   "find": "` for whoever is closest: ${t.goes.who}, just now`",
+   "replace": "` for whoever is closest: ${t.goes.who}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-whom.js"
+    }
+   ]
+  },
+  {
+   "id": "every-wolf-says-it",
+   "why": "w14 2026-12-26: a pack warns about the one standing apart once a round, not once for each animal",
+   "file": "src/js/partyTactics.js",
+   "area": "words",
+   "find": "!m.tactFocusSaid && warned[m.mdef.id] !== f.round",
+   "replace": "!m.tactFocusSaid",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "straggler-warned-every-round",
+   "why": "w14 2026-12-26: said once, the same warning is not said again on the rounds after",
+   "file": "src/js/partyTactics.js",
+   "area": "words",
+   "find": "!m.tactFocusSaid && warned[m.mdef.id] !== f.round",
+   "replace": "warned[m.mdef.id] !== f.round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-sign-not-shown",
+   "why": "w14 2026-12-26: while a pack is set on whoever stands apart the card says so; the spoken warning is covered by other lines",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "signs: packSign(R).concat(sigSigns(R)) }",
+   "replace": "signs: sigSigns(R) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-sign-stays",
+   "why": "w14 2026-12-26: the sign goes as soon as they are together again, not when the pack next takes a turn",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "const o = G.tbIsolatedFighter ? G.tbIsolatedFighter() : null;",
+   "replace": "const o = G.tbFighter((R.f.fighters.find(m => m.packFocusKey) || {}).packFocusKey);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "beside-stays-under-more",
+   "why": "w14 2026-12-26: when the pack's sign names you, the step back beside one of yours is up front",
+   "file": "src/js/playloop-fight.js",
+   "area": "words",
+   "find": "if (together && together.check && together.check.apart) main.push(together);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "beside-up-front-for-a-friend",
+   "why": "w14 2026-12-26: only while it is you who stands apart, not whenever the pack is on somebody",
+   "file": "src/js/fightChoices.js",
+   "area": "words",
+   "find": "apart: packOn(R) === p }",
+   "replace": "apart: !!packOn(R) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
     }
    ]
   }
