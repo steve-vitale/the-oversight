@@ -30727,6 +30727,175 @@
    ]
   },
   {
+   "id": "case-told-off-haven",
+   "area": "conversation",
+   "why": "Somebody out on a trip knows they were named without anyone telling them.",
+   "file": "src/js/betrayal.js",
+   "find": "!roster.includes(vid) || !this.mootHome(vid)) continue;",
+   "replace": "!roster.includes(vid)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-told-by-anyone",
+   "area": "conversation",
+   "why": "Any name on the list tells them, not the one at Haven they are closest to.",
+   "file": "src/js/betrayal.js",
+   "find": "this.pairAffinity(b, vid) > this.pairAffinity(a, vid) ? b : a)), seen",
+   "replace": "false ? b : a)), seen",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-told-shown-unseen",
+   "area": "conversation",
+   "why": "You are told they know without having been there to see it.",
+   "file": "src/js/betrayal.js",
+   "find": "seen = this.mootAttends(this.villagerId);\n        (c.told",
+   "replace": "seen = true;     (c.told",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-choice-reads-belief",
+   "area": "conversation",
+   "why": "They choose by what the room believes of the case, which they can't know.",
+   "file": "src/js/betrayal.js",
+   "find": "const lean = (CASE_NERVE",
+   "replace": "const lean = (c.belief[others[0]] || 0) + (CASE_NERVE",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-choice-forgets-deed",
+   "area": "conversation",
+   "why": "What they did makes no difference to whether they face it.",
+   "file": "src/js/betrayal.js",
+   "find": " - (did ? 15 : 0);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-hold-forgotten",
+   "area": "conversation",
+   "why": "Someone who means to be there goes off foraging all the same.",
+   "file": "src/js/villager-objectives.js",
+   "find": "this.caseHolds(rid)) { this.objPostChore(o, 'case', hx, hy); return; }",
+   "replace": "false) { this.objPostChore(o, 'case', hx, hy); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-hold-forever",
+   "area": "conversation",
+   "why": "They wait at Haven for as long as nobody calls it.",
+   "file": "src/js/betrayal.js",
+   "find": " && day - (c.day || 0) < (c.mootIn || 3) + 2);",
+   "replace": ");",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-untold-counts",
+   "area": "conversation",
+   "why": "Being out counts against them though nobody had told them.",
+   "file": "src/js/betrayal.js",
+   "find": "if (!told || told.stays || !away ||",
+   "replace": "if (!told) return !!away; if (told.stays || !away ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-sent-counts",
+   "area": "conversation",
+   "why": "Being out on work they were asked to do counts as staying away.",
+   "file": "src/js/betrayal.js",
+   "find": "|| away.asked || ['water', 'medsupply']",
+   "replace": "|| ['water', 'medsupply']",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-left-before-counts",
+   "area": "conversation",
+   "why": "Setting out before they heard counts as staying away.",
+   "file": "src/js/betrayal.js",
+   "find": "return (away.sinceDay || 0) * 4 + (away.sincePart || 0) >= told.at;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-away-flat",
+   "area": "conversation",
+   "why": "Staying away costs the same with everyone, friend or not.",
+   "file": "src/js/betrayal.js",
+   "find": "WENT_OUT_WEIGHT * hard * clamp(1 - this.pairAffinity(voter, a) / 25, 0, 1.5)",
+   "replace": "WENT_OUT_WEIGHT",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-away-unsaid",
+   "area": "conversation",
+   "why": "It counts though nobody at the fire can say they knew.",
+   "file": "src/js/betrayal.js",
+   "find": "this.caseWentOut(c, id) && c.mootHere.includes(c.told[id].by)",
+   "replace": "this.caseWentOut(c, id)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "case-words-leak-guilt",
+   "area": "conversation",
+   "why": "The telling reads differently when they did it.",
+   "file": "src/js/betrayal.js",
+   "find": "and that they're named.`);",
+   "replace": "and that they're named.${c.told[vid].stays || !(this.betrayalState().plots || []).some(p => p.leader === vid) ? '' : ' They look away.'}`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
    "id": "judged-away-never-told",
    "area": "conversation",
    "why": "the word is never brought: judged while out, nothing ever follows",
