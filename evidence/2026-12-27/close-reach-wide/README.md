@@ -22,3 +22,25 @@ blow. So wide burst beasts now close in, and that is unmeasured. The lead asked 
   size 2 or more), how they ended, and bearer and helper deaths in them; bearer and helper
   deaths in all fights, Table wins, people dead, pairs that differ at all.
 - Read once with `read.js`, when all 64 are done.
+
+## Results (read once, 2026-12-27)
+
+Both roots verified against their commits. All 64 runs ended cleanly. `runs.json.gz` holds
+every run's ending, residents by day, hook record and its fights with wide beasts.
+
+| | capable | playloop |
+|---|---|---|
+| resident-days a run, after minus before (deciding) | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| lost Havens, Game.villageLost (deciding) | 0 to 0 | 0 to 0 |
+| verdict | passes its terms | passes its terms |
+| wide burst beasts: fights | 79 to 79 | 59 to 59 |
+| wide burst beasts: won | 43 to 43 | 33 to 34 |
+| wide burst beasts: bearer deaths, helpers dead | 0, 0 to 0, 0 | 0, 0 to 0, 0 |
+| Table wins | 11 to 11 | 14 to 14 |
+| people dead | 17 to 17 | 48 to 48 |
+
+**Only one fight of 128 runs' worth differs.** Every other run is byte-identical in both its
+summary and its fight log. In playloop 94602 one fight with a timeslot (size 2) went from
+routed in round 11 to won in round 10: the beast closed to its burst and the fight was decided
+at close quarters. Wide burst beasts closing to their blow is measured here as
+near-unobserved in the play the bots meet: it changed one fight and no ending.
