@@ -12,6 +12,7 @@
 //   - vbrainLastLog(vid)
 //   - vbrainLogs(live)
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
+//   - vbrainNearBest(vid, purpose, hx, hy, toward) -> {tx, ty, why, score} | null: the best of the four tiles one step from (hx, hy), by what this person knows (spatialScores, never the true map); equal scores go to the step toward (toward.x, toward.y), the way they were heading; no draw
 //   - vbrainNotePlace(vid, x, y, patch)
 //   - vbrainWaterReach(vid) -> rings a search walks: a day's walk there and back (a ring a day-part: the day's parts / 2)
 //   - vbrainFoundersKnowWater() -> once at the run's start, each resident knows the true water within max(npcMaxDist, 2) rings of Haven as their own memory; newcomers and the player do not
@@ -1878,6 +1879,22 @@
     // Returns {tx, ty, dist, why} or null (seam off / nothing in range).
     // Failing-control seam: vbrainDisableSpatial → null, callers fall back
     // to the old random facing.
+    // A short leash (objectives.js objTightenOrDefer): the best of the four
+    // steps out from (hx, hy) by this person's own knowledge, the same scores
+    // as vbrainSpatialTarget's, the top one taken (no draw). Equal scores go
+    // to the step the way they were heading (toward), else in a fixed order.
+    vbrainNearBest: function (vid, purpose, hx, hy, toward) {
+      try { if (this.vbrainDisableSpatial) return null; } catch (e) { return null; }
+      try {
+        var ranked = spatialScores(this, vid, purpose, hx, hy, 1).filter(function (t) { return Math.abs(t.x - hx) + Math.abs(t.y - hy) === 1; });
+        if (!ranked.length) return null;
+        var tdx = toward ? Math.sign(toward.x - hx) : 0, tdy = toward ? Math.sign(toward.y - hy) : 0;
+        var along = function (t) { var dx = t.x - hx, dy = t.y - hy; return (tdx && dx === tdx ? 1 : 0) + (tdy && dy === tdy ? 1 : 0); };
+        ranked.sort(function (a, b) { return (b.score - a.score) || (along(b) - along(a)) || (a.y - b.y) || (a.x - b.x); });
+        var t = ranked[0];
+        return { tx: t.x, ty: t.y, why: t.why, score: t.score };
+      } catch (e) { brainWarn('nearBest', e); return null; }
+    },
     vbrainSpatialTarget: function (vid, purpose, hx, hy, maxD) {
       try { if (this.vbrainDisableSpatial) return null; } catch (e) { return null; }
       var t = null;
