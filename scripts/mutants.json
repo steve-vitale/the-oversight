@@ -26174,8 +26174,8 @@
    "area": "food",
    "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "drinksDirty && this.cisternCupDose(vid))",
-   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+   "find": "drinksDirty && this.cisternCupDose(vid)",
+   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
@@ -45816,6 +45816,565 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "silent-grace-staged",
+   "area": "combat",
+   "why": "A silent weapon's first miss from range does not spook the prey (staged as a miss by a spent tally).",
+   "file": "src/js/encounters.js",
+   "find": "var silentShot = !!(w && w.silent && dist >= 2 && !a._silentShotUsed && a.pstate !== 'winded');",
+   "replace": "var silentShot = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weapon-identity.js"
+    }
+   ]
+  },
+  {
+   "id": "thief-drops-when-struck",
+   "area": "combat",
+   "why": "A thief struck while it bolts with your gear drops it (the cause the alone staging sets aside).",
+   "file": "src/js/game.js",
+   "find": "        if (ph === 'bolt' && m.stolen) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cell-action-handoff.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-day-unwired",
+   "area": "abilities",
+   "why": "the day never asks it",
+   "file": "src/js/game.js",
+   "find": "if (this.purifyDay) this.purifyDay();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-unwired",
+   "area": "abilities",
+   "why": "a gift never takes the creek water out of anyone",
+   "file": "src/js/game.js",
+   "find": " && !(this.purifyCup && this.purifyCup(vid))",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-any-depth",
+   "area": "abilities",
+   "why": "the cistern is reached before the third depth",
+   "file": "src/js/villager-magic.js",
+   "find": "const by = this.purifier(home, 3), n",
+   "replace": "const by = this.purifier(home, 2), n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-bottomless",
+   "area": "abilities",
+   "why": "one use clears all of it",
+   "file": "src/js/villager-magic.js",
+   "find": "n = Math.min(left, this.purifyLitres())",
+   "replace": "n = left",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cistern-before-fire",
+   "area": "abilities",
+   "why": "the gift is spent on water the fire would boil",
+   "file": "src/js/villager-magic.js",
+   "find": "const w = v.water || {}, left = Math.floor(w.dirty || 0) - this.hearthCanBoil().litres",
+   "replace": "const w = v.water || {}, left = Math.floor(w.dirty || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-free-for-villagers",
+   "area": "abilities",
+   "why": "a villager pays nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "if (!this.feedUse(id, 'purify')) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-again-same-day",
+   "area": "abilities",
+   "why": "as often as they like",
+   "file": "src/js/villager-magic.js",
+   "find": "(v.purifyDay || {})[id] !== day && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-first-depth",
+   "area": "abilities",
+   "why": "the first depth reaches other people",
+   "file": "src/js/villager-magic.js",
+   "find": "(home.includes(vid) ? this.purifier(home, 2) : null)",
+   "replace": "(home.includes(vid) ? this.purifier(home, 1) : null)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-cup-no-lesson",
+   "area": "abilities",
+   "why": "gut rot prevented teaches nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "      this.giftTaught(by, 'purify', 'water', 'food');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-chemical-too",
+   "area": "abilities",
+   "why": "works water comes clean",
+   "file": "src/js/villager-magic.js",
+   "find": "b.quality === 'risky' && !b.chemical",
+   "replace": "b.quality === 'risky'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-hold-forgotten",
+   "area": "abilities",
+   "why": "poison takes hold again the same day",
+   "file": "src/js/statusEffects.js",
+   "find": "this.purifyHolds && this.purifyHolds('player')",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-growth-silent",
+   "area": "abilities",
+   "why": "the depths are not announced",
+   "file": "src/js/villager-magic.js",
+   "find": "    purify: [2, 3], aegis",
+   "replace": "    aegis",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-unread",
+   "area": "food",
+   "why": "the bearer's first depth does not reach creek water, as a villager's does",
+   "file": "src/js/villager-magic.js",
+   "find": "creek: this.purifyCreek(), ",
+   "replace": "creek: false, ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-any-day",
+   "area": "food",
+   "why": "creek water comes out of the bearer days after it took hold",
+   "file": "src/js/villager-magic.js",
+   "find": "return !!c && c.day === (s.day || 0) && ",
+   "replace": "return !!c && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-chemical",
+   "area": "food",
+   "why": "the bearer clears works water like creek water",
+   "file": "src/js/game.js",
+   "find": "if (!chemical && !had && ",
+   "replace": "if (!had && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-health-kept",
+   "area": "food",
+   "why": "the health the creek water took is not given back",
+   "file": "src/js/villager-magic.js",
+   "find": "        this.addHealth(s.creekSick.hp || 0); delete",
+   "replace": "        delete",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-creek-unread",
+   "area": "food",
+   "why": "the bearer's second depth leaves creek water in someone beside them",
+   "file": "src/js/villager-magic.js",
+   "find": " || r.creekDay >= (this.state.scholar.day || 0) - 1)",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-trumpet-silent",
+   "area": "combat",
+   "why": "The Herald opens its fight without the trumpet note its text gives it (test-herald-omens.js: the trumpet is heard as it opens).",
+   "file": "src/js/game.js",
+   "find": "if ((mdef.encounter || {}).announces) { const note",
+   "replace": "if (false) { const note",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warns-before-it-is-known",
+   "area": "combat",
+   "why": "The Herald's written warning shows before any omen has landed: the first one no longer surprises anybody (test-herald-omens.js: the first omen takes you by surprise).",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: warningOf(m, tg),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "every-foe-speaks-its-warning",
+   "area": "combat",
+   "why": "Every foe with a written telegraph line speaks it, not only the Herald (test-herald-omens.js: no other foe speaks its warning).",
+   "file": "src/js/fightChoices.js",
+   "find": "    if (!(md.encounter || {}).announces) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-count-stands-still",
+   "area": "combat",
+   "why": "The Naming says three rounds on every turn, though two or one are left (test-herald-omens.js: it counts them down).",
+   "file": "src/js/fightChoices.js",
+   "find": "w => ROUNDS[tg.turnsLeft] || w)",
+   "replace": "w => w)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warning-hides-whom",
+   "area": "combat",
+   "why": "The Herald's own words no longer say whom the blow goes for, which every other foe's line does (test-herald-omens.js: followed by whom it goes for).",
+   "file": "src/js/playloop-fight.js",
+   "find": "${t.here ? ' You are standing in it.' : !t.goes ? ''",
+   "replace": "${t.here ? ' You are standing in it.' : true ? ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-follows-prose-again",
+   "area": "words",
+   "why": "Prose goes back into the Herald's follows field, one of the eight known errors the content gate no longer carries: at 73 the gate must fail on it (test-validate-data-schema.js: the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"followsNote\": \"it does not follow. It precedes.\",",
+   "replace": "\"follows\": \"it does not follow. It precedes.\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "monster-note-not-a-string",
+   "area": "words",
+   "why": "behaviorNote is declared as text and still checked: a number there fails the gate (test-validate-data-schema.js: no error outside the known remainder; the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"behaviorNote\": \"It announces. Every move is an omen first. The tutorial is: read, move, live.\",",
+   "replace": "\"behaviorNote\": 7,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-words-gone-as-it-lands",
+   "area": "combat",
+   "why": "The Herald's words leave the card on the last turn, the one on which they are needed; the small party must be told on the turn before each blow lands.",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: k && !landsNext(m) ? warningOf(m, tg) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "step-out-steps-into-the-blow",
+   "area": "combat",
+   "why": "'Out of its attack' puts you on a square the blow still covers; whoever heeds the Herald must lose less for it.",
+   "file": "src/js/fightChoices.js",
+   "find": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === true)",
+   "replace": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-runs-you-down",
+   "area": "combat",
+   "why": "What keeps its ground is counted among the chasers, and catches you when a load slows you; you must be able to leave the Herald.",
+   "file": "src/js/fightChoices.js",
+   "find": "if ((m.mdef || {}).follows === false) { outrun.push({ m, why: 'it does not chase' }); continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-comes-over-the-edge",
+   "area": "combat",
+   "why": "What keeps its ground comes over the edge of the fight after you; stepping over it must leave the Herald behind.",
+   "file": "src/js/game.js",
+   "find": "const chasers = mons.filter(m => (m.mdef || {}).follows !== false);",
+   "replace": "const chasers = mons;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-starts-git-each-load",
+   "area": "instruments",
+   "why": "every game load starts a git process again to name the commit: about 0.2 of 1.0 second, in nearly every test",
+   "file": "scripts/sim-harness.js",
+   "find": "  if (head) return head;",
+   "replace": "  if (false) return head;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-from-stale-pack",
+   "area": "instruments",
+   "why": "a branch that moved on after git packed it is named by its old commit, so a run's record points at code it did not run",
+   "file": "scripts/lib/git-head.js",
+   "find": "  if (loose) return",
+   "replace": "  if (loose && !read(path.join(shared, 'packed-refs'))) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "harness-commit-worktree-main",
+   "area": "instruments",
+   "why": "a worktree on a branch kept in the shared folder is not found there, so its load asks git every time",
+   "file": "scripts/lib/git-head.js",
+   "find": "shared = common ? path.resolve(dir, common) : dir;",
+   "replace": "shared = dir;",
+   "checks": [
+    {
+     "cmd": "scripts/test-git-head.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-offer-by-words",
+   "area": "conversation",
+   "why": "In a real confession, what the secret is about decides the offer, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);",
+   "replace": "return /can't read/.test(proto.secret || '') ? 'cannot_read' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-journey-deepening-r120-secret-response-20261108.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-store",
+   "area": "food",
+   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
+   "file": "src/js/villager-learning.js",
+   "find": " && it.spoilDay <= today(this)) { // before its day",
+   "replace": " && true) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-pack",
+   "area": "food",
+   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay === null)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-day-late",
+   "area": "food",
+   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-forgets-preserver",
+   "area": "food",
+   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
+   "file": "src/js/villager-learning.js",
+   "find": "it.spoilDay <= today(this)) { // before its day",
+   "replace": "it.spoilDay > today(this)) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-passive-second",
+   "area": "abilities",
+   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
+   "file": "src/js/game.js",
+   "find": "            combined = otherResonant(order[1]);",
+   "replace": "            combined = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-at-dawn",
+   "area": "abilities",
+   "why": "Two gifts with nothing to press stir at dawn, or they stall",
+   "file": "src/js/game.js",
+   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
+   "replace": "          if (qualifies) { break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-after-two",
+   "area": "abilities",
+   "why": "The third combined use finds it",
+   "file": "src/js/game.js",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-streak-stalls",
+   "area": "abilities",
+   "why": "Three days running find a sustained pair",
+   "file": "src/js/game.js",
+   "find": "              if (days >= 3) {",
+   "replace": "              if (days >= 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-any-leg",
+   "area": "abilities",
+   "why": "A pair needs both",
+   "file": "src/js/game.js",
+   "find": "          reqsMet = reqs.every(hasReq);",
+   "replace": "          reqsMet = reqs.some(hasReq);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
     }
    ]
   },

@@ -613,7 +613,7 @@
   if (typeof _isSpoiled === 'function') {
     Game.isSpoiled = function (it, bonus) {
       try {
-        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null) {
+        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null && it.spoilDay <= today(this)) { // before its day it is good whoever keeps it (food.js isSpoiled)
           const pan = (this.state && this.state.village && this.state.village.pantry) || null;
           if (pan && pan.indexOf(it) >= 0) {
             const p = this.havenPreserver();
