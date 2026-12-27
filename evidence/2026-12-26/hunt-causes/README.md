@@ -1,0 +1,133 @@
+# Hunt causes: what should decide a kill and a meeting (design note, w13 2026-12-26)
+
+Steve, 2026-12-17: "Very few things dice-driven." The lead (agent decision)
+asked for this note before the hunt roll is built as caused. Every rule
+below is an agent decision unless it is quoted.
+
+## How a strike is decided now (encounters.js huntAnimal, food.js preyReaction)
+
+A strike has two coins in a row:
+
+1. **The flinch** (preyReaction). `fleeP` is the animal's alertness
+   (`aware`, at 0.9 or above it always goes), adjusted by:
+   - fleeDifficulty;
+   - tracker level and move-silent;
+   - a noisy gut, a hunter background, night, point blank;
+   - Animal Behavior (prey_calm).
+
+   Then `Math.random() < fleeP` and it bolts.
+2. **The hit** (huntAnimal). `chance` starts from a base set by the animal's
+   difficulty (easy 0.7, medium 0.4, hard 0.15). Then:
+   - practice, the weapon, tracker level, relics, night skill, a lined-up
+     clean shot and luck are added;
+   - the result is scaled by `awarePen` (alertness, or winded);
+   - it is cut by the wrong tool (x0.4), skunk spray (x0.35), quills (x0.5),
+     armor (x0.6), a territorial advance (-0.25), a stalker (x0.6), the
+     maul (x0.4 to x0.85).
+
+   Then `Math.random() < chance` is a kill, and a band just above it is the
+   near miss.
+
+All of those inputs are real and most of them can be read. Only the coin at
+the end is not.
+
+## What should decide a kill
+
+The inputs stay as they are. The coin goes:
+
+- **Stealth and alertness:** how close it let you come unseen. The chip
+  already reads Hasn't seen you, Watching you, Knows you are there, Running,
+  or Spent.
+- **Tool:** the right method for the animal (`method`), its reach, and
+  whether it is silent.
+- **The animal's state:** calm, watching, bolting or winded; cornered;
+  hunkered in armor; up a tree; under water.
+- **Wind:** whether it can smell you (fieldRead already says "it can smell
+  you" or "you are downwind" when the wind is known).
+- **Terrain:** cover between you (the stalk path), open ground or brush, and
+  water.
+- **The hunter:** practice (huntXP), tracker level, and a lined-up shot.
+  Felt, not named.
+
+**Rule (lead's decision, 2026-12-26: "more hard edges, less tally").** A
+hidden tally still feels like a roll, so most strikes are decided outright by
+causes you can read. Only a narrow middle uses a tally.
+
+1. **The strike's odds are worked out as now, from causes only.** That is
+   distance in paces, the animal's alertness, your tool's reach, noise and
+   fit, its state (winded, cornered, armored, treed), spray and quills, the
+   wind where the game knows it, and the hunter's practice, tracker level
+   and a lined-up shot. One side-effect-free read (`encStrikeRead`) does
+   this, both for the strike and for its chip word.
+2. **A clean shot** is a sure hit when the causes clearly favour you (odds
+   of 0.7 or more). The chip says "a clean shot".
+3. **A sure miss** is when they clearly don't (odds of 0.2 or less). The
+   chip names the main cause:
+   - "it will hear you first" when its alertness is the reason;
+   - "the wrong tool for it" when the tool is;
+   - otherwise "beyond you yet".
+4. **A hard shot** is the narrow middle (between 0.2 and 0.7), where the
+   causes balance. The odds fill a per-species tally
+   (`tallyCause('hunt', species, odds)`), and the strike lands when the
+   tally reaches 1. The chip says "a hard shot".
+5. **The flinch** no longer uses a coin. An animal bolts at your strike when
+   its alertness, with the same adjustments as today, passes 0.5. Its chip
+   mood word already shows this.
+6. **The near miss** keeps its words. It is said on a hard shot that does
+   not land when the tally reaches within the old band's width of 1.
+
+**Kill rates.** Each build's long-run kill rate stays as near the old one as
+the causes allow, but it is not tuned to match:
+- strikes at 0.7 to 0.95 now always land;
+- strikes at 0.2 or less never land;
+- the middle keeps its rate.
+
+Before the 16, the old and new kill rates per species on non-goal seeds will
+be reported here. Hunted kcal will also be split into the land's apex
+predators (isRegionPredator) and other prey. (w5 found villagers eat about
+16 big predators a run.)
+
+## What should decide a meeting (checkAnimals)
+
+Now:
+- it is a coin whether anything shows (0.7 sign, else an animal);
+- the species is drawn evenly from the local population's kinds;
+- the spot is random;
+- a tracker's sign is a 0.25 coin.
+
+What should decide it:
+- **Habitat:** the biome and the local census (`tile.wildlife`). Already
+  used as the gate; it should also be the weight.
+- **Tracks and sign:** fresh sign on the tile, and Read Sign or Track
+  knowledge.
+- **Time:** dawn and dusk for grazers, night for the night ones. animals.json
+  carries activity where authored.
+- **Season:** winter thins the small game; the rut, and young in spring.
+- **Your noise:** running announces you, and a noisy gut is heard.
+
+**Proposed rule.**
+- **Which kind:** the one with the largest local share and the best fit for
+  this time, with a per-tile tally so the census proportions hold over
+  visits.
+- **Whether it shows:** the same tally, filled by the tile's population
+  density times your quietness.
+- **Where it stands:** at its habitat cell (cover for skittish animals,
+  water edges for wading and aquatic ones), not random.
+- **The sign:** shows when sign exists and you know how to read it, never on
+  a coin.
+
+Spawning comes after the hunt roll, per the lead.
+
+## Order and measures
+
+1. The hunt roll and the flinch, as above, on their own branch
+   (agent/w13-hunt-read) stacked on close-read. Each needs a test where the cause is absent and the outcome
+   never happens, plus mutants, plus scenes at both heights with trusted
+   touch.
+2. The paired 16 runs after the lead's all-clear, on fresh non-goal seeds,
+   with the same bot files in both arms:
+   - capable and playloop, 125 days;
+   - harm terms committed before the first run: hunts, kills, kcal from
+     hunting (apex predators and other prey apart), hungry days, resident
+     days, havens lost, deaths and wins (with the KNOWN FAULT note).
+3. Spawning, then the village rumor.

@@ -43,9 +43,12 @@
 //   - villagerNightScent(vid, x, y) -> null | {m, kind}: the same night for someone out on an expedition with raw meat (villager-agency.js expeditionLeg)
 //   - meatTale(vid) -> someone comes home without their meat and tells it; the hall and you know from then on
 //   - nightScent() -> null | {m, kind}: asleep in the open with raw meat, what is near and hunts it comes in (Game.sleep)
+//   - tbPanicRead(h) -> {act: 'broken'|'freeze'|null, why} / tbNerve(h) -> {sum, line} / tbFear(h): whether a villager hostile has had enough (tbBroken: wounds, what they saw, and being frightened, against their nerve) or freezes from a hard blow (no roll)
+//   - tbPanicBearing(h) -> how a villager hostile looks, in words anyone can see ('frightened', 'close to giving up', 'shaken', 'set on this')
 // rules:
 //   - cost_is_said: when someone starts following or the party enrols them, one plain line names the work nobody does while they are with you; only real work, and nothing when there is none (agent decision 2026-12-25) (code: partyWorkUndone, partyCostLine, followerCheck, unlockPartySystem, inviteToParty)
 //   - send_home_is_a_cause: sent home to help, a person does not follow or join again while the hold lasts: for the sickroom while someone they could tend is at Haven; for food until they have made the trips they missed (at most 3) or the stores read better to them than when they were sent, whichever first; their refusal says the same cause, never a timer or a figure (agent decisions 2026-12-25/26) (code: sendHome, sendHomeHoldWhy, sendHomeRefusal, sendHomeTripMade, followerCheck, inviteToParty)
+//   - panic_from_causes: a villager hostile breaks when tbNerve's sum (wounds, what they saw, +0.15 when frightened: fear 50 and up) passes their nerve (bold 0.88, steady 0.7, cautious 0.55), then kneels, runs or is gone by where they stand; freezes once a fight when the blow since their last turn took their shock line of them (cautious 0.15, bold 0.4, else 0.25, lower by fear / 200); one rule with w15's giving up, joined 2026-12-27 (Steve 2026-12-17 "Very few things dice-driven.") (code: party.js)
 //   - meat_smells: raw meat is one more way to be found, by day on the move and by night asleep in the open; smoked or dried meat does not smell, a fire fed to last holds it off, nothing near means nothing comes (the next ground, two for a true nose on a strong smell); no roll (code: meatDraw, meatHunterNear, nightScent)
 //   - meat_smells_for_all: someone out overnight with raw meat is found by the same noses; whoever has learned it, from a night of their own or from the hall, keeps a fire (code: villagerNightScent, meatTale)
 //   - learned_first: the warning before sleep is said only once you know; the first time, the waking teaches it (code: knowsMeatSmell, game.js sleepPreview)
@@ -1524,13 +1527,8 @@
     // tbBroken: have they had enough? The share of themselves they have lost,
     // plus what they saw, against their nerve.
     tbBroken(h) {
-      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = this.tbLeader(f);
-      let sum = 1 - Math.max(0, h.hp) / (h.maxHp || 1);
-      for (const [key, how] of Object.entries(this.tbSeen(h))) {
-        const o = f.fighters.find(x => x.key === key);
-        sum += (NERVE.seen[how] || 0) * (o && o.villagerId === lead ? NERVE.leader : 1);
-      }
-      return sum > (NERVE[temp] || NERVE.steady);
+      const n = this.tbNerve(h);
+      return n.sum > n.line;
     },
     // tbTheirFoes: who a person who came at you is up against.
     tbTheirFoes(h) {
@@ -1600,6 +1598,54 @@
       return ok;
     },
 
+    // ---------- PANIC, READ (one rule with GIVING UP) ----------
+    // w13 2026-12-26 and w15 2026-12-24, joined 2026-12-27 (agent decision):
+    // whether a person who came at you has had enough is tbBroken, their
+    // wounds and what they watched happen to their side against their nerve,
+    // with fear counted in. Run, kneel or flee is then where they stand
+    // (tbHostileTurn). Freeze is the one other answer: a hard blow locks them
+    // up, once a fight. No roll anywhere; the same person in the same state
+    // does the same thing, and how they look says it (tbPanicBearing).
+    // tbNerve(h) -> {sum, line}: what they have taken, against their nerve.
+    tbNerve(h) {
+      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = f ? this.tbLeader(f) : null;
+      let sum = 1 - Math.max(0, h.hp) / (h.maxHp || 1);
+      if (f) for (const [key, how] of Object.entries(this.tbSeen(h))) {
+        const o = f.fighters.find(x => x.key === key);
+        sum += (NERVE.seen[how] || 0) * (o && o.villagerId === lead ? NERVE.leader : 1);
+      }
+      if (this.tbFear(h) >= 50) sum += 0.15; // the frightened (the bearing's word, fear 50 and up) break sooner
+      return { sum, line: NERVE[temp] || NERVE.steady };
+    },
+    tbFear(h) {
+      let fear = 0;
+      try { fear = (this.npcNeeds && h.villagerId ? (this.npcNeeds(h.villagerId) || {}).fear : 0) || 0; } catch (e) { console.warn('[panic] fear', e); }
+      return fear;
+    },
+    // tbPanicRead(h) -> {act: 'broken'|'freeze'|null, why}
+    tbPanicRead(h) {
+      const hpFrac = h.maxHp ? h.hp / h.maxHp : 1;
+      const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
+      const fear = this.tbFear(h);
+      const shock = h.maxHp ? Math.max(0, ((h._hpPrev == null ? h.maxHp : h._hpPrev) - h.hp) / h.maxHp) : 0;
+      const shockAt = (temp === 'cautious' ? 0.15 : temp === 'bold' ? 0.4 : 0.25) - fear / 200;
+      if (!h._yielded && this.tbBroken(h)) return { act: 'broken', why: 'had enough' };
+      if (!h._froze && hpFrac < 0.5 && shock > 0 && shock >= shockAt) return { act: 'freeze', why: 'shock' };
+      return { act: null, why: 'holding', fear, hpFrac };
+    },
+    // tbPanicBearing(h) -> how a villager hostile carries themselves, in words
+    // anyone can see: their face and their fight, never their temper's name.
+    tbPanicBearing(h) {
+      if (!h || h.kind !== 'hostile' || !h.villagerId || h.alienPid) return '';
+      if (h.enraged) return 'past hearing anyone';
+      if (this.tbFear(h) >= 50) return 'frightened';
+      if (h._froze) return 'shaken';
+      let n = null;
+      try { n = this.tbNerve(h); } catch (e) { console.warn('[panic] bearing nerve', e); }
+      if (n && n.sum >= n.line - 0.1) return 'close to giving up';
+      return 'set on this';
+    },
+
     // ---------- HOSTILE TURN ----------
     // A betrayer's combat AI: human, not monster. Closes distance, strikes,
     // flees when losing. Never heals you — that's the whole point.
@@ -1613,6 +1659,12 @@
       const hpFrac = h.hp / h.maxHp;
       const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
       const bold = temp === 'bold', cautious = temp === 'cautious';
+      // PANIC, READ (w13 2026-12-26; Steve 2026-12-17: "Very few things
+      // dice-driven."): yield, freeze and flee come from who they are and the
+      // state they are in (tbPanicRead), not a coin. Read before the blow
+      // they just took is forgotten.
+      const panic = this.tbPanicRead(h, foe);
+      h._hpPrev = h.hp;
 
       // BEG: first time they're really hurt, the person comes out.
       // Nobody wants to be here. Not even them.
@@ -1633,7 +1685,7 @@
       // rolled. One with nobody on them is gone. One with somebody beside them
       // and open ground to reach goes for it, and is gone next turn unless they
       // are caught. One who is caught, held or hemmed in gives up.
-      if (!h._yielded && this.tbBroken(h)) {
+      if (panic.act === 'broken') {
         const near = this.tbTheirFoes(h).some(o => S_combat.distanceToBody(h.mx, h.my, o) <= 1);
         const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;
         if (way) {
@@ -1659,9 +1711,10 @@
         if (this.tbEndCheck()) return;
         return;
       }
-      // FREEZE: panic locks them up. (Cautious freeze more.)
-      const freezeCh = cautious ? 0.25 : bold ? 0.05 : 0.15;
-      if (hpFrac < 0.5 && Math.random() < freezeCh) {
+      // FREEZE: a blow that lands hard locks them up, once a fight.
+      // (Cautious freeze sooner, the frightened sooner still.)
+      if (panic.act === 'freeze') {
+        h._froze = true;
         const fr = [
           `${h.name} freezes. Just... stops. Staring at nothing.`,
           `${h.name} can't move. Panic has them by the throat.`,
