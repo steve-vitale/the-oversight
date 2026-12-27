@@ -2,7 +2,7 @@
 // system: burial
 // description: Residents bury their own dead (w9 2026-12-26, the lead's call, ours under Steve's "Design through people, not mechanics" and "If you don't know, it doesn't show"). Those close to someone who died out on the land want to bury them where they lie. They go only when they know where the body is, can reach it and are fit, and they judge the ground by what they know killed the dead. They may go unasked: the evening row tells you they are going, and you may go with them, ask them to wait, or say nothing. They bury the body where it lies, its things go into the ground with it apart from one keepsake, and the marker is raised at the fire when they are home.
 // provides:
-//   - burialSnapshot(corpse) -> the plan for this death: who was close to them when they died (called from deathNewsOpen, before removeVillager)
+//   - burialSnapshot(corpse, opts) -> the plan for this death: who was close to them when they died (called from deathNewsOpen, before removeVillager); none for the bearer
 //   - burialPlans() -> {deadVid: plan} the deaths someone wants to bury
 //   - burialReady() -> [{plan, mid}] each mourner who could set out now: knows where, can reach it, fit, at Haven, the body unburied
 //   - burialAsk() -> {mourners, dead, text} the row at the fire (the bearer at Haven), null when nobody is waiting on you
@@ -22,6 +22,7 @@
 //   - not_permission: the row is not a request; they go unasked when grief outweighs their fear; asked to wait they weigh trust, fear and grief and may go anyway; asking the same person again costs trust (code: burialAnswer, burialPick)
 //   - one_row: one row a day; several dead and several mourners are named together (code: burialAsk)
 //   - only_the_listed: only the people named close at the death go (code: burialSnapshot, burialReady)
+//   - at_haven_next_morning: a body at Haven is buried there the next morning by a close mourner at Haven: no walk, no row, a work part and the rot dose; the bearer's body stays the successor's act (code: _burialAtHome, burialSnapshot; the lead's call 2026-12-26)
 //   - in_the_ground: the body is buried where it lies, with its things apart from one keepsake; the marker rises at the fire when they are home and Haven hears it then (code: burialDigAt, burialTick)
 // consumes:
 //   - deathNewsOpen, deathNewsTick, nightWord, journeyWalk (wrapped); a body the bearer buried (corpse.buried) closes the plan in burialReady
@@ -56,12 +57,14 @@
     burialStats() { return stats(); },
     burialPlans() { const v = G.state.village || {}; v.burials = v.burials || {}; return v.burials; },
 
-    burialSnapshot(corpse) {
+    burialSnapshot(corpse, opts) {
+      if (opts && opts.player) return null; // the bearer stays the successor's act
       if (!G.burialOn() || !corpse || !G.corpseIsPerson(corpse)) return null;
       const vid = corpse.villagerId, v = G.state.village || {};
-      if (!vid || vid === G.villagerId || !(v.roster || []).includes(vid)) return null;
+      if (!vid || vid === G.villagerId || !(G.deathOnRoster ? G.deathOnRoster(vid) : (v.roster || []).includes(vid))) return null;
       const h = hv();
-      if (!corpse.node || (corpse.node.x === h.x && corpse.node.y === h.y)) return null; // at Haven: not a walk
+      if (!corpse.node) return null;
+      const atHaven = corpse.node.x === h.x && corpse.node.y === h.y; // at Haven: no walk; buried the next morning
       const C = cfg();
       const close = [];
       for (const id of v.roster || []) {
@@ -75,7 +78,7 @@
       const deadly = G._burialDeadly(corpse);
       const m = {};
       for (const c of close.slice(0, C.maxMourners || 2)) m[c.id] = { grief: Math.min(1, c.a / 60), waits: 0, answer: null, answerDay: null, state: 'wants', decidedDay: null, decision: null };
-      const plan = { dead: vid, cid: corpse.id, name: corpse.name || 'someone', x: corpse.node.x, y: corpse.node.y, day: today(), cause: corpse.cause || null, deadly, m, state: 'open' };
+      const plan = { dead: vid, cid: corpse.id, name: corpse.name || 'someone', x: corpse.node.x, y: corpse.node.y, day: today(), cause: corpse.cause || null, deadly, m, state: 'open', atHaven };
       G.burialPlans()[vid] = plan;
       stats().wants += Object.keys(m).length;
       return plan;
@@ -118,7 +121,7 @@
       if (!G.burialOn()) return out;
       const h = hv();
       for (const p of Object.values(G.burialPlans())) {
-        if (!p || p.state !== 'open') continue;
+        if (!p || p.state !== 'open' || p.atHaven) continue;
         const c = corpseOf(p);
         if (!c || c.buried) { p.state = 'gone'; continue; }
         for (const mid of Object.keys(p.m)) {
@@ -291,11 +294,36 @@
       try { g = c && G.createGrave ? G.createGrave(c) : null; } catch (e) { warn('grave', e); }
       if (g && p.keepsake) g.keepsake = p.keepsake;
       stats().marks++;
-      const line = p.withBearer
+      const line = p.atHaven
+        ? `${cap(first(mid))} buried ${deadName(p.dead)} by Haven this morning${p.keepsake ? `, and keeps the ${p.keepsake} by the marker at the fire` : ''}.`
+        : p.withBearer
         ? (p.keepsake ? `${cap(first(mid))} sets the ${p.keepsake} by ${first(p.dead)}'s marker at the fire.` : '')
         : `${cap(first(mid))} is back. ${cap(first(mid))} buried ${first(p.dead)} where they lay${p.keepsake ? `, and brought home the ${p.keepsake}. It sits by the marker at the fire` : ''}.`;
       if (line) { try { if (G.havenHearthSay) G.havenHearthSay(line); else G.say(line); } catch (e) { warn('home line', e); } }
       try { if (G.remember) G.remember(mid, 'buried_' + p.dead, 'buried ' + first(p.dead) + ' where they fell'); } catch (e) { warn('remember', e); }
+    },
+    // A body at Haven: the close mourners at Haven bury it there the next
+    // morning. No walk and no row; it costs one of them a work part and the
+    // rot dose.
+    _burialAtHome() {
+      if ((G.dayPart || 0) > 1) return;
+      const d = today(), v = G.state.village || {};
+      for (const p of Object.values(G.burialPlans())) {
+        if (!p || !p.atHaven || p.state !== 'open' || d <= p.day) continue;
+        const c = corpseOf(p);
+        if (!c || c.buried) { p.state = 'gone'; continue; }
+        const mid = Object.keys(p.m).find(id => alive(id) && G._burialAtHaven(id) && !(v.sick || {})[id]);
+        if (!mid) continue;
+        if (!G._burialDig(p, mid, false)) continue;
+        try {
+          const o = G.objOf(mid);
+          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+          const h = hv(); o.tx = h.x; o.ty = h.y; o.tightness = 0; o.partsLeft = 1; o.chore = 'bury';
+          o.targetVid = null; o.companion = null;
+        } catch (e) { warn('dig part', e); }
+        const s = stats(); s.partsAway++; s.havenDigs = (s.havenDigs || 0) + 1;
+        G._burialHome(p, mid);
+      }
     },
     burialTick() {
       if (!G.burialOn()) return;
@@ -317,6 +345,7 @@
           }
         }
       }
+      G._burialAtHome();
       G._burialWalkStep();
     },
   });
@@ -333,7 +362,7 @@
       }
     } catch (e) { warn('walk death', e); }
     const r = _open.apply(this, arguments);
-    try { G.burialSnapshot(corpse); } catch (e) { warn('snapshot', e); }
+    try { G.burialSnapshot(corpse, opts); } catch (e) { warn('snapshot', e); }
     return r;
   };
   const _tick = G.deathNewsTick;

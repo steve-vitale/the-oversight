@@ -8,8 +8,9 @@
 // run, sweet manioc identified at L1 in the codex (a must-cook root), the
 // rows built by the game's own forage item builder, the gut's load fixed
 // sick (exposeBody), eaten by the single Eat (eatOne), by Eat (eat) and at
-// the counter (eatStashOne). The counter bite catches no fever at all (it
-// never calls contractDisease), so its line no longer promises one.
+// the counter (eatStashOne), which now gives the same fever by the same
+// path. Corpse handling and burial harm but model no disease, so their
+// lines no longer promise a fever (words only).
 const K = require('./lib'), T = K.reporter('fever once');
 (async () => {
   const G = await K.load({ seed: 20261232 });
@@ -52,11 +53,31 @@ const K = require('./lib'), T = K.reporter('fever once');
   T.ok('and the words are not said', r.times === 0, `${r.times} | ${r.said}`);
   T.ok('the harm is still told', /was raw \(it needed cooking\)\. \(-\d+ health\)/.test(r.said) && r.hp < 100, `${r.hp} | ${r.said}`);
 
-  T.section('4. the counter bite: it catches no fever, so it promises none');
+  T.section('4. the counter bite: the same food, the same result (fever, said once)');
   r = bite('counter');
   T.ok('the harm is told, naming the cause', /was raw \(it needed cooking\)\. \(-\d+ health\)/.test(r.said) && r.hp < 100, `${r.hp} | ${r.said}`);
-  T.ok('no fever is caught there (reported, not changed here)', r.fever === 0, `${r.fever} | ${r.said}`);
-  T.ok('so "Fever by nightfall" is not said', r.times === 0, `${r.times} | ${r.said}`);
+  T.ok('a fever is caught, as from the pack', r.fever === 1, `${r.fever} | ${r.said}`);
+  T.ok('"Fever by nightfall" is said once', r.times === 1, `${r.times} | ${r.said}`);
+
+  T.section('5. corpses: the handling and the burial harm, and promise no fever they do not give');
+  const st5 = G.state.scholar.day || 1;
+  const corpse = id => ({ id, kind: 'person', villagerId: 'v_corpse_' + id, x: 1, y: 1, dayDied: st5 - 6, items: [] });
+  const touch = (fn) => {
+    s.health = 100; s.statuses = []; heard.length = 0;
+    G.exposeBody = function (who, kind) { return kind === 'rot' ? true : ex0.apply(this, arguments); };
+    try { fn(); } finally { G.exposeBody = ex0; }
+    const said = heard.join(' / ');
+    return { said, times: (said.match(/Fever by nightfall/g) || []).length, fever: fevers(), hp: s.health };
+  };
+  const c1 = corpse('a'); G.corpses().push(c1);
+  r = touch(() => G._corpseFirstTouch(c1));
+  T.ok('(prepared: handling the remains harmed)', r.hp < 100 && /remains was a mistake\. \(-\d+ health\)/.test(r.said), `${r.hp} | ${r.said}`);
+  T.ok('no fever caught, and none promised', r.fever === 0 && r.times === 0, `${r.fever} ${r.times} | ${r.said}`);
+  const c2 = corpse('b'); G.corpses().push(c2);
+  r = touch(() => G.buryCorpse(c2.id));
+  T.ok('(prepared: the burial harmed)', r.hp < 100 && /cost you\. \(-\d+ health\)/.test(r.said), `${r.hp} | ${r.said}`);
+  T.ok('no fever caught, and none promised', r.fever === 0 && r.times === 0, `${r.fever} ${r.times} | ${r.said}`);
+
   G.say = say0;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
