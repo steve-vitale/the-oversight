@@ -504,7 +504,23 @@ const BASELINE = {
   // within 25% but HUNT); 2 deaths more by day 30 on the branch (an ambush
   // on day 13 and a contest on day 17, not thirst: water came in from day 1).
   // Tolerance stays 25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 7, SEEK: 19, HUNT: 10 },
+  // Re-pinned 2026-12-27 (w6's feeding, on purpose: a villager eating past
+  // full can deepen a gift). FORAGE 7 -> 3 and HUNT 10 -> 13 leave the bar;
+  // every other kind stays inside and keeps its number. Measured twice on the
+  // joined branch, identical. The cause is the feeding change and nothing
+  // else: lead/next ef55b03e75, which the branch is joined with, passes, and
+  // the two differ in src only by it. Seeds 84101-84109, 30 days:
+  //   FORAGE  lead/next  2  7  2  7  4  2  7  8  6 =  45
+  //           feeding    2  3  2  7  4  2  7  4  4 =  35
+  //   HUNT    lead/next  2 11 41 35  2  2 35 20 19 = 167
+  //           feeding    2 13 32 30  2  2 36 22 20 = 159
+  //   WATER   lead/next 1291, feeding 1329
+  // NOT KNOWN: whether people forage less because of it. Three seeds fell and
+  // none rose, which is few. Over 32 paired runs of 130 days the food Haven
+  // held did not move (evidence/2026-12-26/fed-gifts). On this seed two more
+  // people are gone by day 30, so fewer hands go out; over the nine, 89 people
+  // were left against 91. Tolerance stays 25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 3, SEEK: 19, HUNT: 13 },
 
 
 };
