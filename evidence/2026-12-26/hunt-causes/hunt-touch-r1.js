@@ -7,13 +7,13 @@
 // PREPARED SCENE (labelled; Game API): seeded Math.random; a new village, the
 // bearer departed, play loop on, saved; reload, Continue and set out by touch.
 // At the first stop the ground near you is made open grass, and an animal is
-// set down one pace off: a calm cottontail, then a wide-awake deer, then a
-// calm deer. Before each strike the frame records the chip words and, as an
+// set down one pace off: a calm box turtle, a calm cottontail, a wide-awake
+// deer, then a calm deer. Before each strike the frame records the chip words and, as an
 // observation only, the band the game's own dry read gives
 // (encStrikeBand(encStrikeRead())). Then Strike is tapped by touch, and the
 // frame records whether a kill landed (an observing wrap of landKill).
 // Checks: the chip shows the band's word; a clean shot kills; a sure miss
-// does not.
+// does not; the run shows at least one clean shot and one sure miss.
 // Usage: PLAYWRIGHT=<pkg> CHROME=<binary> node hunt-touch-r1.js <outDir>
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -141,6 +141,7 @@ async function run(browser, base, height) {
     await tap('[data-pl="setout"]'); await page.waitForTimeout(900);
     await answerSheets();
     const scenes = [
+      { label: 'calm box turtle one pace off', id: 'box_turtle', aware: 0 },
       { label: 'calm cottontail one pace off', id: 'cottontail_rabbit', aware: 0.05 },
       { label: 'wide-awake deer one pace off', id: 'white_tailed_deer', aware: 1 },
       { label: 'calm deer one pace off', id: 'white_tailed_deer', aware: 0.05 },
@@ -160,6 +161,7 @@ async function run(browser, base, height) {
       if (before.band.kind === 'miss' && killed) throw Error('Sure miss killed: ' + sc.label);
       await answerSheets();
     }
+    if (!checks.some(c => c.band === 'clean') || !checks.some(c => c.band === 'miss')) throw Error('No clean shot or no sure miss in the run');
   } catch (e) { failure = String(e && e.stack || e); try { await shot('failure'); } catch (e2) { errors.push('failure shot ' + e2.message); } }
   const crypto = require('crypto');
   const hashes = Object.fromEntries(Object.entries(bodies).map(([k, b]) => [k, crypto.createHash('sha256').update(b.replace(/\r/g, '')).digest('hex')]));
