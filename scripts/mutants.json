@@ -42287,8 +42287,8 @@
    "area": "villages",
    "why": "The dawn is counted where departures are decided (objMaybeDepart away from Haven).",
    "file": "src/js/villager-objectives.js",
-   "find": "      if (!atHaven) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }",
-   "replace": "      if (!atHaven) return;",
+   "find": "      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }",
+   "replace": "      if (!atHaven || outWithYou) return;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-send-home.js"
