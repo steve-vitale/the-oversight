@@ -1422,6 +1422,8 @@
       // SILENCE IS AN ANSWER (hierarchy.js silenceWaitOut): the System's
       // favour, the links' calls and a counter-offer, once heard at Haven.
       try { if (this.silenceWaitOut) this.silenceWaitOut(day); } catch (e) { console.warn('[safetynets] silence', e); }
+      // and a letter asking to join (membership.js lettersWaitOut)
+      try { if (this.lettersWaitOut) this.lettersWaitOut(day); } catch (e) { console.warn('[safetynets] letters', e); }
       // inbound AID OFFERS: a rich linked neighbor notices you're hurting
       try {
         if (!st.pendingAidOffer && (st.aidOfferCdDay || -99) + 5 <= day) {
