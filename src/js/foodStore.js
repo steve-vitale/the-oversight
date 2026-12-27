@@ -1590,7 +1590,7 @@
         // they know where.
         const F = cfg.fish || {};
         let carry = this.carryRoomKcal(vid);
-        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
+        try { const mate = this.objOf && (this.objOf(vid) || {}).companion; out.mate = (mate && mate !== vid) ? mate : null; if (mate && mate !== this.villagerId) carry += this.carryRoomKcal(mate); } catch (e) { warn('take mate', e); }
         let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, carry) : carry;
         const names = {};
         const commonest = only => {
@@ -1614,6 +1614,8 @@
           let on = null;
           for (const id of Object.keys((V.huntStalk || {})[vid] || {})) { const n = this.huntTrail(vid, id); if (n > had && commonest(id)) { had = n; on = id; } }
           first = commonest(on);
+          // an animal they were already after from an earlier day: it knows it is hunted (game.js huntDutyWound)
+          if (first && on && first.id === on) out.trailed = on;
           if (first) rate = this.huntRate(first.a, tier, wb, find, gift('tracker'));
         }
         const want = role === 'fish' ? Math.floor(parts * per * skill + roll) : hunted(snare);

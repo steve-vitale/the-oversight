@@ -43595,6 +43595,188 @@
      "cmd": "scripts/test-close-defense-data.js"
     }
    ]
+  },
+  {
+   "id": "hunt-cause-alone",
+   "area": "brain",
+   "why": "Alone, nobody at their back, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (alone) { guard *= num(gb, 'alone', 1);",
+   "replace": "if (false) { guard *= num(gb, 'alone', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-tired",
+   "area": "brain",
+   "why": "Tired (the brain's own going-home line), a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (tired) { guard *= num(gb, 'tired', 1);",
+   "replace": "if (false) { guard *= num(gb, 'tired', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-hurt",
+   "area": "brain",
+   "why": "Setting out hurt, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (hurt) { guard *= num(gb, 'hurt', 1);",
+   "replace": "if (false) { guard *= num(gb, 'hurt', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-cornered",
+   "area": "brain",
+   "why": "An animal cornered at the kill fights harder.",
+   "file": "src/js/game.js",
+   "find": "if (closed) { threat = base * num(tb, 'cornered', 1);",
+   "replace": "if (closed) { threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-charger",
+   "area": "brain",
+   "why": "A charger comes at a hunter who walked up and missed.",
+   "file": "src/js/game.js",
+   "find": "else if (an.behavior === 'charger') { threat",
+   "replace": "else if (false) { threat",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-trailed",
+   "area": "brain",
+   "why": "An animal already being followed knows it is hunted.",
+   "file": "src/js/game.js",
+   "find": "if (trailed) { threat *= num(tb, 'trailed', 1);",
+   "replace": "if (false) { threat *= num(tb, 'trailed', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-rut",
+   "area": "brain",
+   "why": "In its rut (animals.json rutSeason) an animal is more dangerous.",
+   "file": "src/js/game.js",
+   "find": "if (an.rutSeason && season === an.rutSeason) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-breaks-away",
+   "area": "brain",
+   "why": "An animal with a way out, not charging, turning or trailed, breaks away.",
+   "file": "src/js/game.js",
+   "find": "else if (turns || trailed) threat = base;",
+   "replace": "else if (true) threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-threat-flat",
+   "area": "brain",
+   "why": "The threat is the animal's own close defense by its difficulty, not the old flat figure.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "replace": "let base = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-no-defense-wounds",
+   "area": "brain",
+   "why": "An animal with no close defense never wounds.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "replace": "let base = num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-trail-recorded",
+   "area": "brain",
+   "why": "The catch records the animal they were already after, for the wound to read.",
+   "file": "src/js/foodStore.js",
+   "find": "if (first && on && first.id === on) out.trailed = on;",
+   "replace": "if (false) out.trailed = on;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-words-cause",
+   "area": "brain",
+   "why": "The wound comes home told by its cause.",
+   "file": "src/js/game.js",
+   "find": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health): ${_fCatch.woundWords || 'the wild charges interest.'}`);",
+   "replace": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-ask-rut-unknown",
+   "area": "brain",
+   "why": "The ask card names a rut only when the codex tells of it.",
+   "file": "src/js/game.js",
+   "find": "(c === 'rut' && ((((this.state.village || {}).animals || {})[worst.aid] || {}).level || 0) >= 3)",
+   "replace": "c === 'rut'",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-one-reading",
+   "area": "brain",
+   "why": "The board reads its close defense through the same helper as a villager's hunt.",
+   "file": "src/js/game.js",
+   "find": "return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);",
+   "replace": "return an.closeDefense || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
   }
  ]
 }

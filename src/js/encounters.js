@@ -449,7 +449,7 @@
     // animal with none has no close strike: a deer does not bite, it bolts.
     var biter = beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor';
     var def = (this.data.animals || []).find(function (x) { return x.id === a.id; }) || {};
-    r.defense = def.closeDefense || (biter ? 'bite' : null);
+    r.defense = this.closeDefenseOf ? this.closeDefenseOf(a.id) : (def.closeDefense || (biter ? 'bite' : null)); // game.js: one reading with a villager's hunt
     r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');
     var bites = !!r.defense && beh !== 'quilled' && beh !== 'bedding' && !(this.isRegionPredator && this.isRegionPredator(a.id));
     if (!bites || a.pstate === 'winded') r.bite = false; // spent, sides heaving: past fighting back
