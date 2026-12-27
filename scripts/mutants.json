@@ -23657,7 +23657,7 @@
    "area": "food",
    "why": "The village meal draw did not ask the one fire reader whether it cooked the piece.",
    "file": "src/js/game.js",
-   "find": "if (opts.cook) cooked = this.fireCooked(item, cooked, true);",
+   "find": "if (fire) cooked = this.fireCooked(item, cooked, true);",
    "replace": "if (false) cooked = this.fireCooked(item, cooked, true);",
    "checks": [
     {
@@ -26876,8 +26876,8 @@
    "area": "food",
    "why": "pantryDraw sorts by a comparator of its own",
    "file": "src/js/game.js",
-   "find": "      cands.sort((a, b) => this.pantryEatOrder(a, b));",
-   "replace": "      cands.sort((a, b) => ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
+   "find": ": 0) || this.pantryEatOrder(a, b));",
+   "replace": ": 0) || ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-goodfood.js"
