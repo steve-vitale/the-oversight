@@ -28,8 +28,9 @@
 // DEFAULT_RULE (the lead's decision, 2026-12-26, recorded as an agent
 // decision): the bots sit on what a player sees, the seat row. The strong-
 // price rule read a price printed only after the seat is taken, so a bot on it
-// was better informed than any player, and on capable it waited for a price no
-// run reached while the price fell (evidence/2026-12-26/sit-seen).
+// was better informed than any player, and on capable it waited for a price the
+// sits on 75701-75716 never reached while the price fell (a full seat can:
+// goal seed 5003 sat on day 96 on it) (evidence/2026-12-26/sit-seen).
 // TABLE_SIT_RULE=price restores the old rule for an A/B.
 const DEFAULT_RULE = 'seen';
 const SLACK = 0;
