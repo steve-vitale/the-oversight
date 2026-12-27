@@ -3021,7 +3021,7 @@ check rerun is in evidence/2026-12-25/who-comes-2-results.
 ## Seven fights that did not do what they said (2026-12-26, w15, agent/w15-fight-faults)
 
 Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared cases
-only (scripts/godpath/test-fight-faults.js, test-haven-gate-restore.js); **not
+only (scripts/godpath/test-beast-faults.js, test-haven-gate-restore.js); **not
 measured over whole runs**: no new runs while the merges are being proved.
 
 | Lever | Read in | Before | Now |

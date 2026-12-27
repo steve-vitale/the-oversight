@@ -10,7 +10,7 @@
 // Each control must fail.
 const K = require('./lib');
 const on = k => process.argv.includes('--control-' + k);
-const T = K.reporter('fight-faults' + (process.argv.some(a => /^--control-/.test(a)) ? ' (control)' : ''));
+const T = K.reporter('beast-faults' + (process.argv.some(a => /^--control-/.test(a)) ? ' (control)' : ''));
 
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) });

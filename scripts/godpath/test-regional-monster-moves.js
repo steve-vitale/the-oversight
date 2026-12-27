@@ -4,6 +4,7 @@
 // and run by the generic engine (lane D, 2026-11-14). This plays real fights
 // and checks that each new move is actually chosen and each new status
 // actually lands, with a failing control that strips the new data.
+//   --control  the new data stripped from the start: every move and status check must fail
 const K = require('./lib'), T = K.reporter('regional-monster-moves');
 
 // id -> { moves: new move names that must be chosen, statuses: status ids its blows must land }
@@ -94,13 +95,18 @@ const NEW_STATUS = { murkcap: ['Panic Spores'], rut_king: ['Bellow'], living_wir
       T.ok(`${id}: in the data`, !!md);
       if (!md) continue;
       const w = WANT[id];
-      const live = play(id, 24, w.hurt);
-      T.ok(`${id}: real fights started (${live.started}/24)`, live.started >= 12, live.skipped.slice(0, 2).join(' || '));
+      // 72 fights, not 24: a move that needs room (Bask: 4 squares off) comes up
+      // in a few fights of a hundred, and every animal draws on one stream of luck,
+      // so a change to another animal could hide it.
+      const put = process.argv.includes('--control') ? strip(id) : () => {};
+      let live;
+      try { live = play(id, 72, w.hurt); } finally { put(); }
+      T.ok(`${id}: real fights started (${live.started}/72)`, live.started >= 36, live.skipped.slice(0, 2).join(' || '));
       for (const mv of w.moves) T.ok(`${id}: chooses ${mv} in real fights`, live.moves.has(mv), [...live.moves].join(', '));
       for (const st of w.statuses) T.ok(`${id}: its blows land ${st}`, live.statuses.has(st), [...live.statuses].join(', '));
       const restore = strip(id);
       let ctl;
-      try { ctl = play(id, 24, w.hurt); } finally { restore(); }
+      try { ctl = play(id, 72, w.hurt); } finally { restore(); }
       T.ok(`${id}: control without the new data shows none of it`, w.moves.every(mv => !ctl.moves.has(mv)) && w.statuses.every(st => !ctl.statuses.has(st) || (md.attacks || []).some(a => !(NEW_STATUS[id] || []).includes(a.name) && [].concat(a.status || []).some(x => x.id === st))),
         [...ctl.moves].join(',') + ' / ' + [...ctl.statuses].join(','));
     }

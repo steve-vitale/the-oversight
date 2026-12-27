@@ -27,4 +27,12 @@ Pilot, not counted, staying bearer, seeds 719381-719396: the change was met in 1
 
 No pair went from standing to down. No helper went down in any fight. By the terms: **no harm shown**. The two bearers fewer are too few to call it kinder.
 
-What this does not show: whether the Reunion is a better fight for it, or a small rise in deaths. Nearly every fight ends with the bearer getting away; the Reunion was beaten in none of the staying ones (`mdown` 0 in the pilot; see the raw lines). Each of the three says the warning line once, so it can read three times in one round, as the hushwolves' does.
+What this does not show: whether the Reunion is a better fight for it, or a small rise in deaths. Nearly every fight ends with the bearer getting away; the Reunion was beaten in none of the staying ones (`mdown` 0 in the pilot; see the raw lines).
+
+## The warning, and the sign on the card (after the fights, no change to what the animals do)
+
+Each of the three used to say the warning, so it read three times in one round; the hushwolves did the same. Now the pack says it once. The fight card has room for the last two lines said, and in both turn orders tried other lines came after the warning, so the player never saw it there. While a pack is set on somebody who stands apart, the card now keeps a sign: "The pack turns on Benoit, standing apart." It is read off the board and goes as soon as they are together again. Agent's wording, for Steve's eye.
+
+Scene `straggler`, prepared, 390x736 and 390x844, 19 of 19 each, with the button below; with the sign taken away 7 fail. `sign-736.png`; `sign-longest-736.png` is the longest it gets, with two blows coming: the sign is whole on one line, one line of what was said last is left beside it, and the card fits one screen with two choices up front in place of three.
+
+**The button that answers it.** When the sign names you, "Beside" one of yours moves from More choices to the front (`beside-736.png`), and goes back when the sign goes. It is offered only when they are within this turn's steps; the friend is the one worst hurt, as before. On the short phone two choices are up front with it, as there were without it: it takes the place of "Close in".
