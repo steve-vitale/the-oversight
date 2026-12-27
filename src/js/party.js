@@ -1265,21 +1265,25 @@
     // tbLeader: who began it. The one who brought the case against you, when
     // they are here; otherwise the one the mob formed behind (justice.js sorts
     // the boldest, then the least trusting, first).
-    tbLeader(f) {
+    tbLeader(f, peek) {
       if (!f) return null;
       if (f.leader === undefined) {
         const theirs = f.uprisingAttackers || (f.betrayer ? [f.betrayer] : []);
         const cases = (((this.state.village || {}).betrayal || {}).cases || []).filter(c => c && c.accuser && (c.accused || []).includes(this.villagerId));
         const brought = cases.length ? cases[cases.length - 1].accuser : null;
-        f.leader = theirs.includes(brought) ? brought : (theirs[0] || null);
+        const who = theirs.includes(brought) ? brought : (theirs[0] || null);
+        if (peek) return who; // a look settles nothing
+        f.leader = who;
       }
       return f.leader;
     },
     // tbSeen: what this person has watched happen to their own side: who fell,
     // who gave up, who ran. Out of sight is not seen; a body or somebody on
     // their knees can still be come upon later, one who ran cannot.
-    tbSeen(h) {
-      const f = this.tbfight, saw = h._saw = h._saw || {};
+    tbSeen(h, peek) {
+      // peek: what they would make of it now, written nowhere (a read of the
+      // board must change nothing; the memory moves only on their turn).
+      const f = this.tbfight, saw = peek ? Object.assign({}, h._saw || {}) : (h._saw = h._saw || {});
       for (const o of f.fighters) {
         if (o === h || !o.villagerId || o.alienPid || (o.kind !== 'hostile' && o.kind !== 'kneeling')) continue;
         const now = !o.alive ? 'fell' : o.fled ? 'ran' : o.kind === 'kneeling' ? 'knelt' : null;
@@ -1372,10 +1376,10 @@
     // up, once a fight. No roll anywhere; the same person in the same state
     // does the same thing, and how they look says it (tbPanicBearing).
     // tbNerve(h) -> {sum, line}: what they have taken, against their nerve.
-    tbNerve(h) {
-      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = f ? this.tbLeader(f) : null;
+    tbNerve(h, peek) {
+      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = f ? this.tbLeader(f, peek) : null;
       let sum = 1 - Math.max(0, h.hp) / (h.maxHp || 1);
-      if (f) for (const [key, how] of Object.entries(this.tbSeen(h))) {
+      if (f) for (const [key, how] of Object.entries(this.tbSeen(h, peek))) {
         const o = f.fighters.find(x => x.key === key);
         sum += (NERVE.seen[how] || 0) * (o && o.villagerId === lead ? NERVE.leader : 1);
       }
@@ -1406,7 +1410,7 @@
       if (this.tbFear(h) >= 50) return 'frightened';
       if (h._froze) return 'shaken';
       let n = null;
-      try { n = this.tbNerve(h); } catch (e) { console.warn('[panic] bearing nerve', e); }
+      try { n = this.tbNerve(h, true); } catch (e) { console.warn('[panic] bearing nerve', e); }
       if (n && n.sum >= n.line - 0.1) return 'close to giving up';
       return 'set on this';
     },
