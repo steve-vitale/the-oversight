@@ -41354,7 +41354,7 @@
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
    "area": "brain",
-   "find": "    try { G.burialSnapshot(corpse); } catch (e) { warn('snapshot', e); }\n",
+   "find": "    try { G.burialSnapshot(corpse, opts); } catch (e) { warn('snapshot', e); }",
    "replace": "",
    "checks": [
     {
