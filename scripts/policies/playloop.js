@@ -1537,7 +1537,7 @@ function answerOffer(Game, P, ctx) {
 const NOFOODCALLS = (kind) => !!process.env.PL_NOFOODCALLS || ((playloop.lastCtx || {}).arm === 'nofood')
   || (!!process.env.PL_FOODOFF && !!kind && process.env.PL_FOODOFF.split(',').includes(kind));
 // Cards that ask for Haven's food, and the favours that are food.
-const FOOD_ASKED = ['beg', 'aidbeg', 'favor', 'tribute', 'raiddef', 'justice'];
+const FOOD_ASKED = ['beg', 'aidbeg', 'favor', 'tribute', 'tributeweek', 'raiddef', 'justice'];
 const FOOD_FAVORS = ['food_share', 'forage_help'];
 const foodLapse = (ctx, kind) => { bump(ctx, 'plFoodLapse_' + kind); return null; };
 // A person's open favour is about food: the arm neither promises nor does it.
@@ -1627,6 +1627,34 @@ function askThroughCard(Game, P, ctx) {
     return { ok: false, refused: true, why: r && r.why };
   };
   return G;
+}
+
+// Send them home when their card offers it (w12 2026-12-26, send-home
+// rebuild, party.js sendHome): someone travelling with you whose card shows
+// "Send them home to help" (only when their work really goes undone) is sent
+// home from that card, if the stores read under 3 days to the player (the
+// status line's pantryDays). The old game has no such row: nothing is
+// pressed and plSendHomeNoRow counts companions on a low evening.
+function sendHomeWhenOffered(P, ctx) {
+  try {
+    const pd = (P.status() || {}).pantryDays;
+    if (pd != null && pd >= 3) return;
+    const people = P.havenPeople() || [];
+    const st2 = P.st().village || {};
+    const withYou = new Set([...(st2.party || []), ...(st2.followers || [])]);
+    if (!withYou.size) return;
+    let any = false;
+    for (const p of people) {
+      if (!withYou.has(p.vid)) continue;
+      if (typeof P.havenPersonDo !== 'function') { bump(ctx, 'plSendHomeNoRow'); continue; }
+      const row = (p.acts || []).find(a => a.id === 'sendhome');
+      if (!row) continue;
+      const r = P.havenPersonDo(p.vid, 'sendhome');
+      any = true;
+      bump(ctx, r && r.ok ? 'plSendHome' : 'plSendHomeFailed');
+    }
+    if (any) bump(ctx, 'plSendHomeEvenings');
+  } catch (e) { note(ctx, 'send home: ' + e.message); }
 }
 
 // Feed it (playloop-feed.js, the evening's row): when the stores can spare
@@ -2011,6 +2039,37 @@ const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6, TRUST_YIELD = 50;
 const MOUTHS_LAST_NIGHTS = 1, MOUTHS_BRINGS = 0.5;
 const NEWCARDS_OLD = () => process.env.PL_NEWCARDS === 'old';
 function cardKcal(a) { const m = /~?([\d,.]+)(k?)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }
+// leavesNights(text): the nights a card's words say Haven keeps after the
+// answer (foodStore.js havenTakeWords): 999 when its people cover it, 0 for
+// an empty shelf or under a night; null when the words say nothing.
+function leavesNights(text) {
+  const s = String(text || '');
+  if (/bring in what it eats/.test(s)) return 999;
+  if (/leaves the shelf empty/.test(s)) return 0;
+  const m = /this leaves (\d+)/.exec(s); if (m) return +m[1];
+  if (/this leaves under a night/.test(s)) return 0;
+  const h = /has food for (\d+) night/.exec(s);
+  if (h && /less than a night/.test(s)) return +h[1];
+  if (/has food for under a night/.test(s)) return 0;
+  const k = /keeps its (\d+) night/.exec(s); if (k) return +k[1];
+  return null;
+}
+// CLEARING AN OLD DEBT (w8 2026-12-25, the lead): a sensible player pays
+// down what Haven owes a master once the stores have been comfortable for
+// some days and nobody at Haven is on short food. Comfortable: the header's
+// nights at DEBT_NIGHTS or more; short food: anyone at Haven at 40 hunger
+// or more (the Haven screen shows who is hungry). Counted once a day; the
+// debt is paid only if what is left after it still reads comfortable.
+const DEBT_NIGHTS = AFFORD_DAYS * 2, DEBT_DAYS = 5;
+function debtComfort(P, ctx) {
+  const s = P.st().scholar || {}, v = P.st().village || {}, needs = v.needs || {}, me = P.st().villagerId;
+  if (ctx.plComfortDay === s.day) return ctx.plComfortRun || 0;
+  ctx.plComfortDay = s.day;
+  const H = havenView(P);
+  const short = (v.roster || []).some(id => id !== me && !(v.away || {})[id] && ((needs[id] || {}).hunger || 0) >= 40);
+  ctx.plComfortRun = (H.days >= DEBT_NIGHTS && !short) ? (ctx.plComfortRun || 0) + 1 : 0;
+  return ctx.plComfortRun;
+}
 // petitionNights(H, a): the nights the stores hold with the petitioners
 // in, as the card shows them: their names before the cause, each a full
 // day's need added to the draw behind today's nights (the stores over the
@@ -2107,7 +2166,27 @@ function askChoice(P, a, ctx) {
       if (by('cold')) return H.days >= AFFORD_DAYS * 2 ? by('gift') : by('visit');
       return open[0];
     }
-    case 'counter': return by('accept');
+    // A bow's terms say what a week of them leaves Haven (havenLife counter,
+    // w8 2026-12-25): the bot takes terms that leave its people AFFORD_DAYS
+    // of food, and walks away from terms that would leave them short.
+    case 'counter': {
+      const left = leavesNights(a.text);
+      if (left != null && left < AFFORD_DAYS && by('walk')) { bump(ctx, 'plCounterWalk'); return by('walk'); }
+      return by('accept');
+    }
+    // THE WEEK'S TRIBUTE (tributeWeek.js): answered from the card alone, by
+    // what each answer says it leaves Haven: the whole week if that leaves
+    // AFFORD_DAYS of food, part if part does, else the other answer (hands
+    // or someone to ask for time), else nothing this week.
+    case 'tributeweek': {
+      if (NEWCARDS_OLD()) return by('pay') || open[0];
+      const fine = c => !!c && (leavesNights(c.sub) ?? -1) >= AFFORD_DAYS;
+      const debt = by('paydebt');
+      if (debt && (ctx.plComfortRun || 0) >= DEBT_DAYS && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) { bump(ctx, 'plTributeWeek_paydebt'); return debt; }
+      const pick = (fine(by('pay')) && by('pay')) || (fine(by('part')) && by('part')) || by('hands') || by('time') || by('refuse');
+      if (pick) bump(ctx, 'plTributeWeek_' + pick.id);
+      return pick;
+    }
     case 'warparty': return H.people >= LINE_PEOPLE ? by('strike') : by('terms');
     case 'watchers': return !NOFOODCALLS('asked') && H.days >= AFFORD_DAYS * 3 && H.kcal >= 5000 * 5 ? by('feast') : by('decline');
     case 'national': {
@@ -2650,7 +2729,10 @@ function gatherings(P, ctx, days) {
   const go = (x) => { const r = P.havenGatherDo(x.id); const k = x.id.split(':')[0]; bump(ctx, 'plGather_' + k); if (r && r.ok) bump(ctx, 'plGatherOk_' + k); return r; };
   earlyCall(P, ctx, gs, days, go);
   for (const x of gs.filter(y => /^respects:/.test(y.id) && y.ok !== false)) go(x);
-  for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false)) { if (NOFOODCALLS('asked')) foodLapse(ctx, 'linktribute'); else go(x); }
+  // The old row "Pay tribute to X" (a game before tributeWeek.js). The new
+  // game's only tribute row is "Pay the rest", after a part answered on the
+  // card; the bot answers the week from the card alone and leaves it.
+  for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false && /^Pay tribute to /.test(y.label || ''))) { if (NOFOODCALLS('asked')) foodLapse(ctx, 'linktribute'); else go(x); }
   const last = ctx.plFeastDay == null ? -99 : ctx.plFeastDay, d = (P.st().scholar || {}).day || 0;
   if (g('feast') && !NOFOODCALLS('feast') && days >= 8 && d - last >= 10) { if ((go(g('feast')) || {}).ok) ctx.plFeastDay = d; }
   // Shelter when the card says everyone's roof is full (room for the next
@@ -2785,8 +2867,10 @@ const playloop = {
         talkAtHaven(Game, P, ctx);
         if (!process.env.PL_NOHAVEN) evening(P, ctx, Game);
         eatIfHungry(P, ctx);
+        debtComfort(P, ctx);
         bedtime(P, ctx);
         feed(P, ctx);
+        sendHomeWhenOffered(P, ctx);
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
       }
@@ -2825,4 +2909,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };

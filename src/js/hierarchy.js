@@ -29,7 +29,7 @@
 //   - callInArrears(linkId)
 //   - forgiveArrears(linkId)
 //   - tendLink(linkId)
-//   - primaryDemand(linkId)
+//   - primaryDemand(linkId, why)
 //   - proveWorth(linkId, vid, mag)
 //   - successionCrisis(linkId)
 //   - answerRenegotiation(linkId, how)
@@ -1340,27 +1340,56 @@
       // current or it isn't; the bonus fires once, when the week becomes
       // current. The UI hides the button when paid, but the engine holds
       // the line too.
-      if (link.tributePaidWeek === week) {
+      // ARREARS STAY UNTIL PAID (w8 2026-12-25, the lead): a payment
+      // covers the current week first and anything over that goes to the
+      // old debt. Paying a week in full used to set arrears to 0, so every
+      // earlier shortfall (and the time a master gave) was wiped by the
+      // next full week. Forgiving a debt is a choice (forgiveArrears), never
+      // a side effect.
+      var owed = link.tributeKcalPerWeek;
+      var debt = Math.max(0, link.arrears || 0);
+      var soFar = (link.tributeWeek === week) ? (link.tributePaidKcal || 0) : 0;
+      var weekRoom = (link.tributePaidWeek === week) ? 0 : Math.max(0, owed - soFar);
+      // With no amount named a payment is the week's (the old callers); the
+      // old debt is paid only by naming more than the week.
+      if (weekRoom <= 0 && (debt <= 0 || kcal == null)) {
         this.say('Tribute is already current this week — the pantry keeps its food.');
         return 0;
       }
-      var owed = link.tributeKcalPerWeek;
-      var paid = this._removePantryKcal(kcal == null ? owed : kcal);
+      var want = Math.min(kcal == null ? weekRoom : Math.max(0, kcal), weekRoom + debt);
+      var paid = this._removePantryKcal(want);
+      // It reaches the master's own stores (tributeWeek.js tributeToMaster).
+      try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] to master', eTM); }
+      var toWeek = Math.min(paid, weekRoom), toDebt = Math.max(0, paid - toWeek);
       // PARTIALS DON'T DOUBLE-COUNT (break-it regional 2026-10-09): the
       // week's payments accumulate in tributePaidKcal; linkTick charges the
       // true shortfall ONCE. The old code added (owed - paid) here AND the
       // full owed in linkTick — paying half was worse than paying nothing.
       if (link.tributeWeek !== week) { link.tributeWeek = week; link.tributePaidKcal = 0; }
-      link.tributePaidKcal = (link.tributePaidKcal || 0) + paid;
-      if (link.tributePaidKcal >= owed) {
-        link.tributePaidWeek = week; link.arrears = 0;
+      link.tributePaidKcal = (link.tributePaidKcal || 0) + toWeek;
+      // PAID BY WEEK (w8 2026-12-25): the week's end is settled on the first
+      // night of the next week, after that day's payment for the new week
+      // has reset tributeWeek/tributePaidKcal and moved tributePaidWeek on.
+      // The settle reads what was paid for the week it settles from here.
+      link.paidByWeek = link.paidByWeek || {};
+      link.paidByWeek[week] = (link.paidByWeek[week] || 0) + toWeek;
+      for (var pw in link.paidByWeek) if (+pw < week - 4) delete link.paidByWeek[pw];
+      if (toWeek > 0 && link.tributePaidKcal >= owed) {
+        link.tributePaidWeek = week;
         this._trustGain(link, 3);
         try { this.stirRegion('trade', 'tribute:' + link.primary); } catch (e) {}
         this._linkNote(link, 'tribute', 'Paid ' + link.tributePaidKcal.toLocaleString() + ' kcal. Current.');
         this.say(`Tribute paid: ${link.tributePaidKcal.toLocaleString()} kcal walks out of the pantry toward ${this._ovName(link.primary)}. The relationship holds.`);
-      } else {
+      } else if (toWeek > 0) {
         this._linkNote(link, 'tribute', 'Short: ' + link.tributePaidKcal.toLocaleString() + '/' + owed.toLocaleString() + ' kcal this week. Arrears settle at the week\'s end.');
         this.say(`Tribute short — ${link.tributePaidKcal.toLocaleString()} of ${owed.toLocaleString()} kcal so far this week. They'll count it. Arrears grow teeth.`);
+      }
+      if (toDebt > 0) {
+        link.arrears = Math.max(0, debt - toDebt);
+        this._linkNote(link, 'arrears', 'Paid ' + toDebt.toLocaleString() + ' kcal against the old debt. Still owed ' + link.arrears.toLocaleString() + ' kcal.');
+        this.say(link.arrears > 0
+          ? `${toDebt.toLocaleString()} kcal more goes to ${this._ovName(link.primary)} against the old debt. Haven still owes ${link.arrears.toLocaleString()} kcal.`
+          : `${toDebt.toLocaleString()} kcal more goes to ${this._ovName(link.primary)}, and the old debt is paid.`);
       }
       return paid;
     },
@@ -1548,20 +1577,30 @@
                 // Links formed mid-week get grace for the partial week: no
                 // full week's tribute for days the link didn't exist.
                 var settledWeek = week - 1;
-                var settled = (link.tributePaidWeek || -1) >= settledWeek;
+                // What was paid FOR the settled week (paidByWeek, w8
+                // 2026-12-25). The old test (tributePaidWeek >= settledWeek)
+                // forgave a whole unpaid week whenever the new week was paid
+                // on its first day, before this tick: the tick runs on that
+                // first night. A save from before the record reads the old
+                // fields for that week only.
                 var existedAllWeek = (link.day || 0) <= settledWeek * 7;
-                var paidK = (!settled && existedAllWeek && link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0;
+                var byWeekPaid = link.paidByWeek ? (link.paidByWeek[settledWeek] || 0) : ((link.tributeWeek === settledWeek) ? (link.tributePaidKcal || 0) : 0);
+                var settled = byWeekPaid >= link.tributeKcalPerWeek || link.tributePaidWeek === settledWeek;
+                var paidK = (!settled && existedAllWeek) ? byWeekPaid : 0;
                 var short = (settled || !existedAllWeek) ? 0 : Math.max(0, link.tributeKcalPerWeek - paidK);
-                if (short > 0) {
-                  link.arrears += short;
-                  link.trust = Math.max(0, link.trust - 6);
-                  self._linkNote(link, 'arrears', 'Tribute short ' + paidK.toLocaleString() + '/' + link.tributeKcalPerWeek.toLocaleString() + ' kcal. Arrears ' + link.arrears.toLocaleString() + ' kcal. (trust -6)');
-                  if (R() < 0.4) self.say(`⚠️ ${self._ovName(link.primary)} notices the missing tribute. Arrears: ${link.arrears.toLocaleString()} kcal. The air changes. (Trust -6.)`);
-                } else {
-                  self._trustGain(link, 1);
-                }
-                // the primary calls, sometimes
-                if (R() < 0.2) self.primaryDemand(link.id);
+                // THE MASTER ANSWERS BY WHO IT IS (tributeWeek.js, w8
+                // 2026-12-25): its wagons come and see Haven's shelves; what
+                // it takes, waits for or sends back is its leader, its regard
+                // for Haven and its own stores. It used to charge a starving
+                // Haven as a fed one, say so on a 0.4 roll and call on the
+                // obligation on a 0.2 roll.
+                if (self.tributeWeekSettle) self.tributeWeekSettle(link, settledWeek, short);
+                else if (short > 0) { link.arrears += short; link.trust = Math.max(0, link.trust - 6); }
+                else self._trustGain(link, 1);
+                // the primary calls when it has a reason (tributeDemandWhy)
+                var _why = null;
+                try { _why = self.tributeDemandWhy ? self.tributeDemandWhy(link) : null; } catch (eW) { console.warn('[hierarchy] demand why', eW && eW.message); }
+                if (_why) self.primaryDemand(link.id, _why);
               } else if (link.primary === HOME) {
                 // our subordinate pays us — abstracted, trust-weighted
                 // CONQUEST IS BLOOD (2026-10-10): tribute under duress is a
@@ -1675,13 +1714,23 @@
                     try {
                       if (self.tallySource) self.tallySource('tribute', 'yoke', _amt);
                       self.depositPantryPieces(_v, { name: 'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
-                    } catch (_e2) { /* tribute lost on the road — the outer catch narrates the week, no slab */ }
+                    } catch (_e2) {
+                      // Not lost on the road: what could not be laid in goes
+                      // back to their stores (tribute is conserved, w8 2026-12-25).
+                      console.warn('[tribute] vassal deposit', _e2);
+                      if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _give;
+                      _give = 0; _amt = 0;
+                    }
                   }
                   if (_give >= _want) {
                     self._trustGain(link, 1);
-                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.');
+                    // THE ONE ALLOWED GAIN, NAMED (w8 2026-12-25, the lead):
+                    // on the national stage the System's roads add a quarter
+                    // on the way; the note says what was sent and what came.
+                    var _gain = (_amt > _give) ? ` They sent ${_give.toLocaleString()} kcal; the System's roads brought ${_amt.toLocaleString()} (a quarter more on the way).` : '';
+                    self._linkNote(link, 'tribute', self._ovName(link.subordinate) + ' paid. The pantry grows.' + _gain);
                     var _said = (typeof _amt === 'number' && isFinite(_amt)) ? _amt : _want;
-                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.`);
+                    if (R() < 0.35) self.say(`🌾 Tribute from ${self._ovName(link.subordinate)} arrives — ${_said.toLocaleString()} kcal of grain into the pantry. Their fields, our fire.${_gain}`);
                   } else if (_give > 0) {
                     var _short = _want - _give;
                     link.arrears = (link.arrears || 0) + _short;
@@ -1720,7 +1769,11 @@
                       try {
                         if (self.tallySource) self.tallySource('tribute', 'yoke-back-paid', _aamt);
                         self.depositPantryPieces(_v, { name: 'Back-paid tribute from ' + self._ovName(link.subordinate), kcalEach: _aamt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
-                      } catch (_e3) { /* back-payment lost on the road — the ledger below still counts what they sent */ }
+                      } catch (_e3) {
+                        console.warn('[tribute] vassal back-pay deposit', _e3);
+                        if (_sov) _sov.pantryKcal = (_sov.pantryKcal || 0) + _agive;
+                        _agive = 0;
+                      }
                     }
                     if (_agive > 0) {
                       link.arrears -= _agive;
@@ -1799,12 +1852,15 @@
     // ---------- DEMANDS & OBLIGATIONS ----------
 
     // primaryDemand: "send your best when they call." The primary calls.
-    primaryDemand(linkId) {
+    primaryDemand(linkId, why) {
       var link = null;
       var links = this.hierarchyState();
       for (var i = 0; i < links.length; i++) if (links[i].id === linkId) { link = links[i]; break; }
       if (!link || link.status !== 'active' || link.subordinate !== HOME || link.pendingDemand) return null;
-      var kind = pick(['tribute', 'tribute', 'aid', 'counsel']);
+      // The kind is the master's reason (tributeWeek.js tributeDemandWhy);
+      // a call without one keeps the old mix.
+      var kind = (why === 'tribute' || why === 'aid' || why === 'counsel') ? why : pick(['tribute', 'tribute', 'aid', 'counsel']);
+      link.lastDemandWeek = this._week();
       var d = { kind: kind };
       if (kind === 'tribute') {
         d.costKcal = Math.round(link.tributeKcalPerWeek * 0.5);
@@ -1845,6 +1901,7 @@
           // empty-handed gesture. Now the trust follows the food.
           var want = d.costKcal || 0;
           var paid = this._removePantryKcal(want);
+          try { if (this.tributeToMaster) this.tributeToMaster(link, paid); } catch (eTM) { console.warn('[tribute] call to master', eTM); }
           var frac = want > 0 ? Math.min(1, paid / want) : 1;
           tGain = Math.round(8 * frac);
           if (frac >= 1) {

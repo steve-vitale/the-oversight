@@ -7183,7 +7183,14 @@
     "edibility": "cook",
     "form": "tubers",
     "id": "cassava",
-    "rawNote": "raw (it needed peeling, soaking and cooking through)",
+    "detox": {
+      "days": 2,
+      "startTicks": 24,
+      "finishTicks": 32,
+      "into": "Garri",
+      "keepsDays": 90,
+      "note": "Its own preparation (w11 2026-12-26, the lead's call (b)): soak and ferment, then roast into garri; plain cooking does not clear it. Days and ticks as bitter manioc's. The village cook who knows it works it at the nightly meal (food.js villageDetox)."
+    },
     "idDifficulty": 2,
     "knowledgeLevels": {
       "1": "Cassava. Shrub, thick roots. The roots are food ONLY after proper processing.",

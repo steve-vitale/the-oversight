@@ -254,6 +254,7 @@ limiters to success and survival of a haven. Everyone has to eat." Evidence:
 | Lever | Read in | Before | Now |
 |---|---|---|---|
 | Kept share of a day surplus / carried haul | villagerMealDay, forage-trip return, villageLives haul (foodStore.js keepSplit, keepHaul) | the untrusted or selfish share vanished; flat selfish 50% / pragmatic 80% of a big haul | kept share by sharing style (characterGen.json sharingPot.keep, 0 generous .. 0.8 hoarder) plus temperament (temperKeep, -0.1 .. +0.1), dried into the keeper's own store (x0.8 kcal, 15-day shelf; a preserver keeps better); a full store (10,000 kcal) sends the rest to the pantry |
+| Food work of someone sent home to help | foodStore.js foodWorkPick opts.owed, villager-objectives.js objPick, party.js sendHome, sendHomeFoodOwed | a trip picked while away went ahead; food work weighed only by the pantry's own need | re-weighed from Haven on being sent home; while owed runs hold them, food work weighs as the whole need (1), role and skill choose the kind; the stores reading better first end it with nothing owed (agent decision 2026-12-26) |
 | A keeper's meals | villagerMealDay | own catch, then the pantry | own catch, then their own store, then the pantry |
 | Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
 | Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |
@@ -2966,6 +2967,26 @@ for the final version's 64: see evidence/2026-12-24/bearer-meal.
 A correctness fix, not tuned. It makes some fights real that used to end free,
 so runs will move; that is not measured yet.
 
+## The week's tribute, read by who the master is (2026-12-25, w8, agent/w8-famine-tribute)
+
+An agent decision on the lead's approval of the famine-tribute proposal
+(docs/OPEN-QUESTIONS.md). Why: a Haven in famine was charged as a fed one, and
+two dice decided whether its master said so or asked for more.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The week's tribute to a master | tributeWeek.js tributeWeekCard, answerTributeWeek; havenLife.js havenAsks 'tributeweek' | a row "Pay tribute to X / N kcal/wk, due", paid down to the last of the shelf | one card when due: pay, the other answer (hands 3 days or someone to ask for time 2 days), pay nothing, part; each priced in Haven's nights or people |
+| A week short | tributeWeek.js tributeWeekSettle, from hierarchy.js linkTick | arrears and trust -6 whatever Haven held; said on a 0.4 roll | by the master: starving takes what is owed; hard takes the shelf down to its floor (migration.json tributeWeek.floorNights); others wait for a hungry Haven (under hungryNights 3) or when asked; else trust -6, said |
+| Hands for the week | tributeWeek.js answerTributeWeek (m.loaned), tributeWeekSettle | none | a person away handsDays 3; a fed master counts it as the week; refuses by temperament (tributeWeek.balk) |
+| Grain to a hungry Haven | tributeWeek.js tributeWeekSettle | none | from a fed master with giveMasterNights 20 days, a leader no bolder than giveBold 0.3, link trust giveTrust 60; out of its pantry, at most a week's tribute |
+| The master's extra call | hierarchy.js linkTick, primaryDemand(linkId, why); tributeWeek.js tributeDemandWhy | a 0.2 roll each week, kind picked at random | its own food under demandNights 3 days (more food); or a bond at leanTrust 40 every leanWeeks 4 (hands from a hard leader, counsel otherwise) |
+| A bow's terms | havenLife.js counter card | the terms only | the terms and what a week of them leaves Haven, in nights |
+| The morning's list | systemFeed.js missWeight | a master's answer could fall below the bar | lines about tribute, what is owed and what a master took or sent are offered at first light |
+| The playloop bot | scripts/policies/playloop.js askChoice 'tributeweek', 'counter'; gatherings | pressed every tribute row; accepted every counter | pays the week if the card says it leaves AFFORD_DAYS 5, else part if that does, else the other answer, else nothing; walks from terms that leave fewer than 5 nights |
+
+Proved by scripts/godpath/test-tribute-week.js, the tribute-* mutants and the
+screen scene scripts/screen-truth/k-tribute-week.js. Numbers to be judged by the
+registered run.
 ## A kill weighs what it weighs (2026-12-25, w5)
 
 | Lever | Read in | Before | Now |

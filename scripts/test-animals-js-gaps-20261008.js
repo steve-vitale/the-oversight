@@ -141,7 +141,13 @@ function unrig() { Math.random = mulberry32(SEED); }
     rig(0.5);
     const rabBoltHigh = Game.preyReaction(a);
     unrig();
-    ok('medium rabbit: 0.4 bolts, 0.5 holds — the old 0.45 line is intact', rabBoltLow === true && rabBoltHigh === false,
+    // Since 2026-12-26 the flinch is a line, not a coin (test-hunt-read): at 0.45 it holds whatever
+    // the dice; more alert (0.7 -> 0.63) it bolts whatever the dice.
+    a = placeAnimal('cottontail_rabbit', 6, 4, 0.7);
+    rig(0.99);
+    const rabAlert = Game.preyReaction(a);
+    unrig();
+    ok('medium rabbit: at 0.45 it holds whatever the dice; alert past the line it bolts', rabBoltLow === false && rabBoltHigh === false && rabAlert === true,
       'low=' + rabBoltLow + ' high=' + rabBoltHigh);
     // dangerous backstop: no real dangerous animal can bolt (all five are
     // never-bolt behaviors), so synthesize one — the data backstop must hold.
@@ -250,6 +256,8 @@ function unrig() { Math.random = mulberry32(SEED); }
     s.equipped = { weapon: { itemId: 'fire_hardened_spear' } };
     placeAnimal('box_turtle', 5, 4, 0);
     drainLines();
+    // A spear on a turtle is a hard shot (test-hunt-read); an earlier hard shot spent the tally, so this one misses.
+    Game.state.causeTally = Object.assign(Game.state.causeTally || {}, { hunt: { box_turtle: 0 } });
     rig(0.9999);
     Game.huntAnimal();
     unrig();

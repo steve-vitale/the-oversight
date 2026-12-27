@@ -48,10 +48,11 @@ were never reached, so the 16 says nothing about them in play.** `pw1` minus
 | kcal eaten per resident-day | -35 [-97, 1] | +5 [-7, 22] |
 | nights with no fire, count | +4.50 [0.00, 10.38] | +0.31 [-0.13, 1.00] |
 
-The capable differences come from 4 runs of 16 (28 of the 32 pairs in both bots
-end with the same wins and losses, and 24 are the same run throughout). The
-Haven saved is one seed, 90828; its longer life also adds fireless nights. That
-is not evidence the gift saves Havens.
+The differences come from 8 of the 32 pairs, all of them after somebody's first
+cleared cup; the other 24 match on every count here. Two pairs end
+differently, both capable: 90828 is lost in the old arm and not in the new, and
+90829 is won in the new. The saved Haven's longer life also adds fireless nights.
+Two runs are not evidence that the gift saves Havens.
 
 **What Purify did, all runs together:**
 
