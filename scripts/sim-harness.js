@@ -46,7 +46,7 @@ const { headCommit } = require('./lib/git-head');
 function applyMutants(file, src) { return src; }
 
 function gitCommit() {
-  // Read from git's own files: starting git took 0.4 of a load's 1.1 seconds,
+  // Read from git's own files: starting git took about 0.2 of a load's 1.0 second,
   // and nearly every test loads (2026-12-27). Git is asked when they don't say.
   const head = headCommit(ROOT);
   if (head) return head;
