@@ -6219,7 +6219,7 @@
    "area": "instruments",
    "why": "a misspelt sit rule quietly plays the old one, so an arm compares the old rule with itself",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (rule && rule !== 'seen') throw",
+   "find": "  if (rule !== 'seen' && rule !== 'price') throw",
    "replace": "  if (false) throw",
    "checks": [
     {
@@ -41520,7 +41520,7 @@
   },
   {
    "id": "bots-sit-on-hidden-price",
-   "area": "table",
+   "area": "instruments",
    "why": "The bots sit on what a player sees (the seat row), not on a door price printed only after the seat is taken.",
    "file": "scripts/policies/table-judgment.js",
    "find": "const DEFAULT_RULE = 'seen';",
@@ -41528,6 +41528,19 @@
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-door-reach-ignores-reads",
+   "area": "instruments",
+   "why": "the bot's door reach stops counting the reads the card shows as met (+2 each), so Feared with one read is seen as near as Beloved with both and a least-short door is misjudged",
+   "file": "scripts/policies/capable.js",
+   "find": "DOOR_CLIMB0[pid] + price + READ_GAIN * met - b.bar",
+   "replace": "DOOR_CLIMB0[pid] + price - b.bar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-door-reach.js"
     }
    ]
   }
