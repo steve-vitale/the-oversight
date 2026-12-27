@@ -21,3 +21,37 @@ The famine-tribute branch merged with the lead's tip 5566e632aa (merges 183-195)
 - 43 mutants killed: the 41 tribute mutants and the 2 retargeted ones.
 - Screen scenes k-tribute-week and k-tribute-crowded (screen-truth-check, trusted touch) pass 39/0 at 390x736 and 39/0 at 390x844. The card at 736 and the crowded morning at 844 are kept here.
 - The crowded morning at 844 still has the contest toast standing over "Said overnight". This was already logged in evidence/2026-12-25/famine-tribute-16. The check that the master's answer is offered at first light passes.
+
+## The contest banner no longer covers the morning (the lead's ask, 2026-12-26)
+
+The crowded morning at 844 had the CONTEST INCOMING banner over "Said overnight". The contest is announced in the night, so the banner came up over whatever screen was showing then.
+
+What happens now (src/js/drama.js, contestAnnounce, announceTry):
+- **Size.** The card is fixed at 320 wide. Placed at left 50%, it used to shrink to half the screen and wrap taller. Its height is measured once from a hidden copy.
+- **It docks** (announcePlace). The banner's own place is tried first (40% down, at 0.7 scale), then higher or lower on the screen, then a smaller banner (0.5). It comes up in the first place with no reading text under it.
+- **It waits when no place is clear** (announceLater). It looks again every half second. After 10 minutes it is dropped, because the morning's own lines have already said the contest is coming.
+- **Up, it steps aside** (announceGuard). A MutationObserver plus a check every frame removes it the moment reading text comes under it. That covers a tap, the night's list opening, a screen sliding in, or anything else removing it.
+  - Up 1.5 seconds or more, it counts as seen (lastAnnounce.stood).
+  - Pushed off sooner, it waits for a clear place again.
+  - Text under it at its very first check means it was placed over words, and announceMisplaced counts it.
+
+What the scenes check (scripts/screen-truth/k-tribute-week.js, both scenes, 4 new checks):
+- **No banner over the morning's words.** covered() lists any banner with words whose rect overlaps a visible line. It runs three times: at first light, with the night's list open, and with the master's answer in view.
+- **It never came up over words** (announceMisplaced is 0).
+- **It was not lost.** It stood over no words for 1.5 seconds, or it still waits for a place.
+
+Failing control: the merge's own drama.js (the old banner) against the final scene.
+- 390x844: 43 passed, 6 failed.
+- 390x736: 41 passed, 8 failed.
+- The failures are the covered checks and the stood check.
+
+Fixed:
+- 49/0 at 390x736 and 49/0 at 390x844, each run twice.
+- Mutants killed (checked by the k-tribute-crowded screen at 844):
+  - contest-banner-covers-reading: placed blind.
+  - contest-banner-guard-off: no stepping aside.
+- Two earlier attempts failed on the way:
+  - Wait-only: the field screen has words in the banner's place too, so the banner would never come up on a phone.
+  - Measuring from the first spawn: on a fresh page it was placed over words before its size was known.
+
+The screenshots crowded-answered-844.png and week-card-736.png are from the fixed run.

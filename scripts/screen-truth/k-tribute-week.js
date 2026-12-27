@@ -11,6 +11,20 @@ const { SCENES } = require('../screen-truth-check');
 // last night's stores are spoiled, so several residents sicken in the same
 // night the wagons come: the famine this card is for. The master's answer
 // must still be offered at first light, and the sickness is one line.
+// covered(): the lines of the morning that a banner with words stands over
+// (the contest banner stood over "Said overnight" at 390x844; w8
+// 2026-12-26, the lead). An effect without words (a flash) does not count.
+const covered = (P) => P.page.evaluate(() => {
+  const fx = [...document.querySelectorAll('.drama-overlay > *, .drama-screen > *')]
+    .filter(e => /[A-Za-z]{2}/.test(e.textContent || '') && getComputedStyle(e).display !== 'none')
+    .map(e => ({ r: e.getBoundingClientRect(), t: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) })).filter(o => o.r.width > 40 && o.r.height > 40);
+  const txt = [...document.querySelectorAll('.pl-cast-line, .pl-text, .pl-line, .pl-choice, .pl-eyebrow, .pl-title')]
+    .filter(e => /\S/.test(e.textContent || '')).map(e => ({ r: e.getBoundingClientRect(), t: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 50) }))
+    .filter(o => o.r.width > 0 && o.r.height > 0 && o.r.bottom > 0 && o.r.top < innerHeight);
+  const hits = [];
+  for (const f of fx) for (const o of txt) if (f.r.left < o.r.right && f.r.right > o.r.left && f.r.top < o.r.bottom && f.r.bottom > o.r.top) hits.push(f.t + ' over: ' + o.t);
+  return hits;
+});
 const run = async (P, ok, crowded) => {
   const tag = crowded ? 'k-tribute-crowded' : 'k-tribute-week';
   const st = await P.prep((G) => {
@@ -80,6 +94,8 @@ const run = async (P, ok, crowded) => {
   // is drawn from a fixed seed, so who fasts is the same every run.
   if (crowded) await P.prep((G) => { const e0 = G.villageEats; G.villageEats = function () { G.villageEats = e0; const v = G.state.village; v.pantry = []; v.ownStores = {}; G.stockPantry(16000, 'old stores', { pieceKcal: 500, foodKind: 'meat' }); for (const p of v.pantry) p.spoilDay = 20; v.sick = {}; let x = 81; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; return e0.apply(this, arguments); }; });
   await P.tap('[data-pl="sleep"]'); await P.sheets();
+  const cov1 = await covered(P);
+  ok('first light: no banner stands over the morning\'s words', cov1.length === 0, cov1);
   const end = await P.prep((G) => { const l = G.hierarchyState().find(x => x.primary === 'vm'); return { day: G.state.scholar.day, settle: l.lastSettle, trust: l.trust, log: (G.log || []).slice(-200).map(e => String(e && e.text || e)).filter(t => /Eichenau/.test(t)), miss: (G._miss || []).filter(x => /Eichenau/.test(x.text)).map(x => ({ t: x.text.slice(0, 60), seen: x.seen, listed: x.listed, dropped: x.dropped, day: x.day, w: G.missWeight(x.text) })) }; });
   ok('slept, the week ends and the master answers: time given, owed, no trust lost', end.day === 29 && end.settle && end.settle.week === 3 && end.settle.deferred && end.settle.arrears === 5000 && end.trust === 45, end);
   const fit = await P.page.evaluate(() => ({ page: document.documentElement.scrollHeight, inner: innerHeight }));
@@ -87,6 +103,8 @@ const run = async (P, ok, crowded) => {
   // The night's news is the morning's strip; tapped, its list opens (a list
   // opened on purpose may scroll).
   if (await P.has('[data-pl="dawn-cast"]')) { await P.tap('[data-pl="dawn-cast"]'); await P.sheets(); }
+  const cov2 = await covered(P);
+  ok('the night\'s list open: no banner stands over its lines', cov2.length === 0, cov2);
   const said2 = await P.page.evaluate(() => document.body.innerText);
   const at = said2.indexOf('Eichenau');
   if (crowded) {
@@ -97,6 +115,12 @@ const run = async (P, ok, crowded) => {
   }
   ok('the morning\'s list says what Eichenau answered', /Eichenau hears Haven out and gives it time|Eichenau's wagons see Haven's shelves and turn round/.test(said2), at >= 0 ? said2.slice(Math.max(0, at - 100), at + 200) : said2.slice(0, 300));
   await P.page.evaluate(() => { const e = [...document.querySelectorAll('.pl-cast-line')].find(p => /Eichenau/.test(p.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
+  const cov3 = await covered(P);
+  ok('the master\'s answer in view: no banner stands over the lines', cov3.length === 0, cov3);
+  // The banner was not lost: it docked where nothing was to read and stood there (lastAnnounce.stood: up 1.5 s), or it still waits for such a place.
+  const ann = await P.page.evaluate(() => { const D = globalThis.Scattering && globalThis.Scattering.Drama; return D ? { waits: D._announceWait ? D._announceWait.name : null, last: D.lastAnnounce || null, misplaced: D.announceMisplaced || 0 } : null; });
+  ok('the contest banner never came up over words', !!ann && ann.misplaced === 0, ann);
+  ok('the contest banner stood over no words long enough to read, or still waits for a place', !!ann && (ann.waits === 'Sweet Tooth' || (ann.last && ann.last.name === 'Sweet Tooth' && ann.last.stood === true)), ann);
   await P.shot(tag + '-answered');
 };
 SCENES['k-tribute-week'] = (P, ok) => run(P, ok, false);

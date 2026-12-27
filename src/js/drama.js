@@ -777,21 +777,141 @@
     // events — they should FEEL like TV. All scale with integration.
 
     // Contest announcement: full-screen banner with dramatic flash
+    // IT STANDS OVER NO WORDS (w8 2026-12-26, the lead): the banner stood
+    // over the middle of whatever screen was up. Fired in the night, it
+    // covered the morning's "Said overnight" lines for its 2-3 seconds. Now
+    // it docks where nothing to read lies under it (announcePlace: its own
+    // place, higher or lower, then smaller). If no place is clear, it waits
+    // and looks again every half second. After announceWaitMs it is dropped:
+    // by then the morning's own lines have said the contest is coming. A
+    // newer announcement replaces one still waiting. Once it is up,
+    // announceGuard keeps it off text that comes later.
+    announceWaitMs: 10 * 60 * 1000,
+    // textUnder(box): is any reading text on screen where box (a viewport
+    // rect) stands?
+    textUnder(box) {
+      if (typeof document === 'undefined' || !document.querySelectorAll || !box) return false;
+      const vh = (typeof innerHeight === 'number' && innerHeight) || 99999;
+      const sel = '.pl-cast-line, .pl-text, .pl-line, .pl-body, .pl-choice, .pl-eyebrow, .pl-title, .pl-sub, .pl-why, .pl-result, .sheet p, .sheet button, p, h1, h2, li';
+      for (const e of document.querySelectorAll(sel)) {
+        if (e.closest && e.closest('.drama-overlay, .drama-screen')) continue;
+        const r = e.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0) || r.bottom <= 0 || r.top >= vh) continue;
+        if (r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top && /\S/.test(e.textContent || '')) return true;
+      }
+      return false;
+    },
+    // announceGuard(el): while the banner is up, the screen can change under
+    // it (a tap, the night's list opening, a screen sliding in). The moment
+    // reading text comes under it, it steps aside before that frame is
+    // painted (a MutationObserver runs after the change and before paint;
+    // a check every frame catches transitions). Up a second and a half or
+    // more, it has been seen (lastAnnounce.stood). Pushed off sooner, it
+    // waits for a clear place again. Text under it at its very first check
+    // means announcePlace put it over words (announceMisplaced counts it).
+    announceGuard(el, contestName, integration, since) {
+      if (!el || typeof MutationObserver !== 'function' || typeof document === 'undefined') return;
+      const mine = this.lastAnnounce;
+      try {
+        const card = el.firstElementChild || el, cr = card.getBoundingClientRect(), sc = (mine && mine.scale) || 0.7;
+        if (cr.width > 0 && cr.height > 0) this._announceSize = { w: cr.width / sc, h: cr.height / sc };
+      } catch (e) { console.warn('[drama] announce size', e && e.message); }
+      const shown = Date.now();
+      let mo = null, first = true;
+      const stop = () => { if (mo) { mo.disconnect(); mo = null; } };
+      const own = n => !!(n && n.closest && n.closest('.drama-overlay, .drama-screen'));
+      const check = (recs) => {
+        // gone before it was seen, by anything but this guard (an overlay
+        // cleared, a screen rebuilt): it waits for a clear place again
+        if (!document.contains(el)) { stop(); if (Date.now() - shown < 1500 && !(mine && mine.stood)) this.announceLater(contestName, integration, since, 700); return; }
+        if (Array.isArray(recs) && recs.length && recs.every(m => own(m.target))) return;
+        let under = false;
+        try { const card = el.firstElementChild || el; under = this.textUnder(card.getBoundingClientRect()); } catch (e) { console.warn('[drama] announce guard', e && e.message); }
+        const wasFirst = first; first = false;
+        if (!under) return;
+        if (wasFirst) this.announceMisplaced = (this.announceMisplaced || 0) + 1;
+        stop(); el.remove();
+        if (Date.now() - shown >= 1500) { if (mine) mine.stood = true; return; }
+        this.announceLater(contestName, integration, since, 700);
+      };
+      mo = new MutationObserver(check);
+      const onScroll = () => check();
+      document.addEventListener('scroll', onScroll, true);
+      setTimeout(() => document.removeEventListener('scroll', onScroll, true), 6000);
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+      check();
+      const frame = () => { if (!mo) return; check(); if (mo && typeof requestAnimationFrame === 'function') requestAnimationFrame(frame); };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+      setTimeout(() => { if (document.contains(el) && mine) mine.stood = true; }, 1500);
+      setTimeout(stop, 6000);
+    },
+    // announcePlace(): where the banner can stand over nothing to read: its
+    // own place first (40% down, at 0.7), then higher or lower on the
+    // overlay, then smaller (0.5). Read only: the overlay's rect is not
+    // written (a write would wake announceGuard's observer). null when
+    // every place has words.
+    announcePlace() {
+      if (typeof document === 'undefined' || !document.querySelector) return { y: 0.4, scale: 0.7 };
+      const grid = document.querySelector('.detail') || document.querySelector('#grid') || document.body;
+      const r = grid.getBoundingClientRect();
+      // the card's own size once one has stood, else a generous 320 x 280
+      const size = this._announceSize || { w: 320, h: 280 };
+      for (const scale of [0.7, 0.5]) for (const y of [0.4, 0.3, 0.22, 0.5, 0.6, 0.72]) {
+        const cx = r.left + r.width * 0.5, cy = r.top + r.height * y, hw = size.w / 2 * scale + 4, hh = size.h / 2 * scale + 4;
+        if (!this.textUnder({ left: cx - hw, right: cx + hw, top: cy - hh, bottom: cy + hh })) return { y, scale };
+      }
+      return null;
+    },
+    // announceLater: look again in delay ms, until announceWaitMs from the
+    // first try; a newer announcement replaces it.
+    announceLater(contestName, integration, since, delay) {
+      if (Date.now() - since >= this.announceWaitMs) { this._announceWait = null; return; }
+      const w = this._announceWait = { name: contestName, integration, since, timer: null };
+      w.timer = setTimeout(() => {
+        if (this._announceWait !== w) return;
+        this._announceWait = null;
+        this.announceTry(contestName, integration, since);
+      }, delay);
+    },
     contestAnnounce(contestName, integration) {
-      integration = integration || 0;
-      this.flash('rgba(255,107,157,0.25)', 800);
-      this.shake(6 + integration * 2);
-      this.spawn(
-        `<div style="text-align:center;padding:32px;background:rgba(20,5,12,0.95);border:3px solid #ff6b9d;border-radius:16px;max-width:320px;box-shadow:0 0 40px rgba(255,107,157,0.5);">
+      if (this._announceWait) { clearTimeout(this._announceWait.timer); this._announceWait = null; }
+      return this.announceTry(contestName, integration || 0, Date.now());
+    },
+    announceTry(contestName, integration, since) {
+      // The card at a fixed 320 wide (left at 50% it would shrink to half
+      // the screen and wrap taller); its height is measured once from a
+      // hidden copy, so announcePlace knows the footprint it is looking for.
+      const html = `<div style="text-align:center;padding:32px;background:rgba(20,5,12,0.95);border:3px solid #ff6b9d;border-radius:16px;max-width:320px;box-shadow:0 0 40px rgba(255,107,157,0.5);">
           <div style="font-size:56px;margin-bottom:12px;">📺</div>
           <div style="font-size:22px;font-weight:bold;color:#ff6b9d;letter-spacing:3px;margin-bottom:8px;">CONTEST INCOMING</div>
           <div style="font-size:16px;color:#fff;font-weight:bold;">${contestName}</div>
           <div style="font-size:12px;color:#ff9dc0;margin-top:8px;">The village holds its breath.</div>
-        </div>`,
-        `position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(0.7);`,
+        </div>`;
+      if (!this._announceSize && typeof document !== 'undefined' && document.createElement) {
+        try {
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:absolute;left:0;top:0;width:320px;visibility:hidden;';
+          probe.innerHTML = html;
+          this.ensureOverlay().appendChild(probe);
+          const pr = (probe.firstElementChild || probe).getBoundingClientRect();
+          probe.remove();
+          if (pr.width > 0 && pr.height > 0) this._announceSize = { w: pr.width, h: pr.height };
+        } catch (e) { console.warn('[drama] announce measure', e && e.message); }
+      }
+      let at = { y: 0.4, scale: 0.7 };
+      try { at = this.announcePlace(); } catch (e) { console.warn('[drama] announce place', e && e.message); }
+      if (!at) { this.announceLater(contestName, integration, since, 500); return null; }
+      this.flash('rgba(255,107,157,0.25)', 800);
+      this.shake(6 + integration * 2);
+      const el = this.spawn(
+        html,
+        `position:absolute;left:50%;top:${Math.round(at.y * 100)}%;width:320px;transform:translate(-50%,-50%) scale(${at.scale});`,
         'drama-contest-announce',
         2200 + (integration * 400)
       );
+      this.lastAnnounce = { name: contestName, y: at.y, scale: at.scale, at: Date.now() };
+      this.announceGuard(el, contestName, integration, since);
+      return el;
     },
 
     // Audience cheers: gold sparkles rain
