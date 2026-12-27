@@ -169,3 +169,46 @@ meat (60%).
 - Beside the rule, named now: people accepted at the gate in playloop, split by
   whether the neighbours caught 5 or more animals above the base's run.
 - If it passes, the confirm is on 91901-91916, with terms of its own.
+
+## Result of the third 16 (read once, 2026-12-27): no harm by the rule, but UNRESOLVED by the count of lost Havens
+
+| | capable | playloop |
+|---|---|---|
+| resident-days in the shared window, arm minus base | -31 [-132, +54] | +32 [-144, +224] |
+| lost Havens, base and arm | 2 and 2 of 16, 0.00 [0.00, 0.00] | 1 and 1 of 16, 0.00 [-0.19, +0.19] |
+| resident-days, whole run (not the rule's measure) | **-101 [-209, -4]** | +54 [-124, +252] |
+| deaths | +0.31 [-0.50, +1.13] | +0.69 [-0.44, +1.75] |
+| nights under 60% of need, points | -0.8 [-2.1, 0.0] | -0.9 [-3.0, +0.4] |
+| won | +0.19 [-0.19, +0.50] | -0.06 [-0.25, +0.13] |
+| trap trips a run (that brought food) | 0.9 (0.1) | 2.1 (0.3) |
+
+Three Havens starved out in the arm, and three in the base. The line set
+beforehand was two or more in the arm, so this is unresolved. The confirm on
+91901-91916 has not been started.
+
+**People accepted at the gate, playloop (named beforehand):** in the 11 pairs
+where the neighbours caught at least 5 more, 12 to 19; in the other 5, 36 to 44.
+The fall seen in the second 16 (108 to 40) is not there. Resident-days in those
+11 pairs still sum to -883, and to +199 in the other 5; capable reads -685 over
+9 and +626 over 7. Not tested; it is reported because it leans the same way.
+
+**The three losses in the arm, traced after the read:**
+
+- capable 92302 (Amazon, wet season) and capable 92312 (Europe, winter): the
+  base loses both too, on day 12 and day 8. The arm lost them on day 18 and
+  day 8.
+- playloop 92312, the same winter start: lost in the arm on day 13, standing in
+  the base. Run again with the neighbours' snare night on its own stream, it
+  turned round: the base was lost on day 11 and the arm was standing past day
+  50, on each of four streams. (The neighbours caught nothing in the base there,
+  so its four runs are one run.) With Haven's own trap trips switched off, the
+  arm was lost on day 11 as well. So this start is on the edge with or without
+  the line, and the loss is not shown to come from it. That is one start, not
+  proof for others.
+
+**Something to watch:** on that start one trapper's first trip promised 9,612
+kcal a part of the day, because a pit is judged by the mean meat of every
+animal of the region it could hold. It is taken once or twice, and then the
+walks teach them otherwise.
+
+Runs: runs-16c.json.gz.
