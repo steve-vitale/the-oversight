@@ -2909,6 +2909,8 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most, by blows whose striker they saw (not a trap, a wound's toll, a blow out of cover or one while blind); nobody has: the nearest, you first |
 | Somebody beaten with an enemy beside them | party.js tbWayClear | knelt, whatever ground was open | runs for ground they can reach this turn with none of you beside it, and is gone next turn unless run down; caught, held or hemmed in, they kneel |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
+| Somebody in an attacker's way | party.js (raider and rebel steps) | they walked in a straight line and stopped if anybody stood in it, their own side too: 28 to 55 of 100 turns in an uprising ended with no step and no blow | they walk round, by the way beasts and friends do |
+| Where a big animal stands when a fight opens | game.js startCombat | only its corner was looked at, so its body could open on you, a friend or a tree | its whole body on free ground if there is any, never on anybody, as far off as a small one would open |
 | A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
 
 No number was tuned. How the runs move is measured branch by branch; see the evidence README.
