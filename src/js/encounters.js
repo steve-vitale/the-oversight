@@ -363,6 +363,17 @@
     s = String(s || '');
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   };
+  // encWho(a, label): an animal as the subject of a sentence. Once known it is
+  // its description ("An enormous orange-and-black striped cat", or the label
+  // the caller took before its state changed); unseen for what it is, its
+  // sight line is a glimpse, not a noun, so it is "It" ("Stripes resolving out
+  // of the bamboo is ON you": w11 2026-12-26). If you don't know, it doesn't show.
+  // mid: the subject in the middle of a sentence ("So close — it jinks").
+  G.encWho = function (a, label, mid) {
+    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return mid ? 'it' : 'It';
+    var l = label != null ? label : this.encAnimalLabel(a);
+    return mid ? String(l) : this.encCap(l);
+  };
   // Playing-dead / treed animals read differently on the grid and in popups.
   // Honest perception, not knowledge: anyone can see it's limp or up a tree.
   var _origEncAnimalLabel = G.encAnimalLabel;
@@ -499,7 +510,7 @@
   };
   G.encHideWaterPrey = function (a) {
     a.pstate = 'hiding'; a.hideTurns = 3; a.aware = 0.3;
-    this.feedback(this.encCap(this.encAnimalLabel(a)) + ' slips beneath the water. The ripples settle; wait for it to surface.');
+    this.feedback(this.encWho(a) + ' slips beneath the water. The ripples settle; wait for it to surface.');
     this.audioEvent('animalSplash');
   };
   // NEVER_BOLT (Steve 2026-10-06): these animals answer a miss differently.
@@ -862,7 +873,7 @@
       ]
     };
     var pair = (hold ? HOLD : LINES)[beh];
-    var cap = this.encCap(label);
+    var cap = this.encWho(a, label);
     if (!pair) {
       // Generic fallback for behaviors without specific chase text
       if (hold) return cap + (known ? ' holds at the treeline — deciding whether to risk it.' : ' holds at the treeline, deciding.');
@@ -1076,7 +1087,7 @@
     a.pstate = 'playing_dead'; a.aware = 1; a.floppedOnce = true;
     var known = false;
     try { known = this.encAnimalKnown(a.id); } catch (e) {}
-    this.say(this.encCap(label) + ' flops over, tongue lolling — playing dead. It\'s not dead. It\'s waiting for you to leave.' +
+    this.say(this.encWho(a, label) + ' flops over, tongue lolling — playing dead. It\'s not dead. It\'s waiting for you to leave.' +
       (known ? ' You know it\'s faking.' : ''));
     try { this.audioEvent('animalFlop'); } catch (e) {}
   };
@@ -1095,7 +1106,7 @@
     // strike is the signal. It pours itself into the brush before the blow
     // lands. The strike is spent; the encounter is over.
     if (b === 'constrictor' && Math.random() < 0.4) {
-      this.say(this.encFleeText(a, this.encCap(this.encAnimalLabel(a)) + ' pours itself off the log and into the brush — gone before your strike lands.'));
+      this.say(this.encFleeText(a, this.encWho(a) + ' pours itself off the log and into the brush — gone before your strike lands.'));
       try { this.audioEvent('animalBolt'); } catch (e) {}
       try { this.state.scholar.animal = null; } catch (e) {}
       return true;
@@ -1130,7 +1141,7 @@
       }
       return false;
     }
-    var cap = this.encCap(this.encAnimalLabel(a));
+    var cap = this.encWho(a);
     if (b === 'arboreal' && nearKind(['tree', 'bigtree'])) {
       this.encReleaseAnimal(a);
       this.say(this.encFleeText(a, cap + ' spirals up the trunk — chattering at you from the branches. Catch it on the ground next time.'));
@@ -1378,7 +1389,7 @@
         nt.animal = a; // the live handoff the continuity pickup collects
       }
       try { this.state.scholar.animal = null; } catch (e2) {}
-      var label = this.encCap(this.encAnimalLabel(a));
+      var label = this.encWho(a);
       this.say(label + ' bolts ' + dirW + ' into the ' + tname + ' — follow?');
       return true;
     } catch (e) { return false; }
@@ -1464,7 +1475,7 @@
         a.hunger = Math.max(0, a.hunger - 35);
         a.mx = cx; a.my = cy;
         if (dist <= 5 && Math.random() < 0.5) {
-          self.say(self.encCap(label) + ' nibbles ' + (cell === 'plant' ? 'the greens' : 'the bush') + ' bare.');
+          self.say(self.encWho(a, label) + ' nibbles ' + (cell === 'plant' ? 'the greens' : 'the bush') + ' bare.');
         }
         try { self.drama('wild', cx, cy); } catch (e) {}
         return true;
@@ -1527,7 +1538,7 @@
       // SNAPPING TURTLE: does NOT flee. Hisses, lunges. The beak is the hunt.
       if (dist <= 2 && !a.hissed) {
         a.hissed = true; a.aware = 1;
-        this.say(this.encCap(label) + ' hisses and lunges — that beak can take a finger. Keep your distance or commit.');
+        this.say(this.encWho(a, label) + ' hisses and lunges — that beak can take a finger. Keep your distance or commit.');
         try { this.audioEvent('animalHiss'); } catch (e) {}
       }
       if (react.snap) {
@@ -1579,7 +1590,7 @@
       // with a nose knows where you've been.
       a.sprayed = true; a.aware = 1;
       s.skunkScent = (s.skunkScent || 0) + 5;
-      this.say(this.encCap(label) + " turns its back. Lifts its tail. — Your eyes are on fire. Blinded. And the smell... the smell will follow you for days. Everything with a nose knows where you've been.");
+      this.say(this.encWho(a, label) + " turns its back. Lifts its tail. — Your eyes are on fire. Blinded. And the smell... the smell will follow you for days. Everything with a nose knows where you've been.");
       try { this.audioEvent('animalSpray'); } catch (e) {}
       tryMove(a.mx + Math.sign(a.mx - px), a.my + Math.sign(a.my - py)); // ambles off, unhurried
       return;
@@ -1592,7 +1603,7 @@
       // runs — but the bolt threshold excludes it (NEVER_BOLT).
       if (dist <= 1 && !a.quillWarned) {
         a.quillWarned = true; a.aware = 1;
-        this.say(this.encCap(label) + ' turns its back — quills rising with a dry rattle, like beans in a gourd. That is the whole warning. It will not give another.');
+        this.say(this.encWho(a, label) + ' turns its back — quills rising with a dry rattle, like beans in a gourd. That is the whole warning. It will not give another.');
         try { this.audioEvent('animalQuill'); } catch (e) {}
         return;
       }
@@ -1616,11 +1627,11 @@
       var said2 = false;
       if (Math.random() < 0.3) {
         var rdx = Math.sign(px - a.mx), rdy = Math.sign(py - a.my);
-        if (tryMove(a.mx + rdx, a.my + rdy)) { this.say(this.encCap(label) + ' ambles closer, curious. Clever hands.'); said2 = true; }
+        if (tryMove(a.mx + rdx, a.my + rdy)) { this.say(this.encWho(a, label) + ' ambles closer, curious. Clever hands.'); said2 = true; }
       } else if (Math.random() < 0.3) {
         tryMove(a.mx + rnd3(), a.my + rnd3());
       }
-      if (wasChase2 && !said2) this.say(this.encCap(label) + ' slows — was never really scared of you — and goes back to watching. Clever hands.');
+      if (wasChase2 && !said2) this.say(this.encWho(a, label) + ' slows — was never really scared of you — and goes back to watching. Clever hands.');
       return;
     }
     if (beh === 'curious' && dist <= 1 && Math.random() < 0.15) {
@@ -1636,7 +1647,7 @@
       }
       if (fi >= 0) {
         var stolen = inv.splice(fi, 1)[0];
-        this.say(this.encCap(label) + ' snatches your ' + (stolen.name || 'food') + ' and bolts — clever hands!');
+        this.say(this.encWho(a, label) + ' snatches your ' + (stolen.name || 'food') + ' and bolts — clever hands!');
         try { this.audioEvent('animalBolt'); } catch (e) {}
         var sdx = Math.sign(a.mx - px), sdy = Math.sign(a.my - py);
         tryMove(a.mx + sdx * 2, a.my + sdy * 2) || tryMove(a.mx + sdx, a.my + sdy);
@@ -1655,7 +1666,7 @@
       if (dist >= 5) {
         if (a.pstate === 'advancing') {
           a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.5);
-          this.say(this.encCap(label) + ' settles, neck rising. It holds its patch — no grudge, just ground.');
+          this.say(this.encWho(a, label) + ' settles, neck rising. It holds its patch — no grudge, just ground.');
         } else {
           a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.25);
         }
@@ -1665,7 +1676,7 @@
         a.pstate = 'advancing'; a.aware = 1;
         var wingDmg = 4 + Math.floor(Math.random() * 6);
         wingDmg = this.encHurt(wingDmg); // through addHealth: worn gear can turn it
-        this.say('HONK — ' + this.encCap(label) + ' is on you, wings hammering, beak pinching. ' + this.encHp(wingDmg) + ' It has never lost a fight it started.');
+        this.say('HONK — ' + this.encWho(a, label) + ' is on you, wings hammering, beak pinching. ' + this.encHp(wingDmg) + ' It has never lost a fight it started.');
         try { this.audioEvent('animalHonk'); } catch (e) {}
         return;
       }
@@ -1675,7 +1686,7 @@
       if (tryMove(a.mx + gdx, a.my + gdy)) {
         if (!a.honked) {
           a.honked = true;
-          this.say(this.encCap(label) + ' honks — neck dropping level — and comes at you. Back off or commit.');
+          this.say(this.encWho(a, label) + ' honks — neck dropping level — and comes at you. Back off or commit.');
           try { this.audioEvent('animalHonk'); } catch (e) {}
         }
       }
@@ -1695,21 +1706,21 @@
         a.satTurns = 0;
         if (!a.chaseTold) {
           a.chaseTold = true;
-          this.say(this.encCap(label) + ' pads after you, unhurried. Running invites the chase.');
+          this.say(this.encWho(a, label) + ' pads after you, unhurried. Running invites the chase.');
           try { this.audioEvent('animalYowl'); } catch (e) {}
         }
       } else if (dist <= 1) {
         a.satTurns = 0; a.aware = 1;
         var clawDmg = 6 + Math.floor(Math.random() * 7);
         clawDmg = this.encHurt(clawDmg); // through addHealth: worn gear can turn it
-        this.say(this.encCap(label) + ' slashes — claws raking your arm. ' + this.encHp(clawDmg) + ' Yellow eyes, no hurry.');
+        this.say(this.encWho(a, label) + ' slashes — claws raking your arm. ' + this.encHp(clawDmg) + ' Yellow eyes, no hurry.');
         try { this.audioEvent('animalBite'); } catch (e) {}
       } else {
         // holding ground or closing: it circles closer, or loses interest
         a.satTurns = (a.satTurns || 0) + 1;
         if (a.satTurns >= 3) {
           this.encReleaseAnimal(a);
-          this.say(this.encCap(label) + ' holds your gaze a long moment — then melts into the brush. You were too expensive.');
+          this.say(this.encWho(a, label) + ' holds your gaze a long moment — then melts into the brush. You were too expensive.');
           try { this.audioEvent('animalYowl'); } catch (e) {}
           return;
         }
@@ -1717,7 +1728,7 @@
         if (dist > 2) tryMove(a.mx + sdx2, a.my + sdy2);
         if (!a.stalkTold) {
           a.stalkTold = true;
-          this.say(this.encCap(label) + ' circles closer, yellow eyes fixed on you. It is not prey. It is deciding whether you are.');
+          this.say(this.encWho(a, label) + ' circles closer, yellow eyes fixed on you. It is not prey. It is deciding whether you are.');
           try { this.audioEvent('animalYowl'); } catch (e) {}
         }
       }
@@ -1735,7 +1746,7 @@
         var goreDmg = 10 + Math.floor(Math.random() * 7);
         goreDmg = this.encHurt(goreDmg); // through addHealth: worn gear can turn it
         a.pstate = 'winded'; a.stamina = 0; a.aware = 1;
-        this.say(this.encCap(label) + ' hits you like a door — tusks raking. ' + this.encHp(goreDmg) + ' It overshoots, blowing hard. Overcommitted. Now\'s your chance.');
+        this.say(this.encWho(a, label) + ' hits you like a door — tusks raking. ' + this.encHp(goreDmg) + ' It overshoots, blowing hard. Overcommitted. Now\'s your chance.');
         try { this.audioEvent('animalCharge'); } catch (e) {}
         return;
       }
@@ -1747,13 +1758,13 @@
       }
       if (a.pstate === 'pawing' && dist <= 1) {
         a.pstate = 'charging';
-        this.say(this.encCap(label) + ' drops its head and COMES — 150 pounds, tusks first, straight at you!');
+        this.say(this.encWho(a, label) + ' drops its head and COMES — 150 pounds, tusks first, straight at you!');
         try { this.audioEvent('animalCharge'); } catch (e) {}
         return;
       }
       if (dist > 4 && a.pstate === 'pawing') {
         a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.4);
-        this.say(this.encCap(label) + ' snorts and goes back to rooting. Wise choice.');
+        this.say(this.encWho(a, label) + ' snorts and goes back to rooting. Wise choice.');
         return;
       }
       // otherwise the generic graze/wary below runs (it still roots around)
@@ -1772,7 +1783,7 @@
       }
       if (a.pstate === 'hunkered' && dist > 3) {
         a.pstate = 'graze'; a.aware = Math.max(0, a.aware - 0.3);
-        this.say(this.encCap(label) + ' unhunches and goes back to rooting. False alarm.');
+        this.say(this.encWho(a, label) + ' unhunches and goes back to rooting. False alarm.');
         return;
       }
       // otherwise the generic graze/wary below runs (it still notices you —
@@ -1799,7 +1810,7 @@
       // grabbable (huntAnimal allows the strike — reach down and take it).
       if ((a.aware || 0) >= 1 && a.pstate !== 'hiding') {
         a.pstate = 'hiding'; a.hideTurns = 2; a.aware = 0.6;
-        this.say(this.encFleeText(a, this.encCap(label) + ' darts to the middle of its bed and holds — a shadow over the circles. It\'s not leaving. Neither is the bed.'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' darts to the middle of its bed and holds — a shadow over the circles. It\'s not leaving. Neither is the bed.'));
         try { this.audioEvent('animalSplash'); } catch (e) {}
         return;
       }
@@ -1830,7 +1841,7 @@
       }
       if (best && bd <= 2) {
         a.mx = best[0]; a.my = best[1]; this.encReleaseAnimal(a);
-        this.say(this.encFleeText(a, this.encCap(label) + ' dives — gone under. The water keeps it.'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' dives — gone under. The water keeps it.'));
         try { this.audioEvent('animalSplash'); } catch (e) {}
         return;
       }
@@ -1840,7 +1851,7 @@
       var tc = detail[a.my] && detail[a.my][a.mx];
       if (tc === 'tree' || tc === 'bigtree') {
         this.encReleaseAnimal(a);
-        this.say(this.encCap(label) + ' spirals up the trunk — chattering at you from the branches. Catch it on the ground next time.');
+        this.say(this.encWho(a, label) + ' spirals up the trunk — chattering at you from the branches. Catch it on the ground next time.');
         try { this.audioEvent('animalChatter'); } catch (e) {}
         return;
       }
@@ -1849,10 +1860,10 @@
       // FOX: jukes. Doesn't run straight — cuts sideways. Harder to corner.
       var fdx = Math.sign(a.mx - px), fdy = Math.sign(a.my - py);
       if (tryMove(a.mx - fdy, a.my + fdx) || tryMove(a.mx + fdy, a.my - fdx)) {
-        this.say(this.encCap(label) + ' jukes sideways — leading you in circles.');
+        this.say(this.encWho(a, label) + ' jukes sideways — leading you in circles.');
         try { this.audioEvent('animalBolt'); } catch (e) {}
         a.stamina -= 1;
-        if (a.stamina <= 0) { a.pstate = 'winded'; this.say(this.encCap(label) + ' is winded — sides heaving. Now\'s your chance.'); try { this.audioEvent('animalPant'); } catch (e) {} }
+        if (a.stamina <= 0) { a.pstate = 'winded'; this.say(this.encWho(a, label) + ' is winded — sides heaving. Now\'s your chance.'); try { this.audioEvent('animalPant'); } catch (e) {} }
         return;
       }
     }
@@ -1861,7 +1872,7 @@
       // (cornered/regroup excluded: a trapped or regrouping deer doesn't
       // re-bolt — the panic branch and the regroup rhythm own those turns.)
       a.pstate = 'bolt'; a.aware = 1; a.boltedOnce = true;
-      this.say(this.encCap(label) + ' — white tail up — explodes into motion!');
+      this.say(this.encWho(a, label) + ' — white tail up — explodes into motion!');
       try { this.audioEvent('animalSnort'); } catch (e) {}
       try { this.audioEvent('animalBolt'); } catch (e) {}
     }
@@ -1879,7 +1890,7 @@
         // NO-SILENT-TURNS (Steve 2026-10-07): the toying turn narrates too —
         // the fox is performing, and the player reads the performance.
         // (The label already carries "— watching you, just out of reach".)
-        this.say(this.encCap(label) + ' trots in place — still toying with you.');
+        this.say(this.encWho(a, label) + ' trots in place — still toying with you.');
         return;
       }
     }
@@ -1888,7 +1899,7 @@
     // every animal on the water hears it (woods-on-edge for the day).
     if (beh === 'sentinel' && a.aware >= 0.7 && a.pstate !== 'bolt' && a.pstate !== 'winded') {
       this.encReleaseAnimal(a);
-      this.say('CRACK — ' + this.encCap(label) + ' slaps the water with its flat tail and dives. Just spreading rings. Every animal on the creek heard that. (the woods are on edge)');
+      this.say('CRACK — ' + this.encWho(a, label) + ' slaps the water with its flat tail and dives. Just spreading rings. Every animal on the creek heard that. (the woods are on edge)');
       try { this.audioEvent('animalTailSlap'); } catch (e) {}
       try { s.whAlert = { day: s.day }; } catch (e) {}
       return;
@@ -1913,7 +1924,7 @@
       }
       if (mwNear) {
         this.encReleaseAnimal(a);
-        this.say(this.encFleeText(a, this.encCap(label) + ' vanishes — under the bank before you can move. The water keeps it.'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' vanishes — under the bank before you can move. The water keeps it.'));
         try { this.audioEvent('animalSplash'); } catch (e) {}
         return;
       }
@@ -1933,7 +1944,7 @@
       noticeRange = 1;
       if (dist <= 1 && (a.aware || 0) >= 0.75 && a.pstate !== 'bolt' && a.pstate !== 'winded') {
         a.pstate = 'bolt'; a.aware = 1; a.boltedOnce = true;
-        this.say(this.encFleeText(a, this.encCap(label) + ' EXPLODES from under your boots — a whir of wings, twisting away!'));
+        this.say(this.encFleeText(a, this.encWho(a, label) + ' EXPLODES from under your boots — a whir of wings, twisting away!'));
         try { this.audioEvent('animalFlush'); } catch (e) {}
         return; // the explosion IS this turn; it bolts next turn
       }
@@ -1950,7 +1961,7 @@
       a.aware = Math.max(0, a.aware - 0.25);
       a.edgeTurns = 0;
       if (wasChase) {
-        this.say(this.encCap(label) + " slows — decides you're not following — and goes back to grazing.");
+        this.say(this.encWho(a, label) + " slows — decides you're not following — and goes back to grazing.");
         try { this.audioEvent('animalRustle'); } catch (e) {}
       }
       // ANIMAL HUNGER: grazing is for real now. Hungry animals eat the tile
@@ -2024,7 +2035,7 @@
       a.pstate = 'bolt'; a.boltedOnce = true;
       // Flee narration is knowledge-gated (encFleeText): the vivid huntText
       // is earned; the ignorant get the generic version.
-      this.say(this.encFleeText(a, this.encCap(label) + " decides you're trouble and bolts!"));
+      this.say(this.encFleeText(a, this.encWho(a, label) + " decides you're trouble and bolts!"));
       // DEER (Steve 2026-10-06): a deer snorts when it bolts — same beat as
       // the white-tail branch above, which only wins the race for stalkers
       // (aware jumps 0.5→1.0 in one turn for the normal player).
@@ -2039,7 +2050,7 @@
       if (ng2 && ng2.d <= 3 && ng2.d > 0) {
         if (tryMove(a.mx + Math.sign(ng2.cx - a.mx), a.my + Math.sign(ng2.cy - a.my))) {
           if (dist <= 5 && Math.random() < 0.4) {
-            this.say(this.encCap(label) + ' is too hungry to fear you — it creeps toward the greens.');
+            this.say(this.encWho(a, label) + ' is too hungry to fear you — it creeps toward the greens.');
           }
         }
       }
@@ -2055,9 +2066,9 @@
       // spamy. Catchable-but-doomed, not stuck.
       a._windedBeats = (a._windedBeats || 0) + 1;
       var _wb = [
-        this.encCap(label) + ' stands spent — sides heaving, head low. It\'s not running any more. Your move.',
-        this.encCap(label) + ' sways where it stopped, head drooping — too blown to run. Yours to take, whenever.',
-        this.encCap(label) + ' drags in one more ragged breath, flanks shuddering. The chase is over. Your move.'
+        this.encWho(a, label) + ' stands spent — sides heaving, head low. It\'s not running any more. Your move.',
+        this.encWho(a, label) + ' sways where it stopped, head drooping — too blown to run. Yours to take, whenever.',
+        this.encWho(a, label) + ' drags in one more ragged breath, flanks shuddering. The chase is over. Your move.'
       ];
       this.say(_wb[(a._windedBeats - 1) % _wb.length]);
       return; // spent. your move.
@@ -2072,7 +2083,7 @@
       // suffix, which this line says itself.
       var rdef = null;
       try { rdef = this.encAnimalDef(a.id); } catch (e) {}
-      this.say(this.encCap(rdef ? this.encDescribeAnimal(rdef) : label) + ' gathers itself — wings half-folded, breast heaving. The window holds.');
+      this.say(this.encWho(a, rdef ? this.encDescribeAnimal(rdef) : label) + ' gathers itself — wings half-folded, breast heaving. The window holds.');
       a.pstate = 'bolt'; a.aware = Math.max(0.4, (a.aware || 0) - 0.3); a.boltedOnce = true;
       return;
     }
@@ -2093,7 +2104,7 @@
           : beh === 'flock' ? 'spurs wildly — wings hammering your face, claws raking'
           : beh === 'skittish' ? 'THRASHES — a scream like a stepped-on toy, claws everywhere'
           : 'explodes — teeth and claws and panic';
-        this.say(this.encCap(label) + ' ' + panicVerb + '! ' + this.encHp(pd) + ' Cornered things don\'t surrender. They detonate.');
+        this.say(this.encWho(a, label) + ' ' + panicVerb + '! ' + this.encHp(pd) + ' Cornered things don\'t surrender. They detonate.');
         try { this.encAudio('animalPanic'); } catch (e) {}
         try { this.audioEvent('animalBite'); } catch (e) {}
         return;
@@ -2112,7 +2123,7 @@
         if (!BLOCKS[cell2] || shoveThru) {
           if (shoveThru && !a.shovedOnce) {
             a.shovedOnce = true;
-            this.say(this.encCap(label) + ' shoves PAST you — a blur of panic, hooves and claws raking as it goes.');
+            this.say(this.encWho(a, label) + ' shoves PAST you — a blur of panic, hooves and claws raking as it goes.');
             try { this.encAudio('animalPanic'); } catch (e) {}
           }
           a.mx = nx2; a.my = ny2; dashed++;
@@ -2123,7 +2134,7 @@
         // the next tile, live, not gone. World edge keeps the old vanish.
         if (!this.encAnimalCrossNode(a, ddx, ddy)) {
           this.encReleaseAnimal(a);
-          this.say(this.encCap(label) + ' breaks past everything and is GONE — just torn grass and your hammering heart.');
+          this.say(this.encWho(a, label) + ' breaks past everything and is GONE — just torn grass and your hammering heart.');
         }
         try { this.audioEvent('animalBolt'); } catch (e) {}
         return;
@@ -2136,12 +2147,12 @@
         // turn's story — the chase is back on. (Skipped when the shove line
         // already told it.)
         if (!shovedSaid) {
-          this.say(this.encCap(label) + ' breaks through and runs — the chase is back on!');
+          this.say(this.encWho(a, label) + ' breaks through and runs — the chase is back on!');
           try { this.audioEvent('animalBolt'); } catch (e) {}
         }
       } else {
         // still trapped, still narrated — no silent turns (Steve's rule).
-        this.say(this.encCap(label) + ' wheels, snorting — looking for a way out. There isn\'t one.');
+        this.say(this.encWho(a, label) + ' wheels, snorting — looking for a way out. There isn\'t one.');
         try { this.encAudio('animalPanic'); } catch (e) {}
       }
       return;
@@ -2155,7 +2166,7 @@
         // gather themselves. The regroup turn is your window: still, close,
         // hittable. Distinct from the deer's line and the rabbit's zigzag.
         a.flutterHops = 0; a.pstate = 'regroup';
-        this.say(this.encCap(label) + ' lands hard — wings half-folded, breast heaving. Gathering itself. Your window.');
+        this.say(this.encWho(a, label) + ' lands hard — wings half-folded, breast heaving. Gathering itself. Your window.');
         try { this.audioEvent('animalRustle'); } catch (e) {}
         return;
       }
@@ -2202,7 +2213,7 @@
       a.stamina -= stepCost;
       if (a.stamina <= 0) {
         a.pstate = 'winded';
-        this.say(this.encCap(label) + " is winded — sides heaving, head low. Now's your chance.");
+        this.say(this.encWho(a, label) + " is winded — sides heaving, head low. Now's your chance.");
         try { this.audioEvent('animalPant'); } catch (e) {}
         return;
       }
@@ -2220,7 +2231,7 @@
       var pressedAtEdge = atEdge && distNow <= 1;
       if ((noExit && distNow <= 3) || pressedAtEdge) {
         a.pstate = 'cornered'; a.aware = 1;
-        this.say(this.encCap(label) + ' is TRAPPED — nowhere left to run. It wheels on you, eyes wild. (cornered: it may lash out — or break through)');
+        this.say(this.encWho(a, label) + ' is TRAPPED — nowhere left to run. It wheels on you, eyes wild. (cornered: it may lash out — or break through)');
         try { this.encAudio('animalPanic'); } catch (e) {}
         return;
       }
@@ -2232,11 +2243,11 @@
           if (beh === 'alarmed') {
             // burrow: a legitimate vanish, untouched
             this.encReleaseAnimal(a);
-            this.say(this.encCap(label) + ' pours itself down its burrow — a dark hole in the bank. Gone. The whistle echoes a little longer than the groundhog does.');
+            this.say(this.encWho(a, label) + ' pours itself down its burrow — a dark hole in the bank. Gone. The whistle echoes a little longer than the groundhog does.');
           } else if (!this.encAnimalCrossNode(a)) {
             // world edge: nowhere to cross to — the old melt stands
             this.encReleaseAnimal(a);
-            this.say(this.encCap(label) + ' melts into the treeline. Gone.');
+            this.say(this.encWho(a, label) + ' melts into the treeline. Gone.');
           }
           return;
         }
@@ -2256,7 +2267,7 @@
       } else if (atEdge) {
         this.say(this.encChaseText(a, true));
       } else {
-        this.say(this.encCap(label) + ' wheels, looking for a gap — there isn\'t one.');
+        this.say(this.encWho(a, label) + ' wheels, looking for a gap — there isn\'t one.');
       }
       try { this.audioEvent('animalBolt'); } catch (e) {}
     }
@@ -2295,7 +2306,7 @@
     try { if (this.isNight && this.isNight() && this.nightHuntPractice) this.nightHuntPractice(); } catch (e) {}
     this.animalTurn(); // one quiet reaction
     if (!s.animal) {
-      this.feedback('You take a quiet step — but ' + label + ' was already gone.');
+      this.feedback('You take a quiet step — but ' + this.encWho(a, label, true) + ' was already gone.');
       return true;
     }
     // PRACTICE DEEDS (longsim abilities r5 2026-10-12): stalk — a quiet step
@@ -2324,9 +2335,9 @@
       signNote = ' Disturbed earth underfoot. Something passed here — you can\'t read the rest.';
     }
     if ((s.animal.aware || 0) >= 0.5) {
-      this.feedback("You take a quiet step, low and slow. " + this.encCap(now) + " is watching you now. Careful." + signNote);
+      this.feedback("You take a quiet step, low and slow. " + this.encWho(a, now) + " is watching you now. Careful." + signNote);
     } else {
-      this.feedback("You take a quiet step, low and slow. " + this.encCap(now) + " hasn't noticed." + signNote);
+      this.feedback("You take a quiet step, low and slow. " + this.encWho(a, now) + " hasn't noticed." + signNote);
     }
     return true;
   };
@@ -2352,7 +2363,7 @@
     // out and it comes back up. The crayfish stays grabbable under its rock
     // (strike still allowed); the chub and the frog are unhittable down there.
     if (b === 'aquatic' || b === 'aquatic_ambush' || b === 'aquatic_defensive') {
-      var capH = this.encCap(this.encAnimalLabel(a));
+      var capH = this.encWho(a);
       var hideText = b === 'aquatic'
         ? capH + ' shoots under the rock — gone from sight. The creek is small, though. It\'s still in there.'
         : b === 'aquatic_ambush'
@@ -2368,20 +2379,20 @@
     // it stays. This is the non-monster monster fight.
     if (answered && animal && this.isRegionPredator(animal.id)) {
       a.pstate = 'advancing'; a.aware = 1;
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' does not run. It stays on you. This is a fight now.');
+      this.feedback(this.encWho(a) + ' does not run. It stays on you. This is a fight now.');
       return false;
     }
     if (animal && this.isRegionPredator(animal.id)) { // REGIONS: fauna.predators
       var bDmg = 6 + Math.floor(Math.random() * 8);
       bDmg = this.encHurt(bDmg); // through addHealth: worn gear can turn it
       a.pstate = 'advancing'; a.aware = 1;
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' does not run. It ROARS — the sound goes through your ribs — and comes at you. ' + this.encHp(bDmg) + ' This is a fight now.');
+      this.feedback(this.encWho(a) + ' does not run. It ROARS — the sound goes through your ribs — and comes at you. ' + this.encHp(bDmg) + ' This is a fight now.');
       try { this.audioEvent('animalBite'); } catch (e) {}
       return false; // stays — animalTurn runs, and the bear is still here
     }
     if (b === 'charger' && (this.encReactRead(a) || {}).charge) {
       a.pstate = 'charging'; a.aware = 1;
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' drops its head and COMES — your miss was the invitation.');
+      this.feedback(this.encWho(a) + ' drops its head and COMES — your miss was the invitation.');
       try { this.audioEvent('animalCharge'); } catch (e) {}
       return false;
     }
@@ -2397,7 +2408,7 @@
       var cd = 6 + Math.floor(Math.random() * 6);
       cd = this.encHurt(cd); // through addHealth: worn gear can turn it
       this.encReleaseAnimal(a);
-      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' twists aside — claws raking as it goes ' + this.encHp(cd) + ' — and melts into the brush. It hates a fair fight.');
+      this.feedback(this.encWho(a) + ' twists aside — claws raking as it goes ' + this.encHp(cd) + ' — and melts into the brush. It hates a fair fight.');
       try { this.audioEvent('animalYowl'); } catch (e) {}
       return true;
     }
@@ -2799,7 +2810,7 @@
       // REGIONS (lane D 2026-11-15): the maul names the land's own predator.
       // It said "The bear" everywhere, tiger and jaguar included.
       var maulWho = 'It';
-      try { maulWho = this.encCap(this.encAnimalLabel(a)); } catch (e) { console.warn('[maul] label', e); }
+      try { maulWho = this.encWho(a); } catch (e) { console.warn('[maul] label', e); }
       var maulMass = /bear/.test(String(a.id || '')) ? 'four hundred pounds' : 'all that weight';
       if (!dry) this.feedback(maulMethod === 'bow'
         ? 'It closes the distance before your shot lands — claws rake across your arm as you loose. ' + this.encHp(maulDmg) + ' Too close for a bow.'
@@ -2890,7 +2901,7 @@
       // It stays where it is, a little warier, and you get one more shot.
       a._silentShotUsed = true;
       a.aware = Math.min(1, (a.aware || 0) + 0.2);
-      this.feedback('Missed. The ' + wname + ' made no sound: ' + label + ' lifts its head, finds nothing, and stays. One more shot before it works out where you are. (-100 kcal)');
+      this.feedback('Missed. The ' + wname + ' made no sound: ' + this.encWho(a, label, true) + ' lifts its head, finds nothing, and stays. One more shot before it works out where you are. (-100 kcal)');
       this.encHuntPracticed('strike');
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
       return true;
@@ -2903,8 +2914,8 @@
       // SLOW (Steve 2026-10-07): a turtle doesn't "jink" — it was never
       // moving. The shame is the drama.
       var nmText = (animal.behavior === 'slow')
-        ? 'Not even close — ' + label + ' doesn\'t jink. It doesn\'t move at all. You miss with your ' + wname + ' anyway. A stationary turtle. Feel the shame.'
-        : 'So close — ' + label + ' jinks at the last breath. You miss with your ' + wname + '.';
+        ? 'Not even close — ' + this.encWho(a, label, true) + ' doesn\'t jink. It doesn\'t move at all. You miss with your ' + wname + ' anyway. A stationary turtle. Feel the shame.'
+        : 'So close — ' + this.encWho(a, label, true) + ' jinks at the last breath. You miss with your ' + wname + '.';
       this.feedback(nmText);
       try { this.audioEvent('animalBolt'); } catch (e) {}
       this.encHuntPracticed('strike'); // a near-miss still teaches
@@ -2925,7 +2936,7 @@
       : (mBeh === 'slow')
       ? this.encSlowMissVerb(a)
       : ' bolts. (-100 kcal)';
-    this.feedback('Missed! ' + this.encCap(label) + missVerb);
+    this.feedback('Missed! ' + this.encWho(a, label) + missVerb);
     try { this.audioEvent('animalBolt'); } catch (e) {}
     this.encHuntPracticed('strike'); // a clean miss still teaches
     var mEnded = this.encMissReact(a, animal, mauled);

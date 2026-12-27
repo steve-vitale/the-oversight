@@ -1047,10 +1047,13 @@
         // So is a villager who turned on you (party.js tbPanicBearing).
         bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace())
           : (m.kind === 'hostile' && m.villagerId && G.tbPanicBearing ? (G.tbPanicBearing(m) || null) : null),
+        // A person who comes at you (a stranger, or one of your own turned) is
+        // "they", never "it", and has no beast's feel (w15's list, w11 2026-12-26).
+        person: m.kind === 'hostile',
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
-        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
+        feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));

@@ -159,7 +159,8 @@ const GIVE = /\b(the table|tables? (is|are) set|galactic|ring of (pale )?light|(
   const src = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src', 'js', f), 'utf8');
   T.ok('war party and bundle sheet: "on the table" waits for the Table, never cut', ['havenLife.js', 'hierarchy.js', 'app.js'].every(f => /tableKnown\(\)\) \? 'table' : 'line'/.test(src(f)) && !/blood on the table/i.test(src(f))) && /tableKnown\(\)\) \? 'on the table' : 'gathered'/.test(src('game.js')));
   const wp = (src('win-plan.js').match(/\(tableSet\(self\) \? [^\n]*/g) || []);
-  T.ok('villagers: the seven "seat" lines wait for the Table, never cut', wp.length === 7 && wp.every(l => /seat/.test(l.split(' : ')[0]) && /ledger/i.test(l)) && !/full seat/.test(src('win-plan.js').replace(/^\s*\/\/.*$/gm, '').replace(/\(tableSet\(self\) \?[^\n]*/g, '')), wp.length + '');
+  // Nine since 2026-12-27 (w10): the first-Producer seek's two lines (win-plan.js w5seekVoice, want 1).
+  T.ok('villagers: the nine "seat" lines wait for the Table, never cut', wp.length === 9 && wp.every(l => /seat/.test(l.split(' : ')[0]) && /ledger/i.test(l)) && !/full seat/.test(src('win-plan.js').replace(/^\s*\/\/.*$/gm, '').replace(/\(tableSet\(self\) \?[^\n]*/g, '')), wp.length + '');
 
   // Village talk (convoTopics.js t2LatelyEvent): the table event feeds the
   // news a villager is bursting to share (convoWantNews: the answer to "Have

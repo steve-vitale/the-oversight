@@ -13361,9 +13361,16 @@
       const waits = Game.havenDecisionsWaiting ? Game.havenDecisionsWaiting() : [];
       if (waits.length) {
         const p = document.createElement('p'); p.className = 'small haven-waits';
-        p.innerHTML = ((Game.nodeDetail && Game.nodeDetail().isHaven) || (Game.playerAtHaven && Game.playerAtHaven()))
-          ? `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. ${decisions.children.length ? 'Choices are above.' : 'Enter the hall to answer visitors and use the stores.'}`
-          : `⌂ <b>Waiting at Haven:</b> ${waits.map(w => esc(w.label)).join(' · ')}. Walk home and open Place to answer.`;
+        // A step off Haven (w12 2026-12-27): playerAtHaven() is true within a
+        // step, but Enter is refused off the haven tile; say the step, not Enter.
+        const onHaven = !!(Game.nodeDetail && Game.nodeDetail().isHaven);
+        const stepOff = !onHaven && !!(Game.playerAtHaven && Game.playerAtHaven());
+        const what = waits.map(w => esc(w.label)).join(' · ');
+        p.innerHTML = onHaven
+          ? `⌂ <b>Waiting at Haven:</b> ${what}. ${decisions.children.length ? 'Choices are above.' : 'Enter the hall to answer visitors and use the stores.'}`
+          : stepOff
+            ? `⌂ <b>Waiting at Haven:</b> ${what}. Haven is a step away: step onto it, then enter the hall to answer.`
+            : `⌂ <b>Waiting at Haven:</b> ${what}. Walk home and open Place to answer.`;
         contents.place.appendChild(p);
       }
     } catch (e) { console.warn('[app] haven waits', e); }

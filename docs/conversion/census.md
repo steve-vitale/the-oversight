@@ -154,7 +154,7 @@ Systems: 188. Reached from the play loop: 89. Classic screens only: 30. Engine o
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/26 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 10/16 | 1 |
-| table | `table.js` | play-loop | 5/59 | 0 |
+| table | `table.js` | play-loop | 5/60 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
 | table-defiant | `table-defiant.js` | unwired | 0/0 | 0 |
@@ -249,12 +249,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 40680 | play-loop | 1 | 0 | 10 |
 | SWEEPING BEAM | 41021 | classic | 0 | 5 | 17 |
 | SCORCHED EARTH | 41624 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46425 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46937 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47855 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48150 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49456 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 53345 | play-loop | 8 | 11 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46430 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46942 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47860 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 48155 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49461 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 53350 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
