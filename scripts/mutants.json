@@ -9316,8 +9316,8 @@
    "area": "food",
    "why": "a hunt wound is a roll again",
    "file": "src/js/game.js",
-   "find": "      if (guard >= threat) return 0;",
-   "replace": "      if (Math.random() >= 0.15) return 0;",
+   "find": "      if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };",
+   "replace": "      if (Math.random() >= 0.15) return { dmg: 0, causes, defense: def, threat, guard };",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -9329,8 +9329,8 @@
    "area": "food",
    "why": "small game wounds as a dangerous animal does",
    "file": "src/js/game.js",
-   "find": "      if (threat <= 0) return 0;\n      const stance",
-   "replace": "      if (threat <= 0) threat = 0.5;\n      const stance",
+   "find": "      if (!(base > 0)) return none;",
+   "replace": "      if (!(base > 0)) base = 0.5;",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -27305,8 +27305,8 @@
    "area": "food",
    "why": "Nothing is said of being hurt where nothing they could take would hurt them.",
    "file": "src/js/game.js",
-   "find": "return hp > 0 ? { hp, words:",
-   "replace": "return hp >= 0 ? { hp, words:",
+   "find": "        if (!(hp > 0)) return null;",
+   "replace": "        if (!(hp > 0)) return { hp, words: `Could come home hurt, up to ${hp} health`, causes: [] };",
    "checks": [
     {
      "cmd": "scripts/test-asked-hunt.js"
