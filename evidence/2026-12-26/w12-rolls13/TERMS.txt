@@ -1,0 +1,25 @@
+Rolls 1-3: the 16. Terms (w12, 2026-12-26), written before the first run.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 248866560c (lead/next with posts3, the branch base)
+  B = 31b3f50e7e (rolls 1-3: a trip given up for the day keeps to evening at
+      the chore Haven is short of; a tightened trip's step goes to the best
+      known ground; src identical at 8a52e22a2c)
+The bot files are the same in both arms (the branch changes no policy).
+Seeds 76501-76516 (fresh, non-goal, never tuned on). 90 days,
+SIM_LANDING=varied, ARM=none, scripts/goals-probe.js, observer r13-panel.js
+(copied here) loaded with -r on every scored run. capable and playloop are
+read separately and never pooled.
+
+Neutrality first: on seed 76501, obs0 and obs1 must be byte-identical for each arm and bot, with warn 0.
+
+Harm rule:
+  guard 1: the paired 95% interval of B-A resident-days must not lie wholly below zero;
+  guard 2: stand->fall minus fall->stand under 2;
+  any Haven lost in B but not in A is examined.
+
+Reported per bot and arm:
+  - trips given up for the day, by the chore kept (B);
+  - tightened steps with a best known tile and with none (B);
+  - mean and lowest dusk food per head;
+  - resident-days; wins and losses (watched, not a verdict).
