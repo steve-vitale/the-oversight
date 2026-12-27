@@ -45718,9 +45718,9 @@
   {
    "id": "hunt-threat-flat",
    "area": "brain",
-   "why": "The threat is the animal's own close defense by its difficulty, not the old flat figure.",
+   "why": "The threat is the animal's own close defense by its size, not the old flat figure.",
    "file": "src/js/game.js",
-   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
    "replace": "let base = 0;",
    "checks": [
     {
@@ -45733,8 +45733,8 @@
    "area": "brain",
    "why": "An animal with no close defense never wounds.",
    "file": "src/js/game.js",
-   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
-   "replace": "let base = num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1);",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = num(cfg.defense, def, 1) * size;",
    "checks": [
     {
      "cmd": "scripts/test-hunt-wound-causes.js"
@@ -46427,6 +46427,84 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-garden-cast-time.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-difficulty",
+   "area": "brain",
+   "why": "Close danger comes from body size, not the catching word difficulty.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * size : 0;",
+   "replace": "let base = def ? num(cfg.defense, def, 1) * num({ trivial: 0.2, easy: 0.4, medium: 0.7, hard: 1, deadly: 1.5 }, an.difficulty, 1) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-linear",
+   "area": "brain",
+   "why": "Size is a length: the cube root of the body, not the body itself.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "replace": "const size = an.venom ? 1 : (Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-load",
+   "area": "brain",
+   "why": "Size is measured against one person's carry load from the data.",
+   "file": "src/js/game.js",
+   "find": "const load = num(cc, 'kg', 20) * num(cc, 'kcalPerKg', 1000);",
+   "replace": "const load = 20000;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-venom-by-size",
+   "area": "brain",
+   "why": "A venomous animal brings its venom up close, not its size: a 0-kcal snake still bites.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(",
+   "replace": "const size = Math.cbrt(",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-bobcat-none",
+   "area": "prey",
+   "why": "A bobcat turns on its hunter with its own claws.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"stalker\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"stalker\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-dhole-none",
+   "area": "prey",
+   "why": "A dhole turns on its hunter with its own bite.",
+   "file": "src/data/animals.json",
+   "find": "\"closeDefense\": \"bite\",\r\n    \"behaviorDesc\": \"Hunts in disciplined packs",
+   "replace": "\"behaviorDesc\": \"Hunts in disciplined packs",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
     }
    ]
   }

@@ -63,6 +63,9 @@ function ownText(a) {
     check(id + ' (apex predator) is in animals.json', !!a);
     if (a) check(id + ' (apex predator) names its close defense', !!SYN[a.closeDefense], String(a.closeDefense));
   }
+  // An animal that turns on its hunter (fleeDifficulty 'dangerous') answers
+  // with a weapon of its own, not the bare floor (lead 2026-12-27: bobcat, dhole).
+  for (const a of animals.filter(x => x.fleeDifficulty === 'dangerous')) check(a.id + ' (turns on its hunter) has a close defense', !!SYN[G.closeDefenseOf(a.id)], String(G.closeDefenseOf(a.id)));
   await setupGame(G);
   // On the board, a wide-awake animal beside you shows its own defense in
   // words (encReactRead), never the teeth fallback for a non-biter.
