@@ -121,6 +121,9 @@
     const by = (g) => list.filter(c => c.group === g);
     const moves = by('move'), acts = by('act'), free = by('free'), ends = by('end'), runs = by('escape');
     const main = [];
+    // Somebody is about to go: it is now or not at all.
+    const stay = free.find(c => c.id === 'free:stay');
+    if (stay) main.push(stay);
     const clear = moves.find(c => c.id === 'move:clear');
     if (clear) main.push(clear);
     // Somebody within reach is bleeding their last: that is offered up front.
@@ -152,7 +155,7 @@
     const run = runs.filter(c => c.check && c.check.clear)[0] || runs[0];
     // Under More: what you could ask of somebody first, then the rest, swaps last.
     const asks = free.filter(c => /^free:order:/.test(c.id) && !main.includes(c));
-    const rest = asks.concat(list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)), free.filter(c => !/^free:order:/.test(c.id)));
+    const rest = asks.concat(list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)), free.filter(c => c !== stay && !/^free:order:/.test(c.id)));
     return { main, end, run, rest };
   }
 

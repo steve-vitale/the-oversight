@@ -18776,6 +18776,8 @@
     // allies stand with you (titan musters, party fights). One use each per
     // fight; both cost the action. (Game.tbPlayerRally/tbPlayerWarCry.)
     const hasAllies = tf.fighters.some(x => (x.kind === 'ally' || x.kind === 'villager') && x.alive && !x.fled);
+    // Somebody has said they are going back: the place screen's own choice.
+    const askStay = hasAllies ? (Game.fightChoices().choices || []).find(c => c.id === 'free:stay') : null;
     // INTEGRATED (Steve 2026-10-05): combat actions use the SAME selfbar
     // styling as the normal you: bar. No separate combat UI block — the
     // actions live where actions always live.
@@ -18815,6 +18817,7 @@
       <button class="self-btn" id="c-shout" ${p.acted ? 'disabled' : ''} title="Bellow — scatter noise-fearing monsters (2/fight)">📢 Shout</button>
       ${hasAllies ? `<button class="self-btn" id="c-rally" ${(p.acted || tf.rallyUsed) ? 'disabled' : ''} title="Rally the coalition — regroup on you, hold the line, focus your target (1/fight)">📢 Rally</button>` : ''}
       ${hasAllies ? `<button class="self-btn" id="c-warcry" ${(p.acted || tf.warCryUsed) ? 'disabled' : ''} title="War cry — stagger foes, embolden allies. They'll hear you. (1/fight)">🗣️ War cry</button>` : ''}
+      ${askStay ? `<button class="self-btn" id="c-stay" title="${esc(askStay.promise)}">✋ ${esc(askStay.label)}</button>` : ''}
       <button class="self-btn" id="c-offer" ${p.acted ? 'disabled' : ''} title="Offer food — buy off the curious thief">🍖 Offer</button>
       <button class="self-btn" id="c-eat" ${p.acted ? 'disabled' : ''} title="Eat rations — 250 kcal, +25 HP. Costs your action, not your movement.">🍗 Eat</button>
       ${Game.sigW3bCombatButtons ? Game.sigW3bCombatButtons() : ''}
@@ -18955,6 +18958,7 @@
     });
     on('c-shout', () => { Game.tbPlayerShout(); rerender(); });
     on('c-rally', () => { Game.tbPlayerRally(); rerender(); });
+    on('c-stay', () => { Game.fightChoose('free:stay'); rerender(); });
     on('c-warcry', () => { Game.tbPlayerWarCry(); rerender(); });
     on('c-well', () => { Game.tbPlayerGravityWell(); rerender(); });
     on('c-flip', () => {

@@ -1769,6 +1769,23 @@ Declarative trigger registry for villager AI. Event names map to ordered handler
 
 **Consumes:** village.roster, village.gossip, village.npcViewership, codex.deeds, scholar.day, seedGossip(...), recordMoment(...), broadcastLine(...), displayName(...), say(...), agencyState(...), objVillageDanger(...), tableActive(...), objOf(...), objDanger(...) — the 'gossip' row re-runs departure danger
 
+### of-use (`ofUse.js`)
+What a friend does in a fight when their own temper leaves them only watching (Steve 2026-12-17: "Very few things dice-driven"; armies: "the army is made of the complex villagers that live in this world"). One question for everyone beside you, mustered or not, from the body they have now: what use am I from where I am willing to stand? In order: someone they care about is about to die within their reach and their temper lets them go; they can shoot or throw from where they stand; someone near them is hurt (bind it, or get them out from under it); and only when none of that is so, the enemy can neither reach them nor anyone they care about, and the way out is open, they say why and go back the turn after. Said, it stands, unless they are attacked, one of their own goes down within their reach, or you call them.
+
+**Provides:** ofUseCares(a, b) -> true when fighter a holds a real bond to b (the bond book; for the bearer, a friend's trust as well), ofUseCanHit(m, o) -> true when one of the attacks foe m has can land on fighter o from where both stand (its ranges, its lanes, what blocks them) or is already committed to them, ofUseCanCome(m, o) -> true when foe m has a way to o, or a step that brings it nearer, ofUseFirst(v) -> true when v spent the turn on someone they care about who is about to die (game.js tbVillagerTurn, before their own temper decides), ofUseNext(v, was) -> true when v found something to do in place of watching (game.js tbVillagerTurn, where they would wait); was: how far the nearest foe stood before they moved, ofUseGo(v) -> true when v, having said so, goes (or stops for one of their own dying); false when something changed for them (game.js tbVillagerTurn, before any other choice of theirs), ofUseLeaving() -> fighters who have said they are going back and still will on their next turn: the card asks this, ofUseStay() -> asks them to stay: they do, for the rest of the fight; costs nothing
+
+**Rules:**
+- order_first: a word from the bearer (orderMember, ofUseStay, a rally while it holds) comes before going back (code: goBack)
+- state_not_timer: nobody goes back because time has passed; only the state of the fight (no use, neither they nor anyone they care about in its reach, a way out) (code: goBack)
+- waiting_is_not_useless: somebody willing and fit to go in, with a way in over the ground, never goes back because friends fill the front (code: goBack, wayIn)
+- said_before_done: they say why on one turn and go on the next (code: goBack, go)
+- said_it_stands: only a named cause turns them round: attacked, one of their own down within reach, called (code: cause)
+- each_for_themselves: another's going is never a reason; it only leaves fewer who would stay with the bearer (code: goBack, cause)
+- bearer_not_left: the last who would stand with a bearer they care about stays while fit for it by their own line, and says so (code: goBack)
+- no_dice: nothing here is rolled but the blow itself (code: shoot)
+
+**Consumes:** Scattering.combat (isFoe, distanceToBody, routeField, stepToward, stepAway, key, roll), Scattering.equipment (volleyWeaponOf), Game.tbfight, tbMoveKit, tbPatternCells, tbCanOccupy, tbStand, tbDangerCells, tbStepsOf, tbVillagerWouldRun, tbDamage, tbVillagerSyncPos, tbSyncHumanHealth, contestFleeSealed, bondGet, trustBand, vpOf, canSee
+
 ### overtime (`overtime.js`)
 OVERTIME — the Table's waiting cost (Steve 2026-10-14: "waiting should have a cost- but also an opportunity for the truly powerful. Waves get truly ridiculous"). Once the Table exists for the player (announced, day 90+, seat not none) and they have not sat, every 7 days raises a tier (cap 6). Each tier: wave-4/5 fights become RERUNS (HP, damage and pack size stack per tier, a "RERUN ×N" label), the world holds more monsters, raids come sooner and more often, lingering raiders gorge harder, and the live seat price drops (standing per tier and per Haven loss). The System announces each tier on air. At tier 2 the run's uncast apocalypse titan airs too; at the key tier with all three titans slain, THE NETWORK is summoned (network-campaign.js). Tuning is data: titans.json _overtime.
 

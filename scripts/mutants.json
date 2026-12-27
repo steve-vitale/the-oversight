@@ -47287,6 +47287,292 @@
      "cmd": "scripts/godpath/test-beast-faults.js"
     }
    ]
+  },
+  {
+   "id": "no-use-of-anyone",
+   "why": "A friend left only watching looks for something to do, and goes back when there is nothing.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (this.ofUseNext && this.ofUseNext(v, foeWas)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "nobody-goes-to-their-own",
+   "why": "A friend goes to someone they care about who is about to die within reach.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (this.ofUseFirst && this.ofUseFirst(v)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "cares-for-everyone",
+   "why": "Whom they go to is whom they have a bond with.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (bond && ((bond.v || 0) >= 20 || (bond.depth || 0) >= 1)) return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "bow-stays-on-the-back",
+   "why": "Someone who can shoot or throw from where they stand does.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (shoot(v, foes) || tend(v, foes))",
+   "replace": "if (tend(v, foes))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "arrows-never-spent",
+   "why": "Each shot spends one of their own arrows.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "else shot.person.items.splice(shot.person.items.indexOf(shot.item), 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "hurt-friend-left-lying",
+   "why": "Someone with nothing else to do binds the hurt near them.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (shoot(v, foes) || tend(v, foes))",
+   "replace": "if (shoot(v, foes))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "leaves-the-moment-it-is-said",
+   "why": "They say they are going a turn before they go, so you can still stop it.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "won't go closer. \"I'm going back.\"${last}`);\n    return true;",
+   "replace": "won't go closer. \"I'm going back.\"${last}`);\n    v.fled = true; return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "your-word-not-heeded",
+   "why": "Asked to stay, or given an order, they stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "    if (v.leaving) return false;\n    if (v.bid || (v.rallied || 0) > 0",
+   "replace": "    if (v.leaving) return false;\n    if ((v.rallied || 0) > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "leaves-friends-under-it",
+   "why": "Nobody goes back while one of their own is where the enemy can hit them.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (reached(v) || ours.some(o => cares(v, o) && reached(o))) return false;",
+   "replace": "if (reached(v)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-left-alone",
+   "why": "The last who would stand with a bearer they care about does not leave them alone while fit for it.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (alone && !hurt && cares(v, p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "a-stranger-keeps-them",
+   "why": "Each is asked about themselves and their own; one person in reach no longer keeps everyone.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "ours.some(o => cares(v, o) && reached(o))",
+   "replace": "ours.some(o => reached(o))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "said-does-not-stand",
+   "why": "What they said stands: only a named cause turns them round, not where somebody happens to stand.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "    if (cause(v)) { v.leaving = null;",
+   "replace": "    if (cause(v) || oursOf(v).some(o => foesOf(v).some(m => canHit(m, o)))) { v.leaving = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-changes-nothing",
+   "why": "Attacked after saying they are going, they stay and take their turn.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (v.leaving.hit || at) return 'attacked';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-friend-changes-nothing",
+   "why": "One of their own going down within their reach makes them stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "return fell ? 'one of theirs went down' : null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-friend-any-distance",
+   "why": "Only one they could get to makes them stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "!up(o) && cheb(v, o) <= stepsOf(v) + 1",
+   "replace": "!up(o)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "card-out-of-step",
+   "why": "The card says who is going only while they still will.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "o.leaving && !cause(o) &&",
+   "replace": "o.leaving &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "blow-not-marked",
+   "why": "A blow that lands on one who is going is marked where every blow lands.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (t.leaving && dmg > 0 && sourceKey) t.leaving.hit = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "walks-off-with-held-feet",
+   "why": "Held feet go nowhere, back to camp included.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": " || (v.heldFeet || 0) > 0) return false; // no way",
+   "replace": " ) return false; // no way",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "waiting-for-room-is-useless",
+   "why": "Somebody fit and willing, held up only by friends at the front, is not of no use.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (willGoIn(v) && wayIn(v, foes)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-only-after-going-back",
+   "area": "instruments",
+   "why": "The count sees a bearer left alone only when somebody went back, so the arm without going back always reads 0 and nothing can be compared.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "const alone = f => ours(f).length > 0 &&",
+   "replace": "const alone = f => ours(f).some(q => q.wentBack) &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-with-company",
+   "area": "instruments",
+   "why": "One friend down reads as standing alone while another still stands there.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "!ours(f).some(up) && up(",
+   "replace": "ours(f).some(q => !up(q)) && up(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-draws-a-die",
+   "area": "instruments",
+   "why": "The count draws a die, and every later one in the run moves with it.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "row = { day:",
+   "replace": "Math.random(); row = { day:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
   }
  ]
 }
