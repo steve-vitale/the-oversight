@@ -216,7 +216,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('a strike from cover moves first: they spend a turn finding you', sd.aware === 'lost' && r.first && !!a && G.inCombat(), JSON.stringify({ aware: sd.aware, first: r.first }));
   }
   // ---- pulling away from a hunter who carries a beam (lead 2026-12-17:
-  // "a cruel stranger who is set on you shouldn't just let you walk off") ----
+  // "a cruel stranger who is set on you shouldn't just let you walk off"; superseded for one who keeps the beam, lead 2026-12-26) ----
   {
     // Howl, who keeps nothing back. Vex keeps hers for someone already hurt
     // (minds.js apBeamKept, on the place too since 2026-12-26: test-fight-faults).
