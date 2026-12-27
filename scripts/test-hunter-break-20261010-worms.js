@@ -134,7 +134,8 @@ function smokedBearPipeline(s) {
     // The pinned 0 would also make the neighbour theft certain (fieldStores.js,
     // f2144e399e); E3 counts the catch, so theft is off for the call.
     const restoreTheft = K.noSnareTheft(Game);
-    const realR = Math.random; Math.random = () => 0.0; // force the catch roll
+    K.ripeTraps(Game); // its nights have come (no catch roll since 2026-12-27)
+    const realR = Math.random; Math.random = () => 0.0;
     let msgs;
     try { msgs = sayLog(() => Game.checkTraps()); } finally { Math.random = realR; restoreTheft(); }
     const carcasses = s.inventory.filter(i => i && i.foodState === 'carcass');

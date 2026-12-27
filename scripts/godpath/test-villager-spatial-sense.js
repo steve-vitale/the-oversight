@@ -180,6 +180,6 @@ const K = require('./lib'), T = K.reporter('villager-spatial-sense');
   const wp = K.readSrc('src/js/win-plan.js');
   const launch = wp.slice(wp.indexOf('winPlanLaunchParty(vid,'), wp.indexOf("// Departure gate for agencyTick. Returns 'hold'"));
   T.ok('the shared party launcher contains no Math.random', launch.length > 500 && !/Math\.random/.test(launch.replace(/\/\/.*$/gm, '')), 'len=' + launch.length);
-  T.ok('objPick, the duty align and the expedition launch all ask for a spatial target', /vbrainSpatialTarget\(vid, o\.purpose === 'traps'/.test(K.readSrc('src/js/villager-objectives.js')) && /this\.vbrainSpatialTarget\(vid, lookFor \|\| purpose, hx, hy, reach\)/.test(K.readSrc('src/js/villager-brain.js')) && /vbrainSpatialTarget\(vid, 'expedition'/.test(K.readSrc('src/js/villager-agency.js')));
+  T.ok('objPick, the duty align and the expedition launch all ask for a spatial target', /vbrainSpatialTarget\(vid, \(o\.purpose === 'forage'/.test(K.readSrc('src/js/villager-objectives.js')) && /this\.vbrainSpatialTarget\(vid, lookFor \|\| purpose, hx, hy, reach\)/.test(K.readSrc('src/js/villager-brain.js')) && /vbrainSpatialTarget\(vid, 'expedition'/.test(K.readSrc('src/js/villager-agency.js')));
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

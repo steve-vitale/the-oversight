@@ -62,11 +62,16 @@ const J = (o) => JSON.stringify(o);
   const r5 = C.resolveDay(b5, v, { weather: 'clear', dayTicks: 0, bearer });
   ok('a real deficit is starvation, whatever the last hit', !r5.ok && r5.killedBy === 'starvation', J(r5));
 
-  // 3. an illness's last cramp after the floor save (seed 92415's death)
+  // 3. an illness's cramp after the floor save is the last hit, named sickness
+  // (seed 92415's death). Since the status-tick death fix (w9 2026-12-27) a
+  // cramp that takes the last HP ends the bearer at once, by sickness
+  // (test-status-tick-death.js); here the cramp does not kill, and a body
+  // the night then finds is named by it.
   s.health = 9; G.addHealth(-15, { scene: 'cold', minHealth: 1 });
+  s.health = 5;
   G.applyStatus('scholar', 'gutrot', { source: 'creek water' });
   G.tickStatuses('scholar', 'dayPart');
-  ok('the cramp takes the last HP', s.health === 0, J(s.health));
+  ok('the cramp takes its 2 HP', s.health === 3, J(s.health));
   ok('the cramp is the last hit, named sickness', s.lastHurt && s.lastHurt.cause === 'sickness', J(s.lastHurt));
   (G.seList('scholar') || []).slice().forEach(st => G.seRemove('scholar', st));
   s.diseases = {};
@@ -74,6 +79,7 @@ const J = (o) => JSON.stringify(o);
   ok('the illness over, its last cramp still names the death', !r6.ok && r6.killedBy === 'sickness', J(r6));
 
   // 4. the game's own night: endDay names the bearer's death
+  const bearer4 = G.villagerId;
   s.health = 9; delete s.lastHurt;
   G.addHealth(-15, { scene: 'cold', minHealth: 1 });
   s.wounds = []; s.diseases = {};
@@ -84,7 +90,7 @@ const J = (o) => JSON.stringify(o);
   const rd0 = C.resolveDay; let seen = null;
   C.resolveDay = function (b, vv, o) { const r = rd0.apply(this, arguments); seen = { r, bearer: o && o.bearer }; return r; };
   try { G.endDay(); } finally { C.resolveDay = rd0; G.bearerDies = bd0; }
-  ok('endDay passes the bearer to the night', seen && seen.bearer === bearer, J(seen && seen.bearer));
+  ok('endDay passes the bearer to the night', seen && seen.bearer === bearer4, J(seen && seen.bearer));
   ok('the game names the cold-floored bearer\'s death cold', seen && !seen.r.ok && causes[0] === 'cold', J({ causes, r: seen && seen.r }));
 
   process.stdout.write(`\n${pass} passed, ${fail} failed\n`);

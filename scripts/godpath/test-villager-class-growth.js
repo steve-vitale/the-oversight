@@ -93,7 +93,7 @@ const K = require('./lib'), T = K.reporter('villager-class-growth');
   const xp = (t) => G.npcXp(a)[t] || 0;
   const ob = K.readSrc('src/js/villager-objectives.js'), gm = K.readSrc('src/js/game.js');
   T.ok('a landed visit credits conversation (outdoor and at home)', (ob.match(/creditDeed\(rid, 'conversation'\)/g) || []).length >= 2);
-  T.ok('a snare catch credits trapping', /if \(_caught\) \{ try \{ if \(this\.creditDeed\) this\.creditDeed\(vid, 'trapping'\)/.test(ob));
+  T.ok('a snare catch credits trapping', /if \(_ln\.kcal \+ _ln\.pitKcal > 0\) \{ try \{ if \(this\.creditDeed\) this\.creditDeed\(vid, 'trapping'\)/.test(ob));
   T.ok('food carried home from a forage errand credits foraging', /forage errand deed/.test(gm));
   // first walk: discovery, once per new node, never home
   G.npcSetNode(a, hx, hy);

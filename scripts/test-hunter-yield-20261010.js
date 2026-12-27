@@ -70,6 +70,7 @@ function withForcedRandom(value, fn) {
     // The forced 0 would also make the neighbour theft certain (fieldStores.js);
     // this measures the carcass, so theft is off for the check.
     const restoreTheft = K.noSnareTheft(Game);
+    K.ripeTraps(Game); // its nights have come (no catch roll since 2026-12-27)
     withForcedRandom(0, () => Game.checkTraps());
     restoreTheft();
     // A deer is more than a pack holds beside its load: it lies at the trap,
