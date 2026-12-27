@@ -48,6 +48,7 @@
 //   - knowledge_only: route ranking and risk read only what the player could know (revealed/seen tiles, visits, what they met, placeYield's hauls and empty hands); never bountyFor or the live stock (a leak fixed 2026-12-15). "If you don't know, it doesn't show."
 //   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
 //   - own_actions: a character's skills reach the play loop as offers only they get (placeSkillActions); social actions stay in the conversation, targeted ones in the classic bar
+//   - one_calm_row: with an animal in front of the bearer the hunt card's own Calm row (fieldChoices.js calmMove, 'Calm it', which says why it cannot settle) is the one Calm row; the ability row is left out there, and only there (code: placeSkillActions, FIELD_OWNED)
 //   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
 //   - counter_hands: Steve 2026-12-17, "We want the player making decisions, not just grinding out resources constantly." Free residents clean (butcher skill), cook or smoke (cook/preserver skill, by the standing choice), shell and shelve; never lumps, unknown flesh, materials, bonded items or keepsakes; only while the bearer is at Haven; no cost in the bearer's time and nothing watched (code: counterHandsTurn, handsPlan, askSpecialist opts.hands)
 //   - the_dead_known: a person's body shows only once found (an arrival there, or a death where the bearer stands, leaves the body account) or told (anyone's account, or brought home); its account names them only if the bearer knows the name, so the dawn row's risk and the body on the place say the same death (code: bodyKnown, bodyWho, registerDeath wrap; w9 2026-12-24)
@@ -79,6 +80,12 @@
   // Where the character's own actions are offered: out on a place or at
   // Haven (explore, field, camp). Social actions belong to a conversation.
   const SKILL_CONTEXTS = { explore: 1, field: 1, camp: 1 };
+  // Actions the hunt card offers as its own row while an animal is in front
+  // of the bearer: there the ability row would be a second copy (w12
+  // 2026-12-27: the starving deer showed 'Calm it' and 'Calm' both).
+  const FIELD_OWNED = {
+    'animal_ken.calm_beast': () => { const a = (G.state.scholar || {}).animal; return !!(a && a.id && Number.isFinite(a.mx) && Number.isFinite(a.my)); },
+  };
   const PLANT_TYPES = { grove: 1, wetland: 1, creek: 1, meadow: 1, thicket: 1, trail_edge: 1, forest_floor: 1 };
   const GAME_TYPES = { thicket: 1.2, forest_floor: 1.1, grove: 1, wetland: 1, creek: 0.9, meadow: 0.8, trail_edge: 0.7 };
 
@@ -1402,7 +1409,7 @@
       if (G.over || (G.inCombat && G.inCombat()) || typeof G.activatableAbilities !== 'function') return [];
       let all = [];
       try { all = G.activatableAbilities() || []; } catch (e) { console.warn('[journeys] skill actions', e); return []; }
-      return all.filter(a => a && (a.context == null || SKILL_CONTEXTS[a.context]) && (!a.target || a.target === 'none' || a.target === 'self'))
+      return all.filter(a => a && (a.context == null || SKILL_CONTEXTS[a.context]) && (!a.target || a.target === 'none' || a.target === 'self') && !(FIELD_OWNED[a.id] && FIELD_OWNED[a.id]()))
         .map(a => ({ id: a.id, name: a.name, desc: a.desc || '', context: a.context || null, available: !!a.available, why: a.why || null }));
     },
     // Use one, through the same call the classic bar makes (activateAbility).
