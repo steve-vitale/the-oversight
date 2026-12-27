@@ -11,7 +11,7 @@
 //   - armorOf(v, itemDefs) -> total protection (pieces + coordination, or set)
 //   - coordinationBonus(v) -> +2 per fitted piece beyond the first
 //   - compareSetVsPieces(v, itemDefs) -> { setTotal, piecesTotal, winner } for UI
-//   - weaponBonusOf(v, itemDefs, slot) -> weapon bonus from equipped melee/ranged
+//   - weaponBonusOf(v, itemDefs, slot) -> weapon bonus of that slot; with no slot, of what they strike with up close: melee, else a spear in the ranged slot, never a bow
 //   - meleeWeaponOf(v, itemDefs) / rangedWeaponOf(v, itemDefs) -> equipped weapon entries
 //   - threatLevel(v, itemDefs) -> 0-3: unarmed, carrying, armored, dangerous
 //   - threatLabel(level) -> readable label
@@ -358,7 +358,12 @@
 
   function weaponBonusOf(v, itemDefs, slot) {
     const eq = (v && v.equipped) || {};
-    const w = slot ? eq[slot] : (eq.melee || eq.weapon);
+    let w = slot ? eq[slot] : (eq.melee || eq.weapon);
+    // A spear is a melee weapon in whatever slot it sits: with no real bow
+    // carried it takes the ranged slot, and read from the melee slot alone it
+    // struck as bare hands (the bearer's reader was fixed 2026-10-09,
+    // game.js equippedWeapon). A bow is never a blow up close.
+    if (!slot && !w && eq.ranged && isFallbackSpear(defOf(itemDefs, eq.ranged.itemId))) w = eq.ranged;
     if (!w) return 0;
     const def = defOf(itemDefs, w.itemId);
     return (def && def.weapon && def.weapon.bonus) || 0;

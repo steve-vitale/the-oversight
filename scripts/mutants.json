@@ -46902,6 +46902,32 @@
    ]
   },
   {
+   "id": "spear-strikes-as-bare-hands",
+   "area": "combat",
+   "why": "A spear with no bow beside it sits in the ranged slot. Read from the melee slot alone, a person shown holding a hunting spear strikes as with bare hands; scripts/godpath/test-spear-counts.js must see it.",
+   "file": "src/js/equipment.js",
+   "find": "    if (!slot && !w && eq.ranged && isFallbackSpear(",
+   "replace": "    if (false && eq.ranged && isFallbackSpear(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spear-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "bow-strikes-up-close",
+   "area": "combat",
+   "why": "A bow is not a blow up close; counting whatever sits in the ranged slot would make every bow a club.",
+   "file": "src/js/equipment.js",
+   "find": "    if (!slot && !w && eq.ranged && isFallbackSpear(",
+   "replace": "    if (!slot && !w && eq.ranged || isFallbackSpear(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spear-counts.js"
+    }
+   ]
+  },
+  {
    "id": "siege-wood-unseen",
    "area": "food",
    "why": "a beast seen on the ground Haven watches is not laid in for before the muster (the old rule) (w12 2026-12-27, w6's siege-wood find).",
