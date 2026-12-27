@@ -48,3 +48,65 @@ people, veterans and lost Havens?
   - A NEW win before day 80 that OLD did not have is flagged.
 - **No tuning.** No number is tuned on these seeds; the rule is not changed
   after seeing them.
+
+## Results
+
+All 64 runs exit 0. NEW was run from a198d77e6c. The head's later commit
+(46c7a98840) changes only the words said before the Table is set; the line
+is chosen by a hash and nothing is drawn.
+
+| policy | arm | wins | median win day | win days | lost Havens | resident-days | veterans at sit / sits | veterans at end | first-Producer retargets |
+|---|---|---|---|---|---|---|---|---|---|
+| playloop | OLD | 11 | 106 | 90 91 93 99 105 106 109 112 112 124 134 | 0 | 31071 | - | 23 | 0 |
+| playloop | NEW | 14 | 94.5 | 86 91 91 92 92 93 94 95 101 102 105 107 124 125 | 0 | 25557 | - | 22 | 70 |
+| capable | OLD | 7 | 107 | 90 95 98 107 121 125 125 | 1 | 18324 | 12 / 15 | 12 | 0 |
+| capable | NEW | 7 | 100 | 88 94 95 100 101 104 125 | 1 | 17243 | 16 / 15 | 16 | 56 |
+
+(playloop's sits are not caught by the observer's seat wrapper, as in the
+earlier panels. The lost Haven is capable 77005 on day 10 in both arms.)
+
+- **The first question.** "Only a Producer short" is common: 12 of 16
+  playloop runs and 15 of 16 capable runs reach it (from day 57-81).
+  - playloop: the first Producer is faced sooner on 8 of those 12 (77003 132 ->
+    90, 77008 110 -> 90, 77011 110 -> 92, ...), on the same day on 1, later on
+    3 (77005 86 -> 92, 77006 104 -> 123, 77013 92 -> 93). On 77002 and 77010 OLD
+    never faced one in 180 days and never had a seat; NEW faced one on days
+    101 and 94 and won on days 102 and 107.
+  - capable: sooner on 8 of 15 (77004 107 -> 85, 77009 113 -> 96, 77011 105 ->
+    93, ...), the same day on 6, a day later on 1 (77012).
+  - The seat opens with the first Producer (the open day follows it in every
+    run).
+- **Wins.** playloop 11 -> 14 (gains 77002, 77005, 77010; loses none), median
+  12 days earlier. capable 7 = 7 (gains 77002, 77015; loses 77001, 77014),
+  median 7 days earlier.
+- **Costs.** No lost Haven or dead bearer beyond OLD's. Resident-days fall
+  with the earlier ends: over the days both arms lived the rosters match
+  (playloop 25117 against 25179; capable 17058 against 16988). Veterans at the
+  end: playloop 23 -> 22; capable 12 -> 16 (and 12 -> 16 at the sit).
+- **No win before day 80** (NEW's earliest is 86). **Divergence**: every
+  run that differs first differs on or after its "only a Producer short" day;
+  the runs that never reach it (playloop 77001, 77004, 77015, 77016; capable
+  77005) play identically, and so does playloop 77014 and capable 77010
+  (the seek fired but changed nothing).
+
+### For investigation (not a verdict)
+
+- **capable 77001 and 77014, the two wins NEW lost** (traced on the NEW root,
+  reads logged at each day's end):
+  - 77001: the lesser seat from day 92; a resident was lost on day 96 during
+    the wait (losses 1); the second Producer was faced and the seat turned
+    full on day 98. The seen bot's loss rule sat at once although the read
+    said "would not be moved, still growing": indispensable 20/21. OLD also
+    sat the full seat on day 98, but with its people intact: beloved 19/19,
+    a win. NEW's beloved door read 17/19 that day (people 8).
+  - 77014: on the lesser seat the read said "Today the table would hear you
+    out" on days 89-92 and capable held for the full seat. The full seat
+    came on day 93 (the second Producer, sooner in NEW), its read said
+    "would not be moved" (best -1), and the last veteran was gone (veterans 0;
+    OLD kept 2), so the veteran guard (c) sat: beloved 18/19. OLD sat the
+    lesser seat on day 125, feared 18/17.
+  - Both are the bot's loss rules again (the 75808 kind), after a person or
+    veteran was lost while the village went out for Producers.
+- **playloop 77006**: the first Producer came 19 days later in NEW (104 -> 123)
+  with 16 first-seek retargets: the holder kept going out and coming back
+  without facing one. It still won (day 125 against 106).
