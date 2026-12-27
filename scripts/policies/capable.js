@@ -1275,12 +1275,25 @@ function stakesOnScreen(prompt) {
 // the price.
 const DOOR_HAVE = { feared: [12.6, 0.76], beloved: [11.6, 1.29], witness: [12.4, 1.08], indispensable: [11.9, 1.36], relay: [11.0, 1.05], storm: [13.4, 0.97] };
 const DOOR_CLIMB = { 'beloved/dark': 17, defiant: 12 };
-function doorMargin(Game, pid, price) {
+// THE DOOR'S REACH (the lead's call (b), 2026-12-26; evidence/2026-12-26/
+// sit-seen). DOOR_HAVE is a fit over runs, so it carries the average run's
+// reads and not this run's: on 75710 the bot took Feared (one read met, 14 of
+// 17) over Beloved (both met, 18 of 19). A door's close is its opening price,
+// plus the climb its beats give with the best answers, plus 2 for each read
+// met. The reads are counted from the door list ("(you have N)"), so nothing
+// a player cannot see is used. DOOR_CLIMB0 is that climb at price 0 on the
+// light road, walked on the real game (test-table-door-reach re-walks it and
+// fails when the game's beats move). A door missing here keeps the fit.
+// CAPABLE_DOOR_REACH=0 restores the fit.
+const DOOR_CLIMB0 = { feared: 7, beloved: 9, witness: 9, indispensable: 10, relay: 8, assimilated: 7, defiant: 9, storm: 9 };
+const READ_GAIN = 2;
+function doorMargin(Game, pid, price, met) {
   if (typeof Game.tableBar !== 'function') return null;
   const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
   const branch = br.branch || 'light';
   const b = Game.tableBar({ path: pid, branch, opening: { path: pid }, meters: {} });
   if (!b || b.bar == null) return null;
+  if (met != null && branch === 'light' && DOOR_CLIMB0[pid] != null && process.env.CAPABLE_DOOR_REACH !== '0') return DOOR_CLIMB0[pid] + price + READ_GAIN * met - b.bar;
   const fit = branch === 'light' ? DOOR_HAVE[pid] : null;
   const climb = DOOR_CLIMB[pid + '/' + branch] != null ? DOOR_CLIMB[pid + '/' + branch] : (DOOR_CLIMB[pid] != null ? DOOR_CLIMB[pid] : 12);
   const have = fit ? fit[0] + fit[1] * price : price + climb;
@@ -1288,6 +1301,12 @@ function doorMargin(Game, pid, price) {
 }
 function doorBarTerm(Game, pid, d) {
   if (process.env.CAPABLE_READ_BAR === '0' || !d || !d.priced) return 0;
+  if (process.env.CAPABLE_DOOR_REACH !== '0') {
+    const reach = doorMargin(Game, pid, d.price, d.met);
+    // Ranked by the reach against the bar: the door nearest to carrying wins
+    // even when none carries; past a safe margin of 2, no extra pull.
+    if (reach != null && DOOR_CLIMB0[pid] != null) return 4 * Math.max(-10, Math.min(2, reach));
+  }
   const margin = doorMargin(Game, pid, d.price);
   if (margin == null) return 0;
   return 4 * Math.max(-3, Math.min(2, margin));
@@ -1374,8 +1393,11 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       const doors = doorsOnScreen(prompt);
       const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
       const d = nm ? doors[nm] : null;
-      if (d) sc += d.price * 2 + d.met * 3;
       // ctx.capReadBar === false (doorseek.js): a risk-taker that does not read the bar.
+      const reads = !(ctx && ctx.capReadBar === false) && process.env.CAPABLE_READ_BAR !== '0' && process.env.CAPABLE_DOOR_REACH !== '0' && d && d.priced && DOOR_CLIMB0[pid] != null && doorMargin(Game, pid, d.price, d.met) != null;
+      // With the reach read, price and reads count only through it (a small
+      // price tiebreak); without it, as before.
+      if (d) sc += reads ? d.price * 0.5 : d.price * 2 + d.met * 3;
       const bt = (ctx && ctx.capReadBar === false) ? 0 : doorBarTerm(Game, pid, d);
       sc += bt;
       if (ctx) ctx._barTerm = bt;
@@ -1554,6 +1576,24 @@ function greedyWaits(Game, pv, force) {
   return true;
 }
 const { priceReady: tablePriceReady } = require('./table-judgment');
+// THE WAIT'S GUARD (the lead's call (c), 2026-12-26; agent decision, not
+// Steve's words). VETGUARD's lesson (r49: the endgame's fights eat the living
+// veterans the price counts while the bot defers) applied to every wait at
+// the Table, not only the greedy one: once the seat is ready and the bot is
+// holding (for the full seat, or for the lesser seat's row to stop
+// improving), it remembers the most living veterans it has had during the
+// wait; if one of them dies, it stops waiting and sits with what is left.
+// It is a sit rule only. It never refuses a fight, so it cannot make the bot
+// hide from the fights the seat needs: it changes nothing until a veteran
+// is already lost. A player sees the death on the screen. Reset when the seat
+// is not ready. CAPABLE_WAIT_VETGUARD=0 turns it off.
+function waitVetsFell(Game, ctx, ready) {
+  if (process.env.CAPABLE_WAIT_VETGUARD === '0') return false;
+  if (!ready) { ctx.capWaitVetPeak = null; return false; }
+  const v = livingVeterans(Game);
+  if (ctx.capWaitVetPeak == null || v > ctx.capWaitVetPeak) ctx.capWaitVetPeak = v;
+  return v < ctx.capWaitVetPeak;
+}
 function tableRoad(Game, ctx) {
   try {
     const pg = Game.progState ? Game.progState() : {};
@@ -1571,9 +1611,11 @@ function tableRoad(Game, ctx) {
         // ctx.capGreedy / ctx.capHoldFull (2026-11-16, reference.js and
         // reference-dark.js): a policy may turn greedy waiting on, or supply
         // its own full-seat hold rule. Unset in capable: unchanged behavior.
-        if (pv.ready && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
-        else if (pv.ready && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
-        else if (pv.ready && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
+        const vetsFell = waitVetsFell(Game, ctx, !!pv.ready);
+        if (vetsFell) bump(ctx, 'capWaitVetGuard');
+        if (pv.ready && !vetsFell && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        else if (pv.ready && !vetsFell && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
+        else if (pv.ready && !vetsFell && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
           if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = seatKind; }
@@ -2123,4 +2165,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Gifts whose deeper levels do something, but which had no way to be learned
-// (2026-12-25), the ones about food: Cornucopia, Iron Stomach, Harvest Table,
-// Taste Vision, Sweetener. Each reaches its second depth here through the
+// (2026-12-25), the ones about food: Cornucopia, Iron Stomach, Purify,
+// Pyrokinesis, Harvest Table, Taste Vision, Sweetener. Each reaches its second depth here through the
 // game's own gathering, meals, feasts, ruins and fights, and only on the
 // occasions when what came of it was different because of the gift. The
 // control beside each is the same person on days the gift changed nothing.
@@ -89,6 +89,41 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     T.ok('control: eight meals that made them sick anyway teach nothing', ill === 8 && seen('v', 'iron_stomach') === '1.0', JSON.stringify([ill, seen('v', 'iron_stomach')]));
     fresh([], 'v'); ill = 0; for (let i = 0; i < 6; i++) ill += meal(0.7, 0.35);
     T.ok('the same six meals make someone without it sick', ill === 6, ill); }
+
+  // ---- PURIFY ----
+  T.section('Purify, at the table');
+  { const meal = (load, p) => { s.day++; v.sick = {}; G.clearBodyLoad(id, 'gut'); G.bodyLoad(id, 'gut').load = load; return G.villagerFoodPoisoning(v, id, { raw: [{ p, note: 'raw meat' }] }); };
+    fresh(['purify'], 'v'); const xs = []; let ill = 0; for (let i = 0; i < 6; i++) { ill += meal(0.7, 0.35); xs.push(seen('v', 'purify')); }
+    T.ok('a villager: a meal it cleared, that would have made them sick, teaches it', ill === 0 && xs.join(' ') === SIX, JSON.stringify([ill, xs]));
+    fresh(['purify'], 'v'); ill = 0; for (let i = 0; i < 8; i++) ill += meal(0.1, 0.35);
+    T.ok('control: eight meals that would have done no harm teach nothing', ill === 0 && seen('v', 'purify') === '1.0', seen('v', 'purify'));
+    // Beside Iron Stomach (a quarter of the dose left, to Purify's half), only
+    // the one they could not have done without learns.
+    fresh(['purify', 'iron_stomach'], 'v'); ill = 0; for (let i = 0; i < 6; i++) ill += meal(0.8, 0.45);
+    T.ok('both held: the one that made the difference learns, the other does not', ill === 0 && seen('v', 'iron_stomach') === '2.0' && seen('v', 'purify') === '1.0', JSON.stringify([ill, seen('v', 'iron_stomach'), seen('v', 'purify')])); }
+
+  // ---- PYROKINESIS ----
+  T.section('Pyrokinesis');
+  { const night = wood => { s.day++; v.wood = wood; v.stash = []; if (v.hearth) { v.hearth.cold = false; v.hearth.owed = 0; } return G.havenUpkeepDay(); };
+    fresh(['pyrokinesis'], 'v'); const xs = []; let logs = 0; for (let i = 0; i < 6; i++) { logs += night(200).burned; xs.push(seen('v', 'pyrokinesis')); }
+    T.ok('a villager: each night the hearth burned on less wood teaches the one who tends it', logs > 0 && xs.join(' ') === SIX, JSON.stringify([logs, xs]));
+    const heat = l => { v.npcGifts[id] = { pyrokinesis: { level: l, xp: 0 } }; return G.magicHearth().mult; };
+    T.ok('the deeper it goes, the less wood it takes', heat(1) > heat(2) && heat(2) > heat(3) && heat(3) > 0.5, [heat(1), heat(2), heat(3)].join(' '));
+    fresh(['pyrokinesis'], 'v'); const burn = G.havenBurnLogs; G.havenBurnLogs = () => ({ logs: 0, pile: 0, stash: 0, branches: 0 });
+    try { for (let i = 0; i < 8; i++) night(0); } finally { G.havenBurnLogs = burn; }
+    T.ok('control: eight nights with nothing to burn teach nothing', seen('v', 'pyrokinesis') === '1.0', seen('v', 'pyrokinesis'));
+    fresh(['pyrokinesis'], 'v'); v.away = { [id]: { purpose: 'forage' } }; for (let i = 0; i < 8; i++) night(200);
+    T.ok('control: away from Haven, its hearth teaches them nothing', seen('v', 'pyrokinesis') === '1.0', seen('v', 'pyrokinesis')); v.away = {};
+    // The bearer's own fire, through the real press.
+    const feed = held => { fresh(held, 'p'); const at = [], cx = 5, cy = 4; let more = 0;
+      for (let i = 0; i < 6; i++) { s.day++; s.kcal = 6000; s.inventory = [{ id: 'log', kind: 'wood', name: 'log', units: 5, weightEach: 1 }];
+        G.state.fires = [{ tx: G.map.px, ty: G.map.py, cx, cy, till: G._absTick() + 500, burn0: 500 }];
+        const wood = G.feedFuel, spend = G.spendFireFuel, t0 = G.state.fires[0].till; G.feedFuel = () => ({ kind: 'wood', n: 1, burn: 192 }); G.spendFireFuel = () => {};
+        try { G.feedFire(cx, cy); if (i === 0) G.feedFire(cx, cy); } finally { G.feedFuel = wood; G.spendFireFuel = spend; }
+        more = (G.state.fires[0] || {}).till - t0; at.push(seen('p', 'pyrokinesis')); }
+      return { at: at.join(' '), more }; };
+    const own = feed(['pyrokinesis']), bare = feed(['chitin_skin']);
+    T.ok('the bearer: feeding their own fire, longer than it would have lasted, is one lesson a day', own.more > bare.more && own.at === SIX, JSON.stringify([own, bare.more])); }
 
   // ---- HARVEST TABLE ----
   T.section('Harvest Table');
