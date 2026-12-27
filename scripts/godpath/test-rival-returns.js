@@ -79,7 +79,11 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   Math.random = rnd0;
   ok('and does not end the fight if pressed anyway', !!G.tbfight && !G.tbfight.over && !G.tbFighter('ap_vex_marlowe').fled, String(tried));
   G.tbfight = { over: false, round: 1, fighters: [G.tbfight.fighters[0], { key: 'h_x', kind: 'hostile', name: 'Someone', hp: 50, maxHp: 50, alive: true, fled: false, mx: 5, my: 4 }], order: ['p', 'h_x'], turnIdx: 0 };
-  ok('control: it is still offered where it was, beside someone who is not a stranger', !!calm().available, JSON.stringify(calm()));
+  // Design change (w12 2026-12-27): Calm is for the animal in front of you on the
+  // hunt and is not offered in any fight, beside a stranger or anyone else
+  // (test-calm-animals.js holds its own controls). Was: still offered beside a
+  // hostile who is not a stranger.
+  ok('Calm is not offered beside someone who is not a stranger either: no fight has an animal to calm', !calm().available, JSON.stringify(calm()));
   const ends = {};
   for (const r of ['calmed', 'routed', 'fled']) {
     ap.met = {}; await quietLog(() => { fight('sarge'); G.tbEnd(r); });
