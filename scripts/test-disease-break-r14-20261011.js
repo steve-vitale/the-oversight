@@ -69,7 +69,7 @@ rng.reset = (s) => { _seed = (s === undefined ? SEED : s); };
 rng.reset();
 Math.random = rng;
 global.window = global;
-const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
+const LIST = ['engine/state.js', 'engine/farCopy.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
   'engine/forage.js', 'engine/combat.js', 'game.js', 'text.js', 'encounters.js', 'conversation.js',
   'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
   'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
@@ -344,6 +344,8 @@ function stripMedical() {
   for (let i = 0; i < 12; i++) { try { Game.folkRemedy('rest'); } catch (e) {} }
   const afterEntry = Game.seList('scholar').find(e => e.id === 'disease');
   const after = afterEntry ? afterEntry.dayPartsLeft : 0;
+  // Lockjaw alone: a fever still there can turn a corner in the same rest, and say so.
+  { const l = Game.seList('scholar'), i = l.findIndex(e => e.id === 'disease'); if (i >= 0) l.splice(i, 1); }
   Game.applyStatus('scholar', 'lockjaw', { source: 'test', silent: true });
   said = [];
   try { Game.folkRemedy('rest'); } catch (e) {}
