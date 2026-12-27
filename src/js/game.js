@@ -9366,7 +9366,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           console.warn('[gear] stale or mismatched damage settlement');
           return false;
         }
-      } else dmg = this.wornDamage(vid, dmg, { scene: cause || 'world' });
+      } else {
+        // A floor the caller keeps (damageContext.minHealth, as addHealth's
+        // minHealth): the harm stops there and never heals (the cold, lead
+        // 2026-12-27: one route, honest causes, the same floor).
+        if (Number.isFinite(damageContext?.minHealth) && damageContext.minHealth > 0) {
+          const hp0 = vid === this.villagerId ? (this.state.scholar.health || 0) : (v.health[vid] ?? 100);
+          dmg = Math.min(dmg, Math.max(0, hp0 - damageContext.minHealth));
+        }
+        dmg = this.wornDamage(vid, dmg, { scene: cause || 'world' });
+      }
       if (dmg === 0 && !fieldHealth) {
         if (vid === this.villagerId) v.health[vid] = this.state.scholar.health;
         return;
@@ -23861,10 +23870,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const q = this.sleepQuality();
       // Cold-night warning: telegraph the exposure bite before the player
       // commits. Honest buttons, honest nights.
+      // A night is cold when it freezes by dawn (temperature.js
+      // nightFreezes), not when the day's roll says 'cold'.
       let warn = '';
-      if (this.state.weather === 'cold') {
-        if (q === 'ground') warn = 'Cold snap — sleeping exposed will hurt you. Find shelter or build a fire.';
-        else if (q === 'fireside' && !this.fireLastsTillDawn()) warn = 'Cold snap — your fire dies before dawn. Feed it, or pitch a tent.';
+      if (this.nightFreezes && this.nightFreezes((this.state.scholar || {}).day || 1)) {
+        if (q === 'ground') warn = 'A freezing night — sleeping exposed will hurt you. Find shelter or build a fire.';
+        else if (q === 'fireside' && !this.fireLastsTillDawn()) warn = 'A freezing night — your fire dies before dawn. Feed it, or pitch a tent.';
       }
       // METABOLIC CRISIS (survivalist loop 2026-10-05): honest button — a body
       // running on empty won't recover tonight. Drink and eat first.
@@ -23978,7 +23989,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (Was: console.log('[SLEEP] health before/after ...'))
       // NIGHT WEATHER: capture now. endDay rolls the NEW day's weather at
       // midnight mid-sleep — the cold that bites is tonight's, not dawn's.
-      const nightWeather = this.state.weather;
+      // THE NIGHT'S COLD (lead 2026-12-27): it freezes by dawn (temperature.js
+      // nightFreezes: tempC at dawn below 0), judged on tonight's sky — not
+      // the weather word, not the season's label.
+      const nightFreezes = !!(this.nightFreezes && this.nightFreezes(s.day || 1));
       // FIRE PROTECTION: capture now too. A fire fed to last the night burns
       // out BY dawn — checking after the sleep would always say it failed.
       const fireLasts = prev.quality === 'fireside' ? this.fireLastsTillDawn() : true;
@@ -24036,7 +24050,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fireLasts and nightWeather were captured at sleep start — the fire
       // did its job even though it's ash by dawn, and dawn's weather is
       // tomorrow's, not tonight's.
-      const coldNight = nightWeather === 'cold';
+      const coldNight = nightFreezes;
       const exposed = coldNight && (prev.quality === 'ground' || !fireLasts);
       let rested, exposureNote = '';
       // crisisHeal: metabolic crisis also blunts the night (see below).
@@ -24052,12 +24066,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // off per point. Still no healing, still a half-rest.
         const _debris = this.hasKnowledgeUnlock('build_shelter');
         const _coldCut = Math.max(0, (_debris ? 10 : 15) - 3 * Math.max(0, this.modTarget('shelter.warmth', 0)));
-        s.health = Math.max(1, Math.round(s.health || 0) - _coldCut);
+        this.addHealth(-_coldCut, { scene: 'cold', minHealth: 1 });
         s.energy = 60;
         rested = _debris ? 'stiff and cold under your heap of leaves (the debris bed held some of it back)' : 'stiff and half-frozen';
         exposureNote = fireDied
           ? ' Your fire died in the night, and the cold got in — no healing, and it took its cut. (Feed the fire before sleeping on cold nights.)'
-          : ' The cold got in — no healing, and it took its cut. (Sleeping unsheltered in a cold snap is a mistake you only make once.)';
+          : ' The cold got in — no healing, and it took its cut. (Sleeping unsheltered on a freezing night is a mistake you only make once.)';
       } else {
         // METABOLIC CRISIS (survivalist loop 2026-10-05): a body running on
         // empty does not recover in sleep. Dehydrated (hydration 0) or starving
@@ -32405,16 +32419,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the tent IS shelter in this game's fiction. "Exposed" means the
         // same here as in the day bite: not haven, not sheltered, not by fire.
         // (No exploit: sleeping in the tent was already free protection.)
-        if (!this._sleeping && this.state.weather === 'cold' && !this.over) {
+        if (!this._sleeping && this.nightFreezes && this.nightFreezes(this.state.scholar.day || 1) && !this.over) {
           try {
             let atHavenN = this.location === 'haven';
             const nt = this.playerTile();
             if (nt && nt.type === 'haven') atHavenN = true;
             if (!atHavenN && !this.shelteredFromSky() && !this.nearFire()) {
               const sc2 = this.state.scholar;
-              sc2.health = Math.max(1, Math.round(sc2.health || 0) - 12);
+              const hp0 = Math.round(sc2.health || 0);
+              this.addHealth(-12, { scene: 'cold', minHealth: 1 });
+              const lost = hp0 - Math.round(sc2.health || 0);
               sc2.energy = Math.min(sc2.energy || 0, 40);
-              this.say('You stay up through the cold snap instead of sleeping — and the cold gets in anyway. Shivering all night, no real rest. (-12 health, energy won\'t rise past 40 tonight.)');
+              this.say(`You stay up through the freezing night instead of sleeping — and the cold gets in anyway. Shivering all night, no real rest. (${lost > 0 ? '-' + lost + ' health, ' : ''}energy won't rise past 40 tonight.)`);
             }
           } catch (e) {}
         }

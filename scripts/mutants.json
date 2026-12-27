@@ -7351,8 +7351,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "v.health[id] = Math.max(1, cur - (f.coldHurt || 3));",
-     "replace": "v.health[id] = cur;"
+     "find": "this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });",
+     "replace": "void id;"
     }
    ],
    "checks": [
@@ -14712,11 +14712,11 @@
   {
    "id": "hh-cold-hurts-always",
    "area": "food",
-   "why": "a cold hearth hurts only in a cold season; here it hurts in any season",
+   "why": "a cold hearth hurts only on a night that freezes by dawn; here it hurts on any night",
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "        if (cold) {",
+     "find": "        if (this.nightFreezes && this.nightFreezes(day)) {",
      "replace": "        if (true) {"
     }
    ],
@@ -45816,6 +45816,136 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-night-weather-word",
+   "area": "brain",
+   "why": "A night is cold when it freezes by dawn, not when the day's roll says 'cold'.",
+   "file": "src/js/temperature.js",
+   "find": "return tempC(d + 1, 0) < 0;",
+   "replace": "return (Game.state.weather || 'clear') === 'cold';",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-night-season-label",
+   "area": "brain",
+   "why": "The hearth's cold night hurts when the night freezes, not by the season's label.",
+   "file": "src/js/havenWork.js",
+   "find": "if (this.nightFreezes && this.nightFreezes(day)) {",
+   "replace": "if (cold) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-hurt-direct-write",
+   "area": "brain",
+   "why": "A resident's cold night goes through hurtVillager with the cause 'cold'.",
+   "file": "src/js/havenWork.js",
+   "find": "this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });",
+   "replace": "v.health[id] = Math.max(1, (v.health[id] !== undefined ? v.health[id] : 100) - (f.coldHurt || 3));",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-hurt-floor-lost",
+   "area": "brain",
+   "why": "hurtVillager keeps a caller's floor (minHealth): cold stops at 1 HP.",
+   "file": "src/js/game.js",
+   "find": "dmg = Math.min(dmg, Math.max(0, hp0 - damageContext.minHealth));",
+   "replace": "dmg = dmg;",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-sleep-direct-write",
+   "area": "brain",
+   "why": "The bearer's exposed cold night goes through addHealth with the cause 'cold'.",
+   "file": "src/js/game.js",
+   "find": "this.addHealth(-_coldCut, { scene: 'cold', minHealth: 1 });",
+   "replace": "s.health = Math.max(1, Math.round(s.health || 0) - _coldCut);",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-sleep-floor-lost",
+   "area": "brain",
+   "why": "The bearer's exposed cold night keeps its 1 HP floor.",
+   "file": "src/js/game.js",
+   "find": "this.addHealth(-_coldCut, { scene: 'cold', minHealth: 1 });",
+   "replace": "this.addHealth(-_coldCut, { scene: 'cold' });",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-sleep-weather-word",
+   "area": "brain",
+   "why": "The bearer's night is judged by whether it freezes, not by the roll.",
+   "file": "src/js/game.js",
+   "find": "const coldNight = nightFreezes;",
+   "replace": "const coldNight = this.state.weather === 'cold';",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-awake-weather-word",
+   "area": "brain",
+   "why": "Awake at nightfall, the cold bites when the night freezes, not by the roll.",
+   "file": "src/js/game.js",
+   "find": "if (!this._sleeping && this.nightFreezes && this.nightFreezes(this.state.scholar.day || 1) && !this.over) {",
+   "replace": "if (!this._sleeping && this.state.weather === 'cold' && !this.over) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-preview-weather-word",
+   "area": "brain",
+   "why": "The sleep button warns of a freezing night, not of the roll.",
+   "file": "src/js/game.js",
+   "find": "if (this.nightFreezes && this.nightFreezes((this.state.scholar || {}).day || 1)) {",
+   "replace": "if (this.state.weather === 'cold') {",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-stress-direct-write",
+   "area": "brain",
+   "why": "The deep cold works on residents through hurtVillager with the cause 'cold'.",
+   "file": "src/js/temperature.js",
+   "find": "Game.hurtVillager(id, 3, t <= -5 ? 'cold' : 'heat', null, { minHealth: 1, nonviolent: true });",
+   "replace": "v.health[id] = Math.max(1, (v.health[id] !== undefined ? v.health[id] : 100) - Game.wornDamage(id, 3, { scene: 'exposure' }));",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
     }
    ]
   }

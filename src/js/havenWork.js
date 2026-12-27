@@ -43,7 +43,7 @@
 //   - haven_fuel: Haven's fuel is the woodpile, then the logs and branches in the hall's stash (ported from wayfarers.js _wfWood/_wfTakeWood and the field fire's feedFuel, a branch a third of a log); the hearth's boiling and the fires burn from it, so logs a bearer sets in the stash reach the hearth (code: havenFuelLogs, havenBurnLogs, havenUpkeepDay; game.js hearthBoil; storage.js donateMaterial)
 //   - yard_ask_said: under a muster with the monster within the yard's reach no ask is taken silently: a yard ask (migration.json muster.yardTasks) is blocked on the card with the reason and refused by assignTask, and a wood ask (muster.woodlotTasks) is taken with the reason said, worked only by a crew whose nerve takes them out; the ask row says which (code: havenYardHold, havenYardHeld; havenLife.js havenPersonActs; game.js assignTask; shelter.js musterPlan)
 //   - hall_cup: at the hall meal the bearer drinks clean cistern water, a litre for each 50 hydration short, none at 95 or more, never more than the cistern holds; no bottle is handed over (code: game.js hallCup, villageMeal)
-//   - each_job_matters: wood feeds the hearth and the boiling, a cold night without it hurts in a cold season; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
+//   - each_job_matters: wood feeds the hearth and the boiling, a cold night without it hurts when the night freezes by dawn (temperature.js nightFreezes), through hurtVillager with the cause 'cold' and the 1 HP floor kept; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
 //   - worldMonsters(), musterYardOpen(), musterCfg(), musterKnown() (shelter.js, when present), stashState(), FIRE_BRANCH_TICKS, FIRE_BURN_TICKS, articlePhrase(), pluralize(), curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
 (function () {
@@ -596,16 +596,18 @@
           this.havenHearthSay(`🔥 The hearth has gone cold: ${why.text}. No cooking or smoking at Haven, no boiling, and the hall sleeps cold until there is wood.`);
         }
         hearth.cause = why.cause;
-        if (cold) {
+        // The night hurts when it freezes by dawn (temperature.js
+        // nightFreezes), not by the season's label; through the real damage
+        // route with its cause, the 1 HP floor kept (lead 2026-12-27).
+        if (this.nightFreezes && this.nightFreezes(day)) {
           v.health = v.health || {};
           for (const id of (this.npcIds ? this.npcIds() : [])) {
             if ((v.away || {})[id]) continue;
-            const cur = v.health[id] !== undefined ? v.health[id] : 100;
-            v.health[id] = Math.max(1, cur - (f.coldHurt || 3));
+            this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });
           }
           try {
             const sch = this.state.scholar;
-            if (sch && this.playerAtHaven && this.playerAtHaven()) { sch.health = Math.max(1, Math.round(sch.health || 0) - (f.coldHurt || 3)); hearth.bearerColdNights = (hearth.bearerColdNights || 0) + 1; }
+            if (sch && this.playerAtHaven && this.playerAtHaven()) { this.addHealth(-(f.coldHurt || 3), { scene: 'cold', minHealth: 1 }); hearth.bearerColdNights = (hearth.bearerColdNights || 0) + 1; }
           } catch (e) { console.warn('[havenWork] bearer cold', e); }
         }
       } else {
