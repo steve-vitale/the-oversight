@@ -3095,3 +3095,22 @@ Sending people to meet a Producer is survival-affecting (deaths, resident-days,
 veterans). An agent decision on the lead's call (a), not Steve's words;
 measured on fresh seeds 77001-77016 against 1241c35459 before merging
 (evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.
+
+## A resident's garden cast takes the bearer's cast time (2026-12-27, w8, agent/w8-cast-time)
+
+| Lever | Where | Was | Now |
+|---|---|---|---|
+| A resident's garden cast | gardenCultivation.js gardenCastTime, castHolds; game.js resolveAssignments, isEngaged | free: no time from their day | the bearer's 16 ticks (gardening.json magic.castTicks), owed; a whole part owed (8 casts) is given up, as a moot holds people |
+
+The lead's ruling (villagers and players are treated the same). Survival-affecting: a held part is a part with no ask, no lead work and no objective started. Measured by the 16 on seeds 91401-91416 against aaaea4b231 (terms in evidence/2026-12-27/garden-cast-time/README.md).
+
+## One party per Producer (2026-12-27, w10, agent/w10-seek-one-party)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How many go out after one Producer | win-plan.js otherSeekParty (w5seekTick) | every win-plan holder at Haven who qualified took the same wave-5 seek with its own companion (playloop 77006: 16 holders, most of the village at once) | one party per Producer: the first holder and the hands its party lacks; the rest keep their work until that party stands down or its holder dies |
+
+Who goes out to meet a Producer is survival-affecting (trip deaths,
+resident-days). An agent decision on the lead's call, not Steve's words;
+measured on fresh seeds 92201-92216 against 4e33de9051 before merging
+(evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
