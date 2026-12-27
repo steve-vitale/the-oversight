@@ -88,6 +88,11 @@
   // with you before an ordinary plotter asks you somewhere alone. Set by
   // the lab (evidence/2026-12-18/trial-cues-lures).
   const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
+  // NERVE: how much somebody who came at you can take before they give up or
+  // run (tbBroken): the share of their own body lost, plus what they saw of
+  // their side; the one who began it counts for more. The three nerves are the
+  // old health lines (bold 12%, steady 30%, cautious 45%) read as losses.
+  const NERVE = { bold: 0.88, steady: 0.7, cautious: 0.55, seen: { fell: 0.25, knelt: 0.2, ran: 0.15 }, leader: 2 };
   // After this many noes a plotter stops asking you out (lead 2026-12-24).
   const LURE_NOS = 3;
   // Eyes in the Back, a night with nobody near (agent decision, 2026-12-25):
@@ -1250,22 +1255,125 @@
       return `🛡 ${rows}`;
     },
 
+    // ---------- GIVING UP (w15 2026-12-24) ----------
+    // One person kneeling used to end the fight for everybody, whoever they
+    // were, on a 55% roll: in 915 measured uprisings 2.4 others were still up,
+    // nine in ten of them unhurt. Each decides alone now.
+    // tbLeader: who began it. The one who brought the case against you, when
+    // they are here; otherwise the one the mob formed behind (justice.js sorts
+    // the boldest, then the least trusting, first).
+    tbLeader(f) {
+      if (!f) return null;
+      if (f.leader === undefined) {
+        const theirs = f.uprisingAttackers || (f.betrayer ? [f.betrayer] : []);
+        const cases = (((this.state.village || {}).betrayal || {}).cases || []).filter(c => c && c.accuser && (c.accused || []).includes(this.villagerId));
+        const brought = cases.length ? cases[cases.length - 1].accuser : null;
+        f.leader = theirs.includes(brought) ? brought : (theirs[0] || null);
+      }
+      return f.leader;
+    },
+    // tbSeen: what this person has watched happen to their own side: who fell,
+    // who gave up, who ran. Out of sight is not seen; a body or somebody on
+    // their knees can still be come upon later, one who ran cannot.
+    tbSeen(h) {
+      const f = this.tbfight, saw = h._saw = h._saw || {};
+      for (const o of f.fighters) {
+        if (o === h || !o.villagerId || o.alienPid || (o.kind !== 'hostile' && o.kind !== 'kneeling')) continue;
+        const now = !o.alive ? 'fell' : o.fled ? 'ran' : o.kind === 'kneeling' ? 'knelt' : null;
+        if (!now || saw[o.key] === now || saw[o.key] === 'fell' || saw[o.key] === 'missed') continue;
+        if (this.canSee(h.mx, h.my, o.mx, o.my)) saw[o.key] = now;
+        else if (now === 'ran') saw[o.key] = 'missed';
+      }
+      return saw;
+    },
+    // tbBroken: have they had enough? The share of themselves they have lost,
+    // plus what they saw, against their nerve.
+    tbBroken(h) {
+      const f = this.tbfight, temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady', lead = this.tbLeader(f);
+      let sum = 1 - Math.max(0, h.hp) / (h.maxHp || 1);
+      for (const [key, how] of Object.entries(this.tbSeen(h))) {
+        const o = f.fighters.find(x => x.key === key);
+        sum += (NERVE.seen[how] || 0) * (o && o.villagerId === lead ? NERVE.leader : 1);
+      }
+      return sum > (NERVE[temp] || NERVE.steady);
+    },
+    // tbTheirFoes: who a person who came at you is up against.
+    tbTheirFoes(h) {
+      return this.tbfight.fighters.filter(o => o.alive && !o.fled && o.key !== h.key && (o.kind === 'player' || o.kind === 'villager'));
+    },
+    // tbGround: the squares they can stand on this turn, with the steps they
+    // have and what is in the way.
+    tbGround(h) {
+      const seen = new Set([h.mx + ',' + h.my]), out = [{ x: h.mx, y: h.my }];
+      let edge = out.slice();
+      for (let i = h._rooted ? 0 : this.seSteps(h); i > 0 && edge.length; i--) {
+        const next = [];
+        for (const q of edge) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+          if (seen.has(k) || !this.tbCanOccupy(h, x, y)) continue;
+          seen.add(k); next.push({ x, y });
+        }
+        out.push(...next); edge = next;
+      }
+      return out;
+    },
+    // tbWhomTheyGoFor: of those they can strike this turn, whoever has hurt
+    // them most (h._hurt, game.js tbDamage). A friend of yours who stands in
+    // the way hitting them is somebody to deal with. Nobody has: whoever is
+    // nearest, and you before anybody as near, since it is you they came for.
+    tbWhomTheyGoFor(h) {
+      const D = globalThis.Scattering.combat.distanceToBody, foes = this.tbTheirFoes(h), hurt = h._hurt || {};
+      const first = (a, b) => (b.kind === 'player') - (a.kind === 'player');
+      if (foes.some(o => hurt[o.key] > 0)) {
+        const ground = this.tbGround(h);
+        const hit = foes.filter(o => hurt[o.key] > 0 && ground.some(q => D(q.x, q.y, o) <= 1));
+        if (hit.length) return hit.sort((a, b) => (hurt[b.key] - hurt[a.key]) || first(a, b))[0];
+      }
+      return foes.sort((a, b) => (D(h.mx, h.my, a) - D(h.mx, h.my, b)) || first(a, b))[0] || null;
+    },
+    // tbWayClear: the ground they can reach this turn with nobody of yours
+    // beside it, the farthest from all of you. null: hemmed in.
+    tbWayClear(h) {
+      const D = globalThis.Scattering.combat.distanceToBody, foes = this.tbTheirFoes(h);
+      let best = null, bestD = 1;
+      for (const q of this.tbGround(h)) {
+        const d = Math.min(...foes.map(o => D(q.x, q.y, o)));
+        if (d > bestD) { bestD = d; best = q; }
+      }
+      return best;
+    },
+    // tbKneel: they are out of it, on the ground where they were. Nobody's
+    // target and nobody's threat; the fight goes on until nobody is in it.
+    tbKneel(h, said) {
+      h._yielded = h.yielded = h.knelt = true;
+      h.kind = 'kneeling';
+      h.telegraph = null;
+      if (said) this.say(said);
+      this.tbEndCheck();
+    },
+    // tbStrikeKneeling: striking somebody who has given up. It lands as any
+    // blow does, they do not rise for it, and it is no defence of yourself:
+    // a crime, known to whoever saw it (justice.js reads x.yielded).
+    tbStrikeKneeling(key) {
+      const f = this.tbfight, t = f && this.tbFighter(key);
+      if (!t || t.kind !== 'kneeling' || !t.alive) return false;
+      const seen = f.fighters.some(x => x !== t && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && this.canSee(x.mx, x.my, t.mx, t.my));
+      t.kind = 'hostile';
+      let ok = false;
+      try { ok = this.tbPlayerStrike(key); } finally { if (t.alive && !f.over) t.kind = 'kneeling'; }
+      if (ok !== false && this.recordCrime) this.recordCrime('attack', { victim: t.villagerId, witnessed: seen });
+      return ok;
+    },
+
     // ---------- HOSTILE TURN ----------
     // A betrayer's combat AI: human, not monster. Closes distance, strikes,
     // flees when losing. Never heals you — that's the whole point.
     tbHostileTurn(h) {
       const f = this.tbfight;
-      if (!f || f.over) return;
+      if (!f || f.over || h.knelt) return;
       const S_combat = globalThis.Scattering.combat || {};
-      const blocked = (x, y) => this.tbBlocked(x, y) && !(x === h.mx && y === h.my);
-      // nearest foe: you, or whoever's still loyal
-      let foe = null, bestD = 99;
-      for (const o of f.fighters) {
-        if (!o.alive || o.fled || o.key === h.key) continue;
-        if (o.kind !== 'player' && o.kind !== 'villager') continue;
-        const d = Math.max(Math.abs(o.mx - h.mx), Math.abs(o.my - h.my));
-        if (d < bestD) { bestD = d; foe = o; }
-      }
+      const blocked = (x, y) => !this.tbCanOccupy(h, x, y);
+      const foe = this.tbWhomTheyGoFor(h);
       if (!foe) return;
       const hpFrac = h.hp / h.maxHp;
       const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
@@ -1285,19 +1393,35 @@
         if (this.tbEndCheck()) return;
         return;
       }
-      // YIELD: broken, they give up. Most human fights end here, not in death.
-      // (Bold ones almost never yield. Cautious ones yield early.)
-      const yieldAt = bold ? 0.12 : cautious ? 0.45 : 0.3;
-      if (!h._yielded && hpFrac < yieldAt && Math.random() < 0.55) {
-        h._yielded = true;
-        h.yielded = true;
-        const yields = [
-          `${h.name} drops to their knees. "I yield. I YIELD. Please."`,
-          `${h.name} throws their hands up. "Done. I'm done. You win." They're sobbing.`,
-          `"No more." ${h.name} sinks down, done fighting. Done with all of it.`,
-        ];
-        this.say(`🔪 ${yields[Math.floor(Math.random() * yields.length)]}`);
-        this.tbEnd('betrayal_yielded');
+      // BROKEN: they have had enough (tbBroken: their own wounds, and what they
+      // have watched happen to their side). Each decides alone, and nothing is
+      // rolled. One with nobody on them is gone. One with somebody beside them
+      // and open ground to reach goes for it, and is gone next turn unless they
+      // are caught. One who is caught, held or hemmed in gives up.
+      if (!h._yielded && this.tbBroken(h)) {
+        const near = this.tbTheirFoes(h).some(o => S_combat.distanceToBody(h.mx, h.my, o) <= 1);
+        const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;
+        if (way) {
+          h._running = true;
+          h.mx = way.x; h.my = way.y;
+          this.say(`🔪 ${h.name} turns and runs for it, both hands out in front of them.`);
+          return;
+        }
+        if (near || h._rooted) {
+          const yields = [
+            `${h.name} drops to their knees. "I yield. I YIELD. Please."`,
+            `${h.name} throws their hands up. "Done. I'm done. You win." They're sobbing.`,
+            `"No more." ${h.name} sinks down, done fighting. Done with all of it.`,
+          ];
+          this.tbKneel(h, `🔪 ${yields[Math.floor(Math.random() * yields.length)]}`);
+          return;
+        }
+        h.fled = true;
+        this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
+        const v = this.state.village;
+        v.fledBetrayers = v.fledBetrayers || [];
+        v.fledBetrayers.push({ vid: h.villagerId, day: this.state.scholar.day });
+        if (this.tbEndCheck()) return;
         return;
       }
       // FREEZE: panic locks them up. (Cautious freeze more.)
@@ -1311,25 +1435,16 @@
         if (this.tbEndCheck()) return;
         return;
       }
-      // FLEE: losing badly? run. (existing)
-      if (!h._rooted && hpFrac < 0.3 && Math.random() < 0.4) {
-        h.fled = true;
-        this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
-        const v = this.state.village;
-        v.fledBetrayers = v.fledBetrayers || [];
-        v.fledBetrayers.push({ vid: h.villagerId, day: this.state.scholar.day });
-        if (this.tbEndCheck()) return;
-        return;
-      }
       // DESPERATE FIGHT: they don't want this. Nobody does. But they're here.
       let moves = 0;
       while (moves < (h._rooted ? 0 : this.seSteps(h))) {
         const d = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
         if (d <= 1) break;
-        const nx = h.mx + Math.sign(foe.mx - h.mx);
-        const ny = h.my + Math.sign(foe.my - h.my);
-        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
-        h.mx = nx; h.my = ny; moves++;
+        // Round what is in the way, their own side too, as beasts and your
+        // friends go. A straight line only left half a mob standing in a queue.
+        const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());
+        if (!to) break;
+        h.mx = to.x; h.my = to.y; moves++;
       }
       const d2 = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
       if (d2 <= 1) {
@@ -1898,13 +2013,15 @@
   const origTbEndCheck = Game.tbEndCheck;
   Game.tbEndCheck = function () {
     const f = this.tbfight;
-    if (f && f.betrayal && !f.over) {
+    if (f && !f.over && (f.betrayal || f.fighters.some(x => x.knelt && x.alive))) {
       const p = this.tbFighter('p');
-      const hostilesAlive = f.fighters.some(x => x.kind === 'hostile' && x.alive && !x.fled);
+      const hostilesAlive = f.fighters.some(x => (x.kind === 'hostile' || (x.kind === 'monster' && !f.betrayal)) && x.alive && !x.fled && !x.knelt);
       if (!hostilesAlive) {
         // Betrayer dead or fled. Resolve as a win (you survived) or routed.
+        // Nobody is left in it. Any who gave up are alive and here to be answered for.
         const betrayer = f.fighters.find(x => x.kind === 'hostile');
-        this.tbEnd(betrayer && !betrayer.alive ? 'betrayal_won' : 'betrayal_routed');
+        const knelt = f.fighters.some(x => x.knelt && x.alive);
+        this.tbEnd(knelt ? 'betrayal_yielded' : betrayer && !betrayer.alive ? 'betrayal_won' : 'betrayal_routed');
         return true;
       }
       if (p && (!p.alive || p.fled)) {
@@ -1934,6 +2051,9 @@
   Game.tbEnd = function (result) {
     const f = this.tbfight;
     const wasBetrayalFight = !!(f && f.betrayal);
+    // The fight is done: who knelt is one of those who came at you again, to
+    // the wounds, the trust and the case that follow.
+    for (const x of (f && f.fighters) || []) if (x.kind === 'kneeling') x.kind = 'hostile';
     // These endings bypass core tbEnd. Persist real HP before any roster
     // removal/succession, including fled allies and direct HP-changing verbs.
     if (f && !f.over) for (const person of f.fighters || []) this.tbSyncHumanHealth(person);
@@ -1983,12 +2103,14 @@
         this.say(`${yname} is alive. Shaking. They won't look at you. Nobody will, for a while.`);
         this.sysSay('AND THEY YIELD! The audience... doesn\'t know how to feel about this one. The gamblers are refunding bets.');
         // Yielding is witnessed by everyone still standing — terror spreads.
+        const rose = !!(this._lastBetrayal && this._lastBetrayal.uprising);
         try {
           const wit = f.fighters.filter(x => x.kind === 'villager' && x.alive && !x.fled).map(x => x.villagerId);
           this.seedGossip('attack', { honest: -25, generous: -20, brave: 5, competent: 0 }, wit);
           for (const wid of wit) this.bumpTrust(wid, -20);
-          // The yielder fears you now. That's a relationship now.
-          this.bumpTrust(yielder.villagerId, -40);
+          // Whoever yielded fears you now. That's a relationship now.
+          // (A whole uprising has its own price for that, in justice.js uprisingAftermath.)
+          if (!rose) for (const y of f.fighters) if (y.yielded && y.alive && y.villagerId) this.bumpTrust(y.villagerId, -40);
         } catch (e) {}
         try { this.addTrauma(12); } catch (e) {}
         // They stay in the village. That's worse, somehow.
@@ -1996,7 +2118,11 @@
         // The yield aftermath above is complete (terror seeded, trust cratered).
         // Skip the generic betrayalAftermath: it would narrate a killing that
         // didn't happen. Just clean up the betrayal state.
-        try { const bv = this.state.village; if (bv.betray) delete bv.betray[yielder.villagerId]; } catch (e) {}
+        const bv = this.state.village;
+        for (const y of f.fighters) if (bv.betray && y.yielded && y.alive && y.villagerId) delete bv.betray[y.villagerId];
+        // An uprising that gave up has an ending of its own, written and never
+        // reached: this return cleared what it reads before it ran.
+        if (rose) this.uprisingAftermath();
         this._lastBetrayal = null;
         this._betrayAggressor = null;
         return;

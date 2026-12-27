@@ -1232,7 +1232,9 @@
     const r = origVillageEvent.call(this, type, opts);
     try {
       if (type === 'murder' && opts && opts.victim) {
-        const justified = (this.tbfight || {}).aggressor === 'npc';
+        // They came at you, and that is an answer, until they gave up.
+        const gaveUp = ((this.tbfight || {}).fighters || []).some(x => x.villagerId === opts.victim && x.yielded);
+        const justified = (this.tbfight || {}).aggressor === 'npc' && !gaveUp;
         this.recordCrime('murder', { victim: opts.victim, justified, witnessed: opts.witnessed !== false });
       }
     } catch (e) {}

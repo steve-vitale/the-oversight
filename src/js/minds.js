@@ -648,7 +648,7 @@
         return !o.villagerId || !this.pairAffinity || this.pairAffinity(v.villagerId, o.villagerId) >= 0;
       };
       // whoever fights beside them: yours for yours, theirs for theirs
-      const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
+      const side = o => v.kind === 'hostile' ? (o.kind === 'hostile' || o.kind === 'kneeling') && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
       // Across the line too, for somebody they hold dear (game.js tbSpared); their own come first.
       const dear = (o) => {
         const pair = v.kind === 'hostile' ? ['player', 'villager'].includes(o.kind) : o.kind === 'hostile' && !o.alienPid;
@@ -1018,7 +1018,7 @@
       if (h && h.alive && !h.fled && !h.alienPid) {
         h._rooted = (h._frozen || 0) > 0 || (h._bound || 0) > 0;
         if (this.seSpend(h, '_frozen') && !h._frozen) this.say(`${h.name} can lift their feet again.`);
-        if (this.seSpend(h, '_bound')) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
+        if (this.seSpend(h, '_bound') && !h.knelt) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
         if (this.seSpend(h, 'stunned')) { this.say(`${h.name} reels, and loses the turn.`); this.tbEndCheck(); return; }
         if (this.seFizzle(h)) { this.tbEndCheck(); return; }
         if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }
