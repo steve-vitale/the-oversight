@@ -123,3 +123,59 @@ Cause-based, no dice, no new numbers:
   - fireless nights split by "freezes by dawn" and by "season labelled
     cold";
   - the bearer's cold lines on screen.
+
+## Results (64 runs, no failures; summary.json.gz, runner.tgz)
+
+| | capable A | capable B | playloop A | playloop B |
+|---|---|---|---|---|
+| Havens lost | 0 | 1 (92415) | 0 | 0 |
+| won | 8 | 9 | 14 | 14 |
+| resident-days | 17,182 | 16,485 | 16,682 | 16,682 |
+| deaths named 'cold' | 0 | 0 | 0 | 0 |
+| floor saves, bearer / residents | 0 / 0 | 2 / 0 | 0 / 0 | 0 / 0 |
+| fireless Haven nights that hurt | 18 | 0 | 11 | 13 |
+| bearer cold lines on screen | 10 | 14 | 0 | 0 |
+
+- Measurement note: the cold-hit counters (bearer bites, resident hits)
+  read the new 'cold' route, so they are 0 in A by construction; A's old
+  direct writes are not seen. Compare arms by lines on screen, fireless
+  nights, floor saves, endings and deaths, not by those counters.
+- Playloop: the same endings, deaths and resident-days in both arms; 2
+  more hurtful fireless nights in B (east_asia, freezing dawns under a
+  milder label).
+- south_asia capable: A had 4 cold bites from the weather word at warm
+  temperatures; B has 0.
+- Endings moved on two capable seeds: 92405 (B won, A did not) and 92415
+  (B lost Haven on day 26; A lasted to day 101). 92405 was not traced.
+
+## Trace of capable 92415 (eu_temperate), the rise in Havens lost (trace-92415.tgz)
+
+- Days 9-15 both arms send the bearer on a trail trip (grove, trail edge,
+  creek), sleeping on open ground with no fire. Dawns are -2 to -4 C under
+  clear skies. A takes no cold on any of those nights (the old rule read
+  only the weather word); B takes -12, -15, -15 and then -24 (cold 15 plus
+  starving) while the bearer is also going to bed hungry.
+- Night 13 in B: the bearer goes to bed at 25 HP and wakes at 1; the floor
+  held (both bearer floor saves are this seed). On day 14 the bearer
+  reaches 0 and dies that night; calories.js names it 'the night' (a body
+  already at 0 with no wounds or sickness). The mantle passes (10 people
+  to 9) and the successor walks home.
+- After that the hall nights do no harm (bearer at 75-100 HP, no resident
+  cold hits, no floor saves). Haven's store falls from 53k to 2k kcal under
+  the successor (A holds 19-43k over the same days), two people starve on
+  day 25, and on the third hungry day Haven scatters (day 26).
+- In game terms: the cold did the work (100 to 1 HP over four freezing
+  nights in the open), but the floor moved the death to the next tick, so
+  the epitaph says 'the night', not cold. The succession and the loss
+  follow from that death.
+- Two findings, no verdict:
+  1. Honesty: with the floor kept, cold can take someone to 1 HP and any
+     other tick then finishes them under another name. This is Steve's
+     question (OPEN-QUESTIONS) seen in a run: the floor does not stop the
+     death here, it relabels it.
+  2. Harness: capable runs competent underneath, and competent reads no
+     weather, temperature, sleepPreview or freezing warning; it sleeps
+     where it stands. A player sees "A freezing night - sleeping exposed
+     will hurt you." The bot cannot answer it, so capable B measures a
+     bearer who ignores the warning. Giving the bot an answer to cold is a
+     policy change and needs its own registered run.
