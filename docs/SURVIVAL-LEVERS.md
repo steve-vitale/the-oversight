@@ -1,5 +1,35 @@
 # Survival levers and investigation register
 
+## The waking cold reads the air, not the weather word (2026-12-27, w12, agent/w12-weather-word) [needs-eyes]
+
+The lead's call, after the cold night (9c9b08e31a): the day shiver and rest's shiver read the
+weather roll's word 'cold'. In a mild or hot season a cold roll is not freezing: at 31 °C on a
+summer midday the shiver took 20 kcal and said "The cold snap steals your warmth". A clear
+winter midday at -1 °C took no day shiver, only temperature.js's stand-in 12. The new test is
+temperature.js airFreezes(day, part): that part's tempC is below 0. It sits beside nightFreezes.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The day shiver | game.js advancePart | the weather word 'cold', exposed, dawn to dusk as each part ends: 20 kcal | the part's air below freezing (airFreezes), exposed: 20 kcal |
+| Rest's shiver (no healing, energy held at 40) | game.js doAction 'rest' | the weather word 'cold', exposed | the air below freezing, exposed |
+| temperature.js's shiver | stressTick | 12 kcal at the start of any part whose air froze, on days the roll did not say 'cold' | 12 kcal at the start of the night part whose air freezes, whatever the roll: one tax per part |
+| The bot's rest mirror | scripts/policies/winsupport.js restReady | the weather word | Game.airFreezes, as rest reads it |
+| Voice | the shiver and rest lines | "The cold snap steals your warmth", "the cold snap won't let go" | "The freezing air steals your warmth", "the freezing air won't let go" |
+| The numbers | 20 and 12 kcal; the exemptions (Haven, tent, fire, cold-blooded) | | unchanged: no new numbers, no dice |
+
+What it moves:
+- Cold rolls in warm seasons no longer cost 20 kcal a part or stop rest from healing.
+- Clear freezing parts cost 20, not 12.
+- A cold snap's freezing night part now costs its 12 as well.
+- A run that opens in a freezing winter (eu_temperate day 1 is -1 °C at midday) cannot heal by
+  resting out in the open until it is by a fire, in a tent or at Haven.
+
+Not panel-measured: this is an agent change on the lead's call, not Steve's words. Proved by
+`scripts/test-waking-cold.js` (19/0; it fails 11 on 894eb2ff51), the four waking-cold mutants,
+and the screen scenes w12-freezing-morning and w12-warm-cold-morning at 390x736 and 390x844.
+The morning cold-snap line and cold_blooded's food refund still read the weather word; they
+are not shivers and were left alone.
+
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
 
 This is w6's find. On seeds 90815 and 90816, every fireless night came in a siege, with the beast

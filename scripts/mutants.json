@@ -48325,6 +48325,58 @@
      "cmd": "scripts/godpath/test-press-counts.js"
     }
    ]
+  },
+  {
+   "id": "waking-shiver-weather-word",
+   "area": "food",
+   "why": "the day shiver bites when this part's air freezes (airFreezes), not when the weather roll says cold; here a cold roll at 31 °C charges it and a clear freezing morning does not",
+   "file": "src/js/game.js",
+   "find": "      if (this.airFreezes && this.airFreezes() && this.dayPart < 3 && !this.over) {",
+   "replace": "      if (this.state.weather === 'cold' && this.dayPart < 3 && !this.over) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    }
+   ]
+  },
+  {
+   "id": "rest-shiver-weather-word",
+   "area": "food",
+   "why": "rest shivers (no healing, energy held at 40) when the air freezes; here it shivers on the weather word",
+   "file": "src/js/game.js",
+   "find": "          coldShiver = !!(this.airFreezes && this.airFreezes()) && !atHavenR &&",
+   "replace": "          coldShiver = this.state.weather === 'cold' && !atHavenR &&",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    }
+   ]
+  },
+  {
+   "id": "night-shiver-every-part",
+   "area": "food",
+   "why": "one tax per part: the night part's shiver charges only the night; here it charges again on parts the day shiver already took",
+   "file": "src/js/temperature.js",
+   "find": "        if (curPart() >= 3) {\n          s.kcal = Math.max(0, (s.kcal || 0) - 12);",
+   "replace": "        if (true) {\n          s.kcal = Math.max(0, (s.kcal || 0) - 12);",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-winsupport-rest-weather-word",
+   "area": "instruments",
+   "why": "winsupport's restReady mirrors rest's own shiver test (Game.airFreezes); here it reads the weather word and misjudges rest",
+   "file": "scripts/policies/winsupport.js",
+   "find": "    const coldShiver = !!(Game.airFreezes && Game.airFreezes()) && !haven",
+   "replace": "    const coldShiver = Game.state.weather === 'cold' && !haven",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    }
+   ]
   }
  ]
 }
