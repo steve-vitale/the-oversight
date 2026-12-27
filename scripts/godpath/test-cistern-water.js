@@ -52,6 +52,9 @@ const T = K.reporter('test-cistern-water');
   r = G.havenGatherDo('fetchwater');
   T.ok('asked, they take it as their work', r.ok && (v.assignments[best] || {}).task === 'water', JSON.stringify(v.assignments));
   T.ok('one is enough: the row goes', !row('fetchwater'));
+  // An asked run walks to water they know (w12 2026-12-26): Haven knows its
+  // creek the way play teaches it, one who stood there told at the hearth.
+  K.hallKnowsWater(G);
   const before = v.water.dirty;
   G.resolveOneAssignment(best, v.assignments[best]);
   T.ok('and their work brings creek water in', v.water.dirty > before, JSON.stringify(v.water));

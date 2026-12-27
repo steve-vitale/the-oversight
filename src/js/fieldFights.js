@@ -4141,7 +4141,12 @@
           // lived through). The fight's wounds settle later against the
           // sealed start health, so carry that heal into the seal below
           // instead of letting it read as a stale settlement.
+          // Nobody hurt yet has no entry: the fight read 100 (vHpStart), and the
+          // heal writes their first one, so it is measured from what was read
+          // (w9 2026-12-26: from no entry the heal went unseen and the wound was
+          // refused as stale for anyone whose ceiling is over 100).
           var _hv = this.state.village || {}, _hBefore = (_hv.health || {})[vid];
+          if (_hBefore === undefined) _hBefore = vHpStart;
           if (rec.outcome === 'vKill') this.creditDeed(vid, 'fight_won');
           else if (rec.outcome === 'vFlee' || rec.outcome === 'mFlee' || rec.outcome === 'evade') this.creditDeed(vid, 'fight_survived');
           var _hAfter = (_hv.health || {})[vid];
