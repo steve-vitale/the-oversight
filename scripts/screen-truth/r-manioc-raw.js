@@ -29,7 +29,7 @@ SCENES['r-manioc-raw'] = async (P, ok) => {
   if (await P.has('[data-pk="confirm"]')) { await P.tap('[data-pk="confirm"]'); await P.page.waitForTimeout(500); } // Eat 1
   text = await P.page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   await P.shot('r-manioc-raw-ill');
-  ok('eaten raw, the line names the cause', /not detoxed \(cyanide\)\. Fever by nightfall/.test(text), text.slice(0, 700));
+  ok('eaten raw, the line names the cause', /not detoxed \(cyanide\)\. \(-\d+ health\)/.test(text) && (text.match(/Fever by nightfall/g) || []).length === 1, text.slice(0, 700));
   text = await P.page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   if (!/Risky: not detoxed/.test(text)) {
     if (await P.has('[data-pl="menu"]')) { await P.tap('[data-pl="menu"]'); await P.tap('[data-pl-menu="pack"]'); await P.page.waitForTimeout(300); }
