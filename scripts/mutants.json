@@ -42047,6 +42047,19 @@
      "cmd": "scripts/godpath/test-fight-faults.js"
     }
    ]
+  },
+  {
+   "id": "bot-runs-to-its-death",
+   "area": "instruments",
+   "why": "a bot takes a way out the card says would finish it",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "c.check && c.check.clear && !c.check.finishes)",
+   "replace": "c.check && c.check.clear)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
   }
  ]
 }

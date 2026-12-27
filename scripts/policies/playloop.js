@@ -1755,11 +1755,19 @@ function strangerMet(P, ctx, v) {
   ctx.plStranger = { vid: s.villagerId, hp0: s.health || 0, max: (v.scene && v.scene.you && v.scene.you.maxHp) || 100 };
   bump(ctx, 'plStrangerFights');
 }
+// Running as you stand would finish you, and the card says so: step out of its
+// reach first, where there is no free blow, and run from there.
+function stepOut(P, ctx, v) {
+  const back = (v.choices || []).some(c => c.check && c.check.finishes) && FB.outOfReach(v.choices);
+  if (!back) return false;
+  P.fightChoose(back.id);
+  bump(ctx, 'plSteppedOutFirst');
+  return true;
+}
 function strangerRun(P, ctx, v) {
   if (process.env.PL_NOSTRANGER || !ctx.plStrangerFeared || !strangerIn(v)) return false;
-  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
-    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
-  if (!run) return false;
+  const run = FB.waysOut(v.choices)[0];
+  if (!run) return stepOut(P, ctx, v);
   P.fightChoose(run.id);
   bump(ctx, 'plStrangerRan');
   return true;
@@ -1769,8 +1777,8 @@ function strangerRun(P, ctx, v) {
 // it fights on (FB.turn).
 function averseRun(P, ctx, v) {
   if (!averse(ctx)) return false;
-  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
-    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
+  const run = FB.waysOut(v.choices)[0];
+  if (!run && stepOut(P, ctx, v)) return true;
   if (!run) { bump(ctx, 'plAverseNoWayOut'); return false; }
   P.fightChoose(run.id);
   bump(ctx, 'plAverseRan');
