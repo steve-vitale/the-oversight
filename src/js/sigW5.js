@@ -35,9 +35,11 @@
 //   - no_silent: every signature event narrates via say() — nothing happens quietly (code: nnNote)
 //   - counterplay_real: off-script improv, favor spends, floor retrieval, contradiction jams, margin messages, cheap fulfillments, binding questions, venue ownership, boring fights, sacrifices and bad notes all resolve through real fight state, never flags that lie (code: tbFiSacrifice)
 //   - doom_choke: finale title-card deaths flow through tbDamage + tbEndCheck into maybeCheatDeath — the single death choke point, never bypassed (Steve 2026-10-10) (code: fiFinale)
+//   - slot_is_a_place: the slot the guide highlights is lit squares its own blow covers; when the page turns you are put down there unless you own the venue or were bumped, and a second dull spell makes it drop you and go (code: tsMoveToSlot)
 // consumes:
 //   - say, tbDamage, addHealth, audioEvent, tbRefreshTelegraphUI
 //   - tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbEndCheck, tbPlayerStrike
+//   - tbTerraform, tbTerrainAt, tbStand, tbCanOccupy, tbPatternCells, fighterTiles
 //   - hasItem, consumeItem, seList, seDef
 //   - apTopLane, apFanLane, apAdjustFavor, apClubName
 //   - feastedActive, clearFeastBuff
@@ -522,6 +524,11 @@
     // ahead — always readable, always in advance. Own the venue (its
     // hazards skip you while your claim holds), or be so boring the show
     // bumps you to daytime.
+    // THE SLOT IS A PLACE (w15 2026-12-27, the lead's order): the highlighted
+    // slot is the lit squares its own blow covers, "where you're going next".
+    // When the page turns you are put down there, wherever you had got to,
+    // unless you own the venue you stand in or were bumped. And a show moves a dull act
+    // once: dull again after that, and it drops you and goes, with nothing won.
     tsReschedule: function (game, m) {
       var f = game.tbfight;
       if (!f || f.over) return false;
@@ -572,29 +579,55 @@
       if (boringTurn) { m.tsBoring = (m.tsBoring || 0) + 1; }
       else { m.tsBoring = 0; }
       if ((m.tsBoring || 0) >= 2 && !m.tsBump) {
-        m.tsBump = true; m.tsBoring = 0;
-        game.say('📅 The guide flips back — quickly. You are too boring for this slot. (BUMPED — next venue: DAYTIME SLOT.)');
+        m.tsBump = true; m.tsBoring = 0; m.tsBumps = (m.tsBumps || 0) + 1;
+        tsClearSlot(f, m);
+        game.say(m.tsBumps > 1 ? '📅 The guide flips back, and keeps flipping. There is no slot dull enough for you. (DROPPED — it is about to go.)'
+          : '📅 The guide flips back — quickly. You are too boring for this slot. (BUMPED — next venue: DAYTIME SLOT.)');
       }
       f.tsSnap = { px: p.mx, py: p.my };
+      // The show does not cut away in the middle of its own stunt: a bump to
+      // the daytime slot waits for the blow already wound up. Being dull books
+      // the move; you still have to be out of the way of what was coming.
+      var dropped = m.tsBump && m.tsBumps > 1;
+      if (((m.tsHi != null && m.tsBump) || dropped) && !V.benign) {
+        if (m.tsWait == null) {
+          m.tsWait = m.telegraph ? Math.max(1, m.telegraph.turnsLeft || 1) : 0;
+          if (m.tsWait) game.say(dropped ? '📅 Right after this. The guide holds the page until the stunt is done.' : '📅 DAYTIME SLOT, right after this. The guide holds the page until the stunt is done.');
+        }
+        if (m.tsWait > 0) { m.tsWait--; return false; }
+      }
+      m.tsWait = null;
+      if (dropped) {
+        m.fled = true;
+        game.say('📅 The guide closes. Whatever is on next, you are not in it. The Timeslot folds up its evening and goes to look for a livelier one.');
+        game.tbEndCheck();
+        return true;
+      }
       // the reschedule
       if (m.tsHi != null) {
         var nv = m.tsBump ? TS_VENUES[5] : TS_VENUES[m.tsHi];
         m.tsIdx = m.tsBump ? 5 : m.tsHi;
-        m.tsHi = null; m.tsBump = false; m.tsN = 1;
+        m.tsHi = null; m.tsBump = false; m.tsN = 1; m.tsBoring = 0;
+        var moved2 = tsMoveToSlot(game, f, m, p, nv, native);
         p.tsNative = null; // you owned the venue, not the schedule
         f.tsVenue = nv.id; f.tsDmgMult = nv.dmgMult || 1;
-        if (nv.benign) m.telegraph = null; // what it was winding up belongs to the other slot
+        if (nv.benign) m.telegraph = null;
         try { game.audioEvent('tsReschedule', { venue: nv.id }); } catch (err) {}
-        game.say('📅 RESCHEDULED — welcome to ' + nv.name + '. ' + nv.desc + '. (Hold onto something. The guide already eyes the next slot.)');
+        game.say('📅 RESCHEDULED — welcome to ' + nv.name + '. ' + nv.desc + '. ' + moved2 + '(Hold onto something. The guide already eyes the next slot.)');
         try { game.tbRefreshTelegraphUI(); } catch (err) {}
         if (game.tbEndCheck()) return true;
         return true; // the reschedule IS the turn
       }
-      if (m.tsN % 3 === 0) {
+      // Nothing happens in the daytime slot. A blow struck there is something
+      // happening, and the guide goes looking for a better hour at once.
+      var woke = !!V.benign && struck;
+      if (woke) game.say('📅 Something HAPPENED in the daytime slot. The guide is already turning pages.');
+      if (woke || m.tsN % 3 === 0) {
         var nextIdx = (m.tsIdx + 1) % 5;
         m.tsHi = nextIdx;
         var nn2 = TS_VENUES[nextIdx];
-        game.say('📅 The TV guide flips. HIGHLIGHTED: ' + nn2.name + ' — ' + nn2.desc + '. One round. (Own this venue, or get bumped.)');
+        tsLightSlot(game, f, m, p);
+        game.say('📅 The TV guide flips. HIGHLIGHTED: ' + nn2.name + ' — ' + nn2.desc + '. One round, and you go with it, right under the guide. (Own this venue and you keep your feet' + (m.tsBumps ? '' : ', or get bumped') + '.)');
         try { game.audioEvent('tsHighlight', { venue: nn2.id }); } catch (err) {}
       }
       // THE DAYTIME SLOT: nothing happens here. It aims nothing and nothing lands.
@@ -817,6 +850,49 @@
     { id: 'daytime', name: 'DAYTIME SLOT', desc: 'nothing happens here. Glorious, boring nothing', benign: true },
   ];
 
+  // The slot on the board: the squares its own blow covers, so far as a person
+  // can stand there. Backed into a corner it has none, and the show books the
+  // nearest ground where it has at least three.
+  function tsLightSlot(game, f, m, p) {
+    tsClearSlot(f, m);
+    var max = game.tbGridMax(), pat = m.mdef.attack.pattern, own = function (x, y) { return p.mx === x && p.my === y; }, best = null;
+    for (var y = 0; y <= max; y++) for (var x = 0; x <= max; x++) {
+      var here = x === m.mx && y === m.my, far = Math.max(Math.abs(x - m.mx), Math.abs(y - m.my));
+      if ((best && far >= best.far) || (!here && !game.tbCanOccupy(m, x, y))) continue;
+      var there = Object.assign({}, m, { mx: x, my: y }), body = {};
+      game.fighterTiles(there).forEach(function (t) { body[t[0] + ',' + t[1]] = 1; });
+      var lit = game.tbPatternCells(there, pat, x, y).filter(function (q) {
+        return !body[q.cx + ',' + q.cy] && !game.tbTerrainAt(q.cx, q.cy) && (own(q.cx, q.cy) || game.tbCanOccupy(p, q.cx, q.cy));
+      });
+      if (lit.length >= 3) best = { far: far, x: x, y: y, lit: lit };
+    }
+    if (!best) return;
+    best.lit.forEach(function (q) { game.tbTerraform(q.cx, q.cy, 'slot'); });
+    m.tsSlot = { fromX: best.x, fromY: best.y, lit: best.lit.map(function (q) { return q.cx + ',' + q.cy; }) };
+  }
+  function tsClearSlot(f, m) {
+    if (m.tsSlot && f.terraform) m.tsSlot.lit.forEach(function (k) { if (f.terraform[k] === 'slot') delete f.terraform[k]; });
+    m.tsSlot = null;
+  }
+  // The page turns: the show is where the guide was lit, and so are you.
+  function tsMoveToSlot(game, f, m, p, nv, native) {
+    var s = m.tsSlot;
+    tsClearSlot(f, m);
+    if (!s || nv.benign) return '';
+    if (native) return 'You own the ground under you, and it lets the show go on around you. ';
+    game.tbStand(m, s.fromX, s.fromY);
+    if (s.lit.indexOf(p.mx + ',' + p.my) >= 0) return 'You are already standing in it. ';
+    var to = null;
+    s.lit.forEach(function (k) {
+      var q = k.split(',').map(Number), d = Math.max(Math.abs(q[0] - p.mx), Math.abs(q[1] - p.my)) * 100 + Math.abs(q[0] - p.mx) + Math.abs(q[1] - p.my);
+      if (game.tbCanOccupy(p, q[0], q[1]) && (!to || d < to.d)) to = { x: q[0], y: q[1], d: d };
+    });
+    if (!to) return 'There is no room in it for you, and the show goes on without. ';
+    game.tbStand(p, to.x, to.y);
+    f.tsSnap = { px: p.mx, py: p.my }; // carried there: not a step of yours
+    return 'The ground gets a new address and you go with it: you are in the slot, right under the guide. ';
+  }
+
   // ---------------- Network Note: note tables ----------------
   var NN_NOTES = [
     { id: 'vuln', kind: 'nerf', memo: 'THE HERO SHOULD BE MORE VULNERABLE',
@@ -897,7 +973,9 @@
       var f = this.tbfight;
       if (f && !f.over && typeof dmg === 'number' && dmg > 0 && !(opts && opts.sigW5NoMult)) {
         var atk = null, def = null;
-        try { atk = sourceKey ? this.tbFighter(sourceKey) : null; } catch (e) {}
+        // Your own strike comes with no key, only as 'you' (tbPlayerStrike):
+        // every number here that names your strikes passed them by.
+        try { atk = sourceKey ? this.tbFighter(sourceKey) : sourceLabel === 'you' ? this.tbFighter('p') : null; } catch (e) {}
         try { def = targetKey ? this.tbFighter(targetKey) : null; } catch (e) {}
         var mult = 1;
         if (f.tsDmgMult && f.tsDmgMult !== 1) {
@@ -1191,7 +1269,7 @@
       if (p.tsNative === V.id) { this.say('You already own ' + V.name + '.'); return false; }
       p.acted = true;
       p.tsNative = V.id;
-      this.say('🏟️ You plant your feet and declare ' + V.name + ' YOURS. Every venue has a native — for the rest of this slot, that is you. (Its hazards skip you. The claim ends at the next reschedule.)');
+      this.say('🏟️ You plant your feet and declare ' + V.name + ' YOURS. Every venue has a native — for the rest of this slot, that is you. (Its hazards skip you, and the next reschedule goes without you. The claim ends there.)');
       try { this.audioEvent('tsOwn', { venue: V.id }); } catch (err) {}
       this.tbAfterPlayerAction();
       return true;
@@ -1387,7 +1465,7 @@
           out.push(btn('tbSpCheapFulfill', '🤏 Fulfill cheap', 'On your terms: a sated voiceover announces less.'));
         }
       }
-      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Yours: its hazards skip you until the reschedule.'));
+      if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Yours until the reschedule: its hazards and the move skip you.'));
       // Hidden counters as pinned signs once its attack has been survived
       // ("If you don't know, it doesn't show"; after you know, it shows).
       const knownTo = (m) => { try { return !!(this.encTelegraphKnown && this.encTelegraphKnown(m)); } catch (e) { console.warn('[sigW5] known', e); return false; } };
@@ -1396,7 +1474,10 @@
       if (ts && ts.tsInit && knownTo(ts)) {
         const V = TS_VENUES[ts.tsIdx] || {};
         const H = ts.tsHi != null ? TS_VENUES[ts.tsHi] : null;
-        out.push(strip('📅 NOW: ' + (V.name || '?') + (H ? ' · NEXT: ' + (ts.tsBump ? TS_VENUES[5].name + ' (bumped)' : H.name) : '') + ' · BORING: ' + (ts.tsBump ? 'bumped' : (ts.tsBoring || 0) + '/2 (two still turns and you are bumped to daytime)')));
+        out.push(strip('📅 NOW: ' + (V.name || '?') + (H ? ' · NEXT: ' + (ts.tsBump ? TS_VENUES[5].name + ' (bumped)' : H.name + ', and it sets you down right under it') : '') + ' · BORING: ' + (ts.tsBump ? (ts.tsBumps > 1 ? 'dropped' : 'bumped') : (ts.tsBoring || 0) + '/2 (two still turns and ' + (ts.tsBumps ? 'it drops you and goes' : 'you are bumped to daytime') + ')')));
+      } else if (ts && ts.tsHi != null && !ts.tsBump) {
+        // The guide is there to be read by anybody ("Always readable, always in advance").
+        out.push(strip('📅 NEXT: ' + TS_VENUES[ts.tsHi].name + ', and it sets you down right under it.'));
       }
       // The reset count shows from the first round: its own words are "You can
       // count down. The number is always visible." Counted in rounds from here,

@@ -123,7 +123,8 @@ function startFight(Game, mid, said) {
     ok('strike: shutdown announced', said.some(t => /SHUTDOWN|shut/i.test(t)) || said.some(t => /walk/i.test(t)));
     // meet a demand
     waitPlayerTurn(Game);
-    Game.state.scholar.packKcal = 5000;
+    // real food: the demand is made of, and paid from, what you carry (w15 2026-12-27)
+    Game.state.scholar.inventory.push({ id: 'dried_meat', itemId: 'dried_meat', name: 'Dried Meat', units: 12, kcalEach: 250, kg: 0.1 });
     // force demands to exist (may need another cycle)
     let mm = Game.tbfight.fighters.find(x => x.kind === 'monster');
     if (!mm.sigStrike || !mm.sigStrike.demands) { runMonsterPhase(Game, said); mm = Game.tbfight.fighters.find(x => x.kind === 'monster'); }
@@ -255,6 +256,8 @@ function startFight(Game, mid, said) {
     const m = startFight(Game, 'eater', said);
     // give it poison via the real inventory path (hasItem reads inventory)
     try { Game.state.scholar.inventory = Game.state.scholar.inventory || []; Game.state.scholar.inventory.push({ itemId: 'poison', units: 1 }); } catch (e) {}
+    // the Strike and the Audit really take their food now, so it needs some of its own (w15 2026-12-27)
+    Game.state.scholar.inventory.push({ id: 'dried_meat', itemId: 'dried_meat', name: 'Dried Meat', units: 12, kcalEach: 250, kg: 0.1 });
     // the answer is offered only to a bearer who has learned it (2026-12-26)
     Game.state.villagerTricks = Object.assign(Game.state.villagerTricks || {}, { eater: true });
     runMonsterPhase(Game, said);

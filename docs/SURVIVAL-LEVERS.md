@@ -1,5 +1,29 @@
 # Survival levers and investigation register
 
+## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
+
+This is w6's find. On seeds 90815 and 90816, every fireless night came in a siege, with the beast
+within reach of the woodlot, and the pile held 0 to 4 logs. Traced in the base (ffde81b635):
+- Haven laid in fire.musterKeepDays of wood only once a muster held (the beast within 2) and the
+  yard was still open. On three of those four runs that window lasted 1 to 3 days.
+- A beast seen 3 or 4 tiles off for days before the muster was not laid in for.
+- Mending went ahead of the wood.
+- On 90816 the cistern's boiling took about 25 of the 36 logs laid in, in the first five shut days.
+- The shut sieges ran 10 to 40 days, far past any six-day stock.
+
+Proved by `scripts/godpath/test-siege-wood.js` (quick) and the `siege-wood-*` mutants. The 16
+is in evidence/2026-12-27/w12-siege-wood.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When Haven lays in a siege stock | havenWork.js havenUpkeepDay, havenSiegeSeen | mustered (beast within 2) and the yard open | also with no muster, while a wave-4+ beast is on the ground Haven watches (shelter.js musterWatchReach, the muster's own stand-down reach of 3) and the yard is open |
+| Wood or mending first | havenUpkeepDay woodFirst | wood first only when the hearth was short or it was cold | also while laying in for a siege |
+| The numbers | haven-work.json fire.musterKeepDays, shelter.js stand-down reach | 6 days, 3 tiles | unchanged: no new numbers, no dice |
+
+Left as it is (the lead's agent decision, 2026-12-27; logged for Steve): the boiling still spends
+the siege stock once the yard is shut. Clean water against a fire is a real tradeoff, and the long
+siege is the pressure the player has to break.
+
 ## Calm goes by the animal's state, on the hunt (2026-12-27, w12, agent/w12-calm-animals) [needs-eyes]
 
 The lead's order from w15's find: Calm reached no animal (every beast on a
@@ -3060,6 +3084,38 @@ Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
 
+## Three beasts that now do what they say (2026-12-27, w15, agent/w15-fight-faults-join)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared fights and the paired 16's
+terms: evidence/2026-12-27/beast-items/README.md.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Timeslot's slot | sigW5.js tsLightSlot, tsMoveToSlot | a line of text | the squares its blow covers; you are set down there when the page turns, unless you own the venue or were bumped |
+| Being dull to the Timeslot | sigW5.js tsReschedule | bumped to the harmless daytime slot as often as you liked | once; dull again and it goes, nothing won |
+| The Influencer's followers | sigW4.js spawnFan | a number | bodies on the board: 30 health, 5 to 10 a blow, four at most; those still standing sharpen its blow |
+| Favor the followers drain | sigW4.js, alienPlayers.js apAdjustFavor | none | one a round for each, from your fondest fan club |
+| The Audit's bill | sigW4.js sigAuditHook | always 20 health | 500 kcal of the food you carry, or 20 health if you have less |
+| The Audit's tax | sigW4.js auditTaxes | said, never taken | what you did most (your strike, or one ability) at half strength for two rounds |
+| The Strike's demands | sigW4.js meet | one press and it left, for nothing | 2,000 kcal you carry, the tool you hold, or three rounds of standing still, counted |
+| Your own strikes in wave-5 fights | sigW5.js tbDamage | tired, dramatic entrance, the Rerun's messages and owning a venue passed them by | they count |
+
+## Seven fights that did not do what they said (2026-12-26, w15, agent/w15-fight-faults)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared cases
+only (scripts/godpath/test-beast-faults.js, test-haven-gate-restore.js); **not
+measured over whole runs**: no new runs while the merges are being proved.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Breach (counts towards the crises the Table asks for) | game.js startCombat, havenGateRestore, havenLeftBehind | any fight on the ground beside Haven | a fight on Haven's own ground, or a thing that comes to the gate behind you or goes on to the door |
+| How near a one-square beast comes to burst | game.js encWantRange | four squares (the toad three), so the toad, the Drum-Belly and the Callback's ovation burst over empty ground | the burst's own spread |
+| The eel's discharge | game.js tbShockCells | any ground | water and the squares beside it, as its counter says |
+| The Influencer's followers | sigW4.js | a tenth more each on your friends' blows against it | a tenth more each on its own blow |
+| The Eater's growth and its reach into your pack | sigW4.js eaterAte | never | 15 for each 1000 kcal eaten in all; up to 500 kcal of real food a turn when you stand beside it |
+| The Timeslot's Daytime Slot | sigW5.js tsReschedule | a bump cancelled the blow being wound up, and you could strike there for the whole stay | it waits for that one blow; a strike there makes the guide pick the next slot, a round ahead |
+| An attack on a neighbour | corruption.js psychoViolenceTick | said "hurt badly", took nothing | the fight's own wounds, and the words for how it ended |
+
 ## Water runs from what is true (2026-12-26, w12, agent/w12-water)
 
 | Lever | Read in | Before | Now |
@@ -3107,6 +3163,25 @@ resident-days). An agent decision on the lead's call, not Steve's words;
 measured on fresh seeds 92201-92216 against 4e33de9051 before merging
 (evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
 
+## A legacy press says whether it fired (2026-12-27, w10, agent/w10-ability-fired)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What Game.activateAbility returns for a plain-id ability (blood_magic, dowsing, echo_location, field_medicine, herbal_remedy, purify, compost_king, cannibal_frenzy, time_skip) | game.js activateAbility; read by villager-build.js installWitnessWraps, abilityActions.js (feasted form), foodPower.js (the bill line), telemetry-hooks.js | always null | true when the press fired, false when refused |
+
+Survival-affecting through the party's witness: a party beside the bearer
+now witnesses a fired legacy press (npcWitnessAbility), which it never did
+(null read as "not used"), so villagers can learn these abilities by
+watching. A refused legacy press no longer runs the feasted form (its heal
+bonus measured 0 HP, but in a fight it marked a feasted combat use).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The food a refused legacy press costs | foodPower.js activateAbility | the tier cost was burned before the branch answered, refusal or not (except time_skip's and echo_location's prechecked refusals) | given back when the branch refuses (herbal "Not sick", purify "Not poisoned", compost_king, cannibal_frenzy, a treatment already used); dowsing on dry ground still pays, by design |
+
+Agent changes on the lead's calls (census follow-up 1; refusals honest),
+not Steve's words. Measured together on fresh seeds 93001-93016
+(evidence/2026-12-27/ability-fired-panel).
 ## Rob the Dead is not offered on a stripped body (2026-12-27, w10, agent/w10-grave-gate)
 
 | Lever | Where | Was | Now |

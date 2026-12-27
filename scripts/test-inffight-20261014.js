@@ -325,7 +325,10 @@ async function newDuelGame(seed, opts) {
     const wrFgDirect = Game.encWantRange(fg, { type: 'direct', range: 3 });
     console.log(`G3: wantRange hummice=${wrHum} toad=${wrToad} focus_group/burst=${wrFg} focus_group/direct=${wrFgDirect}`);
     ok('G3: hummice burst want-range unchanged', wrHum === 2, 'got ' + wrHum);
-    ok('G3: toad burst want-range unchanged', wrToad === 3, 'got ' + wrToad);
+    // It stopped one square short of its own croak and never reached anybody
+    // (w15 2026-12-26): a toad comes in to the croak's own spread.
+    const wrCroak = Game.encWantRange(toad, { type: 'burst', radius: 2 });
+    ok('G3: the toad closes to the spread of its croak', wrCroak === 2, 'got ' + wrCroak);
     if (FIX_ON) {
       ok('G3: focus_group burst want-range calibrated', wrFg === 1, 'got ' + wrFg);
       ok('G3: focus_group direct unaffected', wrFgDirect === 3, 'got ' + wrFgDirect);
