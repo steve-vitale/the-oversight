@@ -6239,7 +6239,7 @@
    "area": "instruments",
    "why": "a misspelt sit rule quietly plays the old one, so an arm compares the old rule with itself",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (rule && rule !== 'seen') throw",
+   "find": "  if (rule !== 'seen' && rule !== 'price') throw",
    "replace": "  if (false) throw",
    "checks": [
     {
@@ -43410,6 +43410,149 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-sit-on-hidden-price",
+   "area": "instruments",
+   "why": "The bots sit on what a player sees (the seat row), not on a door price printed only after the seat is taken.",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "const DEFAULT_RULE = 'seen';",
+   "replace": "const DEFAULT_RULE = 'price';",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-door-reach-ignores-reads",
+   "area": "instruments",
+   "why": "the bot's door reach stops counting the reads the card shows as met (+2 each), so Feared with one read is seen as near as Beloved with both and a least-short door is misjudged",
+   "file": "scripts/policies/capable.js",
+   "find": "DOOR_CLIMB0[pid] + price + READ_GAIN * met - b.bar",
+   "replace": "DOOR_CLIMB0[pid] + price - b.bar",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-door-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-wait-ignores-lost-veteran",
+   "area": "instruments",
+   "why": "the bot keeps holding a ready Table seat after a veteran dies during the wait, so the endgame's fights keep eating what the price counts (VETGUARD r49)",
+   "file": "scripts/policies/capable.js",
+   "find": "  return v < ctx.capWaitVetPeak;\n",
+   "replace": "  return false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-wait-vetguard.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-always-growing",
+   "area": "table",
+   "why": "the seat row says the case is still growing however long the price has stood still, so a player (and the bot) waits through overtime for nothing",
+   "file": "src/js/table.js",
+   "find": "        const growing = !m || best.margin > (m.best | 0) || (day - (m.day | 0)) < span;\n",
+   "replace": "        const growing = true;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-never-ticked",
+   "area": "table",
+   "why": "the day's end no longer records the best price, so the read can never say the case stopped growing in play",
+   "file": "src/js/overtime.js",
+   "find": "      try { if (typeof this.tableReadTick === 'function') this.tableReadTick(); } catch (e) { console.warn('table read endDay', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "bots-seen-ignores-growing",
+   "area": "instruments",
+   "why": "the seen bot no longer waits while the row says the case is still growing, so it sits before the door can carry (the sit-seen panel's loss)",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "    if (/still growing/.test(line) && !((pv.losses | 0) > 0)) return false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-carry-off-by-one",
+   "area": "table",
+   "why": "the seat read says the door would not be moved at the price where the sitting's best answers just carry it (the read and the resolution disagree by one)",
+   "file": "src/js/table.js",
+   "find": "carries: have >= bar0.bar,",
+   "replace": "carries: have > bar0.bar,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-skips-reads",
+   "area": "table",
+   "why": "the seat read's walk never plays the door's reads, so it can say a door would not be moved that the run's reads carry",
+   "file": "src/js/table.js",
+   "find": "            if (c.stay) { best = Math.max(best, walk(Ty)); continue; }\n",
+   "replace": "            if (c.stay) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-walks-live-run",
+   "area": "table",
+   "why": "the seat read's walk runs on the live run instead of a separate copy, so a door's answers (the Defiant tribute, a villager named away) change the real run each time the row is read",
+   "file": "src/js/table.js",
+   "find": "        this.state = JSON.parse(JSON.stringify(live));\n",
+   "replace": "        this.state = live;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-loses-run-functions",
+   "area": "table",
+   "why": "after the seat read the run is replaced by a JSON copy instead of the live object, so what JSON cannot hold (a function kept on the run) is lost and references to the run go stale",
+   "file": "src/js/table.js",
+   "find": "        this.state = live;\n        for (const k of Object.keys(own))",
+   "replace": "        this.state = JSON.parse(JSON.stringify(live));\n        for (const k of Object.keys(own))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-relay-simile-child",
+   "area": "table",
+   "why": "Adults only: the relay door's light answer said 'the way you'd show a child to bank a fire'; it now says a newcomer, and the adults-only scan must catch the child coming back",
+   "file": "src/data/table-beats.json",
+   "find": "the way you'd show a newcomer to bank a fire",
+   "replace": "the way you'd show a child to bank a fire",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
     }
    ]
   }

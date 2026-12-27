@@ -68,7 +68,6 @@ const ALLOWED = [
   ['src/data/plants.json', 'and never for children', 'a toxicology fact'],
   ['src/data/plants.json', 'children far fewer', 'a toxicology fact'],
   ['src/data/regions.json', "The children's harvest.", "a plant's folk name"],
-  ['src/data/table-beats.json', "the way you'd show a child to bank a fire", 'a simile'],
   ['src/js/app.js', 'decisions.children.length', 'DOM code'],
   ['src/js/audio-registry.js', 'Baby raccoon chatter', 'an animal recording'],
   ['src/js/carexplore.js', 'A kid, bored, decades before the end.', 'a desk carved before the Scattering'],
