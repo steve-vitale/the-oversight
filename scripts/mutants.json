@@ -46819,6 +46819,32 @@
      "cmd": "scripts/godpath/test-grave-gate.js"
     }
    ]
+  },
+  {
+   "id": "tapctx-misses-harness-ctx",
+   "area": "instruments",
+   "why": "an observer reads the ctx the harness hands the policy, where the press counters are",
+   "file": "scripts/godpath/lib.js",
+   "find": "    w[k] = function (G, ctx) { last = ctx; return policy[k].apply(policy, arguments); };",
+   "replace": "    w[k] = function (G, ctx) { return policy[k].apply(policy, arguments); };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-press-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-capable-unwired",
+   "area": "instruments",
+   "why": "the capable bot presses (and counts) its vile-need actions each day",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { VN.press(Game, ctx); } catch (e) { note(ctx, 'vile-need: ' + e.message); } // VILENEED=1 only",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-press-counts.js"
+    }
+   ]
   }
  ]
 }
