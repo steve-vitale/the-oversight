@@ -37310,7 +37310,7 @@
    "why": "Striking somebody who has given up is a crime, not a defence of yourself.",
    "file": "src/js/party.js",
    "area": "combat",
-   "find": "if (ok !== false && this.recordCrime) this.recordCrime('attack'",
+   "find": "if (ok !== false && this.recordCrime && !t.raider) this.recordCrime('attack'",
    "replace": "if (false) this.recordCrime('attack'",
    "checks": [
     {
@@ -46700,6 +46700,9 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-calm-animals.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
     }
    ]
   },
@@ -48388,6 +48391,136 @@
    "checks": [
     {
      "cmd": "scripts/test-freezing-read.js"
+    }
+   ]
+  },
+  {
+   "id": "exile-nobody-comes",
+   "area": "brain",
+   "why": "Sent away for freeloading or the phoenix fires, you are told they will come, and the uprising waits for stage 3. Leaving the stage alone lets the warning lie again; test-exile-they-come.js must see nobody came.",
+   "file": "src/js/betrayal.js",
+   "find": "if (!(j.stage >= 3)) j.stage = 3;",
+   "replace": "/* stage left */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-exile-they-come.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-never-on-the-board",
+   "area": "brain",
+   "why": "A raid answered with a fight at Haven goes back to being fought off the board; test-raid-board.js must see no fight.",
+   "file": "src/js/raidFight.js",
+   "find": "return !!this.map && !this.inCombat() &&",
+   "replace": "return false &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-run-and-nothing-is-settled",
+   "area": "brain",
+   "why": "The bearer runs and nobody fights on, pays or bleeds; test-raid-board.js must miss the settlement.",
+   "file": "src/js/party.js",
+   "find": "      this.raidFightHandOver(f, result);",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-survivors-healed",
+   "area": "brain",
+   "why": "Those left when the bearer runs meet Haven's line whole again; test-raid-board.js must see the wounds gone.",
+   "file": "src/js/raidFight.js",
+   "find": "temperament: temper(x.villagerId), hp: x.hp }",
+   "replace": "temperament: temper(x.villagerId) }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raider-is-a-murder",
+   "area": "brain",
+   "why": "Killing a raider is booked at Haven as the murder of a neighbour; test-raid-board.js must see the crime.",
+   "file": "src/js/game.js",
+   "find": "if (t.raider) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raider-in-havens-health",
+   "area": "brain",
+   "why": "A raider's wounds are written into Haven's own health; test-raid-board.js must see a stranger there.",
+   "file": "src/js/game.js",
+   "find": "|| f.alienPid || f.raider) return;",
+   "replace": "|| f.alienPid) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-gone-on-reload",
+   "area": "brain",
+   "why": "A reload in the middle drops the band as ghosts; test-raid-board.js must miss them.",
+   "file": "src/js/game.js",
+   "find": "personGone = !(tbS.signatureState || {}).raid;",
+   "replace": "personGone = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-led-by-nobody",
+   "area": "brain",
+   "why": "The fight forgets who leads the band; test-raid-board.js must see another name.",
+   "file": "src/js/raidFight.js",
+   "find": "leader: (lead || foes[0]).id,",
+   "replace": "leader: null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raider-strikes-as-anybody",
+   "area": "brain",
+   "why": "The bold strike no harder than the rest on the board; test-raid-board.js must see the wrong blow asked for.",
+   "file": "src/js/party.js",
+   "find": "S_combat.roll(h.dmg || [6, 12])",
+   "replace": "S_combat.roll([6, 12])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "raid-dead-champion-walks-home",
+   "area": "brain",
+   "why": "The dead champion carries the hate home; test-raid-board.js must see it said.",
+   "file": "src/js/villageAgency.js",
+   "find": "champ && champ.id && fallenFoes.indexOf(champ.id) >= 0",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
     }
    ]
   }

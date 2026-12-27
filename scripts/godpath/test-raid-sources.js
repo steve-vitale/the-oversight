@@ -456,7 +456,11 @@ const T = K.reporter('test-raid-sources');
   let ff = 0; const ff0 = G.fieldFight;
   G.fieldFight = function () { ff++; return ff0.apply(this, arguments); };
   G.state.pendingRaidDefense = { villageId: ov3.id, champion: 'Champ', raiders: ['A', 'B'], party: [], demand: 2000, day: day() };
+  // The line without the bearer; with them at Haven it is on the board
+  // (raidFight.js, test-raid-board.js).
+  const px0 = G.map.px; G.map.px = (v.px ?? 4) + 1;
   const fought = G.answerRaidDefense('fight');
+  G.map.px = px0;
   G.fieldFight = ff0;
   T.ok('fight runs real fights, one per raider met', ff >= 1 && (fought === 'fought' || fought === 'lost'), fought + ' ' + ff);
 

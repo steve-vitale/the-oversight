@@ -11021,6 +11021,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               try {
                 if (ft.alienPid) {
                   personGone = (typeof this.apPersona === 'function') ? !this.apPersona(ft.alienPid) : false;
+                } else if (ft.raider) {
+                  personGone = !(tbS.signatureState || {}).raid; // their roster is another village's
                 } else if (ft.villagerId) {
                   const roster = (this.state.village && this.state.village.roster) || [];
                   personGone = !roster.includes(ft.villagerId);
@@ -19426,7 +19428,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Stable per villager (not random each call) so you can recognize them.
     descriptorBase(vid) {
       const v = (this.data.villagers || []).find(x => x.id === vid)
-        /* unified: getPerson */ || {};
+        || (this.raiderPerson && this.raiderPerson(vid)) || {};
       let pro = v.pro;
       if (!pro) pro = ['she', 'he', 'they'][this._hashStr(vid) % 3];
       const age = v.age || 30;
@@ -39765,7 +39767,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return fighters;
     },
     tbSyncHumanHealth(f) {
-      if (!f || !f.villagerId || f.alienPid) return;
+      if (!f || !f.villagerId || f.alienPid || f.raider) return; // a raider's wounds are not Haven's to keep
       if (f.kind === 'ally' && f.villageId && f.villageId !== 'haven') {
         if (this.titanSyncAllyHealth) this.titanSyncAllyHealth(f);
         return;
@@ -42150,7 +42152,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (curCell === 'door') {
         const s = this.state.scholar;
         // Remember monster positions before ending combat — they stay.
-        const monsterPositions = f.fighters
+        const monsterPositions = (f.raid ? [] : f.fighters)
           .filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive)
           .map(m => ({ id: m.monsterId, mx: m.mx, my: m.my, hp: m.hp }));
         const wasInside = s.insideHaven;
@@ -42318,6 +42320,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // is not — you hit a wall, not an exit.
         this.say('🚪 You hurl yourself at the barrier — no escape that way. The fight continues here.');
         return true; // consumed the push attempt
+      }
+      // Raiders came for the stores: they let you go (raidFight.js).
+      if (f.raid) {
+        this.say('🚪 BARRIER CROSSED — you crash through to a new area. Nobody comes after you.');
+        p.fled = true;
+        this.tbEnd('fled');
+        return true;
       }
       // 50% to break contact at the barrier — but only against things that
       // can actually pursue. HONEST PURSUIT (break-it turtle 2026-10-08): a
@@ -43408,7 +43417,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const theirs = o => o.kind === 'hostile' && !!o.villagerId && !o.alienPid;
       if (!this.tbfight || this.tbfight.over || theirs(by) === theirs(t)) return false;
       const h = theirs(t) ? t : by, whose = by.kind === 'player' ? 'your' : `${by.name}'s`;
-      if (h === t && this.npcTemper && this.npcTemper(t.villagerId) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
+      if (h === t && (t.temper || (this.npcTemper && this.npcTemper(t.villagerId))) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
       this.tbKneel(h, h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
       return true;
     },
@@ -43701,7 +43710,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // Instrumentation: global fire count for sweep measurement
               // (behavior-neutral; no RNG, no flow change).
               this._whiffGuardFiredTotal = (this._whiffGuardFiredTotal || 0) + 1;
-              if (f.betrayal) this.say('It comes apart — neither side can reach the other. The fight breaks off; they back away into the dark.');
+              if (f.betrayal || f.raid) this.say('It comes apart — neither side can reach the other. The fight breaks off; they back away into the dark.');
               else this.say('It comes apart — no one in reach, no one chasing. The fight ends; they melt back into the wilds.');
               for (const m of (f.fighters || [])) {
                 if (m && (m.kind === 'monster' || m.kind === 'hostile') && m.alive && !m.fled) m.fled = true;
@@ -44177,6 +44186,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       this.say(kl[Math.floor(Math.random() * kl.length)]);
       try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
+      // A raider is another fire's to bury: their roster loses them when the raid is settled.
+      if (t.raider) return;
       // THE murder event: exactly one, witness-gated, right here.
       // (registerDeath below must NOT fire it again — one killing, one
       // village reaction. Unwitnessed: the crime is recorded as unsolved
@@ -46448,7 +46459,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // exact text per fight: the first strike announces, later
           // identical strikes stay silent, a different attacker/target/
           // verb still voices, a new fight re-announces.
-          this.sayOncePerFight(`${v.name} ${a.type === 'strike' ? 'strikes' : 'harries'} the ${this.encTheName(t)}.`);
+          this.sayOncePerFight(`${v.name} ${a.type === 'strike' ? 'strikes' : 'harries'} ${this.fighterIsPerson(t) ? t.name : 'the ' + this.encTheName(t)}.`);
           // sourceKey (2026-10-14): pass the striker's key so source-keyed
           // hooks see who hit — party-formal flank/point, War Cry rallyBuff.
           const _landed = this.tbDamage(t.key, dmg, v.name, v.key, { strike: a.type === 'strike' });
@@ -52472,6 +52483,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.state && this.state.arenaContest) return 'the arena';
         const fight = f || this.tbfight || {};
         if (fight.betrayal) return 'betrayal';
+        if (fight.raid) return 'the raid';
         if (fight.tableTrial) return 'the table trial';
         if (fight.coalitionArena) return 'the coalition arena';
         const fighters = fight.fighters || [];

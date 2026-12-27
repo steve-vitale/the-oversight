@@ -2952,6 +2952,8 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most, by blows whose striker they saw (not a trap, a wound's toll, a blow out of cover or one while blind); nobody has: the nearest, you first |
 | Somebody beaten with an enemy beside them | party.js tbWayClear | knelt, whatever ground was open | runs for ground they can reach this turn with none of you beside it, and is gone next turn unless run down; caught, held or hemmed in, they kneel |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
+| Somebody in an attacker's way | party.js (raider and rebel steps) | they walked in a straight line and stopped if anybody stood in it, their own side too: 28 to 55 of 100 turns in an uprising ended with no step and no blow | they walk round, by the way beasts and friends do |
+| Where a big animal stands when a fight opens | game.js startCombat | only its corner was looked at, so its body could open on you, a friend or a tree | its whole body on free ground if there is any, never on anybody, as far off as a small one would open |
 | A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
 
 No number was tuned. How the runs move is measured branch by branch; see the evidence README.
@@ -3083,6 +3085,29 @@ membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
 Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
+
+## Sent away, and still there after dawn (w15, 2026-12-26)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who the uprising comes for | betrayal.js exilePlayer, justice.js justiceTick | sent away by the moot, or fled it | sent away for freeloading or the phoenix fires too |
+
+No number moved. Every one of them was told it would happen; leaving before dawn is still safe. Neither
+bot is sent away in the runs we have, so no run measures it.
+
+## A raid you answer with a fight is fought on the board (w15, 2026-12-26) [needs-eyes]
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who fights a raid when the bearer is at Haven | villageAgency.js answerRaidDefense, raidFight.js | up to 4 of Haven's people, each against one of theirs, one after another; the bearer takes no part | the bearer, whoever travels with them and the same up to 4, on the board against the whole band at once |
+| Who fights when the bearer is away | the same | the line, without the bearer | unchanged |
+| A raider's health, blow and pace | migration.json raids.raider | 90, 6-12 (bold 8-14), 3 | unchanged, now read on the board too |
+| When a raider stops | party.js tbBroken | the line fight's own flight rule | on the board, the rule for anybody who comes at you: own wounds and what they see, their leader's fall most |
+| Running from it | raidFight.js raidFightHandOver | could not be done | Haven's line finishes it with whoever is left, wounds kept |
+
+No number moved. What the settlement costs (stores if the line breaks, their dead, the feeling between the two
+fires) is one function for both ways. The bearer can now be hurt or killed in a raid they chose to fight.
+The paired runs are in evidence/2026-12-26/raid-board/README.md.
 
 ## Three beasts that now do what they say (2026-12-27, w15, agent/w15-fight-faults-join)
 

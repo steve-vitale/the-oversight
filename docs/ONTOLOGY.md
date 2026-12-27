@@ -2072,6 +2072,22 @@ Character progression. XP, levels, abilities.
 
 **Consumes:** scholar.xp, scholar.abilities, abilitySlots() (game.js), accrueRelicBond(item) (game.js)
 
+### raid-fight (`raidFight.js`)
+A raid you answer with a fight is fought on the board when you are at Haven: the band that came, against you and Haven's line (w15 2026-12-26).
+
+**Provides:** raidOnBoard() -> true when the bearer stands on Haven's own ground and no other fight is open, startRaidFight(pr, village) -> 'board' | 'no-fighters': puts the band and Haven's fighters on the board, raiderPerson(vid) -> the record of one of the band while the fight is on, or null, raidFightDone(fight) -> settles a raid the board finished (villageAgency.js _raidSettle), raidFightHandOver(fight, result) -> the bearer fell or ran: who is left fights it out, then it is settled
+
+**Rules:**
+- at_haven_only: away from Haven the line fights without the bearer, as it did before (code: raidOnBoard, villageAgency.js answerRaidDefense)
+- their_real_numbers: health, blows and pace are migration.json raids.raider, the bold hit as much harder as they do in the line fight; nothing here has a number of its own (code: raiderFighter)
+- who_came: one fighter for each of the band the card counted, champion, leader and bold; their leader's fall weighs on the rest (code: startRaidFight, party.js tbBroken)
+- one_settlement: board, line, or board and then line, a raid leaves the same things behind through one function (code: _raidSettle)
+- not_ours: a raider is nobody of Haven's: no murder, no case, no trust, no health kept at Haven (code: game.js tbHostileFalls, tbSyncHumanHealth; party.js)
+- names_as_known: the champion is named at the card; the rest are as they look until the System names people (code: displayName)
+- run_and_it_goes_on: they came for the stores and do not follow; Haven's line meets whoever is still up, with the wounds they have (code: raidFightHandOver)
+
+**Consumes:** _raidFoes, _raidLineFight, _raidSettle (villageAgency.js), _musterAway (hierarchy.js), tbHumanFighter, tbPlaceHumans (game.js), Game.data.migration.raids, state.otherVillages
+
 ### raid-sources (`raidSources.js`)
 RAIDS HAVE A KNOWN SOURCE (Steve 2026-12-17: "raids arent
 

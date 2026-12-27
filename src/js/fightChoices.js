@@ -632,9 +632,9 @@
     if (G.hasItem && G.hasItem('gravity_well')) out.push({ id: 'act:well', group: 'act', label: 'Gravity well', promise: 'Holds everything within 3 squares for 2 turns. One use.' });
     if ((f.shouts || 0) < 2) out.push({ id: 'act:shout', group: 'act', label: 'Shout', promise: `Noise scatters what fears it. ${2 - (f.shouts || 0)} left this fight.` });
     if (foes.some(m => G.lockpickIs && G.lockpickIs(m)) && (s.inventory || []).some(i => (i.units || 0) > 0 && (i.kcalEach || 0) > 0)) out.push({ id: 'act:offer', group: 'act', label: 'Offer it food', promise: 'From your pack.' });
-    if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
+    if (foes.some(m => m.kind === 'hostile' && !m.raider) && G.tbTalkTactics) {
       // Whom, and what to say: everything you could say, to each who would hear it.
-      const hear = foes.filter(m => m.kind === 'hostile');
+      const hear = foes.filter(m => m.kind === 'hostile' && !m.raider);
       // What you can see of them is what the card says (tbTalkRead cue).
       const cueOf = (h, t) => { try { const c = G.tbTalkRead ? G.tbTalkRead(h, t.id).cue : ''; return c ? ' ' + c + '.' : ''; } catch (e) { warn('talk cue', e); return ''; } };
       for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: (hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.') + cueOf(h, t),
@@ -656,7 +656,7 @@
     // Somebody who gave up can still be struck: said plainly, listed last.
     if (!p.acted) for (const o of knelt) {
       if (cheb(o.mx, o.my, p.mx, p.my) > 1 || !canStrikeWith(w)) continue;
-      const seen = f.fighters.some(x => x !== o && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && G.canSee(x.mx, x.my, o.mx, o.my));
+      const seen = !o.raider && f.fighters.some(x => x !== o && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && G.canSee(x.mx, x.my, o.mx, o.my));
       out.push({ id: 'act:struck:' + o.key, group: 'more', label: `Strike ${o.name} on the ground`, promise: `They have given up.${seen ? ' It will be seen.' : ''} Your action.`, risky: true, target: o.key });
     }
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });

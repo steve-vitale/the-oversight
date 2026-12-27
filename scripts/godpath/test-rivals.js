@@ -239,8 +239,11 @@ const T = K.reporter('test-rivals');
   // seals it (AGENTS.md: already-resolved totals go through sealDamageResult).
   G.fieldFight = function (vid0, mdef) { met.push(mdef.name); const o = Object.assign({}, outs[met.length - 1] || { outcome: 'mFlee', vTaken: 0 }); return this.sealDamageResult(o, [[vid0, o.vTaken]]); };
   const dead0 = new Set((S.corpses || []).map(c => c.villagerId));
+  // With the bearer at Haven a raid is fought on the board (raidFight.js,
+  // test-raid-board.js); this is the line fighting it without them.
+  const px0 = G.map.px; G.map.px = (S.village.px ?? 4) + 1;
   const res = G.answerRaidDefense('fight');
-  G.fieldFight = ff0;
+  G.map.px = px0; G.fieldFight = ff0;
   const killed = (S.corpses || []).find(c => !dead0.has(c.villagerId) && c.cause === 'raid-defense');
   T.ok('the champion, found on their roster by name, is named as the killer', killed && killed.killerId === foeA.id, JSON.stringify({ res, met, k: killed && killed.killerId }));
   T.ok('their killer earns the fight deed (fight_won, Haven\'s rate)', ((G.rivalsState().v[ov.id].xp[foeA.id] || {}).combat || 0) === D.fight_won.n);

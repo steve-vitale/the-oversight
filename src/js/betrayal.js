@@ -3081,7 +3081,10 @@
   // ---------- 9. EXILE IS A PHASE ----------
   exilePlayer(how) {
     const s = this.state.scholar;
-    try { this.justiceState().exiled = true; this.justiceState().exileDay = s.day; } catch (e) {}
+    // THEY'LL COME, WHICHEVER WAY YOU WERE SENT (2026-12-26): the uprising waits
+    // for stage 3 (justice.js), which only the moot and the flight from it set.
+    // Freeloading and the phoenix fires gave the same warning and nobody came.
+    try { const j = this.justiceState(); j.exiled = true; j.exileDay = s.day; if (!(j.stage >= 3)) j.stage = 3; } catch (e) { console.warn('[betrayal] exile stage', e); }
     // CRISIS (Steve 2026-10-09): the schism — the moot cast YOU out.
     try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) { console.warn('[betrayal] fireCrisis', e); }
     this.say(`Exiled. You leave with what you carry — nothing more. Behind you, Haven keeps its fire. Ahead: the world, which just got much bigger.`);
