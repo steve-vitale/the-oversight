@@ -531,7 +531,11 @@ const BASELINE = {
   // Mostly it is the shared draws moving when a neighbour's snare catches:
   // with that night on a stream of its own, old list against new gives HUNT
   // 21 and 18, FORAGE 6 and 5. Tolerance stays 25%; nothing loosened.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 4, SEEK: 19, HUNT: 14 },
+  // Re-pinned the same day (w5, traps close by nights): a neighbour's snare
+  // draws nothing now, so the draws move once more: HUNT 14 -> 25, FORAGE
+  // 4 -> 8; the rest stay in the bar. And the old animal list gives this very
+  // panel, number for number, so what a trap can hold moved nothing by itself.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 25 },
 
 
 };

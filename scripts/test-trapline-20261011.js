@@ -204,13 +204,14 @@ function withRoll(value, fn) {
     const trap = (tile.traps || [])[0];
     ok('E4 trap is set', !!trap);
     tile.wildlife = { cottontail_rabbit: 6 }; // below the authored carrying capacity (8)
-    // Exercise the real day-end caller, controlling only its trap catch roll.
+    // Exercise the real day-end caller, preparing only the trap's nights.
     // Ecology runs before traps; compare the actual stock at trap-check time.
     const checkTraps = Game.checkTraps;
     let calls = 0, dawn;
     Game.checkTraps = function (...args) {
       calls++;
       const stockBefore = tile.wildlife.cottontail_rabbit;
+      require('./godpath/lib').ripeTraps(this); // its nights have come (no catch roll since 2026-12-27)
       const result = withRoll(0.01, () => checkTraps.apply(this, args));
       dawn = {
         carcasses: (this.state.scholar.inventory || []).filter(i => i.foodState === 'carcass').length,

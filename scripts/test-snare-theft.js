@@ -74,7 +74,7 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   const ov = ovs[0];
   const home = { x: ov.x, y: ov.y };
   const dawn = async (near) => {
-    t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: s.day - 1, uses: 10 }];
+    t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: s.day - 1, uses: 10, near: 1 }]; // its nights have come
     t.trapShy = {};
     t.wildlife = { cottontail_rabbit: 5 };
     for (const o of ovs) { o.x = 999; o.y = 999; }
@@ -91,14 +91,18 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   for (const o of ovs) { o.x = home.x; o.y = home.y; }
   ov.x = home.x; ov.y = home.y;
 
-  // 4. The other havens' lines.
-  t.traps = [];
+  // 4. The other havens' lines (none left from the dawns above, set for fires that have moved).
+  for (const row of tiles) for (const q of row) q.traps = [];
   for (const o of ovs) { o.x = 999; o.y = 999; }
   ov.x = wild.x; ov.y = wild.y + 1; // its fire beside the wild tile
-  // Their checker tries spots around the fire (each roll a fresh spot).
+  // They set on the wild ground near the fire with the most to take, no roll
+  // (w5 2026-12-27; it was a spot drawn at random).
   const R = Math.random; let k = 0;
-  Math.random = () => [0.1, 0.5, 0.9, 0.3, 0.7, 0.2, 0.05][k++ % 7];
+  Math.random = () => { k++; return R(); };
   try { for (let i = 0; i < 4; i++) await quietLog(() => G.havenSnareDaily()); } finally { Math.random = R; }
+  ok('their line draws nothing', k === 0, String(k));
+  const lines = []; for (const row of tiles) for (const q of row) if ((q.traps || []).length) lines.push(q.traps.length);
+  ok('and no two traps are set on one ground', lines.length > 0 && lines.every(n => n === 1), JSON.stringify(lines));
   let theirs = null;
   for (let y = 0; y < tiles.length && !theirs; y++) for (let x = 0; x < tiles[y].length && !theirs; x++) {
     const tr = (tiles[y][x].traps || []).find(q => q.owner === ov.id);

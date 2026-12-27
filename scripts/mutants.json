@@ -43626,8 +43626,8 @@
    "area": "prey",
    "why": "every wire closes on its first night, whatever the trapper's skill; test-trap-line.js must fail",
    "file": "src/js/fieldStores.js",
-   "find": "if (tr.near < 1 - 1e-9) continue;",
-   "replace": "if (tr.near < 0) continue;",
+   "find": "if (tr.near < 1 - 1e-9) return false;",
+   "replace": "if (tr.near < 0) return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-trap-line.js"
@@ -43717,8 +43717,8 @@
    "area": "prey",
    "why": "your own snare still holds only what the old list names; test-trap-line.js must fail",
    "file": "src/js/game.js",
-   "find": "(this.trapTakes ? this.trapTakes(recipe) : recipe.catches || [])",
-   "replace": "(recipe.catches || [])",
+   "find": "this.trapTakes(recipe).filter(sid => (_wl[sid]",
+   "replace": "(recipe.catches || []).filter(sid => (_wl[sid]",
    "checks": [
     {
      "cmd": "scripts/godpath/test-trap-line.js"
@@ -43761,6 +43761,110 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-yours-rolls",
+   "area": "prey",
+   "why": "your trap is a draw each dawn again; test-traps-caused.js must fail",
+   "file": "src/js/game.js",
+   "find": "this.trapNight(trap, trapChance, _shy.level)",
+   "replace": "Math.random() < trapChance",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-yours-never-wary",
+   "area": "prey",
+   "why": "ground that has learned your trap closes it as soon as fresh ground; test-traps-caused.js must fail",
+   "file": "src/js/game.js",
+   "find": "this.trapNight(trap, trapChance, _shy.level)",
+   "replace": "this.trapNight(trap, trapChance, 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-theirs-rolls",
+   "area": "prey",
+   "why": "a neighbour's snare is a draw each dawn again; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!this.trapNight(m.tr, 0.4, shy.level)) {",
+   "replace": "if (Math.random() >= 0.4) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-nights-kept",
+   "area": "prey",
+   "why": "a trap that has closed once closes every night after; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "tr.near = Math.max(0, tr.near - 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-least-taken",
+   "area": "prey",
+   "why": "a trap takes the kind there is least of, so the scarce go first; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "(n[b] - n[a]) || (a < b ? -1 : 1))[0]",
+   "replace": "(n[a] - n[b]) || (a < b ? -1 : 1))[0]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-on-your-ground",
+   "area": "prey",
+   "why": "the neighbours set their wire on the ground your snare stands on; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "|| (tiles[y][x].traps || []).length) continue;",
+   "replace": "|| (tiles[y][x].traps || []).some(tr => tr.owner === ov.id)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-poorest-ground",
+   "area": "prey",
+   "why": "the neighbours set on the ground with the least; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "near.sort((a, b) => (b.n - a.n)",
+   "replace": "near.sort((a, b) => (a.n - b.n)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-mender-same",
+   "area": "prey",
+   "why": "a mender's trap wears as fast as anyone's; test-traps-caused.js must fail",
+   "file": "src/js/game.js",
+   "find": "trap.wear = (trap.wear || 0) + 1 - Math.min(1, Math.max(0, this.modTarget('tool.decay_slow', 0)));",
+   "replace": "trap.wear = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
     }
    ]
   },

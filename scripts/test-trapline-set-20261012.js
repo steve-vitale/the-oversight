@@ -142,7 +142,8 @@ function stripKnives(Game) {
     // The pinned 0.01 would also make the neighbour theft certain
     // (fieldStores.js, f2144e399e); T5 is the catch chain, so theft is off.
     const restoreTheft = noSnareTheft(Game);
-    const realR = Math.random; Math.random = () => 0.01; // force the catch roll
+    require('./godpath/lib').ripeTraps(Game); // its nights have come (no catch roll since 2026-12-27)
+    const realR = Math.random; Math.random = () => 0.01;
     Game.checkTraps();
     Math.random = realR;
     restoreTheft();
