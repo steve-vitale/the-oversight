@@ -43776,6 +43776,45 @@
      "cmd": "scripts/godpath/test-trap-line.js"
     }
    ]
+  },
+  {
+   "id": "trap-line-never-learns",
+   "area": "prey",
+   "why": "a trapper goes on expecting full wires however many walks come home empty; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "      kcal *= paid;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-empty-walk-unnoted",
+   "area": "prey",
+   "why": "an empty walk is not remembered; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "        this._lineNotePaid(vid, found, went && went.promise);\n",
+   "replace": "        if (found) this._lineNotePaid(vid, found, went && went.promise);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-haven-finds-unread",
+   "area": "prey",
+   "why": "a new trapper does not hear what Haven's walks have found; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "p._haven != null ? p._haven : 1",
+   "replace": "1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
   }
  ]
 }

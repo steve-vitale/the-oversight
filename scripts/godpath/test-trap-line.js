@@ -96,6 +96,19 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('walked today it is worth no trip; after three nights it is', !(w0 > 0) && w3 > 0 && t3.tx === wild.x && t3.ty === wild.y && t3.parts === t3.dist, JSON.stringify({ t0, w0, t3, w3 }));
   const pick = (G.foodWorkPick(hand, 0) || []).find(c => c.kind === 'FORAGE'), usual = G.foodReturnExpect(hand)[pick.foodRole];
   ok('its weight is their food trip\'s, by what each brings a part', Math.abs(w3 - pick.w * t3.per / usual) < 0.01, JSON.stringify({ w3, pick, usual }));
+  // 7b. A trapper learns what the walk is worth, as from any food trip: wires
+  // that stood three nights and held nothing are expected to hold less.
+  // (w5 2026-12-27: one Haven sent 214 walks for 248 kcal each, promised 1,640.)
+  v.linePaid = {};
+  const wires = n => { T.traps = [1, 2, 3, 4].map(i => ({ recipeId: 'snare', owner: 'home', by: hand, setDay: s.day - 3, walked: s.day - 3, uses: 10, mx: 4, my: 4, held: i <= n ? { id: 'cottontail_rabbit', kcal: rabbit, day: s.day } : null })); };
+  const hope = who => { wires(0); return G.homeLineTrip(who, hx, hy, 3); };
+  wires(0); await walk(); const e1 = hope(hand); await walk(); const e2 = hope(hand);
+  ok('an empty walk is remembered, and the next is wanted less', e1.per < t3.per * 0.6 && G.homeLineWeight(hand, e2, 0) < w3 * 0.6, JSON.stringify({ t3, e1, e2 }));
+  wires(4); await walk(); const e3 = hope(hand);
+  ok('and a full line wins it back', e3.per > e2.per * 2 && e3.per > 0, JSON.stringify({ e2, e3 }));
+  v.linePaid = { [hand]: 1, _haven: 0.25 }; const other = G._linePaid(plain);
+  ok('one who has not walked it goes by what Haven has found', other === 0.25 && G._linePaid(hand) === 1);
+  v.linePaid = {}; v.lineMeat = {}; wires(0); for (const q of T.traps) q.walked = s.day - 3;
   v.lineMeat = { [hand]: { snare: 60 } };
   ok('someone whose wires have only held squirrels expects squirrels', G.homeLineTrip(hand, hx, hy, 3).kcal === 240 && t3.kcal > 240, JSON.stringify(G.homeLineTrip(hand, hx, hy, 3)));
   G.stockPantry(9000000, 'scene stores', { pieceKcal: 500 });
