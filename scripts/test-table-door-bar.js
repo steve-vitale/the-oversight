@@ -44,10 +44,13 @@ function ok(name, cond, extra) {
 
   // Prices from the bot's own margin: the first price at which Feared holds
   // (margin 2) and an Indispensable price two short (margin <= -2).
-  const priceAt = (pid, want, up) => { for (let p = 1; p <= 30; p++) { const m = doorMargin(Game, pid, p); if (up ? m >= want : m > want) return up ? p : p - 1; } return null; };
-  const pF = priceAt('feared', 2, true);
-  const pI = priceAt('indispensable', -2, false);
-  ok('the margins come from the game\'s bar', pF > 0 && pI > 0 && doorMargin(Game, 'indispensable', pI) <= -2, JSON.stringify({ pF, pI, mF: doorMargin(Game, 'feared', pF), mI: doorMargin(Game, 'indispensable', pI) }));
+  // The margin is the door's reach (capable.js DOOR_CLIMB0: climb + price +
+  // 2 per read met, the lead's call (b) 2026-12-26) against the game's bar;
+  // updated on purpose from the per-door fit. met is the reads the card shows.
+  const priceAt = (pid, want, up, met) => { for (let p = 1; p <= 30; p++) { const m = doorMargin(Game, pid, p, met); if (up ? m >= want : m > want) return up ? p : p - 1; } return null; };
+  const pF = priceAt('feared', 2, true, 0);
+  const pI = priceAt('indispensable', -2, false, 4);
+  ok('the margins come from the game\'s bar', pF > 0 && pI > 0 && doorMargin(Game, 'indispensable', pI, 4) <= -2, JSON.stringify({ pF, pI, mF: doorMargin(Game, 'feared', pF, 0), mI: doorMargin(Game, 'indispensable', pI, 4) }));
   const reads = (n) => Array.from({ length: n }, (_, i) => `fact${i} 1+ (you have 2)`).join('; ');
   const door = (name, price, nReads) => `<p><b>◈ ${name}</b> — earned. The table's price on this door: +${price}. It will read: ${reads(nReads)}.</p>`;
   const prompt = '<p>Choose your door.</p>' + door('Indispensable', pI, 4) + door('Feared', pF, 0);
@@ -70,7 +73,7 @@ function ok(name, cond, extra) {
   const pr2 = '<p>Choose.</p>' + door('Feared', pF, 0);
   const pr3 = '<p>Choose.</p>' + door('Feared', pF + 2, 0);
   const s2 = scoreTableOption(Game, oF, {}, pr2, {}), s3 = scoreTableOption(Game, oF, {}, pr3, {});
-  ok('margin 2 and margin 4 differ only by the price term', Math.abs((s3 - s2) - 4) < 1e-9, JSON.stringify({ s2, s3 }));
+  ok('margin 2 and margin 4 differ only by the price tiebreak (0.5 a point)', Math.abs((s3 - s2) - 1) < 1e-9, JSON.stringify({ s2, s3 }));
 
   // 3. A weakened door: no printed price, no bar term.
   const prW = '<p>The offer changes.</p><p><b>◇ Feared</b> — weakened terms (standing 30)</p>';
@@ -82,11 +85,11 @@ function ok(name, cond, extra) {
   ok('an unpriced door is scored as before', sOn === sOff, JSON.stringify({ sOn, sOff }));
 
   // 4. Beloved at a price of 4 against a Witness the run can carry.
-  const pW = priceAt('witness', 2, true);
+  const pW = priceAt('witness', 2, true, 0);
   const prB = '<p>Choose.</p>' + door('Beloved', 4, 2) + door('Witness', pW, 0);
   const oB = { id: 'path:beloved', label: 'Walk the path of Beloved' }, oWt = { id: 'path:witness', label: 'Walk the path of Witness' };
   const sB = scoreTableOption(Game, oB, {}, prB, {}), sW = scoreTableOption(Game, oWt, {}, prB, {});
-  ok('a Beloved opened at 4 is not read as carried', doorMargin(Game, 'beloved', 4) < 0 && sW > sB, JSON.stringify({ mB: doorMargin(Game, 'beloved', 4), pW, sB, sW }));
+  ok('a Beloved opened at 4 is not read as carried, even with both reads', doorMargin(Game, 'beloved', 4, 2) < 0 && sW > sB, JSON.stringify({ mB: doorMargin(Game, 'beloved', 4, 2), pW, sB, sW }));
 
   // 5. doorseek (policies/doorseek.js): the risk-taker measures the doors the
   // bar steers the reference bots away from. It does not read the bar, and it
