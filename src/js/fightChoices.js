@@ -48,7 +48,7 @@
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
 //   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
 //   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
-//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), one with no way for its whole body to within its longest reach of you cannot catch you and one that catches you stands only where it could have walked (comesTo), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
+//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach (never rolled: at its hardest with its attack already up, at its lightest with nothing raised; the card says which, and when it would finish you), cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), one with no way for its whole body to within its longest reach of you cannot catch you and one that catches you stands only where it could have walked (comesTo), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach, tbBlowGap
@@ -76,7 +76,8 @@
     // and row that names them (havenLife.js tellApart). Nobody else changes.
     const named = allies.filter(x => x.villagerId), dup = named.filter(x => named.some(o => o !== x && o.name === x.name));
     if (dup.length && G.tellApart) { const nm = G.tellApart(dup.map(x => x.villagerId)); for (const x of dup) x.name = nm[x.villagerId] || x.name; }
-    return { f, p, foes, allies, ground: [] };
+    const knelt = f.fighters.filter(x => x.kind === 'kneeling' && x.alive); // gave up (party.js tbKneel): out of it, and still here
+    return { f, p, foes, allies, knelt, ground: [] };
   }
   // Inside a sentence: a beast's name goes small, a person's stays theirs.
   function nameOf(m) {
@@ -523,7 +524,7 @@
   function isControlled(m) { return (m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m._bound || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0; }
   function actChoices(R) {
     const out = [];
-    const { f, p, foes, allies } = R;
+    const { f, p, foes, allies, knelt } = R;
     const w = weapon();
     // STRIKE / SHOOT every foe in reach.
     if (!p.acted) {
@@ -631,7 +632,9 @@
     if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
       // Whom, and what to say: everything you could say, to each who would hear it.
       const hear = foes.filter(m => m.kind === 'hostile');
-      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.',
+      // What you can see of them is what the card says (tbTalkRead cue).
+      const cueOf = (h, t) => { try { const c = G.tbTalkRead ? G.tbTalkRead(h, t.id).cue : ''; return c ? ' ' + c + '.' : ''; } catch (e) { warn('talk cue', e); return ''; } };
+      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: (hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.') + cueOf(h, t),
         fold: TALK, who: t.label, about: '', head: hear.length > 1 ? `${cap(callOf(R, h))} · ${aboutOf(R, h)}` : '' });
     }
     if (allies.length && !f.rallyUsed) out.push({ id: 'act:rally', group: 'act', label: 'Rally them', promise: 'Your people regroup on you and take your target. Once a fight.' });
@@ -642,11 +645,17 @@
       out.push({ id: 'act:hold:' + o.key, group: 'act', label: o === p ? 'Hold your wound' : `Hold ${o.name}'s wound`, promise: `${b.ends ? 'It would finish ' + (o === p ? 'you' : 'them') + '. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'hold', key: o.key, ends: b.ends } });
     }
     // A person who came at you can be spared: their wound is within reach too.
-    if (G.bleedOf) for (const o of foes) {
-      const b = o.kind === 'hostile' && o.villagerId && !o.alienPid && G.bleedOf(o);
+    if (G.bleedOf) for (const o of foes.concat(knelt)) {
+      const b = (o.kind === 'hostile' || o.kind === 'kneeling') && o.villagerId && !o.alienPid && G.bleedOf(o);
       if (b && cheb(o.mx, o.my, p.mx, p.my) <= 1) out.push({ id: 'act:hold:' + o.key, group: 'act', label: `Hold ${o.name}'s wound`, promise: `${b.ends ? 'They will bleed to death without it. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'spare', key: o.key, ends: b.ends } });
     }
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
+    // Somebody who gave up can still be struck: said plainly, listed last.
+    if (!p.acted) for (const o of knelt) {
+      if (cheb(o.mx, o.my, p.mx, p.my) > 1 || !canStrikeWith(w)) continue;
+      const seen = f.fighters.some(x => x !== o && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && G.canSee(x.mx, x.my, o.mx, o.my));
+      out.push({ id: 'act:struck:' + o.key, group: 'more', label: `Strike ${o.name} on the ground`, promise: `They have given up.${seen ? ' It will be seen.' : ''} Your action.`, risky: true, target: o.key });
+    }
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
   }
@@ -747,6 +756,25 @@
       if (hit) return hit.damage;
     } catch (e) { warn('kit', e); }
     return null;
+  }
+  // THE FREE BLOW IS NOT A DIE (2026-12-26): at 60 to 100 health the roll
+  // decided whether the Editor killed the one who left, and the card said
+  // only "You get clear." How hard it lands is what you can see: its attack
+  // already up lands at its hardest, and nothing raised at its lightest.
+  // Your health and armour do the rest, and the card says it first.
+  function woundUp(m) {
+    const tg = m.telegraph;
+    return !!tg && !sweeping(tg) && (Array.isArray(tg.dmg) || +tg.dmg > 0);
+  }
+  function freeBlow(m) {
+    const d = blowDamage(m);
+    return !d ? 0 : woundUp(m) ? d[1] : d[0];
+  }
+  // What of it gets through what you wear (game.js tbDamage's own sum).
+  function throughArmour(m, dmg) {
+    const prot = G.armorBonus ? G.armorBonus() : 0;
+    if (!(prot > 0) || !(dmg > 0)) return dmg;
+    return dmg - Math.min(dmg - 1, Math.round(dmg * G.armorReduction(prot, (m.mdef || {}).pierce || 0)));
   }
   // What the pack holds that you would leave behind: everything carried but
   // bonded keepsakes and weapons (what you fight with stays in your hands).
@@ -893,7 +921,9 @@
       if (left <= 1) { lost.push({ m, why: 'it has run you down before and tires now' }); continue; }
       caught.push({ m, left, stays, afar: stays || !to.walks, why: `it is faster (${ms} to your ${speed}); it tires after ${left - 1} more run${left - 1 === 1 ? '' : 's'}` });
     }
-    return { ok: true, mode: drop ? 'drop' : 'haul', speed, laden, take, blows, caught, lost, outrun, clear: !caught.length };
+    // Only from blows you have felt ("If you don't know, it doesn't show.").
+    const finishes = blows.length > 0 && blows.reduce((t, m) => t + (known(m) ? throughArmour(m, freeBlow(m)) : 0), 0) >= p.hp;
+    return { ok: true, mode: drop ? 'drop' : 'haul', speed, laden, take, blows, finishes, caught, lost, outrun, clear: !caught.length };
   }
   function escapeChoices(R) {
     const out = [];
@@ -901,10 +931,20 @@
       const e = escapePlan(mode);
       if (!e.ok) continue;
       const bits = [];
-      if (e.blows.length) bits.push(e.blows.length > 1 ? 'They get a free blow.' : 'It gets a free blow.');
+      // Getting clear of a titan ends the assault for everyone who came.
+      let assault = '';
+      try { assault = e.clear && G.assaultLeaveNote ? G.assaultLeaveNote(R.f) : ''; } catch (err) { warn('assault note', err); }
+      if (e.blows.length) {
+        const many = e.blows.length > 1, up = e.blows.filter(woundUp).length;
+        // With the rest of an assault to tell (below) there is only room for the state itself.
+        const how = !up ? (many ? 'none raised' : 'not raised') : many ? `${up} raised` : 'raised', so = assault ? '' : `, so ${many ? 'the' : 'its'} ${up ? 'hardest' : 'lightest'}`;
+        bits.push(`${many ? 'They get' : 'It gets'} a free blow, ${how}${so}.`);
+        if (e.finishes) bits.push('You would die.');
+        else if (!e.blows.every(known)) bits.push('Not yet felt.');
+      }
       const shut = e.lost.filter(x => x.noWay).length, all = e.lost.length + e.outrun.length + e.caught.length;
       if (shut) bits.push(all === 1 ? 'It has no way through to you.' : shut === all ? 'They have no way through to you.' : `${shut} of them can't get through to you.`);
-      if (e.clear) bits.push('You get clear.');
+      if (e.clear) { if (!e.finishes && !(assault && e.blows.length)) bits.push('You get clear.'); } // the assault's end says it
       else {
         // Shut off by the ground, yet not done with you: say what it can do from
         // there once you know it, and else no more than you can see. Never safe.
@@ -912,17 +952,14 @@
         if (x.stays) bits.push(`It can hurt you from where it stands. ${but}`);
         else bits.push(!x.afar ? `It catches you: ${x.why}.` : `It can't walk to you${known(x.m) ? ', but can still hurt you' : ''}. ${but}`);
       }
-      if (mode === 'drop') bits.push(`You leave ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
+      if (mode === 'drop') bits.push(`You leave ${e.take.n} thing${e.take.n === 1 ? '' : 's'}${assault ? '' : `, ${e.take.kg} kg`}.`);
       else if (e.laden < 3) bits.push(`The load slows you to ${e.laden}.`);
       let haven = '';
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
       if (haven) bits.push(haven);
-      // Getting clear of a titan ends the assault for everyone who came.
-      let assault = '';
-      try { assault = e.clear && G.assaultLeaveNote ? G.assaultLeaveNote(R.f) : ''; } catch (err) { warn('assault note', err); }
       if (assault) bits.push(assault);
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven, endsAssault: !!assault } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), finishes: e.finishes, leavesHaven: !!haven, endsAssault: !!assault } });
     }
     return out;
   }
@@ -933,10 +970,10 @@
     const { f, p } = R;
     const tellName = (m) => String(G.encSubject ? G.encSubject(m) : nameOf(m));
     for (const m of e.blows) {
-      const dmg = blowDamage(m);
+      const dmg = freeBlow(m);
       if (!dmg) continue;
       G.say(`You turn your back on ${tellName(m).replace(/^The /, 'the ')} — it gets a free blow.`);
-      G.tbDamage('p', S.combat.roll(dmg), G.encDamageSource ? G.encDamageSource(m, ((m.mdef || {}).attack || {}).name) : nameOf(m), m.key);
+      G.tbDamage('p', dmg, G.encDamageSource ? G.encDamageSource(m, ((m.mdef || {}).attack || {}).name) : nameOf(m), m.key);
       if (!G.tbfight || G.tbfight.over || G.over) return { ok: true, clear: false, dead: true };
     }
     if (e.mode === 'drop') {
@@ -1019,9 +1056,11 @@
         // before that only how it looks (coordinator's call from canon,
         // 2026-12-16: "If you don't know, it doesn't show.").
         // A stranger is a person: how they carry themselves shows (apBearing).
-        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace()) : null,
+        // So is a villager who turned on you (party.js tbPanicBearing).
+        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace())
+          : (m.kind === 'hostile' && m.villagerId && G.tbPanicBearing ? (G.tbPanicBearing(m) || null) : null),
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
-        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, untouchable: untouchable(m),
+        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
         feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
@@ -1029,12 +1068,15 @@
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
     // Who is bleeding, for as long as they are; and when it is all they have.
     const bleeding = [];
-    if (G.bleedOf) for (const o of [p].concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))) {
+    if (G.bleedOf) for (const o of [p].concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid), R.knelt)) {
       const b = G.bleedOf(o);
       if (b) bleeding.push({ key: o.key, ends: b.ends, harder: b.cuts > 1, text: `${o === p ? 'You ' : o.name + ' '}${b.cuts > 1 ? 'took another cut and ' : ''}${o === p ? 'are' : 'is'} bleeding${b.cuts > 1 ? ' harder' : ''}${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
     }
     bleeding.sort((a, b) => b.ends - a.ends);
-    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: packSign(R).concat(sigSigns(R)) };
+    // Who gave up, for as long as they are on the ground there.
+    const knelt = R.knelt.length ? [R.knelt.map(o => o.name).join(', ').replace(/, ([^,]*)$/, ' and $1') + (R.knelt.length > 1 ? ' have' : ' has') + ' given up.'] : [];
+    for (const o of foes) if (o._running) knelt.push(`${o.name} is running.`);
+    return { bleeding, knelt, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: packSign(R).concat(sigSigns(R)) };
   }
 
   // ---------- what you know works ----------
@@ -1148,6 +1190,7 @@
         G.tbAfterPlayerAction();
         return { ok: true, choice: c };
       }
+      if (parts[1] === 'struck') return { ok: G.tbStrikeKneeling(parts[2]) !== false, choice: c };
       if (parts[1] === 'strike') return { ok: G.tbPlayerStrike(parts[2]) !== false, choice: c };
       if (parts[1] === 'sig') {
         const FEED = 'act:sig:tbFiSacrifice:item:', given = id.indexOf(FEED) === 0 ? id.slice(FEED.length) : null;

@@ -72,7 +72,10 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  T.ok('zero-unit stacks cannot provide a missing second seed or spend time',!G.gardenPlots()[0].pid&&s.kcal===seedFood&&s.dayTicks===seedTime);
  fresh();planted().pid=null;const farmer=v.roster.find(id=>id!==G.villagerId),person=G.getPerson(farmer),occupation=person.formerOccupation,knowledge=G.villagerKnowsPlants;
  person.formerOccupation='farmer';G.villagerKnowsPlants=id=>id===farmer?['dandelion']:knowledge.call(G,id);
- const sowed=G.villagerSowPlot(farmer);person.formerOccupation=occupation;G.villagerKnowsPlants=knowledge;
+ // Staged: dandelion is out to gather, whatever season the run lands in (the
+ // seed must be real, gardenSeedFor; the landing's season follows the setup's draws).
+ const inSeason=G.gardenInSeason;G.gardenInSeason=()=>true;
+ const sowed=G.villagerSowPlot(farmer);person.formerOccupation=occupation;G.villagerKnowsPlants=knowledge;G.gardenInSeason=inSeason;
  T.ok('a real known farmer selects and sows an authored crop without an exception',!!sowed&&G.gardenPlots()[0].pid==='dandelion'&&G.gardenPlots()[0].cultivation.maturityDays===35);
  fresh();const npc=v.roster.find(id=>id!==G.villagerId),npcPlot=planted();s.abilities=[];v.npcAbilities={[npc]:[{id:'green_whisper',level:2,xp:0}]};G.npcNeeds(npc).hunger=10;
  const playerFood=s.kcal;G.cultivateGarden(npc);

@@ -337,10 +337,21 @@
         if (x.what === 'reneg') return G.answerRenegotiation(id, c);
         return G.answerAccord(c);
       } },
+    // THE WEEK'S TRIBUTE (tributeWeek.js): one card when Haven's week to a
+    // master falls due; at most four answers, each priced in Haven's nights
+    // or people. The master's answer comes with its wagons at the week's end.
+    { kind: 'tributeweek', many: G => { try { return G.tributeWeekDue ? G.tributeWeekDue() : []; } catch (e) { console.warn('[havenLife] tribute week', e && e.message); return []; } },
+      key: l => l.id,
+      ask: (G, l) => G.tributeWeekCard(l),
+      answer: (G, l, c) => G.answerTributeWeek(l.id, c) },
     { kind: 'counter', when: G => G.state.pendingCounter,
       ask: (G, p) => {
         const pv = (G.state.otherVillages || []).find(x => x.id === p.targetId);
-        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
+        // A bow's terms say what a week of them leaves Haven, in the
+        // header's nights (foodStore.js havenTakeWords).
+        let cost = '';
+        try { if (p.asSubordinate && p.tributeKcalPerWeek > 0 && G.havenTakeWords) cost = ` A week of it: ${num(p.tributeKcalPerWeek)} kcal. ${G.havenTakeWords(p.tributeKcalPerWeek)}`; } catch (e) { console.warn('[havenLife] counter cost', e && e.message); }
+        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)}${cost}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
       },
       answer: (G, p, c) => G.answerCounter(c) },
     { kind: 'warparty', when: G => G.state.pendingRaid,
@@ -807,6 +818,8 @@
           let sub = `A ${tp.seat} seat today; ${nd ? nd + (nd === 1 ? ' door' : ' doors') + ' open' : 'no door open yet'}`;
           if (tp.overtime) sub += `; overtime ×${tp.overtime}, standing −${tp.standingCost}`;
           if (tp.key) sub += '; the key is yours';
+          // THE SEAT READ (2026-12-26): what sitting today and waiting would do, in words (table.js tableSeatRead).
+          if (tp.read) sub += '. ' + tp.read;
           out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });
         }
       } catch (e) { console.warn('[havenLife] table', e && e.message); }
@@ -880,7 +893,11 @@
           const sub = l.subordinate === 'haven';
           const other = sub ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));
           const nm = G._ovName ? G._ovName(other) : 'them';
-          if (sub && !(l.tributePaidWeek >= wk)) out.push({ id: 'tribute:' + l.id, label: `Pay tribute to ${nm}`, sub: `${num(l.tributeKcalPerWeek || 0)} kcal/wk, due`, ok: true });
+          // The week's tribute is a card now (tributeWeek.js, havenAsks
+          // 'tributeweek'): one decision when it falls due, priced in nights.
+          // The row stays only for a week already answered short and still
+          // open (Haven may top it up), never as a second way to answer.
+          if (sub && !(l.tributePaidWeek >= wk) && l.weekAnswer && l.weekAnswer.week === wk && (l.weekAnswer.how === 'part')) out.push({ id: 'tribute:' + l.id, label: `Pay the rest to ${nm}`, sub: `${num(Math.max(0, (l.tributeKcalPerWeek || 0) - (l.tributeWeek === wk ? (l.tributePaidKcal || 0) : 0)))} kcal. ${(G.havenTakeWords ? G.havenTakeWords(Math.max(0, (l.tributeKcalPerWeek || 0) - (l.tributeWeek === wk ? (l.tributePaidKcal || 0) : 0))) : '')}`, ok: true });
           if (!sub) {
             const tended = l.tendedWeek >= wk;
             out.push({ id: 'grain:' + l.id, label: `Send grain to ${nm} (1,500 kcal)`, sub: tended ? 'Sent this week' : 'Their trust', ok: !tended, why: tended ? 'Already sent this week.' : '' });
@@ -1169,7 +1186,13 @@
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'storage') { const r = G.startStorageBuild(); return { ok: !!(r && r.ok), result: r }; }
-      if (k === 'tribute') return { ok: !!G.payTribute(a) };
+      if (k === 'tribute') {
+        // The rest of a week answered with part (the row exists only then).
+        const l = (G.hierarchyState ? G.hierarchyState() : []).find(x => x && x.id === a);
+        const wk = G._week ? G._week() : 0;
+        const rest = l ? Math.max(0, (l.tributeKcalPerWeek || 0) - (l.tributeWeek === wk ? (l.tributePaidKcal || 0) : 0)) : null;
+        return { ok: !!G.payTribute(a, rest) };
+      }
       if (k === 'grain') return { ok: !!G.tendLink(a) };
       if (k === 'back') { const r = G.tableFacilitate(a, b); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'table') { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat(); if (r && !r.ok && r.msg) G.say(r.msg); return { ok: !(r && r.ok === false), result: r }; }

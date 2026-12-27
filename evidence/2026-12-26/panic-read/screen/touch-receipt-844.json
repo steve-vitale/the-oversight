@@ -1,0 +1,246 @@
+{
+ "height": 844,
+ "seed": 4242,
+ "prep": {
+  "vid": "gen_d06negt",
+  "temper": "prickly",
+  "pos": [
+   2,
+   2
+  ],
+  "home": false,
+  "inPlace": true,
+  "hostile": {
+   "key": "h_gen_d06negt",
+   "hp": 35,
+   "maxHp": 100
+  }
+ },
+ "failure": null,
+ "errors": [],
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1798341551531\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"setout\"]",
+  "[data-pl-fc=\"end:hold\"]",
+  "[data-pl-fc=\"act:strike:h_gen_d06negt\"]",
+  "[data-pl-fc=\"end:done\"]"
+ ],
+ "said": [
+  [
+   "You hold still, watching.",
+   "🔪 A person, maybe 50s, with grey-streaked hair's hands are shaking so hard the blow lands sideways. It still lands.",
+   "A person, maybe 50s, with grey-streaked hair hits you for 11."
+  ],
+  [
+   "You hurt A person, maybe 50s, with grey-streaked hair with your hands. They make a sound you will hear again tonight.",
+   "OVERCHARGED ×1.25 (well-fed): food is fuel.",
+   "Blood on your hands now. A person, maybe 50s, with grey-streaked hair is holding their side, breathing wrong.",
+   "🔪 A person, maybe 50s, with grey-streaked hair drops to their knees. \"I yield. I YIELD. Please.\"",
+   "A person, maybe 50s, with grey-streaked hair is alive. Shaking. They won't look at you. Nobody will, for a while."
+  ]
+ ],
+ "trace": [
+  {
+   "label": "prepared card",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 50s, with grey-streaked hair 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "act:strike:h_gen_d06negt | Strike them With your hands.",
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 1
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 89,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 521,
+     "control": "{\"load\":\"scattering-save-v1-gen_3uowwtn-1798341551531\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 454,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 745,
+     "control": "{\"pl\":\"setout\"}"
+    }
+   ]
+  },
+  {
+   "label": "after hold still",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "inPlace": true,
+   "line": "They watch you, close to giving up.",
+   "chips": [
+    "A person, maybe 50s, with grey-streaked hair 1 pace · looks staggering"
+   ],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "act:strike:h_gen_d06negt | Strike them With your hands.",
+    "move:cover | Into cover 1 step. It cannot see you there.",
+    "move:back | Back off 3 steps. 4 squares off, out of its reach:",
+    "end:hold | Hold still Spend the rest of the turn watching.",
+    "escape:haul | Run with what you carry You get clear.",
+    " | More choices (6)"
+   ],
+   "fight": {
+    "over": false,
+    "round": 2
+   },
+   "hostile": {
+    "hp": 35,
+    "maxHp": 100,
+    "yielded": false,
+    "froze": false,
+    "fled": false,
+    "enraged": false,
+    "bearing": "close to giving up",
+    "dist": 1
+   },
+   "player": {
+    "health": 78,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 454,
+     "control": "{\"sheetbtn\":\"0\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 745,
+     "control": "{\"pl\":\"setout\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 663,
+     "control": "{\"plFc\":\"end:hold\"}"
+    }
+   ]
+  },
+  {
+   "label": "turn 1",
+   "viewport": [
+    390,
+    844
+   ],
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "inPlace": false,
+   "line": "Blood on your hands now. A person, maybe 50s, with grey-streaked hair is holding their side, breathing wrong. 🔪 A person, maybe 50s, with grey-streaked hair drops to their knees. \"I yield. I YIELD. Please.\" A person, maybe 50s, with grey-streaked hair is alive. Shaking. They won't look at you. Nobody will, for a while.",
+   "chips": [],
+   "bars": 0,
+   "message": [],
+   "controls": [
+    "menu | ",
+    "patch:5,1 | Forage the green 2 unfamiliar, 2 trees",
+    " | Gather fallen Firewood",
+    "more | More here (8)",
+    "home | Head home"
+   ],
+   "fight": null,
+   "hostile": null,
+   "player": {
+    "health": 78,
+    "fled": false
+   },
+   "touches": [
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 663,
+     "control": "{\"plFc\":\"end:hold\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 195,
+     "y": 443,
+     "control": "{\"plFc\":\"act:strike:h_gen_d06negt\"}"
+    },
+    {
+     "type": "touch",
+     "trusted": true,
+     "x": 106,
+     "y": 678,
+     "control": "{\"plFc\":\"end:done\"}"
+    }
+   ]
+  }
+ ],
+ "served": {
+  "/src/js/party.js": "ad2e1055467d7e2ac02f7ee7ab7155eea48b5540a6de316c6e531070ac54a8c7",
+  "/src/js/fightChoices.js": "d32fa01554554254ff8c07adc46672265712646421ec4ea258d69ceca2d977e5",
+  "/src/js/playloop-fight.js": "df2ecbb432ed03d8ab1bf38ec1b11be5b29c8903f819a620a17ac13dbc6d43e0"
+ },
+ "disk": {
+  "/src/js/party.js": "ad2e1055467d7e2ac02f7ee7ab7155eea48b5540a6de316c6e531070ac54a8c7",
+  "/src/js/fightChoices.js": "d32fa01554554254ff8c07adc46672265712646421ec4ea258d69ceca2d977e5",
+  "/src/js/playloop-fight.js": "df2ecbb432ed03d8ab1bf38ec1b11be5b29c8903f819a620a17ac13dbc6d43e0"
+ },
+ "servedMatchesDisk": true,
+ "allTouchesTrusted": true
+}

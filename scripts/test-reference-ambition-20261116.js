@@ -153,9 +153,11 @@ function fake(o) {
   cap.tableRoad(tg, hctx);
   T.ok('ctx.capHoldFull holding: the bot does not sit', sat === 0 && hctx.capFullSeatHolds === 1, 'sat ' + sat);
   const sctx = { capHoldFull: () => false };
-  process.env.TABLE_JUDGE = '0';
+  // DESIGN CHANGE ON PURPOSE (2026-12-26): TABLE_JUDGE=0 belongs to the price
+  // rule, no longer the default, so it is named here.
+  process.env.TABLE_JUDGE = '0'; process.env.TABLE_SIT_RULE = 'price';
   cap.tableRoad(tg, sctx);
-  delete process.env.TABLE_JUDGE;
+  delete process.env.TABLE_JUDGE; delete process.env.TABLE_SIT_RULE;
   T.ok('ctx.capHoldFull letting go: the bot sits', sat === 1 && sctx.capSeatTaken === 1, 'sat ' + sat);
 
   T.section('6. the dark variant');

@@ -243,7 +243,7 @@
     const lines = newLines(g, sc.foes.filter(f2 => f2.name));
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.signs || []);
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat((sc.bleeding || []).slice(0, 2).map(b => b.text), sc.knelt || [], sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the

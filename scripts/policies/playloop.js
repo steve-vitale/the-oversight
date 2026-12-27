@@ -1393,6 +1393,16 @@ function water(P, ctx) {
     if (d && P.areaPrepare(d.cx, d.cy)) { P.areaDo(d.cx, d.cy, d.raw || d.label); bump(ctx, 'plDrinks'); }
     else if ((s.hydration ?? 100) < 55 && (s.water || []).length) { P.drinkWater(); bump(ctx, 'plBottleDrinks'); }
   }
+  // THIRSTY AT HAVEN BY DAY (w12 2026-12-26, the lead's check): the
+  // cistern's unboiled creek water, by the bedtime rule's own mark (Water
+  // under 30, no bottles left), whenever the stores' row offers it, not only
+  // at bedtime: a sensible player does not wait for dark at 0. PL_NOCREEK=1
+  // is the arm without creek water at all; PL_NODAYCREEK=1 keeps it to bedtime.
+  if (!process.env.PL_NOCREEK && !process.env.PL_NODAYCREEK && (s.hydration ?? 100) < 30 && !(s.water || []).length) {
+    let row = null;
+    try { row = (P.havenGatherings() || []).find(x => x.id === 'creekdrink' && x.ok !== false); } catch (e) { console.warn('[playloop bot] day creek row', e && e.message); }
+    if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }
+  }
   // Haven's well dry (the header's days of water: the cistern's clean side
   // under a day's cup a mouth), the bottles are the bearer's water at home
   // too: fill DRY_WELL_BOTTLES (w6 2026-12-18; the play loop has no Boil, so
@@ -1527,7 +1537,7 @@ function answerOffer(Game, P, ctx) {
 const NOFOODCALLS = (kind) => !!process.env.PL_NOFOODCALLS || ((playloop.lastCtx || {}).arm === 'nofood')
   || (!!process.env.PL_FOODOFF && !!kind && process.env.PL_FOODOFF.split(',').includes(kind));
 // Cards that ask for Haven's food, and the favours that are food.
-const FOOD_ASKED = ['beg', 'aidbeg', 'favor', 'tribute', 'raiddef', 'justice'];
+const FOOD_ASKED = ['beg', 'aidbeg', 'favor', 'tribute', 'tributeweek', 'raiddef', 'justice'];
 const FOOD_FAVORS = ['food_share', 'forage_help'];
 const foodLapse = (ctx, kind) => { bump(ctx, 'plFoodLapse_' + kind); return null; };
 // A person's open favour is about food: the arm neither promises nor does it.
@@ -1755,11 +1765,19 @@ function strangerMet(P, ctx, v) {
   ctx.plStranger = { vid: s.villagerId, hp0: s.health || 0, max: (v.scene && v.scene.you && v.scene.you.maxHp) || 100 };
   bump(ctx, 'plStrangerFights');
 }
+// Running as you stand would finish you, and the card says so: step out of its
+// reach first, where there is no free blow, and run from there.
+function stepOut(P, ctx, v) {
+  const back = (v.choices || []).some(c => c.check && c.check.finishes) && FB.outOfReach(v.choices);
+  if (!back) return false;
+  P.fightChoose(back.id);
+  bump(ctx, 'plSteppedOutFirst');
+  return true;
+}
 function strangerRun(P, ctx, v) {
   if (process.env.PL_NOSTRANGER || !ctx.plStrangerFeared || !strangerIn(v)) return false;
-  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
-    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
-  if (!run) return false;
+  const run = FB.waysOut(v.choices)[0];
+  if (!run) return stepOut(P, ctx, v);
   P.fightChoose(run.id);
   bump(ctx, 'plStrangerRan');
   return true;
@@ -1769,8 +1787,8 @@ function strangerRun(P, ctx, v) {
 // it fights on (FB.turn).
 function averseRun(P, ctx, v) {
   if (!averse(ctx)) return false;
-  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
-    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
+  const run = FB.waysOut(v.choices)[0];
+  if (!run && stepOut(P, ctx, v)) return true;
   if (!run) { bump(ctx, 'plAverseNoWayOut'); return false; }
   P.fightChoose(run.id);
   bump(ctx, 'plAverseRan');
@@ -1993,6 +2011,37 @@ const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6, TRUST_YIELD = 50;
 const MOUTHS_LAST_NIGHTS = 1, MOUTHS_BRINGS = 0.5;
 const NEWCARDS_OLD = () => process.env.PL_NEWCARDS === 'old';
 function cardKcal(a) { const m = /~?([\d,.]+)(k?)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }
+// leavesNights(text): the nights a card's words say Haven keeps after the
+// answer (foodStore.js havenTakeWords): 999 when its people cover it, 0 for
+// an empty shelf or under a night; null when the words say nothing.
+function leavesNights(text) {
+  const s = String(text || '');
+  if (/bring in what it eats/.test(s)) return 999;
+  if (/leaves the shelf empty/.test(s)) return 0;
+  const m = /this leaves (\d+)/.exec(s); if (m) return +m[1];
+  if (/this leaves under a night/.test(s)) return 0;
+  const h = /has food for (\d+) night/.exec(s);
+  if (h && /less than a night/.test(s)) return +h[1];
+  if (/has food for under a night/.test(s)) return 0;
+  const k = /keeps its (\d+) night/.exec(s); if (k) return +k[1];
+  return null;
+}
+// CLEARING AN OLD DEBT (w8 2026-12-25, the lead): a sensible player pays
+// down what Haven owes a master once the stores have been comfortable for
+// some days and nobody at Haven is on short food. Comfortable: the header's
+// nights at DEBT_NIGHTS or more; short food: anyone at Haven at 40 hunger
+// or more (the Haven screen shows who is hungry). Counted once a day; the
+// debt is paid only if what is left after it still reads comfortable.
+const DEBT_NIGHTS = AFFORD_DAYS * 2, DEBT_DAYS = 5;
+function debtComfort(P, ctx) {
+  const s = P.st().scholar || {}, v = P.st().village || {}, needs = v.needs || {}, me = P.st().villagerId;
+  if (ctx.plComfortDay === s.day) return ctx.plComfortRun || 0;
+  ctx.plComfortDay = s.day;
+  const H = havenView(P);
+  const short = (v.roster || []).some(id => id !== me && !(v.away || {})[id] && ((needs[id] || {}).hunger || 0) >= 40);
+  ctx.plComfortRun = (H.days >= DEBT_NIGHTS && !short) ? (ctx.plComfortRun || 0) + 1 : 0;
+  return ctx.plComfortRun;
+}
 // petitionNights(H, a): the nights the stores hold with the petitioners
 // in, as the card shows them: their names before the cause, each a full
 // day's need added to the draw behind today's nights (the stores over the
@@ -2089,7 +2138,27 @@ function askChoice(P, a, ctx) {
       if (by('cold')) return H.days >= AFFORD_DAYS * 2 ? by('gift') : by('visit');
       return open[0];
     }
-    case 'counter': return by('accept');
+    // A bow's terms say what a week of them leaves Haven (havenLife counter,
+    // w8 2026-12-25): the bot takes terms that leave its people AFFORD_DAYS
+    // of food, and walks away from terms that would leave them short.
+    case 'counter': {
+      const left = leavesNights(a.text);
+      if (left != null && left < AFFORD_DAYS && by('walk')) { bump(ctx, 'plCounterWalk'); return by('walk'); }
+      return by('accept');
+    }
+    // THE WEEK'S TRIBUTE (tributeWeek.js): answered from the card alone, by
+    // what each answer says it leaves Haven: the whole week if that leaves
+    // AFFORD_DAYS of food, part if part does, else the other answer (hands
+    // or someone to ask for time), else nothing this week.
+    case 'tributeweek': {
+      if (NEWCARDS_OLD()) return by('pay') || open[0];
+      const fine = c => !!c && (leavesNights(c.sub) ?? -1) >= AFFORD_DAYS;
+      const debt = by('paydebt');
+      if (debt && (ctx.plComfortRun || 0) >= DEBT_DAYS && (leavesNights(debt.sub) ?? -1) >= DEBT_NIGHTS) { bump(ctx, 'plTributeWeek_paydebt'); return debt; }
+      const pick = (fine(by('pay')) && by('pay')) || (fine(by('part')) && by('part')) || by('hands') || by('time') || by('refuse');
+      if (pick) bump(ctx, 'plTributeWeek_' + pick.id);
+      return pick;
+    }
     case 'warparty': return H.people >= LINE_PEOPLE ? by('strike') : by('terms');
     case 'watchers': return !NOFOODCALLS('asked') && H.days >= AFFORD_DAYS * 3 && H.kcal >= 5000 * 5 ? by('feast') : by('decline');
     case 'national': {
@@ -2632,7 +2701,10 @@ function gatherings(P, ctx, days) {
   const go = (x) => { const r = P.havenGatherDo(x.id); const k = x.id.split(':')[0]; bump(ctx, 'plGather_' + k); if (r && r.ok) bump(ctx, 'plGatherOk_' + k); return r; };
   earlyCall(P, ctx, gs, days, go);
   for (const x of gs.filter(y => /^respects:/.test(y.id) && y.ok !== false)) go(x);
-  for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false)) { if (NOFOODCALLS('asked')) foodLapse(ctx, 'linktribute'); else go(x); }
+  // The old row "Pay tribute to X" (a game before tributeWeek.js). The new
+  // game's only tribute row is "Pay the rest", after a part answered on the
+  // card; the bot answers the week from the card alone and leaves it.
+  for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false && /^Pay tribute to /.test(y.label || ''))) { if (NOFOODCALLS('asked')) foodLapse(ctx, 'linktribute'); else go(x); }
   const last = ctx.plFeastDay == null ? -99 : ctx.plFeastDay, d = (P.st().scholar || {}).day || 0;
   if (g('feast') && !NOFOODCALLS('feast') && days >= 8 && d - last >= 10) { if ((go(g('feast')) || {}).ok) ctx.plFeastDay = d; }
   // Shelter when the card says everyone's roof is full (room for the next
@@ -2767,6 +2839,7 @@ const playloop = {
         talkAtHaven(Game, P, ctx);
         if (!process.env.PL_NOHAVEN) evening(P, ctx, Game);
         eatIfHungry(P, ctx);
+        debtComfort(P, ctx);
         bedtime(P, ctx);
         feed(P, ctx);
         const told = P.fireEvening() || [];
@@ -2807,4 +2880,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };

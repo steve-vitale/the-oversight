@@ -49,3 +49,25 @@ all. The Herald's cue lines can be read now, and hearing one when it is near dra
 **One change to the reader, made before the result was read:** the titan counter writes no file
 for a run without a titan fight (91012, both arms), and the reader would have called that run
 missing. It now counts as no titan fights. That feeds only the side table.
+
+The drift in 91007 and 91012 is a likely draw shift, untraced.
+
+## The part the 16 could not say: met by a few (prepared fights, not a panel)
+
+`scripts/godpath/test-herald-small-party.js`: the bearer and one or two others go up to it with a
+spear and strike each turn, eight prepared fights of up to ten turns, passing on seeds 9201, 7, 42, 1234
+and 5. Each claim has a control that fails when the thing is taken away, and a mutant.
+
+- **Its words come first.** Every blow was on the board in its own words on the turn before it
+  landed, and everybody hit stood on a square it had marked.
+- **They are worth reading.** The bearer who steps out when told loses less in every fight and
+  under a third in all, and never goes down. The one who ignores them goes down in at least half.
+  With the words taken off the card the first bearer does no better than the second.
+- **You can go.** Slowed by a load, or over the edge of the fight, you get away and it stays. One
+  that followed would catch the laden bearer it can see, and come over the edge.
+
+In these fights its kind is already known. On a first meeting its first blow still lands unread.
+
+**Found on the way, older than this change:** the Herald stops four squares off and its blows reach
+three at most, so somebody with a bow can shoot it and never be hit. The old data does the same.
+Logged in docs/OPEN-QUESTIONS.md; nothing is changed here.
