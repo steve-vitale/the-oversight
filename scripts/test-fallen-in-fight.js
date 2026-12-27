@@ -93,7 +93,7 @@ const J = (o) => JSON.stringify(o);
   endFight();
   ok('at Haven: they fall', !!f2 && !(v.roster || []).includes(D2), J(v.roster));
   ok('at Haven: Haven knows at once', hk(D2) && grief === g1 + 1, J([rec(D2), g1, grief]));
-  ok('at Haven: no walk to bury them', !plan(D2), J(plan(D2)));
+  ok('at Haven: no walk to bury them (buried at Haven the next morning)', !!plan(D2) && plan(D2).atHaven === true && (Game.burialReady ? Game.burialReady() : []).every(r => r.plan.dead !== D2), J(plan(D2)));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

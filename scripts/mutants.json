@@ -40833,6 +40833,58 @@
      "cmd": "scripts/test-fallen-in-fight.js"
     }
    ]
+  },
+  {
+   "id": "burial-haven-same-day",
+   "why": "w9 2026-12-26 burial at Haven: a body at Haven would be buried the same day, not the next morning",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "        if (!p || !p.atHaven || p.state !== 'open' || d <= p.day) continue;",
+   "replace": "        if (!p || !p.atHaven || p.state !== 'open' || d < p.day) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-no-work-part",
+   "why": "w9 2026-12-26 burial at Haven: the burial at Haven would cost nobody a work part",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "          o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-bearer-planned",
+   "why": "w9 2026-12-26 burial at Haven: the bearer's body would be buried by mourners, not left as the successor's act",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      if (opts && opts.player) return null; // the bearer stays the successor's act\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "burial-haven-nobody-digs",
+   "why": "w9 2026-12-26 burial at Haven: nobody would bury a body at Haven",
+   "file": "src/js/burial.js",
+   "area": "brain",
+   "find": "      G._burialAtHome();\r\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-burial.js"
+    }
+   ]
   }
  ]
 }

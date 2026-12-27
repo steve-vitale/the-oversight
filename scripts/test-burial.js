@@ -239,7 +239,34 @@ const J = (o) => JSON.stringify(o);
   const HD = freeIds()[0], HM = freeIds()[1];
   close(HD, HM, 2); Game.npcSetNode(HD, hav.x, hav.y);
   kill(HD, 'a fever', { witnesses: [HM] });
-  ok('a death at Haven is no walk', !!HD && !!HM && !plans()[HD], J([HD, HM, plans()[HD]]));
+  // A death at Haven: no walk and no row; the close mourner at Haven buries
+  // the body there the next morning, at a work part and the rot dose.
+  home(HM);
+  const NB = freeIds().filter(id => id !== HM)[0];
+  Game.npcSetNode(NB, hav.x, hav.y); kill(NB, 'a fever'); // nobody close: nobody buries them
+  const cH = body(HD), cN = body(NB);
+  ok('a death at Haven: a plan, no walk', !!HD && !!HM && plan(HD).atHaven === true && ready().every(r => r.indexOf('>' + HD) < 0), J([plan(HD), ready()]));
+  setPart(2);
+  ok('a death at Haven: no row', asks().every(x => !new RegExp(callOf(HD)).test(x.text)), J(asks().map(x => x.text)));
+  setPart(0); tick();
+  ok('a death at Haven: not buried the same day', !cH.buried, J(cH.buried));
+  nextDay(); n1 = said.length; const hd0 = stats().havenDigs || 0; const pa0 = stats().partsAway;
+  tick();
+  ok('the next morning: the close mourner buries them at Haven', cH.buried && (stats().havenDigs || 0) === hd0 + 1 && plan(HD).dugBy === HM, J([cH.buried, stats(), plan(HD).dugBy]));
+  ok('the next morning: it costs them a work part', Game.objOf(HM).kind === 'HAVEN_CHORE' && Game.objOf(HM).chore === 'bury' && stats().partsAway === pa0 + 1, J([Game.objOf(HM), stats().partsAway, pa0]));
+  ok('the next morning: the marker at the fire, and Haven hears it', !!Game.graveFor(HD) && since(n1).includes('by Haven this morning'), since(n1));
+  ok('nobody close: the body stays', !cN.buried && Object.keys(plan(NB).m).length === 0, J([cN.buried, plan(NB)]));
+  // The bearer's body stays the successor's act.
+  // A resident with a close mourner: the same body as the bearer's gets no plan;
+  // without the bearer's mark it would get one (the control).
+  const BX = (v.roster || []).filter(id => id !== Game.villagerId && id !== HM && !plans()[id])[0];
+  close(BX, HM, 2);
+  const bc = { kind: 'villager', villagerId: BX, node: hav, cause: 'a fall', id: 'x' };
+  const pb = Game.burialSnapshot ? Game.burialSnapshot(bc, { player: true }) : 'none';
+  ok('the bearer: no plan', pb === null && !plans()[BX], J([pb, plans()[BX]]));
+  const pc = Game.burialSnapshot(bc, {});
+  ok('the bearer control: the same body unmarked gets mourners', !!(pc && pc.m && pc.m[HM]), J(pc));
+  delete plans()[BX];
 
   // 10. BURIAL=0.
   process.env.BURIAL = '0';
