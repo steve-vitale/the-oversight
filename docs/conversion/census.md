@@ -154,7 +154,7 @@ Systems: 190. Reached from the play loop: 92. Classic screens only: 29. Engine o
 | stand-or-run | `standOrRun.js` | play-loop | 2/4 | 0 |
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
-| statusEffects | `statusEffects.js` | classic | 0/26 | 4 |
+| statusEffects | `statusEffects.js` | classic | 0/28 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 10/16 | 1 |
 | table | `table.js` | play-loop | 5/60 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |

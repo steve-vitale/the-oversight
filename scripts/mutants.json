@@ -47946,7 +47946,7 @@
    "area": "food",
    "why": "An illness's tick leaves no name: the bearer it kills by night is 'the night', or wears the earlier cold's name.",
    "file": "src/js/statusEffects.js",
-   "find": "                s.lastHurt = { cause: def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : (def.name || def.id).toLowerCase(), day: s.day || 0, vid: self.villagerId };\n",
+   "find": "      s.lastHurt = { cause: cause, day: s.day || 0, vid: this.villagerId };\n",
    "replace": "",
    "checks": [
     {
@@ -48651,6 +48651,58 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-spear-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "status-death-direct-write",
+   "area": "food",
+   "why": "A status tick writes the bearer's health directly again: at 0 HP they walk on until the night names it (cold 16, capable 92415).",
+   "file": "src/js/statusEffects.js",
+   "find": "      this.hurtVillager(this.villagerId, n, cause, this.sealDamageResult({}, [[this.villagerId, n]]), { nonviolent: true });\n",
+   "replace": "      s.health = Math.max(0, (s.health || 0) - n);\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-tick-death.js"
+    }
+   ]
+  },
+  {
+   "id": "status-death-rolls-twice",
+   "area": "food",
+   "why": "The tick goes to the hurt route unsealed: worn avoidance is rolled a second time on a hit already rolled.",
+   "file": "src/js/statusEffects.js",
+   "find": "      this.hurtVillager(this.villagerId, n, cause, this.sealDamageResult({}, [[this.villagerId, n]]), { nonviolent: true });\n",
+   "replace": "      this.hurtVillager(this.villagerId, n, cause, null, { nonviolent: true });\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-tick-death.js"
+    }
+   ]
+  },
+  {
+   "id": "status-death-keeps-ticking",
+   "area": "food",
+   "why": "The bearer dies to one tick and the rest of the dead bearer's list keeps ticking, on the successor.",
+   "file": "src/js/statusEffects.js",
+   "find": "                self.seHurtBearer(def, n);\n                if (self.over || self.villagerId !== bearer0) { ended = true; return; }\n",
+   "replace": "                self.seHurtBearer(def, n);\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-tick-death.js"
+    }
+   ]
+  },
+  {
+   "id": "status-death-wrong-cause",
+   "area": "food",
+   "why": "A status death is named 'the night' instead of its cause (sickness, cold).",
+   "file": "src/js/statusEffects.js",
+   "find": "      return def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : String(def.name || def.id).toLowerCase();\n",
+   "replace": "      return 'the night';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-status-tick-death.js"
     }
    ]
   }

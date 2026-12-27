@@ -2439,7 +2439,7 @@ A monster on the place you are at is met in that place, in
 ### statusEffects (`statusEffects.js`)
 Data-driven status effect engine. Statuses (poison, disease, bleed, stun, fear, slow, burn) are declared in statusEffects.json; this module provides Game.applyStatus() as the single application path, Game.tickStatuses() for per-turn/per-dayPart ticks, and Game.cureStatus(). Stun-family bridges legacy stunned/stunFull fighter fields; poison/disease mirror s.poisons/s.diseases so herbal_remedy/purify keep working. Replaces ad-hoc status handling.
 
-**Provides:** seDef(id), applyStatus(target, effectId, opts), tickStatuses(target, scope), cureStatus(target, effectId, source), hasStatus(target, id), seTickFighter(f), seMoveMod(f), seSteps(f), seFizzle(f), seOwnTurn(f, take) -> a fighter's turn: bleed and the rest tick first, lost turn or not, then take(), seSpend(f, field) -> true when a turn is owed to 'stunned' or 'hesitate', and one is paid
+**Provides:** seDef(id), applyStatus(target, effectId, opts), tickStatuses(target, scope), seCause(def) -> the honest cause of a status's harm ('sickness' for an illness, 'cold' for frostbite, else its name), seHurtBearer(def, n) -> a status tick on the bearer through hurtVillager (sealed: rolled once); 0 HP ends them there (w9 2026-12-27), cureStatus(target, effectId, source), hasStatus(target, id), seTickFighter(f), seMoveMod(f), seSteps(f), seFizzle(f), seOwnTurn(f, take) -> a fighter's turn: bleed and the rest tick first, lost turn or not, then take(), seSpend(f, field) -> true when a turn is owed to 'stunned' or 'hesitate', and one is paid
 
 **Rules:**
 —
