@@ -25,6 +25,7 @@ const K = require('./lib'), T = K.reporter('judged-away');
   let n = 0;
   // everyone home, the accused out; the vote is settled by what they believe
   const scene = (o) => {
+    larder();
     o = Object.assign({ belief: -60, charge: 'theft', out: [accused], accused: [accused], by: me, vote: true }, o);
     for (const k of ['health', 'trust']) v[k] = v[k] || {};
     v.away = {}; v.assignments = {}; v.engaged = {}; bs.unheard = []; bs.grievances = [];
@@ -34,6 +35,8 @@ const K = require('./lib'), T = K.reporter('judged-away');
     for (const id of o.out) send(id);
     const belief = {}; for (const id of ids) belief[id] = o.belief;
     const c = { id: 'ja' + (++n), day: s.day, status: 'open', charge: o.charge, accuser: target, target, accused: o.accused, belief, evidence: [], inconsistencies: [], bribes: [], exposedBribes: [], foundBribes: [], playerRole: 'juror' };
+    // PREPARED: told, and they meant to be there. Nobody is judged who hasn't heard (test-moot-waits-told.js).
+    c.told = {}; for (const id of o.accused) c.told[id] = { at: 0, by: target, seen: true, stays: true };
     bs.cases = [c]; said.length = 0;
     const realTally = G.tallyVotes;
     G.tallyVotes = function () { const t = realTally.apply(this, arguments); t.guilty = o.vote ? t.present.length : 0; return t; };
@@ -45,7 +48,9 @@ const K = require('./lib'), T = K.reporter('judged-away');
   const state = () => JSON.stringify([v.trust[accused], held(accused, me, 'voted_guilty'), held(accused, me, 'judged_unheard'), v.roster.includes(accused)]);
 
   T.section('priced while out');
-  let pantry = 0; { const real = G.stockPantry; G.stockPantry = function (k, why) { if (why === 'Weregild') pantry += k; return real.apply(this, arguments); }; }
+  // what reached the pantry as the price; both have more than the price put by
+  let pantry = 0; { const real = G.weregildPaid; G.weregildPaid = function () { const p = real.apply(this, arguments); pantry += p.paid; return p; }; }
+  const larder = () => { v.ownStores = {}; for (const id of [accused, second]) v.ownStores[id] = [{ name: 'Dried greens', kcalEach: 100, units: 50, spoilDay: 40, foodKind: 'plant', foodState: 'preserved', safe: true, edible: true, kg: 0.03, keptBy: id }]; };
   const sentence = path => { const real = G.sentenceCase; G.sentenceCase = c => G.resolveCase(c.id, path); return () => { G.sentenceCase = real; }; };
   { const undo = sentence('weregild'); const c = scene(); undo();
     T.ok('fixture: it binds, with a price', c.status === 'resolved' && c.resolution === 'weregild', [c.status, c.resolution].join());

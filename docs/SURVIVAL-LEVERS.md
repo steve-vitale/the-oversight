@@ -3270,6 +3270,16 @@ resident-days). An agent decision on the lead's call, not Steve's words;
 measured on fresh seeds 92201-92216 against 4e33de9051 before merging
 (evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
 
+## The price of staying is real food (2026-12-27, w16, agent/w16-weregild)
+
+A moot's price put 3,000 kcal in Haven's pantry from nobody's stores (a
+villager), or for whatever was in your belly (you). It now moves real food out
+of the payer's own store or your pack, and falls short when they have less
+(betrayal.js weregildPaid). Haven gets less food from verdicts than before, and
+nobody is starved on the spot by one. The lead's decision, not Steve's words.
+Proved on prepared cases (scripts/godpath/test-weregild-paid.js); no matched
+runs were made.
+
 ## A legacy press says whether it fired (2026-12-27, w10, agent/w10-ability-fired)
 
 | Lever | Read in | Before | Now |
