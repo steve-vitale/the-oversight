@@ -559,8 +559,11 @@
       if (pt.focusIsolated && !m.telegraph) {
         var iso = game.tbIsolatedFighter();
         m.packFocusKey = iso ? iso.key : null;
-        if (iso && !m.tactFocusSaid) {
-          m.tactFocusSaid = true;
+        // One warning a round for the pack, not one for each of them.
+        var warned = f.packWarned = f.packWarned || {}, first = iso && !m.tactFocusSaid && warned[m.mdef.id] !== f.round;
+        if (iso) m.tactFocusSaid = true;
+        if (first) {
+          warned[m.mdef.id] = f.round;
           game.say('The pack\'s heads turn as one — toward ' +
             (iso.kind === 'player' ? 'you' : iso.name) +
             '. The straggler. (They run down the isolated — stay together.)');

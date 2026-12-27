@@ -89,6 +89,19 @@ function collect(G, only) {
       const p = G.tbFighter('p'); p.acted = false; f.turnIdx = f.order.indexOf('p');
       try { G.fightChoices(); } finally { G.modTarget = mod; G.hasAbility = had; G.state.scholar.abilities = have; G.tbfight = null; }
     }
+    // Leaving the Finale's crew with two of the three badly hurt and in reach, laden: the longest way out there is.
+    if (!only) for (const known of [false, true]) for (const down of [0, 1, 2]) {
+      from = 'the crew, two left' + (known ? ', known' : '');
+      F.meetTitan(G, 'finale_crew', { known, late: true });
+      const f = G.tbfight, p = G.tbFighter('p'), crew = f.fighters.filter(x => x.kind === 'monster');
+      if (known) for (const m of crew) G.ensureMonsterEntry(m.mdef.id).stage = 'slain';
+      crew.forEach((m, i) => { if (i === down) { m.alive = false; m.hp = 0; } else m.hp = Math.max(1, Math.floor(m.maxHp * 0.2)); });
+      const [a, b] = crew.filter((m, i) => i !== down);
+      Object.assign(p, { mx: 5, my: 5, acted: false }); a.mx = 6; a.my = 5; b.mx = 4; b.my = 6;
+      for (let i = 0; i < 9; i++) G.state.scholar.inventory.push({ itemId: 'stone', name: 'Stone', units: 1, kg: 2.6 });
+      f.turnIdx = f.order.indexOf('p');
+      try { G.fightChoices(); } finally { G.tbfight = null; }
+    }
   } finally { G.fightChoices = real; if (shown) G.displayName = shown; }
   // A signature's hint is its button's title, whichever fight brings it out.
   if (!only) for (const file of fs.readdirSync(JS).filter(x => /^(sigW|finale-campaign|network-campaign|game)/.test(x) && /\.js$/.test(x))) {

@@ -44,7 +44,7 @@
 //   - bleeding_shown: who of yours is bleeding stays on the card while it lasts, and says when it is all they have; within reach the wound can be held (game.js tbHoldWound), and 'Beside X' goes to them first
 //   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again in that fight
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
-//   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs
+//   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs, after whom a pack is set on while they stand apart (code: packSign)
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
 //   - every_aim: every target, spot and thing to say the engine allows is a choice or in ground; the list is never cut (scripts/godpath/test-fight-every-aim.js)
 //   - told_apart: two of one name are told apart by where they stand, in steps from you, and how hurt they look; nothing else
@@ -283,6 +283,25 @@
     } catch (e) { warn('clearSquare', e); return null; }
   }
 
+  // WHOM IT GOES FOR (w14 2026-12-26), when somebody is beside you: a known blow
+  // held on one person, or one that takes whoever is nearest as it lands. By the
+  // engine's own rule (tbMonsterTurn's resolve, combat.nearestEnemy) on the board
+  // as it is now, so it follows every step. null: it marked its ground, rings
+  // itself, sweeps, or is not yet known: nothing is claimed about anybody.
+  function goesFor(R, m) {
+    const tg = m.telegraph;
+    if (!tg || tg.seen || !R.allies.length || !known(m) || sweeping(tg) || tg.unavoidable) return null;
+    const type = (tg.pattern || {}).type, near = () => (S.combat.nearestEnemy(R.f.fighters, m) || {}).f;
+    let o = null, closest = false;
+    if (tg.kind === 'direct') o = G.tbFighter(tg.targetKey);
+    else if (tg.kind === 'squares' && type === 'lockon') { o = G.tbFighter(tg.aimKey); if (!o || !o.alive || o.fled) o = near(); }
+    else if (tg.kind === 'squares' && type === 'single' && !tg.commitCells && !((G.encConfig && G.encConfig(m)) || {}).commitCharge) { o = near(); closest = true; }
+    if (!o || !o.alive || o.fled) return null;
+    const short = x => { const n = String(x.name || ''); return /^(A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1).split(',')[0] : n.split(' ')[0]; };
+    const twin = R.allies.some(x => x !== o && short(x) === short(o));
+    return { key: o.key, closest, who: o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '') };
+  }
+
   // ---------- movement intents ----------
   function wantLabel(n) { return n === 1 ? '1 step' : n + ' steps'; }
   function sideOf(m, p, c) {
@@ -416,11 +435,26 @@
         if (ok.length) {
           const c = fewest(ok);
           out.push({ id: 'move:together', group: 'move', label: `Beside ${a.name}`, promise: `${wantLabel(c.steps)}. Ends right next to them.`,
-            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key, bleeds: !!last(a) } });
+            steps: c.steps, dest: [c.x, c.y], check: { kind: 'together', key: a.key, bleeds: !!last(a), apart: packOn(R) === p } }); // apart: it answers the pack's sign
         }
       }
     }
     return out;
+  }
+
+  // THE PACK'S SIGN (w14 2026-12-26, the lead's order): the warning is said once and
+  // other lines cover it, so while the pack is set on whoever stands apart the card
+  // says so. Read off the board: a step that brings them back together ends it.
+  function packOn(R) {
+    const o = G.tbIsolatedFighter ? G.tbIsolatedFighter() : null;
+    return o && R.f.fighters.some(m => m.kind === 'monster' && m.alive && !m.fled && m.packFocusKey === o.key) ? o : null;
+  }
+  function packSign(R) {
+    const o = packOn(R);
+    if (!o) return [];
+    const short = x => { const n = String(x.name || ''); return /^(A|An) /.test(n) ? n[0].toLowerCase() + n.slice(1).split(',')[0] : n.split(' ')[0]; };
+    const twin = R.allies.some(x => x !== o && short(x) === short(o));
+    return [`The pack turns on ${o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '')}, standing apart.`];
   }
 
   // ---------- actions ----------
@@ -867,7 +901,7 @@
       const e = escapePlan(mode);
       if (!e.ok) continue;
       const bits = [];
-      if (e.blows.length) bits.push(`Turning your back gives ${e.blows.length > 1 ? 'them' : 'it'} a free blow.`);
+      if (e.blows.length) bits.push(e.blows.length > 1 ? 'They get a free blow.' : 'It gets a free blow.');
       const shut = e.lost.filter(x => x.noWay).length, all = e.lost.length + e.outrun.length + e.caught.length;
       if (shut) bits.push(all === 1 ? 'It has no way through to you.' : shut === all ? 'They have no way through to you.' : `${shut} of them can't get through to you.`);
       if (e.clear) bits.push('You get clear.');
@@ -878,7 +912,7 @@
         if (x.stays) bits.push(`It can hurt you from where it stands. ${but}`);
         else bits.push(!x.afar ? `It catches you: ${x.why}.` : `It can't walk to you${known(x.m) ? ', but can still hurt you' : ''}. ${but}`);
       }
-      if (mode === 'drop') bits.push(`You leave the pack: ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
+      if (mode === 'drop') bits.push(`You leave ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
       else if (e.laden < 3) bits.push(`The load slows you to ${e.laden}.`);
       let haven = '';
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
@@ -958,6 +992,7 @@
           name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
           beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
           angle: typeof tg.angle === 'number' ? tg.angle : null,
+          goes: goesFor(R, m), // {key, who, closest}: the one it is held on, or whoever is nearest just now
           here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
         };
       }
@@ -987,7 +1022,7 @@
       if (b) bleeding.push({ key: o.key, ends: b.ends, harder: b.cuts > 1, text: `${o === p ? 'You ' : o.name + ' '}${b.cuts > 1 ? 'took another cut and ' : ''}${o === p ? 'are' : 'is'} bleeding${b.cuts > 1 ? ' harder' : ''}${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
     }
     bleeding.sort((a, b) => b.ends - a.ends);
-    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: sigSigns(R) };
+    return { bleeding, foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my, kcal: (G.state.scholar || {}).kcal || 0 }, signs: packSign(R).concat(sigSigns(R)) };
   }
 
   // ---------- what you know works ----------
