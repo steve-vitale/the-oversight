@@ -41556,6 +41556,45 @@
      "cmd": "scripts/godpath/test-fever-once.js"
     }
    ]
+  },
+  {
+   "id": "counter-bite-gives-fever",
+   "area": "food",
+   "why": "The counter bite is the same food as the pack's and goes through the same contractDisease path; without it the counter takes the harm but never the fever. test-fever-once.js must see the fever.",
+   "file": "src/js/food.js",
+   "find": "        this.contractDisease('disease', { source: 'the ' + it.name });\r\n        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "replace": "        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "corpse-burial-no-false-fever",
+   "area": "food",
+   "why": "Burying the dead harms but models no disease; its line must not promise a fever. test-fever-once.js must see the promise put back.",
+   "file": "src/js/corpses.js",
+   "find": "and it cost you. (-${damage} health)`);",
+   "replace": "and it cost you. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "corpse-handling-no-false-fever",
+   "area": "food",
+   "why": "Handling remains harms but models no disease; its line must not promise a fever. test-fever-once.js must see the promise put back (first handling).",
+   "file": "src/js/corpses.js",
+   "find": "handling doses you by how far gone they are; no roll.\n      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {\n        const hpBefore = s.health == null ? 100 : s.health;\n        this.addHealth(-st.diseaseDmg);\n        const damage = Math.max(0, hpBefore - s.health);\n        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);",
+   "replace": "handling doses you by how far gone they are; no roll.\n      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {\n        const hpBefore = s.health == null ? 100 : s.health;\n        this.addHealth(-st.diseaseDmg);\n        const damage = Math.max(0, hpBefore - s.health);\n        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
   }
  ]
 }
