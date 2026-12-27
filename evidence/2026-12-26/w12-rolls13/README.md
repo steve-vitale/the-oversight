@@ -47,3 +47,30 @@ of those seeds A also stands to the end.
 
 playloop's mean dusk food per head fell (19.4k to 17.3k), while its lowest
 rose (110 to 1,668).
+
+## Follow-up: is the playloop win rise the change or the stream? (lead, 2026-12-26)
+
+### The traced seed, 76513 (A = 248866560c, B = 31b3f50e7e)
+
+- B departs from A on day 3, at its first changed call: a tightened water trip's step.
+- After that the runs differ throughout:
+  - A received 58 letters and accepted 9; B received 19 and accepted 6. A's roster reached 26, B's 16.
+  - B's dusk stores were higher from day 21 to 57.
+  - B walked the Table on day 95 (the beloved path, lesser seat). A never walked it by day 138.
+- One seed cannot tell the change from the stream moving.
+
+### Stream-kept diagnostic
+
+The diagnostic root is r13draw: B plus the old draws put back (one
+Math.random at the tightened step, two in objDeferChore), so the RNG stream
+stays in step with A where the old code rolled. It is not for merge. It was
+run on playloop, seeds 76501-76516, on the same terms.
+
+| | A | B | stream-kept B |
+|---|---|---|---|
+| playloop wins of 16 | 9 | 13 | 12 |
+
+- With the stream kept in step, the wins stay up: 76501, 76504, 76513 and 76516 are gained, and 76507 is lost.
+- So the rise comes mostly from the change, not from the stream moving.
+- Resident-days, stream-kept B minus A: -31.4 per run [-176.2, +113.4].
+- The runs still part early. Once a tightened step or a deferral decides differently, the run changes from there.
