@@ -304,3 +304,58 @@ Most of the new "hunted other" comes from one seed (93427: 14 carcasses,
   97, against 144, 138 and 100). hk.js does not record why.
 - The 16's observer records resident days, deaths, havens lost and the end
   of each run.
+
+## The paired 16, read once (2026-12-27)
+
+Run under the terms above, read once with `panel-tools/an.js`. Summary with
+every seed's ending, outcomes and carcasses: `panel16.json.gz`.
+
+- **Roots.** Base was 4d5ee82651 (close-read plus the first closeDefense
+  data), not plain close-read as the terms say; candidate 59a25a63ce.
+  Both carry the same closeDefense data, so the arms still differ only in
+  the hunt files. That data was later found shifted onto the wrong animals
+  (w9; fixed in close-defense 44cc36e715). It is the same in both arms, so
+  this panel does not measure it.
+- **Neutrality** on 93429: base IDENTICAL, candidate IDENTICAL.
+- **Exposure.**
+  - capable: 0 player strikes in both arms. Every capable outcome is
+    identical seed by seed, so its village hunting does not pass through
+    the changed strike.
+  - playloop: strikes 218 to 184, kills 99 to 88, apex kcal 432k to 284k,
+    other prey kcal 1.03M to 1.20M.
+  - Village carcasses, playloop: apex hunted 54 (1.26M kcal) to 168
+    (5.18M). One seed carries it: 93424, 0 to 134 apex carcasses (4.71M).
+    Without 93424 the apex totals are about level. It is not explained
+    here: 134 apex animals in one run looks like a counting or repeat
+    fault, not a hunt. It is to be looked at, not taken as a gain.
+- **Endings** (counts are the same in both arms).
+  - capable: 7 Table won, 7 downgraded, 2 village lost (scattered).
+  - playloop: 14 Table won, 1 day cap, 1 village lost (scattered).
+  - Seed by seed, 14 of 16 playloop seeds end the same kind. Two swap in
+    opposite directions:
+    - 93410: day cap at 197 to Table won at 115;
+    - 93420: Table won at 95 to day cap at 186, with hungry days 116 to
+      1141 and the pantry at the end 672k to 63k.
+- **Paired outcomes, playloop** (base, candidate, 95% interval of the
+  difference):
+
+  | Measure | Base | Cand | Interval |
+  |---|---|---|---|
+  | Table won | 0.88 | 0.88 | -0.19 to 0.19 |
+  | Death ending | 0.06 | 0.06 | 0 to 0 |
+  | Resident days | 1036 | 1149 | -202 to 534 |
+  | Havens lost | 0.06 | 0.06 | 0 to 0 |
+  | Human deaths | 2.94 | 2.94 | -1 to 1.06 |
+  | Hungry days | 191 | 229 | -84 to 191 |
+  | Low-pantry days | 0 | 0 | 0 to 0 |
+  | Pantry at the end | 583k | 495k | -190k to 13k |
+  | End day | 117 | 120 | -17 to 21 |
+
+- **Trips.** None. No interval for resident days, havens lost or hungry days
+  lies wholly on the harmful side.
+- **Watch.** Hungry days and the pantry at the end both lean the wrong way,
+  and 93420 is one large harm (a lost Table win and seven times the hungry
+  days). Sixteen seeds cannot tell that from noise. It is a reason to read
+  93420 and 93424 before the hunt change is called neutral, not a verdict.
+- **KNOWN FAULT.** The win counts above come from bots that see a Table
+  price no player sees. They are not evidence about player wins.
