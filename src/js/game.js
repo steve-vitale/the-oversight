@@ -7774,6 +7774,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           a.task = _alt;
           return this.resolveOneAssignment(vid, a);
         }
+        // WATER THEY KNOW (w12 2026-12-26, the lead: "An assigned hauler also
+        // needs water they know within reach"): the run walks to the nearest
+        // water they know, or searches for some (havenWork.js assignWaterRun);
+        // water comes home only from water ground they stood on.
+        const _run = this.assignWaterRun ? this.assignWaterRun(vid) : { found: true, how: 'known' };
+        if (_run.how === 'out') {
+          const _days = _run.parts >= 4 ? `about ${this.pluralize(Math.round(_run.parts / 4), 'day')}` : 'by dark';
+          this.say(`💧 ${first} sets out on the long walk to the ${_run.terrain} they know, past the edge of the land around Haven. Back ${_days}.`);
+          this.remember(vid, 'task', 'water (assigned, the long walk)');
+          return;
+        }
+        if (_run.how === 'away') return;
+        if (!_run.found) {
+          v.waterRunsDry = (v.waterRunsDry || 0) + 1;
+          this.say(_run.how === 'dry'
+            ? `💧 ${first} is back with no water. Where they knew of water there was only dry ground.`
+            : `💧 ${first} is back with no water. They looked, and found none in reach.`);
+          try { if (this.tele) this.tele('water_run_dry', { vid, how: _run.how, asked: true }); } catch (eT) { console.warn('[haul] water tele', eT); }
+          this.remember(vid, 'task', 'water (assigned, none found)');
+          return;
+        }
         // ONE CARRY (havenWork.js, Steve 2026-12-17): what this person can
         // carry in what Haven has (buckets, yoke, cart), by their body and
         // skill, in what the season leaves in the creek. No roll.
@@ -7791,7 +7812,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // A full cistern pours nothing in: the water goes to the cook pot
         // and the wash tubs, and the line says so (2026-12-18).
         this.say(added >= liters
-          ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
+          ? `💧 ${first} returns with ${liters}L of ${_run.how === 'search' ? 'water they found looking, and now know where it is' : 'creek water'}. Risky until the hearth boils it.`
           : added <= 0
             ? `💧 ${first} returns with ${liters}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
             : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more; the rest goes to the cook pot and the wash tubs.`);
@@ -9714,6 +9735,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.state.scholar.lastHavenDay == null) this.state.scholar.lastHavenDay = this.state.scholar.day || 1;
       this.dayPart = 0; this.ap = 1;
       this.state.scholar.dayTicks = 0; this.state.scholar.actionClock = 0; // action clock: fresh budget
+      // Haven's people know where they drink (villager-brain.js, once a run)
+      try { if (this.vbrainFoundersKnowWater) this.vbrainFoundersKnowWater(); } catch (eFW) { console.warn('[depart] founders water', eFW); }
       const first = this.data.villagers.find(x => x.id === this.villagerId).name.split(' ')[0];
       this.say(`You tell the others you're heading out. Someone nods. "Come back before dark."`);
       this.say(`— DAY 1 DAWN — ${DAY_PART_HINT.dawn}`);
@@ -19158,7 +19181,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // (r22: 'haul' was missing — the entire HAUL return branch in
               // objReturnEffect, including the HAUL-UNREVEALED pantry deposit,
               // was dead code; completed carcass hauls never landed.)
-              try { this.objReturnEffect(rid, away.purpose); } catch (e) {}
+              try { this.objReturnEffect(rid, away.purpose, away); } catch (e) {}
             }
             // water a dowser felt on the way (an expedition's is told from its own record)
             if (away.purpose !== 'expedition' && !hurtReturn) { try { this.dowserHome(rid, away, this.map.px === hx && this.map.py === hy); } catch (e) { console.warn('[objectives] dowser home', e); } }
@@ -32126,6 +32149,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // crossing — the part structure derives from the unified tick clock now,
     // not from big actions calling this directly.
     advancePart() {
+      // a run started by another path than depart (once; old saves are marked)
+      try { if (this.vbrainFoundersKnowWater) this.vbrainFoundersKnowWater(); } catch (eFW) { console.warn('[part] founders water', eFW); }
       this.checkVillageProximity();
       if (this.over) return this.status();
       // TALK REQUESTS ROT: an unanswered "can we talk?" doesn't wait forever.
@@ -32214,6 +32239,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fire, the day's killers tell their tales — the report the naming
       // debate waits on. Defensive: a tale bug never breaks the night.
       if (this.dayPart === 3) { try { this.killerTaleBeat(); } catch (e) {} }
+      // HAVEN KNOWS WHERE IT DRINKS (w12 2026-12-26): at the night's hearth,
+      // water anyone there stood on is told to all there (villager-brain.js).
+      if (this.dayPart === 3) { try { if (this.vbrainHallWater) this.vbrainHallWater(); } catch (eHW) { console.warn('[hall] water', eHW); } }
       if (this.dayPart === 3) {
         try {
           const v = this.state.village;
