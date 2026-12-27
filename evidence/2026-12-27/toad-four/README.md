@@ -78,3 +78,29 @@ now passes its checks (see tell-truth).
 - Beside it, not deciding: bearer deaths in fights (and with beasts), helpers dead in
   fights, Table wins, people dead, fights with beasts, how many pairs differ at all.
 - Read once with `read.js`, when all 64 are done.
+
+## The danger 16: results (read once, 2026-12-27)
+
+Both roots verified against their commits (zeroDifference, nothing undeclared). All 64 runs
+ended cleanly. `runs.json.gz` holds every run's ending, residents by day and hook record.
+
+| | capable | playloop |
+|---|---|---|
+| resident-days a run, after minus before (deciding) | +1.88 [-2.44, 8.06] | +0.19 [0.00, 0.56] |
+| lost Havens, Game.villageLost (deciding) | 1 to 1, 0.00 [0, 0] | 0 to 0 |
+| verdict | passes its terms | passes its terms |
+| old count, any ending not won | 5 to 7 | 0 to 0 |
+| bearer deaths in fights | 0 to 0 | 0 to 0 |
+| bearer down at all | 4 to 2 | 1 to 2 |
+| helpers dead in fights | 2 to 2 | 9 to 8 |
+| Table wins | 9 to 7 | 15 to 15 |
+| people dead | 18 to 16 | 39 to 39 |
+| fights with beasts | 525 to 524 | 311 to 318 |
+
+**The two capable Table wins lost were looked into.** Seeds 93905 and 93906 won before and end
+`table-downgraded` after: the bearer reached the Table and a door failed its bar there. The
+Table has no fights. Both runs have more people alive after (12 to 15, 14 to 17), no
+Haven lost and no one dead in fights. The runs part ways early, as any change to a fight
+does, and reach the Table with different bars met. No other pair changed its ending. Two of
+sixteen, both one way, is not a measured harm at this size, and it is recorded here rather
+than set aside.
