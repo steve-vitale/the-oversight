@@ -1185,7 +1185,7 @@ scripts/test-thirdpace-b.js slow
 scripts/test-thirdsupply-b.js slow
 scripts/test-speak-it-back.js quick
 scripts/godpath/test-dry-shot.js quick
-scripts/godpath/test-earlier-save.js quick limit:600  # measured 138s on a busy machine, 2026-12-25
+scripts/godpath/test-earlier-save.js quick limit:600  # 52s on 2026-12-27, was 158s the same hour
 scripts/godpath/test-unsaved-note.js quick
 scripts/godpath/test-continue-enemy-turn.js quick
 scripts/godpath/test-ammo-stock.js quick
@@ -1287,7 +1287,7 @@ scripts/godpath/test-bot-people.js quick
 # minutes on a busy machine. Run them when the panel tool or its cache changes.
 scripts/godpath/test-occupation-panels.js slow
 scripts/godpath/test-measurement-cache-flags.js slow
-scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # measured 152s on a busy machine, 2026-12-25
+scripts/godpath/test-living-garden-deed-attainment.js quick limit:600  # 28s on 2026-12-27, eight villages for sixteen
 # Quick runs the short form, godpath/test-living-garden-deed-attainment.js.
 scripts/test-living-garden-16-loads.js slow
 scripts/test-risk-reasons.js quick
