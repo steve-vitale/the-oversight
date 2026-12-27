@@ -15,7 +15,9 @@
 // and the same phase (or the same fight) is there; the ending is read and
 // "Go on" returns to the day. The same choices are then pressed in the
 // classic view from the same start with the same seed before every press, and
-// every number the contest moved must be equal at every step.
+// every number the contest moved must be equal at every step. In the scene
+// 'grave' somebody dies on air and the first grave's card follows "Go on":
+// nothing held back for the ending may come up over its choices.
 //
 //   PLAYWRIGHT=<package> [CHROME=<exe>] node scripts/contest-place-browser.js
 //     [--out <dir>] [--heights 736,844] [--only pit,maw]
@@ -36,7 +38,7 @@ const SCENES = [
   { id: 'pit', kind: 'blood (arena)', arena: true }, { id: 'gauntlet', kind: 'blood (arena, three gates)', arena: true },
   { id: 'duel', kind: 'blood (played)' }, { id: 'maw', kind: 'endurance' }, { id: 'lies', kind: 'moot' }, { id: 'cookfight', kind: 'weird' },
   { id: 'lockpick', kind: 'puzzle' }, { id: 'alibi', kind: 'detective' }, { id: 'cache', kind: 'forage' }, { id: 'longodds', kind: 'chance' },
-  { id: 'watch', kind: 'watched contest', contest: 'oath' }, { id: 'show', kind: 'show, you' }, { id: 'showwatch', kind: 'show, a villager' }, { id: 'summons', kind: 'ratings summons' },
+  { id: 'watch', kind: 'watched contest', contest: 'oath' }, { id: 'grave', kind: 'watched contest, then the first grave', contest: 'oath' }, { id: 'show', kind: 'show, you' }, { id: 'showwatch', kind: 'show, a villager' }, { id: 'summons', kind: 'ratings summons' },
   { id: 'tent', kind: 'grabbed out of a tent', contest: 'lies' }, { id: 'dawn', kind: 'grabbed at dawn by the countdown', contest: 'riddle' },
 ];
 
@@ -69,6 +71,15 @@ async function session(browser, base, height, sc, view, script) {
   await page.addInitScript(runDice, 4242);
   await page.addInitScript(() => {
     window.__touches = [];
+    window.__own = [];
+    setInterval(() => { // worded cards over an ending being read, and whether they are on its words
+      const go = document.querySelector('[data-pl="contest-done"]'); if (!go) return;
+      const r = go.getBoundingClientRect(), t = document.querySelector('.pl-cx .pl-title').getBoundingClientRect();
+      for (const n of document.querySelectorAll('.drama-overlay > *')) {
+        const words = n.textContent.replace(/\s+/g, ' ').trim(), a = n.getBoundingClientRect();
+        if (/[A-Za-z]{2}/.test(words) && a.width) window.__own.push({ words: words.slice(0, 40), top: Math.round(a.top), bottom: Math.round(a.bottom), on: a.bottom > t.top + 1 || a.top < 0 || r.top < a.bottom });
+      }
+    }, 80);
     document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') window.__touches.push(e.isTrusted); }, true);
   });
   const H = {
@@ -127,7 +138,7 @@ async function session(browser, base, height, sc, view, script) {
       G.state.worldMonsters = []; const s = G.state.scholar;
       s.day = 20; G.checkSystemArrival(); G.state.systemAnimationShown = true;
       s.knackChosen = true; s.knackChoices = null; s.abilityChoices = null;
-      const c = G.progState(); c.crises = Object.assign(c.crises || {}, { 'first-grave': true, breach: true, 'blood-on-air': true }); // a run's first death, first breach and first death on air each open a card of their own over where you were
+      const c = G.progState(); if (o.id !== 'grave') c.crises = Object.assign(c.crises || {}, { 'first-grave': true, breach: true, 'blood-on-air': true }); // a run's first death, first breach and first death on air each open a card of their own over where you were
       if (o.arena) { s.inventory.push({ itemId: 'hunting_spear', name: 'Hunting spear', units: 1, unit: 'piece', kg: 1 }); s.equipped = s.equipped || {}; s.equipped.melee = { itemId: 'hunting_spear', name: 'Hunting spear' }; }
       if (o.id === 'dawn') G.state.pendingContest = { contestId: o.contest, participant: 'player', participants: ['player'], firesDay: 20 };
       if (Scattering.state.save(G.state) !== true) throw Error('save refused');
@@ -149,7 +160,7 @@ async function session(browser, base, height, sc, view, script) {
       if (o.id === 'tent') G.state.scholar.insideTent = { tx: G.map.px, ty: G.map.py, cx: 1, cy: 1 };
       if (o.id === 'show' || o.id === 'showwatch') { const was = G.showCastPull; G.showCastPull = () => ({ who: o.id === 'show' ? 'player' : other, why: 'debut' }); G.fireShow(G.showPool()[0]); G.showCastPull = was; }
       else if (o.id === 'summons') G.fireRatingsSummons();
-      else G.contestInterruption(Object.assign({}, G.contestPool().find(x => x.id === (o.contest || o.id)), { givesChoice: true }), [o.id === 'watch' ? other : 'player']);
+      else G.contestInterruption(Object.assign({}, G.contestPool().find(x => x.id === (o.contest || o.id)), { givesChoice: true }), [o.id === 'watch' || o.id === 'grave' ? other : 'player']);
       Scattering.ui.rerender();
     }, sc);
     await page.waitForTimeout(500);
@@ -238,9 +249,35 @@ async function playPlace(H, sc) {
   check(h, sc.id, 'the ending is read on one screen (or the death is told by the fallen card)', (e.done && e.text.length > 20 && e.page <= e.inner) || e.fallen || e.over, e);
   check(h, sc.id, 'Continue was taken in the middle', reloaded);
   if (e.done) {
-    await H.sheets(); await H.shot('ending-read'); await H.tap('[data-pl="contest-done"]'); await H.sheets();
+    await H.sheets(); await H.shot('ending-read');
+    const own = await page.evaluate(() => window.__own);
+    trace.push({ height: h, scene: sc.id, onEnding: [...new Set(own.map(x => x.words))] });
+    check(h, sc.id, 'the ending\'s own cards come up on its picture, off its words and "Go on"', !own.some(x => x.on), own.filter(x => x.on).slice(0, 2));
+    if (sc.id === 'pit') check(h, sc.id, 'control: the winner\'s card did come up', own.some(x => /You WIN\b/.test(x.words)), own.length);
+    // What waited for the ending comes up over the next screen: watch where.
+    await page.evaluate(() => {
+      window.__late = [];
+      const t0 = performance.now();
+      const id = setInterval(() => {
+        if (performance.now() - t0 > 4500) return clearInterval(id);
+        for (const n of document.querySelectorAll('.drama-overlay > *')) {
+          const words = n.textContent.replace(/\s+/g, ' ').trim(), a = n.getBoundingClientRect();
+          if (!/[A-Za-z]{2}/.test(words) || !a.width) continue;
+          const over = [...document.querySelectorAll('.pl button')].filter(b => { const q = b.getBoundingClientRect(); return b.offsetParent && q.left < a.right && q.right > a.left && q.top < a.bottom && q.bottom > a.top; }).map(b => b.textContent.trim().slice(0, 24));
+          window.__late.push({ words: words.slice(0, 40), top: Math.round(a.top), over });
+        }
+      }, 60);
+    });
+    await H.tap('[data-pl="contest-done"]'); await H.sheets();
     const a = await page.evaluate(() => ({ cx: !!document.querySelector('.pl-cx'), pl: !!document.querySelector('.pl'), tent: !!Scattering.Game.state.scholar.insideTent, ac: Scattering.Game.state.activeContest }));
-    check(h, sc.id, 'Go on returns to where you were', !a.cx && (a.pl || a.tent) && !a.ac, a);
+    if (sc.id === 'grave') check(h, sc.id, 'control: Go on opens the first grave, with its choices', !a.cx && a.pl && !!a.ac && a.ac.beatId === 'first-grave', a);
+    else check(h, sc.id, 'Go on returns to where you were', !a.cx && (a.pl || a.tent) && !a.ac, a);
+    await page.waitForTimeout(700); await H.shot('after');
+    await page.waitForTimeout(3600);
+    const late = await page.evaluate(() => window.__late), on = late.filter(x => x.over.length || x.top < 0), again = late.filter(x => /Broadcast over/.test(x.words));
+    trace.push({ height: h, scene: sc.id, after: [...new Set(late.map(x => x.words + ' @' + x.top))] });
+    check(h, sc.id, 'nothing that waited for the ending covers the next choices or leaves the screen', !on.length, on.slice(0, 2));
+    check(h, sc.id, 'and it doesn\'t say again that the broadcast is over', !again.length, again.slice(0, 1));
   }
   trace.push({ height: h, scene: sc.id, kind: sc.kind, steps, ending: e });
   return { steps, ending: e };
@@ -272,7 +309,7 @@ async function playClassic(H, sc, steps) {
       if (ONLY && !ONLY.includes(sc.id)) continue;
       const f0 = fail;
       const r = await session(browser, base, h, sc, 'place', H => playPlace(H, sc));
-      if (r && sc.id !== 'dawn' && sc.id !== 'tent') {
+      if (r && sc.id !== 'dawn' && sc.id !== 'tent' && sc.id !== 'grave') {
         // The classic view, same start, same seeds, same choices.
         const old = await session(browser, base, h, sc, 'classic', H => playClassic(H, sc, r.steps));
         const diff = (old || []).findIndex((o, i) => JSON.stringify(o) !== JSON.stringify(r.steps[i].after));

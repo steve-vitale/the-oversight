@@ -27,7 +27,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
 | contests | `contests.js` | play-loop | 2/65 | 1 |
-| conversation | `conversation.js` | play-loop | 2/43 | 0 |
+| conversation | `conversation.js` | play-loop | 2/44 | 0 |
 | conversation-topics | `convoTopics.js` | engine | 0/10 | 0 |
 | convo-beats | `convo-beats.js` | engine | 0/5 | 0 |
 | convo-dialogue | `convo-dialogue.js` | play-loop | 1/3 | 0 |
@@ -68,7 +68,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
 | game-core | `game.js` | play-loop | 23/105 | 16 |
 | game-state | `engine/state.js` | play-loop | 1/22 | 7 |
-| gardenCultivation | `gardenCultivation.js` | play-loop | 1/76 | 4 |
+| gardenCultivation | `gardenCultivation.js` | play-loop | 1/78 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
 | godpath | `godpath.js` | play-loop | 4/33 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
@@ -89,7 +89,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | leadership | `ledger.js` | classic | 0/21 | 1 |
 | lifeseed | `lifeseed.js` | engine | 0/13 | 0 |
 | loot-claims | `lootClaims.js` | engine | 0/5 | 0 |
-| membership | `membership.js` | play-loop | 9/41 | 3 |
+| membership | `membership.js` | play-loop | 9/43 | 3 |
 | memdepth | `memdepth.js` | engine | 0/9 | 0 |
 | metaProgression | `metaProgression.js` | classic | 0/34 | 2 |
 | minds | `minds.js` | engine | 0/23 | 0 |
@@ -154,7 +154,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/26 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 10/16 | 1 |
-| table | `table.js` | play-loop | 5/54 | 0 |
+| table | `table.js` | play-loop | 5/55 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
 | table-defiant | `table-defiant.js` | unwired | 0/0 | 0 |
@@ -183,7 +183,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | villager-build | `villager-build.js` | play-loop | 1/27 | 0 |
 | villager-goals | `villager-goals.js` | engine | 0/5 | 0 |
 | villager-learning | `villager-learning.js` | engine | 0/26 | 0 |
-| villager-magic | `villager-magic.js` | engine | 0/31 | 0 |
+| villager-magic | `villager-magic.js` | engine | 0/32 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/14 | 0 |
 | villager-objectives | `villager-objectives.js` | play-loop | 1/39 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 1/9 | 4 |
@@ -227,33 +227,33 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | THE COMMONS | 24862 | engine | 0 | 0 | 2 |
 | HAVEN RAID COOLDOWN | 24971 | engine | 0 | 0 | 4 |
 | FARMING | 25054 | play-loop | 3 | 11 | 28 |
-| ALIVE: monsters are animals | 25828 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25838 | play-loop | 4 | 4 | 29 |
-| VILLAGE NAMING | 26519 | play-loop | 2 | 3 | 15 |
-| STANCE MACHINE: monsters are animals | 27031 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 28320 | play-loop | 3 | 8 | 60 |
-| 1. FAN CARE PACKAGE | 29973 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 30024 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 30095 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 30156 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 30286 | engine | 0 | 0 | 5 |
-| 6. STORM FRONT | 30461 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 31352 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 32290 | play-loop | 2 | 2 | 18 |
-| KNOWLEDGE EFFECTS | 32585 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32739 | play-loop | 5 | 4 | 68 |
-| THE FEAST BUNDLE | 35669 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38347 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40269 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40327 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40668 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41271 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46062 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46574 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47492 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47787 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49093 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 52982 | play-loop | 8 | 11 | 74 |
+| ALIVE: monsters are animals | 25834 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25844 | play-loop | 4 | 4 | 29 |
+| VILLAGE NAMING | 26525 | play-loop | 2 | 3 | 15 |
+| STANCE MACHINE: monsters are animals | 27037 | play-loop | 5 | 5 | 27 |
+| RELIC BOND | 28326 | play-loop | 3 | 8 | 60 |
+| 1. FAN CARE PACKAGE | 29981 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 30032 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 30103 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 30164 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 30294 | engine | 0 | 0 | 5 |
+| 6. STORM FRONT | 30469 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 31360 | play-loop | 4 | 1 | 18 |
+| ABILITY LANES | 32300 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32595 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32749 | play-loop | 5 | 4 | 68 |
+| THE FEAST BUNDLE | 35679 | play-loop | 5 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 38357 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40279 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40337 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40678 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41281 | play-loop | 6 | 17 | 98 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46072 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46584 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47502 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47797 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49103 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 52992 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

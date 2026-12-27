@@ -119,13 +119,6 @@
         "droneCrowdOverload"
       ]
     },
-    "reunion": {
-      "fleeAt": 0,
-      "notes": "The village you failed, given teeth. Brings as many as you brought (mirror spawn, max 3); the faces flank and run down stragglers.",
-      "preTurnHooks": [
-        "packTactics"
-      ]
-    },
     "speedbump_turtle": {
       "fleeAt": 0,
       "notes": "Seals in its shell and waits you out. Nearly invulnerable; the answer is patience.",
@@ -250,8 +243,8 @@
     "reunion": {
       "ownReach": "anywhere",
       "fleeAt": 0,
-      "notes": "Wave-4 signature (sigW4, Steve 2026-10-11): mirrors your most-used verb; repeats weaken (it knows the move). Novelty is the weapon.",
-      "preTurnHooks": ["sigReunion"]
+      "notes": "The village you failed, given teeth. Brings as many as you brought (mirror spawn, max 3); the faces flank and run down stragglers. Wave-4 signature (sigW4, Steve 2026-10-11): mirrors your most-used verb; repeats weaken (it knows the move). Novelty is the weapon.",
+      "preTurnHooks": ["packTactics", "sigReunion"]
     },
     "suburb": {
       "fleeAt": 0,

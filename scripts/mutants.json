@@ -202,12 +202,17 @@
   {
    "id": "goal-info-fire-silent",
    "area": "goals",
-   "why": "nobody tells or hears anything at the fire: the info goal must go red",
+   "why": "the player tells nobody what they found, at the fire or in talk: the info goal must go red. Silencing the fire alone left talk, which by itself tells about fifteen times what the goal asks, so the goal was right to stay met (2026-12-26)",
    "edits": [
     {
      "file": "src/js/placeLore.js",
      "find": "toldTonight = toldTonight.concat(tellTheFire());",
      "replace": "toldTonight = toldTonight.concat([]);"
+    },
+    {
+     "file": "src/js/placeLore.js",
+     "find": "if (yours && G.vbrainNotePlace) {",
+     "replace": "if (false) {"
     }
    ],
    "checks": [
@@ -286,12 +291,12 @@
   {
    "id": "goal-food-scarce",
    "area": "goals",
-   "why": "each villager's own day's food is cut to 30% at its source (villagerDayProduction), so food is truly scarce: food-limits must flip to met. Cutting forage alone did not: villagers eat their production, not forage (Q26).",
+   "why": "every gathering, fishing and hunting trip brings home 30% (foodTripCatch, where Haven's food comes from now), so food is truly scarce: food-limits must flip to met. The cut used to be to a villager's day of production, which has fed nobody since food comes from work (2026-12-26)",
    "edits": [
     {
-     "file": "src/js/game.js",
-     "find": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult;",
-     "replace": "      const produced0 = this.villagerExpectedDaily(person, vid, v) * mult * 0.3;"
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = 0.3;\n      try { if (this.seasonFoodFactor)"
     }
    ],
    "checks": [
@@ -304,12 +309,12 @@
   {
    "id": "goal-abilities-lifesaving",
    "area": "goals",
-   "why": "positive control: a resident holding any System ability takes no harm, so removing abilities must cost lives",
+   "why": "positive control: where nobody holds a System ability the land gives 30%, so removing abilities must lose Havens. It used to make ability holders unhurtable, but a run loses only three people or so, wounds or not, so that could not reach a tenth of the resident-days (2026-12-26)",
    "edits": [
     {
-     "file": "src/js/game.js",
-     "find": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;",
-     "replace": "    hurtVillager(vid, dmg, cause, settlement, damageContext) {\n      if (vid === 'player') vid = this.villagerId;\n      if (((this.state.village.npcAbilities || {})[vid] || []).length) dmg = 0;"
+     "file": "src/js/foodStore.js",
+     "find": "      let season = 1;\n      try { if (this.seasonFoodFactor)",
+     "replace": "      let season = Object.values(this.state.village.npcAbilities || {}).some(l => (l || []).length) ? 1 : 0.3;\n      try { if (this.seasonFoodFactor)"
     }
    ],
    "checks": [
@@ -377,12 +382,29 @@
   {
    "id": "goal-no-scattering",
    "area": "goals",
-   "why": "famine never scatters Haven, so runs run to the cap: the run-length goal must notice",
+   "why": "famine never scatters Haven. The famine clock is proven where it runs: test-pantry-reserve-warning.js plays the last empty night and Haven must scatter. It used to name the run-length goal, which cannot notice (2026-12-26): most runs now end at the Table by about day 125, so a Haven that never scatters only goes on to that same end, and the average stays inside Steve's 80-120. goal-no-table-end is that goal's mutant",
    "edits": [
     {
      "file": "src/js/game.js",
      "find": "if (v.hungryDays >= famineLimit && !v.scattered) {",
      "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pantry-reserve-warning.js"
+    }
+   ]
+  },
+  {
+   "id": "goal-no-table-end",
+   "area": "goals",
+   "why": "the Table settles and the run does not end, so runs go on to the 200-day cap: the run-length goal must notice",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "      this.over = true; this.won = !lost;",
+     "replace": "      this.won = !lost;"
     }
    ],
    "checks": [
@@ -2082,13 +2104,13 @@
   {
    "id": "combat-editor-cut-onto-body",
    "area": "combat",
-   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it",
+   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it. test-put-down.js names those squares to the cut; the seeded play of test-fight-choices.js never drew one (2026-12-26)",
    "file": "src/js/sigW5.js",
    "find": "          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {",
    "replace": "          var occ = f.fighters.some(function (o) {",
    "checks": [
     {
-     "cmd": "scripts/test-fight-choices.js"
+     "cmd": "scripts/godpath/test-put-down.js"
     }
    ]
   },
@@ -8172,10 +8194,19 @@
   {
    "id": "instruments-capable-heed-no-home",
    "area": "instruments",
-   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home",
-   "file": "scripts/policies/capable.js",
-   "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
-   "replace": "    void 0;",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home. Two steps bring them home, the walk and then the clearing of a blocked way, which walks too, so taking out the first alone changed nothing (2026-12-26): both go. instruments-capable-heed-clear-unwired takes out the second alone",
+   "edits": [
+    {
+     "file": "scripts/policies/capable.js",
+     "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
+     "replace": "    void 0;"
+    },
+    {
+     "file": "scripts/policies/capable.js",
+     "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+     "replace": "    void 0;"
+    }
+   ],
    "checks": [
     {
      "cmd": "scripts/test-bot-warnings.js"
@@ -20867,8 +20898,8 @@
    "area": "table",
    "why": "the speaker points at a kind that is not the one missing",
    "file": "src/js/tableTalk.js",
-   "find": "waves.includes(def.wave || 1) && ",
-   "replace": "",
+   "find": "return !!def && waves.includes(def.wave || 1);",
+   "replace": "return !!def;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-talk.js"
@@ -29191,8 +29222,8 @@
    "id": "passive-gift-bearer-unwired",
    "why": "The bearer's gifts must learn by the same rule as a villager's.",
    "file": "src/js/villager-magic.js",
-   "find": "return me ? this.bearerGiftGrows(own) :",
-   "replace": "return me ? false :",
+   "find": "return this.bearerGiftGrows(own); }",
+   "replace": "return false; }",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   },
   {
@@ -39102,6 +39133,123 @@
    ]
   },
   {
+   "id": "secret-read-by-words",
+   "area": "conversation",
+   "why": "what a secret is about is read from it, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/",
+   "replace": "return (/can't read/",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "secret-old-save-forgotten",
+   "area": "conversation",
+   "why": "a secret saved without its kind is still found",
+   "file": "src/js/conversation.js",
+   "find": "(/can't read/.test(proto.secret || '') ? 'cannot_read' : null)",
+   "replace": "null",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "job-kind-by-letters",
+   "area": "conversation",
+   "why": "what kind of work a job is comes from its row, not letters in its name",
+   "file": "src/js/truth.js",
+   "find": "  const occDomain = (name) => occFacts(name).domain;",
+   "replace": "  const occDomain = (name) => /er/i.test(name) ? 'medical' : occFacts(name).domain;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "job-tell-by-letters",
+   "area": "conversation",
+   "why": "a fishing guide is not caught out tracking an animal",
+   "file": "src/js/truth.js",
+   "find": "      const tell = TELL_WORDS[occFacts(occ).tell];",
+   "replace": "      const tell = /fish/i.test(occ) ? TELL_WORDS.animal : TELL_WORDS[occFacts(occ).tell];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-heard-stacks",
+   "area": "conversation",
+   "why": "hearing somebody's story is noted once",
+   "file": "src/js/truth.js",
+   "find": "if (!heard && d.evidence",
+   "replace": "if (d.evidence",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-cover-by-words",
+   "area": "conversation",
+   "why": "a doubt is about the field its evidence is about, not a word in it",
+   "file": "src/js/truth.js",
+   "find": "return fact ? fact.field === f && String(fact.value) === String(l.told) : scrubbedEvidence[i].includes(l.told);",
+   "replace": "return scrubbedEvidence[i].includes(l.told);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-kind-by-words",
+   "area": "conversation",
+   "why": "evidence is what it was made as, not what its words look like",
+   "file": "src/js/truth.js",
+   "find": "return f ? (KINDS[what] || [what]).includes(f.kind) : OLD_WORDS[what](String(e));",
+   "replace": "return OLD_WORDS[what](String(e));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-old-save-unsorted",
+   "area": "conversation",
+   "why": "evidence with no kind still sorts by its words",
+   "file": "src/js/truth.js",
+   "find": ".includes(f.kind) : OLD_WORDS[what](String(e));",
+   "replace": ".includes(f.kind) : false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
+   "id": "evidence-own-note-aloud",
+   "area": "conversation",
+   "why": "the note of hearing their story is not spoken to them",
+   "file": "src/js/truth.js",
+   "find": " && (factOf(doubt, e) || {}).kind !== 'heard');",
+   "replace": ");",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-what-it-is.js"
+    }
+   ]
+  },
+  {
    "id": "quoted-goodbye",
    "area": "conversation",
    "why": "a goodbye is never quoted as what a talk was about",
@@ -40666,6 +40814,542 @@
    ]
   },
   {
+   "id": "contest-says-over-twice",
+   "area": "contests",
+   "why": "The ending of a contest says the broadcast is over. Putting its card up again after \"Go on\" sets it over the next screen's choices; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (cls === 'drama-broadcast-exit') return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-late-card-over-choices",
+   "area": "contests",
+   "why": "A card held back for the ending comes up at the top of the next screen. Left in the middle it covers a choice; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "setTimeout(() => clear(was.apply(D, args)), at);",
+   "replace": "setTimeout(() => was.apply(D, args), at);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "shake-moves-the-page",
+   "area": "contests",
+   "why": "On the phone's place screen a blow shakes the picture. Shaking the page moves the choices under a thumb and runs it past the screen; test-feedback-moments must see it.",
+   "file": "src/js/drama.js",
+   "find": "const grid = board() || document.body;",
+   "replace": "const grid = document.querySelector('.detail') || document.body;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feedback-moments-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-winner-card-waits",
+   "area": "contests",
+   "why": "The winner's card belongs to the ending and comes up on its picture. Held till \"Go on\" it lands on the next screen; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (cls === 'drama-float' || /data-contest-card/.test(html)) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-unhooked",
+   "area": "villages",
+   "why": "A letter waits out only because the day tick runs lettersWaitOut.",
+   "file": "src/js/safetynets.js",
+   "find": "      try { if (this.lettersWaitOut) this.lettersWaitOut(day); } catch (e) { console.warn('[safetynets] letters', e); }",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-heard-away",
+   "area": "villages",
+   "why": "A letter's wait starts only once the player could read it at Haven.",
+   "file": "src/js/membership.js",
+   "find": "            if (here) app.heard = Math.max(",
+   "replace": "            app.heard = Math.max(",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-free",
+   "area": "villages",
+   "why": "Silence on a letter costs what refusing it costs.",
+   "file": "src/js/membership.js",
+   "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
+   "replace": "            try { var ix = m.applications.indexOf(app); if (ix >= 0) m.applications.splice(ix, 1); } finally { self.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-cost-twice",
+   "area": "villages",
+   "why": "A letter's silence cost is taken once.",
+   "file": "src/js/membership.js",
+   "find": "            try { self.refuseApplication(app.id); } finally { self.say = realSay; }",
+   "replace": "            try { self.refuseApplication(app.id); self.seedGossip('refused_' + app.id + '_again', { generous: -4 }, []); } finally { self.say = realSay; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-inbox-stays",
+   "area": "villages",
+   "why": "The inbox frees when a letter runs out.",
+   "file": "src/js/membership.js",
+   "find": "            self.joinLogNote(app, { answer: 'silence', answerDay: day });",
+   "replace": "            self.joinLogNote(app, { answer: 'silence', answerDay: day }); m.applications.push(app);",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-dead-costs",
+   "area": "villages",
+   "why": "A dead applicant's letter runs out at no cost.",
+   "file": "src/js/membership.js",
+   "find": "          if (gone === 'unknown') {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-dead-told",
+   "area": "villages",
+   "why": "A death or a lost village Haven has no word of does not close the letter early.",
+   "file": "src/js/membership.js",
+   "find": "          if (gone === 'here') {",
+   "replace": "          if (gone) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letters-said-away",
+   "area": "villages",
+   "why": "The letter's silence line is said only at Haven.",
+   "file": "src/js/membership.js",
+   "find": "          if (here) self.say(`📨 ${app.name}",
+   "replace": "          self.say(`📨 ${app.name}",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "letter-card-no-wait",
+   "area": "villages",
+   "why": "The letter card says how long it waits.",
+   "file": "src/js/havenLife.js",
+   "find": "        o.text += waits(G, a.heard == null ? null : a.heard, 'They');",
+   "replace": "        ",
+   "checks": [
+    {
+     "cmd": "scripts/test-join-letters.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-forgets-the-pack",
+   "why": "w14 2026-12-26: the mirror's entry hid the pack's; the Reunion must run down whoever stands apart",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"preTurnHooks\": [\"packTactics\", \"sigReunion\"]",
+   "replace": "\"preTurnHooks\": [\"sigReunion\"]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "reunion-forgets-the-mirror",
+   "why": "w14 2026-12-26: and the pack must not cost it the mirror",
+   "file": "src/data/monsterBehaviors.json",
+   "area": "combat",
+   "find": "\"preTurnHooks\": [\"packTactics\", \"sigReunion\"]",
+   "replace": "\"preTurnHooks\": [\"packTactics\"]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reunion-pack.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-off",
+   "area": "table",
+   "why": "Later kinds faced beyond their own bars stand in for missing wave-1 and wave-2 kinds at the lesser seat; without it 727101 stays short of one wave-2 kind from day 88.",
+   "file": "src/js/table.js",
+   "find": "return { early: lack > spare, late, lack, spare };",
+   "replace": "return { early: w(1) < 4 || w(2) < 4, late, lack, spare };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-eases-late",
+   "area": "table",
+   "why": "The lesser seat's wave-3 and wave-4 bars never ease (Steve 2026-11-16: \"Early sitting should probably be harder\"); only the first waves may be met by later kinds.",
+   "file": "src/js/table.js",
+   "find": "const late = w(3) < 3 || w(4) < 2 || w(5) < 1;",
+   "replace": "const late = w(5) < 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-first-for-first",
+   "area": "table",
+   "why": "Extra wave-1 kinds never stand in for a missing wave-2 kind: only kinds of wave 3 or higher stand in.",
+   "file": "src/js/table.js",
+   "find": "const spare = Math.max(0, w(3) - 3)",
+   "replace": "const spare = Math.max(0, w(1) - 4) + Math.max(0, w(3) - 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-talk-old-rule",
+   "area": "table",
+   "why": "The night's talk misses the first ones only when they still stand short under the seat's own rule.",
+   "file": "src/js/tableTalk.js",
+   "find": "early: { short: d => G.lesserWaveGaps(d).early,",
+   "replace": "early: { short: d => (d.w1 | 0) < 4 || (d.w2 | 0) < 4,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "lesser-standin-bars-old-rule",
+   "area": "table",
+   "why": "The withdrawal and holding lines name wave-blood unpaid only when the seat's own rule says so.",
+   "file": "src/js/table.js",
+   "find": "if (wg.early || w3 < 3)",
+   "replace": "if (w1 < 4 || w2 < 4 || w3 < 3)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-lesser-standin.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-points-at-faced",
+   "area": "table",
+   "why": "The Table talk points only at a first kind Haven has not yet stood in front of; one already faced counts for nothing again, so it is never offered.",
+   "file": "src/js/tableTalk.js",
+   "find": "if (!mid || faced[mid]) return false;",
+   "replace": "if (!mid) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-first-ones-gone",
+   "area": "table",
+   "why": "The first kinds still walk; the talk says so and that meeting them matters, never that they are gone.",
+   "file": "src/js/tableTalk.js",
+   "find": "'\"The first ones are still out there,\" {n} says, \"the ones from when we got here, thinner on the ground now. Some of them we only ever heard. If anyone ever asks what Haven has stood in front of, I want to say all of them.\"'",
+   "replace": "'\"You don\\'t see the first ones any more,\" {n} says. \"The ones from when we got here. There were some we only ever heard.\"'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-talk-ignores-known-ground",
+   "area": "table",
+   "why": "Ground Haven knows an unmet first kind keeps (heldKnown) is where the talk points when nobody at Haven remembers fighting one.",
+   "file": "src/js/tableTalk.js",
+   "find": "if (mk.state !== 'held') continue;",
+   "replace": "continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-any-day",
+   "area": "gardens",
+   "why": "beds are sown in the cold without glass or garden magic",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenColdDay()) return { ok: true, why: '' };\n      const lights",
+   "replace": "      return { ok: true, why: '' };\n      const lights",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-glass-ignored",
+   "area": "gardens",
+   "why": "garden magic alone lets a bed be sown in the cold outside glass",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (glass && magic) return { ok: true, why: '' };",
+   "replace": "if (magic) return { ok: true, why: '' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-magic-ignored",
+   "area": "gardens",
+   "why": "glass alone lets a bed be sown in the cold with no garden magic",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (glass && magic) return { ok: true, why: '' };",
+   "replace": "if (glass) return { ok: true, why: '' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-button-silent",
+   "area": "gardens",
+   "why": "the sow button opens in the cold and never says why sowing fails",
+   "file": "src/js/game.js",
+   "find": "        if (!cold.ok) return { ok: false, short: 'the cold', reason: cold.why };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sowplot-ungated",
+   "area": "gardens",
+   "why": "a direct sow (as bots call it) sows in the cold, past the button",
+   "file": "src/js/game.js",
+   "find": "      if (!cold.ok) { this.say(cold.why); return null; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-resident-sows",
+   "area": "gardens",
+   "why": "a resident with green hands sows in the cold without glass and magic",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-names-unknown-magic",
+   "area": "gardens",
+   "why": "the cold refusal names garden magic to a player who knows of none (If you don't know, it doesn't show)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!player) return { ok: false, why: glass ?",
+   "replace": "      if (true) return { ok: false, why: glass ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-names-unknown-glass",
+   "area": "gardens",
+   "why": "the cold refusal names glass to a player who has no light and cannot build one",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const glassKnown = knows.glass;",
+   "replace": "      const glassKnown = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "winter-sow-best-over-refusal",
+   "area": "gardens",
+   "why": "a refused sow still shows 'Best: ...' above the refusal, read as advice to sow",
+   "file": "src/js/game.js",
+   "find": "if (c.id === 'sow' && best && c.ok !== false) c.note",
+   "replace": "if (c.id === 'sow' && best) c.note",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-outlook-cold-names-unknown-magic",
+   "area": "gardens",
+   "why": "the card's cold line names garden magic to a player who knows of none (If you don't know, it doesn't show)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!known.length) say = knows.glass ? 'It is too cold for anything to grow now, under glass or out.' : 'It is too cold for anything to grow now.';",
+   "replace": "        if (!known.length) say = 'The cold has come: nothing grows now without garden magic, and that only under glass.';",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-outlook-mild-names-unknown-magic",
+   "area": "gardens",
+   "why": "the card's growing-season line names garden magic to a player who knows of none",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      } else if (!known.length) say = 'A bed gives little: the wild takes most of a crop that grows for weeks.';",
+   "replace": "      } else if (!known.length) say = 'Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-newbed-note-names-unknown-magic",
+   "area": "gardens",
+   "why": "New bed's note names garden magic to a player who knows of none",
+   "file": "src/js/game.js",
+   "find": "if (c.id === 'make' && !outlook.magic) c.note = 'A bed gives little';",
+   "replace": "if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-outlook-own-glass-check",
+   "area": "gardens",
+   "why": "the card's line and the sow refusal stop reading one knowledge check, so the card names glass the refusal hides",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        else if (!lights) say = knows.glass ?",
+   "replace": "        else if (!lights) say = true ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-winter-sow.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-bitter-raw-risk",
+   "area": "food",
+   "why": "A plant whose data names a detox carries the undetoxed raw risk; without it bitter manioc is eaten raw at full value with no harm. test-manioc-raw.js must see the risk.",
+   "file": "src/js/food.js",
+   "find": "      item.diseaseRisk = Object.assign({}, RISK.undetoxed, plant.detox.dangerShows === 'learned' ? { learned: true } : {});",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-danger-learned-not-shown",
+   "area": "food",
+   "why": "Bitter manioc's danger shows only once learned. test-manioc-raw.js must see no danger at identification.",
+   "file": "src/js/food.js",
+   "find": "      else if (it.diseaseRisk && !(it.diseaseRisk.learned && !this.rawDangerKnown(it.plantId))) m =",
+   "replace": "      else if (it.diseaseRisk) m =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-illness-teaches",
+   "area": "food",
+   "why": "Made ill by a raw root, the eater knows its danger (noteRawHarm). test-manioc-raw.js must see the next root show it.",
+   "file": "src/js/food.js",
+   "find": "        (C[it.plantId] = C[it.plantId] || {}).rawHarmKnown = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "manioc-detox-clears-risk",
+   "area": "food",
+   "why": "The detox is what clears the raw danger. test-manioc-raw.js must see detoxed farinha eaten without harm.",
+   "file": "src/js/food.js",
+   "find": "      it.diseaseRisk = null; // the detox is what clears it",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "cassava-warning-names-preparation",
+   "area": "food",
+   "why": "Cassava stays on plain cooking for now (the lead's call (c)), and its raw warning names its preparation from its data (rawNote). Dropping the plant's own note for the general one is the bug; test-manioc-raw.js must see the preparation named.",
+   "file": "src/js/food.js",
+   "find": "      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});",
+   "replace": "      item.diseaseRisk = Object.assign({}, RISK.mustCook);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
    "id": "burial-no-snapshot",
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
@@ -40792,6 +41476,45 @@
    "checks": [
     {
      "cmd": "scripts/test-burial.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-how-lesson",
+   "area": "abilities",
+   "why": "A bearer gift lesson keeps its kind on the gift, as a villager record keeps it (noteGiftHow). test-bearer-gift-how must see the tally.",
+   "file": "src/js/villager-magic.js",
+   "find": "      if (me) { this.noteGiftHow(own, kind || this.giftUseKind('player', id)); return this.bearerGiftGrows(own); }",
+   "replace": "      if (me) return this.bearerGiftGrows(own);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bearer-gift-how.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-how-press",
+   "area": "abilities",
+   "why": "A pressed bearer gift keeps what it was used for, strike or guard, as a villager use does. test-bearer-gift-how must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (ab && this.noteGiftHow) this.noteGiftHow(ab, this.giftUseKind ? this.giftUseKind('player', abilityId) : 'strike');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bearer-gift-how.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-how-guard-kind",
+   "area": "abilities",
+   "why": "In a fight the bearer is found by kind (no villagerId), so a use with one of ours at half is a guard for the bearer too. test-bearer-gift-how must see the guard.",
+   "file": "src/js/villager-magic.js",
+   "find": "x.villagerId === who || (isPlayer(this, who) && x.kind === 'player')",
+   "replace": "x.villagerId === who",
+   "checks": [
+    {
+     "cmd": "scripts/test-bearer-gift-how.js"
     }
    ]
   },
