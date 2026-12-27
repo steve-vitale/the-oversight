@@ -10,7 +10,7 @@
 //   - raiderLine(h, kind, target) -> what one of the band does or says, in their own words, or null for anybody else
 // rules:
 //   - at_haven_only: away from Haven the line fights without the bearer, as it did before (code: raidOnBoard, villageAgency.js answerRaidDefense)
-//   - their_real_numbers: health, blows and pace are migration.json raids.raider, the bold hit as much harder as they do in the line fight; nothing here has a number of its own (code: raiderFighter)
+//   - their_real_numbers: health, blows and pace are migration.json raids.raider, the bold hit as much harder as they do in the line fight, and what they carry adds what it would add for one of Haven's (theirThings.js); nothing here has a number of its own (code: raiderFighter)
 //   - who_came: one fighter for each of the band the card counted, champion, leader and bold; their leader's fall weighs on the rest (code: startRaidFight, party.js tbBroken)
 //   - one_settlement: board, line, or board and then line, a raid leaves the same things behind through one function (code: _raidSettle)
 //   - not_ours: a raider is nobody of Haven's: no murder, no case, no trust, no health kept at Haven (code: game.js tbHostileFalls, tbSyncHumanHealth; party.js)
@@ -40,7 +40,8 @@
       const x = (r.band || []).find(b => b.id === vid);
       if (!x) return null;
       const v = this._otherVillage(r.villageId);
-      return ((v && v.roster) || []).find(p => p && p.id === vid) || { id: vid, name: x.name, personality: {} };
+      const p = ((v && v.roster) || []).find(q => q && q.id === vid);
+      return p ? Object.assign({}, p, this.theirArms(v, p)) : { id: vid, name: x.name, personality: {} };
     },
 
     // Every square the bearer could walk to: nobody is put behind a wall.
@@ -102,7 +103,7 @@
       const C = S.combat || {};
       fight.order = C.turnOrder ? C.turnOrder(fight.fighters) : fight.fighters.map(x => x.key);
       const champ = first(pr.champion), rest = fight.fighters.filter(x => x.raider).length - 1;
-      this.say(`⚔️ You walk out to the treeline. ${this._raidCompany(ours)} with you. ${champ} steps out of the trees${rest > 0 ? `, and ${rest} more behind` : ''}, spears low.`);
+      this.say(`⚔️ You walk out to the treeline. ${this._raidCompany(ours)} with you. ${champ} steps out of the trees${rest > 0 ? `, and ${rest} more behind` : ''}.`);
       this.say('You can still run. They came for the stores, not for you. Whoever is left will finish it without you.');
       this.audioEvent('combatStart');
       this.tele('raid_fight', { village: pr.villageId, raiders: rest + 1, ours: ours.length });
@@ -123,9 +124,9 @@
     // gives them (villageAgency.js _raidLineFight).
     raiderFighter(x, at) {
       const RD = ((this.data.migration || {}).raids || {}).raider || {}, bold = /bold|hotheaded|reckless/.test(String(x.temperament || '')) ? 2 : 0;
-      const hp = RD.hpMax || 90;
+      const hp = RD.hpMax || 90, gear = this.raiderGear(this._otherVillage(this.tbfight.raid.villageId), x);
       return { key: 'h_' + x.id, kind: 'hostile', raider: true, villagerId: x.id, villageId: this.tbfight.raid.villageId, name: this.displayName(x.id), emoji: '🔪',
-        temper: bold ? 'bold' : x.temperament || 'steady', ai: bold ? 'brave' : 'cautious', dmg: [(RD.dmgMin || 6) + bold, (RD.dmgMax || 12) + bold], wbonus: 0, varmor: 0,
+        temper: bold ? 'bold' : x.temperament || 'steady', ai: bold ? 'brave' : 'cautious', dmg: [(RD.dmgMin || 6) + bold, (RD.dmgMax || 12) + bold], wbonus: gear.bonus, varmor: gear.armor,
         hp, maxHp: hp, speed: RD.speed || 3, mx: at.x, my: at.y, alive: true, fled: false, moveLeft: 0, acted: false, aimed: false };
     },
 
@@ -196,10 +197,5 @@
   G.villagePersonIds = function () {
     const r = this.tbfight && this.tbfight.raid;
     return r ? ids.call(this).concat(r.band.map(b => b.id)) : ids.call(this);
-  };
-  // They came with spears, and anybody can see it.
-  const hand = G.fighterInHand;
-  G.fighterInHand = function (m) {
-    return m && m.raider ? (this.data.items || []).find(i => i.id === 'hunting_spear') || null : hand.apply(this, arguments);
   };
 })();

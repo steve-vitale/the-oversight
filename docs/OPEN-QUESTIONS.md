@@ -20,6 +20,16 @@ Q2-Q34 as parked is archived in `docs/_archive-OPEN-QUESTIONS-2026-12-16.md`
   the place scene with the grid's character and strategy; some places are
   held by a monster until it is defeated; scouting and stealth matter.
 
+## What raiders own (2026-12-27, w15; agent decisions on the lead's order, not Steve's words)
+
+- A neighbour's things come from the generator that makes Haven's people, seeded by the world and the person. They fetch
+  their best by Haven's own rule before they set out (theirThings.js).
+- What a dead raider had goes home with whoever got away, not to Haven. **The lead is asking Steve whether it should stay
+  where they fall.** If nobody got away it is lost.
+- Somebody who joins Haven brings the gear they owned; their keepsakes are still made when Haven comes to know them.
+- The card says how the band is armed only when somebody is at Haven to look.
+- Left alone: "Hold the line" counts heads, not weapons; nobody hostile shoots a bow on the board.
+
 ## What raiders say in a fight (2026-12-27, w15; agent decisions on the lead's order, not Steve's words)
 
 - A raider's lines on the board are their own (migration.json `raids.lines`, raidFight.js `raiderLine`): people who came for the

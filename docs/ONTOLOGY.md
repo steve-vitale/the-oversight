@@ -2079,7 +2079,7 @@ A raid you answer with a fight is fought on the board when you are at Haven: the
 
 **Rules:**
 - at_haven_only: away from Haven the line fights without the bearer, as it did before (code: raidOnBoard, villageAgency.js answerRaidDefense)
-- their_real_numbers: health, blows and pace are migration.json raids.raider, the bold hit as much harder as they do in the line fight; nothing here has a number of its own (code: raiderFighter)
+- their_real_numbers: health, blows and pace are migration.json raids.raider, the bold hit as much harder as they do in the line fight, and what they carry adds what it would add for one of Haven's (theirThings.js); nothing here has a number of its own (code: raiderFighter)
 - who_came: one fighter for each of the band the card counted, champion, leader and bold; their leader's fall weighs on the rest (code: startRaidFight, party.js tbBroken)
 - one_settlement: board, line, or board and then line, a raid leaves the same things behind through one function (code: _raidSettle)
 - not_ours: a raider is nobody of Haven's: no murder, no case, no trust, no health kept at Haven (code: game.js tbHostileFalls, tbSyncHumanHealth; party.js)
@@ -2617,6 +2617,19 @@ Shared player-facing grammar module: article selection, pronoun bundles, slot fi
 - acronyms_keep_case: "ESL teacher" stays "ESL teacher" — lowerLead only lowercases standard Capitalized words, fixing the live "an eSL teacher" bug (code: lowerLead)
 
 **Consumes:** console
+
+### their-things (`theirThings.js`)
+What a neighbour owns, made once by the same generator that makes Haven's people, carried when they raid and brought along when they join (w15 2026-12-27).
+
+**Provides:** neighbourThings(ov, person) -> {items, stashed}: what this person of that village owns; made the first time anybody needs it, and the same whenever that is, theirArms(ov, person) -> {items, equipped}: what they put on to go and fight: their own best, as Haven's people do, raiderGear(ov, foe) -> {bonus, melee, ranged, armor}: the figures their gear gives them, raidSeen(pendingRaid) -> string: the same for the band at the treeline, or nothing when nobody is there to look, raidArmsSeen(ov, foes) -> string: what somebody looking at the band can see, in plain words, raidDeadThings(ov, band, fallen) -> count: the survivors carry home what their dead had on them, bringTheirThings(vid, face) -> bool: a person who joins Haven arrives with what they already owned
+
+**Rules:**
+- same_generator: genCharacter, the personal pool and the choice of five, seeded by the world and the person, with the game's own dice and its lists of used names left as they were (code: neighbourThings)
+- owned_once: a thing is on one person; taken home from the dead it moves, it is not copied (code: raidDeadThings)
+- keepsakes_are_personal: a keepsake is tied to a person's own kin, so it is made with the person when Haven comes to know them, not listed here (code: neighbourThings, bringTheirThings)
+- if_you_dont_know_it_doesnt_show: how they are armed is said only of a band that is standing at the treeline (code: raidArmsSeen, havenLife.js raiddef)
+
+**Consumes:** genCharacter, vpOf, mulberry32, _hashStr (game.js), equipment.autoEquip, equipment.weaponBonusOf, equipment.armorOf, state.otherVillages, Game.data.items
 
 ### tile-scenes (`tile-scenes.js`)
 Composes each world-map tile as a miniature auto-composed SVG scene: terrain base + a simplified sampling of detail-grid cells (structures, water, trees, plants as mini shapes) + entity markers for player/villagers/monster/animal when they occupy the tile. Cached per tile on tile._sceneCache, keyed by a cheap state fingerprint; re-rendered only when meaningful state changes. Fog-of-war aware: unseen tiles render a blank dark square. Terrain palette climbs the presentation ladder: earthy at stage 0, rich at stage 4 (Game.presentationStage). String building only (no DOM), ~64x64 viewBox readable at 40px.

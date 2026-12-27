@@ -1273,6 +1273,7 @@
           // roster id is an un-talkable ghost (vpOf misses -> startConvo
           // null). Hydrate the person once, here, at arrival.
           try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, app); } catch (e2) {}
+          if (this.bringTheirThings) this.bringTheirThings(nid, mig.face);
           if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
           var t = v.trust || (v.trust = {});
           if (t[nid] == null) t[nid] = 20;
@@ -1913,6 +1914,7 @@
         var nid = 'cap_' + villageId + '_' + day + '_' + i;
         v.roster.push(nid);
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: nm || 'a captive', age: (mig.face && mig.face.age) || 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] captive hydrate', e && e.message); }
+        if (this.bringTheirThings) this.bringTheirThings(nid, mig.face);
         if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'exile');
         v.trust = v.trust || {}; v.trust[nid] = R0.trust | 0;
         v.homeOf = v.homeOf || {}; v.homeOf[nid] = mig.id;
@@ -2450,7 +2452,7 @@
       try {
         var hv = this.state.village || {};
         var rc = (this.vpOf ? this.vpOf(vid) : null) || ((hv.rosterChars || {})[vid]) || {};
-        person = { vid: vid, name: String(this.displayName ? this.displayName(vid) : (rc.name || vid)), age: rc.age || 30, from: (hv.homeOf || {})[vid] || null };
+        person = { vid: vid, name: String(this.displayName ? this.displayName(vid) : (rc.name || vid)), age: rc.age || 30, from: (hv.homeOf || {})[vid] || null, things: { items: (rc.items || []).slice(), stashed: (rc.stashed || []).slice() } };
       } catch (e) { console.warn('[membership] departure read', e && e.message); }
     }
     var r = _removeVillager ? _removeVillager.call(this, vid, how) : undefined;

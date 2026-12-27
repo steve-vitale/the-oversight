@@ -1634,10 +1634,17 @@
         var foe = foes[fi];
         var vid = line[fi % line.length];
         var bold = /bold|hotheaded|reckless/.test(String(foe.temperament || '')) ? 1 : 0;
-        var mdef = { id: 'raider_human', name: foe.name || 'a raider', hp: [RD.hpMin || 70, RD.hpMax || 90], speed: RD.speed || 3, wave: 1, armor: 0, behavior: 'territorial', aggression: 'hungry', size: 1,
-          attack: { name: 'spear', damage: [(RD.dmgMin || 6) + bold * 2, (RD.dmgMax || 12) + bold * 2], pattern: { type: 'melee' }, telegraph: 'They square up, spear low.' } };
+        // WHAT THEY HAVE ON THEM (theirThings.js): the weapon adds to each blow as
+        // Haven's adds to theirs (fieldFights.js), and the armour takes the same
+        // share off each blow as it would off Haven's: said as health, since
+        // nothing in that fight reads a foe's armour. One in armour that stops
+        // half takes twice the hitting.
+        var gear = this.raiderGear ? this.raiderGear(v, foe) : { melee: 0, ranged: 0, armor: 0 };
+        var arm = Math.round((gear.melee + gear.ranged) / 2) + bold * 2, hard = 1 / (1 - this.armorReduction(gear.armor, 0));
+        var mdef = { id: 'raider_human', name: foe.name || 'a raider', hp: [Math.round((RD.hpMin || 70) * hard), Math.round((RD.hpMax || 90) * hard)], speed: RD.speed || 3, wave: 1, armor: 0, behavior: 'territorial', aggression: 'hungry', size: 1,
+          attack: { name: 'spear', damage: [(RD.dmgMin || 6) + arm, (RD.dmgMax || 12) + arm], pattern: { type: 'melee' }, telegraph: 'They square up.' } };
         mdef.attacks = [mdef.attack];
-        var hm = { id: 'raider_human', hp: foe.hp || most, maxHp: most, tx: 0, ty: 0, human: true };
+        var hm = { id: 'raider_human', hp: Math.round((foe.hp || most) * hard), maxHp: Math.round(most * hard), tx: 0, ty: 0, human: true };
         var allies = line.filter(function (x) { return x !== vid; }).slice(0, 1);
         var rec = null;
         try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
@@ -1676,6 +1683,7 @@
             if (rp && rp.alive !== false && fallenFoes.indexOf(rp.id) >= 0) rp.alive = false;
           }
         } catch (e) { console.warn('[villageAgency] raid their dead', e && e.message); }
+        if (this.raidDeadThings) this.raidDeadThings(v, foes, fallenFoes);
         var inner = this._vaInner(v);
         inner.tension = Math.min(100, inner.tension + 20);
       }

@@ -4568,6 +4568,7 @@
       // id is an un-talkable ghost. The visitor had a name and a past —
       // keep them as a person.
       try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, vis); } catch (e2) {}
+      if (this.bringTheirThings) this.bringTheirThings(nid, mig.face);
       if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
     } else if (how === 'away') {
       this.say(`You turn them away. The road takes them. Word travels about that, too.`);

@@ -1,5 +1,19 @@
 # Survival levers and investigation register
 
+## A raider carries what that person owns (2026-12-27, w15, agent/w15-raiders-own) [needs-eyes]
+
+The lead's order. Proved by `scripts/godpath/test-their-things.js` (quick), its two
+controls and eleven mutants, and the `seen` scene of scripts/phone-raid-browser.js at
+390x736 and 390x844. Its 16 is in evidence/2026-12-27/raiders-own.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a raider strikes with | theirThings.js raiderGear, raidFight.js raiderFighter, villageAgency.js _raidLineFight | nothing, with a spear drawn | what they own: 68 in 100 have a weapon, middle 12 |
+| What a raider wears | the same | nothing | what they own: it stops 42% of a blow on average. In the line it is told as health |
+| What a dead raider had | theirThings.js raidDeadThings | nothing | goes home with whoever got away; lost if nobody did |
+| What somebody brings when they join from a village | theirThings.js bringTheirThings | things made up on the day | what they owned there, and their own keepsakes |
+| What is known of the band before you answer | theirThings.js raidSeen | how many | how many and how they are armed, if anybody is home to look |
+
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
 
 This is w6's find. On seeds 90815 and 90816, every fireless night came in a siege, with the beast
