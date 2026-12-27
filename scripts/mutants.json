@@ -8223,7 +8223,7 @@
     },
     {
      "file": "scripts/policies/capable.js",
-     "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+     "find": "    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
      "replace": "    void 0;"
     }
    ],
@@ -12169,7 +12169,7 @@
    "area": "instruments",
    "why": "lead 2026-12-18: the warned walk home was blocked 141 of 246 times (33011: rubble, 0 kcal, four tiles from Haven, days 15-18); a starving bearer clears the way the game lets anyone clear",
    "file": "scripts/policies/capable.js",
-   "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+   "find": "    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
    "replace": "",
    "checks": [
     {
@@ -45101,6 +45101,71 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-home-near",
+   "area": "instruments",
+   "why": "a step off Haven counts as home again (the narration gate), and the warned drink never comes",
+   "file": "scripts/policies/capable.js",
+   "find": "return Game.map.px === (v.px != null ? v.px : 4) && Game.map.py === (v.py != null ? v.py : 4);",
+   "replace": "return Game.playerAtHaven();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-no-step-on",
+   "area": "instruments",
+   "why": "next to Haven, the bearer no longer steps on first",
+   "file": "scripts/policies/capable.js",
+   "find": "  bump(ctx, 'capWarned');\n  stepOnHaven(Game, ctx);",
+   "replace": "  bump(ctx, 'capWarned');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-skipped",
+   "area": "instruments",
+   "why": "a full pack goes on pressing Fill Water without making room",
+   "file": "scripts/policies/capable.js",
+   "find": "(s.water || []).length < 3 && roomForWater(Game, ctx)) Game.fillWater();",
+   "replace": "(s.water || []).length < 3) Game.fillWater();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-no-stash",
+   "area": "instruments",
+   "why": "the pack's materials are not stashed to make room",
+   "file": "scripts/policies/capable.js",
+   "find": "try { Game.donateMaterial(x.mat, x.units); } catch (e) { note(ctx, 'room stash: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "cap-room-no-drop",
+   "area": "instruments",
+   "why": "with nothing to stash, nothing is left to make room",
+   "file": "scripts/policies/capable.js",
+   "find": "try { Game.dropItem(best); } catch (e) { note(ctx, 'room drop: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-capable-drink-faults.js"
     }
    ]
   }

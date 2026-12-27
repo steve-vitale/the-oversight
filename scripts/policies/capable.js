@@ -392,12 +392,83 @@ function warned(Game) {
   const s = Game.state.scholar || {}, cap = (Game.kcalCap && Game.kcalCap()) || 2000;
   return { hungry: (s.kcal || 0) <= cap * HEED_KCAL, thirsty: (s.hydration || 0) < HEED_HYD };
 }
+// Home is the haven tile itself (w12 2026-12-27). Game.playerAtHaven() is
+// the narration gate, true within a step of Haven; one step off, Enter and
+// Fill Water both refuse ("No water here"), and the bearer sat at Water 0
+// for days beside a full cistern (capable 77311, 77316, 77302 on the water
+// re-measure). A player sees they are a step off and takes the step.
+// CAP_HOMENEAR=1 is the old bot.
+function onHavenTile(Game) {
+  if (process.env.CAP_HOMENEAR === '1') return Game.playerAtHaven();
+  const v = Game.state.village || {};
+  if (!Game.map) return Game.playerAtHaven();
+  return Game.map.px === (v.px != null ? v.px : 4) && Game.map.py === (v.py != null ? v.py : 4);
+}
+function stepOnHaven(Game, ctx) {
+  if (onHavenTile(Game) || !Game.playerAtHaven()) return false;
+  const v = Game.state.village || {};
+  try { Game.travelTo(v.px != null ? v.px : 4, v.py != null ? v.py : 4); } catch (e) { note(ctx, 'step on haven: ' + e.message); }
+  const ok = onHavenTile(Game);
+  bump(ctx, ok ? 'capStepOnHaven' : 'capStepOnHavenRefused');
+  return ok;
+}
+// Room for a bottle (w12 2026-12-27): Fill Water refuses a full pack and
+// says so ("Drink some or drop weight before filling"); the bearer pressed
+// it every part at Water 0 inside the hall (capable 77312: 19.3 of 20 kg,
+// five stripped hides). Make room as the line says: drink what is carried;
+// then the pack's materials go into the hall's stash, heaviest first; then
+// the heaviest thing that is not food, a weapon, armour, a tool, medicine or
+// bonded is left. CAP_NOROOM=1 is the old bot.
+function roomForWater(Game, ctx) {
+  if (process.env.CAP_NOROOM === '1' || !Game.canCarry || Game.canCarry(1)) return true;
+  const s = Game.state.scholar || {};
+  bump(ctx, 'capRoomNeed');
+  for (let i = 0; i < 6 && !Game.canCarry(1) && (s.water || []).length; i++) {
+    const n0 = s.water.length;
+    try { Game.doAction('drink'); } catch (e) { note(ctx, 'room drink: ' + e.message); }
+    if ((s.water || []).length >= n0) break;
+    bump(ctx, 'capRoomDrank');
+  }
+  if (!Game.canCarry(1) && Game.donateMaterial) {
+    const by = {};
+    for (const it of (s.inventory || [])) {
+      if (!it || !it.material || it.bonded) continue;
+      const x = by[it.material] || (by[it.material] = { mat: it.material, units: 0, w: 0 });
+      x.units += it.units || 1; x.w += (it.kg || 0.1) * (it.units || 1);
+    }
+    for (const x of Object.values(by).sort((a, b) => b.w - a.w)) {
+      if (Game.canCarry(1)) break;
+      const k0 = Game.packWeight();
+      try { Game.donateMaterial(x.mat, x.units); } catch (e) { note(ctx, 'room stash: ' + e.message); }
+      if (Game.packWeight() < k0) bump(ctx, 'capRoomStashed');
+    }
+  }
+  for (let i = 0; i < 6 && !Game.canCarry(1); i++) {
+    const inv = s.inventory || [];
+    let best = -1, bw = 0;
+    inv.forEach((it, idx) => {
+      if (!it || it.bonded || it.material || (it.kcalEach || 0) > 0 || it.edible) return;
+      try { if ((Game.isWeapon && Game.isWeapon(it)) || (Game.isStashableArmor && Game.isStashableArmor(it)) || (Game.isStashableTool && Game.isStashableTool(it)) || (Game.isMedicine && Game.isMedicine(it)) || (Game.isKeepsake && Game.isKeepsake(it))) return; } catch (e) { note(ctx, 'room kind: ' + e.message); return; }
+      const w = (it.kg || 0.1) * (it.units == null ? 1 : it.units);
+      if (w > bw) { bw = w; best = idx; }
+    });
+    if (best < 0) break;
+    const n0 = inv.length;
+    try { Game.dropItem(best); } catch (e) { note(ctx, 'room drop: ' + e.message); }
+    if ((s.inventory || []).length >= n0) break;
+    bump(ctx, 'capRoomDropped');
+  }
+  const ok = Game.canCarry(1);
+  if (!ok) bump(ctx, 'capRoomNone');
+  return ok;
+}
 function heedWarnings(Game, ctx) {
   if (process.env.CAP_NOHEED === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return null;
   let w = warned(Game);
   if (!w.hungry && !w.thirsty) return null;
   bump(ctx, 'capWarned');
-  if (!Game.playerAtHaven()) {
+  stepOnHaven(Game, ctx);
+  if (!onHavenTile(Game)) {
     if (w.hungry && packKcalOf(Game) > 0) { try { C.competentEat(Game); } catch (e) { note(ctx, 'heed eat: ' + e.message); } }
     w = warned(Game);
     const s = Game.state.scholar || {};
@@ -408,9 +479,10 @@ function heedWarnings(Game, ctx) {
     if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');
     try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
-    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }
+    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
-    if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
+    stepOnHaven(Game, ctx);
+    if (!onHavenTile(Game)) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
   }
   const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0, warnedThirst = w.thirsty;
   // Outside the hall: competent's doorstep step (in, eat, drink). Inside
@@ -420,7 +492,7 @@ function heedWarnings(Game, ctx) {
   if (w.hungry) { try { C.competentEat(Game); } catch (e) { note(ctx, 'heed eat: ' + e.message); } }
   if (w.thirsty) {
     // The well, as competent's drinkSafe drinks it: fill, boil, drink.
-    try { if ((s.water || []).length < 3) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
+    try { if ((s.water || []).length < 3 && roomForWater(Game, ctx)) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
     try { if ((s.water || []).length) { if (C.canBoilHere(Game)) Game.boilWater(); else bump(ctx, 'capHeedNoFire'); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
   }
   if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);
@@ -2191,4 +2263,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, sendHomeWhenOffered, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, onHavenTile, stepOnHaven, roomForWater, sendHomeWhenOffered, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
