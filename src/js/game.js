@@ -9672,6 +9672,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.state.scholar.lastHavenDay == null) this.state.scholar.lastHavenDay = this.state.scholar.day || 1;
       this.dayPart = 0; this.ap = 1;
       this.state.scholar.dayTicks = 0; this.state.scholar.actionClock = 0; // action clock: fresh budget
+      // Haven's people know where they drink (villager-brain.js, once a run)
+      try { if (this.vbrainFoundersKnowWater) this.vbrainFoundersKnowWater(); } catch (eFW) { console.warn('[depart] founders water', eFW); }
       const first = this.data.villagers.find(x => x.id === this.villagerId).name.split(' ')[0];
       this.say(`You tell the others you're heading out. Someone nods. "Come back before dark."`);
       this.say(`— DAY 1 DAWN — ${DAY_PART_HINT.dawn}`);
@@ -32042,6 +32044,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // crossing — the part structure derives from the unified tick clock now,
     // not from big actions calling this directly.
     advancePart() {
+      // a run started by another path than depart (once; old saves are marked)
+      try { if (this.vbrainFoundersKnowWater) this.vbrainFoundersKnowWater(); } catch (eFW) { console.warn('[part] founders water', eFW); }
       this.checkVillageProximity();
       if (this.over) return this.status();
       // TALK REQUESTS ROT: an unanswered "can we talk?" doesn't wait forever.

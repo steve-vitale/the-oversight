@@ -41738,6 +41738,58 @@
      "cmd": "scripts/godpath/test-water-known.js"
     }
    ]
+  },
+  {
+   "id": "water-founders-blind",
+   "area": "brain",
+   "why": "Haven's starting residents do not know the water within their range",
+   "file": "src/js/villager-brain.js",
+   "find": "            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }\n",
+   "replace": "            if (false) { notePlace(this, id, x, y, null); out++; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-newcomers",
+   "area": "brain",
+   "why": "a newcomer joining later is given Haven's water as if they had always lived there",
+   "file": "src/js/villager-brain.js",
+   "find": "        if (!br || br.foundersKnewWater) return 0;\n",
+   "replace": "        if (!br) return 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-old-saves",
+   "area": "brain",
+   "why": "an old save past day 1 has its residents seeded with water they never learned",
+   "file": "src/js/villager-brain.js",
+   "find": "        if (dayOf(this) > 1) return 0;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-tight-drawn",
+   "area": "brain",
+   "why": "a danger-tightened water run goes to a drawn neighbour, not to water they know",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (o.kind === 'WATER' && this.vbrainNearestWater) {\n",
+   "replace": "      if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
   }
  ]
 }

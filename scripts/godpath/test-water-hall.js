@@ -107,5 +107,24 @@ const T = K.reporter('test-water-hall');
   forgetAll(); G.vbrainNotePlace(a, hx + 1, hy + 1); G.vbrainHallWater();
   T.ok('with the hall telling, the same run is a known one', G.assignWaterRun(b).how === 'known');
 
+  T.section('6. those who live at Haven know where they drink');
+  dry(); forgetAll(); home();
+  const br = v.vbrain;
+  wet(hx + 1, hy, 'creek'); wet(hx + 4, hy - 4, 'pond');
+  const range = id => Math.max(2, G.npcMaxDist(id));
+  delete br.foundersKnewWater; s.day = 1;
+  const n6 = G.vbrainFoundersKnowWater();
+  T.ok('each resident knows the creek a ring out, by their own eyes', ppl.every(id => { const p = place(id, hx + 1, hy) || {}; return p.terrain === 'creek' && p.src === 'seen'; }), JSON.stringify(ppl.map(id => place(id, hx + 1, hy))));
+  T.ok('water beyond their range stays unknown', ppl.every(id => range(id) >= 4 ? true : !place(id, hx + 4, hy - 4)), JSON.stringify(ppl.map(id => [range(id), place(id, hx + 4, hy - 4)])));
+  T.ok('counted', n6 >= ppl.length, String(n6));
+  T.ok('once a run: a later call (a newcomer joining) seeds nothing', (() => { v.vbrain.places[b] = {}; return G.vbrainFoundersKnowWater() === 0 && !place(b, hx + 1, hy); })());
+  T.ok('the player is not given it: their map is only what they walked', !Object.keys(s.seenTiles || {}).length);
+  dry(); forgetAll(); delete br.foundersKnewWater; s.day = 1;
+  T.ok('no true water in range: Haven starts without known water', G.vbrainFoundersKnowWater() === 0 && ppl.every(id => !G.vbrainNearestWater(id, hx, hy, 6)));
+  dry(); forgetAll(); wet(hx + 1, hy); delete br.foundersKnewWater; s.day = 30;
+  T.ok('an old save past day 1 is marked, not seeded', G.vbrainFoundersKnowWater() === 0 && br.foundersKnewWater === true && !place(a, hx + 1, hy));
+  s.day = 1;
+  T.ok('wired: the run\'s start (depart) seeds it', (() => { delete br.foundersKnewWater; forgetAll(); let called = 0; const f0 = G.vbrainFoundersKnowWater; G.vbrainFoundersKnowWater = function () { called++; return f0.apply(this, arguments); }; try { G.depart(); } finally { G.vbrainFoundersKnowWater = f0; } return called === 1 && !!place(a, hx + 1, hy); })());
+
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

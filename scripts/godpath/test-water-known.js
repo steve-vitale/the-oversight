@@ -113,6 +113,21 @@ const T = K.reporter('test-water-known');
   G.vbrainIsWaterGround = isw0;
   T.ok('control: told of a creek on dry ground, a blind check pours water in', r5.water > 0, String(r5.water));
 
+  T.section('6. a short (danger-tightened) water run still goes to water');
+  const tight = () => { const q = fresh(); q.kind = 'WATER'; v.away = v.away || {}; delete v.away[w]; G.npcSetNode(w, hx, hy); G.objTightenOrDefer(w, q, hx, hy, true); const rec = Object.assign({}, (v.away || {})[w] || {}); delete (v.away || {})[w]; G.npcSetNode(w, hx, hy); return { q, rec }; };
+  dry(); forget(); wet(hx + 1, hy + 1, 'pond'); saw(hx + 1, hy + 1);
+  let t6 = tight();
+  T.ok('water they know a ring out: the short run goes there', t6.q.tx === hx + 1 && t6.q.ty === hy + 1 && t6.rec.waterRun === 'known' && t6.q.tightened, JSON.stringify(t6.q));
+  dry(); forget();
+  t6 = tight();
+  T.ok('none known: a search of the ring, said as one', t6.rec.waterRun === 'search' && Math.max(Math.abs(t6.q.tx - hx), Math.abs(t6.q.ty - hy)) === 1, JSON.stringify([t6.q.tx, t6.q.ty, t6.rec]));
+  dry(); forget();
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { saw(hx + dx, hy + dy); G.vbrainNoteWaterLook(w, hx + dx, hy + dy); }
+  t6 = tight();
+  T.ok('the whole ring known dry: it waits at Haven', t6.q.kind === 'HAVEN_CHORE' && !t6.rec.purpose, JSON.stringify(t6.q));
+  dry(); forget(); wet(hx - 1, hy, 'creek'); saw(hx - 1, hy);
+  { const r0 = Math.random; let n = 0; Math.random = function () { n++; return r0(); }; try { t6 = tight(); } finally { Math.random = r0; } T.ok('no roll: the short run draws nothing', n === 0 && t6.q.tx === hx - 1, String(n)); }
+
   G.say = say0;
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

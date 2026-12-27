@@ -3066,6 +3066,25 @@
       // TIGHTEN: only accept a short nearby errand. FORAGE/WATER/TRAPS can
       // shrink to 1 node and a short clock; EXPLORE and far VISITs defer.
       var ok = (o.kind === 'FORAGE' || o.kind === 'WATER' || o.kind === 'TRAPS');
+      // A SHORT WATER RUN STILL GOES TO WATER (w12 2026-12-26, the 5-day
+      // probe: a tightened run went to a drawn neighbour, dry ground, and
+      // came back saying the water they knew was dry): the water they know
+      // a ring out, or a search of the ring by their sense of the ground;
+      // the ring all known dry, it waits at Haven. No draw.
+      if (o.kind === 'WATER' && this.vbrainNearestWater) {
+        var wk1 = null, sp1 = null;
+        try { wk1 = this.vbrainNearestWater(rid, hx, hy, 1); } catch (eT1) { console.warn('[objectives] short water', eT1); }
+        if (!wk1) { try { sp1 = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(rid, 'water', hx, hy, 1) : null; } catch (eT2) { console.warn('[objectives] short search', eT2); } }
+        if (sp1) { try { var _p1 = this.vbrainPlaceAt ? this.vbrainPlaceAt(rid, sp1.tx, sp1.ty) : null; if (_p1 && _p1.terrain && !this.vbrainIsWaterGround(_p1.terrain)) sp1 = null; } catch (eT3) { console.warn('[objectives] short dry', eT3); } }
+        if (wk1 || sp1) {
+          o.tx = wk1 ? wk1.x : sp1.tx; o.ty = wk1 ? wk1.y : sp1.ty;
+          o.waterSearch = !wk1; o.where = wk1 ? 'the ' + wk1.terrain + ' they know' : 'looking for water';
+          o.tightness = 1; o.partsLeft = 2; o.state = 'ready'; o.tightened = true;
+          this.objDepart(rid, o, hx, hy, playerAtHaven);
+          return;
+        }
+        ok = false;
+      }
       if (ok) {
         // orthogonal only: a tightened trip is EXACTLY 1 node out, never a
         // diagonal 2. (DIRS8 diagonals would break the promise.)

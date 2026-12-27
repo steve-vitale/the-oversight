@@ -14,6 +14,8 @@
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
 //   - vbrainNotePlace(vid, x, y, patch)
 //   - vbrainWaterReach(vid) -> rings a water run walks: a day's walk there and back (daylight batches / 2), not a duty's reach
+//   - vbrainFoundersKnowWater() -> once at the run's start, each resident knows the true water within max(npcMaxDist, 2) rings of Haven as their own memory; newcomers and the player do not
+//   - vbrainPlaceAt(vid, x, y) -> what they remember of a place, or null
 //   - vbrainNoteWaterLook(vid, x, y) -> marks a place looked at for water (it is told at the hearth, so others do not look there again)
 //   - vbrainHallWater() -> {listeners, told}: at night, water that anyone at Haven's hearth stood on (the player too, when at Haven), and places looked at for water and found dry, are told to everyone at the hearth; nobody away hears it
 //   - vbrainNearestWater(vid, hx, hy, reach) -> {x, y, dist, terrain, src}|null: the nearest water this person KNOWS (their own place memory: walked, told, origin-seeded), within reach rings of Haven; never the true map
@@ -1892,6 +1894,45 @@
       var T = this.TIME || {};
       var batches = 3 * (T.TICKS_PER_PART || 128) / (T.TICKS_PER_BATCH || 32);
       return Math.max(1, Math.floor(batches / 2));
+    },
+    // THOSE WHO LIVE AT HAVEN KNOW WHERE THEY DRINK (w12 2026-12-26, the
+    // lead's decision for Steve): once, at the run's start, each resident
+    // knows the true water within their own range of Haven (npcMaxDist, or
+    // 2 rings if that is more), as their own place memory. Water beyond it
+    // stays unknown: a Haven with none in reach starts dry. Newcomers know
+    // only what they are told or see; the player only what they have seen.
+    // An old save past day 1 is marked and not seeded. No draw.
+    vbrainFoundersKnowWater: function () {
+      var out = 0;
+      try {
+        var br = ensure(this);
+        if (!br || br.foundersKnewWater) return 0;
+        br.foundersKnewWater = true;
+        if (dayOf(this) > 1) return 0;
+        var v = villageOf(this) || {};
+        var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        var roster = v.roster || [];
+        for (var i = 0; i < roster.length; i++) {
+          var id = roster[i];
+          if (id === this.villagerId) continue;
+          var per = this.getPerson ? this.getPerson(id) : null;
+          if (!per || per.dead) continue;
+          var r = 2;
+          try { r = Math.max(2, this.npcMaxDist ? this.npcMaxDist(id) : 0); } catch (eR) { brainWarn('founder range', eR); }
+          for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+            if (!dx && !dy) continue;
+            var x = hx + dx, y = hy + dy;
+            if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+            var ter = terrainAt(this, x, y);
+            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }
+          }
+        }
+      } catch (e) { brainWarn('foundersWater', e); }
+      return out;
+    },
+    // what this person remembers of (x,y), or null. Pure read.
+    vbrainPlaceAt: function (vid, x, y) {
+      try { return placesOf(this, vid)[x + ',' + y] || null; } catch (e) { brainWarn('placeAt', e); return null; }
     },
     vbrainNoteWaterLook: function (vid, x, y) {
       try {
