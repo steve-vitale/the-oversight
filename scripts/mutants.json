@@ -46507,6 +46507,58 @@
      "cmd": "scripts/test-close-defense-data.js"
     }
    ]
+  },
+  {
+   "id": "seek-one-party-off",
+   "area": "brain",
+   "why": "One party per Producer: without the check every holder at Haven takes the same wave-5 seek at once (playloop 77006: 16 holders)",
+   "file": "src/js/win-plan.js",
+   "find": "      if (seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {",
+   "replace": "      if (false && seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-counts-the-dead",
+   "area": "brain",
+   "why": "A dead holder's seek must not hold the rest back; the next holder goes when the first party can no longer",
+   "file": "src/js/win-plan.js",
+   "find": "        if (!alive(self, hid)) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-ignores-target",
+   "area": "brain",
+   "why": "One party per Producer, not one party for all of them: a holder who heard of a different kind may seek it",
+   "file": "src/js/win-plan.js",
+   "find": "        if ((hp.target || null) !== (target || null)) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
+  },
+  {
+   "id": "seek-one-party-splits-own-party",
+   "area": "brain",
+   "why": "A holder in the seeking party is part of it, not a second party; blocking it would split the party's own hands",
+   "file": "src/js/win-plan.js",
+   "find": "        if ((hp.party || []).indexOf(vid) >= 0 || mine.indexOf(hid) >= 0) continue;",
+   "replace": "        if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seek-one-party.js"
+    }
+   ]
   }
  ]
 }
