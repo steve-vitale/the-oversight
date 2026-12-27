@@ -58,13 +58,32 @@ warning elsewhere.
 
 | policy | pairs identical | resident-days base / cand | diff mean (t 95%, boot 95%) | Havens lost base / cand | hunting wounds base / cand | hunt trips base / cand |
 |---|---|---|---|---|---|---|
-| playloop | 16 / 16 | 17313 / 17313 | 0 ([0, 0], [0, 0]) | 16 / 16 | 0 / 0 | 1466 / 1466 |
-| capable | 16 / 16 | 18136 / 18136 | 0 ([0, 0], [0, 0]) | 16 / 16 | 0 / 0 | 1420 / 1420 |
+| playloop | 16 / 16 | 17313 / 17313 | 0 ([0, 0], [0, 0]) | 1 / 1 | 0 / 0 | 1466 / 1466 |
+| capable | 16 / 16 | 18136 / 18136 | 0 ([0, 0], [0, 0]) | 1 / 1 | 0 / 0 | 1420 / 1420 |
 
-- Havens lost: every run ended other than "survived" in both arms, the same
-  way on the same day (15 "over-other", seed 7102 "village-lost", each
-  policy). Discordant pairs 0 and 0; McNemar p = 1; Newcombe paired 95%
-  [-19.4, +19.4] pp. The end reasons are the base game's and identical.
+- Havens lost (corrected 2026-12-27; the first reading counted every
+  "over-other" as a loss, and it is not): 1 of 16 per policy, seed 7102
+  ("village-lost", scattered: day 83 playloop, day 87 capable), the same in
+  both arms. Discordant pairs 0 and 0; McNemar p = 1; Newcombe paired 95%
+  [-19.4, +19.4] pp.
+- How the runs ended. scripts/sim-harness.js labels the end
+  `Game.over ? (Game.villageLost ? 'village-lost' : 'over-other') : 'survived'`,
+  so "over-other" is any engine ending but a lost village: the Table
+  (table.js tableSettle, won or downgraded), a bearer dying outside every
+  village (ledger.js loneDeathEnd), the mantle failing to pass, the road's end
+  (nomad.js). Every run ended on an engine ending before the 125-iteration cap
+  (the harness counts iterations; days pass faster, so one run reached day
+  200). The base arm was rerun with the ending recorded (same resident-days,
+  end and day in all 32, so the runs are deterministic; the arms were
+  identical, so this reads for both). The other 15 per policy are all Table
+  endings:
+  - playloop: 14 the lowest win ("subjugated", lesser seat), 1 full win, at
+    days 93-116 (7114 at 200);
+  - capable: 4 full wins, 8 subjugated, 3 downgraded ("table-downgraded":
+    7105, 7106, 7113, a failed door), at days 95-126; six of them end at day
+    125 or 126, the run's own length, which suggests the policy times its walk
+    to the Table to the budget (seen, not checked).
+  So "over-other" here is a win or a downgraded seat, never a lost Haven.
 - Villager deaths: 755 / 755 (playloop), 997 / 997 (capable).
 
 **Why the wound never fires.** A hunter faces only game they can take
@@ -86,5 +105,6 @@ The dropped-wound fix and the encounter routing did not move any run either
 the second needs a bearer wearing a Phase Shawl).
 
 Files: `summary.json.gz` (totals, intervals and per-seed rows for both
-policies), `runner.tgz` (run.js, one.sh, an.js, jobs.txt). Raw per-run output
+policies; its lostHavens field counts over-other and is superseded by the
+line above), `endings.json.gz` (each base run's ending, day and seed), `runner.tgz` (run.js, one.sh, an.js, jobs.txt). Raw per-run output
 stays off the repo.
