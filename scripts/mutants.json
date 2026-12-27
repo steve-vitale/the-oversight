@@ -874,8 +874,8 @@
    "area": "table",
    "why": "the lesser seat needs a recognised god class",
    "file": "src/js/table.js",
-   "find": "const lesser = !gaps.early && !gaps.late",
-   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && !gaps.early && !gaps.late",
+   "find": "const lesser = this.lesserShort(detail).length === 0;",
+   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && this.lesserShort(detail).length === 0;",
    "mustKill": "\"the table prices the run, never gates on godhood\" (AGENTS.md, docs/TABLE.md)"
   },
   {
@@ -45764,6 +45764,58 @@
    "checks": [
     {
      "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-any-term-short",
+   "area": "brain",
+   "why": "The first-Producer seek fires only when a Producer faced is the one term the lesser seat lacks; firing whenever w5 is among the short terms sends holders out for a seat a Producer cannot buy",
+   "file": "src/js/win-plan.js",
+   "find": "    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;",
+   "replace": "    return short.indexOf('w5') >= 0 ? 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-default-off",
+   "area": "brain",
+   "why": "The first-Producer seek is on by default (W5SEEK_FIRST=0 is the old rule); flipping the switch leaves the lesser seat's first Producer unsought",
+   "file": "src/js/win-plan.js",
+   "find": "    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "replace": "    if (seat.seat !== 'none' || w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "w5seek-first-never-stands-down",
+   "area": "brain",
+   "why": "A first-Producer seek is done once one Producer is faced unless the lesser seat it opened wants the second; without the stand-down the holder hunts wave 5 for nothing",
+   "file": "src/js/win-plan.js",
+   "find": "(faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))",
+   "replace": "(faced >= 2)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "table-lesser-short-forgets-contests",
+   "area": "table",
+   "why": "lesserShort decides the lesser seat (tableSeat) and the first-Producer seek; dropping a term would open the seat and send holders out early",
+   "file": "src/js/table.js",
+   "find": "      if (!(((d && d.contestsN) | 0) >= 3)) out.push('contests');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-w5seek-first.js"
     }
    ]
   }
