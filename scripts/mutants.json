@@ -41543,6 +41543,32 @@
      "cmd": "scripts/godpath/test-cook-class-forms.js"
     }
    ]
+  },
+  {
+   "id": "form-classes-fruit-not-greens",
+   "area": "food",
+   "why": "A fruit-form plant (mango) cooks as fruit, mapped in data (cooking.json plantClasses). Dropping its entry lets it fall to greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"mango\":\"fruit\"",
+   "replace": "\"mango_off\":\"fruit\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "form-classes-legume-not-greens",
+   "area": "food",
+   "why": "A legume-form plant (chickpea) cooks as grain_legume, mapped in data. Dropping its entry lets it fall to greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"chickpea\":\"grain_legume\"",
+   "replace": "\"chickpea_off\":\"grain_legume\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
   }
  ]
 }

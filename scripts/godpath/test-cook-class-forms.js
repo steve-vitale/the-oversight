@@ -7,57 +7,25 @@
 // mapped to tuber in data (plantClasses), not in code.
 // Over every plant, the cooking class of the game's own forage item must
 // match the plant's form. Forms with no single matching class (flower,
-// calyces, gum, none) are not judged, nor items the class table does not
-// cook at all (cookClassFor null: their own food kind). The mismatches already in the data
-// beyond the root forms are listed in KNOWN by id and reported (not part of
-// this fix). The list is exact: a new mismatch fails, and so does a listed
-// one that has been fixed, so the list cannot quietly grow or go stale.
+// calyces, gum, pods, none) are not judged, nor items the class table does
+// not cook at all (cookClassFor null: their own food kind). Pods hold a
+// fruit's pulp (tamarind, mapped to fruit) or a vegetable (okra; thorn
+// apple, not food), which keep the greens fallback. The 34 mismatches that were listed
+// here are now mapped in data (w11 2026-12-26, the lead's call): fruit,
+// grain, legume, bean, seed and nut forms by their class; muscadine's form
+// corrected to berries (a grape, not shoots). KNOWN is empty and stays
+// exact: a new mismatch fails.
 const K = require('./lib'), T = K.reporter('cook class by form');
 const FAMILY = {
   root: 'tuber', roots: 'tuber', tubers: 'tuber', corm: 'tuber',
   berries: 'fruit', fruit: 'fruit',
   nuts: 'nut', nut: 'nut',
   shoots: 'greens', greens: 'greens', leaves: 'greens',
-  grain: 'grain_legume', legume: 'grain_legume', beans: 'grain_legume', pods: 'grain_legume', seeds: 'grain_legume', seed: 'grain_legume',
+  grain: 'grain_legume', legume: 'grain_legume', beans: 'grain_legume', seeds: 'grain_legume', seed: 'grain_legume',
 };
 const ROOTS = ['root', 'roots', 'tubers', 'corm'];
-// Reported, not fixed here (beyond the lead's scope): id -> class it lands in.
-const KNOWN = {
-  muscadine: 'fruit', // shoots
-  pearl_millet: 'greens', // grain
-  sorghum: 'greens', // grain
-  cowpea: 'greens', // beans
-  baobab: 'greens', // fruit
-  tamarind: 'greens', // pods
-  okra: 'greens', // pods
-  jujube: 'greens', // fruit
-  senegal_date_palm: 'greens', // fruit
-  egusi_melon: 'greens', // seeds
-  wild_rice: 'greens', // grain
-  sodom_apple: 'greens', // fruit
-  physic_nut: 'greens', // seeds
-  thorn_apple: 'greens', // pods
-  mango: 'greens', // fruit
-  jackfruit: 'greens', // fruit
-  chickpea: 'greens', // legume
-  masoor_lentil: 'greens', // legume
-  jamun: 'greens', // fruit
-  amla: 'greens', // fruit
-  banyan_fig: 'greens', // fruit
-  peepal_fig: 'greens', // fruit
-  palmyra: 'greens', // fruit
-  nux_vomica: 'greens', // fruit
-  rosary_pea: 'greens', // seed
-  rice_wild: 'greens', // grain
-  asian_persimmon: 'greens', // fruit
-  ginkgo_nut: 'greens', // nut
-  soybean_wild: 'greens', // legume
-  goji_berry: 'greens', // fruit
-  mulberry_white: 'greens', // fruit
-  loquat: 'greens', // fruit
-  bittersweet_nightshade: 'greens', // fruit
-  chinese_jujube: 'greens', // fruit
-};
+// Mismatches still in the data: id -> class it lands in. Empty now.
+const KNOWN = {};
 (async () => {
   const G = await K.load({ seed: 20261233 });
   K.newRun(G);
