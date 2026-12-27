@@ -46676,6 +46676,32 @@
      "cmd": "scripts/godpath/test-calm-animals.js"
     }
    ]
+  },
+  {
+   "id": "dive-boundary-preday",
+   "area": "abilities",
+   "why": "Dive Deep's precheck reads today, not the day the dive lands: at dayTicks 500 the 15-tick dive rolls into tomorrow, so today's stamp must not refuse it (sim-divedeep-fix-b; onceaday-scope-b C-500-flag).",
+   "file": "src/js/abilityActions.js",
+   "find": "      var dayKey = (postDay === null) ? s.day : postDay;\n",
+   "replace": "      var dayKey = s.day;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-onceaday-scope-b.js"
+    }
+   ]
+  },
+  {
+   "id": "dive-precheck-no-stamp",
+   "area": "abilities",
+   "why": "Dive Deep's precheck stops reading the once-per-tile-per-day stamp: a dive already made for that day would be offered and paid for, then refused (onceaday-scope-b C-500-flag-tomorrow, C-100-flag).",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (s.diveDayTiles && s.diveDayTiles[key]) return { ok: false, why: 'Already worked this water today.' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-onceaday-scope-b.js"
+    }
+   ]
   }
  ]
 }
