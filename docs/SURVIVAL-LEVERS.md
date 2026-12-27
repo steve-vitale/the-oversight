@@ -3320,3 +3320,14 @@ could shoot about 20 kinds from outside their blow for free. Survival-affecting
 
 An agent decision on the lead's order, not Steve's words. Survival-affecting: pack beasts
 (toads, wolves) now strike from where their blow lands (evidence/2026-12-27/toad-four).
+
+## A single blow lands no farther than its written range (2026-12-27, w8, agent/w8-single-range)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How far a single blow lands | engine/combat.js patternCells ('single'); game.js tbBlowReach, read by encWantRange | the aim square at any distance, whatever range the data wrote: a Lunge of range 2 landed from 4 | no farther than `range` when one is written (14 kinds; landlord's 9 changes nothing); without a range, any distance as before; the beast closes to that range |
+
+An agent decision on the lead's order, not Steve's words. Survival-affecting: a bearer out of a
+single blow's written range is no longer hit. Danger 16 on 94001-94016 against 941499e86c
+passes its terms; capable's resident-days interval reaches zero from below, from two pairs
+that both reached the Table sooner (evidence/2026-12-27/single-range). [needs-eyes]

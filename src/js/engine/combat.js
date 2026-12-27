@@ -103,7 +103,10 @@
       // wave-5 Cancellation was a 1800-HP punching bag that never stamped.
       // encWantRange already treats 'single' like 'direct' (range 3); this
       // completes the circuit through the generic declare/resolve path.
-      if (inGrid(tx, ty, gridMax)) cells.push({ cx: tx, cy: ty });
+      // ITS OWN RANGE (w8 2026-12-27, the lead's decision): a blow written with
+      // a range lands no farther than that. A Lunge of range 2 landed from 4.
+      // Written without one, it reaches the aim square at any distance, as before.
+      if (inGrid(tx, ty, gridMax) && (pattern.range == null || cheb(ax, ay, tx, ty) <= pattern.range)) cells.push({ cx: tx, cy: ty });
     }
     // dedupe
     const seen = new Set(), out = [];
