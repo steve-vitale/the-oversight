@@ -15,6 +15,10 @@
 //   - tableRegisterPath(def)
 //   - tableScene()
 //   - tableAnnounce(), tablePreview(), tableTakeSeat() — the seat is taken from Haven; relative until then (Steve 2026-10-14)
+//   - tableSeatRead() -> {hold, growing, line}: the seat row's words on whether the best door would carry today and whether waiting still adds to it (no number, no term named)
+//   - tableReadTick() -> daily: the best door's price and the day it last rose (pg.tableReadMark)
+//   - tableSeatBest() -> the best earned door's reach today (tableDoorReach), kept for the day
+//   - tableDoorReach(pathId) -> {have, bar, carries, margin}: the door's best walk if the seat were taken now, by the sitting's own beats, effects and bar, on a copy
 //   - tableSeatTaker()
 //   - tableSeatTakerOptions()
 //   - tableChooseSeatTaker(id)
@@ -82,7 +86,6 @@
   // Path registry — filled by table-<path>.js modules.
   const PATHS = {};
   function pathDef(id) { return PATHS[id] || null; }
-
   const methods = {
     // tableRegisterPath: path content modules call this at load.
     tableRegisterPath(def) {
@@ -2052,6 +2055,152 @@
       if (this.havenStoresAccess() === 'none') return 'Return to Haven to take your seat.';
       return '';
     },
+    // THE SEAT READ (the lead's call, 2026-12-26; agent decision, not
+    // Steve's words; evidence/2026-12-26/sit-seen). The door list prints the
+    // price only after the seat is taken, so the seat row gave a player no
+    // way to judge what waiting buys ("If you don't know, it doesn't show").
+    // tableSeatRead() says it in words, no number and no name of a term:
+    //   hold: whether the best earned door would carry if the seat were taken
+    //     today, by the sitting's own resolution (tableDoorReach: the door's
+    //     grants, its price, then every beat's choices and the reads the run
+    //     meets, through the same tableBeatChoices and effects tableChoose
+    //     applies, to the bar tableClose checks). 'over' if the best answers
+    //     carry it, 'short' if no answers do. Nothing inside a sitting is
+    //     drawn, so the sitting is decided by the answers; there is no middle.
+    //   growing: the best door's margin has risen within the last overtime
+    //     tier's span (overtimeInterval, the game's own clock for what waiting
+    //     costs). tableReadTick records it at each day's end while the Table
+    //     is set; with no record yet the run is still growing.
+    // The reach walk runs on a separate copy of the run (serialized and
+    // loaded back, as a save is), never the live run; kept for the day (a
+    // transient cache, not saved).
+    tableDoorReach(pathId) {
+      const def = pathDef(pathId);
+      if (!def || !def.beats) return null;
+      const self = this;
+      const own = {}, rnd = Math.random;
+      const clone = o => JSON.parse(JSON.stringify(o));
+      // The walk never touches the live run. It runs on a separate copy of the
+      // run, serialized and loaded back the way a save is: this.state points at
+      // the copy for the walk, so whatever a beat's answer writes (the Defiant
+      // door's tribute leaves the pantry, its "Name them" takes a villager off
+      // the roster) lands in the copy. tableState points at the walk's own
+      // Table, speech, saving and telemetry are put aside, and the dice are
+      // stubbed. The live run object is put back as it was, untouched.
+      let cur = null;
+      const live = this.state;
+      const T0 = clone(this.tableState() || {});
+      for (const k of ['say', 'sysSay', 'save', 'tele', 'recordMoment']) own[k] = Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined;
+      const realTS = this.tableState;
+      try {
+        this.state = JSON.parse(JSON.stringify(live));
+        this.say = function () {}; this.sysSay = function () {}; this.save = function () {}; this.tele = function () {}; this.recordMoment = function () {};
+        this.tableState = function () { return cur || T0; };
+        Math.random = () => 0;
+        const branch = this.tableBranch(pathId) || {};
+        const T = Object.assign(T0, { path: pathId, phase: 'challenge', beat: 0, meters: {}, branch: branch.branch || 'light', abils: [], abilMods: {}, readsUsed: [], failedDoors: [], seat: (this.tableSeat() || {}).seat });
+        if (pathId === 'relay' && branch.band) { T.branch = branch.band; T.band = branch.band; }
+        const ab = def.abilities || {};
+        let branchAbils = ab[T.branch] || ab.light;
+        if (T.path === 'relay' && T.branch === 'grey') {
+          const rl = (typeof this.relayLean === 'function') ? this.relayLean() : 0;
+          branchAbils = rl > 0 ? ab.light : rl < 0 ? ab.dark : [];
+        }
+        for (const a of [].concat(ab.shared || [], branchAbils || [])) {
+          const e = (typeof a.grant === 'function') ? a.grant.call(this, T) : a.grant;
+          for (const k of Object.keys(e || {})) {
+            if (k === 'abilMods') Object.assign(T.abilMods, e.abilMods);
+            else if (k !== 'grounding' && k !== 'sysBond') T.meters[k] = (T.meters[k] | 0) + (e[k] | 0);
+          }
+        }
+        const price = this.tablePrice(pathId);
+        T.opening = { path: pathId, open: price.open, terms: [] };
+        const bar0 = this.tableBar(T);
+        if (!bar0) return null;
+        T.meters[bar0.main] = (T.meters[bar0.main] | 0) + price.open;
+        const apply = (Tx, choice) => {
+          let eff = (typeof choice.effects === 'function' ? choice.effects.call(self, Tx) : choice.effects) || {};
+          eff = Object.assign({}, eff);
+          if (Tx.abilMods) for (const k of Object.keys(eff)) if (eff[k] > 0 && Tx.abilMods[k + 'Mult']) eff[k] = Math.max(0, Math.floor(eff[k] * Tx.abilMods[k + 'Mult']));
+          for (const k of Object.keys(eff)) {
+            if (k === 'grounding' || k === 'sysBond' || typeof eff[k] !== 'number') continue;
+            Tx.meters[k] = (Tx.meters[k] | 0) + (eff[k] | 0);
+          }
+          if (Tx.meterFloors) for (const k of Object.keys(Tx.meterFloors)) if ((Tx.meters[k] | 0) < Tx.meterFloors[k]) Tx.meters[k] = Tx.meterFloors[k];
+          return eff;
+        };
+        let steps = 0;
+        const walk = (Tx) => {
+          if (++steps > 4000) return -Infinity;
+          cur = Tx;
+          const beat = def.beats[Tx.beat | 0];
+          if (!beat) { const b = self.tableBar(Tx); return b ? b.have : -Infinity; }
+          let best = -Infinity;
+          for (const c of self.tableBeatChoices(beat, Tx)) {
+            const Ty = clone(Tx);
+            cur = Ty;
+            const eff = apply(Ty, c);
+            if (eff.fail || eff.trial) continue; // a failed answer ends the door; a trial is a fight, not read here
+            if (c.stay) { best = Math.max(best, walk(Ty)); continue; }
+            Ty.beat = eff.goto != null ? eff.goto : (Ty.beat | 0) + 1;
+            best = Math.max(best, walk(Ty));
+          }
+          return best;
+        };
+        const have = walk(T);
+        return { path: pathId, have, bar: bar0.bar, carries: have >= bar0.bar, margin: have - bar0.bar };
+      } catch (e) { console.warn('tableDoorReach', e); return null; }
+      finally {
+        this.state = live;
+        for (const k of Object.keys(own)) { if (own[k] === undefined) delete this[k]; else this[k] = own[k]; }
+        if (this.tableState !== realTS) this.tableState = realTS;
+        Math.random = rnd;
+      }
+    },
+    tableSeatBest() {
+      let best = null;
+      try {
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        const doors = (this.tableEarnedPaths() || []).filter(p => p && p.earned);
+        const key = day + '|' + doors.map(p => p.id + ':' + this.tablePrice(p.id).open + ':' + this.tableDoorReads(p.id, (this.tableBranch(p.id) || {}).branch).filter(d => d.met).length).join(',');
+        if (this._seatReachCache && this._seatReachCache.key === key) return this._seatReachCache.best;
+        for (const p of doors) {
+          const r = this.tableDoorReach(p.id);
+          if (r && (best == null || r.margin > best.margin)) best = r;
+        }
+        this._seatReachCache = { key, best };
+      } catch (e) { console.warn('tableSeatBest', e); }
+      return best;
+    },
+    tableReadTick() {
+      try {
+        const pg = this.progState();
+        if (!pg.tableWaiting || pg.tableDone) return;
+        if (!this.winDayFloorOk || !this.winDayFloorOk()) return;
+        if ((this.tableSeat() || {}).seat === 'none') return;
+        const best = this.tableSeatBest();
+        if (!best || !isFinite(best.margin)) return;
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        const m = pg.tableReadMark;
+        if (!m || best.margin > (m.best | 0)) pg.tableReadMark = { best: best.margin, day };
+      } catch (e) { console.warn('tableReadTick', e); }
+    },
+    tableSeatRead() {
+      try {
+        const best = this.tableSeatBest();
+        if (!best || !isFinite(best.margin)) return null;
+        const hold = best.carries ? 'over' : 'short';
+        const pg = this.progState();
+        const m = pg.tableReadMark;
+        const day = ((this.state || {}).scholar || {}).day || 0;
+        let span = 7;
+        try { span = this.overtimeInterval ? this.overtimeInterval() : 7; } catch (e) { console.warn('tableSeatRead interval', e); }
+        const growing = !m || best.margin > (m.best | 0) || (day - (m.day | 0)) < span;
+        const holdLine = hold === 'over' ? 'Today the table would hear you out.' : 'Today the table would not be moved.';
+        const growLine = growing ? 'Your case is still growing.' : 'Your case has stopped growing; waiting only costs.';
+        return { hold, growing, line: holdLine + ' ' + growLine };
+      } catch (e) { console.warn('tableSeatRead', e); return null; }
+    },
     // tablePreview(): the run as priced TODAY (recomputed live). null when
     // the table isn't available. ready = the seat can be taken now.
     tablePreview() {
@@ -2092,7 +2241,9 @@
             };
           }
         } catch (e) { ladder = null; }
-        return { seat: seat.seat, doors, day, ready: !why, why, overtime: ot ? ot.tier : 0, standingCost: ot ? ot.penalty : 0, losses: ot ? ot.losses : 0, key: !!pg.networkFallen, fullReady: !!(fullShort && fullShort.ready), fullShortfall: (fullShort && fullShort.line) || '', ladder };
+        let read = null;
+        try { read = this.tableSeatRead(); } catch (e) { console.warn('tablePreview read', e); }
+        return { seat: seat.seat, doors, day, ready: !why, why, read: read ? read.line : '', overtime: ot ? ot.tier : 0, standingCost: ot ? ot.penalty : 0, losses: ot ? ot.losses : 0, key: !!pg.networkFallen, fullReady: !!(fullShort && fullShort.ready), fullShortfall: (fullShort && fullShort.line) || '', ladder };
       } catch (e) { console.warn('tablePreview', e); return null; }
     },
     // ============ THE SEAT-TAKER CHOICE (Steve 2026-10-26, item 495) ============
