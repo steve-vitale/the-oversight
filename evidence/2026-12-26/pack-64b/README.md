@@ -26,7 +26,7 @@ measured a build with a fault in the change. This one measures the mended change
 ## What it showed
 
 All 256 runs finished, none crashed. Read once. Per-run figures: `runs.json.gz`.
-`pk8b` is 5e6f80a051. Two of the hours ran beside other work, which changes how
+`pk8b` is 5e6f80a051. Some of it ran beside other work, which changes how
 long a run takes and nothing in it.
 
 | base, change, difference [95% interval] | capable | playloop |
