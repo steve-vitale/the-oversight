@@ -125,6 +125,33 @@ const T = K.reporter('test-table-seat-read');
   try { G.tableSeatRead(); } finally { Math.random = rnd; }
   T.ok('reading the row changes no state and draws nothing', JSON.stringify(G.state) === before && draws === 0 && (G.state.log || []).length === msgs, { draws });
 
+  // The walk never writes the live run: it runs on a separate copy (serialized
+  // and loaded back, as a save is). Every door earned, so the Defiant door's
+  // answers that pay the pantry and take a villager are walked; on top,
+  // PREPARED, every beat's choices write a stray key and a trust change.
+  rig(); open = 2;
+  const fnKept = function () { return 'kept'; };
+  G.state.__probeFn = fnKept;
+  const liveState = G.state, liveVillage = G.state.village;
+  const realChoices = G.tableBeatChoices;
+  G.tableBeatChoices = function (beat, Tx) { const v2 = G.state.village; G.state.__stray = 1; v2.trust = v2.trust || {}; v2.trust.__probe = (v2.trust.__probe | 0) - 2; return realChoices.call(this, beat, Tx); };
+  const key = () => Object.keys(store).length >= 0 && [...store.keys()].find(k => store.get(k) && store.get(k).indexOf('"runKey"') >= 0 && store.get(k).indexOf('"scholar"') >= 0);
+  delete G.state.__probeFn; G.save(); G.state.__probeFn = fnKept;
+  const k0 = key(), bytes0 = k0 && store.get(k0), seq0 = G.state.saveSeq | 0;
+  const errs = []; const cw = console.warn, ce = console.error;
+  console.warn = (...a) => { errs.push(a.join(' ')); }; console.error = (...a) => { errs.push(a.join(' ')); };
+  const reads = [];
+  try { for (let i = 0; i < 3; i++) { G._seatReachCache = null; reads.push(G.tableSeatRead()); } }
+  finally { console.warn = cw; console.error = ce; G.tableBeatChoices = realChoices; }
+  delete G.state.__probeFn; G.save(); G.state.__probeFn = fnKept;
+  const bytes1 = k0 && store.get(k0);
+  // The second save only numbers itself one higher (saveSeq); every other byte must match.
+  const strip = b => String(b).replace('"saveSeq":' + (seq0 + 1), '"saveSeq":' + seq0);
+  T.ok('three reads of the row: the saved run is byte-identical before and after', !!bytes0 && reads.every(r => r && r.line) && strip(bytes1) === bytes0, { k0, len0: bytes0 && bytes0.length, len1: bytes1 && bytes1.length });
+  T.ok('no console warning or error while reading', errs.length === 0, errs.slice(0, 3));
+  T.ok('the live run object, and a function kept on it, are still there', G.state === liveState && G.state.village === liveVillage && G.state.__probeFn === fnKept && !('__stray' in G.state), { fn: typeof G.state.__probeFn, stray: '__stray' in G.state });
+  delete G.state.__probeFn;
+
   T.section('wired');
   rig(); open = 5; pg = G.progState(); delete pg.tableReadMark;
   try { G.endDay(); } catch (e) { T.ok('endDay ran', false, e.message); }

@@ -86,22 +86,6 @@
   // Path registry — filled by table-<path>.js modules.
   const PATHS = {};
   function pathDef(id) { return PATHS[id] || null; }
-  // restoreInPlace(target, src): make target equal src, keeping every object
-  // and array that is in both, so references held elsewhere stay live.
-  function restoreInPlace(t, src) {
-    if (Array.isArray(t) && Array.isArray(src)) {
-      t.length = src.length;
-      for (let i = 0; i < src.length; i++) {
-        if (t[i] && src[i] && typeof t[i] === 'object' && typeof src[i] === 'object' && Array.isArray(t[i]) === Array.isArray(src[i])) restoreInPlace(t[i], src[i]); else t[i] = src[i];
-      }
-      return;
-    }
-    for (const k of Object.keys(t)) if (!(k in src)) delete t[k];
-    for (const k of Object.keys(src)) {
-      if (t[k] && src[k] && typeof t[k] === 'object' && typeof src[k] === 'object' && Array.isArray(t[k]) === Array.isArray(src[k])) restoreInPlace(t[k], src[k]); else t[k] = src[k];
-    }
-  }
-
   const methods = {
     // tableRegisterPath: path content modules call this at load.
     tableRegisterPath(def) {
@@ -2087,23 +2071,29 @@
     //     tier's span (overtimeInterval, the game's own clock for what waiting
     //     costs). tableReadTick records it at each day's end while the Table
     //     is set; with no record yet the run is still growing.
-    // The reach walk runs on a copy of the Table's state, with speech and
-    // dice put aside, and is kept for the day (a transient cache, not saved).
+    // The reach walk runs on a separate copy of the run (serialized and
+    // loaded back, as a save is), never the live run; kept for the day (a
+    // transient cache, not saved).
     tableDoorReach(pathId) {
       const def = pathDef(pathId);
       if (!def || !def.beats) return null;
       const self = this;
       const own = {}, rnd = Math.random;
       const clone = o => JSON.parse(JSON.stringify(o));
-      // The walk reads the Table through tableState (the build beat enters
-      // its door on the ending key there): it is pointed at the copy, and
-      // speech, saving and telemetry are put aside, for the walk only.
+      // The walk never touches the live run. It runs on a separate copy of the
+      // run, serialized and loaded back the way a save is: this.state points at
+      // the copy for the walk, so whatever a beat's answer writes (the Defiant
+      // door's tribute leaves the pantry, its "Name them" takes a villager off
+      // the roster) lands in the copy. tableState points at the walk's own
+      // Table, speech, saving and telemetry are put aside, and the dice are
+      // stubbed. The live run object is put back as it was, untouched.
       let cur = null;
+      const live = this.state;
       const T0 = clone(this.tableState() || {});
-      const before = JSON.stringify(this.state);
       for (const k of ['say', 'sysSay', 'save', 'tele', 'recordMoment']) own[k] = Object.prototype.hasOwnProperty.call(this, k) ? this[k] : undefined;
       const realTS = this.tableState;
       try {
+        this.state = JSON.parse(JSON.stringify(live));
         this.say = function () {}; this.sysSay = function () {}; this.save = function () {}; this.tele = function () {}; this.recordMoment = function () {};
         this.tableState = function () { return cur || T0; };
         Math.random = () => 0;
@@ -2161,11 +2151,10 @@
         return { path: pathId, have, bar: bar0.bar, carries: have >= bar0.bar, margin: have - bar0.bar };
       } catch (e) { console.warn('tableDoorReach', e); return null; }
       finally {
+        this.state = live;
         for (const k of Object.keys(own)) { if (own[k] === undefined) delete this[k]; else this[k] = own[k]; }
         if (this.tableState !== realTS) this.tableState = realTS;
         Math.random = rnd;
-        // Anything the walk still wrote to the run is put back in place.
-        if (JSON.stringify(this.state) !== before) { if (!this._reachWroteTold) { this._reachWroteTold = true; console.warn('tableDoorReach: a beat\'s answer wrote to the run while read (a cache or a trust line); put back in place'); } restoreInPlace(this.state, JSON.parse(before)); }
       }
     },
     tableSeatBest() {

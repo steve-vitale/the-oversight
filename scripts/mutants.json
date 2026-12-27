@@ -42372,6 +42372,32 @@
      "cmd": "scripts/godpath/test-table-seat-read.js"
     }
    ]
+  },
+  {
+   "id": "table-seat-read-walks-live-run",
+   "area": "table",
+   "why": "the seat read's walk runs on the live run instead of a separate copy, so a door's answers (the Defiant tribute, a villager named away) change the real run each time the row is read",
+   "file": "src/js/table.js",
+   "find": "        this.state = JSON.parse(JSON.stringify(live));\n",
+   "replace": "        this.state = live;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
+  },
+  {
+   "id": "table-seat-read-loses-run-functions",
+   "area": "table",
+   "why": "after the seat read the run is replaced by a JSON copy instead of the live object, so what JSON cannot hold (a function kept on the run) is lost and references to the run go stale",
+   "file": "src/js/table.js",
+   "find": "        this.state = live;\n        for (const k of Object.keys(own))",
+   "replace": "        this.state = JSON.parse(JSON.stringify(live));\n        for (const k of Object.keys(own))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-seat-read.js"
+    }
+   ]
   }
  ]
 }
