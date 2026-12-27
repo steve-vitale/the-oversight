@@ -43597,6 +43597,45 @@
    ]
   },
   {
+   "id": "venom-from-data-grab",
+   "area": "prey",
+   "why": "A grabbed porcupine, javelina or badger poisons no one: venom only where its data names one.",
+   "file": "src/js/encounters.js",
+   "find": "if (bDef.venom) {",
+   "replace": "if (bBeh === 'defensive') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "venom-from-data-turn",
+   "area": "prey",
+   "why": "Pressed, an animal with no venom in its data strikes with its own weapon, never venom.",
+   "file": "src/js/encounters.js",
+   "find": "if (!standDef.venom) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "grab-own-weapon-first",
+   "area": "prey",
+   "why": "A grabbed defensive animal answers with its own weapon (quills), not the rattlesnake fangs line.",
+   "file": "src/js/encounters.js",
+   "find": "this.feedback(bDef.venom && !bDef.closeDefense",
+   "replace": "this.feedback(bBeh === 'defensive'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
    "id": "hunt-cause-alone",
    "area": "brain",
    "why": "Alone, nobody at their back, a hunter's guard falls.",

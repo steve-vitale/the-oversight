@@ -15,6 +15,10 @@
 //     a non-biter answers only when it knows you are there; bitten barehanded
 //     you lose your grip, with a weapon you hold on; a spent animal never bites;
 //   - a boar within its charge of you comes at a miss; far off or spent, never;
+//   - venom only where the animal's data names it: a porcupine, javelina or
+//     badger standing its ground strikes with its own weapon and poisons no
+//     one; the rattlesnake (venom in its data) still does; its warning is its
+//     own tell, not a rattlesnake's tail;
 //   - the chip says each cause in words, before you act, with no numbers.
 // Usage: node scripts/godpath/test-close-react.js [seed]
 const K = require('./lib'), T = K.reporter('close-react');
@@ -28,12 +32,14 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   G.genDetail = () => ground || Array.from({ length: 9 }, () => Array(9).fill('grass'));
   const said = [];
   for (const fn of ['say', 'feedback']) { const o = G[fn]; G[fn] = function (m) { said.push(String(m)); return o.apply(this, arguments); }; }
+  const poisons = [];
+  { const o = G.applyStatus; G.applyStatus = function (who, id, opt) { if (id === 'poison') poisons.push((opt && opt.name) || '?'); return o.apply(this, arguments); }; }
   // Put an animal and the bearer on the board; last = where you stood at its last turn.
   const put = (id, at, you, o, last) => {
     s.health = 100; s.mx = you[0]; s.my = you[1];
     s.animal = Object.assign({ id, mx: at[0], my: at[1], aware: 0, stamina: 1, pstate: 'graze', edgeTurns: 0, hunger: 40, turns: 3 }, o || {});
     if (last) { s.animal.lastPX = last[0]; s.animal.lastPY = last[1]; }
-    said.length = 0;
+    said.length = 0; poisons.length = 0;
     return s.animal;
   };
   const withDice = (d, f) => { const mr = Math.random; Math.random = () => d; try { return f(); } finally { Math.random = mr; } };
@@ -83,7 +89,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     if (weapon) G.encHuntWeapon = () => ({ name: 'spear', range: 1 });
     try { withDice(dice == null ? 0.5 : dice, () => G.huntAnimal()); } finally { G.encHuntWeapon = hw; }
     const text = said.join(' ');
-    return { bit: /bites|Fangs|tusk/.test(text), hurt: s.health < 100, teeth: /bites|teeth|Teeth|Fangs/.test(text), fumbled: /You fumble/.test(text), text };
+    return { bit: /bites|Fangs|tusk/.test(text), hurt: s.health < 100, teeth: /bites|teeth|Teeth|Fangs/.test(text), fumbled: /You fumble/.test(text), fangs: /Fangs|venom/.test(text), poisoned: poisons.slice(), text };
   };
   const watched = grab('gray_rat_snake', { aware: 0.6 });
   T.ok('a biter watching you bites the hand that grabs it', watched.bit, watched.text.slice(0, 140));
@@ -108,7 +114,26 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   T.ok('a calm deer does not strike', !deerCalm.hurt, deerCalm.text.slice(0, 120));
   const spentSnake = grab('gray_rat_snake', { aware: 0.6, pstate: 'winded' });
   T.ok('a spent biter, sides heaving, does not bite', !spentSnake.bit, spentSnake.text.slice(0, 120));
+  T.section('venom only where its data names it');
+  const quills = grab('indian_crested_porcupine', { aware: 0.95 }, true);
+  T.ok('a porcupine grabbed answers with its quills, no fangs, no venom', quills.hurt && /Quills/.test(quills.text) && !quills.fangs && !quills.poisoned.length, quills.text.slice(0, 160) + ' ' + quills.poisoned);
+  for (const id of ['javelina', 'eurasian_badger']) {
+    const g = grab(id, { aware: 0.95 }, true);
+    T.ok(id + ' grabbed bites, with no fangs and no venom', g.hurt && !g.fangs && !g.poisoned.length, g.text.slice(0, 160) + ' ' + g.poisoned);
+  }
+  const rattler = grab('timber_rattlesnake', { aware: 0.95 }, true);
+  T.ok('control: a rattlesnake grabbed strikes with fangs and its venom goes in', rattler.hurt && /Fangs/.test(rattler.text) && rattler.poisoned.join() === 'rattlesnake venom', rattler.text.slice(0, 160) + ' ' + rattler.poisoned);
+  const gila = grab('gila_monster', { aware: 0.95 }, true);
+  T.ok('a gila monster (venom in its data) bites with its teeth and poisons', gila.hurt && !/Fangs/.test(gila.text) && gila.poisoned.join() === 'gila monster venom', gila.text.slice(0, 160) + ' ' + gila.poisoned);
   G.encStrikeReact = sr;
+  for (const id of ['javelina', 'indian_crested_porcupine']) {
+    const warned = turn(id, [4, 4], [5, 4], { aware: 1 }, [5, 4]);
+    T.ok(id + ' standing its ground warns in its own tell, not a rattlesnake tail', /It stands its ground/.test(warned.text) && !/tail/.test(warned.text), warned.text.slice(0, 160));
+    const hit = turn(id, [4, 4], [5, 4], { rattled: true, aware: 1 }, [6, 4]);
+    T.ok(id + ' pressed: it strikes with no venom', hit.hurt && !/venom/.test(hit.text) && !poisons.length, hit.text.slice(0, 160) + ' ' + poisons);
+  }
+  const snakeHit = turn('timber_rattlesnake', [4, 4], [5, 4], { rattled: true, aware: 1 }, [6, 4]);
+  T.ok('control: a pressed rattlesnake poisons with its own venom', snakeHit.hurt && poisons.join() === 'rattlesnake venom', snakeHit.text.slice(0, 160) + ' ' + poisons);
 
   T.section('charger');
   const miss = (you, o, dice) => {
