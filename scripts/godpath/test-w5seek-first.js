@@ -40,7 +40,7 @@ function stage(G, seat) {
   G.say = t => { if (typeof t === 'string') says.push(t); };
   return { vid, says, plan: v.winPlan[vid], v };
 }
-const firstWords = s => /even the lesser seat|between us and a seat/.test(s);
+const firstWords = s => /even the lesser seat|between us and a seat|ledger still wants a Producer|missing from the ledger/.test(s);
 const fullWords = s => /two different Producers/.test(s);
 
 (async () => {
@@ -73,6 +73,7 @@ const fullWords = s => /two different Producers/.test(s);
     T.ok('the first retarget is counted', (v.winPlanStats || {}).w5seekFirstRetargets === 1, JSON.stringify(v.winPlanStats));
     G.winPlanHavenTick(vid, 4, 4);
     T.ok('said once per state', says.filter(firstWords).length === 1);
+    T.ok('before the Table is set the words name no table or seat', !(G.tableKnown && G.tableKnown()) && said.every(s => !/table|seat/i.test(s)), said[0]);
     T.ok('the words name no number or term', said.every(s => !/\d/.test(s.replace(/^[^:"]*/, '')) && !/w5|wave/i.test(s)), said[0]);
 
     // the Producer faced: seat still none because something else slipped -> stand down

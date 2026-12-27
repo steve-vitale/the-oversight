@@ -642,8 +642,8 @@
       // FIRST PRODUCER: no seat yet, and a Producer faced is all the
       // ledger still wants for the lesser one.
       var lines = want === 1 ? [
-        name + ': "' + (tableSet(self) ? 'The table' : 'The ledger') + ' won\'t give us even the lesser seat until we\'ve faced a Producer. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."',
-        '"One thing stands between us and a seat," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."',
+        (tableSet(self) ? name + ': "The table won\'t give us even the lesser seat until we\'ve faced a Producer. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."' : name + ': "The ledger still wants a Producer faced. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."'),
+        (tableSet(self) ? '"One thing stands between us and a seat," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."' : '"One thing is missing from the ledger," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."'),
       ] : faced === 0 ? [
         name + ': "The table\'s ledger wants two different Producers faced before it calls our seat the full one. We\'ve faced none. I\'m going out to meet one \u2014 meeting counts, even if we run."',
         name + ' looks at the offer and shakes their head. "A lesser seat, unless we face two different Producers. None so far. Somebody has to go and be seen by one \u2014 might as well be us."',
