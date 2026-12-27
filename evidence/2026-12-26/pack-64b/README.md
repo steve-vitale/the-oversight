@@ -51,3 +51,32 @@ long a run takes and nothing in it.
 - **Playloop's wins,** down 10.9 points in the first 64, are level here.
 - **The change now does what it says:** six in seven of the kcal that used to be
   thrown away with old packs no longer are.
+
+## Capable's wins, 4 to 1: what happened (asked for by the lead; a fact, not a verdict)
+
+Read from the saved outputs after the result above; nothing was rerun. "4 to 1"
+is four seeds that lost a win and one that gained one. No seed won in both arms.
+
+| seed | base | change |
+|---|---|---|
+| 89525 | won, day 103, 87 of its 90 played days | not sat; run stopped day 103, 13 alive, 1 death |
+| 89541 | won, day 86, 83 days | not sat; stopped day 92, 12 alive, no deaths |
+| 89546 | won, day 90, 90 days | not sat; stopped day 93, 15 alive, 1 death |
+| 89556 | won, day 91, 90 days | not sat; stopped day 92, 7 alive, 2 deaths |
+| 89511 | not sat; stopped day 101, 17 alive | won, day 99, 85 days |
+
+- **They ran out of played days.** The runs stop after 90 played days. No capable
+  run without a win got past day 108 on the base or day 113 on the change, so
+  none reached day 125. All four Havens were standing.
+- **Nobody sat and lost.** Every Table sitting by capable, in both arms, was a
+  win: 4 and 1. The four had no sitting at all.
+- **How far short of the price is not known.** The outputs do not save it, so
+  whether the seat was not yet open or the bot judged the price too high cannot
+  be told apart. Bots read a price players do not see, a known fault.
+- **The change did touch all four.** They carried over 13,036, 5,012, 9,957 and
+  10,197 kcal in packs, 0.2% to 0.8% of what their people ate. The supper share
+  was not recorded (the counter has a field for it that nothing fills). How a
+  carried meal led to no sitting cannot be shown: a small early difference
+  changes everything after it, and headcounts had parted by played day 21 to 79.
+- All five wins came on played days 83 to 90 of 90, so at this length capable's
+  win count mostly says who finished just before the stop.

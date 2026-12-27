@@ -34,7 +34,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | convo-mood | `convo-mood.js` | engine | 0/12 | 0 |
 | convo-scene | `convo-scene.js` | engine | 0/4 | 0 |
 | convo-wants | `convo-wants.js` | engine | 0/28 | 0 |
-| corpses | `corpses.js` | play-loop | 7/22 | 4 |
+| corpses | `corpses.js` | play-loop | 7/23 | 4 |
 | corruption | `corruption.js` | play-loop | 1/9 | 0 |
 | darkPulls | `darkPulls.js` | play-loop | 3/16 | 0 |
 | day-engine | `engine/day.js` | engine | 0/2 | 0 |
@@ -248,12 +248,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 40423 | play-loop | 1 | 0 | 10 |
 | SWEEPING BEAM | 40764 | classic | 0 | 5 | 17 |
 | SCORCHED EARTH | 41367 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46153 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46665 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47583 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47878 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49184 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 53073 | play-loop | 8 | 11 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46158 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46670 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47588 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47883 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49189 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 53078 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
