@@ -301,7 +301,11 @@ Count them in an `extraMetrics(Game)` hook passed to `runComparison` (see
   land in the harness's ctx. Read them through `lib.tapCtx(policy)`
   (scripts/godpath/lib.js). Each `runDays` call also makes a fresh ctx and
   runs the policy's setup again, so calling it in chunks resets bot memory
-  every chunk (w10 2026-12-27, test-press-counts.js).
+  every chunk (w10 2026-12-27, test-press-counts.js). Run one call and
+  sample from the policy's daily hook; `days` counts loop-days, not game
+  days, so day-stamp what you read and cut at the game day you mean
+  (evidence/2026-12-27/ability-fired-onecall/afobs1.js). Chunking changed
+  the ability-fired panel's runs from about game day 16 on.
 - **Single-seed tests are fragile.** If a test needs a specific seed to reach
   some state, pin the state directly instead.
 - **Stale green list?** Run `node scripts/check.js` before trusting a sim on
