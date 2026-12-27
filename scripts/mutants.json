@@ -30813,7 +30813,7 @@
    "replace": "    if (!c.accused) return c;",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30826,7 +30826,7 @@
    "replace": "        if (out && !c.accused) continue;",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30839,7 +30839,7 @@
    "replace": "        if (out) continue;",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30852,7 +30852,7 @@
    "replace": "{ kept[k] = this[k]; }",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30865,7 +30865,7 @@
    "replace": "{ this.exilePlayer('moot'); continue; }",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30878,7 +30878,7 @@
    "replace": "this.caseHome()) {} }",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30891,7 +30891,7 @@
    "replace": "          this.playerWeregild();",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30904,7 +30904,7 @@
    "replace": "    if (this.isPlayer(vid)) return false;",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30917,7 +30917,7 @@
    "replace": "some(e => !e.vid)) return true; // judged",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30930,7 +30930,7 @@
    "replace": "(x.playerRole !== 'bystander')",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
@@ -30943,7 +30943,7 @@
    "replace": "c.playerRole === 'accused' && ",
    "checks": [
     {
-     "cmd": "node scripts/godpath/test-player-accused-away.js"
+     "cmd": "scripts/godpath/test-player-accused-away.js"
     }
    ]
   },
