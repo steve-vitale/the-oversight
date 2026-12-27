@@ -32343,6 +32343,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LIVING WORLD: NPCs move between nodes with their own agendas.
       // Once per part — the world lives at a slower rhythm than your steps.
       try { this.npcNodeTravel(); } catch (e) {}
+      // Whoever is named in a case hears of it from someone at Haven, once they are home.
+      try { if (this.caseWordTick) this.caseWordTick(); } catch (e) { console.warn('[moot] told', e); }
       if (this.itchParts) this.itchParts(); // Wanderlust, a villager resting (party.js)
       // Whoever was judged while they were out hears it, once they are home.
       try { if (this.mootWordTick) this.mootWordTick(); } catch (e) { console.warn('[moot] word', e); }
