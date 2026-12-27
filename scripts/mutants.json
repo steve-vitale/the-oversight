@@ -38112,6 +38112,175 @@
    ]
   },
   {
+   "id": "breach-beside-haven",
+   "area": "combat",
+   "why": "a fight on the ground beside Haven is told as a thing that got inside",
+   "file": "src/js/game.js",
+   "find": "if (!tableTrial && !this.state.arenaContest && this.fightInsideHaven() && this.fireCrisis)",
+   "replace": "if (!tableTrial && !this.state.arenaContest && this.playerAtHaven() && this.fireCrisis)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-untold",
+   "area": "combat",
+   "why": "a thing that chased you to the gate is no breach at all",
+   "file": "src/js/game.js",
+   "find": "      this.syncMonsterAlias();\n      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });\n",
+   "replace": "      this.syncMonsterAlias();\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-says-inside",
+   "area": "combat",
+   "why": "what only came to the gate is told as having got inside",
+   "file": "src/js/progression.js",
+   "find": "line: (ctx) => ctx.gate\n",
+   "replace": "line: (ctx) => ctx.nothing\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "sight-stops-at-nine",
+   "area": "combat",
+   "why": "on a titan's twelve squares nobody sees past the ninth",
+   "file": "src/js/game.js",
+   "find": "const edge = this.tbfight ? this.tbGridMax() : 8;",
+   "replace": "const edge = 8;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "burst-from-four-off",
+   "area": "combat",
+   "why": "a one-square beast winds up a burst that cannot reach anybody",
+   "file": "src/js/game.js",
+   "find": "if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;",
+   "replace": "if (false) return pat.radius || 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eel-shocks-dry-ground",
+   "area": "combat",
+   "why": "the eel's discharge crosses dry ground, though its counter says it cannot",
+   "file": "src/js/game.js",
+   "find": "if (pattern.burstStyle === 'discharge') return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-sharpens-friends",
+   "area": "combat",
+   "why": "the followers sharpen the blows that land on the Influencer, not its own",
+   "file": "src/js/sigW4.js",
+   "find": "if (by && by.mdef && by.mdef.id === 'influencer') {",
+   "replace": "if (t && t.mdef && t.mdef.id === 'influencer' && (by = t)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-grows-by-one-meal",
+   "area": "combat",
+   "why": "the Eater grows only when one meal alone holds 1000 kcal, and none does",
+   "file": "src/js/sigW4.js",
+   "find": "E.growth = Math.floor(E.eaten / 1000) * 15;",
+   "replace": "E.growth += Math.floor(kcal / 1000) * 15;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-never-finds-pack",
+   "area": "combat",
+   "why": "the Eater beside you leaves your food alone",
+   "file": "src/js/sigW4.js",
+   "find": "var stolen = game.playerPackSpend(500)",
+   "replace": "var stolen = 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-winner-told-hurt",
+   "area": "brain",
+   "why": "somebody who fought the attacker off is told as badly hurt",
+   "file": "src/js/corruption.js",
+   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
+   "replace": "if (rec.outcome === 'victory') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-leaves-no-wound",
+   "area": "brain",
+   "why": "the attack is said to hurt somebody and costs them nothing",
+   "file": "src/js/corruption.js",
+   "find": "if (rec.vTaken > 0) this.hurtVillager(target, rec.vTaken, 'attack', rec, { killerId: psychoId });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-cuts-its-own-blow",
+   "area": "combat",
+   "why": "being dull lifts you out from under the blow already wound up",
+   "file": "src/js/sigW5.js",
+   "find": "if (m.tsWait > 0) { m.tsWait--; return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-sleeps-through-blows",
+   "area": "combat",
+   "why": "you can strike the Timeslot in the daytime slot for as long as the slot lasts",
+   "file": "src/js/sigW5.js",
+   "find": "var woke = !!V.benign && struck;",
+   "replace": "var woke = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
    "id": "today-line-yesterday",
    "area": "conversation",
    "why": "yesterday's work is not said to be today's",
@@ -41915,175 +42084,6 @@
    "checks": [
     {
      "cmd": "scripts/test-seed-words.js"
-    }
-   ]
-  },
-  {
-   "id": "breach-beside-haven",
-   "area": "combat",
-   "why": "a fight on the ground beside Haven is told as a thing that got inside",
-   "file": "src/js/game.js",
-   "find": "if (!tableTrial && !this.state.arenaContest && this.fightInsideHaven() && this.fireCrisis)",
-   "replace": "if (!tableTrial && !this.state.arenaContest && this.playerAtHaven() && this.fireCrisis)",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-haven-gate-restore.js"
-    }
-   ]
-  },
-  {
-   "id": "breach-gate-untold",
-   "area": "combat",
-   "why": "a thing that chased you to the gate is no breach at all",
-   "file": "src/js/game.js",
-   "find": "      this.syncMonsterAlias();\n      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });\n",
-   "replace": "      this.syncMonsterAlias();\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-haven-gate-restore.js"
-    }
-   ]
-  },
-  {
-   "id": "breach-gate-says-inside",
-   "area": "combat",
-   "why": "what only came to the gate is told as having got inside",
-   "file": "src/js/progression.js",
-   "find": "line: (ctx) => ctx.gate\n",
-   "replace": "line: (ctx) => ctx.nothing\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-haven-gate-restore.js"
-    }
-   ]
-  },
-  {
-   "id": "sight-stops-at-nine",
-   "area": "combat",
-   "why": "on a titan's twelve squares nobody sees past the ninth",
-   "file": "src/js/game.js",
-   "find": "const edge = this.tbfight ? this.tbGridMax() : 8;",
-   "replace": "const edge = 8;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "burst-from-four-off",
-   "area": "combat",
-   "why": "a one-square beast winds up a burst that cannot reach anybody",
-   "file": "src/js/game.js",
-   "find": "if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;",
-   "replace": "if (false) return pat.radius || 1;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "eel-shocks-dry-ground",
-   "area": "combat",
-   "why": "the eel's discharge crosses dry ground, though its counter says it cannot",
-   "file": "src/js/game.js",
-   "find": "if (pattern.burstStyle === 'discharge') return",
-   "replace": "if (false) return",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "influencer-sharpens-friends",
-   "area": "combat",
-   "why": "the followers sharpen the blows that land on the Influencer, not its own",
-   "file": "src/js/sigW4.js",
-   "find": "if (by && by.mdef && by.mdef.id === 'influencer') {",
-   "replace": "if (t && t.mdef && t.mdef.id === 'influencer' && (by = t)) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "eater-grows-by-one-meal",
-   "area": "combat",
-   "why": "the Eater grows only when one meal alone holds 1000 kcal, and none does",
-   "file": "src/js/sigW4.js",
-   "find": "E.growth = Math.floor(E.eaten / 1000) * 15;",
-   "replace": "E.growth += Math.floor(kcal / 1000) * 15;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "eater-never-finds-pack",
-   "area": "combat",
-   "why": "the Eater beside you leaves your food alone",
-   "file": "src/js/sigW4.js",
-   "find": "var stolen = game.playerPackSpend(500)",
-   "replace": "var stolen = 0",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "attack-winner-told-hurt",
-   "area": "village",
-   "why": "somebody who fought the attacker off is told as badly hurt",
-   "file": "src/js/corruption.js",
-   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
-   "replace": "if (rec.outcome === 'victory') {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "attack-leaves-no-wound",
-   "area": "village",
-   "why": "the attack is said to hurt somebody and costs them nothing",
-   "file": "src/js/corruption.js",
-   "find": "if (rec.vTaken > 0) this.hurtVillager(target, rec.vTaken, 'attack', rec, { killerId: psychoId });",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "timeslot-cuts-its-own-blow",
-   "area": "combat",
-   "why": "being dull lifts you out from under the blow already wound up",
-   "file": "src/js/sigW5.js",
-   "find": "if (m.tsWait > 0) { m.tsWait--; return false; }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
-    }
-   ]
-  },
-  {
-   "id": "timeslot-sleeps-through-blows",
-   "area": "combat",
-   "why": "you can strike the Timeslot in the daytime slot for as long as the slot lasts",
-   "file": "src/js/sigW5.js",
-   "find": "var woke = !!V.benign && struck;",
-   "replace": "var woke = false;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-fight-faults.js"
     }
    ]
   }
