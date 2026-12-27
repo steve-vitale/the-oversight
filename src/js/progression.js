@@ -1501,7 +1501,10 @@
           try {
             const mdef = args[1];
             const o = r && r.outcome;
-            if (o && (o === 'vKill' || o === 'mFlee' || o === 'vFlee') && mdef && mdef.id) self.recordDeedFight(mdef.id);
+            // Another haven's party over held ground (heldPlaces.js) fights here
+            // too, led by an 'aid:' person: that is their story, not ours.
+            const theirs = String(args[0]).startsWith('aid:');
+            if (!theirs && o && (o === 'vKill' || o === 'mFlee' || o === 'vFlee') && mdef && mdef.id) self.recordDeedFight(mdef.id);
           } catch (e) {}
           return r;
         };

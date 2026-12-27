@@ -21,6 +21,9 @@
 //   - objPostCoverYes(rid, cid, patient) -> boolean: their answer (a bond of 50+ with the one asking or the one who would be left, or a warm or gentle temper)
 //   - objPostCoverTake(rid, post) -> undefined: the one who said yes keeps the post today (v.postCover)
 //   - objPostChore(o, post, hx, hy) -> o: a day kept at a post (held medic or keeper, or their cover): the parts until evening at the post's own work, never a roll
+//   - objDeferChore(o, hx, hy) -> o: a trip given up for the day (the medicine errand deferred, the danger read's defer, a tighten that cannot shrink): the parts until evening, as objPostChore, at the chore Haven is short of (objShortChore), never a roll
+//   - objShortChore() -> 'build'|'cook'|'fire': the bins when Haven is building them, the racks when fresh food is in and nobody is at them (work food on), else the fire
+//   - objTightenTile(rid, o, hx, hy) -> {x, y}: a tightened trip's one step out: the best near ground the person knows (villager-brain vbrainNearBest), else the step the way they were heading
 //   - objPostCovering(vid) -> {day, post, for} | null: today's cover this person agreed to
 //   - objPostLeft(rid, post) -> undefined: a day out from the post, counted and said once a spell where Haven would know; the one a medic leaves hurt remembers it
 //   - objPostHeld(rid) -> undefined: a held day ends the spell
@@ -422,11 +425,7 @@
         } else if (v.medDepartRetry[vid]) delete v.medDepartRetry[vid];
       } catch (e) {}
       if (playerAtHaven) { try { this.say(voice); } catch (e) {} }
-      o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-      o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-      o.targetVid = null; o.companion = null;
-      return o;
+      return this.objDeferChore(o, hx, hy);
     },
     // Align guard for finishLottery: 'protected' (soft override
     // skipped), 'converted' (hard override converted + fate +
@@ -2726,11 +2725,9 @@
       } else if (dg.verdict === 'tighten') {
         this.objTightenOrDefer(rid, o, hx, hy, playerAtHaven);
       } else {
-        // defer: stay home, take indoor work instead
-        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-        o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-        o.targetVid = null; o.companion = null;
+        // defer: stay home, take indoor work instead (the chore Haven is
+        // short of, until evening: objDeferChore)
+        this.objDeferChore(o, hx, hy);
       }
     },
     // objPostRead(rid, o) -> null, or {post: 'medic'|'keeper', hold, why, low,
@@ -2815,6 +2812,57 @@
       o.chore = post === 'keeper' ? 'garden' : 'fire';
       o.targetVid = null; o.companion = null;
       return o;
+    },
+    // objDeferChore(o, hx, hy): a trip given up for the day, as one rule
+    // with objPostChore (the lead, 2026-12-26): the parts left until evening
+    // at the chore Haven is short of. Not a roll (Steve: very few things
+    // dice-driven).
+    objDeferChore(o, hx, hy) {
+      var dp = 0;
+      try { dp = this.dayPart || 0; } catch (e) { console.warn('[objectives] defer chore part', e && e.message); }
+      o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;
+      o.chore = this.objShortChore();
+      o.targetVid = null; o.companion = null;
+      return o;
+    },
+    // objShortChore(): the work at home that Haven is short of, by what is
+    // true there: the bigger bins while they are being built (each part is
+    // a part of that work), the smoke racks when fresh food is in and nobody
+    // is at them (work food on; homeCookDay), else the fire.
+    objShortChore() {
+      try { if (this.storageBuildActive && this.storageBuildActive()) return 'build'; } catch (e) { console.warn('[objectives] short chore build', e && e.message); }
+      try {
+        if (this.workFoodOn && this.workFoodOn()) {
+          var fresh = this.pantryFreshKcal ? this.pantryFreshKcal() : 0;
+          if (fresh > 0) {
+            var v = this.state.village || {}, cooks = 0;
+            for (var i = 0; i < (v.roster || []).length; i++) { var ob = (v.objectives || {})[v.roster[i]]; if (ob && ob.kind === 'HAVEN_CHORE' && ob.chore === 'cook' && ob.state === 'indoor') cooks++; }
+            if (!cooks) return 'cook';
+          }
+        }
+      } catch (e) { console.warn('[objectives] short chore cook', e && e.message); }
+      return 'fire';
+    },
+    // objTightenTile(rid, o, hx, hy): a tightened trip's one step out
+    // (orthogonal: the promise is exactly one node). The best near ground
+    // this person knows for the work (vbrainNearBest: their own and told
+    // places, never the true map); equal ground, or no brain, the step the
+    // way they were heading (o.tx, o.ty before the leash).
+    objTightenTile(rid, o, hx, hy) {
+      var toward = (o && o.tx != null && o.ty != null && (o.tx !== hx || o.ty !== hy)) ? { x: o.tx, y: o.ty } : null;
+      var purpose = o.kind === 'WATER' ? 'water' : (o.kind === 'FORAGE' && o.foodRole === 'fish') ? 'water' : (o.kind === 'FORAGE' && o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : 'forage';
+      var best = null;
+      try { best = this.vbrainNearBest ? this.vbrainNearBest(rid, purpose, hx, hy, toward) : null; } catch (e) { console.warn('[objectives] tighten tile', e && e.message); }
+      if (best) return { x: best.tx, y: best.ty };
+      var dx = 1, dy = 0;
+      if (toward) {
+        var ax = toward.x - hx, ay = toward.y - hy;
+        if (Math.abs(ay) > Math.abs(ax)) { dx = 0; dy = Math.sign(ay); } else { dx = Math.sign(ax) || 1; dy = 0; }
+      }
+      var x = clampN(hx + dx), y = clampN(hy + dy);
+      if (x === hx && y === hy) { x = clampN(hx - dx); y = clampN(hy - dy); }
+      return { x: x, y: y };
     },
     // objPostTrip(rid, o) -> {parts, days, gain}: the trip they have in mind.
     objPostTrip(rid, o) {
@@ -3041,17 +3089,15 @@
       if (ok) {
         // orthogonal only: a tightened trip is EXACTLY 1 node out, never a
         // diagonal 2. (DIRS8 diagonals would break the promise.)
-        var d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-        o.tx = clampN(hx + d[0]); o.ty = clampN(hy + d[1]);
-        if (o.tx === hx && o.ty === hy) o.tx = clampN(hx + 1);
+        // where: the best near ground they know, else the way they were
+        // heading (objTightenTile; no roll)
+        var tt = this.objTightenTile(rid, o, hx, hy);
+        o.tx = tt.x; o.ty = tt.y;
         o.tightness = 1; o.partsLeft = Math.min(o.partsLeft, 2);
         o.state = 'ready'; o.tightened = true; // short leash: no meandering out
         this.objDepart(rid, o, hx, hy, playerAtHaven);
       } else {
-        o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
-        o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
-        o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
-        o.targetVid = null; o.companion = null;
+        this.objDeferChore(o, hx, hy);
       }
     },
 
