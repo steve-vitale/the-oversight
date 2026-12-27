@@ -77,3 +77,26 @@ output: `join16-read-2.txt.gz`.
 - Told with it, not deciding: people dead, the day of each crisis and of the first three, wins and win days, the
   four beasts' fights.
 - The 16's seeds are not pooled with these.
+
+## The 64, read once (2026-12-27): no clear harm, and the lean is gone
+
+All 128 runs in, none failed. Reader output: `join64-read.txt.gz`. The reader is readj.js with two changes, made
+before the read: one bot can be named, and an interval over more than 30 pairs uses its own t value (readj.js used the
+one for 16).
+
+| capable, join minus base | |
+|---|---|
+| resident-days | 8.7 [-40, 57] |
+| lost Havens (a Table gone against Haven counts) | 28 to 24, -0.06 [-0.17, 0.05] |
+| Havens emptied | 7 and 7 |
+| people dead | 76 to 69, -0.11 [-0.44, 0.22] |
+| wins, and median win day | 34 to 37; day 101 to 97 |
+| "It got INSIDE", median day (runs) | 13 (61) to 17 (61) |
+| first crisis, days later | 3.0 [1.9, 4.0] |
+| second | 2.9 [0.2, 5.6] |
+| third, days later; runs that met it | -1.2 [-6.6, 4.3]; 48 and 44 of 64 |
+
+- By the terms the merge may go on. What leaned bad on 16 seeds leans the other way on 64, so it was the seeds.
+- The change costs the Table a few days on the first two crises and nothing that shows on the third.
+- Friends dead in the four beasts' fights: none (133 fights in base, 126 in join). Followers came on the board
+  57 times and 17 were struck down.
