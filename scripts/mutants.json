@@ -43217,6 +43217,45 @@
      "cmd": "scripts/godpath/test-gift-roads-food.js"
     }
    ]
+  },
+  {
+   "id": "garden-sow-order-stops-at-empty",
+   "area": "gardens",
+   "why": "one answer for every empty bed also skips the ripe and dead beds after it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (this.gardenSowChoice(vid)) return true; } continue; }",
+   "replace": "if (this.gardenSowChoice(vid)) return true; } return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-no-seed-sown",
+   "area": "gardens",
+   "why": "the early seed check is lost and a resident sows with no seed",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        const seed = this.gardenSeedFor(vid, pid);\n        if (!seed) continue;\n",
+   "replace": "        const seed = this.gardenSeedFor(vid, pid) || { how: \"none\", labourDays: 0, units: 2 };\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-order-asks-each-bed",
+   "area": "gardens",
+   "why": "every empty bed asks again (slow: test-synergy-stall 60s to 177s with the seed check)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (!asked) { asked = true;",
+   "replace": "if (!asked) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-sow-order.js"
+    }
+   ]
   }
  ]
 }

@@ -802,10 +802,11 @@
         const plant = (this.data.plants || []).find(p => p.id === pid);
         if (!plant || !['shoots', 'berries', 'roots'].includes(plant.form)) continue;
         if (!['safe', 'cook'].includes(plant.edibility) || !(plant.caloriesPerUnit > 0)) continue;
-        const val = this.gardenSowValue(pid, plant.form, vid);
-        if (val.ripeDay == null || val.perDay <= 0) continue;
+        // seed first: it is a quick look, the seasons ahead are a long one
         const seed = this.gardenSeedFor(vid, pid);
         if (!seed) continue;
+        const val = this.gardenSowValue(pid, plant.form, vid);
+        if (val.ripeDay == null || val.perDay <= 0) continue;
         // Worth a day? Without garden magic at Haven a bed must bring more
         // food for its labour (gathering its seed included) than a day of
         // foraging, or they forage instead (Steve: "Growing things without
@@ -825,9 +826,10 @@
       const plots = this.gardenPlots();
       if (!plots.length) return false;
       const d = day(), prac = this.gardenPractices(vid);
+      let asked = false; // one answer does for every empty bed
       for (const p of plots) {
         if (p.dead) return true;
-        if (!p.pid) { if (this.gardenSowChoice(vid)) return true; continue; }
+        if (!p.pid) { if (!asked) { asked = true; if (this.gardenSowChoice(vid)) return true; } continue; }
         if (this.plotRipe(p, d) && ['safe', 'cook'].includes((this.data.plants || []).find(x => x.id === p.pid)?.edibility) && !this.gardenWaitsInGround(p, d)) return true;
         if (this.gardenNeedsWeeding(p, d)) return true;
         if (prac.water && this.gardenCropProfile(p).version === 2 && this.gardenDryToday(d) && this.gardenGrowRate(d, this.gardenCropProfile(p)) > 0 && (p.lastWater || 0) < d - 1) return true;
