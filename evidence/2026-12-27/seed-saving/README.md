@@ -33,3 +33,33 @@ docs/OPEN-QUESTIONS.md, row "w5 seed saving does something".
   bed-days standing empty; garden food into the stores; deaths; days; wins.
 - Tracers only read the game. By sha1: trace6.js 9bb72cd20b, t61.js 28010620c9,
   run-ss.sh 5615ddf8ff, read-ss.js 8a1fb7e64e. The reader refuses until all 64 are in.
+
+## Result (read once, 2026-12-27, all 64 in, none crashed)
+
+**No harm by the rule, for either bot.** Lost Havens are equal (capable 1 and 1
+of 16, playloop none).
+
+| | capable, base to arm | playloop, base to arm |
+|---|---|---|
+| Resident-days, shared window | 1,088 to 1,101: +13 [-9, +38] | 1,106 to 1,181: +75 [+20, +147] |
+| Lost Havens a run | 0.06 to 0.06 | 0 to 0 |
+| Deaths of people a run | 1.06 to 1.06 [-0.44, +0.50] | 2.88 to 3.13 [-0.44, +1.00] |
+| Won | 10 to 8 of 16 | 14 to 15 of 16 |
+| Garden kcal a day to stores | 6,119 to 6,222 [-1,820, +1,722] | 8,121 to 8,050 [-1,751, +1,417] |
+| Seed units held back a run | 0.25, all by the bearer | 1.75, half by the bearer |
+| Sowings: dry seed, packet, vault, a run | 0, 0.25, 0 | 0.63, 0.25, 0 |
+
+- **No gain is claimed**, though playloop's range is wholly above zero. The
+  garden brought no more food, and few runs used the feature at all.
+- **It rarely comes up.** Only 5 of 16 capable runs and 6 of 16 playloop runs
+  held back or sowed any seed. The other 21 pairs have the same residents on
+  every day and the same deaths on both sides (used-seed.js, run after the
+  reading; it changes no verdict). In the runs that used seed, resident-days
+  moved by -60 to +140 (capable) and +25 to +394 (playloop): one early sowing
+  sends a run another way.
+- A loss of up to 9 resident-days of 1,088 is still possible for capable.
+- Capable's residents sowed fewer beds (2.19 to 1.69 [-1.06, -0.06]) and the
+  bearer as many more; the total is the same.
+- **Not exercised:** a seed vault was never sown, and on capable no dry seed was
+  ever sown. Those paths rest on scenes and tests only.
+- Per-run numbers: runs-16.json.gz.
