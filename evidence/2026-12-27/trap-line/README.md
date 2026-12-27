@@ -111,3 +111,40 @@ as every other food trip (foodStore.js noteFoodReturn). No new number.
   nights (4 in the first arm, 0 in the base). Two or more is reported as
   unresolved whatever the interval says, and each is traced.
 - Kcal a trap trip and trips that brought food are read against the first arm.
+
+## Result of the second 16 (read once, 2026-12-27): HARM. Not to be merged as it stands
+
+| | capable | playloop |
+|---|---|---|
+| resident-days, arm minus base | +6 [-114, +95] | **-223 [-489, -8]: harm by the rule** |
+| lost Havens | 0 to 2 of 16, +0.13 [0.00, +0.31] | 0 to 1 of 16, +0.06 [0.00, +0.19] |
+| deaths | -0.44 [-1.50, +0.63] | -0.69 [-2.69, +1.00] |
+| nights under 60% of need, points | -0.8 [-4.4, +1.7] | -5.1 [-10.9, 0.0] |
+| won | -0.06 [-0.38, +0.25] | -0.19 [-0.44, +0.06] |
+
+Three Havens still starve out (capable 91110 and 91116, playloop 91101), so that
+count is unresolved too, by the line set beforehand. They are the three traced
+above, with no trap trip in them. Playloop 91107 is no longer lost.
+
+**The trappers' fault is mended:** 98 trap trips across the arm, not 293.
+
+**What the harm is: fewer people come to live at Haven.** Hunger and deaths did
+not rise. Looked at after the read, so a trace and not a test:
+
+| playloop pairs | resident-days, arm minus base | people accepted at the gate, base to arm |
+|---|---|---|
+| 11 where the neighbours caught at least 5 more | -2,337 in all | 108 to 40 |
+| 5 where they did not | +475 in all | 9 to 16 |
+
+People ask to join when their own village starves or runs short (membership.js
+applicantMotives). Neighbours whose snares now hold something run short less
+often. That is cause B, and it fits; it was not switched off alone to prove it.
+
+**And the neighbours' snare meat is over-counted.** simVillageDay and
+_linkedVillageWeek already feed a village by all of its people working the
+whole day; the snare's catch comes on top, though somebody had to walk it. It
+is also added as the whole animal, where Haven's own trappers count the meat
+(workFood.hunt.meatShare, 0.6). In the eastern woodland it has been so all along
+(46 to 66 catches a run in the base); elsewhere the snares held nothing, which hid it.
+
+Runs: runs-16b.json.gz.
