@@ -176,7 +176,9 @@ const BRUISER = { id: 'bruiser', hp: [120, 120], attack: { damage: [14, 18], nam
     Game.state.village.npcAbilities = Game.state.village.npcAbilities || {};
     Game.state.village.npcAbilities[a] = ['draw_fire', 'bodyguard', 'shield_wall', 'rally'];
     ok('base growth +2/fight', Game.villageBondGrowth() === 2);
+    // Game.hasSynergy reads activeSynergies (awake now), not a pair once found.
     Game.state.scholar.synergies = ['stand_together'];
+    Game.state.scholar.activeSynergies = ['stand_together'];
     ok('capstone synergy -> growth +4/fight', Game.villageBondGrowth() === 4);
     ok('capstone synergy anchors at 1.0 (player route)', Game.pathAnchor() === 1);
     const fs = require('fs'), path = require('path');
