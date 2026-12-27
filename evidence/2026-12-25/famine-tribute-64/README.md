@@ -300,3 +300,70 @@ base-E, TF merges with both tables shown.
   They stay on D: and are not read. No base-E run was made on the old
   seeds.
 - Everything else in these terms is unchanged.
+
+## Base-E result, read once (2026-12-26)
+
+All 192 runs finished.
+
+- TF 8e5b051132 and base-E 259a6210a0 (bots from 8e5b) each ran on a
+  root verified with zero undeclared differences.
+- Seeds 82801–82816, both bots, FORCE hungry, hard and kindly.
+- Raw output is in D:/owtmp/w8/t64/out-e. `summary-baseE.json.gz` holds
+  the full read (`tools/sumE.js`, which is sum.js pointed at base-E).
+- The 6 excluded runs on 82701–82706 were not read.
+
+### Harm, the standing rule: TF minus base-E (paired, 95%)
+
+| Force | Bot | Resident-days | Lost Havens |
+|---|---|---|---|
+| hungry | playloop | −2 [−303, +290] | −0.06 [−0.25, +0.13] |
+| hungry | capable-answers | +41 [−87, +169] | +0.06 [0, +0.19] |
+| hard | playloop | −38 [−255, +184] | −0.13 [−0.31, 0] |
+| hard | capable-answers | −50 [−159, +75] | 0 [−0.19, +0.19] |
+| kindly | playloop | −85 [−335, +175] | −0.19 [−0.38, 0] |
+| kindly | capable-answers | −45 [−123, +25] | −0.06 [−0.19, 0] |
+
+**No interval lies wholly on the bad side. TF passes against base-E.**
+The old table (base vs TF, 81501–81516) above is unchanged. There the
+rule tripped for capable-answers under the hard and kindly masters,
+because that base let capable-answers pay nothing.
+
+### Extra rows: kcal a link-week (span measure)
+
+| Force | Bot | base-E due / paid / taken (est.) | TF due / paid / taken |
+|---|---|---|---|
+| hungry | playloop | 5,207 / 5,415 / ~0 | 4,842 / 2,719 / 849 |
+| hungry | capable-answers | 5,674 / 0 / ~5,674 | 5,414 / 3,041 / 401 |
+| hard | playloop | 5,397 / 5,603 / ~0 | 5,209 / 3,701 / 301 |
+| hard | capable-answers | 5,430 / 0 / ~5,430 | 5,475 / 3,325 / 944 |
+| kindly | playloop | 5,269 / 5,466 / ~0 | 5,338 / 3,412 / 43 |
+| kindly | capable-answers | 5,659 / 0 / ~5,652 | 5,575 / 3,557 / 11 |
+
+- **Base-E's take is an estimate:** due − paid − arrears at the end.
+  Under base-E, capable-answers' arrears ended at 0 (1,813 under kindly),
+  so the shelf covered the whole due.
+- **TF's column is direct:** kcal taken over link-weeks.
+- TF takes less from capable-answers (3,450–4,270 a week, paid plus
+  taken) than base-E does (about 5,400–5,700). The rest TF writes as
+  owed.
+
+### Reported, not verdicts
+
+| Force | Bot | Deaths base-E / TF | Wins base-E / TF | Lost base-E / TF |
+|---|---|---|---|---|
+| hungry | playloop | 52 / 70 | 9 / 10 | 3 / 2 |
+| hungry | capable-answers | 25 / 27 | 2 / 1 | 1 / 2 |
+| hard | playloop | 58 / 61 | 9 / 11 | 4 / 2 |
+| hard | capable-answers | 27 / 29 | 1 / 1 | 2 / 2 |
+| kindly | playloop | 68 / 47 | 10 / 13 | 3 / 0 |
+| kindly | capable-answers | 37 / 27 | 2 / 2 | 2 / 1 |
+
+- **Master famine days, base-E → TF:**
+  - playloop: 349 → 259 (hungry), 99 → 1 (hard), 103 → 0 (kindly);
+  - capable-answers: 295 → 198, 42 → 13, 49 → 5.
+- **Raids staged by masters:** base-E capable-answers 6 (hungry) and 1
+  (hard). TF capable-answers 3 (hungry). All others 0.
+- **TF settles fired by branch:** paid, starving take, hard take, waits,
+  short and served. selfAsked never fired, and no week was silent.
+- hungry playloop deaths rose from 52 to 70 under TF. This is reported,
+  not a verdict; resident-days and lost Havens show no harm.
