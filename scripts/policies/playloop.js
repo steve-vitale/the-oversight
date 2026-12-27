@@ -1393,6 +1393,16 @@ function water(P, ctx) {
     if (d && P.areaPrepare(d.cx, d.cy)) { P.areaDo(d.cx, d.cy, d.raw || d.label); bump(ctx, 'plDrinks'); }
     else if ((s.hydration ?? 100) < 55 && (s.water || []).length) { P.drinkWater(); bump(ctx, 'plBottleDrinks'); }
   }
+  // THIRSTY AT HAVEN BY DAY (w12 2026-12-26, the lead's check): the
+  // cistern's unboiled creek water, by the bedtime rule's own mark (Water
+  // under 30, no bottles left), whenever the stores' row offers it, not only
+  // at bedtime: a sensible player does not wait for dark at 0. PL_NOCREEK=1
+  // is the arm without creek water at all; PL_NODAYCREEK=1 keeps it to bedtime.
+  if (!process.env.PL_NOCREEK && !process.env.PL_NODAYCREEK && (s.hydration ?? 100) < 30 && !(s.water || []).length) {
+    let row = null;
+    try { row = (P.havenGatherings() || []).find(x => x.id === 'creekdrink' && x.ok !== false); } catch (e) { console.warn('[playloop bot] day creek row', e && e.message); }
+    if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }
+  }
   // Haven's well dry (the header's days of water: the cistern's clean side
   // under a day's cup a mouth), the bottles are the bearer's water at home
   // too: fill DRY_WELL_BOTTLES (w6 2026-12-18; the play loop has no Boil, so
@@ -1783,11 +1793,19 @@ function strangerMet(P, ctx, v) {
   ctx.plStranger = { vid: s.villagerId, hp0: s.health || 0, max: (v.scene && v.scene.you && v.scene.you.maxHp) || 100 };
   bump(ctx, 'plStrangerFights');
 }
+// Running as you stand would finish you, and the card says so: step out of its
+// reach first, where there is no free blow, and run from there.
+function stepOut(P, ctx, v) {
+  const back = (v.choices || []).some(c => c.check && c.check.finishes) && FB.outOfReach(v.choices);
+  if (!back) return false;
+  P.fightChoose(back.id);
+  bump(ctx, 'plSteppedOutFirst');
+  return true;
+}
 function strangerRun(P, ctx, v) {
   if (process.env.PL_NOSTRANGER || !ctx.plStrangerFeared || !strangerIn(v)) return false;
-  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
-    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
-  if (!run) return false;
+  const run = FB.waysOut(v.choices)[0];
+  if (!run) return stepOut(P, ctx, v);
   P.fightChoose(run.id);
   bump(ctx, 'plStrangerRan');
   return true;
@@ -1797,8 +1815,8 @@ function strangerRun(P, ctx, v) {
 // it fights on (FB.turn).
 function averseRun(P, ctx, v) {
   if (!averse(ctx)) return false;
-  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
-    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
+  const run = FB.waysOut(v.choices)[0];
+  if (!run && stepOut(P, ctx, v)) return true;
   if (!run) { bump(ctx, 'plAverseNoWayOut'); return false; }
   P.fightChoose(run.id);
   bump(ctx, 'plAverseRan');

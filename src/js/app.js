@@ -18396,7 +18396,7 @@
                   if (tp.overtime) otLine += `<br>⏱ <b>OVERTIME ×${tp.overtime}</b> — reruns hit harder, raids come sooner. Standing −${tp.standingCost}${tp.losses ? ` (${tp.losses} lost)` : ''}.`;
                   try { const ns = Game.networkStatus ? Game.networkStatus() : null; if (ns) otLine += `<br>${esc(ns)}`; } catch (e) { console.warn('network status html', e); }
                   if (tp.key) otLine += `<br>🍽️ <b>The key is yours:</b> every door now ends with THE HOSTS.`;
-                  html += `<div style="margin-top:4px"><p class="small">◈ <b>The Table is set.</b> As your run stands today: a <b>${esc(tp.seat)}</b> seat; open doors: ${doors}. Nothing is final until you sit.${otLine}${tp.fullShortfall ? `<br>${esc(tp.fullShortfall)}` : ''}<br>` +
+                  html += `<div style="margin-top:4px"><p class="small">◈ <b>The Table is set.</b> As your run stands today: a <b>${esc(tp.seat)}</b> seat; open doors: ${doors}. Nothing is final until you sit.${tp.read ? `<br>${esc(tp.read)}` : ''}${otLine}${tp.fullShortfall ? `<br>${esc(tp.fullShortfall)}` : ''}<br>` +
                     `<button class="btn sm" data-table-seat${tp.ready ? '' : ' disabled'}>◈ Take your seat</button>${tp.why ? `<br>${esc(tp.why)}` : ''}` +
                     `</p></div>`;
                   // BACK SOMEONE (2026-11-18, docs/TABLE.md facilitation):
@@ -19567,8 +19567,15 @@
             for (let _mfi = 0; _mfi < tbf.fighters.length; _mfi++) {
               if (drawn) break;
               const mf = tbf.fighters[_mfi];
-              if (mf.kind !== 'monster' && mf.kind !== 'hostile') continue;
+              if (mf.kind !== 'monster' && mf.kind !== 'hostile' && mf.kind !== 'kneeling') continue;
               if (!mf.alive || mf.fled) continue;
+              // Somebody who has given up is still there, on the ground (party.js tbKneel).
+              if (mf.kind === 'kneeling') {
+                if (mf.mx !== cx || mf.my !== cy) continue;
+                const _kn = Game.state.systemArrived || Game.nameKnown(mf.villagerId) ? String(mf.name || '').split(' ')[0] : '';
+                g = `<span class="vent" data-ent="kneel:${esc(mf.key)}" role="img" aria-label="${esc(_kn || 'someone')}, on their knees"><span class="vtoken">🧎</span>${_kn ? `<span class="vname">${esc(_kn)}</span>` : ''}</span>`;
+                cls += ' villager'; drawn = true; break;
+              }
               // MULTI-TILE (Steve 2026-10-06): check all occupied tiles.
               const _msz = Game.fighterSize(mf);
               let _onTile = false;
@@ -19624,12 +19631,12 @@
               if (mf.villagerId) {
                 const _pp = Game.getPerson(mf.villagerId), _pk = Game.state.systemArrived || Game.nameKnown(mf.villagerId);
                 const _pf = Game.displayName(mf.villagerId);
-                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}</span>`;
+                g = `<span class="vent" data-ent="creature:${esc(_hkey)}" role="img" aria-label="${esc(_pf)}, against you, ${esc(heldWords(mf))}"><span class="vtoken">${villagerSpriteHtml(_pp) || '🧍'}</span>${heldInFight(mf.key)}${_pk ? `<span class="vname">${esc(String(_pf).split(' ')[0])}</span>` : ''}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
                 cls += ' villager creature';
                 if (tbf.actingKey === mf.key) cls += ' acting';
                 drawn = true; break;
               }
-              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}</span>`;
+              g = `<span data-ent="creature:${esc(_hkey)}"${_bufDim}${_msz > 1 ? ' class="ent-multi"' : ''}>${_sprInner}${mf._running ? '<span class="preybadge" style="display:block;font-size:12px;line-height:1;margin-top:-3px">💨</span>' : ''}</span>`;
               cls += ' creature';
               if (tbf.actingKey === mf.key) cls += ' acting';
               // TITAN FIGHT (Steve 2026-10-11): mark titan cells for ant-vs-titan scaling

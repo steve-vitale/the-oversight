@@ -2906,6 +2906,9 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | Holding a wound | game.js tbHoldWound, fightChoices.js | a potion, or nothing | your action, theirs or a friend's stops it, by who they are |
 | People who attack you | game.js tbHostileTurn | bled without harm, and a stun or a falter cost them nothing | they bleed, lose the turn, and can be spared when it is all they have |
 | Lifeline, Molt, Ember Heart, Second Wind | game.js tbWouldFall | not asked when a bleed was what killed | asked, as for a blow |
+| When somebody who came at you gives up | party.js NERVE, tbBroken, tbKneel | a 55% roll below 12/30/45% health, or a 40% roll to run; one kneeling ended it for all | no roll: health lost plus what they saw (fell .25, knelt .2, ran .15, the one who began it double) against nerve (.88/.7/.55); each alone |
+| Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most, by blows whose striker they saw (not a trap, a wound's toll, a blow out of cover or one while blind); nobody has: the nearest, you first |
+| Somebody beaten with an enemy beside them | party.js tbWayClear | knelt, whatever ground was open | runs for ground they can reach this turn with none of you beside it, and is gone next turn unless run down; caught, held or hemmed in, they kneel |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
 | A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
 
@@ -3018,3 +3021,20 @@ membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
 Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
+
+## Water runs from what is true (2026-12-26, w12, agent/w12-water)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Where a water run goes | villager-objectives.js objWaterRun, villager-brain.js faceOutdoor, havenWork.js assignWaterRun | a rolled distance and direction (pick of DIRS8), or the asked carry with no walk at all | the nearest water the person knows within a day's walk; knowing none, a search of the ground the spatial sense picks |
+| Whether it brings water | villager-objectives.js objAwayStep/objReturnEffect, havenWork.js assignWaterRun | always, wherever they went | only from water ground they stood on; dry ground brings none and is remembered dry |
+| How far a search walks | villager-brain.js vbrainWaterReach | the person's ranging (npcMaxDist, 0-6) | a day's walk there and back: 2 rings (a ring a day-part, 4 parts a day) |
+| How far known water is worth a trip | villager-brain.js vbrainWaterKnownReach | the person's ranging | the wild ring (12, game.js beyondTile); past a day's walk a long trip, away its parts |
+| A board with no water | villager-brain.js vbrainFoundersKnowWater, nearestBeyondWater | water hauled from nowhere | the founders know the nearest true water past the board; none to the wild ring, a dry start |
+| Who knows Haven's water | villager-brain.js vbrainHallWater | each person's own memory only | told at the night's hearth to everyone there; the player's walked water too, on nights at Haven |
+| What Haven knows on day 1 | villager-brain.js vbrainFoundersKnowWater | origin-seeded ground only (most residents knew no water) | each starting resident knows the true water within max(npcMaxDist, 2) rings, by their own eyes; none in range, a dry start |
+| A danger-tightened water run | villager-objectives.js objTightenOrDefer | a drawn orthogonal neighbour | water they know a ring out, or a search of the ring; the ring known dry, it waits |
+
+Agent decisions on the lead's water spec (no roll decides a water trip). Survival-affecting:
+measured by the water 16 on fresh seeds 76801-76816 against 76a0f69ae8 (terms
+evidence/2026-12-26/w12-water/TERMS.txt), after the lead's all-clear.
