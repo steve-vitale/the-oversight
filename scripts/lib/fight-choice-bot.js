@@ -253,16 +253,15 @@ function turn(P, st) {
       if (esc) return pressAbility(esc);
     }
     const runs = pre('escape:').filter(c => c.check);
-    const run = runs.filter(c => c.check.clear)
-      .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1))[0];
+    const run = waysOut(runs)[0], deadly = runs.some(c => c.check.finishes);
     // Turning your back within its reach gives it a free blow: step out of
     // reach first when the card says that move does it.
-    const back = by('move:back');
-    if (run && run.check.blows.length && back && /out of (its|their) reach/.test(back.promise) && !st.backed) { st.backed = true; return press(back); }
+    const back = outOfReach(C);
+    if (((run && run.check.blows.length) || deadly) && back && !st.backed) { st.backed = true; return press(back); }
     if (run && (!run.check.blows.length || hpf > 0.15)) return press(run);
     // Not clear yet, but the card says it tires: run anyway and wear it down
     // (the grid's chase: a faster chaser gives up after its pursuits).
-    const wear = runs.find(c => c.id === 'escape:haul' && /tires after/.test(c.promise));
+    const wear = runs.find(c => c.id === 'escape:haul' && !c.check.finishes && /tires after/.test(c.promise));
     if (wear && (losing || low) && hpf > 0.2) return press(wear);
   }
   // The hand first: a free swap (no step, no action) before the dodge and
@@ -364,4 +363,15 @@ function drive(Game, st) {
   return st;
 }
 
-module.exports = { state, turn, drive, seen, LOOK, handSwap, pressedFree, askParty };
+// Ways out that get clear, fewest blows first. One the card says would finish
+// you (check.finishes: the free blow, once felt) is no way out.
+function waysOut(choices) {
+  return (choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear && !c.check.finishes)
+    .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1));
+}
+// The step the card says takes you out of its reach, so there is no free blow.
+function outOfReach(choices) {
+  return (choices || []).find(c => c.id === 'move:back' && /out of (its|their) reach/.test(c.promise || '')) || null;
+}
+
+module.exports = { waysOut, outOfReach, state, turn, drive, seen, LOOK, handSwap, pressedFree, askParty };

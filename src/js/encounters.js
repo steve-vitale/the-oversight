@@ -2228,7 +2228,9 @@
   // The boar charges, the goose retaliates, the bobcat slashes and melts
   // away; the porcupine, skunk, and snake just... stay. Returns true when
   // the encounter ended (caller skips animalTurn).
-  G.encMissReact = function (a, animal) {
+  // answered: the animal has already had its answer to this swing (the close
+  // maul in huntAnimal); it comes on, and does not wound you a second time.
+  G.encMissReact = function (a, animal, answered) {
     var s = this.state.scholar;
     var b = (animal && animal.behavior) || '';
     if (animal && this.encWaterPrey(animal.id)) { this.encHideWaterPrey(a); return false; }
@@ -2257,6 +2259,11 @@
     // BEAR (Steve 2026-10-09): a missed strike doesn't rout a bear — it
     // answers. The fight continues on the bear's terms: mauling damage, and
     // it stays. This is the non-monster monster fight.
+    if (answered && animal && this.isRegionPredator(animal.id)) {
+      a.pstate = 'advancing'; a.aware = 1;
+      this.feedback(this.encCap(this.encAnimalLabel(a)) + ' does not run. It stays on you. This is a fight now.');
+      return false;
+    }
     if (animal && this.isRegionPredator(animal.id)) { // REGIONS: fauna.predators
       var bDmg = 6 + Math.floor(Math.random() * 8);
       try { s.health = Math.max(0, (s.health == null ? 100 : s.health) - bDmg); } catch (e) {}
@@ -2614,7 +2621,9 @@
     // 8-17 maul per encounter, then free close-range knife strikes at FULL
     // kill chance (the x0.4 penalty lived inside the same one-shot block).
     // Canon (docs/BEAR.md) is present-tense: "at range <= 2 the bear mauls".
+    var mauled = false; // the maul is the answer to this swing: a miss is not answered twice
     if (this.isRegionPredator(a.id) && dist <= 2) { // REGIONS: the land's apex predator mauls
+      mauled = true;
       var maulMethod = 'hands';
       try { maulMethod = this.encWeaponMethod(); } catch (e) {}
       var maulDmg = 8 + Math.floor(Math.random() * 10);
@@ -2724,7 +2733,7 @@
       this.feedback(nmText);
       try { this.audioEvent('animalBolt'); } catch (e) {}
       this.encHuntPracticed('strike'); // a near-miss still teaches
-      var nmEnded = this.encMissReact(a, animal);
+      var nmEnded = this.encMissReact(a, animal, mauled);
       if (!nmEnded) this.animalTurn();
       this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
       return true;
@@ -2734,7 +2743,8 @@
     // animals vanish under the water (they hide, they don't bolt — encMissReact).
     // SLOW (Steve 2026-10-07): the old text said "bolts" — the huntText says
     // it doesn't flee. encSlowMissVerb owns the per-animal truth.
-    var missVerb = this.encNeverBolt(mBeh) ? ' doesn\'t even flinch. (-100 kcal)'
+    var missVerb = this.isRegionPredator(a.id) ? ' is still there. (-100 kcal)'
+      : this.encNeverBolt(mBeh) ? ' doesn\'t even flinch. (-100 kcal)'
       : (mBeh === 'aquatic' || mBeh === 'aquatic_ambush' || mBeh === 'aquatic_defensive')
       ? ' vanishes under the water — still in there, not gone. (-100 kcal)'
       : (mBeh === 'slow')
@@ -2743,7 +2753,7 @@
     this.feedback('Missed! ' + this.encCap(label) + missVerb);
     try { this.audioEvent('animalBolt'); } catch (e) {}
     this.encHuntPracticed('strike'); // a clean miss still teaches
-    var mEnded = this.encMissReact(a, animal);
+    var mEnded = this.encMissReact(a, animal, mauled);
     if (!mEnded) this.animalTurn();
     this.encScholarDeathGate('the ' + (animal.name || 'hunt'));
     return true;
@@ -3034,6 +3044,9 @@
       }
       var dmg = tg.dmg || 18;
       for (var h = 0; h < hit.length; h++) {
+        // Nearly down by the time it falls: they turn it aside (minds.js apSpares).
+        var spared = typeof this.apSpares === 'function' ? this.apSpares(m, hit[h]) : '';
+        if (spared) { this.say(spared); continue; }
         // PIERCE (brawler break-it 2026-10-10): pass the attacker's key so
         // the armor-pierce hook in tbDamage can read mdef.pierce.
         this.tbDamage(hit[h].key, dmg, mName + (scream ? "'s scream" : "'s heavy strike"), m.key);
@@ -3122,7 +3135,10 @@
     catch (eG2) { console.warn('[alien] gear shows', eG2); }
     // Nobody whose feet they hold is also aimed at in the same breath.
     if (m._apHeld && m._apHeld[t.key]) gear = true;
-    if (!gear && m.apTurns % 3 === 0 && dist <= 3 && !(m.apSpent > 0)) {
+    // One they would spare is not wound up at (minds.js apSpares): the plain
+    // blow below checks itself, and says so.
+    var spares = typeof this.apSpares === 'function' && !!this.apSpares(m, t);
+    if (!gear && !spares && m.apTurns % 3 === 0 && dist <= 3 && !(m.apSpent > 0)) {
       var cells = [];
       // THE SCANNER reads the way they walk (minds.js apStrideOf): marked
       // where the next step goes, not where they stand.
@@ -3134,6 +3150,7 @@
         if (gx >= 0 && gx <= this.tbGridMax() && gy >= 0 && gy <= this.tbGridMax()) cells.push({ cx: gx, cy: gy });
       }
       var heavy = Math.round((m.heavyDmg || 18) * (m._enraged ? 1.5 : 1));
+      if (typeof this.apHeldBack === 'function') heavy = this.apHeldBack(m, heavy);
       m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: hx, y: hy }, attackName: amp ? 'the scream' : 'heavy strike', turnsLeft: 1 };
       if (amp || at) { // what is different about it can be seen
         m.telegraph.seen = true; m.telegraph.aimKey = t.key;

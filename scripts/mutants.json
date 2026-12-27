@@ -42170,7 +42170,7 @@
    "area": "combat",
    "why": "Leaving the Finale's crew is read whole on the phone, with two of the three badly hurt and in reach",
    "file": "src/js/titans.js",
-   "find": "return 'The assault ends for all of you. Still to face: '",
+   "find": "return 'The assault ends. Still to face: '",
    "replace": "return 'The assault ends here; your blades fall back with you. Still to face: '",
    "checks": [
     {
@@ -42409,6 +42409,149 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-pack-hook.js"
+    }
+   ]
+  },
+  {
+   "id": "free-blow-rolled",
+   "area": "combat",
+   "why": "how hard the blow at a leaver's back lands is a die again, not what the player can see",
+   "file": "src/js/fightChoices.js",
+   "find": "return !d ? 0 : woundUp(m) ? d[1] : d[0];",
+   "replace": "return !d ? 0 : S.combat.roll(d);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "free-blow-finish-unsaid",
+   "area": "combat",
+   "why": "the card does not say that leaving would finish you",
+   "file": "src/js/fightChoices.js",
+   "find": "if (e.finishes) bits.push('You would die.');",
+   "replace": "if (e.finishes) bits.push('');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-raises-at-the-whole",
+   "area": "combat",
+   "why": "Vex raises the beam at someone unhurt who is leaving",
+   "file": "src/js/alienPlayers.js",
+   "find": "var kept = this.strangerKeeps();",
+   "replace": "var kept = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-armed-unkept",
+   "area": "combat",
+   "why": "the place says she will raise it at you when she would not",
+   "file": "src/js/alienPlayers.js",
+   "find": " && !this.strangerKeeps(); }",
+   "replace": "; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "heavy-ignores-restraint",
+   "area": "combat",
+   "why": "Sarge and Old Tam wind up the heavy strike at someone nearly down",
+   "file": "src/js/encounters.js",
+   "find": "if (!gear && !spares && m.apTurns % 3",
+   "replace": "if (!gear && m.apTurns % 3",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "heavy-lands-on-the-spared",
+   "area": "combat",
+   "why": "the heavy strike falls on someone who is nearly down by then",
+   "file": "src/js/encounters.js",
+   "find": "if (spared) { this.say(spared); continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-ignores-restraint",
+   "area": "combat",
+   "why": "Sarge raises the beam at someone nearly down",
+   "file": "src/js/minds.js",
+   "find": "if (spared) return spared;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "predator-answers-twice",
+   "area": "combat",
+   "why": "one close swing that misses costs the maul and the answer to the miss",
+   "file": "src/js/encounters.js",
+   "find": "      mauled = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "rich-fight-on-an-empty-purse",
+   "area": "combat",
+   "why": "a rich stranger with nothing left to buy with still never thinks of leaving",
+   "file": "src/js/alienPlayers.js",
+   "find": "return wealth === 'rich' && this.apPurse(pid) < 1 ? 'broke' : wealth;",
+   "replace": "return wealth;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-field-body-20",
+   "area": "combat",
+   "why": "a village field fight meets a stranger with 20 health",
+   "file": "src/js/alienPlayers.js",
+   "find": "hp: fighter.hp, maxHp: fighter.maxHp }, {",
+   "replace": "hp: 20, maxHp: 20 }, {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-runs-to-its-death",
+   "area": "instruments",
+   "why": "a bot takes a way out the card says would finish it",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "c.check && c.check.clear && !c.check.finishes)",
+   "replace": "c.check && c.check.clear)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
   }
