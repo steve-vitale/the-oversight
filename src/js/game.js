@@ -51593,7 +51593,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true;
       }
       const monstersFighting = f.fighters.filter(x => x.kind === 'monster' && x.alive && !x.fled);
-      const monstersAlive = f.fighters.some(x => x.kind === 'monster' && x.alive);
+      // The Influencer's followers walking off is no escape of its own: it is won or lost by the one they film.
+      const monstersAlive = f.fighters.some(x => x.kind === 'monster' && x.alive && !x.fanOf);
       // BELLTOAD CHORUS CONTINUES (Steve 2026-10-05): even if you kill them all,
       // more answer the call. The fight doesn't end while the chorus is incoming.
       if (!monstersFighting.length && this._pendingPack && this._pendingPack.count > 0) {
@@ -52569,7 +52570,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // pieces it dies in). Pack monsters are separate creatures.
       const _kills = [];
       if (result === 'won' || result === 'routed') {
-        const _dead = f.fighters.filter(x => x.kind === 'monster' && !x.alive && x.mdef);
+        const _dead = f.fighters.filter(x => x.kind === 'monster' && !x.alive && x.mdef && !x.fanOf);
         const _seenBodies = new Set();
         for (const _m of _dead) {
           const _bk = this.tbSnakeLineageKey(_m);

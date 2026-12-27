@@ -42723,6 +42723,32 @@
      "cmd": "scripts/godpath/test-pack-hook.js"
     }
    ]
+  },
+  {
+   "id": "influencer-slain-got-away",
+   "area": "combat",
+   "why": "Kill the Influencer with a follower still up and it reads as one that got away: no win, and a line that is not true.",
+   "file": "src/js/game.js",
+   "find": "x.kind === 'monster' && x.alive && !x.fanOf);",
+   "replace": "x.kind === 'monster' && x.alive);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-follower-is-a-kill",
+   "area": "combat",
+   "why": "A follower struck down counts as the beast you killed.",
+   "file": "src/js/game.js",
+   "find": "!x.alive && x.mdef && !x.fanOf);",
+   "replace": "!x.alive && x.mdef);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
   }
  ]
 }

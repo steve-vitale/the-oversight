@@ -189,6 +189,9 @@ const T = K.reporter('beast-faults' + (process.argv.some(a => /^--control-/.test
     T.ok('out-entertain it and they leave the board, not only the count', fans(S).length === 0 && S.m.sigInfl.followers === 0);
     HB.sigInfluencer(G, S.m); const again = fans(S).length; said = []; S.m.hp = 1; G.tbDamage(S.m.key, 500, 'you', null); G.tbEndCheck();
     T.ok('when it falls the last of them wander off and the fight is over', again === 1 && !fans(S).length && S.f.over && /ring light goes out/.test(said.join(' ')), said.join(' ').slice(0, 300));
+    T.ok('and it is a win: nobody says it got away', S.f.result === 'won' && !/It got away|It RAN/.test(said.join(' ')), S.f.result + ' ' + said.join(' ').slice(0, 300));
+    const L = meet('influencer'); G.state.systemArrived = true; HB.sigInfluencer(G, L.m); const q = fans(L)[0]; if (q) G.tbDamage(q.key, 500, 'you', null); L.m.fled = true; said = []; G.tbEndCheck();
+    T.ok('strike down a follower while it slips off itself, and it got away with nothing left behind', !!q && !q.alive && L.f.result === 'routed' && /No meat, no trophy/.test(said.join(' ')), L.f.result + ' ' + said.join(' ').slice(0, 300));
   }
 
   T.section('the Audit and the Strike: what they bill you is what you carry');

@@ -18,3 +18,29 @@
   4. The four beasts' fights. Under 10 with a beast in the join arm, the runs say nothing about it; the
      prepared fights in ../beast-items do.
 - 125 days cuts off late wins: a run that would win later counts as not won in both arms.
+
+## Read once, first time (2026-12-27): no clear harm; a fault of this join found
+
+Join at 1b4aa840d5. All 64 runs in, no errors. Reader output: `join16-read-1.txt.gz`.
+
+| join minus base | capable | playloop |
+|---|---|---|
+| resident-days | -68 [-154, 17] | -22 [-105, 61] |
+| lost Havens | 4 to 7, 0.19 [-0.03, 0.40] | 1 to 1 |
+| people dead | 21 to 35, 0.88 [-0.13, 1.88] | 79 to 81 |
+| wins | 12 to 9 | 14 to 14 |
+
+- **Not clear harm by the terms, but all three lean to the bad side with capable.** -615 of its -1,095
+  resident-days are one landing (90601, which parted from base on day 7). Sixteen seeds cannot settle it.
+- **"It got INSIDE" is met later, as meant:** median day 14 to 17 with capable (16 of 16 in both), 17 to 31 with
+  playloop (16 and 15 of 16). The first crisis of the run comes 2.2 days later [-0.5, 4.9] and 8.1 days
+  later [0.1, 16.1]. The third, which the Table waits on: capable met in 12 and 14 runs, median day 46 and
+  48; playloop 14 and 13 runs, day 46 in both.
+- Win days, playloop, median: 100.5 in base, 101.5 in join. Capable's wins are mostly on day 125 in both.
+- **The fault.** An Influencer killed with a follower still up read as one that got away: 19 fights in the join
+  arm. The body still paid, but it was not a win, and "It got away" was not true. A follower struck down was also in the list of
+  what you killed. Both fixed (`influencer-slain-got-away`, `influencer-follower-is-a-kill`).
+- Friends dead in the four beasts' fights: none in either arm. With under 10 fights, the Audit (capable),
+  the Strike and playloop's Timeslot say nothing, as the terms have it.
+- The join arm runs again on the same seeds with the fix, same terms, hook and reader; base is unchanged and
+  kept. The second reading is the one that counts; this one stays here.
