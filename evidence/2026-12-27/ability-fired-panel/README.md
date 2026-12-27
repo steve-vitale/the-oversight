@@ -47,3 +47,48 @@ What do these do to resident-days, lost Havens, wins, and how many legacy abilit
 - A run whose legacy presses never fire and never refuse should match OLD exactly; it is reported if it does not.
 
 **No tuning.** No number is tuned on these seeds.
+
+## Results
+
+All 64 runs exit 0. Raw records are in D:/owtmp/w10/af/out (outside the repo). The run records and the summary are in summary.json.gz; the tables come from summarize.js.
+
+| policy | arm | wins | win days | lost Havens | resident-days | shared-window resident-days | deaths |
+|---|---|---|---|---|---|---|---|
+| capable | OLD | 9 | 90 94 94 95 97 100 109 114 124 | 2 | 15110 | 15110 | 18 |
+| capable | NEW | 9 | the same | 2 | 15110 | 15110 | 18 |
+| playloop | OLD | 13 | 87 89 93 93 94 95 101 103 115 116 116 127 127 | 0 | 24581 | 24461 | 36 |
+| playloop | NEW | 13 | 87 89 93 93 94 95 **95** 103 115 116 116 127 127 | 0 | 24270 | 24270 | 35 |
+
+### Legacy presses by the bearer, all runs
+
+| policy | arm | herbal_remedy | field_medicine | purify | dowsing |
+|---|---|---|---|---|---|
+| capable | both | 0 | 0 | 0 | 0 |
+| playloop | OLD | 25, all returned null, −800 kcal | 22, null, −2970 | 1, null, −40 | 33, null, −1320 |
+| playloop | NEW | 25, all fired, −800 | 30, fired, −4090 | 2, fired, −80 | 33, all false (nothing found), −1320 |
+
+### Learned by watching (legacy abilities), all runs
+
+| policy | arm | echo_location | dowsing | purify | blood_magic | time_skip | cannibal_frenzy | other abilities |
+|---|---|---|---|---|---|---|---|---|
+| capable | both | 19 | 6 | 28 | 7 | 2 | 2 | 1376 |
+| playloop | OLD | 15 | 17 | 37 | 0 | 0 | 2 | 1160 |
+| playloop | NEW | 14 | 17 | 38 | 0 | 0 | 2 | 1126 |
+
+Villagers already learned legacy abilities by watching in OLD, from each other's casts in fights. The bearer's presses add very few:
+- herbal_remedy and field_medicine are skill-lane abilities, so they cannot be learned by watching (npcLearnAbility refuses lane `skill`).
+- Dowsing never fired: all 33 presses found nothing.
+- So the only bearer presses that could teach anyone were purify (3 in all).
+
+### Reading
+
+- **capable.** The two arms are identical in all 16 runs. capable never presses a legacy ability: its combat chooser takes only actions with an action id, and livelihood's field_medicine needs a wound of 20 HP or more, which never came while it was available.
+- **playloop.** 15 of 16 runs are identical: the same roster every day and the same end.
+  - The one exception is 93005. A 30-day trace of both arms (D:/owtmp/w10/af/trace5.js, outside the repo) shows where it splits. On day 8, NEW's purify press fired with one companion in the party, and that companion learned purify by watching. Learning marks the companion's build plan for re-planning, and from then on the two arms' days differ.
+  - The roster first differs on day 28 (OLD 13, NEW 12).
+  - NEW won on day 95, OLD on day 101. NEW had 0 deaths to OLD's 1, and shared-window resident-days (days 1-94) were 1322 to 1513.
+- **Refund.** No refusal reached the bearer's presses in any run. Every herbal, field_medicine and purify press fired, and dowsing's "nothing found" still pays by design. The refund changed nothing these bots do. A player who presses a refusal the UI allows would be affected, but every such button is disabled with its reason, so the refund reaches only direct callers.
+- **The lead's four, per policy.** Lost Havens are unchanged (2 / 0). Wins are unchanged in count; one win moved earlier.
+  - Shared-window resident-days: capable unchanged; playloop −191 (24461 → 24270), all of it from 93005's one divergent run (−191 over days 1-94).
+  - Legacy abilities learned by watching: +1 purify, −1 echo_location in playloop (93005); capable unchanged.
+- **Verdict.** The measured effect is one butterfly run out of 32. That run lost residents early (day 28) and won 6 days sooner, so it is not a warning in either direction on these bots. These bots also barely exercise the change. A player who presses purify, blood_magic, echo_location, time_skip or cannibal_frenzy in company will teach those abilities where OLD taught nothing. These panels cannot price that; follow-up 4's policy work is where a bot that presses them would show it.
