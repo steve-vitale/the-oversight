@@ -62,3 +62,14 @@ of the screen height. Then the tap lands on the row.
 
 A player's finger meets the same list. Whether a moving list ought to take a
 tap is a question for the phone frame, not for this change.
+
+## Rerun on the venom and closeDefense fix (2026-12-27)
+
+After w9's closeDefense data fix (44cc36e715) and the venom-from-data change
+(3c2bbac14a), the same recipe ran again at 390x736 and 390x844. Both runs
+passed: 7 frames, every touch trusted, no page errors, and the served
+encounters.js matched disk (sha256 199e38ca...). `touch-receipt-736.json`,
+`touch-receipt-844.json` and the frame 03 and 07 pictures are replaced with
+this run's. The rattlesnake's strike now names its venom from data:
+"(poisoned — rattlesnake venom. Find an antidote.)". Frame 07 at 736 is
+readable on one screen.
