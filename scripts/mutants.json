@@ -43041,8 +43041,8 @@
    "area": "brain",
    "why": "Haven's starting residents do not know the water within their range",
    "file": "src/js/villager-brain.js",
-   "find": "            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }\n",
-   "replace": "            if (false) { notePlace(this, id, x, y, null); out++; }\n",
+   "find": "            if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }\n",
+   "replace": "            if (false) { notePlace(this, id, x, y, { known: true }); out++; }\n",
    "checks": [
     {
      "cmd": "scripts/godpath/test-water-hall.js"
@@ -43228,6 +43228,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "water-founders-saw-game",
+   "area": "brain",
+   "why": "A founder knows their water as origin ground, not as a visit today with game seen there (which fired a known-prey hunt duty for every founder on day 1).",
+   "file": "src/js/villager-brain.js",
+   "find": "if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, { known: true }); out++; }",
+   "replace": "if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-combat-social-duty-dawn.js"
     }
    ]
   }
