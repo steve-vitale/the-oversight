@@ -367,3 +367,43 @@ because that base let capable-answers pay nothing.
   short and served. selfAsked never fired, and no week was silent.
 - hungry playloop deaths rose from 52 to 70 under TF. This is reported,
   not a verdict; resident-days and lost Havens show no harm.
+
+### Hungry playloop deaths, 52 → 70: what they were (a fact for Steve, not a verdict)
+
+This is read from the existing outputs, with no new runs.
+
+**By cause, base-E → TF:**
+
+| Cause | base-E | TF |
+|---|---|---|
+| combat | 27 | 32 |
+| alien beam | 12 | 23 |
+| monster or named beast (the Lion, the Jaguar, the wild) | 9 | 6 |
+| ambush, contest, arena, "The Strike", "The Rerun" | 1 | 6 |
+| thirst / starvation | 0 | 3 |
+| expedition, aid-runner | 3 | 0 |
+| **total** | **52** | **70** |
+
+- **Almost all deaths are fights,** in both arms.
+- **Hunger deaths:** 3 in TF (2 thirst, 1 starvation), all in seed 82812.
+  That Haven was lost in both arms. Base-E had none.
+- The largest rise is the alien beam, +11.
+
+**Where the extra deaths fall:**
+- Across seeds the change is +24 and −6. 10 seeds rose, 4 fell, 2 were
+  unchanged.
+- Two seeds carry 11 of the +24:
+  - 82804: 3 → 10. TF had combat 4, alien beam 2, monster 2, ambush 1
+    and contest 1.
+  - 82809: 4 → 8. TF had alien beam 6. TF's run there lasted 156 days
+    against 95.
+- Run lengths differ by seed. Per 100 run-days, deaths were 2.63
+  (base-E) and 3.47 (TF).
+
+**Residents or newcomers.** The probe records no join day, so this
+cannot be split exactly.
+- Of the people in the probe's villager list, 19 died under base-E and 37
+  under TF. Those with authored names went from 10 to 25; generated
+  people went from 9 to 12.
+- In each arm, 33 deaths were of people not in that list (who they were
+  is not recorded).
