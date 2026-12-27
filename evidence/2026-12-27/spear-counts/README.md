@@ -40,3 +40,25 @@ strength (villager-brain.js, villager-goals.js, win-plan.js) sees it. The line f
   and what they did; the game brought in.
 - Clear harm: a paired 95% interval wholly on the bad side for resident-days or for lost Havens. That goes back to the lead. No clear harm: it may merge.
 - It makes Haven stronger, so a clear gain is told as such and is no reason for or against. No number is tuned here either way.
+
+## The 16, read once (2026-12-27)
+
+All 64 in, none failed. sp16-read.txt.gz is what readsp.js printed.
+
+| | capable | playloop |
+|---|---|---|
+| resident-days, shared window, paired | +63.4 [-33.1, 159.8] | -42.0 [-120.6, 36.6] |
+| lost Havens | 7 -> 8, +0.06 [-0.24, 0.37] | 0 -> 0 |
+| wins | 7 -> 7 | 15 -> 16 |
+| Haven's dead | 19 -> 9 | 39 -> 40 |
+| days somebody held only a spear | 1,412 of 18,572 -> 1,752 of 19,031 | 1,662 of 27,004 -> 2,155 of 24,690 |
+| what a board blow with one did | 16.8 -> 30.7 | 9.2 -> 27.6 |
+| food from hunting, all runs | 138,000 -> 302,000 kcal | 65,000 -> 696,000 kcal |
+
+- **No clear harm**: no interval is wholly on the bad side. By the terms it may merge.
+- No clear gain either. The deaths differ for the capable bot, but 16 runs of a changed fight part ways early, and the
+  playloop bot's do not.
+- The hunting is nearly all one world, seed 94304: 118,000 -> 271,000 and 10,000 -> 633,000 kcal. Take it out and hunting
+  is 20,000 -> 31,000 and 55,000 -> 63,000. So nothing here says hunting changed in general; a place with big game may
+  now feed a Haven whose hunters hold only spears. That was not looked into.
+- The Havens lost are all Tables lost (run end table-downgraded), 7 and 8, not the same seeds.
