@@ -30,7 +30,7 @@
 //   - tbAlienTurn(m)
 // rules:
 //   - knowledge_gated: true (code: encounters.js)
-//   - close_defense_is_its_own: a close animal answers a grab only with the defense its data names (closeDefense: antlers, horns, tusks, beak, pinch, spurs, claws, quills, bite; the biting behaviors bite); with none it has no close strike and shows no teeth (Steve 2026-12-17 "Very few things dice-driven."; lead 2026-12-27: a non-biter does not bite) (code: encounters.js, animals.json)
+//   - close_defense_is_its_own: a close animal answers a grab only with the defense its data names (closeDefense: antlers, horns, tusks, beak, pinch, spurs, claws, quills, bite; the biting behaviors bite); with none it has no close strike and shows no teeth; venom only where its data names it (venom), and an animal standing its ground warns in its own tell (Steve 2026-12-17 "Very few things dice-driven."; lead 2026-12-27: a non-biter does not bite) (code: encounters.js, animals.json)
 //   - close_reactions_from_causes: a close animal's lash, snap, strike, bite, lost grip and charge follow encReactRead, never a roll (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
 //   - (alien-wiring) alien-player pool rolls SEPARATE from monsters in checkEncounter (guarded); hostile person-fighters take bespoke tbAlienTurn via tbMonsterTurn+tbHostileTurn intercepts, never the monster/betrayal pipelines; tbEndCheck counts alien hostiles (code: encounters.js)
 // consumes:
@@ -400,6 +400,19 @@
   // spear is a snare either.
   G.encAnimalDef = function (id) {
     try { return (this.data.animals || []).find(function (x) { return x.id === id; }) || null; } catch (e) { return null; }
+  };
+  // What a close blow is, in the words of the animal's own weapon
+  // (animals.json closeDefense). Venom is separate: only data names it.
+  G.encCloseHitLine = function (kind, dmg) {
+    return kind === 'antlers' ? 'An antler catches you — ' + dmg + '. It swings its head hard.'
+      : kind === 'horns' ? 'It hooks you with a horn — ' + dmg + '.'
+      : kind === 'tusks' ? 'A tusk opens your shin — ' + dmg + '.'
+      : kind === 'beak' ? 'The beak clamps down — ' + dmg + '.'
+      : kind === 'pinch' ? 'It pinches — ' + dmg + '. The claws hold on.'
+      : kind === 'spurs' ? 'A spur rakes your wrist — ' + dmg + '.'
+      : kind === 'claws' ? 'The claws rake you — ' + dmg + '.'
+      : kind === 'quills' ? 'Quills drive into your hand — ' + dmg + '. They work inward.'
+      : 'It bites! Teeth in your hand — ' + dmg + '. Wild things have teeth.';
   };
   // REACTIONS FROM CAUSES (Steve 2026-12-17: "Very few things
   // dice-driven."). What a close animal does to you follows from what you
@@ -1526,23 +1539,32 @@
     if (beh === 'defensive') {
       // TIMBER RATTLESNAKE (Steve 2026-10-06): warns first. The rattle is the
       // whole deal — heed it. Press a warned snake and it strikes: venom.
+      // Its warning is its own (animals.json tell): a badger churrs, a
+      // porcupine's quills rattle; only the rattlesnake's tail rattles.
+      var standDef = this.encAnimalDef(a.id) || {};
       if (dist <= 3 && !a.rattled) {
         a.rattled = true; a.aware = 1;
-        this.say(this.encCap(label) + ' raises its tail — a dry rattle fills the leaf litter. It is not bluffing. Back off, or commit.');
+        this.say(this.encCap(label).replace(/[.!]?$/, '.') + ' It stands its ground — ' + String(standDef.tell || 'it faces you.').replace(/\.?$/, '.') + ' It is not bluffing. Back off, or commit.');
         try { this.audioEvent('animalRattle'); } catch (e) {}
         return;
       }
       if (react.strike) {
         var vDmg = 8 + Math.floor(Math.random() * 7);
         vDmg = this.encHurt(vDmg); // through addHealth: worn gear can turn it
+        if (!standDef.venom) { // no venom in its data: the blow is its own weapon, nothing more
+          this.say(this.encCloseHitLine(react.defense || 'bite', this.encDmg(vDmg)));
+          try { this.audioEvent('animalBite'); } catch (e) {}
+          if (dist > 4) a.rattled = false;
+          return;
+        }
         // VENOM VIA ENGINE (break-it disease 2026-10-10): the old code pushed
         // straight to the s.poisons legacy mirror, bypassing applyStatus — a
         // phantom poison with no engine entry: no tick damage, never expired,
         // and purify burned its once-per-day use curing nothing (the mirror
         // stayed forever, journal badge stuck). The engine is the single
         // application path: real tick, real expiry, real purify.
-        try { this.applyStatus('scholar', 'poison', { name: 'rattlesnake venom', source: 'the rattlesnake' }); } catch (e) {}
-        this.say('It strikes — ' + this.encDmg(vDmg) + ', and the venom is in. (poisoned — find an antidote)');
+        try { this.applyStatus('scholar', 'poison', { name: standDef.venom, source: 'the ' + String(standDef.name || a.id).toLowerCase() }); } catch (e) { console.warn('[hunt] venom', e); }
+        this.say('It strikes — ' + this.encDmg(vDmg) + ', and the venom is in. (poisoned — ' + standDef.venom + '. Find an antidote.)');
         try { this.audioEvent('animalBite'); } catch (e) {}
       }
       if (dist > 4) a.rattled = false; // you left: it settles back into the litter
@@ -2664,29 +2686,27 @@
           : bBeh === 'charger' ? 6 + Math.floor(Math.random() * 7)
           : 3 + Math.floor(Math.random() * 6);
         biteDmg = this.encHurt(biteDmg); // through addHealth: worn gear can turn it
-        this.feedback(bBeh === 'defensive'
-          ? 'It strikes! Fangs — ' + this.encDmg(biteDmg) + '. The head bites after death — cut wide, bury the head.'
+        // Its own weapon first (animals.json closeDefense), venom only where
+        // its data names one (venom): a porcupine's quills, a javelina's
+        // teeth, never a rattlesnake's fangs.
+        var bDef = this.encAnimalDef(a.id) || {};
+        var bKind = bDef.closeDefense || grabRead.defense || 'bite';
+        this.feedback(bDef.venom && !bDef.closeDefense
+          ? 'It strikes! Fangs — ' + this.encDmg(biteDmg) + '. The venom is in the head — cut wide, bury the head.'
+          : bDef.closeDefense ? this.encCloseHitLine(bKind, this.encDmg(biteDmg))
           : bBeh === 'charger'
           ? 'It catches you with a tusk — ' + this.encDmg(biteDmg) + '. Boars don\'t bite, they slash.'
           : bBeh === 'constrictor'
           ? 'It whips around and bites — ' + this.encDmg(biteDmg) + '. Teeth, no venom. The insult is worse than the wound.'
-          : grabRead.defense === 'antlers' ? 'An antler catches you — ' + this.encDmg(biteDmg) + '. It swings its head hard.'
-          : grabRead.defense === 'horns' ? 'It hooks you with a horn — ' + this.encDmg(biteDmg) + '.'
-          : grabRead.defense === 'tusks' ? 'A tusk opens your shin — ' + this.encDmg(biteDmg) + '.'
-          : grabRead.defense === 'beak' ? 'The beak clamps down — ' + this.encDmg(biteDmg) + '.'
-          : grabRead.defense === 'pinch' ? 'It pinches — ' + this.encDmg(biteDmg) + '. The claws hold on.'
-          : grabRead.defense === 'spurs' ? 'A spur rakes your wrist — ' + this.encDmg(biteDmg) + '.'
-          : grabRead.defense === 'claws' ? 'The claws rake you — ' + this.encDmg(biteDmg) + '.'
-          : grabRead.defense === 'quills' ? 'Quills drive into your hand — ' + this.encDmg(biteDmg) + '. They work inward.'
-          : 'It bites! Teeth in your hand — ' + this.encDmg(biteDmg) + '. Wild things have teeth.');
-        if (bBeh === 'defensive') {
+          : this.encCloseHitLine(bKind, this.encDmg(biteDmg)));
+        if (bDef.venom) {
           // RATTLESNAKE: fangs, not teeth. The venom is in.
           // VENOM VIA ENGINE (break-it disease 2026-10-10): was a direct
           // s.poisons mirror push — phantom poison, no tick, never expired,
           // purify cured nothing. Routed through applyStatus like every
           // other status application.
-          try { this.applyStatus('scholar', 'poison', { name: 'rattlesnake venom', source: 'the rattlesnake' }); } catch (e) {}
-          this.feedback('(poisoned — rattlesnake venom. Find an antidote.)');
+          try { this.applyStatus('scholar', 'poison', { name: bDef.venom, source: 'the ' + String(bDef.name || a.id).toLowerCase() }); } catch (e) { console.warn('[hunt] venom', e); }
+          this.feedback('(poisoned — ' + bDef.venom + '. Find an antidote.)');
         }
         try { this.audioEvent('animalBite'); } catch (e) {}
         if (unarmedHunt) { // bitten barehanded, the hand lets go; a weapon holds on
