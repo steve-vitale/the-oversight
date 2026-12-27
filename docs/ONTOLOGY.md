@@ -440,7 +440,7 @@ Real back-and-forth dialogue. Player always has response choices.
 ### convo-beats (`convo-beats.js`)
 Beat-tagged conversation. Every NPC line is tagged at generation time with its beat (offer, question, news, feeling, small). Replies are generated from beat + topic, never a generic grab-bag. Topic changes carry explicit bridge lines.
 
-**Provides:** threadBeatTag(thread) -> beat tag for a conversation thread, Game.beatOf(vid) -> current beat {tag, topic, line}, Game.bridgeLine(vid, fromTopic) -> contextual bridge when leaving a topic, Game.convoBridgeLines() -> all bridge lines, flat (memory-quote gate), Game.beatMenuResponses(vid) -> beat+topic aware replies with variation
+**Provides:** threadBeatTag(thread) -> beat tag for a conversation thread, Game.beatOf(vid) -> current beat {tag, topic, line}, Game.bridgeLine(vid, fromTopic) -> contextual bridge when leaving a topic, Game.convoBridgeLines() -> all bridge lines, flat (memory-quote gate), Game.convoMysteryOf(line) -> what an unexplained line is about, or null, Game.beatMenuResponses(vid) -> beat+topic aware replies with variation
 
 **Rules:**
 - tag_at_source: every NPC line is tagged when generated, not classified after the fact (code: convo-beats.js wrapOpening/wrapThreadBeat, Steve 2026-10-06)

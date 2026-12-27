@@ -29,7 +29,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | contests | `contests.js` | play-loop | 2/65 | 1 |
 | conversation | `conversation.js` | play-loop | 2/44 | 0 |
 | conversation-topics | `convoTopics.js` | engine | 0/10 | 0 |
-| convo-beats | `convo-beats.js` | engine | 0/5 | 0 |
+| convo-beats | `convo-beats.js` | engine | 0/6 | 0 |
 | convo-dialogue | `convo-dialogue.js` | play-loop | 1/3 | 0 |
 | convo-mood | `convo-mood.js` | engine | 0/12 | 0 |
 | convo-scene | `convo-scene.js` | engine | 0/4 | 0 |
