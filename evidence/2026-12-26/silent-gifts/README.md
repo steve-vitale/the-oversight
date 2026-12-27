@@ -59,3 +59,8 @@ Rows added, both arms:
 
 The bots read that price before a player could see it (docs/EVALUATION.md, The
 Table seat). Wins are a watched number here, not a verdict.
+
+The two roots, `sg0` = 6debf56cae and `sg1` = 5f7e2fc2af (both named above before
+any run), were compared with their commits, 661 game, bot and probe files: none
+differs. The bots, the probe and the harness are the same in both. Written after
+the runs started and before any result was read.
