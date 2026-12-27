@@ -44830,6 +44830,19 @@
      "cmd": "scripts/test-combat-social-duty-dawn.js"
     }
    ]
+  },
+  {
+   "id": "chaser-set-down-by-its-corner",
+   "area": "combat",
+   "why": "What chases you over the edge of a fight is set down by its corner alone: a ten-wide body hangs off the board and never moves again (seed 719202; test-chase-lands-whole.js: all of it is on the board, on free ground).",
+   "file": "src/js/game.js",
+   "find": "this.tbStand(m, inX, inY);",
+   "replace": "m.mx = inX; m.my = inY;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-chase-lands-whole.js"
+    }
+   ]
   }
  ]
 }
