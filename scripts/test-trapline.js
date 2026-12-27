@@ -58,23 +58,31 @@ function freshGameWithTraps() {
 
   // 1. away traps check at dawn (statistical: 30 dawns, both traps set)
   let awayCatches = 0, homeCatches = 0;
-  let { home, away } = freshGameWithTraps();
+  let { home, away } = freshGameWithTraps(), dawns = 0;
+  // yours: a neighbour may set on the same ground (fieldStores.js)
+  const mine = p => (Game.tileAt(p.x, p.y).traps || []).find(tr => !tr.owner) || {};
   for (let d = 0; d < 30; d++) {
-    const uHome = (Game.tileAt(home.x, home.y).traps[0] || {}).uses;
-    const uAway = (Game.tileAt(away.x, away.y).traps[0] || {}).uses;
+    // Haven eats: it used to starve out on day 5 or 6 and end the loop there,
+    // so "30 dawns" were 5, and a trap that drew badly failed the test (w5
+    // 2026-12-27).
+    Game.stockPantry(60000, 'Test stores');
+    const uHome = mine(home).uses;
+    const uAway = mine(away).uses;
     Game.map.px = home.x; Game.map.py = home.y;
     Game.state.scholar.kcal = 2400; Game.state.scholar.hydration = 100; Game.state.scholar.health = 100;
     Game.endDay();
-    const uHome2 = (Game.tileAt(home.x, home.y).traps[0] || {}).uses;
-    const uAway2 = (Game.tileAt(away.x, away.y).traps[0] || {}).uses;
+    dawns++;
+    const uHome2 = mine(home).uses;
+    const uAway2 = mine(away).uses;
     if (uHome2 !== undefined && uHome2 < uHome) homeCatches++;
     if (uAway2 !== undefined && uAway2 < uAway) awayCatches++;
     else if (uAway === 10 && uAway2 === undefined) awayCatches++; // trap broke from catches
     if (Game.over || Game.villageLost) break;
   }
+  ok('all 30 dawns were lived', dawns === 30 && !Game.over && !Game.villageLost);
   ok('away-tile trap catches over 30 dawns (was: never)', awayCatches > 0);
   ok('home-tile trap still catches', homeCatches > 0);
-  console.log(`  info: home catches=${homeCatches}, away catches=${awayCatches} over 30 dawns`);
+  console.log(`  info: home catches=${homeCatches}, away catches=${awayCatches} over ${dawns} dawns`);
 
   // 2-4 pin Math.random to 0.01, which would also make the neighbour theft
   // (fieldStores.js) certain; they measure the trapline, so theft is off.
