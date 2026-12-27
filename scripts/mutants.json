@@ -19092,58 +19092,6 @@
    ]
   },
   {
-   "id": "spoil-good-food-asks-store",
-   "area": "food",
-   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
-   "file": "src/js/villager-learning.js",
-   "find": " && it.spoilDay <= today(this)) { // before its day",
-   "replace": " && true) { // before its day",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-spoil-speed.js"
-    }
-   ]
-  },
-  {
-   "id": "spoil-good-food-asks-pack",
-   "area": "food",
-   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
-   "file": "src/js/food.js",
-   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
-   "replace": "it.spoilDay === null)) return false;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-spoil-speed.js"
-    }
-   ]
-  },
-  {
-   "id": "spoil-shortcut-day-late",
-   "area": "food",
-   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
-   "file": "src/js/food.js",
-   "find": "it.spoilDay > this.state.scholar.day)) return false;",
-   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-spoil-speed.js"
-    }
-   ]
-  },
-  {
-   "id": "spoil-shortcut-forgets-preserver",
-   "area": "food",
-   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
-   "file": "src/js/villager-learning.js",
-   "find": "it.spoilDay <= today(this)) { // before its day",
-   "replace": "it.spoilDay > today(this)) { // before its day",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-spoil-speed.js"
-    }
-   ]
-  },
-  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
@@ -37267,162 +37215,6 @@
    ]
   },
   {
-   "id": "attackers-queue-behind-each-other",
-   "why": "w15 2026-12-24: half of an uprising's turns went on standing behind one of their own",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());\n        if (!to) break;",
-   "replace": "const to = { x: h.mx + Math.sign(foe.mx - h.mx), y: h.my + Math.sign(foe.my - h.my) };\n        if (blocked(to.x, to.y)) break;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-attackers-walk-round.js"
-    }
-   ]
-  },
-  {
-   "id": "yield-one-kneels-all-stop",
-   "why": "One person giving up must not end the fight for the others: each decides alone.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "      if (said) this.say(said);\n      this.tbEndCheck();",
-   "replace": "      if (said) this.say(said);\n      this.tbEnd('betrayal_yielded');",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "yield-on-a-roll",
-   "why": "Whether somebody gives up comes from their wounds and what they saw, never from a roll.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "if (!h._yielded && this.tbBroken(h)) {",
-   "replace": "if (!h._yielded && this.tbBroken(h) && Math.random() < 0.55) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "yield-shaken-by-what-was-not-seen",
-   "why": "Somebody out of sight of a fall is not shaken by it.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "if (this.canSee(h.mx, h.my, o.mx, o.my)) saw[o.key] = now;",
-   "replace": "if (true) saw[o.key] = now;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "yield-striking-the-kneeling-is-free",
-   "why": "Striking somebody who has given up is a crime, not a defence of yourself.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "if (ok !== false && this.recordCrime) this.recordCrime('attack'",
-   "replace": "if (false) this.recordCrime('attack'",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "yield-uprising-ending-unheard",
-   "why": "An uprising that gave up reaches its own written ending.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "if (rose) this.uprisingAftermath();",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "whom-friend-who-hurt-them-ignored",
-   "why": "A friend of yours who stands beside an attacker hitting them is somebody they deal with, not somebody the code never lets them look at.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "if (foes.some(o => hurt[o.key] > 0)) {",
-   "replace": "if (false) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "whom-your-blows-not-counted",
-   "why": "What you did to them counts as much as what your friend did.",
-   "file": "src/js/game.js",
-   "area": "combat",
-   "find": "this.tbFighter(sourceKey || (sourceLabel === 'you' ? 'p' : null));",
-   "replace": "this.tbFighter(sourceKey);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "beaten-cannot-run-with-one-beside",
-   "why": "One enemy beside somebody beaten does not hold them: with open ground to reach, they run for it.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;",
-   "replace": "const way = null;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "runner-never-caught",
-   "why": "Somebody running who is run down gives up; they do not slip away for ever.",
-   "file": "src/js/party.js",
-   "area": "combat",
-   "find": "near && !h._running && !h._rooted",
-   "replace": "near && !h._rooted",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "whom-unseen-blow-counted",
-   "why": "An attacker holds nobody to a blow whose striker they never saw.",
-   "file": "src/js/game.js",
-   "area": "combat",
-   "find": "if (by && by !== t && this.canSee(t.mx, t.my, by.mx, by.my))",
-   "replace": "if (by && by !== t)",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
-   "id": "bot-runs-down-the-beaten",
-   "why": "The sims' player turns to whoever still means it, and lets a runner go.",
-   "file": "scripts/lib/fight-choice-bot.js",
-   "area": "instruments",
-   "find": "const gone = process.env.FB_CHASE === '1' ? []",
-   "replace": "const gone = true ? []",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
-    }
-   ]
-  },
-  {
    "id": "spent-root-clings-a-turn",
    "why": "A root, a rope or a blinding that ran out on its owner's turn is dropped then, and what watches for a status ending hears it then, not a turn late.",
    "file": "src/js/statusEffects.js",
@@ -39374,67 +39166,15 @@
    ]
   },
   {
-   "id": "synergy-stalls-passive-second",
-   "area": "abilities",
-   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
-   "file": "src/js/game.js",
-   "find": "            combined = otherResonant(order[1]);",
-   "replace": "            combined = false;",
+   "id": "secret-offer-by-words",
+   "area": "conversation",
+   "why": "In a real confession, what the secret is about decides the offer, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);",
+   "replace": "return /can't read/.test(proto.secret || '') ? 'cannot_read' : null;",
    "checks": [
     {
-     "cmd": "scripts/test-synergy-stall.js"
-    }
-   ]
-  },
-  {
-   "id": "synergy-stalls-at-dawn",
-   "area": "abilities",
-   "why": "Two gifts with nothing to press stir at dawn, or they stall",
-   "file": "src/js/game.js",
-   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
-   "replace": "          if (qualifies) { break; }",
-   "checks": [
-    {
-     "cmd": "scripts/test-synergy-stall.js"
-    }
-   ]
-  },
-  {
-   "id": "synergy-stalls-after-two",
-   "area": "abilities",
-   "why": "The third combined use finds it",
-   "file": "src/js/game.js",
-   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
-   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
-   "checks": [
-    {
-     "cmd": "scripts/test-synergy-stall.js"
-    }
-   ]
-  },
-  {
-   "id": "synergy-streak-stalls",
-   "area": "abilities",
-   "why": "Three days running find a sustained pair",
-   "file": "src/js/game.js",
-   "find": "              if (days >= 3) {",
-   "replace": "              if (days >= 4) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-synergy-stall.js"
-    }
-   ]
-  },
-  {
-   "id": "synergy-any-leg",
-   "area": "abilities",
-   "why": "A pair needs both",
-   "file": "src/js/game.js",
-   "find": "          reqsMet = reqs.every(hasReq);",
-   "replace": "          reqsMet = reqs.some(hasReq);",
-   "checks": [
-    {
-     "cmd": "scripts/test-synergy-stall.js"
+     "cmd": "scripts/test-journey-deepening-r120-secret-response-20261108.js"
     }
    ]
   },
@@ -42539,6 +42279,279 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-store",
+   "area": "food",
+   "why": "good food in Haven's pantry has the best preserver worked out for it again, on every look: 40 of 98 profiled seconds in a 32-day playloop run (2026-12-27)",
+   "file": "src/js/villager-learning.js",
+   "find": " && it.spoilDay <= today(this)) { // before its day",
+   "replace": " && true) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-good-food-asks-pack",
+   "area": "food",
+   "why": "good food in the pack has the bearer's shelf-life bonus worked out for it on every look, though it cannot change the answer",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay === null || it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay === null)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-day-late",
+   "area": "food",
+   "why": "food at its very day counts as good without asking, so it never turns that day whoever is home",
+   "file": "src/js/food.js",
+   "find": "it.spoilDay > this.state.scholar.day)) return false;",
+   "replace": "it.spoilDay >= this.state.scholar.day)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "spoil-shortcut-forgets-preserver",
+   "area": "food",
+   "why": "pantry food past its day skips Haven's preserver, so what they kept is thrown out",
+   "file": "src/js/villager-learning.js",
+   "find": "it.spoilDay <= today(this)) { // before its day",
+   "replace": "it.spoilDay > today(this)) { // before its day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-spoil-speed.js"
+    }
+   ]
+  },
+  {
+   "id": "attackers-queue-behind-each-other",
+   "why": "w15 2026-12-24: half of an uprising's turns went on standing behind one of their own",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "const to = S_combat.stepToward(h.mx, h.my, foe.mx, foe.my, blocked, null, this.tbGridMax());\n        if (!to) break;",
+   "replace": "const to = { x: h.mx + Math.sign(foe.mx - h.mx), y: h.my + Math.sign(foe.my - h.my) };\n        if (blocked(to.x, to.y)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-attackers-walk-round.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-one-kneels-all-stop",
+   "why": "One person giving up must not end the fight for the others: each decides alone.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "      if (said) this.say(said);\n      this.tbEndCheck();",
+   "replace": "      if (said) this.say(said);\n      this.tbEnd('betrayal_yielded');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-on-a-roll",
+   "why": "Whether somebody gives up comes from their wounds and what they saw, never from a roll.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (!h._yielded && this.tbBroken(h)) {",
+   "replace": "if (!h._yielded && this.tbBroken(h) && Math.random() < 0.55) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-shaken-by-what-was-not-seen",
+   "why": "Somebody out of sight of a fall is not shaken by it.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (this.canSee(h.mx, h.my, o.mx, o.my)) saw[o.key] = now;",
+   "replace": "if (true) saw[o.key] = now;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-striking-the-kneeling-is-free",
+   "why": "Striking somebody who has given up is a crime, not a defence of yourself.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (ok !== false && this.recordCrime) this.recordCrime('attack'",
+   "replace": "if (false) this.recordCrime('attack'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "yield-uprising-ending-unheard",
+   "why": "An uprising that gave up reaches its own written ending.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (rose) this.uprisingAftermath();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-friend-who-hurt-them-ignored",
+   "why": "A friend of yours who stands beside an attacker hitting them is somebody they deal with, not somebody the code never lets them look at.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "if (foes.some(o => hurt[o.key] > 0)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-your-blows-not-counted",
+   "why": "What you did to them counts as much as what your friend did.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "this.tbFighter(sourceKey || (sourceLabel === 'you' ? 'p' : null));",
+   "replace": "this.tbFighter(sourceKey);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "beaten-cannot-run-with-one-beside",
+   "why": "One enemy beside somebody beaten does not hold them: with open ground to reach, they run for it.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "const way = near && !h._running && !h._rooted ? this.tbWayClear(h) : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "runner-never-caught",
+   "why": "Somebody running who is run down gives up; they do not slip away for ever.",
+   "file": "src/js/party.js",
+   "area": "combat",
+   "find": "near && !h._running && !h._rooted",
+   "replace": "near && !h._rooted",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "whom-unseen-blow-counted",
+   "why": "An attacker holds nobody to a blow whose striker they never saw.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (by && by !== t && this.canSee(t.mx, t.my, by.mx, by.my))",
+   "replace": "if (by && by !== t)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-runs-down-the-beaten",
+   "why": "The sims' player turns to whoever still means it, and lets a runner go.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "area": "instruments",
+   "find": "const gone = process.env.FB_CHASE === '1' ? []",
+   "replace": "const gone = true ? []",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-each-gives-up-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-passive-second",
+   "area": "abilities",
+   "why": "A passive second leg is brought to bear by using the first, or the pair stalls",
+   "file": "src/js/game.js",
+   "find": "            combined = otherResonant(order[1]);",
+   "replace": "            combined = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-at-dawn",
+   "area": "abilities",
+   "why": "Two gifts with nothing to press stir at dawn, or they stall",
+   "file": "src/js/game.js",
+   "find": "          if (qualifies) { noteLeg = path[0]; break; }",
+   "replace": "          if (qualifies) { break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-stalls-after-two",
+   "area": "abilities",
+   "why": "The third combined use finds it",
+   "file": "src/js/game.js",
+   "find": "          if (n >= 3) {\n            this.unlockSynergy(syn);",
+   "replace": "          if (n >= 4) {\n            this.unlockSynergy(syn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-streak-stalls",
+   "area": "abilities",
+   "why": "Three days running find a sustained pair",
+   "file": "src/js/game.js",
+   "find": "              if (days >= 3) {",
+   "replace": "              if (days >= 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
+    }
+   ]
+  },
+  {
+   "id": "synergy-any-leg",
+   "area": "abilities",
+   "why": "A pair needs both",
+   "file": "src/js/game.js",
+   "find": "          reqsMet = reqs.every(hasReq);",
+   "replace": "          reqsMet = reqs.some(hasReq);",
+   "checks": [
+    {
+     "cmd": "scripts/test-synergy-stall.js"
     }
    ]
   },
