@@ -10,11 +10,10 @@ compared by sha256 with CRLF removed, from a disposable no-cache server
 
 ## How it was driven (the limits)
 
-- The browser was the Claude desktop Browser pane with mobile emulation at
-  390x736 and then 390x844. Taps were mouse clicks under that emulation, not
-  trusted CDP touch: no playwright package was found on this machine. This
-  receipt shows only the card's words and layout. It is not a mobile
-  playability proof (docs/MOBILE-PLAYTEST.md).
+- The first receipt (the pane receipt) used the Claude desktop Browser pane
+  with mobile emulation at 390x736 and then 390x844. Taps were mouse clicks
+  under that emulation, not trusted touch: I had not found playwright. The
+  trusted-touch receipt, played to the fight's end, is the section below.
 - **Prepared scene.** I started a new play-loop game with real controls:
   saved, continued, picked the starting gift and set out to Orchard ruin.
   Then a console step:
@@ -53,6 +52,49 @@ At 736, after the card was captured, I meant to tap Hold still. I used a
 coordinate in the wrong frame, and the tap hit "Run with what you carry".
 The bearer escaped and the fight ended. The 844 run repeated the same
 preparation from that state.
+
+## Trusted touch, through to the fight's end (touch-r1.js)
+
+The lead pointed to the Playwright on this machine. touch-r1.js redoes the
+scene in headless Chromium at 390x736 and 390x844 (isMobile, hasTouch, no
+service worker, seed 4242). Every game input is `page.touchscreen.tap` at the
+centre of the control, and a tap is refused if the control is off screen or
+covered. Every recorded pointerdown is `pointerType touch` and `isTrusted`.
+The served party.js, fightChoices.js and playloop-fight.js match the
+checkout, with the same hashes as above.
+
+**Prepared scene (Game API, labelled).** A new village and the bearer
+departed, with the play loop on and the game saved. Then, by touch: reload,
+Continue, the sheet, and setting out on the dawn's first plan. Then the
+bearer is moved to tile (2,2), and `startBetrayalCombat` runs for the first
+other roster villager. The hostile is set to hp 35/100, `_hpPrev` 35, fear 0,
+`_begged`/`_talked` true. That villager's temper is 'prickly', so its yield
+line is 0.3. The hostile acts first (it is the aggressor), so the first frame
+already shows its swing, and Health reads 89%.
+
+What happened at both heights (the same each time):
+1. Card: "They watch you, close to giving up." with the chip "1 pace · looks
+   staggering". There are 0 bars, scrollHeight equals the viewport, and all six
+   controls are on screen.
+2. Hold still (touch). The hostile's turn: "hands are shaking so hard the
+   blow lands sideways. It still lands." It hits for 11. It does not yield
+   (0.35 is above its 0.3 line). The card's words are unchanged.
+3. Strike them (touch), then Stay here (touch). The hostile drops to 20/100.
+   On its turn it is under its line, losing, and not frightened, so it yields:
+   "drops to their knees. 'I yield. I YIELD. Please.'" The fight is over, and
+   the place card returns with the yield narration.
+
+Files: touch-receipt-736.json and touch-receipt-844.json (with the trace,
+said lines, taps, touches and hashes), plus touch-01/02/03-*-{736,844}.png.
+
+**Failed touch pilots (kept):**
+- touch-pilot1-736.failed.json: the bearer was still in Haven's sector at
+  (4,5), so `fightInPlace` was false and no card was drawn. The fix was to
+  move the bearer to (2,2), as in the pane run.
+- touch-pilot2-736.failed.json: after Strike, the recipe waited for a Hold
+  still control. That control is replaced by "Stay here" once you have acted,
+  so the recipe timed out. The fix is to end the turn with whichever end
+  control is shown.
 
 ## Files
 
