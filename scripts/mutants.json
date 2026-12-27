@@ -26174,8 +26174,8 @@
    "area": "food",
    "why": "Residents on the creek side are dosed by their own number instead of the shared cup reader (a changed residents' load). Must be seen by test-cistern-creek.js.",
    "file": "src/js/game.js",
-   "find": "drinksDirty && this.cisternCupDose(vid))",
-   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3))",
+   "find": "drinksDirty && this.cisternCupDose(vid)",
+   "replace": "drinksDirty && this.exposeBody(vid, 'water', 0.3)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-cistern-creek.js"
