@@ -101,3 +101,33 @@ said lines, taps, touches and hashes), plus touch-01/02/03-*-{736,844}.png.
 - 736-close-to-giving-up.jpg sha256 3368e9d94727507f7765b8e9828d664728d333ba6c583520563c3735ae8c6bd0
 - 844-close-to-giving-up.jpg sha256 f2e3be007ec1bc4bc84454ecec9f997b5475af2168c840b098bb740b01a2738e
 - 844-after-hold-still.jpg sha256 1adc0e52f14c10b8c20735a57612ce707068b0a6ed2cbf0bc1194d515bb8cd50
+
+## r2, after the join with w15's giving up (2026-12-27)
+
+The panic read and w15's per-person giving up are now one rule (party.js
+tbNerve and tbBroken). A person has had enough when their wounds, what they
+saw, and being frightened pass their nerve. Where they stand then decides
+what they do:
+- held, or hemmed in beside you: they kneel;
+- beside you with open ground: they run;
+- nobody near them: they are gone.
+
+This changes what the r1 scene shows. r1's hostile, struck to 20, now turns
+and runs instead of kneeling. Seen at both heights, with trusted touch, served
+bytes equal to disk:
+- The card reads "close to giving up" while they are short of their nerve.
+  Hold still: they hit you (6 or 11).
+- Strike, down to 15-20: "turns and runs for it, both hands out in front of
+  them" (`touch-r2-03-runs-736.png`).
+- The recipe then chases and strikes, and the fight ends with them dead. The
+  recipe chose that; a player could let them go.
+
+The pilots `touch-r2-pilot-*.failed.json` are the r1 recipe run on the joined
+code. It waited for a fresh turn after closing in had spent every step, and
+it never came. That was the recipe's fault, not the game's: the screen showed
+"Your turn". touch-r2.js strikes after closing in when the blow is in reach,
+and ends a turn that has no steps left.
+
+On the same code, the close-reaction recipe passes at both heights. So does
+w15's screen-truth scene each-gives-up (one kneels, one runs, the fight goes
+on), 5/5 at 736 and at 844.

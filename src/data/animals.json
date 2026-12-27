@@ -479,6 +479,7 @@
   },
   {
     "id": "timber_rattlesnake",
+    "venom": "rattlesnake venom",
     "activity": "both",
     "name": "Timber Rattlesnake",
     "scientific": "Crotalus horridus",
@@ -666,6 +667,7 @@
     "unknown": "a waddling dark lump, quills rattling softly as it moves",
     "emoji": "\ud83e\udd94",
     "behavior": "quilled",
+    "closeDefense": "quills",
     "behaviorDesc": "Ambles. Never hurries, never bolts \u2014 it doesn't need to. Turn your back is a quill-rattle warning. Grab it barehanded and the quills lodge in your hand.",
     "fleeDifficulty": "trivial",
     "huntText": "It hears you and turns its back \u2014 quills up, rattling like dry beans. It is in no hurry. It has never needed to hurry.",
@@ -1124,6 +1126,7 @@
   },
   {
     "id": "gila_monster",
+    "venom": "gila monster venom",
     "activity": "nocturnal",
     "name": "Gila Monster",
     "scientific": "Heloderma suspectum",
@@ -1222,11 +1225,12 @@
       "1": "Black bear. Strong, smart, fast. Don't corner it. Don't get between it and cubs.",
       "2": "Parts: meat (a lot of it \u2014 butcher into small cuts, it spoils fast), thick fat, hide (warm), bones. The fat is the real prize \u2014 calories for winter.",
       "3": "Uses: bear fat is the best cooking fat in the woods \u2014 if you know how to render it. Cook bear meat through; something in it punishes the careless. Old-timers won't say more until you've earned it.",
-      "4": "Mastery: trichinosis \u2014 cook bear meat to 160\u00b0F internal, no exceptions. Render the fat low and slow over fire; rendered fat keeps for months. Dried meat + rendered fat + berries = pemmican, the food that outlasts winter. If you must hunt one: a bow at range, a spear as a dangerous second choice. Never a knife. Never your hands."
+      "4": "Mastery: trichinosis \u2014 cook bear meat to 160\u00b0F internal, no exceptions. Render the fat low and slow over fire; rendered fat keeps for months. Dried meat + rendered fat + berries = pemmican, the food that outlasts winter. If you must hunt one: a bow at range, a spear as a dangerous second choice. Never a knife. Never your hands: up close the claws open you up."
     },
     "unknown": "a dark shape that resolves into shoulders, a dish-faced head, intelligent eyes",
     "emoji": "\ud83d\udc3b",
     "behavior": "cautious",
+    "closeDefense": "claws",
     "behaviorDesc": "Moves with surprising quiet for its size. Stands to look at you \u2014 assessing, not threatening. Usually.",
     "fleeDifficulty": "medium",
     "huntText": "It rises on its hind legs, sniffing the air \u2014 two hundred pounds of muscle deciding what you are.",
@@ -1368,6 +1372,7 @@
   },
   {
     "id": "cottonmouth",
+    "venom": "cottonmouth venom",
     "activity": "diurnal",
     "name": "Cottonmouth",
     "scientific": "Agkistrodon piscivorus",
@@ -1912,6 +1917,7 @@
   {
     "activity": "crepuscular",
     "behavior": "wary",
+    "closeDefense": "antlers",
     "behaviorDesc": "Grazes in the open at dawn and dusk, always with one ear on the treeline. A stag will stand between you and the herd — and a stag in the rut answers a challenge.",
     "biomes": [
       "meadow",
@@ -1955,7 +1961,6 @@
   {
     "activity": "crepuscular",
     "behavior": "skittish",
-    "closeDefense": "antlers",
     "behaviorDesc": "Sits tight in its form until the last second, then explodes in a zigzag. Hares outrun everything except a dog or a snare they don't see.",
     "biomes": [
       "meadow",
@@ -2193,6 +2198,7 @@
   {
     "activity": "both",
     "behavior": "pack",
+    "closeDefense": "bite",
     "behaviorDesc": "Ranges miles in a pack, testing everything. A missed strike answers itself — the pack investigates the shooter.",
     "biomes": [
       "forest_floor",
@@ -2217,7 +2223,7 @@
     "knowledgeLevels": {
       "1": "Gray wolf. Big, gray, yellow-eyed. The forest's old landlord.",
       "2": "Parts: meat (lean, strong), hide (prime). A predator answers a missed strike — the pack comes to investigate.",
-      "3": "Uses: dangerous game. Take lone dispersers, never the pack's core. Fire keeps them honest.",
+      "3": "Uses: dangerous game. Take lone dispersers, never the pack's core. Fire keeps them honest. Cornered, a lone wolf fights with its bite.",
       "4": "Mastery: they're smartest in winter when they're hungriest. Never turn your back on a pack that's decided you're interesting."
     },
     "method": [
@@ -2235,6 +2241,7 @@
   {
     "activity": "both",
     "behavior": "aquatic",
+    "closeDefense": "bite",
     "behaviorDesc": "Hangs motionless in the weeds, then strikes like a thrown spear. The freshwater shark — everything smaller is food.",
     "biomes": [
       "creek",
@@ -2275,7 +2282,6 @@
   {
     "activity": "both",
     "behavior": "aquatic",
-    "closeDefense": "bite",
     "behaviorDesc": "Schools in the shallows, spiny dorsal cocked. Nips at anything — easy to catch, prickly to handle.",
     "biomes": [
       "creek",
@@ -2356,6 +2362,7 @@
   {
     "activity": "crepuscular",
     "behavior": "ambush",
+    "closeDefense": "bite",
     "behaviorDesc": "Pads silently along game trails, swims rivers without a ripple. It has already decided about you long before you see it.",
     "biomes": [
       "grove",
@@ -2483,6 +2490,7 @@
   {
     "activity": "both",
     "behavior": "wary",
+    "closeDefense": "tusks",
     "behaviorDesc": "Moves in nervous herds, clicking their teeth in alarm. A cornered herd doesn't flee — it charges, and the tusks are the argument.",
     "biomes": [
       "forest_floor",
@@ -2525,7 +2533,7 @@
   {
     "activity": "diurnal",
     "behavior": "wary",
-    "closeDefense": "tusks",
+    "closeDefense": "beak",
     "behaviorDesc": "Crosses the canopy in pairs, screaming. Lands to eat clay at the riverbank licks — the one predictable thing about it.",
     "biomes": [
       "grove",
@@ -2565,7 +2573,6 @@
   {
     "activity": "diurnal",
     "behavior": "wary",
-    "closeDefense": "beak",
     "behaviorDesc": "Hops branch to branch, tossing its ridiculous beak around like it weighs nothing. Wary of everything, curious about everything.",
     "biomes": [
       "grove",
@@ -2763,6 +2770,7 @@
   {
     "activity": "both",
     "behavior": "territorial",
+    "closeDefense": "bite",
     "behaviorDesc": "Holds the creek pool in a shimmering school, nervous and quick. Mostly a scavenger — until blood hits the water, and then it isn't.",
     "biomes": [
       "creek",
@@ -2804,7 +2812,6 @@
   {
     "activity": "diurnal",
     "behavior": "skittish",
-    "closeDefense": "bite",
     "behaviorDesc": "Scratches in flocks, exploding upward in a clatter of wings at the first wrong step. Loud — the whole savanna hears them go.",
     "biomes": [
       "meadow",
@@ -2848,6 +2855,7 @@
   {
     "activity": "both",
     "behavior": "bold",
+    "closeDefense": "tusks",
     "behaviorDesc": "Grazes on its knees in the open, tail straight up like a flag. Tough, fast, and armed — a cornered boar is a hospital visit.",
     "biomes": [
       "meadow",
@@ -2894,7 +2902,6 @@
   {
     "activity": "nocturnal",
     "behavior": "skittish",
-    "closeDefense": "tusks",
     "behaviorDesc": "Freezes flat in the grass, ears down, then vanishes in bounds. Crepuscular feeder — dawn and dusk are the windows.",
     "biomes": [
       "meadow"
@@ -2936,6 +2943,7 @@
   {
     "activity": "diurnal",
     "behavior": "skittish",
+    "closeDefense": "horns",
     "behaviorDesc": "The classic savanna antelope — grazes in small herds, pronks when startled, and can outrun anything you have except patience.",
     "biomes": [
       "meadow"
@@ -2979,7 +2987,7 @@
   {
     "activity": "diurnal",
     "behavior": "social",
-    "closeDefense": "horns",
+    "closeDefense": "bite",
     "behaviorDesc": "Troops raid, squabble, and post sentries. Clever, quick, and they learn — a troop you hunt today ambushes your snares tomorrow.",
     "biomes": [
       "grove",
@@ -3023,7 +3031,7 @@
   {
     "activity": "diurnal",
     "behavior": "skittish",
-    "closeDefense": "bite",
+    "closeDefense": "spurs",
     "behaviorDesc": "Bursts from the grass with a whirring cackle, flying low and fast. Coveys scatter — mark where each lands.",
     "biomes": [
       "thicket",
@@ -3068,7 +3076,7 @@
   {
     "activity": "nocturnal",
     "behavior": "bold",
-    "closeDefense": "spurs",
+    "closeDefense": "bite",
     "behaviorDesc": "Fearless beyond reason. It will stand down a leopard, eat a scorpion, and raid your camp for the honey — in that order.",
     "biomes": [
       "thicket",
@@ -3111,7 +3119,6 @@
   {
     "activity": "diurnal",
     "behavior": "bold",
-    "closeDefense": "bite",
     "behaviorDesc": "Strides the grassland in pairs, hammering the ground for snakes and tortoises. Huge, loud, and utterly unafraid of you.",
     "biomes": [
       "meadow",
@@ -3197,6 +3204,7 @@
   {
     "activity": "both",
     "behavior": "dangerous",
+    "closeDefense": "horns",
     "behaviorDesc": "A ton of muscle with a bad attitude and no reverse gear. Buffalo don't bluff — if it lowers its head, the conversation is over.",
     "biomes": [
       "meadow",
@@ -3241,7 +3249,7 @@
   {
     "activity": "both",
     "behavior": "predator",
-    "closeDefense": "horns",
+    "closeDefense": "claws",
     "behaviorDesc": "The reason the savanna goes quiet at dusk. Lions hunt in prides, see in the dark, and consider you a rounding error.",
     "biomes": [
       "meadow",
@@ -3284,6 +3292,7 @@
   {
     "activity": "both",
     "behavior": "aquatic",
+    "closeDefense": "bite",
     "behaviorDesc": "Stays in water. Nests in the shallows, guards its young, and bites the hand that tickles it.",
     "biomes": [
       "creek",
@@ -3327,7 +3336,6 @@
   {
     "activity": "nocturnal",
     "behavior": "aquatic",
-    "closeDefense": "bite",
     "behaviorDesc": "The night catfish — air-breathing, mud-walking, and strong enough to straighten a hook. Hunts by smell in the dark.",
     "biomes": [
       "creek",
@@ -3414,6 +3422,7 @@
   {
     "activity": "diurnal",
     "behavior": "wary",
+    "closeDefense": "horns",
     "behaviorDesc": "Grazes in loose herds, bulls apart. Wary but not panicky — it watches you for a long time before deciding you're trouble.",
     "biomes": [
       "meadow",
@@ -3457,7 +3466,7 @@
   {
     "activity": "crepuscular",
     "behavior": "skittish",
-    "closeDefense": "horns",
+    "closeDefense": "antlers",
     "behaviorDesc": "Grazes in herds at dawn and dusk, melting into cover at midday. Spotted coat breaks up in dappled light — look for movement, not shape.",
     "biomes": [
       "meadow",
@@ -3501,7 +3510,6 @@
   {
     "activity": "diurnal",
     "behavior": "flamboyant",
-    "closeDefense": "antlers",
     "behaviorDesc": "Struts in the open, absurdly visible — then explodes into flight, screaming. The males display at dawn; the sound carries a mile.",
     "biomes": [
       "meadow",
@@ -3543,6 +3551,7 @@
   {
     "activity": "diurnal",
     "behavior": "fearless",
+    "closeDefense": "bite",
     "behaviorDesc": "Trotts the trails alone, nose down, utterly unconcerned by you. It is hunting snakes — and it is very good at it.",
     "biomes": [
       "thicket",
@@ -3584,7 +3593,6 @@
   {
     "activity": "nocturnal",
     "behavior": "opportunist",
-    "closeDefense": "bite",
     "behaviorDesc": "Circles the camp at night, bold and clever. Takes the weak, the young, the unwatched — and your drying meat if you let it.",
     "biomes": [
       "meadow",
@@ -3627,6 +3635,7 @@
   {
     "activity": "diurnal",
     "behavior": "mischievous",
+    "closeDefense": "bite",
     "behaviorDesc": "Troops raid the camp in daylight, fast and organized — one distracts, the rest steal. They know what food looks like.",
     "biomes": [
       "grove",
@@ -3668,7 +3677,7 @@
   {
     "activity": "nocturnal",
     "behavior": "defensive",
-    "closeDefense": "bite",
+    "closeDefense": "quills",
     "behaviorDesc": "Waddles the night trails, rattling its quills at everything. It cannot shoot them — but backing into them is bad enough.",
     "biomes": [
       "thicket",
@@ -3789,6 +3798,7 @@
   {
     "activity": "crepuscular",
     "behavior": "ambush",
+    "closeDefense": "claws",
     "behaviorDesc": "You will not see it coming. It hunts from cover at dawn and dusk, and it learns: the same tiger works the same ground for years.",
     "biomes": [
       "thicket",
@@ -3957,6 +3967,7 @@
   {
     "activity": "both",
     "behavior": "browser",
+    "closeDefense": "antlers",
     "behaviorDesc": "Browses the thicket edges at dawn and dusk, stripping leaves and buds. The spotted summer coat goes plain brown in winter — same deer, different rumor.",
     "biomes": [
       "meadow",
@@ -4000,7 +4011,6 @@
   {
     "activity": "nocturnal",
     "behavior": "forager",
-    "closeDefense": "antlers",
     "behaviorDesc": "A night forager with a bandit's mask and a badger's build. Omnivorous and unbothered — it eats roots, frogs, persimmons, and your garbage, in that order of preference.",
     "biomes": [
       "thicket",
@@ -4244,6 +4254,7 @@
   {
     "activity": "both",
     "behavior": "ambush",
+    "closeDefense": "bite",
     "behaviorDesc": "The mountain lord. An ambush predator that kills with a throat bite after a short explosive rush. Sees you long before you see it. The old rule: if you see it first, you might live.",
     "biomes": [
       "forest_floor",
