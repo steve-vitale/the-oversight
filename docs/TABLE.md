@@ -69,7 +69,8 @@ for the *lesser* seat only. The full seat keeps the national bar.
 **Lesser seat** (reachable bar, from endgame evidence — seed 99 came
 within one wave-3 fight and one crisis of it before dying honestly):
 - waves faced: 4/4/3 distinct (w1/w2/w3) — blow-by-blow, from
-  `deeds.wavesFaced` (recordDeedFight feed)
+  `deeds.wavesFaced` (recordDeedFight feed); by our own people:
+  another haven's party fighting for held ground is not ours
 - 2+ contests survived (`deeds.contestsSurvived`)
 - 2+ crises weathered (`pg.crises`)
 - scale ≥ regional (`scaleRank()`)
