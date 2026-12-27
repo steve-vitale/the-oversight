@@ -34,7 +34,7 @@ const K = require('./lib'), T = K.reporter('manioc raw');
   T.ok('the fire is not offered as the cure (no needs-cooking, no Cook)', !it.needsCooking, String(it.needsCooking));
   T.ok('identification shows no danger', !/Risky|cyanide|detox/i.test(G.foodMarker(it) + ' ' + it.prep), `${G.foodMarker(it)} | ${it.prep}`);
   let r = eat(it, true);
-  T.ok('eaten raw, the gut objects: the risk\'s own harm', r.hp === 100 - it.diseaseRisk.dmg && /not detoxed \(cyanide\)\. Fever by nightfall/.test(r.said), `${r.hp} | ${r.said.slice(0, 300)}`);
+  T.ok('eaten raw, the gut objects: the risk\'s own harm', r.hp === 100 - it.diseaseRisk.dmg && /not detoxed \(cyanide\)\. \(-\d+ health\)/.test(r.said) && (r.said.match(/Fever by nightfall/g) || []).length === 1, `${r.hp} | ${r.said.slice(0, 300)}`);
   const it2 = fresh('bitter_cassava', 1, true);
   T.ok('made ill, the eater knows it now', G.rawDangerKnown('bitter_cassava'), JSON.stringify(C.bitter_cassava));
   T.ok('and the next root shows the danger', /Risky: not detoxed \(cyanide\)/.test(G.foodMarker(it2)), G.foodMarker(it2));

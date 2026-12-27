@@ -516,7 +516,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);
+        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);
       }
       // WITNESSES: looting a fresh person-corpse where others can see.
       // ASH (Steve 2026-10-09): pocketing a phoenix victim's gear is theft
@@ -835,7 +835,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);
+        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);
       }
 
       // voice: what it felt like
@@ -983,7 +983,7 @@
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
-        this.say(`Burying the ${st.id} dead was honest work, and it cost you. Fever by nightfall. (-${damage} health)`);
+        this.say(`Burying the ${st.id} dead was honest work, and it cost you. (-${damage} health)`);
       }
       this.say(`You bury ${who}. A marker, of sorts. The village will know where. (+${trauma} trauma)`);
       // GRAVE GOODS, NAMED (journey-succession r22 2026-10-17): the unlooted
