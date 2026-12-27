@@ -15981,12 +15981,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const dx = Math.abs(bx - ax), dy = Math.abs(by - ay);
       const sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
       let err = dx - dy, guard = 0;
+      // A fight's ground can be wider than the map's nine squares.
+      const edge = this.tbfight ? this.tbGridMax() : 8;
       while (!(x0 === bx && y0 === by) && guard++ < 30) {
         const e2 = 2 * err;
         if (e2 > -dy) { err -= dy; x0 += sx; }
         if (e2 < dx) { err += dx; y0 += sy; }
         if (x0 === bx && y0 === by) break;
-        if (x0 < 0 || x0 > 8 || y0 < 0 || y0 > 8) return false;
+        if (x0 < 0 || x0 > edge || y0 < 0 || y0 > edge) return false;
         if (this.sightBlocked(x0, y0)) return false;
       }
       return true;
