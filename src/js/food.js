@@ -3,6 +3,7 @@
 // description: Food reality system. Food must be known-edible AND in edible state. Processing changes net calories.
 // provides:
 //   - fireBlockWhy() -> why there is no fire to cook on: 'the hearth is cold' at a cold Haven (havenWork.js havenHearthLit), else 'needs fire'
+//   - rawFlesh() -> {foodKind, foodState, diseaseRisk}: what cleaned, uncooked meat or fish is, whoever took it (stockPantry's raw option)
 //   - blendHarvestShares(parts) / mergeHarvestShares(target, incoming, units)
 //   - blendGardenShares(parts) / recordGardenIntake(eater, portions)
 //   - harvestOrigin(id) / captureIntakeEater(id)
@@ -481,6 +482,9 @@
       return item;
     },
 
+    // rawFlesh(): what cleaned, uncooked meat or fish is, whoever took it: the
+    // same state and danger as a carcass you clean yourself (cleanCarcass).
+    rawFlesh() { return { foodKind: 'meat', foodState: 'cleaned', diseaseRisk: Object.assign({}, RISK.rawMeat) }; },
     // A killed animal: carcass, not food. Clean it quickly — it spoils fast.
     foodCarcass(animal, kcal, day, how) {
       // POISON: belltoad throat sac is toxic. Eating it poisons you.
