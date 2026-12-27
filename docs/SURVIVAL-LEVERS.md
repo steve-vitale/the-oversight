@@ -3017,3 +3017,19 @@ membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
 Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
+
+## Seven fights that did not do what they said (2026-12-26, w15, agent/w15-fight-faults)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared cases
+only (scripts/godpath/test-fight-faults.js, test-haven-gate-restore.js); **not
+measured over whole runs**: no new runs while the merges are being proved.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Breach (counts towards the crises the Table asks for) | game.js startCombat, havenGateRestore, havenLeftBehind | any fight on the ground beside Haven | a fight on Haven's own ground, or a thing that comes to the gate behind you or goes on to the door |
+| How near a one-square beast comes to burst | game.js encWantRange | four squares (the toad three), so the toad, the Drum-Belly and the Callback's ovation burst over empty ground | the burst's own spread |
+| The eel's discharge | game.js tbShockCells | any ground | water and the squares beside it, as its counter says |
+| The Influencer's followers | sigW4.js | a tenth more each on your friends' blows against it | a tenth more each on its own blow |
+| The Eater's growth and its reach into your pack | sigW4.js eaterAte | never | 15 for each 1000 kcal eaten in all; up to 500 kcal of real food a turn when you stand beside it |
+| The Timeslot's Daytime Slot | sigW5.js tsReschedule | a bump cancelled the blow being wound up, and you could strike there for the whole stay | it waits for that one blow; a strike there makes the guide pick the next slot, a round ahead |
+| An attack on a neighbour | corruption.js psychoViolenceTick | said "hurt badly", took nothing | the fight's own wounds, and the words for how it ended |
