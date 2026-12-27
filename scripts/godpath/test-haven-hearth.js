@@ -201,8 +201,10 @@ const K = require('./lib'), T = K.reporter('haven-hearth');
   T.ok('control: bare hands, no edge', G.havenCutTool(cutter).tier === 'none' || G.havenCutTool(cutter).mult >= 1);
 
   T.section('7. a cold season\'s cold hearth hurts everyone at home');
+  const nf0 = G.nightFreezes;
   const hurt = (c) => {
     season(c); allHome();
+    G.nightFreezes = () => c; // PREPARED: the night freezes by dawn, or does not (lead 2026-12-27: that is the cold night, not the season's label)
     v.hearth = { cold: false, owed: 0 }; v.wood = 0; mats.wood = 0; mats.branch = 0;
     for (const id of people) { v.health[id] = 100; v.away[id] = { purpose: 'stay', sinceDay: s.day }; }
     const home = people[0]; delete v.away[home]; v.health[home] = 30; // home, too hurt to cut
@@ -211,9 +213,9 @@ const K = require('./lib'), T = K.reporter('haven-hearth');
     return { o, home: v.health[home], bearer: s.health };
   };
   const winter = hurt(true), summer = hurt(false);
-  T.ok('in a cold season the cold night hurts those at home and the bearer', winter.o.cold && winter.home < 30 && winter.bearer < 80, JSON.stringify(winter));
-  T.ok('control: out of season the same cold hearth hurts nobody', summer.o.cold && summer.home === 30 && summer.bearer === 80, JSON.stringify(summer));
-  allHome(); G.havenColdNow = coldNow0;
+  T.ok('on a night that freezes the cold hearth hurts those at home and the bearer', winter.o.cold && winter.home < 30 && winter.bearer < 80, JSON.stringify(winter));
+  T.ok('control: on a night above freezing the same cold hearth hurts nobody', summer.o.cold && summer.home === 30 && summer.bearer === 80, JSON.stringify(summer));
+  allHome(); G.havenColdNow = coldNow0; G.nightFreezes = nf0;
   pc.formerOccupation = occ0; pb.formerOccupation = occB;
 
   T.done();

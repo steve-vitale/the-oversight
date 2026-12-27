@@ -145,3 +145,10 @@ stops paying. This is a fault in the bot rule, not in the read. It is
 recorded here and not changed in this branch. It is the same kind of loss
 rule as the seen bot's "someone was lost to the wait" (75801), but on
 75801 every door was far short and no arm won.
+
+## Note (w10, 2026-12-27): empty counters
+
+The observer's `counts` field is empty in every run: it read capable's
+counters from a ctx the harness never used. Do not read those as zeros.
+The observer also ran in 10-day chunks, so bot memory kept in ctx reset
+every 10 days (both arms alike). See evidence/2026-12-27/ctx-trap.
