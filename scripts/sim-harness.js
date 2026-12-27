@@ -41,10 +41,15 @@ function mulberry32(a) {
 // see the same mutant (rules and stderr markers are documented there; a
 // mutant that does not apply, or stops its file parsing, exits 97).
 const MUTANTS = require('./lib/mutant-fs').install();
+const { headCommit } = require('./lib/git-head');
 // Kept for callers of the old export: fs already hands back mutated bytes.
 function applyMutants(file, src) { return src; }
 
 function gitCommit() {
+  // Read from git's own files: starting git took about 0.2 of a load's 1.0 second,
+  // and nearly every test loads (2026-12-27). Git is asked when they don't say.
+  const head = headCommit(ROOT);
+  if (head) return head;
   try {
     return execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim();
   } catch (e) { return 'unknown'; }
