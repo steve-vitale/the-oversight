@@ -93,6 +93,20 @@ const J = (o) => JSON.stringify(o);
   ok('tired: the words say so', r2.said.some(t => /tired/.test(t)), J(r2.said));
   const r3 = hunt({ id: 'lion', gear: lionGear, hp: 40 });
   ok('setting out hurt (under half their ceiling): it wounds them', r3.wound > 0, J(r3));
+  // CORNERED AT THE KILL (the lead, 2026-12-27: mutant hunt-cause-cornered
+  // lived, since every scene above sets its gear from the same threat): a
+  // closed hunt's threat is the animal's own times threatBy.cornered. The
+  // same lion read with cornered made to add nothing (the data's factor set
+  // to 1, put back after) is the control the check must fail on.
+  const tbc = (((Game.data.characterGen || {}).workFood || {}).huntWound || {}).threatBy || {};
+  const corner0 = tbc.cornered;
+  const wCorner = why('lion', { alone: true });
+  tbc.cornered = 1;
+  const wFlat = why('lion', { alone: true });
+  tbc.cornered = corner0;
+  const cornerAdds = (w, flat) => w.causes.includes('cornered') && flat.threat > 0 && w.threat > flat.threat && Math.abs(w.threat - flat.threat * corner0) < 1e-9;
+  ok('cornered at the kill adds to the threat, by the data\'s own factor', corner0 > 1 && cornerAdds(wCorner, wFlat), J({ corner0, wCorner, wFlat }));
+  ok('control: a read where cornered adds nothing fails that check', !cornerAdds(wFlat, wFlat), J(wFlat));
   // stalking is not a strike: days already after lions leave the threat as it is
   v.huntStalk = v.huntStalk || {};
   const stalk0 = v.huntStalk[H];
