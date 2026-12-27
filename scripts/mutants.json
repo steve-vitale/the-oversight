@@ -40007,8 +40007,8 @@
    "area": "gardens",
    "why": "a resident whose trade works plants no longer counts as one who may sow; test-garden-sow's trade-alone scene must see it",
    "file": "src/js/gardenCultivation.js",
-   "find": "const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
-   "replace": "const trade = false;",
+   "find": "return ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/test-garden-sow.js"
@@ -42552,6 +42552,149 @@
    "checks": [
     {
      "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-nobody-knows",
+   "area": "gardens",
+   "why": "the technique does nothing again: nobody holds seed back",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!pid || !this.knowsSeedSaving(vid)) return 0;",
+   "replace": "      return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-everyone-knows",
+   "area": "gardens",
+   "why": "anybody keeps seed, whatever their work was",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!pid || !this.knowsSeedSaving(vid)) return 0;",
+   "replace": "      if (!pid) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-free-seed",
+   "area": "gardens",
+   "why": "a resident's kept seed is extra, not taken out of the food",
+   "file": "src/js/game.js",
+   "find": "(grew > 0 ? (grew - seed) / grew : 1));\n",
+   "replace": "1);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-bearer-free-seed",
+   "area": "gardens",
+   "why": "the bearer's kept seed is extra, not taken out of the food",
+   "file": "src/js/game.js",
+   "find": "        const units = grew - seed;",
+   "replace": "        const units = grew;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-not-spent",
+   "area": "gardens",
+   "why": "sowing leaves the dry seed at Haven",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        store[pid] = (store[pid] || 0) - took;",
+   "replace": "        store[pid] = store[pid] || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-codex-unread",
+   "area": "gardens",
+   "why": "a farming village's codex teaches seed saving and nothing reads it",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;",
+   "replace": "      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-silent",
+   "area": "gardens",
+   "why": "a harvest is short and nobody says why",
+   "file": "src/js/game.js",
+   "find": "${this.plantCalledName(p.pid)} held back to dry for seed.`",
+   "replace": "${this.plantCalledName(p.pid)}.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-saving-past-the-cold",
+   "area": "gardens",
+   "why": "dry seed gets round the winter sowing rule",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-packet-before-frost",
+   "area": "gardens",
+   "why": "the packet sows with the cold still to come",
+   "file": "src/js/game.js",
+   "find": "held.filter(h => h.from === 'packet' && this.gardenPastFrost(h.pid))",
+   "replace": "held.filter(h => h.from === 'packet')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-vault-eaten-sows",
+   "area": "gardens",
+   "why": "seed eaten in a hunger winter is sown afterwards",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!ids.has(id) || u.eaten) continue;",
+   "replace": "        if (!ids.has(id)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
+    }
+   ]
+  },
+  {
+   "id": "seed-packet-unknown-worth",
+   "area": "gardens",
+   "why": "the seed packet tells a player who does not know the plant what it would feed",
+   "file": "src/js/game.js",
+   "find": "${o.guided || o.unknown || o.notFood ?",
+   "replace": "${o.guided || o.notFood ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-seed-saving.js"
     }
    ]
   }

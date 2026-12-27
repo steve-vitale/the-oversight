@@ -7803,7 +7803,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (budget <= 0) break;
           if (!this.plotRipe(p, gday) || !eats(p) || this.gardenWaitsInGround(p, gday)) continue;
           const legacy = this.gardenCropProfile(p).version !== 2;
-          const delivered = Math.round(this.plotYieldKcal(p) * (legacy ? 0.8 * eff : 1));
+          // SEED SAVING: a knower holds a little back to dry (gardenSeedWanted);
+          // it comes out of the food, so the bed gives no more than it did.
+          const grew = this.gardenHarvestUnits(p), seed = legacy ? 0 : this.gardenSeedWanted(vid, p.pid, grew);
+          const delivered = Math.round(this.plotYieldKcal(p) * (legacy ? 0.8 * eff : 1) * (grew > 0 ? (grew - seed) / grew : 1));
+          if (this.gardenSaveSeed(vid, p.pid, seed)) bits.push(`${seed} ${this.plantCalledName(p.pid)} held back to dry for seed.`);
           budget -= this.gardenLabour(p, 'harvest');
           // One store deposit per keeping time, its origins weighted by food.
           const kd = this.gardenKeepDays(p), st = stores.get(kd) || { kcal: 0, parts: [] };
@@ -25276,6 +25280,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           notFood: !guided && plant.edibility === 'avoid' && ((entry && entry.level) || 0) >= 2,
           guided, guide, from: 'pack' });
       }
+      // Seed that is not food: Haven's dry seed (seed saving), then what you
+      // hold that says it is seed (gardenHeldSeed). At Haven only.
+      try {
+        if (!(this.state.scholar || {}).exiled && this.playerTile().type === 'haven') {
+          const store = (this.state.village || {}).seedStore || {}, extra = [];
+          for (const pid of Object.keys(store)) if (this.seedYouKnow(pid)) extra.push({ pid, from: 'dry', units: store[pid] });
+          const held = this.gardenHeldSeed();
+          extra.push(...held.filter(h => h.from === 'packet' && this.gardenPastFrost(h.pid)));
+          // a vault holds every crop you know: show the few that feed Haven best
+          extra.push(...held.filter(h => h.from === 'vault').map(h => ({ h, w: this.gardenSowValue(h.pid, this.seedYouKnow(h.pid).form).perDay || 0 }))
+            .filter(x => x.w > 0).sort((a, b) => (b.w - a.w) || (a.h.pid < b.h.pid ? -1 : 1)).slice(0, 3).map(x => x.h));
+          for (const e of extra) {
+            if (seen[e.pid] || e.units < 2) continue;
+            const plant = (this.data.plants || []).find(p => p.id === e.pid), entry = codex[e.pid], known = !!this.seedYouKnow(e.pid);
+            const val = this.gardenSowValue(e.pid, plant.form), prof = this.gardenProfile(e.pid);
+            seen[e.pid] = true;
+            opts.push({ pid: e.pid, name: known ? plant.name : 'what is in the seed packet', form: plant.form, units: e.units, growthDays: val.ripeIn,
+              singleHarvest: prof.singleHarvest, regrowDays: prof.regrowDays, kcalEach: known ? plant.caloriesPerUnit : null,
+              ripeDay: val.ripeDay, frost: val.frost, again: val.again, longWait: val.longWait,
+              kcalHarvest: known ? val.kcalHarvest : null, perDay: known ? val.perDay : null,
+              notFood: known && plant.edibility === 'avoid' && ((entry && entry.level) || 0) >= 2,
+              guided: false, guide: null, unknown: !known, from: e.from, item: e.item || null });
+          }
+        }
+      } catch (eD) { console.warn('[garden] dry seed options', eD); }
       // Seed of a plant you know in Haven's pantry, when you may sow from it
       // (pantrySeedRule) and your pack holds none of it.
       try {
@@ -25315,6 +25344,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let need = 2;
       const fromPantry = opt.from === 'pantry';
       const inv = fromPantry ? ((this.state.village || {}).pantry || []) : this.state.scholar.inventory;
+      // not food: the dry seed, the packet or the vault (gardenSeedSpend)
+      if (['dry', 'packet', 'vault'].includes(opt.from)) need -= this.gardenSeedSpend(plantId, need, opt.from, opt.item);
       for (let i = inv.length - 1; i >= 0 && need > 0; i--) {
         if (inv[i].plantId !== plantId) continue;
         if (fromPantry && this.isSpoiled && this.isSpoiled(inv[i])) continue;
@@ -25455,12 +25486,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       };
       let totalKcal = 0, harvestWork = 0;
       let allKnown = true, needsPrep = false;
-      const bits = [], pooledBits = [], deferredBits = [];
+      const bits = [], pooledBits = [], deferredBits = [], seedBits = [];
       let took = false;
       for (const p of ripe) {
         const plant = (this.data.plants || []).find(x => x.id === p.pid) || {};
-        const kcal = this.plotYieldKcal(p);
-        const units = this.gardenHarvestUnits(p);
+        const grew = this.gardenHarvestUnits(p);
+        // SEED SAVING: what you hold back to dry comes out of the food; put by
+        // only once the harvest is really taken (below).
+        const seed = this.gardenCropProfile(p).version === 2 ? this.gardenSeedWanted(this.villagerId, p.pid, grew) : 0;
+        const units = grew - seed;
+        const kcal = Math.round(this.plotYieldKcal(p) * (grew > 0 ? units / grew : 1));
+        const putBy = () => { if (this.gardenSaveSeed(this.villagerId, p.pid, seed)) seedBits.push(`${seed} ${this.plantCalledName(p.pid)}`); };
         // Growing it does not identify it, shell it or make it safe raw.
         // Use the same physical food contract as wild harvests.
         const known = this.plantKnown(p.pid);
@@ -25478,6 +25514,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const itemKcal = (item.kcalEach || 0) * units;
         if (this.canCarry(plotKg)) {
           this.state.scholar.inventory.push(item);
+          putBy();
           allKnown = allKnown && known;
           needsPrep = needsPrep || item.edible === false || !!item.needsCooking;
           totalKcal += kcal; harvestWork += pickWork;
@@ -25497,6 +25534,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             needsCooking: item.needsCooking, rawKcal: item.rawKcal, cookedKcal: item.cookedKcal,
             parasiteRisk: item.parasiteRisk, harvestShares:item.harvestShares, gardenShares:item.gardenShares }, 500);
           harvestWork += pickWork;
+          putBy();
           this.gardenNoteHarvest(this.villagerId);
           this.gardenHarvestTaken(p, day);
           pooledBits.push(`${units}\u00d7 ${item.name} (${plotKg} kg, ${itemKcal} kcal)`);
@@ -25507,7 +25545,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const n = Math.min(units - 1, Math.floor((packCap - this.packWeight()) / (item.kg || 0.1)));
           const part = { ...item, units: n };
           this.state.scholar.inventory.push(part);
-          p.pickedUnits = (p.pickedUnits || 0) + n;
+          p.pickedUnits = (p.pickedUnits || 0) + n + seed;
+          putBy();
           allKnown = allKnown && known;
           needsPrep = needsPrep || item.edible === false || !!item.needsCooking;
           totalKcal += Math.round(kcal * n / Math.max(1, units)); harvestWork += pickWork * n / Math.max(1, units);
@@ -25523,6 +25562,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (bits.length) this.say(`Harvest: ${bits.join(', ')}.${allKnown ? ` About ${totalKcal} kcal before preparation.` : ''}${needsPrep ? ' Check Pack for identification or preparation before eating.' : ''}`);
+      if (seedBits.length) this.say(`You hold back ${seedBits.join(' and ')} to dry for seed. It stays at Haven and it won't spoil.`);
       if (pooledBits.length) this.say(`Your pack is full (${packKgBefore} kg of ${packCap} kg) — ${pooledBits.join(', ')} ${pooledBits.length > 1 ? 'go' : 'goes'} straight to the pantry instead.`);
       // Deferral narrates once per day: workGarden calls harvest
       // twice per counterPlay, and the second call must not repeat
@@ -25607,6 +25647,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let opts = [];
         try { opts = this.sowOptions() || []; } catch (e) {}
         if (!opts.length) {
+          // The seed packet says when it wants planting.
+          try { if (this.gardenHeldSeed().some(h => h.from === 'packet')) return { ok: false, short: 'after last frost', reason: 'The seed packet says to plant after last frost. There is cold still to come before it would ripen.' }; } catch (eSK) { console.warn('[garden] packet word', eSK); }
           // SEED IN THE PANTRY (w8 2026-12-26): when Haven's pantry holds
           // seed of a plant you know, say so instead of sending you to forage.
           let held = [];
@@ -25796,7 +25838,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // play loop's garden card): when it ripens, what a harvest gives if you
     // know the plant, and how often.
     gardenSeedNote(o, units) {
-      const bits = [`2 of ${units} ${o.from === 'pantry' ? "from Haven's pantry" : 'from your pack'}`, o.ripeDay != null ? `ripe on day ${o.ripeDay}` : 'the cold kills it before it ripens'];
+      const bits = [o.from === 'dry' ? "Haven's dry seed" : o.from === 'packet' ? (o.unknown ? 'enough for one bed' : 'from the seed packet') : o.from === 'vault' ? 'from the seed you carry' : `2 of ${units} ${o.from === 'pantry' ? "from Haven's pantry" : 'from your pack'}`, o.ripeDay != null ? `ripe on day ${o.ripeDay}` : 'the cold kills it before it ripens'];
       // Against a day's foraging, and with the garden magic the player knows
       // of (under glass when the bed it goes in is): gardenBedWorth.
       let w = null;
@@ -25808,7 +25850,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (w && w.magic) {
         const m = w.magic, today = (this.state.scholar || {}).day || 0;
         bits.push(`with ${this.gardenMagicWho(m)} magic${w.glass ? ' under glass' : ''}: ` + (Number.isFinite(m.ripeIn)
-          ? `ripe on day ${today + m.ripeIn}${o.guided || o.notFood ? '' : ', ' + this.gardenForageWords(m.kcal, w.forageDay)}`
+          ? `ripe on day ${today + m.ripeIn}${o.guided || o.unknown || o.notFood ? '' : ', ' + this.gardenForageWords(m.kcal, w.forageDay)}`
           : 'the cold stops it'));
       }
       return bits.join(' · ');

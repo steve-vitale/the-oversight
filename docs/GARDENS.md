@@ -53,6 +53,14 @@ What changed (rules in the `gardenCultivation.js` header; proof
   bed-day, not by quickest growth. A seed that takes more than 120 days
   (`sowHorizonDays`) says "a long wait", and both bots pass it over. A guided seed (a villager knows it, you don't) shows its
   timing but never its food.
+- **Seed saving** (agent decision, the lead's, 2026-12-27; not Steve's words).
+  Someone whose old work was with plants knows it; the bearer can learn it from
+  a farming village's codex. They hold 2 units of a crop back from the harvest
+  they bring in, up to 2 a crop at Haven. It comes out of the food, is not
+  counted as food and does not spoil. Seed growing wild now is used first, then
+  dry seed, then seed that is food. The seed packet sows one bed once, "after
+  last frost"; a seed vault sows each crop the bearer knows once, until its
+  seed is eaten. The winter sowing rule covers all of it.
 - **A ripe bed does not keep.** The full-pantry rule still sends foragers to
   wood, water and stone, because the wild keeps. The caretaker still picks a
   ripe bed.

@@ -25,6 +25,12 @@
 //   - gardenInSeason(pid, day)
 //   - gardenSeedFor(vid, pid)
 //   - gardenTakeSeed(vid, pid, seed)
+//   - gardenPlantTrade(vid) -> their old work was with plants
+//   - knowsSeedSaving(vid) -> they keep seed from a harvest: a plant trade, or for the bearer the technique out of a farming village's codex
+//   - gardenSeedWanted(vid, pid, units) -> how many of a harvest's units they would hold back as dry seed
+//   - gardenSaveSeed(vid, pid, n) -> n put by in state.village.seedStore
+//   - gardenSeedSpend(pid, n, from) -> the dry seed, packet or vault a sowing used
+//   - gardenHeldSeed() -> [{pid, from, item, units}]: seed the bearer can sow from things they hold (the packet, a seed vault)
 //   - gardenKeeperOffer()
 //   - gardenWorkDue(vid)
 //   - gardenTickBeds()
@@ -102,6 +108,8 @@
 //   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
 //   - who_sows: a resident sows when they work garden magic, have a trade that works plants, or have brought in sowing.learnedHarvests harvests at Haven; anyone else weeds and harvests; the player is not gated (code: gardenMaySow, gardenSowChoice)
 //   - seed_is_real: a resident's seed is gathered from a plant that grows wild here and is in season, its gathering charged as labour, or sowing.seedUnits units taken from their own store or a named pantry row, never when Haven is down to its last night; no seed, no sowing (code: gardenSeedFor, gardenTakeSeed, villagerSowPlot)
+//   - seed_kept_dry: someone who knows seed saving holds sowing.seedUnits units of a crop back from the harvest they bring in, up to that many a crop at Haven; it is not food, is not counted as food, and does not spoil (code: gardenSeedWanted, gardenSaveSeed)
+//   - held_seed_sown: the seed packet sows one bed, once, when no cold day falls before it ripens; a seed vault sows each crop the bearer knows once, until its seed is eaten (code: gardenHeldSeed, gardenSeedSpend)
 //   - keeper_by_asking: a resident whose hands make plants grow asks a keeper who took the beds up and cannot sow them; the keeper answers by temperament or sharing (volunteer.keepsBeds), aloud; a keeper the player named is never asked; each pair asks once (code: gardenKeeperOffer, gardenKeeperTurn, setGardenKeeper)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 //   - honest_card: the garden card says what a bed is worth against a day's foraging, plain and with the strongest garden magic the player knows of (their own, or a resident whose cast they saw), under the glass of the bed it goes in and through the seasons ahead; a resident's unseen magic does not show; Steve: "If you don't know, it doesn't show." (code: gardenMagicKnown, gardenBedWorth, gardenOutlook, game.js gardenChoices and gardenSeedNote, playloop.js gardenCard)
@@ -710,13 +718,78 @@
     // sown. -> {trade, magic, learned}, or null for the player or nobody.
     gardenSowReasons(vid) {
       if (vid == null || vid === this.villagerId) return null;
-      const occ = String(this.getPerson(vid)?.formerOccupation || '').toLowerCase();
-      const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));
+      const trade = this.gardenPlantTrade(vid);
       const magic = !!this.gardenMagicPlan(vid);
       const need = Number((rules().sowing || {}).learnedHarvests);
       const n = ((this.state.village || {}).gardenHarvests || {})[vid] || 0;
       const learned = Number.isFinite(need) && need > 0 && n >= need;
       return { trade, magic, learned };
+    },
+    gardenPlantTrade(vid) {
+      const occ = String(this.getPerson(vid)?.formerOccupation || '').toLowerCase();
+      return ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));
+    },
+    // SEED SAVING (w5 2026-12-27, agent decision, the lead's; not Steve's
+    // words). Farming villages have carried the technique in their codex all
+    // along (game.js strategyTechniques) and nothing read it. Someone who
+    // worked with plants knows it from that work; the bearer can also learn
+    // it from a farming village's codex (studyVillageCodex).
+    knowsSeedSaving(vid = this.villagerId) {
+      if (this.gardenPlantTrade(vid)) return true;
+      return vid === this.villagerId && !!((this.state.codex || {}).techniques || {}).seed_saving;
+    },
+    // Out of a harvest of `units`, how many they hold back to dry for seed:
+    // what a bed takes to sow, less what Haven already holds of that crop,
+    // and never the whole harvest. It comes out of the food.
+    gardenSeedWanted(vid, pid, units) {
+      if (!pid || !this.knowsSeedSaving(vid)) return 0;
+      const full = Math.max(1, Number((rules().sowing || {}).seedUnits) || 2);
+      const held = ((this.state.village || {}).seedStore || {})[pid] || 0;
+      return Math.max(0, Math.min(full - held, Math.floor(units || 0) - 1));
+    },
+    gardenSaveSeed(vid, pid, n) {
+      if (!(n > 0)) return 0;
+      const v = this.state.village, store = v.seedStore || (v.seedStore = {});
+      store[pid] = (store[pid] || 0) + n;
+      return n;
+    },
+    // Seed in things the bearer holds that say so. The seed packet: one bed,
+    // once, "after last frost", so not on a cold day nor with one coming
+    // before the bed is ripe. A seed vault: each crop they know, once, until
+    // it is eaten in a hunger winter (challenge-options.json emptySeeds).
+    gardenHeldSeed() {
+      const H = (rules().sowing || {}).held || {}, s = this.state.scholar || {}, out = [];
+      const units = Math.max(1, Number((rules().sowing || {}).seedUnits) || 2);
+      const ids = new Set();
+      for (const it of (s.inventory || [])) if (it && (it.units ?? 1) > 0) ids.add(it.itemId || it.id);
+      for (const w of Object.values(s.equipped || {})) { const def = w && this.itemDef ? this.itemDef(w) : null; if (def) ids.add(def.id); }
+      const used = s.heldSeed || {};
+      for (const id of Object.keys(H)) {
+        const rule = H[id], u = used[id] || {};
+        if (!ids.has(id) || u.eaten) continue;
+        if (rule.crop) { if (!(u.sown || {})[rule.crop]) out.push({ pid: rule.crop, from: 'packet', item: id, units }); continue; }
+        const plants = (this.data.plants || []).filter(p => this.seedYouKnow(p.id) && ['safe', 'cook'].includes(p.edibility) && p.caloriesPerUnit > 0 && !(u.sown || {})[p.id]);
+        for (const p of plants) out.push({ pid: p.id, from: 'vault', item: id, units });
+      }
+      return out;
+    },
+    // After last frost: no cold day from now until the bed would be ripe.
+    gardenPastFrost(pid, d = day()) {
+      const p = this.gardenProfile(pid), ripe = this.gardenForecast(p, p.maturityDays, d);
+      if (ripe.frost || !Number.isFinite(ripe.days)) return false;
+      for (let i = 0; i <= ripe.days; i++) if (this.gardenColdDay(d + i)) return false;
+      return true;
+    },
+    gardenSeedSpend(pid, n, from, item) {
+      if (from === 'dry') {
+        const store = (this.state.village || {}).seedStore || {}, took = Math.min(n, store[pid] || 0);
+        store[pid] = (store[pid] || 0) - took;
+        if (!(store[pid] > 0)) delete store[pid];
+        return took;
+      }
+      const s = this.state.scholar, all = s.heldSeed || (s.heldSeed = {}), u = all[item] || (all[item] = {});
+      (u.sown || (u.sown = {}))[pid] = day();
+      return n;
     },
     // gardenGrowsWildHere(pid): the plant grows wild on Haven's ground: the
     // region's own forage table, its bushes, or a nut of its trees (the same
@@ -760,6 +833,8 @@
       const d = day();
       const fresh = i => i && i.plantId === pid && (i.units || 0) > 0 && !(i.spoilDay != null && i.spoilDay <= d);
       const have = rows => rows.filter(fresh).reduce((t, i) => t + (i.units || 0), 0);
+      // Dry seed before anything that is food. Whoever sows may use it.
+      if ((((this.state.village || {}).seedStore || {})[pid] || 0) >= units) return { how: 'dry', labourDays: 0, units };
       const own = ((this.state.village || {}).ownStores || {})[vid] || [];
       if (have(own) >= units) return { how: 'carried', labourDays: 0, units };
       const pantry = (this.state.village || {}).pantry || [];
@@ -774,6 +849,7 @@
     // names (gathered seed costs labour only). -> units taken
     gardenTakeSeed(vid, pid, seed) {
       if (!seed || seed.how === 'gathered') return 0;
+      if (seed.how === 'dry') return this.gardenSeedSpend(pid, seed.units, 'dry');
       const v = this.state.village || {}, d = day();
       const rows = seed.how === 'carried' ? (((v.ownStores || {})[vid]) || []) : (v.pantry || []);
       let need = seed.units, took = 0;
