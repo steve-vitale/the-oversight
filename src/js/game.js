@@ -38295,7 +38295,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.pelletRadiationTick(); } catch (e) {}
       // ECOLOGY (Steve 2026-10-07): wildlife lives whether you're watching or not
       try { this.simEcology(); } catch (e) {}
+      // killed by what was still alive in your own trap (trapMeet): said as that, not as hunger
+      const preTraps = scholar.health;
       this.checkTraps();
+      if (preTraps > 0 && scholar.health <= 0 && !res.killedBy) res.killedBy = 'injuries';
       try { this.checkNets(); } catch (e) {}
       try { this.checkGenesis(); } catch (e) {}
       // THE COMMONS (depletion 2026-10-10): strain accrued today becomes

@@ -46383,8 +46383,8 @@
    "area": "prey",
    "why": "a starving bearer is as quick as a fed one; test-trap-alive.js must fail",
    "file": "src/js/fieldStores.js",
-   "find": " || (s.kcal || 0) < cfg.bearerHungryKcal",
-   "replace": "",
+   "find": "tired: spent || hungry,",
+   "replace": "tired: spent,",
    "checks": [
     {
      "cmd": "scripts/godpath/test-trap-alive.js"
@@ -46437,6 +46437,32 @@
    "file": "src/js/fieldStores.js",
    "find": "if (!w.dmg) {",
    "replace": "if (!w.dmg || Math.random() < 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-dies-of-hunger",
+   "area": "prey",
+   "why": "killed at your own pit, you are said to have starved; test-trap-alive.js must fail",
+   "file": "src/js/game.js",
+   "find": "if (preTraps > 0 && scholar.health <= 0 && !res.killedBy) res.killedBy = 'injuries';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-told-last",
+   "area": "prey",
+   "why": "the wound is told after the weight of the meat; test-trap-alive.js must fail",
+   "file": "src/js/nightWord.js",
+   "find": "said.sort((a, b) => /is alive in the /.test(b) - /is alive in the /.test(a));",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-trap-alive.js"

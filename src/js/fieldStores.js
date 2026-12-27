@@ -82,21 +82,21 @@
       const known = ((((this.state.codex || {}).recipes || {})[recipe.id] || {}).level || 0) >= 3;
       const gear = Math.max(0, this.weaponBonus() || 0) / 100;
       const temp = (((this.vpOf && this.vpOf(this.villagerId)) || {}).personality || {}).temperament || 'steady';
+      const spent = (s.energy == null ? 100 : s.energy) < cfg.tiredEnergy, hungry = (s.kcal || 0) < cfg.bearerHungryKcal;
       const w = this.huntDutyWoundWhy({
-        faced: animal.id, kcal: 1, gear, known, alone: !this.partyMembers().length,
-        tired: (s.energy == null ? 100 : s.energy) < cfg.tiredEnergy || (s.kcal || 0) < cfg.bearerHungryKcal,
+        faced: animal.id, kcal: 1, gear, known, alone: !this.partyMembers().length, tired: spent || hungry,
         hurt: (s.health == null ? 100 : s.health) < cfg.hurtShare * this.maxHealth(),
       }, this.villagerCompetence(this.villagerId, 'hunt'), temp);
       if (!(w.threat > 0)) return null;
       const has = c => w.causes.includes(c), and = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
-      const open = `The ${animal.name.toLowerCase()} is alive in the ${recipe.name.toLowerCase()}. ${known ? how.safe + ', like the recipe says' : how.careless}.`;
+      const open = `The ${animal.name.toLowerCase()} is alive in the ${recipe.name.toLowerCase()}. ${known ? how.safe + ', like the recipe says' : how.careless}`;
       if (!w.dmg) {
         // small teeth are not worth a line every dawn
-        if (w.threat >= 1) this.say(known ? open + ' It never touches you.' : `${open} You are quick enough, this time. ${how.next}`);
+        if (w.threat >= 1) this.say(known ? open + '. It never touches you.' : `${open}. You are quick enough, this time. ${how.next}`);
         return Object.assign({ known }, w);
       }
-      const you = [has('alone') && 'alone', !gear && 'unarmed', has('tired') && 'worn out', has('hurt') && 'already hurt'].filter(Boolean);
-      const why = (you.length ? ` You are ${and(you)}${has('rut') ? ', and it is in rut' : ''}.` : has('rut') ? ' It is in rut.' : '');
+      const you = [has('alone') && 'alone', !gear && 'unarmed', hungry && 'hungry', spent && 'worn out', has('hurt') && 'already hurt'].filter(Boolean);
+      const why = (you.length ? `, ${known ? 'but you are ' : ''}${and(you)}` : '') + '.' + (has('rut') ? ' It is in rut.' : '');
       const lost = this.encHurt(w.dmg); // through addHealth: worn gear can turn it
       const venom = lost > 0 && animal.venom;
       if (venom) this.applyStatus('scholar', 'poison', { name: animal.venom, source: 'the ' + animal.name.toLowerCase() });

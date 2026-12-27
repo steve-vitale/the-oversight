@@ -43,9 +43,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const same = await meet('pit_trap', 'wild_boar');
   ok('the same boar met the same way costs the same', same.lost === down.lost, [down.lost, same.lost].join());
   const worn = await meet('pit_trap', 'wild_boar', { level: 3, bonus: 20, s: { energy: 10 } });
-  ok('know it but worn out, and it reaches you', worn.lost > 0 && worn.lost < down.lost && /worn out/.test(worn.text), JSON.stringify(worn));
+  ok('know it but worn out, and it reaches you', worn.lost > 0 && worn.lost < down.lost && /but you are alone and worn out/.test(worn.text), JSON.stringify(worn));
   const starved = await meet('pit_trap', 'wild_boar', { level: 3, bonus: 20, s: { kcal: 100 } });
-  ok('starving counts as worn out', starved.lost === worn.lost, [starved.lost, worn.lost].join());
+  ok('an empty belly slows you as much, and is said as hunger', starved.lost === worn.lost && /but you are alone and hungry/.test(starved.text), JSON.stringify([worn.lost, starved]));
   const bled = await meet('pit_trap', 'wild_boar', { level: 3, bonus: 20, s: { health: 40 } });
   ok('already hurt tells against you too', bled.lost > 0 && /already hurt/.test(bled.text), JSON.stringify(bled));
   const pair = await meet('pit_trap', 'wild_boar', { party: ['x'] });
@@ -68,6 +68,20 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('a snapping turtle in the weir has your fingers, as the recipe warns', turtle.lost > 0 && /into the weir/.test(turtle.text), JSON.stringify(turtle));
   const crushed = await meet('deadfall', 'white_tailed_deer');
   ok('control: a deadfall kills, so the same deer costs nothing', crushed.caught && crushed.lost === 0 && !/is alive in/.test(crushed.text), JSON.stringify(crushed));
+
+  // ---- what you wake to, and what it says killed you ----
+  await meet('pit_trap', 'wild_boar');
+  const told = (G.state.nightWord.items || []).filter(i => i.kind === 'trap');
+  ok('at first light the boar is told first, before the weight of it', told.length > 1 && /is alive in the pit trap/.test(told[0].text) && told[0].mine, JSON.stringify(told));
+  const at = [G.map.px, G.map.py]; G.map.px = 2; G.map.py = 2;
+  const rites = []; const die0 = G.bearerDies; G.bearerDies = function (c) { rites.push(c); this.over = true; };
+  const care = { trapMeet: G.trapMeet }; G.trapMeet = function (r, a) { this.state.scholar.health = 12; return care.trapMeet.call(this, r, a); };
+  const cheat0 = G.maybeCheatDeath; G.maybeCheatDeath = () => false;
+  T.wildlife = { wild_boar: 3 }; T.trapShy = {}; T.traps = [{ recipeId: 'pit_trap', setDay: s.day - 1, uses: 5, mx: 4, my: 4, near: 1 }]; G.state.codex.recipes.pit_trap = { level: 1 };
+  Object.assign(s, { health: 100, kcal: 2000, hydration: 90, energy: 90 }); G.simEcology = () => {};
+  await quietLog(() => G.endDay());
+  G.trapMeet = care.trapMeet; G.bearerDies = die0; G.maybeCheatDeath = cheat0; G.over = false; s.health = 100; [G.map.px, G.map.py] = at;
+  ok('killed by a boar in your own pit, you did not die of hunger', rites[0] === 'injuries', JSON.stringify(rites));
 
   // ---- failing control: without the meeting, the careless climb is free ----
   const meet0 = G.trapMeet; G.trapMeet = () => null;
