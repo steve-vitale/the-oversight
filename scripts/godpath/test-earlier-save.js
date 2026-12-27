@@ -2,7 +2,9 @@
 'use strict';
 // test-earlier-save.js (quick): a save that cannot be read costs one save, not
 // the run (docs/TIME-SETTLEMENT.md, The save before this one). Every reload is
-// a fresh process that gets only the bytes left on "disk".
+// a fresh process that gets only the bytes left on "disk". What happened before
+// the app was closed is played in one process, a new run on a cleared disk each
+// time: a load apiece was half this test's minutes (w16 2026-12-27).
 //   node scripts/godpath/test-earlier-save.js [scenario]
 const K = require('./lib'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const RUN = 'scattering-save-v1-', COPY = 'scattering-earlier-save-', ASIDE = 'scattering-save-quarantine-scattering-save-v1-';
@@ -15,15 +17,15 @@ globalThis.localStorage = {
   setItem(k, v) { v = String(v); const was = blobs.has(k) ? k.length + blobs.get(k).length : 0; if (used() - was + k.length + v.length > limit) throw Error('QuotaExceededError (prepared)'); blobs.set(k, v); if (onWrite) onWrite(k, v); },
 };
 const runKey = () => [...blobs.keys()].find(k => k.startsWith(RUN)) || ([...blobs.keys()].find(k => k.startsWith(COPY)) || '').slice(COPY.length);
-const put = () => fs.writeFileSync(DISK, JSON.stringify([...blobs]));
 const get = () => { for (const [k, v] of JSON.parse(fs.readFileSync(DISK, 'utf8'))) blobs.set(k, v); };
 const break1 = { corrupt: v => v.slice(0, v.length >> 1) + '\u0000' + v.slice((v.length >> 1) + 40), truncated: v => v.slice(0, v.length >> 1), empty: () => '', 'not-a-save': () => '{"hello":1}', 'part-missing': v => { const s = JSON.parse(v); delete s.scholar; return JSON.stringify(s); } };
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) { pass++; console.log('  ok   ' + m); } else { fail++; console.log('  FAIL ' + m + (x === undefined ? '' : ' :: ' + JSON.stringify(x))); } };
 
 // Three committed saves of one run: day 5, then day 6, then day 7.
+let game = null;
 async function play(days) {
-  const G = await K.load({ seed: 7 }); K.newRun(G);
+  const G = game || (game = await K.load({ seed: 7 })); K.newRun(G);
   for (const d of days || [5, 6, 7]) { G.state.scholar.day = d; if (G.save() !== true) throw Error('prepared save failed'); }
   return G;
 }
@@ -40,7 +42,7 @@ const first = { // what happened before the app was closed
     G.progDaily = function () { const r = pre.apply(this, arguments); this.state.probe = { pre: 1 }; this.save(); return r; };
     G.overtimeTick = function () { const r = post.apply(this, arguments); (this.state.probe = this.state.probe || {}).post = 1; this.save(); return r; };
     onWrite = (k, v) => { if (k.startsWith(COPY) || k.startsWith(RUN)) wrote.push(JSON.parse(v)); };
-    G.tickAction(1); G.save();
+    try { G.tickAction(1); G.save(); } finally { G.progDaily = pre; G.overtimeTick = post; }
     ok(wrote.length >= 3 && wrote.some(w => w.probe), 'a night was slept and saved', wrote.length);
     ok(wrote.every(w => !!(w.probe || {}).pre === !!(w.probe || {}).post), 'neither the save nor its copy ever holds the middle of a night');
   },
@@ -84,6 +86,8 @@ const first = { // what happened before the app was closed
     ok(G.save() === true, 'a damaged save on disk never stops the next one');
     ok(JSON.parse(blobs.get(COPY + k)).scholar.day === 6, 'damaged bytes never replace the good copy');
     ok([...blobs].some(([a, b]) => a.startsWith(ASIDE) && b === 'x'.repeat(50)), 'the damaged bytes are set aside before they are written over');
+    const half = JSON.parse(blobs.get(k)); delete half.village; blobs.set(k, JSON.stringify(half)); G.state.scholar.day = 9;
+    ok(G.save() === true && JSON.parse(blobs.get(COPY + k)).scholar.day === 6 && JSON.parse(blobs.get(k)).scholar.day === 9, 'nor does a save with a part missing');
     ok(G.takeQuarantineNotice() === null, 'nothing was lost, so nothing is announced');
   },
   async otherTab() {
@@ -147,23 +151,38 @@ const SCENES = {
 };
 for (const [how, f] of Object.entries(break1)) SCENES[how] = ['plain', cur(f), 'earlier'];
 
+// Every scene's before, one after another. 'full' leads: a missing copy is
+// reported once a session, and it counts the report.
+async function before(dir, names) {
+  for (const s of names.filter(n => n === 'full').concat(names.filter(n => n !== 'full'))) {
+    blobs.clear(); limit = Infinity; onWrite = null;
+    console.log('SCENE ' + s);
+    await first[SCENES[s][0]]();
+    if (SCENES[s][1]) SCENES[s][1]();
+    fs.writeFileSync(path.join(dir, s + '.json'), JSON.stringify([...blobs]));
+    console.log('PLAYED ' + s);
+  }
+}
+
 async function main() {
   const [scene, half] = process.argv.slice(2);
-  if (half) {
-    const [a, damage, b] = SCENES[scene];
-    if (half === 'before') { await first[a](); if (damage) damage(); put(); }
-    else await then[b](await reload(), scene);
-    process.exit(fail ? 1 : 0);
-  }
+  if (scene === '--before') { await before(half, process.argv.slice(4)); process.exit(fail ? 1 : 0); }
+  if (half === 'after') { await then[SCENES[scene][2]](await reload(), scene); process.exit(fail ? 1 : 0); }
   let bad = 0, n = 0;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'earlier-save-'));
-  for (const s of scene ? [scene] : Object.keys(SCENES)) for (const h of SCENES[s][2] ? ['before', 'after'] : ['before']) {
-    const r = cp.spawnSync(process.execPath, [__filename, s, h], { encoding: 'utf8', maxBuffer: 20e6, env: Object.assign({}, process.env, { EARLIER_SAVE_DISK: path.join(dir, s + '.json') }) });
-    const lines = r.stdout.split('\n').filter(l => /^  (ok|FAIL)/.test(l));
-    n += lines.filter(l => /^  ok/.test(l)).length;
-    if (lines.length) console.log(s + '\n' + lines.join('\n'));
-    if (r.status !== 0) { bad++; if (!lines.some(l => /FAIL/.test(l))) console.log('  FAIL ' + s + ' ' + h + ' stopped: ' + r.stderr.slice(-600)); }
-    if (h === 'after' && !lines.length) { bad++; console.log('  FAIL ' + s + ': no check ran'); }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'earlier-save-')), names = scene ? [scene] : Object.keys(SCENES);
+  const child = (args, disk) => cp.spawnSync(process.execPath, [__filename, ...args], { encoding: 'utf8', maxBuffer: 20e6, env: Object.assign({}, process.env, { EARLIER_SAVE_DISK: disk }) });
+  const told = (what, out, r, needed) => {
+    const lines = out.split('\n').filter(l => /^  (ok|FAIL)/.test(l));
+    n += lines.filter(l => /^  ok/.test(l)).length; bad += lines.filter(l => /^  FAIL/.test(l)).length;
+    if (lines.length) console.log(what + '\n' + lines.join('\n'));
+    if (needed && !lines.length) { bad++; console.log('  FAIL ' + what + ': no check ran' + (r.stderr ? ' :: ' + r.stderr.slice(-600) : '')); }
+    else if (r.status !== 0 && !lines.some(l => /FAIL/.test(l))) { bad++; console.log('  FAIL ' + what + ' stopped: ' + r.stderr.slice(-600)); }
+  };
+  const b = child(['--before', dir, ...names], '');
+  for (const s of names) {
+    const part = (b.stdout.split('SCENE ' + s + '\n')[1] || '').split('\nSCENE ')[0], played = part.includes('PLAYED ' + s);
+    told(s, part, { status: played ? 0 : 1, stderr: b.stderr }, !SCENES[s][2]);
+    if (SCENES[s][2] && played) { const r = child([s, 'after'], path.join(dir, s + '.json')); told(s, r.stdout, r, true); }
   }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(`\nearlier-save: ${n} passed, ${bad} failed`);

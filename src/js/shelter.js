@@ -19,6 +19,7 @@
 //   - shelterSortie()
 //   - shelterCallHelp()
 //   - musterCfg(), musterThreatDist(), musterWillGo(vid), musterDriveOff(m), musterSortieParty()
+//   - musterWatchReach() -> the ground Haven watches for a wave-4+ beast: the muster's stand-down reach (it musters at 2, stands down past this)
 // rules:
 //   - engine_honest_movement: sheltering moves real node state (npcSetNode) and the real door sub-state (npcSetInside) — never narration alone (code: shelter.js — shelterVillagers)
 //   - protection_is_mechanical: the wild jump, raid draft, and duty loops each exclude sheltered villagers by flag read, not by beat text (code: shelter.js — isSheltered; game.js — villagerMonsterTick; havenGrowth.js — havenRaidTick; game.js — duty loops)
@@ -155,13 +156,18 @@
   // - A threat the player stood down for is NOT re-mustered (stamped on the
   //   monster instance — a new threat re-musters). shelterMuster() clears
   //   the stamps: the player re-mustering on purpose.
+  // The ground Haven watches for a wave-4+ beast: the muster's stand-down
+  // reach (the hysteresis above). havenWork.js lays in the siege's wood when
+  // a beast is seen on it before the muster (w12 2026-12-27).
+  function musterWatchReach() { return 3; }
+
   function shelterMusterCheck() {
     const v = this.state.village;
     if (!v || !v.roster) return { mustered: false };
     const mustered = !!v.shelterMustered;
     // HYSTERESIS: muster at radius 2, stand down only past radius 3.
     let threat = null;
-    try { threat = this.shelterThreatNearHaven ? this.shelterThreatNearHaven(mustered ? 3 : 2) : null; } catch (e) { threat = null; }
+    try { threat = this.shelterThreatNearHaven ? this.shelterThreatNearHaven(mustered ? this.musterWatchReach() : 2) : null; } catch (e) { threat = null; }
     if (threat && threat.monster && threat.monster.shelterStoodDown) threat = null;
     const day = (this.state.scholar || {}).day || 0;
     if (threat && !mustered) {
@@ -602,6 +608,7 @@
     shelterMuster,
     shelterStandDown,
     musterCfg,
+    musterWatchReach,
     musterThreatDist,
     musterYardOpen,
     musterWillGo,

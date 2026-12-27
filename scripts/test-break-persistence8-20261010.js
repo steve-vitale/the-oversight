@@ -91,7 +91,7 @@ function reseed(s) { rng = mulberry32(s); }
 
 // ---- full module list in index.html order (minus DOM-only) ----
 global.window = global;
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
+const FILES = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
   'src/js/game.js', 'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js',
   'src/js/truth.js', 'src/js/contests.js', 'src/js/broadcast.js', 'src/js/contestEngine.js',
@@ -628,6 +628,7 @@ console.log('\n--- M: dead code + migration registry ---');
   sandbox.window = sandbox; sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(bumped, sandbox);
+  vm.runInContext(srcOf('src/js/engine/farCopy.js'), sandbox);
   const Sx = sandbox.Scattering;
   Sx.state.MIGRATIONS[2] = (s) => { s.migratedByTest = true; return s; };
   const oldSave = {

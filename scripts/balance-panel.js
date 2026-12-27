@@ -255,13 +255,11 @@ function install(G) {
       }
       // Legacy plain-id `Game.activateAbility` (blood_magic, time_skip, dowsing,
       // echo_location, field_medicine, herbal_remedy, purify, compost_king,
-      // cannibal_frenzy) always returns `null` after `_activateAbilityInner`, so
-      // `telemetry-hooks` emits `ability_used` with `ok:false` even when the effect
-      // fired. Composite `ability.action` activates route through `useAbility` and
-      // can set `ok:true`. For those nine IDs, utilization should read
-      // `events.ability_used_by_id` (any fire), not only `ability_used_ok_by_id` /
-      // `abilityAccepted`. Fixing the Game return is a separate authorized change.
-      // Source: OVE-188 / tip `a628aeaf3`.
+      // cannibal_frenzy) returned `null` until w10 2026-12-27 (OVE-188), so
+      // every legacy press read `ok:false`. It now returns whether the press
+      // fired: from that change on, `ability_used_ok_by_id` and
+      // `abilityAccepted` count fired legacy presses too. Roots observed
+      // before it undercount them; compare both under one Game revision.
       // Additive typed-skill bag (OVE-184): channel int stays for back-compat;
       // future censuses attribute villager field-fight fires via events.skill_used_by_id.
       // skill_used.skill is a held ability id (ffFired), not a separate skills.json space.

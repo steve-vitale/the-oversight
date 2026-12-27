@@ -3364,6 +3364,7 @@
       try { _firstWalk = !!(this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(rid, nx, ny) === 0); }
       catch (eF) { console.warn('[objectives] first walk', eF); }
       try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, nx, ny); } catch (e) { console.warn('[objectives] note place', e); }
+      if (_firstWalk && this.newGround) this.newGround(rid); // Wanderlust (party.js)
       // a water run: standing on water is where the containers are filled
       try {
         if (away && away.waterRun) {
@@ -3804,7 +3805,7 @@
           try { if (_knowsSnare && this.npcSkillUse) this.npcSkillUse(vid, 'snare_wire', 1); } catch (eU) { console.warn('[objectives] snare use', eU); }
           var _an = function (n) { return this.indefArt(n) + ' ' + String(n).toLowerCase(); }.bind(this);
           if (_ln.kcal > 0) {
-            this.stockPantry(_ln.kcal, 'Snared meat');
+            this.stockPantry(_ln.kcal, 'Snared meat', { raw: true });
             if (this.noteFoodBrought) this.noteFoodBrought(vid, _ln.kcal);
             if (playerAtHaven) this.say(`🪤 ${nm} is back from the snares with ${_ln.names.map(_an).join(' and ')}: +${_ln.kcal} kcal to the pantry.`);
             // FELT (villager-learning.js): the catch only their skill made.
@@ -3823,7 +3824,7 @@
           }
           if (_ln.pitKcal > 0) {
             var _pitAn = (this.data.animals || []).find(function (q) { return q.id === _ln.pitIds[0]; }), _pitName = (_pitAn && _pitAn.name) || 'animal';
-            this.stockPantry(_ln.pitKcal, 'Pit meat (' + _pitName + ')');
+            this.stockPantry(_ln.pitKcal, 'Pit meat (' + _pitName + ')', { raw: true });
             if (this.noteFoodBrought) this.noteFoodBrought(vid, _ln.pitKcal);
             if (playerAtHaven) this.say(`🪤 ${nm} is back from the pit line: ${_pitName} in the pit — +${_ln.pitKcal} kcal to the pantry.`);
             try {
@@ -3999,7 +4000,7 @@
           ho.haulKcal = 0; // deposited — don't double-count on re-return
         } catch (e) {}
         if (hk > 0) {
-          try { this.stockPantry(hk, hn); } catch (e) {}
+          try { this.stockPantry(hk, hn, { raw: true }); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, hk); } catch (eB) { console.warn('[objectives] brought haul', eB); }
           if (playerAtHaven) this.say(`🥩 ${nm} is back with meat: +${hk} kcal to the pantry.`);
           try { this.bumpTrust(vid, 1); } catch (e) {}

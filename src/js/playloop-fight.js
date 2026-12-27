@@ -69,6 +69,8 @@
     if (!t) return f.seesYou ? `${who} watches you${f.feel ? ' · ' + f.feel : ''}.` : `${who} has lost sight of you.`;
     if (t.firing) return `${many ? who + ': its' : 'Its'} ${nm || 'beam'} burns across the ground${t.here ? ', toward you' : ''}.`;
     if (!f.known) return `${who} gathers itself for something${t.landsNext ? ' — it comes before your turn' : ''}. ${f.feel ? cap(f.feel) + '.' : ''}`;
+    // What announces itself is told in its own words, and whether you stand in it.
+    if (t.warning) return `${t.warning}${t.here ? ' You are standing in it.' : !t.goes ? '' : t.goes.closest ? ` It goes for whoever is closest: ${t.goes.who}, just now.` : ` It goes for ${t.goes.who}.`}${t.landsNext ? ' It lands before your turn.' : ''}`;
     // An earned name is the attack's own ("Redact"); without one, "its attack".
     const what = nm && !/^attack$/i.test(nm) ? (/^[A-Z]/.test(nm) ? nm : 'its ' + nm) : 'its attack';
     // With company: whom it goes for. The nearest can change with a step, so it is "just now".
@@ -119,6 +121,9 @@
     const by = (g) => list.filter(c => c.group === g);
     const moves = by('move'), acts = by('act'), free = by('free'), ends = by('end'), runs = by('escape');
     const main = [];
+    // Somebody is about to go: it is now or not at all.
+    const stay = free.find(c => c.id === 'free:stay');
+    if (stay) main.push(stay);
     const clear = moves.find(c => c.id === 'move:clear');
     if (clear) main.push(clear);
     // Somebody within reach is bleeding their last: that is offered up front.
@@ -150,7 +155,7 @@
     const run = runs.filter(c => c.check && c.check.clear)[0] || runs[0];
     // Under More: what you could ask of somebody first, then the rest, swaps last.
     const asks = free.filter(c => /^free:order:/.test(c.id) && !main.includes(c));
-    const rest = asks.concat(list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)), free.filter(c => !/^free:order:/.test(c.id)));
+    const rest = asks.concat(list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)), free.filter(c => c !== stay && !/^free:order:/.test(c.id)));
     return { main, end, run, rest };
   }
 
@@ -271,7 +276,7 @@
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
           ${open || (v.mine && st8.more) ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
-          <p class="pl-line pl-fc-tell${tells.length > 1 || tells.join('').length > 88 ? ' two' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
+          <p class="pl-line pl-fc-tell${tells.length > 1 || tells.join('').length > 88 ? ' two' : ''}${sc.foes.some(f2 => f2.tell && f2.tell.warning) ? ' pl-fc-warned' : ''}" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
@@ -343,6 +348,8 @@
       /* two of them about to do something, or a long name to say: both warnings whole, and what was said last gives up a line */
       .pl-fc .pl-fc-tell.two{-webkit-line-clamp:4}
       .pl-fc .pl-fc-tell.two~.pl-fc-log:not(:has(.pl-fc-sign)){-webkit-line-clamp:1}
+      /* what announces itself says it in its own words: they are read whole */
+      .pl-fc .pl-fc-tell.pl-fc-warned{-webkit-line-clamp:5}
       .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines is what a promise may take; test-fight-promise-lines.js fails a longer one (w11, w14) */

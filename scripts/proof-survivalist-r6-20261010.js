@@ -115,6 +115,7 @@ function plantFire(Game, s, x, y, burnTicks) {
     {
       const s = freshGame(Game);
       Game.state.weather = 'cold';
+      Game.nightFreezes = () => true; // a night that freezes by dawn is the cold night (lead 2026-12-27)
       s.mx = 4; s.my = 4;
       plantFire(Game, s, 0, 0, 10); // far corner ember, dies in 10 ticks
       check('E1b ember on grid: quality fireside', Game.sleepQuality() === 'fireside', `quality=${Game.sleepQuality()}`);

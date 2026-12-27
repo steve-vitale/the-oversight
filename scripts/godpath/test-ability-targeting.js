@@ -52,10 +52,15 @@ const T = K.reporter('ability-targeting');
   T.section('data contract');
   const combat = acts().filter(x => x.a.context === 'combat');
   const TYPES = ['self', 'foe', 'ally', 'tile', 'none'];
-  T.ok('every combat action declares one of the five target types', combat.length >= 44 && combat.every(x => TYPES.includes(x.a.target)), combat.filter(x => !TYPES.includes(x.a.target)).map(x => x.key).join(','));
+  // Calm left the fight (w12 2026-12-27): it settles an animal on the hunt,
+  // never a fighter, so it is an explore action with no target and the
+  // combat list is 43, not 44. Asserted, not just dropped.
+  const calm = acts().find(x => x.key === 'animal_ken.calm_beast');
+  T.ok('Calm is not a combat action: explore, aimed at nothing on a fight board', !!calm && calm.a.context === 'explore' && calm.a.target === undefined && !combat.some(x => x.key === 'animal_ken.calm_beast'), JSON.stringify(calm && calm.a));
+  T.ok('every combat action declares one of the five target types', combat.length >= 43 && combat.every(x => TYPES.includes(x.a.target)), combat.filter(x => !TYPES.includes(x.a.target)).map(x => x.key).join(','));
   T.ok('no action still carries the old "monster" vocabulary', acts().every(x => x.a.target !== 'monster'));
   const aimed = combat.filter(x => ['foe', 'ally', 'tile'].includes(x.a.target)).map(x => x.key);
-  T.ok('the aimed set is the one this test proves (a new aimed action needs a proof here)', aimed.sort().join() === ['animal_ken.calm_beast', 'aegis_link.link', 'bird_strike.call', 'blink.blink', 'bribe.pay_off', 'cheese_wheel.hurl', 'come_get_some.goad', 'freeze_tag.tag', 'game_sense.read_stance', 'hogtie.bind', 'intimidating_presence.stare_down', 'mending_hands.mend', 'pack_hunt.sic', 'pocket_sand.throw_sand', 'raise_earth.raise', 'shoulder_check.shove', 'static_toss.toss', 'switcheroo.swap', 'turncoat.persuade'].sort().join(), aimed.join(','));
+  T.ok('the aimed set is the one this test proves (a new aimed action needs a proof here)', aimed.sort().join() === ['aegis_link.link', 'bird_strike.call', 'blink.blink', 'bribe.pay_off', 'cheese_wheel.hurl', 'come_get_some.goad', 'freeze_tag.tag', 'game_sense.read_stance', 'hogtie.bind', 'intimidating_presence.stare_down', 'mending_hands.mend', 'pack_hunt.sic', 'pocket_sand.throw_sand', 'raise_earth.raise', 'shoulder_check.shove', 'static_toss.toss', 'switcheroo.swap', 'turncoat.persuade'].sort().join(), aimed.join(','));
 
   T.section('the bar and the action list carry the type');
   fresh(['pocket_sand', 'rage', 'fear_aura', 'blink', 'mending_hands'], { ally: true });

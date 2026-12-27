@@ -161,6 +161,12 @@
       var t = (target === 'scholar') ? null : target;
       var self = this;
 
+      // Cleared by a deep Purify: nothing of the kind takes hold before dawn.
+      if (effectId === 'poison' && target === 'scholar' && this.purifyHolds && this.purifyHolds('player')) {
+        if (!opts.silent) this.say('Your veins go hot, then cold. Whatever it was finds nothing in you to hold on to.');
+        return false;
+      }
+
       // Immunity (data-driven, e.g. elderCalm vs stun).
       if (def.immuneIf && t && t[def.immuneIf]) {
         if (!opts.silent) {
@@ -573,6 +579,8 @@
               if (n > 0) {
                 n = self.wornDamage(self.villagerId, n, { scene: 'status' });
                 s.health = Math.max(0, (s.health || 0) - n);
+                // The last hit names the night's death (engine/calories.js).
+                s.lastHurt = { cause: def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : (def.name || def.id).toLowerCase(), day: s.day || 0, vid: self.villagerId };
                 var msg = self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n });
                 if (drain > 0) msg += ' (-' + drain + ' hydration)';
                 self.say(msg);

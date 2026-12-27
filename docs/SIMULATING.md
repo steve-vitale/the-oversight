@@ -296,6 +296,12 @@ Count them in an `extraMetrics(Game)` hook passed to `runComparison` (see
 - **Don't read the bearer's state *after* `tbEnd` / `endDay` / `playerDeath`**
   when a death could have happened inside. A successor has replaced them.
   Snapshot before the call.
+- **`runDays` makes its own ctx; `opts.ctx` is not used.** A ctx you pass
+  in stays empty: bot counters (`ctx.vileNeed`, the play loop's `plSkill_*`)
+  land in the harness's ctx. Read them through `lib.tapCtx(policy)`
+  (scripts/godpath/lib.js). Each `runDays` call also makes a fresh ctx and
+  runs the policy's setup again, so calling it in chunks resets bot memory
+  every chunk (w10 2026-12-27, test-press-counts.js).
 - **Single-seed tests are fragile.** If a test needs a specific seed to reach
   some state, pin the state directly instead.
 - **Stale green list?** Run `node scripts/check.js` before trusting a sim on
@@ -816,3 +822,10 @@ not make the general feature census a historical garden-use measurement.
 seeds and count. The road bot (`endgame-reach.js`, policy `capable`) leaves fights by the grid's edge
 and never presses the card's run: 16 paired seeds of a change to that run came out identical and said
 nothing (w14 2026-12-26). `playloop` plays fights from the card.
+
+**Bot change: capable no longer scores Calm as a fight verb (w12 2026-12-27).** Calm reaches an animal
+on the hunt, never a fighter, so `capable`'s fight score and escape entry for `animal_ken.calm_beast`
+could never fire and were removed. No bot presses Calm on the hunt yet. The Calm 16
+(evidence/2026-12-27/w12-calm) ran on the old bot file, the same in both arms, and every run came out
+identical. Later measures run the new file in both arms. Do not compare a pre-change capable arm with
+a post-change one as if only the game moved.

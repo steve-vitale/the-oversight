@@ -83,7 +83,10 @@
   function nameOf(m) {
     try {
       const mid = m.mdef ? m.mdef.id : m.monsterId;
-      const n = (G.monsterDisplayName && mid) ? G.monsterDisplayName(mid) : m.name;
+      // What another beast brings along (a follower, an eye-head) is no species
+      // of the codex: it goes by what it was brought as.
+      const listed = mid && (G.data.monsters || []).some(x => x.id === mid);
+      const n = (G.monsterDisplayName && (listed || !m.name)) ? G.monsterDisplayName(mid) : m.name;
       return String(n || m.name || 'it').replace(/\.+$/, '');
     } catch (e) { warn('name', e); return m.name || 'it'; }
   }
@@ -1008,6 +1011,16 @@
     return { ok: true, clear: false, caught: e.caught.length };
   }
 
+  // What announces itself (encounter.announces) says its blow in its own
+  // written words. A line that counts rounds counts the ones still left.
+  const ROUNDS = ['no rounds', 'one round', 'two rounds', 'three rounds', 'four rounds'];
+  function warningOf(m, tg) {
+    const md = m.mdef || {};
+    if (!(md.encounter || {}).announces) return null;
+    const line = ((md.attacks || []).find(a => a.name === tg.attackName) || {}).telegraph;
+    return line ? line.replace(/\b(two|three|four) rounds\b/, w => ROUNDS[tg.turnsLeft] || w) : null;
+  }
+
   // ---------- the scene ----------
   function frac(m) { return Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))); }
   // How hurt it looks, in words (five bands, no number).
@@ -1031,6 +1044,8 @@
           angle: typeof tg.angle === 'number' ? tg.angle : null,
           goes: goesFor(R, m), // {key, who, closest}: the one it is held on, or whoever is nearest just now
           here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
+          // The Herald's own words for the blow, once it is known (encounter.announces).
+          warning: k ? warningOf(m, tg) : null,
         };
       }
       let shown = null;
@@ -1150,6 +1165,12 @@
     const p = R.p;
     if (!p.acted) list.push({ id: 'end:hold', group: 'end', label: 'Hold still', promise: 'Spend the rest of the turn watching.' });
     else if (p.moveLeft > 0) list.push({ id: 'end:done', group: 'end', label: 'Stay here', promise: 'End your turn where you stand.' });
+    // Somebody has said they are going back: a word keeps them (ofUse.js).
+    try {
+      const going = G.ofUseLeaving ? G.ofUseLeaving() : [];
+      if (going.length) list.push({ id: 'free:stay', group: 'free', label: `Ask ${String(going[0].name).replace(/^(A|An|The) /, w => w.toLowerCase())}${going.length > 1 ? ` and ${going.length - 1} more` : ''} to stay`,
+        promise: `Going back: ${going.every(o => o.leaving.why === going[0].leaving.why) ? going[0].leaving.why : 'each for their own reason'}. Free.` });
+    } catch (e) { warn('leaving', e); }
     try { list = list.concat(escapeChoices(R)); } catch (e) { warn('escape', e); }
     try { markCounters(R, list); } catch (e) { warn('counters', e); }
     return { mine: true, fight: R.f.id || null, round: R.f.round || 0, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, ground: R.ground, scene: scene() };
@@ -1173,6 +1194,7 @@
         return { ok: !!r && (!q || q.mx !== bx || q.my !== by || !G.tbfight || G.tbfight.over), choice: c };
       }
       if (parts[0] === 'free' && parts[1] === 'order') return { ok: !!G.orderMember(parts.slice(3).join(':'), parts[2]).ok, choice: c };
+      if (id === 'free:stay') return { ok: !!G.ofUseStay(), choice: c };
       if (parts[0] === 'free' && parts[1] === 'swap') return { ok: !!G.tbSwapWeapon(parts.slice(2).join(':')), choice: c };
       if (parts[0] === 'escape') return Object.assign(runEscape(parts[1]), { choice: c });
       if (id === 'end:hold') return { ok: !!G.tbPlayerWait(), choice: c };
