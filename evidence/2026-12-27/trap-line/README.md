@@ -230,3 +230,30 @@ Runs: runs-16c.json.gz.
 - **Watched, named now:** resident-days over the whole run, capable. If its
   interval is again wholly below zero, it is traced before any verdict.
 - The gate split by the neighbours' catches (+5) is reported again, beside the rule.
+
+## Result of the confirm (91901-91916, read once, 2026-12-27): PASSED its terms, with playloop close to the line
+
+| | capable | playloop |
+|---|---|---|
+| resident-days in the shared window, arm minus base | +65 [-70, +206] | **-137 [-307, +3]** |
+| lost Havens, base and arm | 3 and 1 of 16 | 1 and 0 of 16 |
+| resident-days, whole run | +20 [-134, +187] | -158 [-388, +54] |
+| deaths | +0.69 [-0.44, +1.94] | +0.25 [-1.75, +2.13] |
+| nights under 60% of need, points | -0.6 [-1.7, +0.2] | +0.8 [-1.4, +3.3] |
+| won | 0.00 [-0.25, +0.25] | +0.06 [-0.13, +0.25] |
+| trap trips a run (that brought food) | 1.8 (0.8) | 3.5 (1.0) |
+
+- **Lost Havens by the lead's count: none.** The arm lost no Haven that the base
+  kept. One was lost in both (capable 91914, day 10); three in the base alone
+  (capable 91903 and 91912, playloop 91915).
+- Capable's whole-run resident-days do not lean below zero this time.
+- **Playloop is not shown to be harmed, and not shown to be safe.** The interval
+  stops 3 resident-days above zero and allows a loss of 307 out of 961.
+  Both sixteens together, put together after the read and so no test: playloop
+  -53 [-178, +74], capable +17 [-71, +104] over 32 pairs each.
+- Gate, playloop: 31 to 37 accepted in the 12 pairs where the neighbours caught
+  at least 5 more, 27 to 24 in the other 4. Resident-days sum to -849 and +26.
+- The line itself is small: 84 trips in 32 runs, 29 with food, 1,369 kcal a trip.
+  One pit made much of it (38 kcal a day in playloop, interval from 0 to 114).
+
+Runs: runs-confirm.json.gz.
