@@ -175,3 +175,9 @@ The lead's decisions on the "waiting on Steve" rows. These are agent decisions, 
 - Rivals up the rungs: stays Steve's (taste).
 - Courting, 0 in 64: first find out why it never fires, with counts at each step. No number changes yet (w11, after branch d).
 - Needs a person (sounds, physical-phone receipts): stays Steve's.
+
+### Open: Beast Calm finds no herd in the Amazon (w13, 2026-12-26)
+
+Herd Dream (Beast Calm's turn) fired only in east_asia in the herd 16 (evidence/2026-12-26/beast-calm-herd/). In the Amazon the herd is met, but Beast Calm's holders there are a vet, a fisherman and a teacher, and their work keeps them off the hunt. That is a question of people and work, not of data.
+Tried and not merged: a lean that tilts Beast Calm holders toward hunting (agent/w13-beast-calm-lean, evidence/2026-12-26/beast-calm-lean/). It caused no measurable hunt-share change, +1.0 points [-4.4, +6.2]. The Amazon cohort was unchanged. Pronghorn and warthog now carry herd marks (agent/w13-herd-data), which is the data side. Their effect on play is unmeasured until the final measures.
+The gap stays open, with no owner and nothing being built. Agent decision (lead), not Steve's words.

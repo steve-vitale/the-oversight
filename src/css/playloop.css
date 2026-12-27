@@ -468,6 +468,8 @@ body.has-unsaved .pl-place .pl-art { height: calc(clamp(170px, 29dvh, 280px) - v
 body.large-text .pl-map-svg { max-height: max(56px, calc(var(--full) - 680px - var(--who, 0px))); }
 body.large-text .pl-dawn.cast .pl-map-svg { max-height: max(56px, calc(var(--full) - 720px - var(--who, 0px))); }
 body.large-text .pl-fc .pl-fc-list .pl-choice small { -webkit-line-clamp: 4; }
+/* a fight's message box: three larger lines, no edge cutting the last */
+body.large-text.pl-fight .ord-narration .dialogue-box { padding: 4px 14px !important; }
 /* With the news folded for room the message gives up a line more (a tap
    still opens it whole). */
 body.large-text .pl-place:has(.pl-news.fold) .pl-line:not(.open) { -webkit-line-clamp: 1; }

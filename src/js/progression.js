@@ -810,8 +810,9 @@
           let detail = {};
           try { detail = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).detail || {}; } catch (e) {}
           const miss = [];
-          if ((detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
-          if ((detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
+          const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
+          if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
+          if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
           if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
@@ -859,8 +860,9 @@
           let detail = {};
           try { detail = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).detail || {}; } catch (e) {}
           const miss = [];
-          if ((detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
-          if ((detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
+          const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
+          if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
+          if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
           if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
@@ -1499,7 +1501,10 @@
           try {
             const mdef = args[1];
             const o = r && r.outcome;
-            if (o && (o === 'vKill' || o === 'mFlee' || o === 'vFlee') && mdef && mdef.id) self.recordDeedFight(mdef.id);
+            // Another haven's party over held ground (heldPlaces.js) fights here
+            // too, led by an 'aid:' person: that is their story, not ours.
+            const theirs = String(args[0]).startsWith('aid:');
+            if (!theirs && o && (o === 'vKill' || o === 'mFlee' || o === 'vFlee') && mdef && mdef.id) self.recordDeedFight(mdef.id);
           } catch (e) {}
           return r;
         };
