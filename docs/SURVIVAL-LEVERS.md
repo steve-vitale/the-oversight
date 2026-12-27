@@ -3117,3 +3117,12 @@ An agent decision on the lead's task from w14's find, not Steve's words. A bow
 could shoot about 20 kinds from outside their blow for free. Survival-affecting
 (fights land harder on bearers and helpers): measured by the danger 16 on seeds
 91801-91816 against 0a90c60774 (evidence/2026-12-27/close-reach). [needs-eyes]
+
+## A pack step keeps a beast within its own blow (2026-12-27, w8, agent/w8-toad-four)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Where a pack beast stands after declaring | game.js tbMonsterTurn, PACK COHESION (keepsClose) | the centroid pull and the surround spread could take it out of its own reach: a Choir Toad held 3-4 squares off, croaking at nothing | no pack step takes it out of its blow's reach (encWantRange), or further off when already short |
+
+An agent decision on the lead's order, not Steve's words. Survival-affecting: pack beasts
+(toads, wolves) now strike from where their blow lands (evidence/2026-12-27/toad-four).

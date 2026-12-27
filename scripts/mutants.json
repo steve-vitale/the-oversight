@@ -46767,6 +46767,19 @@
      "cmd": "scripts/godpath/test-fight-card-once.js"
     }
    ]
+  },
+  {
+   "id": "pack-regroup-leaves-reach",
+   "area": "combat",
+   "why": "A pack beast's regroup on its packmates never takes it out of what its own blow reaches: the pull held a Choir Toad four squares off croaking at nothing (dps-race-r1 seed 46; w8 2026-12-27).",
+   "file": "src/js/game.js",
+   "find": "!this.tbBlocked(nx, ny) && keepsClose(nx, ny)) {",
+   "replace": "!this.tbBlocked(nx, ny)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-stays-in-reach.js"
+    }
+   ]
   }
  ]
 }
