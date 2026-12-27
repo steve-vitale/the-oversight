@@ -1,0 +1,33 @@
+Calm by the animal's state: a 16, terms set before any run (w12, 2026-12-27)
+
+Arms
+  A = 52d53a0c22 (lead/next: Calm targets a fighter that is not a monster)
+  B = 658c381b94 (agent/w12-calm-animals: Calm reaches animals on the hunt
+      by fear, hunger and blood; never a person; never in a fight)
+  Roots: git archive of index.html, scripts, src (+ ROOT-COMMIT).
+  Same bots in both arms: git diff A B -- scripts/policies
+  scripts/goals-probe.js scripts/sim-harness.js is empty.
+
+Runs
+  Seeds 92001-92016 (fresh, never tuned on). 130 days. Policies capable and
+  playloop, read separately. SIM_LANDING=varied, ARM=none, goals-probe.js.
+  At most 3 node processes.
+  Observer: a read-only preload (calm-probe.js) counts Calm presses (in a
+  fight or not, ok or refused) and every encCalm outcome. Neutrality: seed
+  92001, both arms, both policies, run with and without it; the probe JSON
+  must be byte-identical (obs0 vs obs1).
+
+Harm rule (per policy)
+  guard 1: the paired 95% t-interval (15 df) of B-A resident-days, summed to
+           the shorter run's end, must not lie wholly below zero.
+  guard 2: stand->fall minus fall->stand must be under 2.
+  Every Haven lost in B and not in A is examined by cause (communityLost,
+  famine, deaths).
+  Wins: read only as far as a 130-day run shows them (playloop wins land
+  from day 91); counted, not a guard.
+
+What this can and cannot show
+  The bots never press Calm on the hunt (the playloop bot picks hunt rows
+  by id; capable scores calm_beast only as a fight verb). So the 16 mostly
+  measures Calm leaving fights and any stream shift. Whether a player
+  settles animals well is a feel question: [needs-eyes].

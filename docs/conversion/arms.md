@@ -170,6 +170,7 @@ sit inside FLEESTAY=narrow, which is OFF, so players never hear them.
 | VETKILLTALE_OFF | game.js:25629 | `=1` turns it off | kill switch, ON | veteran kill tale off switch |
 | W5SEEK | villager-agency.js:481, win-plan.js:591 | `=0` turns it off | W5SEEK stack, ON | wave-5 seek (stackflip-a) |
 | W5SEEK_FIRST | win-plan.js:668 | `=0` turns it off | W5SEEK stack, ON | the lesser seat's first Producer: seek one when it is the only term short (w10 2026-12-27, the lead's call (a); measured evidence/2026-12-27/w5seek-first) |
+| SEEKONEPARTY | win-plan.js:691 | `=0` turns it off | W5SEEK stack, ON | one party per Producer: a holder takes a wave-5 seek only when no other living holder seeks the same Producer outside its party (w10 2026-12-27, the lead's call; measured evidence/2026-12-27/seek-one-party) |
 | WHIFFGUARD | game.js:45283 | `=0` turns it off | mechanic, ON | whiff guard |
 | BURIAL | burial.js:55 | `=0` turns it off | mechanic, ON | residents bury their own dead (the lead 2026-12-26); `=0` is the A/B arm |
 | WORKFOOD | foodStore.js:808 | `=0` turns it off | mechanic, ON | work pays food (Steve 2026-12-17) |

@@ -1,5 +1,22 @@
 # Survival levers and investigation register
 
+## Calm goes by the animal's state, on the hunt (2026-12-27, w12, agent/w12-calm-animals) [needs-eyes]
+
+The lead's order from w15's find: Calm reached no animal (every beast on a
+fight board is a monster) and ended a fight on an even coin; its only target
+was a person who turned on you. Proved by `scripts/godpath/test-calm-animals.js`
+(quick), the `calm-*` mutants and the k-calm-animal scene at 390x736 and 390x844.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who Calm is for | abilityActions.js animal_ken.calm_beast, abilities.json | a fighter on the board that was not a monster: in practice a hostile person, 50% to end the fight | the animal in front of you on the hunt (scholar.animal); never in a fight, never a person |
+| Whether it settles | encounters.js encCalmRead | an even coin | frightened (alert 0.5 or more, or fleeing, hiding, cornered, hunkered, playing dead) or fed (hunger 35 or under) settles; starving (hunger over 70) or coming on, charging or pawing and not fed does not; read before the 10 minutes are spent |
+| What it does to the board | encounters.js encCalm | the fight ended as 'calmed' | it goes back to grazing where it stands (watching you no more); a cornered one, one that was coming on, or the land's apex predator leaves the ground |
+| Where a player finds it | fieldChoices.js calmMove, playloop-field.js | the classic combat bar only | a "Calm it" row on the hunt card with its read; blocked with why when it would not settle; no row when the animal is at ease |
+
+Animals on the hunt carry no wound field, so no wound is read (none was invented).
+Measured by a 16 on fresh seeds 92001-92016 (terms in evidence/2026-12-27/w12-calm).
+
 ## Meat Haven knows is safe is fetched as food work (2026-12-24, agent/w16-known-meat)
 
 The lead's call: scored on the food it brings home, with the walk, the danger
@@ -3070,6 +3087,25 @@ Sending people to meet a Producer is survival-affecting (deaths, resident-days,
 veterans). An agent decision on the lead's call (a), not Steve's words;
 measured on fresh seeds 77001-77016 against 1241c35459 before merging
 (evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.
+
+## A resident's garden cast takes the bearer's cast time (2026-12-27, w8, agent/w8-cast-time)
+
+| Lever | Where | Was | Now |
+|---|---|---|---|
+| A resident's garden cast | gardenCultivation.js gardenCastTime, castHolds; game.js resolveAssignments, isEngaged | free: no time from their day | the bearer's 16 ticks (gardening.json magic.castTicks), owed; a whole part owed (8 casts) is given up, as a moot holds people |
+
+The lead's ruling (villagers and players are treated the same). Survival-affecting: a held part is a part with no ask, no lead work and no objective started. Measured by the 16 on seeds 91401-91416 against aaaea4b231 (terms in evidence/2026-12-27/garden-cast-time/README.md).
+
+## One party per Producer (2026-12-27, w10, agent/w10-seek-one-party)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How many go out after one Producer | win-plan.js otherSeekParty (w5seekTick) | every win-plan holder at Haven who qualified took the same wave-5 seek with its own companion (playloop 77006: 16 holders, most of the village at once) | one party per Producer: the first holder and the hands its party lacks; the rest keep their work until that party stands down or its holder dies |
+
+Who goes out to meet a Producer is survival-affecting (trip deaths,
+resident-days). An agent decision on the lead's call, not Steve's words;
+measured on fresh seeds 92201-92216 against 4e33de9051 before merging
+(evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
 
 ## Every beast closes to what its own blow reaches (2026-12-27, w8, agent/w8-close-reach)
 

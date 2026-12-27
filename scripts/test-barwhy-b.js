@@ -150,7 +150,9 @@ async function collect(seed) {
     s._askPlantsDay = s.day;
     scenarios.push({ scenario: 'D2-noconvo', rows: rowsOf(Game, DATA_IDS) });
   }
-  // C1: scaffolded fight — combat rows incl. calm_beast (still disabled by design).
+  // C1: scaffolded fight — combat rows. Design change (w12 2026-12-27):
+  // Calm never reaches a person and there is nothing to calm in a fight, so
+  // calm_beast is not on the fight bar at all (asserted below).
   {
     const { Game, s, v } = await base(seed, ['animal_ken', 'scream_cheese', 'cheese_wheel']);
     setPos(Game, 100);
@@ -164,6 +166,18 @@ async function collect(seed) {
     try { rows = rowsOf(Game, DATA_IDS); } finally { try { Game.tbfight = null; } catch (e) {} }
     scenarios.push({ scenario: 'C1-combat', rows, inCombat: true });
   }
+  // H1/H2 (new with the design change): Calm on the hunt, one animal in
+  // front. Frightened, it is enabled with no why; starving, it is disabled
+  // and its why must show on the bar. No before rows exist for these.
+  for (const [scenario, hunger] of [['H1-hunt-afraid', 50], ['H2-hunt-starving', 85]]) {
+    const { Game, s } = await base(seed, ['animal_ken']);
+    setPos(Game, 100);
+    Game.tbfight = null; s.mx = 4; s.my = 4;
+    s.animal = { id: 'white_tailed_deer', mx: 6, my: 4, aware: 0.8, stamina: 3, pstate: 'wary', edgeTurns: 0, wild: true, hunger };
+    let rows = {};
+    try { rows = rowsOf(Game, DATA_IDS); } finally { s.animal = null; }
+    scenarios.push({ scenario, rows, newScenario: true });
+  }
   return scenarios;
 }
 
@@ -175,7 +189,7 @@ async function collect(seed) {
     for (const sc of scs) {
       for (const id of Object.keys(sc.rows)) {
         const r = sc.rows[id];
-        all.push({ seed, scenario: sc.scenario, id, available: r.available, why: r.why, inCombat: !!sc.inCombat });
+        all.push({ seed, scenario: sc.scenario, id, available: r.available, why: r.why, inCombat: !!sc.inCombat, newScenario: !!sc.newScenario });
         console.log(`${sc.scenario} seed=${seed} ${id} available=${r.available} why=${r.why === null ? '(null)' : JSON.stringify(r.why)}`);
       }
       // Render check per scenario (bar rows need desc/combat flags for the template).
@@ -234,14 +248,25 @@ async function collect(seed) {
         if (seg.includes('disabled')) failures.push(`${k} ${r.id}: ENABLED but button has disabled attr`);
       }
       // (c) availability parity vs before.
+      if (r.newScenario) continue; // H1/H2 came with the design change: no before rows
       const b = bmap.get(bkey(r));
       if (!b) failures.push(`${k} ${r.id}: no before row (row appeared/disappeared)`);
       else if (b.available !== r.available) failures.push(`${k} ${r.id}: AVAILABILITY CHANGED before=${b.available} after=${r.available}`);
     }
   }
-  // Rows present before but missing now also break parity.
+  // Rows present before but missing now also break parity, except the one
+  // stated design change: Calm leaves the fight bar (w12 2026-12-27).
+  const GONE_BY_DESIGN = (b) => b.scenario === 'C1-combat' && b.id === 'animal_ken.calm_beast';
   for (const b of before) {
+    if (GONE_BY_DESIGN(b)) continue;
     if (!all.some((r) => bkey(r) === bkey(b))) failures.push(`${b.seed}|${b.scenario} ${b.id}: before row missing after`);
+  }
+  for (const seed of SEEDS) {
+    const calm = (sc) => all.find((r) => r.seed === seed && r.scenario === sc && r.id === 'animal_ken.calm_beast');
+    if (calm('C1-combat')) failures.push(`${seed}|C1-combat animal_ken.calm_beast: Calm is on the fight bar (nothing to calm in a fight)`);
+    const h1 = calm('H1-hunt-afraid'), h2 = calm('H2-hunt-starving');
+    if (!h1 || h1.available !== true) failures.push(`${seed}|H1-hunt-afraid: Calm should be enabled beside a frightened animal, got ${JSON.stringify(h1)}`);
+    if (!h2 || h2.available !== false || !/too hungry/.test(h2.why || '')) failures.push(`${seed}|H2-hunt-starving: Calm should be disabled with 'too hungry', got ${JSON.stringify(h2)}`);
   }
   if (failures.length) {
     console.log('\nFAILURES (' + failures.length + '):');
