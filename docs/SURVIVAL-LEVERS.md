@@ -20,8 +20,26 @@ is in evidence/2026-12-27/w12-siege-wood.
 | Wood or mending first | havenUpkeepDay woodFirst | wood first only when the hearth was short or it was cold | also while laying in for a siege |
 | The numbers | haven-work.json fire.musterKeepDays, shelter.js stand-down reach | 6 days, 3 tiles | unchanged: no new numbers, no dice |
 
-Not changed, and open: the boiling spends the siege stock once the yard is shut. Sparing it
-would trade clean water for fire, which is a design call.
+Left as it is (the lead's agent decision, 2026-12-27; logged for Steve): the boiling still spends
+the siege stock once the yard is shut. Clean water against a fire is a real tradeoff, and the long
+siege is the pressure the player has to break.
+
+## Calm goes by the animal's state, on the hunt (2026-12-27, w12, agent/w12-calm-animals) [needs-eyes]
+
+The lead's order from w15's find: Calm reached no animal (every beast on a
+fight board is a monster) and ended a fight on an even coin; its only target
+was a person who turned on you. Proved by `scripts/godpath/test-calm-animals.js`
+(quick), the `calm-*` mutants and the k-calm-animal scene at 390x736 and 390x844.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who Calm is for | abilityActions.js animal_ken.calm_beast, abilities.json | a fighter on the board that was not a monster: in practice a hostile person, 50% to end the fight | the animal in front of you on the hunt (scholar.animal); never in a fight, never a person |
+| Whether it settles | encounters.js encCalmRead | an even coin | frightened (alert 0.5 or more, or fleeing, hiding, cornered, hunkered, playing dead) or fed (hunger 35 or under) settles; starving (hunger over 70) or coming on, charging or pawing and not fed does not; read before the 10 minutes are spent |
+| What it does to the board | encounters.js encCalm | the fight ended as 'calmed' | it goes back to grazing where it stands (watching you no more); a cornered one, one that was coming on, or the land's apex predator leaves the ground |
+| Where a player finds it | fieldChoices.js calmMove, playloop-field.js | the classic combat bar only | a "Calm it" row on the hunt card with its read; blocked with why when it would not settle; no row when the animal is at ease |
+
+Animals on the hunt carry no wound field, so no wound is read (none was invented).
+Measured by a 16 on fresh seeds 92001-92016 (terms in evidence/2026-12-27/w12-calm).
 
 ## Meat Haven knows is safe is fetched as food work (2026-12-24, agent/w16-known-meat)
 
