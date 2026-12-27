@@ -48,6 +48,9 @@ const T = K.reporter('test-send-home-away');
       if (G.dayPart === 0 && last !== 0) seen++;
       last = G.dayPart;
     }
+    // the last dawn is spent where it was crossed: departures for a part are
+    // weighed as the clock runs in it, so the dawn part runs to its end there
+    while (seen === n && G.dayPart === 0 && guard++ < 200) { keepAlive(); stock(); where(); G.tickAction(G.TIME.TICKS_PER_BATCH); }
     keepAlive();
     return seen;
   };
