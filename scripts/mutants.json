@@ -45571,6 +45571,71 @@
      "cmd": "scripts/godpath/test-purify-water.js"
     }
    ]
+  },
+  {
+   "id": "purify-bearer-creek-unread",
+   "area": "food",
+   "why": "the bearer's first depth does not reach creek water, as a villager's does",
+   "file": "src/js/villager-magic.js",
+   "find": "creek: this.purifyCreek(), ",
+   "replace": "creek: false, ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-any-day",
+   "area": "food",
+   "why": "creek water comes out of the bearer days after it took hold",
+   "file": "src/js/villager-magic.js",
+   "find": "return !!c && c.day === (s.day || 0) && ",
+   "replace": "return !!c && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-chemical",
+   "area": "food",
+   "why": "the bearer clears works water like creek water",
+   "file": "src/js/game.js",
+   "find": "if (!chemical && !had && ",
+   "replace": "if (!had && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-bearer-creek-health-kept",
+   "area": "food",
+   "why": "the health the creek water took is not given back",
+   "file": "src/js/villager-magic.js",
+   "find": "        this.addHealth(s.creekSick.hp || 0); delete",
+   "replace": "        delete",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
+  },
+  {
+   "id": "purify-beside-creek-unread",
+   "area": "food",
+   "why": "the bearer's second depth leaves creek water in someone beside them",
+   "file": "src/js/villager-magic.js",
+   "find": " || r.creekDay >= (this.state.scholar.day || 0) - 1)",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-purify-water.js"
+    }
+   ]
   }
  ]
 }

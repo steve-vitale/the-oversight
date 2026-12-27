@@ -29,7 +29,7 @@
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
 //   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
 //   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
-//   - purifyBeside() -> {vid, name}|null: someone poisoned beside the bearer; purifyReach() -> what one press of the bearer's Purify could clear now {self, beside, bottles, cistern}; purifyUse() -> does it, one use for all of it
+//   - purifyCreek() -> true when creek water made the bearer sick today and it can still be taken out of them; purifyBeside() -> {vid, name, creek}|null: someone beside the bearer who is poisoned, or fell sick last night from creek water; purifyReach() -> what one press of the bearer's Purify could clear now {self, creek, beside, bottles, cistern}; purifyUse() -> does it, one use for all of it
 //   - purifyDay() -> villagers with Purify, once a day each: poison in them or (second depth) beside them, the bearer's risky bottles on the road, and (third) the creek water Haven would drink that its fire cannot boil
 //   - purifyCup(vid) -> true when a gift took the creek water out of them before it made them sick; the lesson is the gut rot it prevented
 //   - purifyHolds(who) -> cleared at the third depth: nothing of the kind takes hold in them until dawn
@@ -598,25 +598,37 @@
     // Haven's cistern, a cartload at a time, and what they clear cannot take
     // hold again before dawn. The hearth boils first: a villager reaches into
     // the cistern only for water people would drink that the fire cannot do.
+    // Creek water that sickened them today can still be taken back out. The
+    // bearer's first depth does for them what a villager's does for itself.
+    purifyCreek() {
+      const s = this.state.scholar, c = s.creekSick;
+      return !!c && c.day === (s.day || 0) && this.hasStatus('scholar', 'gutrot');
+    },
     purifyLitres() { return Number(((((this.data.havenWork || {}).kit || {}).cart || {}).carry || [])[1]) || 0; },
     purifyBeside() {
       const v = this.state.village || {}, home = this.playerAtHaven && this.playerAtHaven() ? atHome(this) : [];
-      const sick = (v.party || []).concat(home).filter(id => /^poisoned/.test(((v.sick || {})[id] || {}).name || '') && !(this.vpOf(id) || {}).dead);
+      const sick = (v.party || []).concat(home).filter(id => { const r = (v.sick || {})[id] || {}; return (/^poisoned/.test(r.name || '') || r.creekDay >= (this.state.scholar.day || 0) - 1) && !(this.vpOf(id) || {}).dead; });
       const worst = sick.sort((a, b) => v.sick[b].daysLeft - v.sick[a].daysLeft)[0];
-      return worst ? { vid: worst, name: nameOf(this, worst) } : null;
+      return worst ? { vid: worst, name: nameOf(this, worst), creek: !/^poisoned/.test(v.sick[worst].name) } : null;
     },
     purifyBottles() { return (((this.state || {}).scholar || {}).water || []).filter(b => b && b.quality === 'risky' && !b.chemical); },
     purifyReach() {
       const s = this.state.scholar, w = (this.state.village || {}).water || {}, lv = this.abilityLevel('purify');
-      return { self: (s.poisons || []).length > 0, beside: lv >= 2 ? this.purifyBeside() : null, bottles: lv >= 2 ? this.purifyBottles().length : 0,
+      return { self: (s.poisons || []).length > 0, creek: this.purifyCreek(), beside: lv >= 2 ? this.purifyBeside() : null, bottles: lv >= 2 ? this.purifyBottles().length : 0,
         cistern: lv >= 3 && this.pantryInReach() && !s.joinedVillage ? Math.min(Math.floor(w.dirty || 0), this.purifyLitres()) : 0 };
     },
     purifyUse() {
       const s = this.state.scholar, r = this.purifyReach();
-      if (!r.self && !r.beside && !r.bottles && !r.cistern) return false;
+      if (!Object.values(r).some(Boolean)) return false;
       s.purifyDay = s.day;
       if (r.self) this.cureStatus('scholar', 'poison', 'purify');
-      if (r.beside) this.purifyPerson('player', r.beside.vid, `You lay your hand on ${r.beside.name}'s brow, and the poison comes away into it like cold out of a stone. You shake it off your fingers.`);
+      if (r.creek) {
+        this.cureStatus('scholar', 'gutrot', 'purify');
+        this.addHealth(s.creekSick.hp || 0); delete s.creekSick;
+        this.tele('purified', { who: 'player', what: 'cup', vid: 'player' });
+        this.say('Cold goes down through your belly, and the creek water is out of you.');
+      }
+      if (r.beside) this.purifyPerson('player', r.beside.vid, r.beside.creek ? `You put a hand flat on ${r.beside.name}'s belly and leave it there until the cramps let go.` : `You lay your hand on ${r.beside.name}'s brow, and the poison comes away into it like cold out of a stone. You shake it off your fingers.`);
       if (r.bottles) { this.purifyCarried('player'); this.say('The creek water you carry goes clear, from the bottom of the bottle up.'); }
       if (r.cistern) { this.purifyCistern('player', r.cistern); this.say('You put both arms into the cistern to the elbow. The creek water goes still, then clear. You can count the stones at the bottom.'); }
       if (this.abilityLevel('purify') >= 3) this.purifyKeep('player');

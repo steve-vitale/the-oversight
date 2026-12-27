@@ -93,6 +93,26 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 12;
     s.day++; G.applyStatus('scholar', 'poison', { source: 'the toad' }); T.ok('control: the next day it does', G.hasStatus('scholar', 'poison'));
     said = []; press(); T.ok('clearing it says nothing of charcoal', !G.hasStatus('scholar', 'poison') && !said.some(x => /charcoal/i.test(x)), said.join(' | ')); }
 
+  // Creek water in the bearer: what a villager's first depth does for itself.
+  const ledger = () => [s.health, s.kcal, (s.abilities[0] || {}).xp || 0];
+  const drink = (level, bottle) => { fresh(level, 90, 0, 'p'); s.hydration = 20; s.health = 80; G.bodyLoad('scholar', 'water').load = 0.95;
+    if (bottle) { s.water = [Object.assign({ quality: 'risky', source: 'creek' }, bottle)]; G.drinkWater(); } else G.drinkCisternCreek(); };
+  G.playerAtHaven = () => true; G.pantryInReach = () => true;
+  drink(1); { const was = G.hasStatus('scholar', 'gutrot'), [hp, k, xp] = ledger(), r = kcal(), now = ledger();
+    T.ok('creek water from the cistern makes them sick, and the first depth takes it out', was && r.a.available && !G.hasStatus('scholar', 'gutrot'), JSON.stringify([was, r.a]));
+    T.ok('with the health it took, for one price, and it teaches them once', now[0] === hp + 5 && r.cost === G.abilityKcalCost('purify') && now[2] === xp + 1, JSON.stringify([[hp, k, xp], now]));
+    T.ok('the button said so', /creek water in you/.test(r.a.desc) && !/poison/.test(r.a.desc), r.a.desc); }
+  drink(1, {}); { press(); T.ok('from a bottle the same', !G.hasStatus('scholar', 'gutrot')); }
+  drink(0); T.ok('control: without the gift they stay sick', G.hasStatus('scholar', 'gutrot') && !press());
+  drink(1, { chemical: true }); { const r = kcal(); T.ok('not the chemical kind', G.hasStatus('scholar', 'gutrot') && !r.a.available && r.cost === 0); }
+  drink(1); s.day++; { const r = kcal(); T.ok('nor the day after, when it has taken hold', G.hasStatus('scholar', 'gutrot') && !r.a.available && r.cost === 0); }
+  drink(1); s.purifyDay = s.day; T.ok('nor twice in a day', !press().available);
+  const nurse = level => { fresh(level, 400, 0, 'p'); G.bodyLoad(id, 'water').load = 0.95; night(); return !!v.sick[id]; };
+  { const was = nurse(2), r = kcal(); T.ok('the second depth takes it out of someone beside them', was && r.a.available && !v.sick[id] && /creek water in /.test(r.a.desc), r.a.desc); }
+  fresh(2, 400, 0, 'p'); G.bodyLoad(id, 'water').load = 0.95; G.endDay(); { const was = (v.sick[id] || {}).name, r = kcal(); T.ok("and in the morning after the game's own night", was === 'gut rot' && r.a.available && !v.sick[id], JSON.stringify([was, r.a.why, v.sick[id]])); }
+  { const was = nurse(1), r = kcal(); T.ok('control: the first does not', was && !r.a.available && !!v.sick[id]); }
+  { nurse(2); s.day += 2; T.ok('nor the second, a day late', !press().available); }
+
   T.section('Growth is announced where it gives something');
   T.ok('both depths, for the bearer and a villager', [2, 3].every(l => G.giftDepthGives('purify', l) && G.giftDepthGives('purify', l, id)));
   T.done();

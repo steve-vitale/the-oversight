@@ -810,7 +810,7 @@
         });
       }
       if (hasAb('purify')) {
-        var pr = self.purifyReach(), pfDoes = [pr.self ? 'the poison in you' : '', pr.beside ? 'the poison in ' + pr.beside.name : '', pr.bottles ? 'the creek water you carry' : '', pr.cistern ? 'the creek water in the cistern' : ''].filter(Boolean);
+        var pr = self.purifyReach(), pfDoes = [pr.self ? 'the poison in you' : '', pr.creek ? 'the creek water in you' : '', pr.beside ? (pr.beside.creek ? 'the creek water in ' : 'the poison in ') + pr.beside.name : '', pr.bottles ? 'the creek water you carry' : '', pr.cistern ? 'the creek water in the cistern' : ''].filter(Boolean);
         var pfAvail = pfDoes.length > 0 && s.purifyDay !== s.day;
         out.push({
           abilityId: 'purify', actionId: null, id: 'purify',

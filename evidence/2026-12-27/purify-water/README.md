@@ -76,3 +76,21 @@ much as it did. It is not on the broken-builds list.
 gut rot prevented, and a person drinking creek water every night comes to that
 point about once in ten nights. Holders drank creek water on 123 person-nights
 in the driest run (90823) and got 12 lessons between two of them.
+
+## After the read: the bearer's creek water (the lead's call, 2026-12-27)
+
+The 16 measured a gift whose first depth cleared creek water from a villager and
+not from the bearer. That is now the same for both. On the day creek water makes
+the bearer sick, the press takes it out and gives back the health it took, for
+one price; at the second depth it does the same for someone beside them who fell
+sick from it overnight. Works water is still never cleared.
+
+- Proof: scripts/godpath/test-purify-water.js, 46 checks, each with its control;
+  five new mutants (`purify-bearer-creek-*`, `purify-beside-creek-unread`), all killed.
+- On a phone (`screen/`, prepared scene, real taps, 390x736 and 390x844): drink
+  the cistern's creek water, read the button, press it, and Continue.
+- The 16 was not run again. No bot pressed the gift in it, and the bearer held it
+  in only three runs (capable 90827 and 90835, playloop 90828). Those three,
+  re-run with this change, give the same records byte for byte: the bearer never
+  drank creek water from the cistern in them. So the bearer's half is proven by
+  tests and on the phone, and not by play.
