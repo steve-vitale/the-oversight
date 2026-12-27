@@ -94,3 +94,32 @@ All 64 runs in, no errors, every fight settled once. Reader output: `raid16-read
   Same terms, same hook and reader. The second reading is the one that counts; this one stays here.
 - These bots only fight when they are at least as many as the band, so this says nothing about a raid fought
   short-handed. The prepared-raid grid above does.
+
+## Read once, second time, with the Calm fix (2026-12-27): no clear harm. This is the one that counts
+
+The board arm is 32 new runs on the same seeds (5b3e5fb8a0); the base arm is the first reading's. No errors,
+every fight settled once. Reader output: `raid16-read-2.txt.gz`.
+
+| | capable base / board | playloop base / board |
+|---|---|---|
+| raids (prepared) | 64 (61) / 63 (60) | 57 (57) / 58 (58) |
+| fight, hold, give | 49, 4, 4 / 50, 1, 2 | 35, 0, 0 / 38, 0, 1 |
+| nobody there to answer | 13 / 10 | 24 / 19 |
+| board fights: driven off / you ran and the line finished it | 33 / 17 | 26 / 12 |
+| rounds, middle and most | 3, 7 | 5, 11 |
+| bearers who died in one | 0 / 0 | 0 / 0 |
+| Haven's dead, hurt | 0, 124 of 340 / 0, 108 of 386 | 0, 106 of 280 / 0, 113 of 323 |
+| theirs dead, ran, gave up | 0 of 203 / 148, 21, 20 of 241 | 0 of 146 / 97, 18, 20 of 176 |
+| resident-days from the first raid | -13 [-81, 54] | -7 [-41, 26] |
+| resident-days, whole window | -13 [-81, 54] | -10 [-44, 23] |
+| lost Havens | 5 to 7, 0.13 [-0.30, 0.55] | 0 to 0 |
+| wins | 10 to 8 | 15 to 16 |
+
+- No clear harm in either bot, so nothing stops it. No fight ended "calmed".
+- **To be told plainly:** three in five of a raiding band now die where the line fight killed none of them (245 of
+  417 against 0 of 349). That is what the board does to people who do not stop; each is a death in the
+  neighbour's village.
+- The bearer hardly bleeds. With the bots' rule, Haven always has at least as many as the band, and the
+  hurt falls on the residents. Fought short-handed it is another matter: the prepared grid above.
+- 11 of playloop's fights cost Haven's stores 1,500 to 3,200 kcal, 27,000 in all: not looked into. A likely
+  reading is powers paid for in food.
