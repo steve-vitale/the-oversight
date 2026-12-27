@@ -30,3 +30,24 @@ w16, 2026-12-26. Asked for by the lead. Branch agent/w16-talk-words: agent/w16-r
 | ...quoting a line with nothing in it | 92 | 0 | 47 | 0 |
 
 "Nothing in it" is the fixed list in `keptcount.js`.
+
+## Result: no clear harm
+
+64 of 64 runs came back, none empty. Everything `readout.js` prints is in `summary.txt.gz`. Every pair drifted apart, as expected once talk differs.
+
+| | capable before | after | difference | playloop before | after | difference |
+|---|---|---|---|---|---|---|
+| Resident-days, shared window | 929 | 933 | +4 [-51, 68] | 1,706 | 1,777 | +71 [-48, 188] |
+| Lost Havens | 0 | 0 | 0 | 0 | 0 | 0 |
+| Wins | 0 | 0 | 0 | 12 of 16 | 12 of 16 | 0 |
+| Deaths at Haven, a run | 1.00 | 0.81 | -0.19 [-0.81, 0.44] | 0.88 | 1.00 | +0.13 [-0.25, 0.50] |
+| Talks a day | 4.84 | 4.83 | -0.01 [-0.13, 0.07] | 2.02 | 2.00 | -0.02 [-0.11, 0.06] |
+| Trust | 80.4 | 79.5 | -0.9 [-2.3, 0.4] | 70.2 | 70.9 | +0.7 [-1.7, 3.1] |
+
+Three of the other measures moved clearly. About two would be expected to by chance, across 21 measures for two bots.
+
+- **Capable, food in store: 218,000 to 163,000 kcal [-111,000, -3,000].** Not shown to come from the talk. Food brought in by villagers and food eaten are the same in both arms, and nobody is hungry in either. It fell in 10 pairs and rose in 6 (middle pair -15,000), and a few "before" runs that ended far richer make most of it. For each resident the interval includes zero. Playloop moved the other way (+34,000, not clear). No talk choice the bot made much more often gives food away.
+- **Playloop, work brought in: 33,800 to 42,600 kcal a day [1,300, 16,200].** Up in 13 of 16. Partly more people: for each resident it is +369 [-66, 746], not clear. Capable shows none of it (-328).
+- **Playloop, villagers' social practice, each: 34.0 to 30.2 [-7.2, -0.6].** Partly the measure: it reads the last day of each run, and the "after" runs were 8 days shorter. Cut to the shared window it is 31.8 to 29.0 [-5.9, -0.1], still just clear, down in 11 of 16. Capable went the other way (+1.3). What is left is small and not explained.
+
+What this does not show: a cause for any of the three, only that food, hunger, deaths and people do not suffer. `why.js` and `why-food.js` are the closer looks, made after the result was seen.
