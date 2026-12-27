@@ -129,6 +129,19 @@ const T = K.reporter('test-water-known');
   dry(); forget(); wet(hx - 1, hy, 'creek'); saw(hx - 1, hy);
   { const r0 = Math.random; let n = 0; Math.random = function () { n++; return r0(); }; try { t6 = tight(); } finally { Math.random = r0; } T.ok('no roll: the short run draws nothing', n === 0 && t6.q.tx === hx - 1, String(n)); }
 
+  // THE RANGE CUT: water they know past the run's reach is not the run's water.
+  // The ring all known dry and a creek they know two rings out: a short run
+  // (reach 1) does not take the far creek; it waits at Haven. Control: the
+  // same memory read at reach 2 finds that creek, so the case holds water
+  // that only the reach keeps out.
+  dry(); forget(); wet(hx + 2, hy, 'creek'); saw(hx + 2, hy);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { saw(hx + dx, hy + dy); G.vbrainNoteWaterLook(w, hx + dx, hy + dy); }
+  const near1 = G.vbrainNearestWater(w, hx, hy, 1), near2 = G.vbrainNearestWater(w, hx, hy, 2);
+  T.ok('control: the creek two rings out is known (found at reach 2)', !!near2 && near2.x === hx + 2 && near2.dist === 2, JSON.stringify(near2));
+  T.ok('past the reach: not found at reach 1', near1 === null, JSON.stringify(near1));
+  t6 = tight();
+  T.ok('a short run with only far water known: it waits at Haven, never walks two rings', t6.q.kind === 'HAVEN_CHORE' && !t6.rec.purpose, JSON.stringify([t6.q.kind, t6.q.tx, t6.q.ty, t6.rec]));
+
   G.say = say0;
   T.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });
