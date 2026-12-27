@@ -127,6 +127,8 @@ const J = (o) => JSON.stringify(o);
   // an animal with no close defense never wounds
   const r11 = hunt({ id: 'cottontail_rabbit', gear: 0, alone: true, tired: true, hp: 40 });
   ok('a rabbit (no close defense), alone, tired, hurt: never wounds', r11.wound === 0, J(r11));
+  const wr = Game.huntDutyWoundWhy({ faced: 'cottontail_rabbit', kcal: 1, gear: 0, alone: true, tired: true, hurt: true, season: 'summer' }, 0.1, 'bold');
+  ok('a rabbit cornered by the weakest bold hand, alone, tired and hurt: still no wound (nothing to wound with)', wr.dmg === 0 && wr.threat === 0, J(wr));
 
   // the apex predators beat a skilled, armed, lone hunter (guard 1.8 before
   // being alone: w15's apex kills saw 1.41-2.03)
