@@ -44,7 +44,7 @@ async function child(kind){
   check('uprising attack selections pay real HP damage',turns.filter(t=>t.barks>0).every(t=>t.damage>0)&&p.hp<1000);
   check('uprising first cycle has no cross-speaker template repeat',new Set(cycle.map(x=>x.template)).size===16);
   check('uprising new cycle does not repeat its closing line',selections[16].template!==selections[15].template);
-  check('uprising selected templates reach actual narration',cycle.every(x=>sayings.slice(x.at).some(line=>line==='🔪 '+x.template.replace('{n}',()=>x.name).replace('{t}',()=> 'you'))));
+  check('uprising selected templates reach actual narration',cycle.every(x=>sayings.slice(x.at).some(line=>line==='🔪 '+x.template.replace('{n}',()=>x.name).replace("{t}'s",()=>'your').replace('{t}',()=> 'you'))));
   check('uprising cycle preserves original living bearer',G.villagerId===originalVid&&p.alive&&p.hp>0&&!G.over);
   console.log('BARK_FIXTURE_RESULT '+JSON.stringify({kind,seed,checks,calls,playerHp:p.hp,selections,turns}));
  }else{

@@ -306,6 +306,21 @@
     return { key: o.key, closest, who: o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '') };
   }
 
+  // WHERE IT LANDS, AS THE BOARD STANDS (w8 2026-12-27, the lead's order): clearSquare
+  // answers "does it miss" for a square you might step to, and with company it
+  // promises nothing for a blow re-aimed at the nearest as it lands. Where you stand
+  // now the nearest is known (goesFor, the engine's own rule): the blow lands on its
+  // squares, and those can be yours. The belltoad's Lunge named you as the nearest
+  // and never said it lands where you stand.
+  function hereNow(m, tg, p, goes) {
+    const c = clearSquare(m, tg, p.mx, p.my, []);
+    if (c !== null) return c === false;
+    if (!goes || !goes.closest) return null;
+    const o = G.tbFighter(goes.key);
+    if (!o) return null;
+    return G.tbPatternCells(m, tg.pattern || {}, o.mx, o.my).some(q => q.cx === p.mx && q.cy === p.my);
+  }
+
   // ---------- movement intents ----------
   function wantLabel(n) { return n === 1 ? '1 step' : n + ' steps'; }
   function sideOf(m, p, c) {
@@ -632,9 +647,9 @@
     if (G.hasItem && G.hasItem('gravity_well')) out.push({ id: 'act:well', group: 'act', label: 'Gravity well', promise: 'Holds everything within 3 squares for 2 turns. One use.' });
     if ((f.shouts || 0) < 2) out.push({ id: 'act:shout', group: 'act', label: 'Shout', promise: `Noise scatters what fears it. ${2 - (f.shouts || 0)} left this fight.` });
     if (foes.some(m => G.lockpickIs && G.lockpickIs(m)) && (s.inventory || []).some(i => (i.units || 0) > 0 && (i.kcalEach || 0) > 0)) out.push({ id: 'act:offer', group: 'act', label: 'Offer it food', promise: 'From your pack.' });
-    if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
+    if (foes.some(m => m.kind === 'hostile' && !m.raider) && G.tbTalkTactics) {
       // Whom, and what to say: everything you could say, to each who would hear it.
-      const hear = foes.filter(m => m.kind === 'hostile');
+      const hear = foes.filter(m => m.kind === 'hostile' && !m.raider);
       // What you can see of them is what the card says (tbTalkRead cue).
       const cueOf = (h, t) => { try { const c = G.tbTalkRead ? G.tbTalkRead(h, t.id).cue : ''; return c ? ' ' + c + '.' : ''; } catch (e) { warn('talk cue', e); return ''; } };
       for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: (hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.') + cueOf(h, t),
@@ -656,7 +671,7 @@
     // Somebody who gave up can still be struck: said plainly, listed last.
     if (!p.acted) for (const o of knelt) {
       if (cheb(o.mx, o.my, p.mx, p.my) > 1 || !canStrikeWith(w)) continue;
-      const seen = f.fighters.some(x => x !== o && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && G.canSee(x.mx, x.my, o.mx, o.my));
+      const seen = !o.raider && f.fighters.some(x => x !== o && x.kind !== 'player' && x.alive && !x.fled && x.villagerId && !x.alienPid && G.canSee(x.mx, x.my, o.mx, o.my));
       out.push({ id: 'act:struck:' + o.key, group: 'more', label: `Strike ${o.name} on the ground`, promise: `They have given up.${seen ? ' It will be seen.' : ''} Your action.`, risky: true, target: o.key });
     }
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
@@ -1035,6 +1050,7 @@
       const tg = m.telegraph;
       let tell = null;
       if (tg) {
+        const goes = goesFor(R, m);
         tell = {
           winding: !sweeping(tg) || !((tg.firing || 0) > 0),
           firing: sweeping(tg) && (tg.firing || 0) > 0,
@@ -1042,8 +1058,8 @@
           name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
           beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
           angle: typeof tg.angle === 'number' ? tg.angle : null,
-          goes: goesFor(R, m), // {key, who, closest}: the one it is held on, or whoever is nearest just now
-          here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
+          goes, // {key, who, closest}: the one it is held on, or whoever is nearest just now
+          here: k ? hereNow(m, tg, p, goes) : null, // it lands where you stand
           // The Herald's own words for the blow, once it is known (encounter.announces).
           warning: k ? warningOf(m, tg) : null,
         };

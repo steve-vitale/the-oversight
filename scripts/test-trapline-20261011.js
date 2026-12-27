@@ -187,9 +187,8 @@ function withRoll(value, fn) {
   {
     hunterGame(Game);
     giveMats(Game, { vine: 4, stick: 4 });
-    // Set the line out of every neighbour's reach (fieldStores theftReach 6):
-    // E4 is about the catch, and the pinned 0.01 would otherwise also empty
-    // the snare for whichever village the setup happened to place nearby.
+    // Set the line well away from every neighbour: E4 is about the catch, not
+    // about somebody on their own line having it first (fieldStores lineThief).
     const far = (x, y) => (Game.state.otherVillages || []).filter(ov => ov && ov.x != null && !ov.destroyed && !ov.dead)
       .every(ov => Math.abs(ov.x - x) + Math.abs(ov.y - y) >= 6);
     let tile = null;
@@ -204,13 +203,14 @@ function withRoll(value, fn) {
     const trap = (tile.traps || [])[0];
     ok('E4 trap is set', !!trap);
     tile.wildlife = { cottontail_rabbit: 6 }; // below the authored carrying capacity (8)
-    // Exercise the real day-end caller, controlling only its trap catch roll.
+    // Exercise the real day-end caller, preparing only the trap's nights.
     // Ecology runs before traps; compare the actual stock at trap-check time.
     const checkTraps = Game.checkTraps;
     let calls = 0, dawn;
     Game.checkTraps = function (...args) {
       calls++;
       const stockBefore = tile.wildlife.cottontail_rabbit;
+      require('./godpath/lib').ripeTraps(this); // its nights have come (no catch roll since 2026-12-27)
       const result = withRoll(0.01, () => checkTraps.apply(this, args));
       dawn = {
         carcasses: (this.state.scholar.inventory || []).filter(i => i.foodState === 'carcass').length,

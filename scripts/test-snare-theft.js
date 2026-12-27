@@ -73,8 +73,16 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('there are other havens', ovs.length > 0);
   const ov = ovs[0];
   const home = { x: ov.x, y: ov.y };
+  // Causes, not a pinned draw (w5 2026-12-27): their fire is a tile off and
+  // their own snare is on this ground, the haven is in famine, its walker is
+  // bold and does not know you, and you woke somewhere else.
+  Object.assign(ov, { famine: { day: s.day }, trust: 0, roster: [{ id: 'th1', name: 'Ada Bell', alive: true, temperament: 'hotheaded', personality: { temperament: 'hotheaded' } }] });
+  const stood = { x: G.map.px, y: G.map.py };
   const dawn = async (near) => {
-    t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: s.day - 1, uses: 10 }];
+    G.map.px = wild.x ? 0 : 8; G.map.py = stood.y;
+    for (const row of tiles) for (const q of row) q.traps = []; // nobody else's line crosses this ground
+    t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: s.day - 1, uses: 10, near: 1 }]; // its nights have come
+    if (near) t.traps.push({ recipeId: 'snare', owner: ov.id, mx: 6, my: 6, setDay: s.day, uses: 10 });
     t.trapShy = {};
     t.wildlife = { cottontail_rabbit: 5 };
     for (const o of ovs) { o.x = 999; o.y = 999; }
@@ -88,17 +96,22 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('the dawn line says it was emptied before you came', /emptied it before you came/.test(stolen.line), stolen.line);
   const kept = await dawn(false);
   ok('control: with no neighbour near, the catch is yours', kept.stolen === 0 && kept.inv === 1 && kept.pk === 0, JSON.stringify(kept));
+  G.map.px = stood.x; G.map.py = stood.y; ov.famine = null;
   for (const o of ovs) { o.x = home.x; o.y = home.y; }
   ov.x = home.x; ov.y = home.y;
 
-  // 4. The other havens' lines.
-  t.traps = [];
+  // 4. The other havens' lines (none left from the dawns above, set for fires that have moved).
+  for (const row of tiles) for (const q of row) q.traps = [];
   for (const o of ovs) { o.x = 999; o.y = 999; }
   ov.x = wild.x; ov.y = wild.y + 1; // its fire beside the wild tile
-  // Their checker tries spots around the fire (each roll a fresh spot).
+  // They set on the wild ground near the fire with the most to take, no roll
+  // (w5 2026-12-27; it was a spot drawn at random).
   const R = Math.random; let k = 0;
-  Math.random = () => [0.1, 0.5, 0.9, 0.3, 0.7, 0.2, 0.05][k++ % 7];
+  Math.random = () => { k++; return R(); };
   try { for (let i = 0; i < 4; i++) await quietLog(() => G.havenSnareDaily()); } finally { Math.random = R; }
+  ok('their line draws nothing', k === 0, String(k));
+  const lines = []; for (const row of tiles) for (const q of row) if ((q.traps || []).length) lines.push(q.traps.length);
+  ok('and no two traps are set on one ground', lines.length > 0 && lines.every(n => n === 1), JSON.stringify(lines));
   let theirs = null;
   for (let y = 0; y < tiles.length && !theirs; y++) for (let x = 0; x < tiles[y].length && !theirs; x++) {
     const tr = (tiles[y][x].traps || []).find(q => q.owner === ov.id);
@@ -110,6 +123,13 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   G.map.px = theirs.x; G.map.py = theirs.y;
   for (const tr of (G.tileAt(theirs.x, theirs.y).traps || [])) if (tr.owner) tr.seen = true; // what travelTo marks on arrival
   ok('seen, their snare is marked, with whose it is', (G.snaresOnMap() || []).some(m => !m.mine && m.x === theirs.x && m.y === theirs.y && m.owner === ov.id));
+  // A catch they fetch themselves is part of the day's food they already get
+  // (game.js simVillageDay: ranging and traps), so their stores do not gain by
+  // it (w5 2026-12-27, agent decision, the lead's; it was paid twice).
+  theirs.tr.held = { id: 'cottontail_rabbit', kcal: 800, day: s.day - 1 };
+  ov.pantryKcal = 5000; const took0 = G.snareLedger().theirs;
+  await quietLog(() => withRandom(0.99, () => G.havenSnareDaily()));
+  ok('their own catch is fetched, and their stores do not gain twice', !theirs.tr.held && G.snareLedger().theirs === took0 + 1 && ov.pantryKcal === 5000, JSON.stringify({ held: theirs.tr.held, k: ov.pantryKcal }));
   theirs.tr.held = { id: 'cottontail_rabbit', kcal: 800, day: s.day };
   const rob = (G.fieldStoreActions() || []).find(a => /^rob:/.test(a.id));
   ok('a held catch in their snare can be taken', !!rob);
@@ -119,6 +139,7 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('taking it puts the carcass in your pack, marked stolen', r3.ok && s.inventory.length === inv1 + 1 && s.inventory[s.inventory.length - 1].stolen === true);
   ok('seen taking it, their trust falls and the shared ground\'s tension rises', ov.trust < tr0 && (ov.commons || {}).tension > 0, JSON.stringify({ tr0, tr: ov.trust, c: ov.commons }));
   ok('their snare is empty after', !theirs.tr.held);
+  ok('and they go without the meat that was on it, not the whole animal', ov.pantryKcal === 5000 - 800 * G.data.characterGen.workFood.hunt.meatShare, String(ov.pantryKcal));
   ov.x = home.x; ov.y = home.y;
 
   // 5. A stash on wild ground.

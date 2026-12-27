@@ -1219,7 +1219,9 @@
       const trust = ((this.state.village.trust || {})[vid]) || 10;
       const dname = h.name;
       const R = Math.random;
-      if (f.uprising) {
+      const theirs = this.raiderLine ? this.raiderLine(h, 'talk') : null; // one of a raiding band came for the stores (raidFight.js)
+      if (theirs) this.say('🔪 ' + theirs);
+      else if (f.uprising) {
         const lines = [
           `"The village voted," ${dname} says, advancing. "You don't get to stay."`,
           `"This isn't personal," ${dname} lies, badly.`,
