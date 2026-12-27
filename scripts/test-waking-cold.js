@@ -122,6 +122,18 @@ const J = (o) => JSON.stringify(o);
   const eC = dayEnds(mid.winter + 1, 'clear');
   ok('a clear winter day whose dawn freezes: no snap announced, but the cold-blooded body is refunded', eC.dawnC < 0 && eC.snap === 0 && eC.refund === 1, J(eC));
 
+  // a villager's cold_blooded (villager-magic.js magicBody, at the evening
+  // meals after the coming day's roll) follows the same coming dawn
+  const v = G.state.village;
+  const vid = (v.roster || []).find(id => id !== G.villagerId && !(G.vpOf(id) || {}).dead);
+  const ab0 = v.npcAbilities, sy0 = v.npcSynergies;
+  const villagerNeed = (day, roll) => { s.day = day; G.state.weather = roll; v.npcAbilities = { [vid]: ['cold_blooded'] }; v.npcSynergies = { [vid]: [] }; const a = G.magicBody(vid, 2000); v.npcAbilities = { [vid]: [] }; const b = G.magicBody(vid, 2000); return { dawnC: T.tempC(day + 1, 0), withCard: a, without: b }; };
+  ok('fixture: a living villager', !!vid);
+  const vS = villagerNeed(mid.summer, 'cold'), vW = villagerNeed(mid.winter + 1, 'clear');
+  ok('a villager\'s cold_blooded saves nothing on a summer day the roll calls cold', vS.dawnC >= 0 && vS.withCard > vS.without * 0.9, J(vS));
+  ok('and saves on a clear winter day whose dawn freezes', vW.dawnC < 0 && vW.withCard < vW.without * 0.9, J(vW));
+  v.npcAbilities = ab0; v.npcSynergies = sy0;
+
   G.say = sy;
   process.stdout.write(`\n${pass} passed, ${fail} failed\n`);
   process.exit(fail ? 1 : 0);

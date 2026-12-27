@@ -79,9 +79,14 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   hold(['photosynthesis']);
   T.ok('sun: three daylight parts at the card\'s 100, less the card\'s 150', G.magicBody(vid, 2000) === 1850, String(G.magicBody(vid, 2000)));
   hold(['cold_blooded']);
+  // A cold day is one whose coming dawn freezes (airFreezes), not the weather
+  // word (lead 2026-12-27); the air is prepared each way.
+  const af0 = G.airFreezes;
+  G.airFreezes = () => false;
   T.ok('a warm day saves nothing and still costs', G.magicBody(vid, 2000) === 2025);
-  G.state.weather = 'cold';
+  G.airFreezes = () => true;
   T.ok('a cold day saves a fifth', G.magicBody(vid, 2000) === 1625, String(G.magicBody(vid, 2000)));
+  G.airFreezes = af0;
   G.state.weather = 'clear';
   hold(['deep_reserves']); v.npcReserve = {};
   short = 0; const fill = G.magicBody(vid, 2000), banked = v.npcReserve[vid];

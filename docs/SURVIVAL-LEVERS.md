@@ -42,8 +42,13 @@ is cold" means its dawn freezes: airFreezes(day + 1, 0), the day's coldest part.
 | "A cold snap." and its screen effect | game.js endDay | every cold roll: 35 of 50 (capable) and 41 of 75 (playloop) were said on days whose air was at or above 0 C | a cold roll whose coming dawn freezes |
 | cold_blooded's food refund (20% of 2200) | game.js endDay | every cold roll | every coming day whose dawn freezes, whatever the roll (a clear freezing winter day refunds, a warm cold roll does not) |
 
-Villagers' body.cold_need (villager-magic.js magicBody) still reads the weather word. It was not
-asked for, and it is read at the meal after the roll.
+The coming-day 16 (evidence/2026-12-27/w12-coming-day, seeds 95201-95216) shows no harm and no
+Haven lost. Cold snaps announced before a dawn at or above 0 C went from 78 to 0. Playloop's
+refunds went from 24 to 106, 86 of them on clear freezing days.
+
+Villagers are treated the same (the lead's call): villager-magic.js magicBody, read at the
+evening meals after the roll, saves body.cold_need when the coming dawn freezes, not on the
+weather word.
 
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
 

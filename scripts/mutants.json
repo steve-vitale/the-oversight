@@ -48403,6 +48403,22 @@
      "cmd": "scripts/test-waking-cold.js"
     }
    ]
+  },
+  {
+   "id": "villager-cold-need-weather-word",
+   "area": "abilities",
+   "why": "a villager's cold_blooded saves a fifth of the food need when the coming dawn freezes, as the bearer's refund does; here it saves on the weather word, a warm cold roll saving and a clear freezing day not",
+   "file": "src/js/villager-magic.js",
+   "find": "        if (coldAhead) {\n          const c = Math.round(n * this.magicTarget(who, 'body.cold_need', 1));",
+   "replace": "        if (this.state.weather === 'cold') {\n          const c = Math.round(n * this.magicTarget(who, 'body.cold_need', 1));",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
   }
  ]
 }
