@@ -16820,6 +16820,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const heat = this.modTarget('fire.heat', 0);
         const burn0 = Math.round(fuel.burn * (1 + 0.25 * heat));
         const till = this._absTick() + burn0;
+        this.fireTaught(fuel.burn);
         // burn0 (survivalist loop 2026-10-09): the fire's initial fuel. The
         // old push omitted it, so consumeCookFire's burn0 filter silently
         // skipped every outdoor fire — cooking outdoors burned no fuel and
@@ -16879,6 +16880,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // said neither. Name both.
       const feedAdded = Math.round(fuel.burn * (1 + 0.25 * this.modTarget('fire.heat', 0)));
       if (f) f.till += feedAdded;
+      this.fireTaught(fuel.burn);
       this.tickAction(8);
       const feedNote = `(+${this.pluralize(feedAdded, 'tick')} of flame, 8 ticks of tending.)`;
       this.say(fuel.kind === 'wood'
@@ -36959,10 +36961,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[ability] gut record', e); }
       // Iron Stomach learns from the meal it saved them from: this dose, whole,
       // would have made them sick.
-      const iron = gutResist < 1 && this.npcHasAbility(vid, 'iron_stomach') && !this.npcHasAbility(vid, 'purify');
-      let ironSaved = false;
+      // Purify learns the same way. Each gift is asked what the meal would
+      // have done with that one left out.
+      const guts = [], _half = this.npcHasAbility(vid, 'purify') ? 0.5 : 1;
+      if (_half < 1) guts.push({ id: 'purify', without: gutResist / _half });
+      if (gutResist < _half && this.npcHasAbility(vid, 'iron_stomach')) guts.push({ id: 'iron_stomach', without: _half });
       const dosed = (route, dose) => {
-        if (iron) { const had = this.bodyLoad(vid, route).load; if (had + dose >= 1 - 1e-9 && had + dose * gutResist < 1 - 1e-9) ironSaved = true; }
+        if (guts.length) {
+          const had = this.bodyLoad(vid, route).load;
+          if (had + dose * gutResist < 1 - 1e-9) for (const g of guts) if (had + dose * g.without >= 1 - 1e-9) g.saved = true;
+        }
         return this.exposeBody(vid, route, dose * gutResist);
       };
       for (const m of (exposure.monster || [])) {
@@ -36998,7 +37006,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (exposure.spoiled && this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5))
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
-      if (ironSaved && this.giftTaught) this.giftTaught(vid, 'iron_stomach', 'meal', 'guard');
+      for (const g of guts) if (g.saved && this.giftTaught) this.giftTaught(vid, g.id, 'meal', 'guard');
       return 0;
     },
 
