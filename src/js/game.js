@@ -38243,9 +38243,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const prevWeather = this.state.weather;
       // REGIONS: the landing region's season table (Game.season()).
       this.state.weather = this.rollWeather(wr);
+      // THE AIR, NOT THE WORD (lead 2026-12-27): the coming day is cold when
+      // its air freezes by dawn (airFreezes on day+1's dawn, the day's coldest
+      // part; temperature.js). A cold roll in a warm season is not a cold
+      // snap, and a freezing clear day is a cold day to a cold-blooded body.
+      let coldDayAhead = false;
+      try { coldDayAhead = !!(this.airFreezes && this.airFreezes((scholar.day || 1) + 1, 0)); } catch (eCA) { console.warn('[weather] cold day ahead', eCA); }
+      const coldSnap = this.state.weather === 'cold' && coldDayAhead;
       // DRAMA (Steve 2026-10-07): dramatic weather change — screen-wide effect
       try {
-        if (this.state.weather !== prevWeather && (this.state.weather === 'rain' || this.state.weather === 'cold')) {
+        if (this.state.weather !== prevWeather && (this.state.weather === 'rain' || coldSnap)) {
           this.drama('weather', this.state.weather);
         }
       } catch (e) {}
@@ -38256,8 +38263,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (got > 0) this.giftWorked('player', 'water', [['water.rain_catch', 0, x => Math.min(got, Math.round(x))]]);
           this.say(got > 0 ? `Rain. You dance. It works. +${got}L clean water. (rain_dancer)` : 'Rain. You dance — but your pack is already full of water. (rain_dancer)');
         } else this.say('Rain. Steady, cold, honest rain.');
-      } else if (this.state.weather === 'cold') {
-        this.say('A cold snap. Breath smokes. The woods go quiet.');
+      }
+      if (coldSnap) this.say('A cold snap. Breath smokes. The woods go quiet.');
+      if (coldDayAhead) {
         const _coldBack = Math.round(2200 * (1 - this.modTarget('body.cold_need', 1)));
         if (_coldBack > 0) {
           const _k0 = scholar.kcal;

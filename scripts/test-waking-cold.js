@@ -6,7 +6,8 @@
 // 0 °C (temperature.js airFreezes), not when the day's weather roll says
 // 'cold'. One tax per part: the day shiver charges dawn, midday and dusk
 // as each ends; the night part's shiver charges the night as it begins.
-// winsupport's restReady mirror reads the same test.
+// winsupport's restReady mirror reads the same test. The morning's "A cold
+// snap" and cold_blooded's food refund follow the coming dawn's air too.
 // Prepared scenes on non-goal seed 64101, na_eastern_woodlands, the bearer
 // on open ground with no fire. Usage: node scripts/test-waking-cold.js
 'use strict';
@@ -100,6 +101,26 @@ const J = (o) => JSON.stringify(o);
   ok('resting exposed on a clear freezing winter midday: energy stops at 40, no healing', rW.part === 1 && rW.energy === 40 && rW.health === 50, J(rW));
   ok('and the rest line says the freezing air kept it', rW.lines.some(m => /freezing air won't let go/.test(m)), J(rW.lines));
   ok('winsupport\'s restReady reads the same air: ready in summer, not in the freezing midday', rS.ready === true && rW.ready === false, J([rS.ready, rW.ready]));
+
+  // the coming day (endDay's roll): the morning's cold snap and
+  // cold_blooded's food refund follow the coming dawn's air, not the word
+  ok('cold_blooded is held for the refund', K.giveAbility(G, 'cold_blooded', { force: true }) || G.hasAbility('cold_blooded'));
+  const dayEnds = (day, roll) => {
+    s.day = day; G.dayPart = 3; s.dayTicks = 3 * 128 + 120;
+    s.kcal = 1000; s.hydration = 80; s.health = 80; said.length = 0;
+    const wr0 = G.rollWeather; G.rollWeather = () => roll;
+    clear();
+    try { G.endDay(); } finally { G.rollWeather = wr0; }
+    clear();
+    return { dawnC: T.tempC(day + 1, 0), weather: G.state.weather, snap: said.filter(m => /^A cold snap/.test(m)).length, refund: said.filter(m => /^Cold-blooded: your body budgets/.test(m)).length };
+  };
+  const eS = dayEnds(mid.summer, 'cold');
+  ok('a summer day the roll calls cold, its dawn warm: no cold snap is announced', eS.weather === 'cold' && eS.dawnC >= 0 && eS.snap === 0, J(eS));
+  ok('and the cold-blooded body is refunded nothing', eS.refund === 0, J(eS));
+  const eW = dayEnds(mid.winter, 'cold');
+  ok('a winter cold snap, its dawn freezing: announced once, and the cold-blooded body refunded', eW.dawnC < 0 && eW.snap === 1 && eW.refund === 1, J(eW));
+  const eC = dayEnds(mid.winter + 1, 'clear');
+  ok('a clear winter day whose dawn freezes: no snap announced, but the cold-blooded body is refunded', eC.dawnC < 0 && eC.snap === 0 && eC.refund === 1, J(eC));
 
   G.say = sy;
   process.stdout.write(`\n${pass} passed, ${fail} failed\n`);

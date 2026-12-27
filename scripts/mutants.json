@@ -48377,6 +48377,32 @@
      "cmd": "scripts/test-waking-cold.js"
     }
    ]
+  },
+  {
+   "id": "coldsnap-said-on-weather-word",
+   "area": "food",
+   "why": "the morning announces a cold snap only when the roll is cold and the coming dawn freezes; here it is announced on the weather word, at 31 °C",
+   "file": "src/js/game.js",
+   "find": "      if (coldSnap) this.say('A cold snap. Breath smokes. The woods go quiet.');",
+   "replace": "      if (this.state.weather === 'cold') this.say('A cold snap. Breath smokes. The woods go quiet.');",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-blooded-refund-weather-word",
+   "area": "food",
+   "why": "cold_blooded refunds the food need when the coming day freezes by dawn; here it refunds on the weather word, a warm cold roll paid and a clear freezing day not",
+   "file": "src/js/game.js",
+   "find": "      if (coldDayAhead) {\n        const _coldBack",
+   "replace": "      if (this.state.weather === 'cold') {\n        const _coldBack",
+   "checks": [
+    {
+     "cmd": "scripts/test-waking-cold.js"
+    }
+   ]
   }
  ]
 }

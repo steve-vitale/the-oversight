@@ -27,8 +27,23 @@ What it moves:
 Not panel-measured: this is an agent change on the lead's call, not Steve's words. Proved by
 `scripts/test-waking-cold.js` (19/0; it fails 11 on 894eb2ff51), the four waking-cold mutants,
 and the screen scenes w12-freezing-morning and w12-warm-cold-morning at 390x736 and 390x844.
-The morning cold-snap line and cold_blooded's food refund still read the weather word; they
-are not shivers and were left alone.
+The 16 (evidence/2026-12-27/w12-waking-cold, seeds 95001-95016) shows no harm by either guard
+and no Haven lost. The bearer's shiver kcal went from 244 to 224 on capable and from 660 to 932
+on playloop: freezing clear parts in eu_temperate and na_eastern_woodlands now cost 20. Day
+shivers at or above 0 C went from 14 to 0. Neither bot rests in the field, so failed rests are
+unmeasured. No run opened in winter: the sim starts runs in spring, while a December browser
+starts in winter.
+
+Then, on the lead's call, the coming day follows the air too (endDay's roll). "The coming day
+is cold" means its dawn freezes: airFreezes(day + 1, 0), the day's coldest part.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| "A cold snap." and its screen effect | game.js endDay | every cold roll: 35 of 50 (capable) and 41 of 75 (playloop) were said on days whose air was at or above 0 C | a cold roll whose coming dawn freezes |
+| cold_blooded's food refund (20% of 2200) | game.js endDay | every cold roll | every coming day whose dawn freezes, whatever the roll (a clear freezing winter day refunds, a warm cold roll does not) |
+
+Villagers' body.cold_need (villager-magic.js magicBody) still reads the weather word. It was not
+asked for, and it is read at the meal after the roll.
 
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
 
