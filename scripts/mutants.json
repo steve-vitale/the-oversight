@@ -46780,6 +46780,32 @@
      "cmd": "scripts/godpath/test-pack-stays-in-reach.js"
     }
    ]
+  },
+  {
+   "id": "single-any-range",
+   "area": "combat",
+   "why": "A single blow lands no farther than its written range: the belltoad's Lunge (range 2) landed from 4 (w8 2026-12-27, the lead's decision).",
+   "file": "src/js/engine/combat.js",
+   "find": "if (inGrid(tx, ty, gridMax) && (pattern.range == null || cheb(ax, ay, tx, ty) <= pattern.range)) cells.push({ cx: tx, cy: ty });",
+   "replace": "if (inGrid(tx, ty, gridMax)) cells.push({ cx: tx, cy: ty });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-single-range.js"
+    }
+   ]
+  },
+  {
+   "id": "single-reach-unbounded",
+   "area": "combat",
+   "why": "encWantRange follows a single blow's real reach: the toad closes to its Lunge's range 2, not 4 (w8 2026-12-27).",
+   "file": "src/js/game.js",
+   "find": "      if (t === 'single') return pat.range == null ? Infinity : pat.range;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-single-range.js"
+    }
+   ]
   }
  ]
 }

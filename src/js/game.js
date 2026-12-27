@@ -47010,6 +47010,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (t === 'burst' || t === 'ambush') return pat.radius || 1;
       if (t === 'melee') return pat.reach || 1;
       if (t === 'direct' || t === 'lunge') return pat.range || 3;
+      // A single blow lands no farther than its written range (combat.js patternCells).
+      if (t === 'single') return pat.range == null ? Infinity : pat.range;
       return Infinity;
     },
     // FOCUS-GROUP CLOSE gate (longsim scale-wall r19 arm 1, 2026-10-14):
