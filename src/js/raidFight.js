@@ -17,7 +17,7 @@
 //   - run_and_it_goes_on: they came for the stores and do not follow; Haven's line meets whoever is still up, with the wounds they have (code: raidFightHandOver)
 // consumes:
 //   - _raidFoes, _raidLineFight, _raidSettle (villageAgency.js), _musterAway (hierarchy.js), tbHumanFighter, tbPlaceHumans (game.js)
-//   - data.migration.raids.raider
+//   - Game.data.migration.raids
 //   - state.otherVillages
 (function () {
   'use strict';
