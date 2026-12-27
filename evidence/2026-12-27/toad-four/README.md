@@ -60,3 +60,21 @@ is a fight lost that fast. The test's premise was one hushwolf, prepared to 400 
 bearer, and that encounter is now a pack. A would need a re-prepared fight (one wolf alone).
 That rewrites the proof, so it was not done here. **The test stays quarantined.** Fight D
 now passes its checks (see tell-truth).
+
+## The danger 16: terms, written and committed before the runs
+
+- Before: 5743399551. After: 875f9ae214. Each played from a frozen `git archive` of its
+  commit, checked against the commit with verify.py before the runs.
+- The same bot files in both arms: the change touches only `src/js/game.js` (the pack step),
+  a test, mutants and docs.
+- `hook.js` is loaded with `node -r` in both arms and only watches: the bearer going down
+  (and in what fight), people of Haven dead in a fight, how each fight ended.
+- Seeds 93901-93916 (used nowhere before), `capable` and `playloop`, 130 days, varied
+  landing, `ARM=none`. 64 runs, 3 processes at most.
+- Fails if, in either bot, the 95% interval of the paired difference (goals-eval's shared
+  window) is wholly below zero for resident-days or wholly above it for lost Havens.
+  Lost Havens are counted by Game.villageLost (goals-probe's communityLost or a
+  village-lost ending). Sixteen pairs see only a large harm.
+- Beside it, not deciding: bearer deaths in fights (and with beasts), helpers dead in
+  fights, Table wins, people dead, fights with beasts, how many pairs differ at all.
+- Read once with `read.js`, when all 64 are done.
