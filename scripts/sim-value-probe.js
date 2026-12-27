@@ -52,6 +52,11 @@ function observe(G, cat) {
     G[fn] = function () { if (!A.quiet) for (const s of sys) A.calls[s] = (A.calls[s] || 0) + 1; return orig.apply(this, arguments); };
     for (const s of sys) if (!A.observable.includes(s)) A.observable.push(s);
   }
+  // APPLIED (w10 2026-12-27): a held modifier that changed one of the
+  // player's values (game.js modTarget's watch; the game never sets it).
+  // The observer's own reads are not counted.
+  A.applied = {};
+  G._modWatch = (target, mods) => { if (A.quiet) return; for (const m of mods) if (m && m.gift) A.applied[m.gift] = (A.applied[m.gift] || 0) + 1; };
   const playerAbilities = () => ((G.state.scholar || {}).abilities || []).map(idOf).filter(Boolean);
   const offers = () => { for (const c of ((G.state.scholar || {}).abilityChoices || [])) first(A.offered, idOf(c)); };
   const ca = G.chooseAbility;
@@ -174,6 +179,19 @@ function finish(G, A, cat, days, meta) {
   for (const [g, spec] of Object.entries(L.GROUPS)) { R[g] = {}; for (const m of spec.measures) R[g][m] = {}; }
   const byType = {};
   for (const e of tel) inc(byType, e.type);
+  // used(id, n): an ability use, by its catalog id (w10 2026-12-27). A
+  // villager cast told by its action (settle_debt) credits its ability; the
+  // pseudo-abilities 'god' (god verbs, godverbs.js godActionDef) and
+  // 'keepsake' (a worn keepsake's action, keepsakes.js) are verbs, not
+  // abilities.json entries, and are counted apart. Anything else unknown
+  // stays uncatalogued, so a gap still shows.
+  const abilitySet0 = new Set(cat.groups.abilities || []), verbs = {};
+  const used = (id, n) => {
+    if (abilitySet0.has(id)) inc(R.abilities.used, id, n);
+    else if ((cat.actionOwner || {})[id]) inc(R.abilities.used, cat.actionOwner[id], n);
+    else if (id === 'god' || id === 'keepsake') inc(verbs, id, n);
+    else inc(R.abilities.used, id, n);
+  };
   // monsters
   for (const id of Object.keys(((S.codex || {}).monsters) || {})) inc(R.monsters.met, id);
   for (const [id, n] of Object.entries(A.pending)) inc(R.monsters.met, id, n);
@@ -197,12 +215,13 @@ function finish(G, A, cat, days, meta) {
     else if (e.type === 'contest_end' && e.outcome === 'won' && e.id) inc(R.contests.won, e.id);
     else if (e.type === 'challenge_beat_open' && e.kind === 'crisis') inc(R.crises.opened, e.id);
     else if (e.type === 'loot_dropped' || e.type === 'challenge_item' || e.type === 'broadcast_item_prize') inc(R.items.dropped, e.id);
-    else if (e.type === 'ability_used' && e.ok !== false && e.id) inc(R.abilities.used, String(e.id).split('.')[0]);
-    else if (e.type === 'trigger' && e.kind === 'ability' && e.id) inc(R.abilities.used, e.id);
+    else if (e.type === 'ability_used' && e.ok !== false && e.id) used(String(e.id).split('.')[0]);
+    else if (e.type === 'trigger' && e.kind === 'ability' && e.id) used(e.id);
   }
-  for (const [id, n] of Object.entries(npcUses(tel))) inc(R.abilities.used, id, n);
-  for (const [id, n] of Object.entries(A.playerUse)) inc(R.abilities.used, id, n);
+  for (const [id, n] of Object.entries(npcUses(tel))) used(id, n);
+  for (const [id, n] of Object.entries(A.playerUse)) used(id, n);
   for (const [id, n] of Object.entries(A.held)) inc(R.abilities.held, id, n);
+  for (const [id, n] of Object.entries(A.applied || {})) inc(R.abilities.applied, id, n);
   for (const id of Object.keys(A.playerHeld)) inc(R.abilities.playerHeld, id);
   for (const id of Object.keys(A.offered)) inc(R.abilities.offered, id);
   for (const id of Object.keys(A.picked)) inc(R.abilities.picked, id);
@@ -302,7 +321,7 @@ function finish(G, A, cat, days, meta) {
     },
     fingerprint: fingerprint(G),
     observableSystems: (A.observable || []).slice().sort(),
-    reach: R, picks: { offered: A.offered, picked: A.picked }, gained, deaths, fights, fieldFights,
+    reach: R, verbs, picks: { offered: A.offered, picked: A.picked }, gained, deaths, fights, fieldFights,
   };
 }
 

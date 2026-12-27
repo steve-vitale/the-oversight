@@ -1699,7 +1699,7 @@
             meatUnknown++;
           }
         }
-        if (meatKcal > 0) this.stockPantry(meatKcal, 'Expedition meat');
+        if (meatKcal > 0) this.stockPantry(meatKcal, 'Expedition meat', { raw: true });
       } catch (e) {}
       var dist = ex.dist || 1;
       if (dist >= 4) this.recordDeed(vid, 'mapped_far', `${nm} walked farther than anyone's gone and came back with the map in their head.`, 3);

@@ -50,6 +50,17 @@ const F = require('../lib/fight-fixture');
     const f = G.tbfight;
     for (let g = 0; f && G.tbfight === f && !f.over && g < 24; g++) {
       if (!G.tbIsPlayerTurn()) { G.tbAdvance(); continue; }
+      // In every other fight the bearer steps off the marks when they can. (Most
+      // of the misses here used to be the toad and the Callback bursting out of
+      // their own reach; they come close enough now, w15 2026-12-26.)
+      if (i) {
+        const p = G.tbFighter('p'), marks = new Set(f.fighters.flatMap(o => (o.kind === 'monster' && o.alive && o.telegraph && o.telegraph.cells) || []).map(c => c.cx + ',' + c.cy));
+        if (marks.has(p.mx + ',' + p.my)) {
+          const st = p.moveLeft || 0, out = [];
+          for (let y = p.my - st; y <= p.my + st; y++) for (let x = p.mx - st; x <= p.mx + st; x++) if (x >= 0 && y >= 0 && x <= G.tbGridMax() && y <= G.tbGridMax() && !marks.has(x + ',' + y)) out.push([x, y]);
+          for (const [x, y] of out) { G.tbPlayerMove(x, y); if (p.mx === x && p.my === y) break; }
+        }
+      }
       const sc = G.fightScene(), row = sc.foes.find(x => x.tell && x.known && x.tell.landsNext && !x.tell.firing);
       const m = row && G.tbFighter(row.key), ptype = m && ((m.telegraph || {}).pattern || {}).type;
       // Its own squares, whoever it aims at: a blow that goes for the person

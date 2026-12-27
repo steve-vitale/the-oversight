@@ -95,6 +95,7 @@ const ASSETS = [
   "./src/js/villager-goals.js?v=d8eaf1dea-20261219-112428",
   "./src/js/villager-brain.js?v=d8eaf1dea-20261219-112428",
   "./src/js/minds.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/ofUse.js?v=d8eaf1dea-20261219-112428",
   "./src/js/bond-initiation.js?v=d8eaf1dea-20261219-112428",
   "./src/js/villager-mapmem.js?v=d8eaf1dea-20261219-112428",
   "./src/js/killCarry.js?v=d8eaf1dea-20261219-112428",

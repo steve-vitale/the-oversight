@@ -43,7 +43,10 @@ const T = K.reporter('beasts close to their reach');
   // A stand-off: the bearer (a bow, arrows and the late kit) 4 squares off on
   // open ground, the beast unkillable, the bearer too; only the beast acts.
   const openGround = () => { const det = G.genDetail(G.map.px, G.map.py); for (let y = 0; y < det.length; y++) for (let x = 0; x < det[y].length; x++) det[y][x] = 'grass'; };
-  const standOff = (id) => {
+  // wet: the bearer stands in water (the eel's discharge runs through water and
+  // the wet edge, never dry ground: tbShockCells, w15). It is set after the beast
+  // is placed, so only the bearer's square and the ones beside it are wet.
+  const standOff = (id, wet) => {
     const titan = !!(G.titanDef && G.titanDef(id)) || id === 'herald';
     let m = null;
     try { m = titan ? FF.meetTitan(G, id, { alone: true }) : FF.meet(G, id, { late: true }); }
@@ -54,6 +57,7 @@ const T = K.reporter('beasts close to their reach');
     const p = G.tbFighter('p');
     p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5;
     m.mx = p.mx + 4; m.my = p.my; m.telegraph = null;
+    if (wet) { const det = G.genDetail(G.map.px, G.map.py); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (det[p.my + dy] && det[p.my + dy][p.mx + dx] !== undefined) det[p.my + dy][p.mx + dx] = 'water'; }
     const bow = (G.state.scholar.inventory || []).some(i => /bow/.test(String(i.itemId || i.id || i.name))) || Object.values(G.state.scholar.equipped || {}).some(w => /bow/.test(JSON.stringify(w)));
     const start = G.tbBlowGap(m, p);
     let hurt = -1;
@@ -62,17 +66,21 @@ const T = K.reporter('beasts close to their reach');
       G.tbMonsterTurn(m);
       if (p.hp < hp) hurt = i + 1;
     }
-    return { id, start, bow, hurt, fled: !!m.fled };
+    return { id, wet: !!wet, start, bow, hurt, fled: !!m.fled };
   };
   const KINDS = ['herald', 'living_wire', 'drumbelly_tanuki', 'belltoad', 'timeslot', 'algorithm'];
+  const WET = { living_wire: true };
 
   T.section('bow stand-offs: no free shots');
-  const now = KINDS.map(standOff);
-  for (const r of now) T.ok(`${r.id}: a bearer with a bow holding 4 off is hit within 12 of its turns`, !r.err && r.start === 4 && r.bow && r.hurt > 0, r);
+  const now = KINDS.map(id => standOff(id, WET[id]));
+  for (const r of now) T.ok(`${r.id}: a bearer with a bow holding 4 off${r.wet ? ', in water,' : ''} is hit within 12 of its turns`, !r.err && r.start === 4 && r.bow && r.hurt > 0, r);
+  // The eel stays honest (w15's claim, kept): on dry ground its discharge never reaches you.
+  const dry = standOff('living_wire', false);
+  T.ok('the living wire: a bearer on dry ground 4 off is never hit (its discharge keeps to water)', !dry.err && dry.start === 4 && dry.hurt < 0, dry);
 
   T.section('failing control: the old stop');
   G.encWantRange = oldWant;
-  const was = KINDS.map(standOff);
+  const was = KINDS.map(id => standOff(id, WET[id]));
   G.encWantRange = newWant;
   const free = was.filter(r => !r.err && r.hurt < 0).map(r => r.id);
   T.ok('control: with the old stop, the Herald, the living wire, the tanuki and the toad never touch a bearer 4 off', ['herald', 'living_wire', 'drumbelly_tanuki', 'belltoad'].every(id => free.includes(id)), was);

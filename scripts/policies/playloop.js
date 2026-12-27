@@ -1971,7 +1971,7 @@ function bedtime(P, ctx) {
     if (!(s.inventory || []).some(food)) {
       let gap = bedtimeTakeKcal(P, bst, s.kcal || 0), selKcal = 0;
       const sel = {};
-      const rows = (v.pantry || []).map((it, idx) => ({ it, idx })).filter(r => food(r.it) && !r.it.needsCooking && r.it.foodState !== 'raw')
+      const rows = (v.pantry || []).map((it, idx) => ({ it, idx })).filter(r => food(r.it) && !r.it.needsCooking && r.it.foodState !== 'raw' && !(r.it.foodKind === 'meat' && r.it.diseaseRisk))
         .sort((a, b) => (a.it.spoilDay ?? 99999) - (b.it.spoilDay ?? 99999));
       for (const r of rows) {
         if (gap <= 0) break;

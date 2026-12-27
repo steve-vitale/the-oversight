@@ -238,7 +238,9 @@ function arm(Game, surge) {
           let turns = null;
           try { turns = (Game.seList(m) || []).find(e => e.id === 'stun'); } catch (e) {}
           ok(turns && turns.turnsLeft >= 2, 'feasted bellow: stun lasts 2 rounds (1 + 1 twist)', 'turnsLeft=' + (turns && turns.turnsLeft));
-          ok(said.some(x => x.indexOf('Feasted War Cry') >= 0), 'twist line narrates the feasted form');
+          // Words since 43498d1b93 (2026-10-19, the phone's plainer lines):
+          // feast-surge.json war_cry.bellow 'Feast bonus: stun lasts one extra round.'
+          ok(said.some(x => x.indexOf('Feast bonus') === 0 && x.indexOf('stun lasts one extra round') >= 0), 'twist line narrates the feasted form');
           ok(s.prog.feastSurgeUsed === true, 'non-damage combat ability marks combat use too');
         }
       }
@@ -262,7 +264,9 @@ function arm(Game, surge) {
     const r = Game.activateAbility('field_medicine');
     ok(r !== false, 'field_medicine resolved');
     ok(s.health === 80, 'heal 20 + feasted bonus 10 = 80', 'hp=' + s.health);
-    ok(said.some(x => x.indexOf('+10 HP') >= 0 && x.indexOf('feasted') >= 0), 'bonus line states the true number', said.slice(-2).join(' | '));
+    // Words since 43498d1b93: 'Feast bonus: restored {bonus} extra HP.' The
+    // number must still be the HP that landed (10).
+    ok(said.some(x => x.indexOf('Feast bonus') === 0 && /restored 10 extra HP/.test(x)), 'bonus line states the true number', said.slice(-2).join(' | '));
   }
 
   // ============ G8: camp ability while feasted marks nothing ============
@@ -274,6 +278,10 @@ function arm(Game, surge) {
     arm(Game, 1.5);
     Game.grantFeastBuff({ quality: 1, served: [], guests: [], daypart: 1 });
     Game.tbfight = null;
+    // Read Sign reads only fresh sign since the sense review (2026-12-17
+    // #14: "If you don't know, it doesn't show"): an animal in front.
+    s.animal = { id: 'white_tailed_deer', mx: 4, my: 2, aware: 0.3, stamina: 3, pstate: 'graze', edgeTurns: 0, wild: true };
+    if (s.mx == null) { s.mx = 4; s.my = 6; }
     said.length = 0;
     const r = Game.useAbility('game_sense', 'read_sign');
     ok(r === true, 'read_sign resolved out of combat');
@@ -288,6 +296,10 @@ function arm(Game, surge) {
     await setupGame(Game);
     const s = Game.state.scholar;
     arm(Game, 1.5);
+    // The same hit before any feast: the food power's own overcharge (a
+    // well-fed bearer, foodPower.js 'OVERCHARGED ×1.25') is not the feast's
+    // and stays. After dawn the hit must land exactly as it did here.
+    const base9 = (() => { const k = synthFight(Game, 'hushwolf', 500); const d = Game.tbDamage(k, 10, 'you', null, { quiet: true }); Game.tbfight = null; return d; })();
     const g = Game.grantFeastBuff({ quality: 2, served: [], guests: [], daypart: 2 });
     ok(Game.feastedActive(), 'buff live before dawn');
     s.day = g.untilDay; // dawn arrives
@@ -301,8 +313,9 @@ function arm(Game, surge) {
     ok(said.filter(x => x.indexOf('fades') >= 0).length === 1, 'still exactly one fade line (no spam)');
     // strikes normal again
     const mk = synthFight(Game, 'hushwolf', 500);
+    said.length = 0;
     const dealt = Game.tbDamage(mk, 10, 'you', null, { quiet: true });
-    ok(dealt === 10, 'post-dawn strikes unmodified', 'got ' + dealt);
+    ok(dealt === base9 && !said.some(x => x.indexOf('FEASTED') === 0), 'post-dawn strikes unmodified', 'got ' + dealt + ' before the feast ' + base9 + ' ' + said.join(' | '));
     Game.tbfight = null;
   }
 
@@ -312,6 +325,7 @@ function arm(Game, surge) {
     await setupGame(Game);
     const s = Game.state.scholar;
     arm(Game, 1.5);
+    const base10 = (() => { const k = synthFight(Game, 'hushwolf', 500); const d = Game.tbDamage(k, 10, 'you', null, { quiet: true }); Game.tbfight = null; return d; })();
     const g = Game.grantFeastBuff({ quality: 1, served: [], guests: [], daypart: 1 });
     Game.save();
     const saves = S.state.listSaves();
@@ -332,8 +346,9 @@ function arm(Game, surge) {
     ok(!Game.feastedActive(), 'no phantom buff after dawn-crossing load');
     ok(!s3.feastBuff, 'buff state absent after load');
     const mk = synthFight(Game, 'hushwolf', 500);
+    said.length = 0;
     const dealt = Game.tbDamage(mk, 10, 'you', null, { quiet: true });
-    ok(dealt === 10, 'post-load strikes unmodified', 'got ' + dealt);
+    ok(dealt === base10 && !said.some(x => x.indexOf('FEASTED') === 0), 'post-load strikes unmodified', 'got ' + dealt + ' before the feast ' + base10 + ' ' + said.join(' | '));
     Game.tbfight = null;
     globalThis.localStorage._reset();
   }
