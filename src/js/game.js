@@ -14841,7 +14841,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wary: freeze, assess. you can feel it deciding.
         if (!a.alerted) {
           a.alerted = true;
-          if (Math.random() < 0.5) this.say(`${this.encCap(aname)} goes still — ears up, deciding about you.`);
+          if (Math.random() < 0.5) this.say(`${this.encWho ? this.encWho(a, aname) : this.encCap(aname)} goes still — ears up, deciding about you.`);
         }
         // FOOD REALITY: the wary ones sometimes decide early and bolt.
         // Stalkers (tracker) get closer; the clumsy watch lunch leave.

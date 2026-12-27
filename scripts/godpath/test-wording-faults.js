@@ -145,5 +145,45 @@ const K = require('./lib'), T = K.reporter('wording faults');
     T.ok('the fisher heads out to fish', /heads out to fish\. "/.test(fish) && !/forage/.test(fish), fish);
     T.ok('control: a gatherer still heads out to forage', /heads out to forage\. "/.test(gather), gather);
   }
+  T.section('6. any animal unseen for what it is is "It", never its glimpse as a subject');
+  {
+    K.newRun(G);
+    G.state.region = 'na_eastern_woodlands';
+    const lines = []; const fb = G.feedback, sy = G.say;
+    G.feedback = (m) => { lines.push(String(m)); };
+    G.say = function (m) { lines.push(String(m)); };
+    const unk = {};
+    for (const d of G.data.animals) for (const k of ['unknown', 'unknownCalm']) if (d[k]) unk[d.id + ':' + k] = String(d[k]);
+    // A sample of the lines: stalking, near and clean misses and the answer
+    // (encMissReact), and the animals' own turns (animalTurn), on a wary deer
+    // and a territorial goose.
+    const run = (id, known) => {
+      const k0 = G.encAnimalKnown;
+      if (known != null) G.encAnimalKnown = function (x) { return x === id ? known : k0.apply(this, arguments); }; // PREPARED
+      const s = G.state.scholar, got = [];
+      try {
+        for (let i = 0; i < 60; i++) {
+          s.mx = 4; s.my = 4; s.health = 100; s.kcal = 2000; s.equipped = s.equipped || {}; s.equipped.weapon = { itemId: 'stone_knife' };
+          s.animal = { id, mx: 4 + (i % 3 === 0 ? 2 : 1), my: 4, aware: i % 2 ? 0.8 : 0, stamina: 1, pstate: 'graze', edgeTurns: 0, wild: true };
+          lines.length = 0;
+          if (i % 3 === 0) G.stalkAnimal(); else G.huntAnimal();
+          got.push(...lines);
+        }
+      } finally { G.encAnimalKnown = k0; }
+      return got;
+    };
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const glimpseSubject = (t) => Object.values(unk).some(g => t.indexOf(cap(g)) === 0 || t.indexOf(' ' + cap(g) + ' ') >= 0 || new RegExp('(— |but |sound: )' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' ').test(t));
+    const deer = run('white_tailed_deer', false), goose = run('canada_goose', false);
+    const both = deer.concat(goose);
+    T.ok('(prepared: unseen, both animals said lines)', deer.length > 20 && goose.length > 20, `${deer.length} ${goose.length}`);
+    const bad = both.filter(glimpseSubject);
+    T.ok('no line makes a glimpse its subject', bad.length === 0, bad.slice(0, 3).join(' / '));
+    T.ok('it is "It": "It hasn\'t noticed" / "It is watching you now"', both.some(t => /You take a quiet step, low and slow\. It (hasn't noticed|is watching you now)/.test(t)), both.slice(0, 4).join(' / '));
+    T.ok('and mid-sentence, "it"', both.some(t => /(So close — it jinks|but it was already gone|sound: it lifts)/.test(t)) || both.some(t => /Missed! It /.test(t)), both.filter(t => /Missed|close/.test(t)).slice(0, 3).join(' / '));
+    const kd = run('white_tailed_deer', true);
+    T.ok('control: known, the deer is its description', kd.some(t => /(^|— |\. )A deer, white tail raised in alarm|a deer, white tail raised in alarm (jinks|lifts|was|hasn't|is)/.test(t)), kd.slice(0, 4).join(' / '));
+    G.feedback = fb; G.say = sy;
+  }
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

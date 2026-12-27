@@ -42363,10 +42363,23 @@
   {
    "id": "wf-predator-subject",
    "area": "words",
-   "why": "An unseen predator is 'It' as a subject, never its glimpse ('Stripes resolving out of the bamboo is ON you'); known, it is its description.",
+   "why": "An animal unseen for what it is is 'It' as a subject (encWho), never its glimpse ('Stripes resolving out of the bamboo is ON you'); known, it is its description.",
    "file": "src/js/encounters.js",
-   "find": "    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return 'It';",
-   "replace": "    if (!a) return 'It';",
+   "find": "    if (!a || !this.encAnimalKnown || !this.encAnimalKnown(a.id)) return mid ? 'it' : 'It';",
+   "replace": "    if (!a) return mid ? 'it' : 'It';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wording-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "wf-glimpse-subject-prey",
+   "area": "words",
+   "why": "The prey's own reaction (food.js preyReaction) names an unseen animal 'It', not its glimpse ('A large brown quadruped, white tail raised in alarm explodes away').",
+   "file": "src/js/food.js",
+   "find": "      const cap = this.encWho ? this.encWho(a, label) : label; // \"It\" until known (encounters.js encWho)",
+   "replace": "      const cap = (this.encCap ? this.encCap(label) : label);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-wording-faults.js"
