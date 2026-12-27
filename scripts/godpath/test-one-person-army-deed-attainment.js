@@ -9,17 +9,23 @@ const cp = require('child_process');
 const path = require('path');
 const K = require('./lib');
 
+// Sixteen villages, eight in a row from each of two seeded loads. It took 50
+// to 128 seconds: one load a village, every dawn reading back the saves of
+// finished runs (w16 2026-12-27). The old panel, one load a village on 16
+// seeds, is in the full run: scripts/test-one-person-army-16-loads.js.
 const SCREENING = (process.env.SEEDS
   ? process.env.SEEDS.split(',').map(s => Number(s.trim())).filter(Number.isFinite)
-  : [7, 42, 99, 1234, 555, 777, 2026, 31337, 1, 2, 3, 4, 5, 6, 8, 9]);
+  : [7, 42]);
+const VILLAGES = Number(process.env.VILLAGES || 8);
+const PANEL = SCREENING.length * VILLAGES;
 
 const JUGGERNAUT = ['trade_of_blows', 'unbreakable', 'adrenaline_surge', 'cornered_rat'];
 const MARK = '@@ONE_PERSON_ARMY_ATTAIN@@';
 
 function childMain() {
   const seed = Number(process.env.SEED || 7);
-  return runSeed(seed).then(row => {
-    process.stdout.write(MARK + JSON.stringify(row) + '\n');
+  return runSeed(seed).then(rows => {
+    process.stdout.write(MARK + JSON.stringify(rows) + '\n');
   });
 }
 
@@ -34,12 +40,19 @@ async function runSeed(seed) {
   };
 
   const G = K.withDeedGates(await K.load({ seed }));
+  const rows = [];
+  for (let i = 0; i < VILLAGES; i++) rows.push(runVillage(G, seed, i, saved));
+  return rows;
+}
+
+function runVillage(G, seed, village, saved) {
   const S = globalThis.Scattering, GH = S.Godhood, GP = S.Godpath;
   const god = GH.byId('one_person_army');
   const deed = god.requires.deed;
   let s, v, me, ally, f, m, p;
 
   function fresh() {
+    saved.clear(); // each dawn writes a save and reads every one kept: they are not what this proves
     G.tbfight = null; G.over = false; G.won = false; K.newRun(G);
     s = G.state.scholar; v = G.state.village; me = G.villagerId;
     ally = (v.roster || []).find(id => id !== me) || null;
@@ -91,7 +104,7 @@ async function runSeed(seed) {
   }
 
   const row = {
-    seed,
+    seed, village,
     authored: {
       event: deed?.event || null,
       afterDawn: deed?.afterDawn ?? null,
@@ -201,7 +214,7 @@ async function runSeed(seed) {
 
   // Short natural juggernaut lean: no prepared outmatched fight injection.
   {
-    K.newRun(G);
+    saved.clear(); G.tbfight = null; G.over = false; G.won = false; K.newRun(G);
     s = G.state.scholar; v = G.state.village; me = G.villagerId;
     s.day = 40; s.kcal = 6000; s.health = G.maxHealth();
     s.abilities = JUGGERNAUT.map(id => ({ id, level: 1 }));
@@ -288,7 +301,7 @@ async function parentMain() {
   const rows = [];
   for (const seed of SCREENING) {
     process.stderr.write(`seed ${seed}...\n`);
-    rows.push(spawnSeed(seed));
+    rows.push(...[].concat(spawnSeed(seed)));
   }
   const summary = summarize(rows);
   const sample = rows.find(r => !r.error) || rows[0];
@@ -297,17 +310,17 @@ async function parentMain() {
   T.ok('authored outmatched_kill deed is present on brawler / one_person_army',
     summary.authored?.event === 'outmatched_kill', JSON.stringify(summary.authored));
   T.ok('wiring: armed deed blocks synergy proxies on every screening seed',
-    n === SCREENING.length && summary.wiringPass === `${n}/${n}`, JSON.stringify(summary));
+    n === PANEL && summary.wiringPass === `${n}/${n}`, JSON.stringify(summary));
   T.ok('failing control: removing the deed opens synergy proxies (would fail if unwired)',
-    n === SCREENING.length && summary.wiringPass === `${n}/${n}`);
+    n === PANEL && summary.wiringPass === `${n}/${n}`);
   T.ok('failing control: stripping finishApexHunt earns no outmatched_kill',
-    summary.finishHookPass === `${n}/${n}`, JSON.stringify(summary.finishHookPass));
+    n === PANEL && summary.finishHookPass === `${n}/${n}`, JSON.stringify(summary.finishHookPass));
   T.ok('prepared juggernaut bloodied solo attains One-Person Army on every seed',
-    summary.preparedPass === `${n}/${n}`, JSON.stringify(summary.preparedPass));
+    n === PANEL && summary.preparedPass === `${n}/${n}`, JSON.stringify(summary.preparedPass));
   T.ok('hardness: weaker body, unbloodied kill, and helper each void the deed',
-    summary.hardnessPass === `${n}/${n}`, JSON.stringify(summary.hardnessPass));
+    n === PANEL && summary.hardnessPass === `${n}/${n}`, JSON.stringify(summary.hardnessPass));
   T.ok('natural juggernaut lean: short horizon does not complete outmatched_kill on this bank',
-    summary.natural.complete === 0 && summary.natural.ascended === 0,
+    n === PANEL && summary.natural.complete === 0 && summary.natural.ascended === 0,
     JSON.stringify(summary.natural));
 
   const out = {
