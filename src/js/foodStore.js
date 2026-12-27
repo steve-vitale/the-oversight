@@ -17,7 +17,7 @@
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
 //   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
-//   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
+//   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal, opts{owed}) -> [candidates]
 //   - huntHardness(animal) -> 'easy' | 'medium' | 'hard', turnsOnHunter(animal) -> whether it is one that turns on whoever hunts it; a word neither knows is the worst of them, and is reported once
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes, none: the hunt or the water that held nothing to take}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes, ground}; huntRate(animal, tier, wb, find, tracker) -> how much of one a day's hunting brings; huntTrail(vid, animalId) -> 0..1 how close they are to one; huntTrailLine(vid, animalId) -> the words of a hunt that is not finished; huntFit(vid) -> (animal) => can this person bring it down; huntGround(vid, wildlife) -> {game, beasts} as this person sees it; workerBody(vid); fishWaterNear()
 //   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's, hunter's or fisher's day; dutyFoodEnd(vid) -> parts left; gameInHand(a, armed, tier): can these hands take that animal; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
@@ -1006,10 +1006,12 @@
     // today: {kind:'FORAGE', w, foodRole} out on the land, or
     // {kind:'HAVEN_CHORE', chore:'cook', w} at home, or null when Haven needs
     // nothing brought in. Weight = their lean x Haven's need x leanWeight.
-    foodWorkPick(vid, pantryKcal) {
+    foodWorkPick(vid, pantryKcal, opts) {
       try {
         if (!this.workFoodOn()) return null;
-        const need = this.havenFoodNeed(pantryKcal);
+        // sent home to help with food (opts.owed): they came home because the
+        // pantry needs filling, so they weigh it as the whole need
+        const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);
         const cfg = this.workFoodCfg();
         const L = this.foodRoleLean(vid);
         const out = [];

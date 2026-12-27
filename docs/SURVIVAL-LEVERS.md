@@ -253,6 +253,7 @@ limiters to success and survival of a haven. Everyone has to eat." Evidence:
 | Lever | Read in | Before | Now |
 |---|---|---|---|
 | Kept share of a day surplus / carried haul | villagerMealDay, forage-trip return, villageLives haul (foodStore.js keepSplit, keepHaul) | the untrusted or selfish share vanished; flat selfish 50% / pragmatic 80% of a big haul | kept share by sharing style (characterGen.json sharingPot.keep, 0 generous .. 0.8 hoarder) plus temperament (temperKeep, -0.1 .. +0.1), dried into the keeper's own store (x0.8 kcal, 15-day shelf; a preserver keeps better); a full store (10,000 kcal) sends the rest to the pantry |
+| Food work of someone sent home to help | foodStore.js foodWorkPick opts.owed, villager-objectives.js objPick, party.js sendHome, sendHomeFoodOwed | a trip picked while away went ahead; food work weighed only by the pantry's own need | re-weighed from Haven on being sent home; while owed runs hold them, food work weighs as the whole need (1), role and skill choose the kind; the stores reading better first end it with nothing owed (agent decision 2026-12-26) |
 | A keeper's meals | villagerMealDay | own catch, then the pantry | own catch, then their own store, then the pantry |
 | Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
 | Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |

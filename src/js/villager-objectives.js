@@ -1214,7 +1214,14 @@
       // candidate above (the larger weight, carrying the role); a cook's
       // turn at the racks is a chore at home. Pure arithmetic: no new draws.
       var wfPicks = null;
-      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
+      // SENT HOME TO HELP (party.js sendHomeFoodOwed, agent decision 2026-12-26):
+      // they know why they came home. While the food runs they owe hold them
+      // (the stores they believe in no better than when they left), the need
+      // they weigh food work by is the pantry's whole need; their own role,
+      // skill and what that work has paid still choose forage, hunt or fish.
+      var owedFood = false;
+      try { owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid)); } catch (eSH) { console.warn('[objectives] owed food', eSH); }
+      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
       if (wfPicks && wfPicks.length) {
         for (var wfi = 0; wfi < wfPicks.length; wfi++) {
           var wfc = wfPicks[wfi];

@@ -42476,6 +42476,58 @@
      "cmd": "scripts/godpath/test-send-home-away.js"
     }
    ]
+  },
+  {
+   "id": "sh-owed-pick-blind",
+   "area": "villages",
+   "why": "Sent home to help with food, their own pick leans to food work while the runs are owed (as the feed goal does).",
+   "file": "src/js/villager-objectives.js",
+   "find": "owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid));",
+   "replace": "owedFood = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-home-pick-stale",
+   "area": "villages",
+   "why": "Sent home, a trip picked while away with you is weighed again from Haven.",
+   "file": "src/js/party.js",
+   "find": "        if (o && o.state === 'ready') { o.kind = 'idle'; o.state = 'idle'; }",
+   "replace": "        if (false) { o.kind = 'idle'; o.state = 'idle'; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-filled-words-silent",
+   "area": "villages",
+   "why": "When others filled the stores first, the hold ends with nothing owed and they say so.",
+   "file": "src/js/party.js",
+   "find": "(shWhy.runsLeft || 0) > 0) this.say(",
+   "replace": "(shWhy.runsLeft || 0) > 0 && false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-need-partial",
+   "area": "villages",
+   "why": "Owed food runs weigh food work by the pantry's whole need (foodWorkPick opts.owed).",
+   "file": "src/js/foodStore.js",
+   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);",
+   "replace": "const need = this.havenFoodNeed(pantryKcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
   }
  ]
 }

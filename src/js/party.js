@@ -7,7 +7,7 @@
 //   - partyNoteMissedDawn(vid), partyMissedTrips(vid) -> n, partyPatientAtHaven(vid) -> vid|null: dawns they were away from Haven with you (objMaybeDepart could start no trip of theirs) in the last 7 days, counted only if they had been making food trips; someone at Haven sick or under 70
 //   - partyWorkUndone(vid) -> ['sickroom'|work words]: the Haven work that really goes undone while they are with you: food trips missed at 2+ dawns away with you; the sickroom when they are the only medic, someone at Haven needs tending and they have been gone with you
 //   - partyCostLine(vid) -> string|null: the plain line naming it, null when there is none; the send-home row shows only with it, as its sub
-//   - sendHomeNeed(vid) -> 'sickroom'|'food'|null, partyStoresDays(vid) -> days|null, sendHomeHoldWhy(vid) -> {holds, need, runsLeft, storesNoBetter, patient}, sendHomeHolds(vid) -> bool, sendHomeRefusal(vid) -> words|null, sendHomeTripMade(vid, kind): the hold and the refusal read one object
+//   - sendHomeNeed(vid) -> 'sickroom'|'food'|null, partyStoresDays(vid) -> days|null, sendHomeHoldWhy(vid) -> {holds, need, runsLeft, storesNoBetter, patient}, sendHomeFoodOwed(vid) -> bool, sendHomeHolds(vid) -> bool, sendHomeRefusal(vid) -> words|null, sendHomeTripMade(vid, kind): the hold and the refusal read one object
 //   - sendHome(vid) -> {ok, msg, need}: a follower or member whose work goes undone goes home to help; no trust lost; the words are theirs; owed = the trips missed, at most SEND_HOME_RUNS_MAX (3)
 //   - npcLeavesParty(vid, reason), partyLeaveCheck() -> a member leaves when trust falls below the join line or fear passes 85 (not mid-fight; a would-be betrayer stays)
 //   - partyState()
@@ -280,11 +280,14 @@
       if (!(v.roster || []).includes(vid)) return { ok: false, msg: 'They\'re not here.' }
       // Sent home to help: not while the hold lasts; the words read the same
       // cause (sendHomeHoldWhy, via sendHomeRefusal).
+      const shRec = (v.sentHome || {})[vid], shWhy = this.sendHomeHoldWhy(vid);
       if (this.sendHomeHolds(vid)) {
         const msg = this.sendHomeRefusal(vid);
         this.say(`${dname} shakes their head. ${msg}`);
         return { ok: false, msg };
       }
+      // the hold ended because others filled the stores first: nothing owed, and they say so
+      if (shRec && shRec.need === 'food' && (shWhy.runsLeft || 0) > 0) this.say(`${dname}: "Others have filled the stores since I came home. I can come."`);
 
       const trust = (v.trust && v.trust[vid]) || 10;
       if (trust < this.partyTrustFloor()) {
@@ -542,6 +545,14 @@
       const storesNoBetter = now != null && rec.storesDays != null && !storesBetter;
       return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };
     },
+    // sendHomeFoodOwed(vid): sent home to help with food, they know why they
+    // came home: while the hold lasts (runs owed, the stores they believe in
+    // no better than when they left) their own pick leans to food work
+    // (villager-objectives.js objPick, as the feed goal does).
+    sendHomeFoodOwed(vid) {
+      const why = this.sendHomeHoldWhy(vid);
+      return !!(why.holds && why.need === 'food');
+    },
     sendHomeHolds(vid) {
       const why = this.sendHomeHoldWhy(vid);
       if (!why.holds) { const v = this.state.village || {}; if (v.sentHome) delete v.sentHome[vid]; }
@@ -586,6 +597,13 @@
       v.sentHome = v.sentHome || {};
       v.sentHome[vid] = { need, owed, made: 0, storesDays: need === 'food' ? this.partyStoresDays(vid) : null, day: this.state.scholar.day };
       if (v.missedDawns) delete v.missedDawns[vid];
+      // They know why they came home: a trip they had in mind while with you is
+      // weighed again from Haven (a perception, as any news is to the brain).
+      try {
+        const o = this.objOf ? this.objOf(vid) : null;
+        if (o && o.state === 'ready') { o.kind = 'idle'; o.state = 'idle'; }
+        if (this.vbrainMarkPerception) this.vbrainMarkPerception(vid, 'sent_home');
+      } catch (eP) { console.warn('[party] home pick', eP && eP.message); }
       // Their engagement from walking beside you runs out on its own (a part or two).
       const temp = this.npcTemper(vid);
       const what = need === 'sickroom' ? 'someone needs tending' : 'the pantry needs filling';

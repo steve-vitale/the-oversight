@@ -92,6 +92,7 @@ const T = K.reporter('test-send-home-away');
   T.ok('asked along again: refused, in the cause\'s words', !join(b) && said.some(t => /three more runs to make for the pantry/.test(t)), JSON.stringify(said));
   // home, the clock runs; they go out on their own and their runs are counted from real departures
   const hold0 = G.sendHomeHoldWhy(b);
+  T.ok('while the runs are owed, their own pick leans to food work', G.sendHomeFoodOwed(b));
   const trips = []; const made0 = G.sendHomeTripMade;
   G.sendHomeTripMade = function (id, kind) { const r0 = ((v.sentHome || {})[id] || {}).made || 0; const res = made0.apply(this, arguments); if (id === b && (((v.sentHome || {})[id] || {}).made || 0) > r0) trips.push([day(), kind]); return res; };
   let guard = 0;
@@ -105,6 +106,38 @@ const T = K.reporter('test-send-home-away');
   T.ok('runs made (or stores read better): they come along again', join(b), JSON.stringify(said.slice(-3)));
   keepStocked = true;
 
+  T.section('2b. others fill the stores first: they never go out for it, and nothing is owed');
+  reset(); foodWork(a);
+  T.ok('they join', join(a));
+  dawns(3, away);
+  keepStocked = false; v.pantry = []; G.stockPantry(20000, 'Foraged food', { foodKind: 'plant' });
+  T.ok('pressed: they go home with runs owed', !!(G.havenPersonDo(a, 'sendhome') || {}).ok && (((v.sentHome || {})[a] || {}).owed || 0) >= 2, JSON.stringify((v.sentHome || {})[a]));
+  home();
+  const madeA0 = G.sendHomeTripMade; const tripsA = [];
+  G.sendHomeTripMade = function (id) { if (id === a) tripsA.push(day()); return madeA0.apply(this, arguments); };
+  T.ok('home with the stores no better: the hold holds and their pick leans to food', G.sendHomeHoldWhy(a).holds && G.sendHomeFoodOwed(a), JSON.stringify(G.sendHomeHoldWhy(a)));
+  // their own pick, weighed from Haven: food work weighed by the pantry's whole need while owed.
+  // PREPARED: half the stores Haven aims for, and the record says they read the same when sent,
+  // so the hold still holds while the pantry's own need is under the whole
+  const living = (v.roster || []).filter(id => !((G.vpOf(id) || {}).dead)).length;
+  v.pantry = []; G.stockPantry(living * 2000 * 3, 'Foraged food', { foodKind: 'plant' });
+  v.sentHome[a].storesDays = G.partyStoresDays(a);
+  const foodW = () => { const o = G.objOf(a); o.kind = 'idle'; o.state = 'idle'; G.objPick(a, HX, HY); const L = G.vbrainLastLog(a) || {}; const f = (L.candidates || []).find(c => c.kind === 'FORAGE'); const bw = f && (f.considerations || []).find(x => x.id === 'base_weight'); const r = bw ? bw.raw : 0; o.kind = 'idle'; o.state = 'idle'; return r; };
+  const owedW = foodW();
+  const recA = v.sentHome[a]; delete v.sentHome[a];
+  const freeW = foodW();
+  v.sentHome[a] = recA;
+  T.ok('owed food runs: their food work weighs as the whole need, more than the pantry alone asks', G.havenFoodNeed(G.pantryKcal()) < 1 && owedW > freeW && freeW > 0, JSON.stringify([owedW, freeW, G.havenFoodNeed(G.pantryKcal())]));
+  // the others bring food in before they set out: the stores they see read better
+  G.stockPantry(400000, 'Foraged food', { foodKind: 'plant' });
+  const whyA = G.sendHomeHoldWhy(a);
+  G.sendHomeTripMade = madeA0;
+  T.ok('the stores read better to them: the hold ends with runs still unmade', !whyA.holds && whyA.runsLeft >= 2 && tripsA.length === 0, JSON.stringify([whyA, tripsA]));
+  T.ok('nothing owed: their pick no longer leans to food for it', !G.sendHomeFoodOwed(a));
+  said.length = 0;
+  T.ok('asked along: they come, and say others filled the stores', join(a) && said.some(t => /Others have filled the stores since I came home/.test(t)) && !((v.sentHome || {})[a]), JSON.stringify(said));
+  keepStocked = true;
+
   T.section('3. the only medic away while someone at Haven is sick');
   reset();
   // PREPARED: they are the only one at Haven who could tend (others in this
@@ -115,13 +148,15 @@ const T = K.reporter('test-send-home-away');
   T.ok('they are the only one who could tend', G.isMedicDutyEligible(c) && people.filter(id => G.isMedicDutyEligible(id)).length === 1);
   T.ok('they join', join(c));
   dawns(1, away);
-  v.sick = { [d]: { disease: 'fever', day: day() } }; v.health[d] = 60;
+  // the patient is someone at Haven now (one out on a trip of their own is not at Haven)
+  const pt = people.find(id => id !== c && !(v.away || {})[id]) || d;
+  v.sick = { [pt]: { disease: 'fever', day: day() } }; v.health[pt] = 60;
   const mrow = rowOf(c);
   T.ok('the card shows the row, naming the sickroom', !!mrow && /nobody keeps the sickroom/.test(mrow.sub || ''), JSON.stringify(mrow));
   T.ok('pressed: they go home for the sickroom', !!(G.havenPersonDo(c, 'sendhome') || {}).ok && ((v.sentHome || {})[c] || {}).need === 'sickroom');
   home(); said.length = 0;
   T.ok('asked along while the patient is ill: refused, naming the patient', !join(c) && said.some(t => /Not while .* still needs tending/.test(t)), JSON.stringify(said));
-  v.sick = {}; v.health[d] = 100;
+  v.sick = {}; v.health[pt] = 100;
   T.ok('the patient well: they come along again', join(c));
   G.isMedicDutyEligible = elig0;
 
