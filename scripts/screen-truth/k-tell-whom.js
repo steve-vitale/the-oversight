@@ -28,7 +28,7 @@ SCENES['tell-whom'] = async (P, ok) => {
   const who = await P.prep(setUp);
   await P.page.waitForFunction(() => Scattering.Game.tbfight && Scattering.Game.tbIsPlayerTurn(), null, { timeout: 60000 });
   await P.page.waitForTimeout(2500); await P.sheets();
-  for (const [kind, words] of [['you', /for whoever is closest: you, just now/], ['twin', /for whoever is closest: a person \(4 north, 3 east\), just now/], ['held', null]]) {
+  for (const [kind, words] of [['you', /at where you stand: you are closest just now/], ['twin', /for whoever is closest: a person \(4 north, 3 east\), just now/], ['held', null]]) {
     const name = await P.prep(lay, [who, kind]); await P.page.waitForTimeout(600);
     const v = await read(P); await P.shot('tell-whom-' + kind);
     ok(`${kind}: says whom it goes for, and that it comes before your turn`, (words || new RegExp(`for ${name} — `)).test(v.text) && /lands before your turn/.test(v.text), v);

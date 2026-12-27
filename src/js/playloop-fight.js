@@ -74,7 +74,7 @@
     // An earned name is the attack's own ("Redact"); without one, "its attack".
     const what = nm && !/^attack$/i.test(nm) ? (/^[A-Z]/.test(nm) ? nm : 'its ' + nm) : 'its attack';
     // With company: whom it goes for. The nearest can change with a step, so it is "just now".
-    const at = t.here ? (t.goes && t.goes.closest ? ` at where you stand, for whoever is closest: ${t.goes.who}, just now` : ' at where you stand') : !t.goes ? '' : t.goes.closest ? ` for whoever is closest: ${t.goes.who}, just now` : ` for ${t.goes.who}`;
+    const at = t.here ? (t.goes && t.goes.closest ? ` at where you stand: ${t.goes.who === 'you' ? 'you are' : t.goes.who + ' is'} closest just now` : ' at where you stand') : !t.goes ? '' : t.goes.closest ? ` for whoever is closest: ${t.goes.who}, just now` : ` for ${t.goes.who}`;
     return `${who} winds up ${what}${at}${t.landsNext ? ' — it lands before your turn' : ''}.`;
   }
   // What happened since your last press: the log's new lines.

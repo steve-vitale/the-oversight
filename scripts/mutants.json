@@ -49435,6 +49435,19 @@
    ]
   },
   {
+   "id": "tell-here-row-too-long",
+   "area": "combat",
+   "why": "The line for a blow that lands where you stand runs a row longer again, and Back off drops off the fight card on a 736 px phone (screen-truth tell-whom; w16 2026-12-27).",
+   "file": "src/js/playloop-fight.js",
+   "find": "at where you stand: ${t.goes.who === 'you' ? 'you are' : t.goes.who + ' is'} closest just now",
+   "replace": "at where you stand, for whoever is closest: ${t.goes.who}, just now",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-where.js"
+    }
+   ]
+  },
+  {
    "id": "tell-closest-lands-unsaid",
    "area": "combat",
    "why": "A blow re-aimed at the nearest as it lands, with you the nearest, lands where you stand: the line must say so (the belltoad's Lunge named you as the nearest and never said where it lands; w8 2026-12-27).",
