@@ -22752,8 +22752,8 @@
    "area": "combat",
    "why": "A threat said aloud sent any stranger off one time in four, whole or hurt; it follows the same rule as a look; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/justice.js",
-   "find": "const ch = read ? (read.turns ? 1 : 0) : 0.25 +",
-   "replace": "const ch = 0.25 +",
+   "find": "const lands = read ? read.turns : this.tbTalkRead(t, 'intimidate').lands;",
+   "replace": "const lands = Math.random() < 0.25;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
