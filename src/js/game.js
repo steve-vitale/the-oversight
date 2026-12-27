@@ -40355,6 +40355,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[fear_aura] resident aura', e); }
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
+      // What announces itself is heard as the fight opens (the Herald, w14 2026-12-25). Said last,
+      // so the card, which shows the last two lines, still has it after "12 allies join you".
+      if ((mdef.encounter || {}).announces) { const note = [].concat((mdef.cues || {}).curious || [])[0]; if (note) this.say(note); }
       this.audioEvent('combatStart');
       // WITNESS JUDGEMENT (Steve 2026-10-05): people nearby SEE the fight and
       // they react visibly — not just silent reputation dims. Brave ones watch,

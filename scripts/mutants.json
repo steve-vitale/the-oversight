@@ -46065,6 +46065,149 @@
      "cmd": "scripts/godpath/test-purify-water.js"
     }
    ]
+  },
+  {
+   "id": "herald-trumpet-silent",
+   "area": "combat",
+   "why": "The Herald opens its fight without the trumpet note its text gives it (test-herald-omens.js: the trumpet is heard as it opens).",
+   "file": "src/js/game.js",
+   "find": "if ((mdef.encounter || {}).announces) { const note",
+   "replace": "if (false) { const note",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warns-before-it-is-known",
+   "area": "combat",
+   "why": "The Herald's written warning shows before any omen has landed: the first one no longer surprises anybody (test-herald-omens.js: the first omen takes you by surprise).",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: warningOf(m, tg),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "every-foe-speaks-its-warning",
+   "area": "combat",
+   "why": "Every foe with a written telegraph line speaks it, not only the Herald (test-herald-omens.js: no other foe speaks its warning).",
+   "file": "src/js/fightChoices.js",
+   "find": "    if (!(md.encounter || {}).announces) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-count-stands-still",
+   "area": "combat",
+   "why": "The Naming says three rounds on every turn, though two or one are left (test-herald-omens.js: it counts them down).",
+   "file": "src/js/fightChoices.js",
+   "find": "w => ROUNDS[tg.turnsLeft] || w)",
+   "replace": "w => w)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-warning-hides-whom",
+   "area": "combat",
+   "why": "The Herald's own words no longer say whom the blow goes for, which every other foe's line does (test-herald-omens.js: followed by whom it goes for).",
+   "file": "src/js/playloop-fight.js",
+   "find": "${t.here ? ' You are standing in it.' : !t.goes ? ''",
+   "replace": "${t.here ? ' You are standing in it.' : true ? ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-omens.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-follows-prose-again",
+   "area": "words",
+   "why": "Prose goes back into the Herald's follows field, one of the eight known errors the content gate no longer carries: at 73 the gate must fail on it (test-validate-data-schema.js: the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"followsNote\": \"it does not follow. It precedes.\",",
+   "replace": "\"follows\": \"it does not follow. It precedes.\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "monster-note-not-a-string",
+   "area": "words",
+   "why": "behaviorNote is declared as text and still checked: a number there fails the gate (test-validate-data-schema.js: no error outside the known remainder; the gate holds at 73 errors).",
+   "file": "src/data/monsters.json",
+   "find": "\"behaviorNote\": \"It announces. Every move is an omen first. The tutorial is: read, move, live.\",",
+   "replace": "\"behaviorNote\": 7,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-validate-data-schema.js"
+    }
+   ]
+  },
+  {
+   "id": "herald-words-gone-as-it-lands",
+   "area": "combat",
+   "why": "The Herald's words leave the card on the last turn, the one on which they are needed; the small party must be told on the turn before each blow lands.",
+   "file": "src/js/fightChoices.js",
+   "find": "warning: k ? warningOf(m, tg) : null,",
+   "replace": "warning: k && !landsNext(m) ? warningOf(m, tg) : null,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "step-out-steps-into-the-blow",
+   "area": "combat",
+   "why": "'Out of its attack' puts you on a square the blow still covers; whoever heeds the Herald must lose less for it.",
+   "file": "src/js/fightChoices.js",
+   "find": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === true)",
+   "replace": "clearSquare(m, m.telegraph, c.x, c.y, c.path) === false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-runs-you-down",
+   "area": "combat",
+   "why": "What keeps its ground is counted among the chasers, and catches you when a load slows you; you must be able to leave the Herald.",
+   "file": "src/js/fightChoices.js",
+   "find": "if ((m.mdef || {}).follows === false) { outrun.push({ m, why: 'it does not chase' }); continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
+  },
+  {
+   "id": "held-ground-comes-over-the-edge",
+   "area": "combat",
+   "why": "What keeps its ground comes over the edge of the fight after you; stepping over it must leave the Herald behind.",
+   "file": "src/js/game.js",
+   "find": "const chasers = mons.filter(m => (m.mdef || {}).follows !== false);",
+   "replace": "const chasers = mons;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-herald-small-party.js"
+    }
+   ]
   }
  ]
 }
