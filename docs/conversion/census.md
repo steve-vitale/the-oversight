@@ -67,7 +67,7 @@ Systems: 189. Reached from the play loop: 91. Classic screens only: 29. Engine o
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
 | game-core | `game.js` | play-loop | 23/106 | 16 |
-| game-state | `engine/state.js` | play-loop | 1/22 | 7 |
+| game-state | `engine/state.js` | play-loop | 1/23 | 7 |
 | gardenCultivation | `gardenCultivation.js` | play-loop | 1/86 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
 | godpath | `godpath.js` | play-loop | 4/33 | 1 |
