@@ -47,3 +47,39 @@ refreshed here (not this worker's to refresh).
   resident-days moving either way prompt investigation. A death from cold
   of someone above 15 HP at dusk, or a rise in Havens lost, is a defect to
   trace before any verdict. No thresholds change.
+
+## Results (32 runs, no failures; runs.json.gz, ci.json.gz, runner.tgz)
+
+| capable, 93201-93216 | A: base d0dfbfb9a7 | B: + freezing-read |
+|---|---|---|
+| Havens lost | 3 (93202, 93205, 93209) | 3 (the same seeds) |
+| won | 6 | 5 |
+| resident-days (total) | 15,298 | 15,581 |
+| deaths named 'cold' | 0 | 0 |
+| bearer cold bites / cold lines on screen | 76 / 63 | 50 / 46 |
+| bearer floor saves / resident floor saves | 0 / 0 | 0 / 0 |
+| fireless Haven nights that hurt | 13 | 4 |
+| deaths by cause | combat 378, villager combat 285, expedition 12, other 5 | combat 391, villager combat 290, expedition 13, other 6 (thirst 1, the arena 1) |
+
+Paired 95% intervals (the repo's bootstrap, B minus A):
+- shared-window resident-days: delta +17.8 a seed, [-2.7, +46.8] (better 3,
+  worse 2, tied 11);
+- Havens lost: 0, [0, 0].
+
+The bot's answers (freezeRead, B): 36 warned evenings. It walked home 12
+times, lit and kept a fire once (it never had a tent), and stayed exposed
+23 times, all for want of fuel and all on 93213.
+
+- No death named cold, no floor save, no rise in Havens lost: none of the
+  defects the terms name.
+- Wins moved on four seeds, both ways: 93206 and 93214 (B won, or lasted
+  longer), 93213 and 93216 (A won, B did not). On 93213 (na_eastern_woodlands)
+  B still slept exposed 23 nights with no fuel and took 29 bites instead of
+  48, but ended on day 97 without winning (A won on day 118). Not traced:
+  the terms make moving wins a prompt to investigate, and this has not been
+  investigated yet.
+- Unmeasured: maker, merchant, caregiver (livelihood.js) and reference.js
+  run capable.daily and so get the change. This 16 measures capable only.
+- Seen in the counters: the bot's only common answer is walking home. With
+  no fuel it cannot make a fire, and it never forages for deadfall before a
+  freezing night; a player could. That is the next bot gap, not built.
