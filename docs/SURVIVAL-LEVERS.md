@@ -3017,3 +3017,12 @@ membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
 Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
+
+## Sent away, and still there after dawn (w15, 2026-12-26)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who the uprising comes for | betrayal.js exilePlayer, justice.js justiceTick | sent away by the moot, or fled it | sent away for freeloading or the phoenix fires too |
+
+No number moved. Every one of them was told it would happen; leaving before dawn is still safe. Neither
+bot is sent away in the runs we have, so no run measures it.

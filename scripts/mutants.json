@@ -42268,6 +42268,19 @@
      "cmd": "scripts/godpath/test-cook-class-forms.js"
     }
    ]
+  },
+  {
+   "id": "exile-nobody-comes",
+   "area": "brain",
+   "why": "Sent away for freeloading or the phoenix fires, you are told they will come, and the uprising waits for stage 3. Leaving the stage alone lets the warning lie again; test-exile-they-come.js must see nobody came.",
+   "file": "src/js/betrayal.js",
+   "find": "if (!(j.stage >= 3)) j.stage = 3;",
+   "replace": "/* stage left */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-exile-they-come.js"
+    }
+   ]
   }
  ]
 }
