@@ -44842,6 +44842,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // bypasses removeVillager entirely — the plan dies here, at the
       // fall. winPlanOnVillagerDeath is total by construction; the
       // typeof guard covers saves loaded before it existed.
+      // FELL IN A FIGHT (w9 2026-12-26, the lead's call): they leave the
+      // roster here, before registerDeath, so the death's own record (who
+      // knows, who mourns: corpses.js deathOnRoster) is opened for them as
+      // one of Haven's. Read once, by the registerDeath that follows.
+      this._fellJust = { vid: t.villagerId, day: this.state.scholar.day };
       if (typeof this.winPlanOnVillagerDeath === 'function') this.winPlanOnVillagerDeath(t.villagerId);
       if (v.positions) delete v.positions[t.villagerId];
       v.fallen = v.fallen || [];
