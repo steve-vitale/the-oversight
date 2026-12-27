@@ -46858,6 +46858,45 @@
      "cmd": "scripts/test-feast-buff.js"
     }
    ]
+  },
+  {
+   "id": "drifter-follower-copied",
+   "area": "journeys",
+   "why": "A spawned world monster is listed twice: the follower would be two objects on the board (proof-drifter A7 counts the follower after every crossing).",
+   "file": "src/js/game.js",
+   "find": "      this.worldMonsters().push(mon);\n",
+   "replace": "      this.worldMonsters().push(mon);\n      this.worldMonsters().push(mon);\n",
+   "checks": [
+    {
+     "cmd": "scripts/proof-drifter-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "drifter-follower-vanishes",
+   "area": "journeys",
+   "why": "A beast a villager killed leaves the board without removeWorldMonster: the follower would be lost with no recorded removal (proof-drifter A7: on seed 20261010 a resident kills it on the sixth crossing; it may leave the board only by a removal, once, and never come back).",
+   "file": "src/js/game.js",
+   "find": "        } catch (e) {}\n        this.removeWorldMonster(m);\n        // KILL LOOT",
+   "replace": "        } catch (e) {}\n        { const _wa = this.worldMonsters(), _wi = _wa.indexOf(m); if (_wi >= 0) _wa.splice(_wi, 1); }\n        // KILL LOOT",
+   "checks": [
+    {
+     "cmd": "scripts/proof-drifter-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-book-never-closes",
+   "area": "journeys",
+   "why": "Word of a death reaches the bearer and the person's book stays open: no death note, no epitaph (test-codex-people 8, the bearer told at the fire).",
+   "file": "src/js/corpses.js",
+   "find": "        try { this.closePersonBook(rec.vid, { cause: rec.cause, place: 'out there' }); } catch (e) { console.warn('[corpses] death news book', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-people.js"
+    }
+   ]
   }
  ]
 }
