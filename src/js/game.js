@@ -7239,6 +7239,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }
         if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work
         if (this.mootHolds && this.mootHolds(leadVid)) continue; // at the fire, not at work
+        if (this.castHolds && this.castHolds(leadVid)) continue; // the garden magic took this part (gardenCastTime)
         w.lastDay = dayNow; w.lastPart = partNow;
         try { this.resolveOneAssignment(leadVid, { task }); } catch (e) { console.warn('[assign] lead', e); }
       }
@@ -7279,6 +7280,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // This is the verb's honest cost: shelter trades production for lives.
         if (shelteredIdle(vid)) continue;
         if (this.mootHolds && this.mootHolds(vid)) continue; // at the fire: this part's work is given up, the ask stands
+        if (this.castHolds && this.castHolds(vid)) continue; // the garden magic took this part (gardenCastTime); the ask stands
         // PARTY-BOND (2026-10-12): fitness gate at resolution too — wounds
         // happen mid-part, and task leads assign themselves. Under 40 HP,
         // outdoor work becomes rest. Honest, narrated.
@@ -22537,6 +22539,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (v.engaged && (v.engaged[vid] || 0) > 0) return true;
       // AT THE MOOT (betrayal.js mootSit): they stay at the fire till it is over.
       if (this.mootHolds && this.mootHolds(vid)) return true;
+      // CASTING (gardenCastTime): the part their garden magic took.
+      if (this.castHolds && this.castHolds(vid)) return true;
       // TITAN-COMMITTED (2026-10-13): marched with the muster reads as
       // engaged — out of the workforce, out of the loan/conversation pools,
       // until the commitment releases (victory/defeat). One choke point.
