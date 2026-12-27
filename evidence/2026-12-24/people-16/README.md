@@ -20,3 +20,24 @@
   as the 64 does. Hashes: before a6f57ebe5df7e2d88d535eab191720af2a8e542c (the 64's after arm),
   after 19b60931cfd85135f1791eca4bd6514c3f2196f6.
 - If the 64 rejects the loop branch, this stops too: the people set sits on it.
+
+## Read once, 2026-12-26
+
+All 64 runs finished with no failure. `read.js` in this folder is the reader.
+
+**A real run never met it.** No fight in 64 runs (7,288 days played) had two or more people or strangers
+against the bearer, in either arm. So the count is 0, with nothing to say about arms, friends, how
+such fights end, or bearers down in one.
+
+| | capable, before / after | playloop, before / after |
+|---|---|---|
+| fights with one person or stranger | 5 / 5, in 5 runs | 38 / 38, in 15 runs |
+| of those, won | 5 / 5 | 33 / 33 |
+| fights with two or more | 0 / 0 | 0 / 0 |
+| resident-days, paired | the same in every pair | -0.19 [-0.59, 0.21] |
+| lost Havens | 4 / 4 | 2 / 2 |
+| Table wins | 3 / 3 | 14 / 14 |
+
+What the people set changed in these runs is one fight: a betrayer who gave up before now runs. That
+is a count, not a verdict. The bots may avoid what brings two people against you, so a player could
+still meet it; the prepared fights are the only evidence of what it costs.
