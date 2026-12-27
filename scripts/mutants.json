@@ -42950,8 +42950,8 @@
    "why": "w9 2026-12-26 the predator's maul in huntAnimal would take health directly, past a worn shawl, while its words named the blow",
    "file": "src/js/encounters.js",
    "area": "combat",
-   "find": "      maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it",
-   "replace": "      s.health = Math.max(0, s.health - maulDmg);",
+   "find": "      if (!dry) maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it; a dry read hurts no one",
+   "replace": "      if (!dry) s.health = Math.max(0, s.health - maulDmg);",
    "checks": [
     {
      "cmd": "scripts/test-encounter-blows.js"
@@ -45322,6 +45322,97 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-clean-rolls",
+   "area": "prey",
+   "why": "A clean shot, the causes clearly with you, always lands.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-miss-rolls",
+   "area": "prey",
+   "why": "A sure miss, the causes clearly against you, never lands.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'clean' ? true : this.tallyCause('hunt', a.id, chance);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-hard-dice",
+   "area": "prey",
+   "why": "A hard shot is decided by the strikes before it, not a coin.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : Math.random() < chance;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-flinch-coin",
+   "area": "prey",
+   "why": "An animal bolts at your strike when its alertness passes the line, not on a coin.",
+   "file": "src/js/food.js",
+   "find": "      if (fleeP > 0.5) {",
+   "replace": "      if (Math.random() < fleeP) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-read-consumes",
+   "area": "prey",
+   "why": "Reading the strike for the chip changes nothing (a lined-up shot is spent only by the strike).",
+   "file": "src/js/encounters.js",
+   "find": "try { if (s.cleanShotReady) { cleanShotLined = true; if (!dry) s.cleanShotReady = false; } } catch (e) {}",
+   "replace": "try { if (s.cleanShotReady) { cleanShotLined = true; s.cleanShotReady = false; } } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-chip-word",
+   "area": "prey",
+   "why": "How a strike from here would go shows on the chip before you act.",
+   "file": "src/js/fieldChoices.js",
+   "find": "return (b && b.word) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-miss-why",
+   "area": "prey",
+   "why": "A sure miss names its cause: alertness, the tool, or skill.",
+   "file": "src/js/encounters.js",
+   "find": "var why = (r.aware || 0) >= 0.5 ? 'alert' : (r.wrongTool || r.unprepared) ? 'tool' : 'skill';",
+   "replace": "var why = 'skill';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
     }
    ]
   }
