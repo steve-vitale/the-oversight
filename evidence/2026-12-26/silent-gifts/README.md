@@ -113,8 +113,9 @@ Base, change, and the change minus the base with its 95% interval, 16 pairs each
   reached the second (median day 56 capable, 38 playloop) and 16 the third (73,
   48). Lessons: 1,118 from tending the fire, 228 from gathering, 54 from hunting.
 - **Purify, no.** 67 villagers held it on the change and not one got a lesson.
-  Haven never ate a meal it could have cleared. The rule is built and tested, and
-  in 32 runs it did nothing.
+  The rule is built and tested, and in 32 runs it did nothing (see the next
+  section; an earlier version of this line said Haven never ate a meal Purify
+  could have cleared, which was more than had been checked).
 - **Iron Stomach, no,** as expected: 112 villagers in each arm, no lessons in
   either.
 
@@ -139,3 +140,33 @@ is shut, and cold cannot kill, so a Haven can sit without a fire for 68 nights.
 **Late wins:** of the winning runs, capable's 3 and 2 came on day 125, when the
 bot sits whatever the price, and playloop's 2 and 3 after it. Stopping early
 would have missed them.
+
+## Why Purify has nothing to clear (2026-12-27, asked for by the lead; no new runs)
+
+**Risky food almost never reaches a plate, and one risky meal is not enough.**
+
+From the saved outputs: a villager with Purify or Iron Stomach who eats a raw or
+suspect meal is recorded. In the changed arm that is 4 meals for Purify over
+4,417 days of villagers holding it, and 33 for Iron Stomach (someone with both
+is written under Iron Stomach). All are in seeds 89704, 89709 and 89715. None of
+them became a lesson. Poisoned and spoiled meals are not in that record.
+
+From the code (read, not run; the same in lead/next 354e41e76f):
+
+1. **Food is stored as safe.** `stockPantry`, which takes in what villagers
+   forage, hunt, fish and grow, marks each piece safe with no danger on it,
+   unless a returned meal brings its own.
+2. **Every supper at Haven counts as cooked.** `pantryDraw` treats anything that
+   needs cooking as cooked, whether or not anyone cooked. It does not ask whether
+   the hearth is lit. What is left: suspect food that no cooking mends, poison,
+   strange beasts' flesh, and packs, which are drawn uncooked.
+3. **A lesson needs several bad meals.** A person's gut starts half full, a
+   suspect meal adds 0.2, and Purify halves it. The first such meal could not
+   have made them sick without the gift, so nothing was cleared. It takes the
+   fourth suspect meal, the third of raw food that must be cooked, or the second
+   of raw meat, by the same holder and close enough together.
+4. **Rot is left out on purpose:** the gift does not soften spoiled food.
+
+So the trigger can be met, and the tests meet it, but not in ordinary play: a
+**reach gap**. The cook does not throw risky food away; it hardly ever arrives.
+Which foods made up the few risky meals is not saved.
