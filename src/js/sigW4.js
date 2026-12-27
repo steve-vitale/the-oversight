@@ -14,7 +14,7 @@
 //   - Game.tbCongAccept()
 //   - Game.tbCongRefuse()
 //   - Game.tbCongHeresy()
-//   - Game.tbStrikeMeet()
+//   - Game.tbStrikeMeet(), Game.tbStrikeStill(), Game.tbStrikeTool()
 //   - Game.tbStrikeScab()
 //   - Game.tbInflOutentertain()
 //   - Game.tbAuditRead()
@@ -37,10 +37,13 @@
 //   - novelty_real: the Reunion's repeat-penalty reads actual verb counts from the fight, never a script (code: sigNoteVerbW4)
 //   - doom_choke: Eulogy/Finale-style doom deaths route through maybeCheatDeath only (code: sigEulogyHook)
 //   - no_silent: every signature beat narrates via say() (code: sigEaterHook)
+//   - bills_are_real: the Strike's 2,000 kcal and the Audit's 500 come out of the finished food you carry, a tool out of your hands, stillness is three rounds counted, and what is taxed is half strength for two rounds (code: strikeMeet)
+//   - followers_are_bodies: each of the Influencer's followers is a fighter on the board; how many still stand is what sharpens its blow and drains favor, and they leave with it (code: spawnFan)
 // consumes:
 //   - say, tbDamage, tbFighter, tbIsPlayerTurn, tbAfterPlayerAction, tbEndCheck
 //   - hasItem, consumeItem, hasStatus, applyStatus
 //   - audioEvent, havenViewership
+//   - playerPackKcal, playerPackSpend (betrayal.js); apTopLane, apFanLane, apAdjustFavor, apClubName (alienPlayers.js); tbStand, fighterDistTo (game.js)
 /* SIG W4 — src/js/sigW4.js
  *
  * Wave 4 "The Mirror Draft" signature mechanics (Steve 2026-10-11 directive:
@@ -239,20 +242,39 @@
     return m.sigStrike;
   }
   function strikeDemands(game) {
+    // Only what you can really give: the finished food you carry, and what is
+    // in your hands (it read a pack number and a pack list nothing ever set).
     var opts = [];
-    try {
-      var kcal = (game.state && game.state.scholar && game.state.scholar.packKcal) || 0;
-      if (kcal > 1500) opts.push({ id: 'kcal', label: '2,000 kcal from your pack', cost: 'kcal:2000' });
-    } catch (e) {}
+    if (game.playerPackKcal() >= 2000) opts.push({ id: 'kcal', label: '2,000 kcal from your pack', cost: 'kcal:2000' });
     opts.push({ id: 'still', label: '3 rounds of stillness (no movement)', cost: 'still:3' });
-    opts.push({ id: 'tool', label: 'your best tool (dropped)', cost: 'tool:1' });
-    return opts.slice(0, 3);
+    if (strikeTool(game)) opts.push({ id: 'tool', label: 'your best tool (dropped)', cost: 'tool:1' });
+    return opts;
+  }
+  // What you hold that can be put down: the slot it sits in, or null.
+  function strikeTool(game) {
+    var eq = game.state.scholar.equipped || {};
+    return ['melee', 'ranged', 'weapon'].filter(function (k) { return eq[k] && eq[k].itemId && !eq[k].bonded && !eq[k].unarmed; })[0] || null;
   }
   function sigStrikeHook(game, m) {
     var f = null;
     try { f = game.tbfight; } catch (e) {}
     if (!f || f.over) return false;
     var S = strikeState(m);
+    // STILLNESS OWED: it holds its signs and counts. Step off your square or
+    // hurt it yourself and the deal is off; three rounds kept and it goes.
+    if (S.still) {
+      var me = playerFighter(game);
+      if (!me || me.mx !== S.still.x || me.my !== S.still.y || S.still.hurt) {
+        S.still = null;
+        say(game, '🐀 "That was not stillness." The signs go back up. (The deal is off. The demands still stand.)');
+        try { game.audioEvent('strikeDemands'); } catch (e5) { console.warn('[sigW4] strike audio', e5); }
+        return true;
+      }
+      S.still.left--;
+      if (S.still.left <= 0) { strikeOver(game, m, S); return true; }
+      say(game, '🐀 The picket line holds its signs, and counts. (Stay where you are: ' + S.still.left + ' more round' + (S.still.left > 1 ? 's' : '') + '.)');
+      return true;
+    }
     // Shutdown rounds: nothing works (announced, never sprung).
     if (S.shutdown > 0) {
       S.shutdown--;
@@ -286,41 +308,48 @@
     try { game.audioEvent('strikeShutdown'); } catch (e4) {}
     return true;
   }
-  function tbStrikeMeet() {
+  function strikeOver(game, m, S) {
+    S.met = true; S.shutdown = 0; S.demands = null; S.still = null;
+    m.fled = true;
+    say(game, '🐀 Demand met. The strike is over — the rat deflates to a normal (house-sized, still alarming) rat and leaves. (Non-violent resolution.)');
+    try { game.tbEndCheck(); } catch (e) { console.warn('[sigW4] strike over', e); }
+  }
+  // Meet the demand called `want`, or the first one posted.
+  function strikeMeet(want) {
     var m = liveMonsters(G, 'strike')[0];
     if (!m) return false;
     var S = strikeState(m);
     if (!S.demands || !S.demands.length) { say(G, 'No demands posted. (It hasn\'t asked yet.)'); return false; }
+    if (S.still) { say(G, 'It is already counting. Stay where you are.'); return false; }
+    var d = want ? S.demands.filter(function (x) { return x.id === want; })[0] : S.demands[0];
+    if (!d) return false;
+    var slot = d.id === 'tool' ? strikeTool(G) : null;
+    // Eaten or put down since it asked: said before it costs you the turn.
+    if (d.id === 'kcal' && G.playerPackKcal() < 2000) { say(G, 'You couldn\'t meet the demand: ' + G.playerPackKcal().toLocaleString() + ' kcal is all you carry. (The strike holds.)'); S.demands = strikeDemands(G); return false; }
+    if (d.id === 'tool' && !slot) { say(G, 'You couldn\'t meet the demand: your hands are empty. (The strike holds.)'); S.demands = strikeDemands(G); return false; }
     if (!spendPlayerTurn(G)) return false;
-    var d = S.demands[0];
-    var paid = false;
-    try {
-      if (d.id === 'kcal' && G.spendKcal) { paid = G.spendKcal(2000); }
-      else if (d.id === 'still') { var f = G.tbfight; f.sigW4stillOwe = 3; paid = true; }
-      else if (d.id === 'tool') {
-        var inv = G.state && G.state.scholar && G.state.scholar.pack;
-        if (inv && inv.length) { var t = inv.pop(); say(G, 'You set down: ' + (t.name || 'your best tool') + '. The rat\'s whiskers twitch — accepted.'); paid = true; }
-      }
-    } catch (e) {}
-    if (!paid) {
+    if (d.id === 'still') {
+      var p = playerFighter(G);
+      S.shutdown = 0;
+      S.still = { left: 3, x: p.mx, y: p.my };
+      say(G, 'You stop where you are and put your hands where it can see them. The rat takes out a watch. (Three rounds without moving, and without hurting it, and the strike is over.)');
+    } else {
       if (d.id === 'kcal') {
-        try {
-          var s = G.state.scholar; var had = s.packKcal || 0;
-          s.packKcal = Math.max(0, had - 2000);
-          say(G, 'You count out 2,000 kcal from your pack. The rat\'s eyes deflate like punctured balloons. "SOLIDARITY," it squeaks, almost fond, and waddles off.');
-          paid = true;
-        } catch (e2) {}
+        var gave = G.playerPackSpend(2000);
+        say(G, 'You count out ' + gave.toLocaleString() + ' kcal from your pack. The rat\'s eyes deflate like punctured balloons. "SOLIDARITY," it squeaks, almost fond, and waddles off.');
+      } else {
+        var eq = G.state.scholar.equipped, t = eq[slot];
+        eq[slot] = null;
+        say(G, 'You set down: ' + (t.name || 'your best tool') + '. The rat\'s whiskers twitch — accepted.');
       }
+      strikeOver(G, m, S);
     }
-    if (paid) {
-      S.met = true; S.shutdown = 0; S.demands = null;
-      m.fled = true;
-      say(G, '🐀 Demand met. The strike is over — the rat deflates to a normal (house-sized, still alarming) rat and leaves. (Non-violent resolution.)');
-      try { G.tbEndCheck(); } catch (e3) {}
-    } else say(G, 'You couldn\'t meet the demand. (The strike holds.)');
     endPlayerTurn(G);
     return true;
   }
+  function tbStrikeMeet() { return strikeMeet(null); }
+  function tbStrikeStill() { return strikeMeet('still'); }
+  function tbStrikeTool() { return strikeMeet('tool'); }
   function tbStrikeScab() {
     var m = liveMonsters(G, 'strike')[0];
     if (!m) return false;
@@ -340,28 +369,64 @@
     if (!m.sigInfl) m.sigInfl = { followers: 0, maxF: 4, cycle: 0 };
     return m.sigInfl;
   }
+  // THE FOLLOWERS ARE REAL (w15 2026-12-27; they were only a number): small
+  // fan-creatures on the board that you can strike. What the Influencer has is
+  // how many of them still stand. They come as the sponsor-creature and the
+  // eye-heads do: put in the fight's own list, on the nearest free square.
+  var FAN_MDEF = {
+    id: 'fan_creature', name: 'fan-creature', emoji: '📱',
+    hp: [30, 30], speed: 3, behavior: 'swarm', wave: 4, pierce: 0, size: 1,
+    attack: { name: 'Pile-On', damage: [5, 10], telegraph: 'It leans in, filming.', pattern: { type: 'melee' }, damageType: 'physical' }
+  };
+  function fansOf(game, m) {
+    var f = game.tbfight;
+    return f ? f.fighters.filter(function (x) { return x.fanOf === m.key && x.alive && !x.fled; }) : [];
+  }
+  function spawnFan(game, m) {
+    var f = game.tbfight, I = inflState(m);
+    I.came = (I.came || 0) + 1;
+    var nf = { key: 'fan_' + m.key + '_' + I.came, kind: 'monster', mdef: FAN_MDEF, fanOf: m.key, name: 'fan-creature', emoji: '📱',
+      mx: m.mx, my: m.my, hp: 30, maxHp: 30, alive: true, fled: false, speed: 3, moveLeft: 3, acted: false, stunned: 0, telegraph: null, threatQueue: [] };
+    f.fighters.push(nf);
+    game.tbStand(nf, m.mx - 1, m.my);
+    f.order.push(nf.key);
+    I.followers = fansOf(game, m).length;
+  }
+  // With the light gone there is nothing left to film.
+  function fansLeave(game) {
+    var f = game.tbfight;
+    if (!f || f.over) return;
+    var left = f.fighters.filter(function (x) {
+      if (!x.fanOf || !x.alive || x.fled) return false;
+      var o = game.tbFighter(x.fanOf);
+      return !o || !o.alive || o.fled;
+    });
+    if (!left.length) return;
+    left.forEach(function (x) { x.fled = true; });
+    say(game, '📱 The ring light goes out. ' + (left.length > 1 ? 'The followers lower their phones, one by one, and wander off.' : 'The last follower lowers its phone and wanders off.'));
+  }
   function sigInfluencerHook(game, m) {
     var f = null;
     try { f = game.tbfight; } catch (e) {}
     if (!f || f.over) return false;
     var I = inflState(m);
     I.cycle++;
+    if (I.came) I.followers = fansOf(game, m).length;
     // Recruit followers (the adds are spawned as real fighters).
     if (I.followers < I.maxF && I.cycle % 2 === 1) {
-      I.followers++;
+      spawnFan(game, m);
       say(game, '📱 The ring light BRIGHTENS — a new follower crawls out of the glow, phone-first, already filming. (' + I.followers + ' followers. Each one sharpens the Ratio and drinks your favor.)');
       try { game.audioEvent('influencerRecruit'); } catch (e2) {}
-      try {
-        if (game.tbSpawnFollower) game.tbSpawnFollower(m, { id: 'fan_creature', name: 'fan-creature', hp: 30, dmg: [5, 10] });
-      } catch (e3) {}
       return true;
     }
     // Followers drain favor passively (handled here, said aloud).
     if (I.followers > 0) {
-      try {
-        if (game.drainFavor) game.drainFavor(I.followers);
-        say(game, '📱 ' + I.followers + ' follower' + (I.followers > 1 ? 's' : '') + ' turn the audience — care packages thin, the System\'s favor trickles away. (-' + I.followers + ' favor.)');
-      } catch (e4) {}
+      // Out of the club that loves you most (alienPlayers.js, the favor the
+      // care packages go by), and never past the bottom.
+      var lane = game.apTopLane(), had = game.apFanLane(lane);
+      game.apAdjustFavor(-I.followers, null, lane);
+      var lost = had - game.apFanLane(lane);
+      if (lost > 0) say(game, '📱 ' + I.followers + ' follower' + (I.followers > 1 ? 's turn' : ' turns') + ' the audience — care packages thin, the System\'s favor trickles away. (-' + lost + ' favor, ' + game.apClubName(lane) + '.)');
     }
     say(game, '📱 The ring light BRIGHTENS before it acts — RATIO incoming, sharpened by ' + I.followers + ' followers.');
     return false; // generic Ratio [40,60] runs; damage scaled via wrap below
@@ -373,7 +438,12 @@
     if (I.followers <= 0) { say(G, 'No followers to steal. (The ring light dims, embarrassed.)'); return false; }
     if (!spendPlayerTurn(G)) return false;
     var stole = Math.min(I.followers, 1 + Math.floor(Math.random() * 3));
-    I.followers -= stole;
+    var fans = fansOf(G, m), me = playerFighter(G);
+    if (fans.length) { // the nearest to you hear it best
+      fans.sort(function (a, b) { return G.fighterDistTo(a, me.mx, me.my) - G.fighterDistTo(b, me.mx, me.my); });
+      fans.slice(0, stole).forEach(function (x) { x.fled = true; });
+      I.followers = fansOf(G, m).length;
+    } else I.followers -= stole;
     say(G, '🎪 You OUT-ENTERTAIN it — a bit so good the followers defect mid-livestream, phones swinging around to YOU. (' + stole + ' followers stolen! They heckle the Influencer for one round.)');
     try {
       if (G.tbDamage && stole > 0) G.tbDamage(m.key || 'm0', stole * 12, 'heckled by ex-fans', 'p');
@@ -387,6 +457,12 @@
   function auditState(m) {
     if (!m.sigAudit) m.sigAudit = { next: 3, taxed: null, taxRounds: 0, read: false };
     return m.sigAudit;
+  }
+  // Is what you are doing the thing under tax? Striking, or one ability by name.
+  function auditTaxes(game, verb, detail) {
+    var f = game.tbfight, t = f && f.sigW4auditTaxed;
+    if (!t || (f.round || 1) > t.until || t.verb !== verb || !liveMonsters(game, 'audit').length) return false;
+    return verb !== 'ability' || t.detail === detail;
   }
   function sigAuditHook(game, m) {
     var f = null;
@@ -402,15 +478,15 @@
       var detail = (f.sigW4verbDetail && best) ? f.sigW4verbDetail[best] : null;
       var label = detail || best || 'strikes';
       A.taxed = label; A.taxRounds = 2; A.next = round + 3; A.read = false;
+      // The tax itself (it was announced and never taken): half strength for
+      // the next two rounds, on that one thing and nothing else.
+      f.sigW4auditTaxed = { verb: best || 'strike', detail: detail, until: round + 2 };
       say(game, '🧾 The abacus beads CLICK — AUDIT DAY. The clipboard flips to YOUR sheet: "' + label + '" flagged INEFFICIENT. Taxed: half strength for 2 rounds. (Deliberate jank between audits keeps the good stuff off the sheet.)');
       try { game.audioEvent('auditTax'); } catch (e2) {}
       // The tax bill: pay or bleed.
       say(game, '🧾 Plus the bill: 500 kcal, or 20 HP in "processing fees." (Read the clipboard to see it coming.)');
-      try {
-        var s = game.state.scholar;
-        if ((s.packKcal || 0) >= 500) { s.packKcal -= 500; say(game, '(500 kcal remitted. The beads click, satisfied.)'); }
-        else { game.tbDamage('p', 20, 'processing fees', m.key || 'm0'); }
-      } catch (e3) {}
+      if (game.playerPackKcal() >= 500) say(game, '(' + game.playerPackSpend(500) + ' kcal remitted, out of your pack. The beads click, satisfied.)');
+      else game.tbDamage('p', 20, 'processing fees', m.key || 'm0');
       return true;
     }
     if (round === A.next - 1) {
@@ -831,7 +907,9 @@
       G.useAbility = function () {
         var f0 = this.tbfight, was = f0 && f0.sigW4turn;
         noteTurn(this, 'ability:' + String(arguments[0] || ''));
-        var r = origUA.apply(this, arguments);
+        var before = this.__sigW4using, r;
+        this.__sigW4using = String(arguments[0] || '');
+        try { r = origUA.apply(this, arguments); } finally { this.__sigW4using = before; }
         if (!r && f0) f0.sigW4turn = was;
         try {
           var f = this.tbfight;
@@ -853,6 +931,7 @@
           try {
             // Reunion: player strikes weaken with repetition, novelty empowers.
             var t = this.tbFighter(targetKey);
+            if (t && t.sigStrike && t.sigStrike.still && (sourceKey === 'p' || (sourceKey == null && sourceLabel === 'you'))) t.sigStrike.still.hurt = true;
             if (t && t.mdef && t.mdef.id === 'reunion' && sourceKey === 'p') {
               var n = sigVerbCount(this, 'strike');
               if (n >= 3) { dmg = Math.round(dmg * Math.pow(0.85, n - 2)); }
@@ -865,6 +944,7 @@
             // Influencer: followers sharpen the Ratio, its own blow. (It hung
             // on the one being hit, so your friends' blows on it grew instead.)
             if (by && by.mdef && by.mdef.id === 'influencer') {
+              if (by.sigInfl && by.sigInfl.came) by.sigInfl.followers = fansOf(this, by).length;
               var fol = (by.sigInfl && by.sigInfl.followers) || 0;
               if (fol > 0) dmg = Math.round(dmg * (1 + fol * 0.1));
             }
@@ -876,7 +956,8 @@
               if (g > 0) dmg = dmg + g;
             }
             // Audit: taxed ability deals half.
-            if (sourceKey === 'p' && f.sigW4auditTaxed) {
+            // Your own strike comes with no key, only as 'you' (tbPlayerStrike).
+            if ((sourceKey === 'p' || (sourceKey == null && sourceLabel === 'you')) && auditTaxes(this, this.__sigW4using ? 'ability' : 'strike', this.__sigW4using)) {
               dmg = Math.round(dmg * 0.5);
             }
           } catch (e3) {}
@@ -886,12 +967,21 @@
     }
   } catch (e4) {}
 
+  // A fight cannot hang on followers with nobody left to follow.
+  var origEnd = G.tbEndCheck;
+  G.tbEndCheck = function () {
+    try { fansLeave(this); } catch (e) { console.warn('[sigW4] followers', e); }
+    return origEnd.apply(this, arguments);
+  };
+
   // ---- player verbs + combat buttons + wiring ----
   Object.assign(G, {
     tbCongAccept: tbCongAccept,
     tbCongRefuse: tbCongRefuse,
     tbCongHeresy: tbCongHeresy,
     tbStrikeMeet: tbStrikeMeet,
+    tbStrikeStill: tbStrikeStill,
+    tbStrikeTool: tbStrikeTool,
     tbStrikeScab: tbStrikeScab,
     tbInflOutentertain: tbInflOutentertain,
     tbAuditRead: tbAuditRead,
@@ -926,8 +1016,12 @@
       }
       if (liveMonsters(this, 'strike').length) {
         var S = strikeState(liveMonsters(this, 'strike')[0]);
-        if (S.demands && S.demands.length && !p.acted) btn('tbStrikeMeet', '🤝 Meet demand', S.demands[0].label.charAt(0).toUpperCase() + S.demands[0].label.slice(1) + '. The strike ends.');
-        if (!p.acted) btn('tbStrikeScab', '🧤 Scab', 'Learn the grid\'s job — your shutdown rounds work at half strength.');
+        if (S.still) out.push('<div class="sig-strip">🐀 STAY STILL: ' + S.still.left + ' more round' + (S.still.left > 1 ? 's' : '') + '. Move or hurt it and the deal is off.</div>');
+        else if (S.demands && !p.acted) S.demands.forEach(function (d, i) {
+          var say1 = d.id === 'still' ? 'Three rounds without moving or hurting it. Then the strike ends.' : d.label.charAt(0).toUpperCase() + d.label.slice(1) + '. The strike ends.';
+          btn(i === 0 ? 'tbStrikeMeet' : d.id === 'still' ? 'tbStrikeStill' : 'tbStrikeTool', d.id === 'still' ? '🧍 Stand still' : d.id === 'tool' ? '🔧 Give your tool' : '🤝 Give 2,000 kcal', say1);
+        });
+        if (!p.acted && !S.still) btn('tbStrikeScab', '🧤 Scab', 'Learn the grid\'s job — your shutdown rounds work at half strength.');
       }
       if (liveMonsters(this, 'influencer').length && !p.acted) {
         btn('tbInflOutentertain', '🎪 Out-entertain', 'Steal its followers with a better bit — they heckle it.');
@@ -1117,11 +1211,11 @@
   // - Congregation: the invitation consumes its whole turn (liturgy, not
   //   violence); geas commands alternate kneel/give; heresy is once per geas
   //   (the geas breaks, so naturally once).
-  // - Strike: demands are generated from real state (pack kcal if >1500);
+  // - Strike: demands are generated from real state (2,000 kcal of finished food; what you hold);
   //   shutdown is 2 rounds; scabbing costs the organizing turn now and pays
   //   during shutdown at half strength.
-  // - Influencer followers are spawned via tbSpawnFollower if present, else
-  //   tracked as a buff count (the hook degrades gracefully).
+  // - Influencer followers stand on the board (spawnFan) and leave when it
+  //   falls or goes, as the union rep's picket line does.
   // - Audit taxes the most-used VERB (strike/ability/move...) — "your sheet"
   //   is what you did, and deliberate jank is using the weak stuff.
   // - Reunion mirror triggers at 2+ uses of one verb, 3-round cooldown.
