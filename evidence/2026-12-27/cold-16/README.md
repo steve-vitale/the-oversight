@@ -1,0 +1,111 @@
+# Why cold cannot kill: trace, proposed cause, and the registered 16 (w9 2026-12-27)
+
+Lead's task: earlier runs had 68 fireless nights and no cold deaths. Trace
+what a night without fire does, then report the cause before building.
+
+## Trace (prepared scenes, the current game: lead/next 0a90c60774 + close-size)
+
+72 scenes, one fresh game each (seed 64101): the 6 playable regions x a
+cold season and a warm one x weather 'cold' and 'clear' x three beds (Haven
+with its hearth out, Haven lit, open ground away from Haven with no fire).
+Bearer and residents start at 12 HP, fed and watered; one sleep() to dawn.
+Plus an isolated havenUpkeepDay with the burn stubbed to nothing, from 100
+HP and from 2 HP, in each season of na_eastern_woodlands. trace.json.gz
+holds every scene and tracer.tgz the scratch scripts.
+
+| night | bearer 12 HP -> | residents |
+|---|---|---|
+| open ground, weather 'cold', any region or season (22 C in the Amazon dry season included) | 1 | heal |
+| open ground, weather 'clear', winter, dawn -7 C | 28 (healed) | heal |
+| Haven, hearth out, winter, weather 'cold', dawn -13 C | 29 (healed; the hearth's 3 taken) | heal, less 3 |
+| Haven, hearth out, warm season | 32 | heal |
+| Haven lit | 42 | heal |
+| fireless upkeep night alone, winter, from 100 / from 2 | | 97 / 1 |
+| fireless upkeep night alone, fall, spring, summer | | no change |
+
+Three playable regions (sa_amazon, africa_sahel_savanna, south_asia) have no
+cold season at all.
+
+## The cause, in game terms
+
+1. **Every cold route stops at 1 HP.** All five cold routes floor health
+   at 1 (`Math.max(1, ...)`) and write health directly, never through the
+   damage pipeline that records a death (hurtVillager / playerDeath):
+   - game.js sleep: an exposed cold night costs 15, or 10 with a debris
+     bed, minus shelter.warmth;
+   - game.js: staying awake exposed through a cold snap costs 12;
+   - havenWork.js havenUpkeepDay: a fireless night in a cold season costs
+     residents at home and the bearer coldHurt 3;
+   - temperature.js villagerStress: at -5 C or below mid-morning, every
+     resident loses 3, wherever they are.
+
+   Cold can bring anyone down to 1 HP, and then another cause takes the
+   death. The only lethal cold is the bearer's frostbite status, a 2% roll
+   per exposed part below -10 C.
+2. **The night bite reads the weather word, not the night.** The bearer's
+   exposure bite fires only when the day's weather roll is 'cold' (0.1 in
+   most season tables). A -7 C clear winter night on open ground heals; a
+   22 C Amazon night tagged 'cold' takes the bearer to 1.
+3. **A fireless Haven never counts as exposure.** sleep() sets fireLasts
+   true for every bed but a fireside, so the cold hall (hearth out) is never
+   exposed. A fireless Haven costs only the hearth's 3, and only in a season
+   labelled cold. That is less than one night's healing (about 15).
+4. **What is not modelled:**
+   - residents away from Haven (trips, camps) take no night cold at all;
+   - no worn item gives warmth;
+   - residents have no shelter or fire term except whether the hearth is
+     out.
+
+So the 68 fireless nights could not kill. Most fell in warm seasons, where
+a fireless night does nothing to anyone. In a cold season the hearth takes
+3 against about 15 of healing, floored at 1.
+
+## Proposed fix (agent proposal, not built; the lead's call)
+
+Cause-based, no dice, no new numbers:
+
+- **P1, no floor:** route the four cold routes through the real damage
+  pipeline, with 'cold' as the named cause:
+  - residents: `hurtVillager(id, dmg, 'cold')`;
+  - the bearer: `hurtVillager(villagerId, dmg, 'cold')`, which reaches
+    playerDeath.
+
+  The amounts stay. standsAgain and cheat-death apply as they do for any
+  world harm. A healthy person still never dies of one night, because 3 to
+  15 is less than their health. A starving, wounded or sick person can.
+- **P2, the night by its temperature:** a night is cold when temperature.js
+  tempC at dawn is below 0. That is the freezing line stressTick already
+  uses. It replaces the weather word for the bearer's sleep and awake
+  bites, and the season label for the hearth's cold-night hurt; the
+  doubled burn in a cold season stays.
+
+  A cold snap still matters, because the 'cold' weather lowers tempC by 6.
+  It is just no longer a switch of its own.
+- **Not proposed:**
+  - clothing ("Gear changing abilities should be one of our least frequent
+    levers");
+  - residents away from Haven (a gap, recorded);
+  - the frostbite roll (existing dice, recorded for later);
+  - the cold hall: walls and a roof stay shelter for the bearer, like a
+    tent, and the hearth's 3 is what a fireless hall costs. That keeps
+    "Preserve nonlethal floors" from turning into a one-night kill at
+    home.
+
+## Registered 16 (terms; to run only once the fix is built and accepted)
+
+- Base: the lead/next tip the candidate is built on. Candidate: P1 + P2 on
+  that tip. The only difference: the cold routes above.
+- Seeds 92401-92416 (the lead's; not goal seeds 5001-5016 or confirm seeds
+  50101-50164), capable and playloop, 130 days, landing 'varied', the same
+  bot files in both arms, at most 3 processes, git archive copies.
+- Measures per policy and arm:
+  - deaths named 'cold' (residents and bearer), and each one's health at
+    dusk and its other conditions (starving, wounded, sick);
+  - deaths by every cause;
+  - Havens lost (villageLost), won, resident-days;
+  - fireless Haven nights (v.hearthLog), freezing dawns (tempC < 0), the
+    bearer's exposed nights;
+  - all of these by region.
+- Reading: no pass mark. Wins, losses or resident-days moving either way
+  prompt investigation. A death from cold of someone above 15 HP at dusk,
+  or a rise in Havens lost, is a defect to trace before any verdict.
