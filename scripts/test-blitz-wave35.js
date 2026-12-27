@@ -384,10 +384,12 @@ function strike(Game, id) {
 
   // 18. EATER: eats for real — growth is kcal-derived, not flavor.
   {
-    const m = startFight(Game, 'eater', said);
-    try { Game.state.scholar.packKcal = 5000; } catch (e) {}
+    // It may open before you and clear the board, so what it ate is read from
+    // the whole fight. (packKcal was a number nothing reads; it is gone.)
+    startFight(Game, 'eater', said);
     waitPlayerTurn(Game);
-    const seg = monPhase(Game, said);
+    monPhase(Game, said);
+    const seg = said.join(' '); // startFight cleared it
     const m2 = monsterOf(Game, 'eater');
     const ate = /SMACKING|YOUR PACK/i.test(seg) && m2 && m2.sigEater && m2.sigEater.eaten > 0;
     ok('eater: it eats for real (kcal counted, growth derived)', !!ate, seg.slice(0, 140));

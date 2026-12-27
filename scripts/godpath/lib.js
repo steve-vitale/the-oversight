@@ -286,8 +286,24 @@ function hallKnowsWater(G, by) {
   return { x: best.x, y: best.y, terrain: best.terrain, by: who };
 }
 
+// tapCtx(policy) -> {policy, ctx()}: the ctx the harness hands the policy
+// (w10 2026-12-27). runDays makes its own ctx and does not use opts.ctx, so
+// an observer that passes one in and reads counters from it afterwards
+// (ctx.vileNeed, the play loop's plSkill_*) reads an empty object. Hand
+// runDays the returned policy; ctx() is the harness's own ctx, the last one
+// the policy was handed (one per runDays call). Wraps only; draws nothing.
+function tapCtx(policy) {
+  let last = null;
+  const w = Object.assign({}, policy);
+  for (const k of ['setup', 'upkeep', 'daily']) {
+    if (typeof policy[k] !== 'function') continue;
+    w[k] = function (G, ctx) { last = ctx; return policy[k].apply(policy, arguments); };
+  }
+  return { policy: w, ctx: () => last };
+}
+
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
-  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, hallKnowsWater,
+  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, hallKnowsWater, tapCtx,
 };

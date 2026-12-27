@@ -10,6 +10,7 @@
 //   - stressTick()
 //   - villagerStress()
 //   - narrateSky()
+//   - nightFreezes(day) -> true when the night after day freezes by dawn: tempC at dawn (part 0) of day+1 below 0, tonight's sky (lead 2026-12-27; the cold night's one test)
 // rules:
 //   - temp_from_calendar: base °C from the season's temp label (frozen -12 / cold 2 / cool 10 / mild 17 / warm 24 / hot 31), seasonal sine ±5 peaking mid-season, day-part swing (dawn -4, afternoon +4), weather modifier (heat +6, cold -6, storm -3, rain -2); clamped -40..48 (code: tempC)
 //   - sky_derived: heatwave when the roll is heat or tempC ≥ 35; snow when the roll is cold and tempC < 0; frost when the roll is cold and tempC ≥ 0; storm stays storm (code: skyKind)
@@ -268,8 +269,7 @@
         if (id === Game.villagerId) continue;
         const p = Game.getPerson && Game.getPerson(id);
         if (!p || p.dead) continue;
-        v.health[id] = v.health[id] !== undefined ? v.health[id] : 100;
-        v.health[id] = Math.max(1, v.health[id] - Game.wornDamage(id, 3, { scene: 'exposure' }));
+        Game.hurtVillager(id, 3, t <= -5 ? 'cold' : 'heat', null, { minHealth: 1, nonviolent: true });
       }
       say(`The ${t <= -5 ? 'cold' : 'heat'} works on everyone — the village wakes aching from ${why}.`);
     } catch (e) {}
@@ -277,6 +277,12 @@
 
   // narrateSky(): end-of-day sky beat. Derived kinds get their line; the
   // reading is knowledge-gated.
+  // nightFreezes(day): the night after day freezes by dawn.
+  function nightFreezes(day) {
+    const d = typeof day === 'number' ? day : curDay();
+    return tempC(d + 1, 0) < 0;
+  }
+
   function narrateSky() {
     if (Game.over) return;
     try {
@@ -449,8 +455,10 @@
     } catch (e) {}
   }
 
+  // The cold night's one test, read by sleep, the night watch and the hearth.
+  Game.nightFreezes = function (day) { return nightFreezes(day); };
   Game.temperature = {
-    tempC: tempC, band: band, bandName: function (t) { return BAND_NAME[band(t)] || 'Mild'; },
+    tempC: tempC, nightFreezes: nightFreezes, band: band, bandName: function (t) { return BAND_NAME[band(t)] || 'Mild'; },
     skyKind: skyKind, canReadSky: canReadSky, forecast: forecast,
     observeDay: observeDay, statusLine: statusLine, install: install,
     _TEMP_MEAN: TEMP_MEAN

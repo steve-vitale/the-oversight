@@ -61,4 +61,4 @@ All 64 in, none failed. sp16-read.txt.gz is what readsp.js printed.
 - The hunting is nearly all one world, seed 94304: 118,000 -> 271,000 and 10,000 -> 633,000 kcal. Take it out and hunting
   is 20,000 -> 31,000 and 55,000 -> 63,000. So nothing here says hunting changed in general; a place with big game may
   now feed a Haven whose hunters hold only spears. That was not looked into.
-- The Havens lost are all Tables lost (run end table-downgraded), 7 and 8, not the same seeds.
+- The Havens lost are all Tables lost (run end table-downgraded), 7 and 8, five of them on the same seeds.

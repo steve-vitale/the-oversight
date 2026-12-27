@@ -1151,8 +1151,16 @@
       return { ok: true };
     },
     'grave_robber.rob_grave': function (game) {
-      if (!_graveRobberCorpse(game)) return { ok: false, why: 'No body in reach to rob.' };
-      return { ok: true };
+      // GRAVE GATE (w10 2026-12-27): a body already stripped is not offered
+      // and not charged for. lootCorpse refused it after the 20 minutes were
+      // paid ("Nothing left worth taking"); the vile-need panel saw 97 such
+      // refusals. Same for a body whose first thing your pack can't take:
+      // takeAll stops at the first item that doesn't fit.
+      var r = _graveRobberReach(game);
+      if (r.corpse) return { ok: true };
+      if (r.heavy) return { ok: false, why: 'Your pack can\'t take what\'s on the body.' };
+      if (r.stripped) return { ok: false, why: 'The body here is already stripped.' };
+      return { ok: false, why: 'No body in reach to rob.' };
     },
     'mediator.mediate_dispute': function (game) {
       var v = game.state.village;
@@ -1299,9 +1307,23 @@
   // _graveRobberCorpse: nearest unburied corpse in reach (same node,
   // adjacent cell) — the same reach rule lootCorpse enforces. Shared by the
   // grave_robber.rob_grave precheck (refuse before payment) and impl.
-  function _graveRobberCorpse(game) {
+  // GRAVE GATE (w10 2026-12-27): only a body with something left on it,
+  // whose first remaining thing fits your pack, counts. _graveRobberReach
+  // says why none does, for the button.
+  function _graveRobberCorpse(game) { return _graveRobberReach(game).corpse; }
+  function _graveRobberLeft(c) {
+    var out = [];
+    var items = (c && c.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it && (it.units == null ? 1 : it.units) > 0) out.push(it);
+    }
+    return out;
+  }
+  function _graveRobberReach(game) {
+    var res = { corpse: null, stripped: false, heavy: false };
     var corpses = [];
-    try { corpses = game.corpses() || []; } catch (e) { return null; }
+    try { corpses = game.corpses() || []; } catch (e) { console.warn('[grave_robber] corpses', e); return res; }
     var s = game.state.scholar;
     var px = game.map.px, py = game.map.py;
     for (var i = 0; i < corpses.length; i++) {
@@ -1313,9 +1335,13 @@
       // corpses.js fix): 0 is a real edge cell. (c.my || 0) already keeps
       // 0 and is left alone.
       if (Math.max(Math.abs((c.mx ?? 4) - (s.mx ?? 4)), Math.abs((c.my || 0) - (s.my ?? 4))) > 1) continue;
-      return c;
+      var left = _graveRobberLeft(c);
+      if (!left.length) { res.stripped = true; continue; }
+      if (typeof game.canCarry === 'function' && !game.canCarry(left[0].kg || 0.3)) { res.heavy = true; continue; }
+      res.corpse = c;
+      return res;
     }
-    return null;
+    return res;
   }
   var ABILITY_ACTION_IMPLS = {
 

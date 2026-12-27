@@ -19,6 +19,7 @@
 //   - restoreQuarantine(qkey) -> true | 'occupied' | 'corrupt' | 'unusable' | false (break-it 2026-10-09 r7; 'unusable' added break-it persistence r1 2026-10-10: parseable but never-loadable snapshots refuse instead of lying "restored")
 //   - dropEarlierCopies(): a new run begins; other runs' spare copies go, but never one that is all that is left of a run (w16 2026-12-25)
 //   - copiesWaiting() -> bool: a save cannot be read and its earlier copy lies in farCopy.js, not brought back yet; recallCopies() -> Promise brings it back (w16 2026-12-25)
+//   - copyFailures() -> {failed, fellBack, faults, last}: what went wrong with earlier copies since the game was opened, counted apart from the saves themselves (w16 2026-12-27)
 //   - noteSave(state, result) -> null | {key, why, saved, reached}: what the last save attempt left unsaved, written down so the title can say it after a reload (w16 2026-12-25)
 //   - unsavedNote(): that note from storage, or null
 //   - MIGRATIONS: {targetVersion: (state)=>state} forward-migration registry; the runner owns version stamping, fns must not set version (break-it 2026-10-09 r7)
@@ -33,6 +34,7 @@
 //   - index_self_healing: the index is a cache, not truth — listSaves() adopts orphaned save blobs from disk when the index is corrupt or incomplete (code: listSaves, break-it 2026-10-09 r7)
 //   - quarantine_recoverable: quarantines write a one-shot player notice (title screen toast) and a restore manifest (debug panel) — "preserved for recovery" is reachable, not a black hole (code: quarantineKey/takeQuarantineNotice/listQuarantines/restoreQuarantine, break-it 2026-10-09 r7)
 //   - earlier_copy: save() keeps the save before this one, whole and committed, in one copy per run. It is used only when the current save cannot be read, never after the run was wiped, and it never costs the current save its room: with storage full the copy goes first (code: keepEarlierCopy/earlierCopy/putMakingRoom, w16 2026-12-25; the rotation lost in cda7946083)
+//   - copy_fails_alone: once the save and its index are written save() is true, whatever becomes of the earlier copy; a missing or throwing farCopy.js falls back to the small store, is warned of (GP.warn) and counted (copyFailures), and never stops wipe() from leaving its tombstone (code: far, keepEarlierCopy, copyFailed, w16 2026-12-27)
 //   - unsaved_said: a save that fails is said at once and until one succeeds; the note of it has its room kept beforehand, so a full store can still hold it (code: noteSave/unsavedNote, w16 2026-12-25)
 //   - migrate_forward: old versions upgrade through the registered MIGRATIONS map on load and on save; versions with no path stay stale-surfaced (never destroyed, never silently loaded); future versions refuse (code: migrateSave/hasMigrationPath/load, break-it 2026-10-09 r7)
 // consumes:
@@ -187,13 +189,34 @@
     try {
       if (isTombstoned(key)) return null;
       const near = localStorage.getItem(copyKey(key)), t = ticketOf(near);
-      const s = parseSave(t ? S().farCopy.held(key, t.far) : near);
+      const s = parseSave(t ? far('held', key, t.far) : near);
       return isWhole(s) ? s : null;
     } catch (e) { return null; }
   }
   // Where there is IndexedDB the copy lies there (farCopy.js) and this key holds
   // only its ticket. No ticket, no copy: dropping it ends the copy at once.
   const S = () => global.Scattering;
+  // THE COPY FAILS BY ITSELF (the lead, w16 2026-12-27). Whatever happens to
+  // the earlier copy, the save beside it is judged on its own: save() says
+  // whether the save is written, wipe() still marks a run dead. The copy's own
+  // failures are warned of and counted here, never in the saved state.
+  // failed: a save after which its copy lies nowhere. fellBack: the larger
+  // store did not take it and the small one did. faults: any other call.
+  const _copyFail = { failed: 0, fellBack: 0, faults: 0, last: null };
+  function copyFailures() { return Object.assign({}, _copyFail); }
+  function copyFailed(kind, what, e) {
+    _copyFail[kind]++;
+    _copyFail.last = { kind, what, why: (e && e.message) || null, at: Date.now() };
+    const gp = S().Godpath, say = '[save] ' + what + ' (the save itself is separate)';
+    if (gp && gp.warn) gp.warn(say, e); // once each
+    else if (!_copyWarned[what]) { _copyWarned[what] = true; console.warn(say + ': ' + (e && e.message)); }
+  }
+  const _copyWarned = {}; // once a session: a full phone would say it at every save
+  // far(op, ...): farCopy.js, or undefined where it is missing or broken.
+  function far(op, ...args) {
+    try { return S().farCopy[op](...args); }
+    catch (e) { copyFailed(op === 'keep' ? 'fellBack' : 'faults', 'the larger store for the earlier copy is broken', e); return undefined; }
+  }
   function ticketOf(near) {
     if (!near || near.length > 200) return null;
     const t = parseSave(near);
@@ -201,12 +224,12 @@
   }
   function dropCopy(copy) {
     localStorage.removeItem(copy);
-    S().farCopy.forget(copy.slice(COPY_PREFIX.length));
+    far('forget', copy.slice(COPY_PREFIX.length));
   }
   // The save cannot be read, and its copy has not been brought back to look at.
   function isWaiting(key) {
     const t = ticketOf(localStorage.getItem(copyKey(key)));
-    return !!t && !isTombstoned(key) && isDamaged(glance(key, localStorage.getItem(key))) && S().farCopy.held(key, t.far) === undefined;
+    return !!t && !isTombstoned(key) && isDamaged(glance(key, localStorage.getItem(key))) && far('held', key, t.far) === undefined;
   }
   function waitingCopies() {
     const w = {};
@@ -214,7 +237,7 @@
     return w;
   }
   function copiesWaiting() { try { return Object.keys(waitingCopies()).length > 0; } catch (e) { return false; } }
-  function recallCopies() { return S().farCopy.recall(waitingCopies()); }
+  function recallCopies() { return Promise.resolve(far('recall', waitingCopies())); }
   // One dash or picture anywhere makes a browser free to hold the whole save at
   // two bytes a letter, so those are written as \u codes. It reads back the same.
   function plain(json) { return json.replace(/[^\x00-\xff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); }
@@ -257,28 +280,24 @@
       try { localStorage.setItem(k, v); return; } catch (e) { failure = e; }
     }
     for (const [c, held] of dropped) {
-      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier copy could not be put back', e); }
+      try { localStorage.setItem(c, held); } catch (e) { copyFailed('failed', 'an earlier copy could not be put back', e); }
     }
     throw failure;
-  }
-  let _copyWarned = false; // once a session: a full phone would say it at every save
-  function warnCopy(what, e) {
-    if (_copyWarned) return;
-    _copyWarned = true;
-    console.warn('[save] ' + what + ' (the save itself is separate): ' + (e && e.message));
   }
   // Last, after the save and its index are written: no room for the copy never
   // costs anything else. An older copy, if there is one, stays.
   function keepEarlierCopy(key, raw, was) {
     if (raw === null || !isWhole(was)) return;
-    const near = () => { try { localStorage.setItem(copyKey(key), raw); } catch (e) { warnCopy('no room to keep the save before this one', e); } };
-    const t = ticketOf(localStorage.getItem(copyKey(key))), far = t ? t.far : Date.now().toString(36) + key.length + (was.saveSeq || 0);
-    const trying = S().farCopy.keep(key, raw, far, kept => {
-      if (!kept) return near();
-      try { localStorage.setItem(copyKey(key), JSON.stringify({ far, saveSeq: was.saveSeq || 0 })); }
-      catch (e) { warnCopy('no room for the ticket of the earlier copy', e); }
-    });
-    if (!trying) near();
+    try {
+      const near = () => { try { localStorage.setItem(copyKey(key), raw); return true; } catch (e) { copyFailed('failed', 'no room to keep the save before this one', e); return false; } };
+      const t = ticketOf(localStorage.getItem(copyKey(key))), ticket = t ? t.far : Date.now().toString(36) + key.length + (was.saveSeq || 0);
+      const trying = far('keep', key, raw, ticket, kept => {
+        if (!kept) { if (near()) copyFailed('fellBack', 'the larger store did not take the earlier copy', null); return; }
+        try { localStorage.setItem(copyKey(key), JSON.stringify({ far: ticket, saveSeq: was.saveSeq || 0 })); }
+        catch (e) { copyFailed('failed', 'no room for the ticket of the earlier copy', e); }
+      });
+      if (!trying) near();
+    } catch (e) { copyFailed('failed', 'the save before this one could not be kept', e); }
   }
   // A new run begins: only the run being played keeps a spare.
   function dropEarlierCopies() {
@@ -759,5 +778,5 @@
   } catch (e) {} }
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, copiesWaiting, recallCopies, noteSave, unsavedNote, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine };
+  global.Scattering.state = { newState, newVillage, newScholar, newCodex, save, load, wipe, wipeAll, listSaves, saveKey, quarantineKey, dropEarlierCopies, copiesWaiting, recallCopies, noteSave, unsavedNote, SAVE_VERSION, MIGRATIONS, migrateSave, hasMigrationPath, takeQuarantineNotice, listQuarantines, restoreQuarantine, copyFailures };
 })(typeof window !== 'undefined' ? window : globalThis);
