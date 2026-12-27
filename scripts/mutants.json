@@ -19092,6 +19092,32 @@
    ]
   },
   {
+   "id": "pack-topped-up-every-meal",
+   "area": "food",
+   "why": "a pack is filled from Haven's stores at every meal instead of once a day, so nobody away ever runs short",
+   "file": "src/js/game.js",
+   "find": "      if (p && !p.topUpDone) {",
+   "replace": "      if (p) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-topped-up",
+   "area": "food",
+   "why": "a short pack is not filled at the meal (6d3e3f5c96), so people away go hungry beside full stores",
+   "file": "src/js/game.js",
+   "find": "        if (dawn < want) {\n          try {\n            const extra",
+   "replace": "        if (false) {\n          try {\n            const extra",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
