@@ -823,6 +823,7 @@
         var key = nx + ',' + ny;
         a.stats[vid].nodes[key] = true;
         // SPATIAL SENSE: ground walked is ground known.
+        try { if (this.newGround && this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(vid, nx, ny) === 0) this.newGround(vid); } catch (e) { console.warn('[agency] new ground', e); } // Wanderlust (party.js)
         try { if (this.vbrainNotePlace) this.vbrainNotePlace(vid, nx, ny); } catch (e) { console.warn('[agency] note place', e); }
       }
       // REARM-WITNESS (sim-rearm-witness-b): standing on this node, the

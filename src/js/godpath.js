@@ -2947,6 +2947,7 @@
   };
 
   S.Godpath = {
+    warn, // the one place a swallowed error is said, once each (AGENTS.md, GP.warn)
     noteWardCarry, finishWardRescues, finishFieldWardRescue,
     beginApexHunt, observeApexHunt, finishApexHunt, finishFieldApexHunt, finishTacticalEscape, finishFieldEscape,
     data, abilityPaths, classify, holderMagicIds, recognizeClass, godpathClass, classLine,

@@ -929,7 +929,7 @@
         devoted: '"You\'re family now. Chosen family — the kind that actually counts."',
       }[band];
       // The most recent significant thing the player did TO them.
-      const sig = mem.filter(m => /promise_kept|promise_broken|gift|you_threatened|caught_you_stealing|comforted|ally|mediated|deal|amends/i.test(m.t || '')).pop();
+      const sig = mem.filter(m => /promise_kept|promise_broken|gift|you_threatened|caught_you_stealing|comforted|ally|mediated|sided_|deal|amends/i.test(m.t || '')).pop();
       let memLine = null;
       if (sig) {
         const note = sig.note ? ' "' + sig.note + '"' : '';
@@ -942,6 +942,8 @@
           comforted: '"You sat with me when I was scared. That meant something."',
           ally: '"You stood up for me.' + note + ' I owe you for that."',
           mediated: '"You stepped between me and a fight.' + note + ' Not many would."',
+          sided_with: '"You said I was right, out loud, when it would have been easier to say nothing."',
+          sided_against: '"You stood there and said they were right. In front of everybody."',
           amends: '"You apologized.' + note + ' That took something. I respect it."',
         };
         memLine = map[sig.t] || ('"I remember' + note + '. I remember everything, actually."');

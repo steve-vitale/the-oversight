@@ -41,6 +41,16 @@ async function play(days) { const G = await K.load({ seed: 7 }); K.newRun(G); aw
 const spoil = k => blobs.set(k, 'x'.repeat(50));
 const list = G => G.listSaves({ includeStale: true });
 
+async function brokenBy(breakIt, said) {
+  const G = await play([5, 6]), k = key(), S = globalThis.Scattering, warned = [], w = console.warn; let told = [];
+  console.warn = (...a) => { warned.push(a.join(' ')); }; G.onSave = (note, r) => told.push([note, r]); breakIt(S);
+  G.state.scholar.day = 7; const r = G.save(); G.state.scholar.day = 8; const r2 = G.save(); console.warn = w; await settle();
+  ok(r === true && r2 === true && day(blobs.get(k)) === 8, 'the save is written, and save() says so', [r, r2, day(blobs.get(k))]);
+  ok(told.length === 2 && told.every(([n, x]) => n === null && x === true) && !S.state.unsavedNote(), 'the player is not told a save failed', told);
+  ok(day(near(k)) === 7, 'the save before it is kept whole in the small store', near(k).length);
+  const f = S.state.copyFailures(); ok(f.fellBack === 2 && f.failed === 0 && said.test(f.last.what), 'both failures of the larger store are counted', f);
+  ok(warned.filter(x => /^\[godpath\] \[save\]/.test(x) && said.test(x)).length === 1, 'and warned of once, through GP.warn', warned); spoil(k);
+}
 const first = {
   async kept() {
     await play(); const k = key();
@@ -86,6 +96,29 @@ async silent() {
     for (let i = 0; i < 6; i++) { for (const f of held.splice(0)) f(); await settle(); }
     ok(!near(k) && !records.has(k), 'a copy still being written when the run ends does not outlive it', [...records.keys()]);
   },
+  // farCopy.js itself is missing, or throws (w16 2026-12-27)
+  async gone() { await brokenBy(S => { delete S.farCopy; }, /broken/); },
+  async throwing() { await brokenBy(S => { for (const op of Object.keys(S.farCopy)) S.farCopy[op] = () => { throw Error(op + ' (prepared)'); }; }, /broken/); },
+  async endedGone() {
+    const G = await play(), k = key(); const S = globalThis.Scattering; delete S.farCopy;
+    G.wipe(); ok(!blobs.has(k) && !near(k), 'without farCopy.js the end of a run still takes the save and its ticket');
+    ok(blobs.has('scattering-save-tombstone-' + k), 'and still marks the run dead');
+    ok(!JSON.parse(blobs.get('scattering-saves-index') || '[]').some(i => i.key === k), 'and takes it off the list');
+    G.over = null; ok(G.save() === 'tombstoned' && !blobs.has(k), 'so another tab cannot bring it back', blobs.has(k));
+  },
+  async allWipedGone() { const G = await play(), k = key(); delete globalThis.Scattering.farCopy; G.wipeAllSaves(); ok(blobs.has('scattering-save-tombstone-' + k) && !near(k) && !blobs.has(k), 'nor does wiping every save stop half way'); },
+  async fullGone() { // room is needed while another run's copy lies in a store that is gone
+    const G = await play(), k = key(); spoil(k); K.newRun(G); await saveDays(G, [2, 3]); delete globalThis.Scattering.farCopy;
+    const mine = G.state.runKey, t = near(k); limit = used() + 10; G.state.scholar.day = 4; G.state.big = 'y'.repeat(200); const r = G.save();
+    ok(r === true || r === false, 'a full store beside it is still answered', r); ok(near(k) === t, 'and the other run\'s ticket stays', near(k)); limit = Infinity; ok(G.save() === true && day(blobs.get(mine)) === 4, 'with room the save is written');
+  },
+  async noRoomForIt() {
+    const G = await play([5]), k = key(), S = globalThis.Scattering; delete globalThis.indexedDB; blobs.delete(COPY + k); limit = used() + 2000; G.state.scholar.day = 6;
+    ok(G.save() === true && day(blobs.get(k)) === 6 && !near(k), 'no room for the copy: the save is written and says so'); const f = S.state.copyFailures();
+    ok(f.failed === 1 && f.last && /no room to keep/.test(f.last.what), 'and the lost copy is counted by itself', f); G.save(); ok(S.state.copyFailures().failed === 2, 'every time');
+    ok(!/copyFail/.test(blobs.get(k)), 'and never written into the save');
+  },
+  async countsNothing() { await play(); const f = globalThis.Scattering.state.copyFailures(); ok(f.failed + f.fellBack + f.faults === 0 && f.last === null, 'nothing wrong, nothing counted', f); },
   async newRun() {
     const G = await play(), k = key(); K.newRun(G);
     ok(!near(k), 'a new run finds no spare of an older one'); await settle(); ok(!records.has(k) && blobs.has(k), 'the older run keeps its save, and its spare is gone'); spoil(k);
@@ -129,6 +162,7 @@ const SCENES = {
   'came-later': ['cameLater', then.offers(6)], missing: ['missing', then.offers(6), 'missing'], refuses: ['refuses', then.offers(8), 'refuses'], fails: ['fails', then.offers(7)], silent: ['silent', then.offers(6)],
   'no-answer': ['kept', then.noAnswer], lost: ['kept', then.lost], ended: ['ended', then.nothing], 'ended-while-keeping': ['endedWhileKeeping'], 'new-run': ['newRun', then.onlyNew],
   'new-run-beside-damaged': ['newRunBesideDamaged', then.both], full: ['full'], 'wiped-all': ['wipedAll'], 'other-tab': ['otherTab'],
+  gone: ['gone', then.offers(7), 'missing'], throwing: ['throwing', then.offers(7), 'missing'], 'ended-gone': ['endedGone', then.nothing], 'all-wiped-gone': ['allWipedGone', then.nothing], 'full-gone': ['fullGone'], 'no-room-for-it': ['noRoomForIt'], 'counts-nothing': ['countsNothing'],
 };
 async function main() {
   const [scene, half] = process.argv.slice(2);
