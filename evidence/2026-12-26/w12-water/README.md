@@ -47,5 +47,5 @@ only from water ground, so less of it comes in and the cistern runs dry at
 dusk far more often (2 -> 93, 26 -> 106). One villager died of thirst in
 B (capable 76812). Haven holds: no Haven lost, the guards pass.
 
-Asked runs only appear in B because the probe wraps assignWaterRun's
-result (how), which A does not return.
+Asked runs only appear in B because the probe wraps assignWaterRun, which
+the branch added (2b5e519f95); A's asked carries are not counted here.
