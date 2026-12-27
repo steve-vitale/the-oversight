@@ -56,7 +56,8 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     const t = Game.playerTile();
     t.wildlife = { cottontail_rabbit: 2 };
     const w0 = t.wildlife.cottontail_rabbit;
-    withRand([0.1, 0.0], () => Game.checkTraps()); // catch roll hits, index 0 = rabbit
+    K.ripeTraps(Game); // its nights have come (no catch roll since 2026-12-27)
+    Game.checkTraps();
     const said = say();
     ok('catch removes one rabbit from the tile', t.wildlife.cottontail_rabbit === w0 - 1, `wildlife=${t.wildlife.cottontail_rabbit}`);
     ok('catch still announces', /caught a Cottontail Rabbit/i.test(said));
@@ -69,6 +70,7 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     craftOk('snare'); Game.setTrap('snare'); say();
     const t = Game.playerTile();
     t.wildlife = {}; // barren
+    K.ripeTraps(Game);
     withRand([0.01], () => Game.checkTraps());
     const q1 = say();
     withRand([0.01], () => Game.checkTraps());
@@ -86,6 +88,7 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     const t = Game.playerTile();
     t.wildlife = { cottontail_rabbit: 5 }; // no deer/boar here
     let deerCaught = 0;
+    K.ripeTraps(Game);
     withRand([], () => { Math.random = () => 0.01; Game.checkTraps(); });
     Math.random = realRand;
     const said = say();
@@ -150,14 +153,15 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
     withRand([0.01], () => Game.checkNets());
     const q = say();
     ok('no fish here: no catch', !/caught a fish/i.test(q));
-    // Force one fish per haul (catch=0.01, haul=0.5, species=0).
-    // Sixteen catches must exhaust exactly sixteen uses and real fish.
+    // Full nets, three fish each in water this thick (w5 2026-12-27: a net
+    // fills by its nights, not by a draw; `near` 1 is a net whose nights have
+    // come). Sixteen catches must exhaust exactly sixteen uses and real fish.
     t.wildlife = { creek_chub: 30 };
-    for (let i = 0; i < 15; i++) withRand([0.01, 0.5, 0], () => Game.checkNets());
+    for (let i = 0; i < 5; i++) { net.near = 1; Game.checkNets(); }
     ok('net survives fifteen catches with one use left', t.nets.length === 1 && net.uses === 1);
     ok('fifteen catches remove exactly fifteen fish', t.wildlife.creek_chub === 15);
     say();
-    withRand([0.01, 0.5, 0], () => Game.checkNets());
+    net.near = 1; Game.checkNets(); // one use left, so one fish
     const brk = say();
     ok('net breaks on its sixteenth catch', (t.nets || []).length === 0);
     ok('breakage is announced', /torn to shreds/i.test(brk));

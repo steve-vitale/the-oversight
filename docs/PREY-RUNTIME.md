@@ -27,6 +27,12 @@ or action in this unit, so the `net` key cannot silently satisfy tool readiness.
 Do not add an available-looking verb until its actual inventory/cost/catch path
 exists. Existing hands/chase/stick and actual line/tool checks remain intact.
 
+What a snare or pit can hold is one rule, `trapTakes` (fieldStores.js): the
+recipe's own `catches`, and any species whose `method` names that way of taking
+it and whose calories fit the recipe's `takes`, never a region's
+`fauna.predators`. A new small animal that snares take needs `"snare"` in its
+`method`; no list has to be edited. Proof: `scripts/godpath/test-trap-line.js`.
+
 When changing prey/data:
 
 1. Read STEVE-ANSWERS.md, COHERENCE-SPINE.md, MEASUREMENT-PLAN.md and SIMULATING.md.

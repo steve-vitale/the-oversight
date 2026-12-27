@@ -55,9 +55,9 @@ function creekNet(s) {
   return t;
 }
 function forcedCatch(t) {
-  const real = Math.random;
-  Math.random = () => 0.0; // catch roll passes; species index 0
-  try { Game.checkNets(); } finally { Math.random = real; }
+  // A net fills by its nights, not by a draw (w5 2026-12-27): this one's have come.
+  for (const n of t.nets || []) n.near = 1;
+  Game.checkNets();
 }
 function sayLog(fn) {
   const msgs = [];
@@ -95,8 +95,8 @@ function speciesCal(id) {
     check('E1 gross is never the old 300-600 flat printer', gross < 300, 'gross=' + gross);
     check('E1 carcass is the real species, not generic "fish"', c && /creek chub/i.test(c.name), c && c.name);
     check('E1 catch message names the species', msgs.some(m => /creek chub/i.test(m)), msgs.join(' | ').slice(0, 160));
-    // HAUL (balance 2026-10-10): a successful night hauls 1-3 fish; the
-    // forced roll (random=0) takes the full 3. Ecology pays per fish.
+    // HAUL: a full net holds 1-3 fish by how thick the water is with them.
+    // Ecology pays per fish.
     const haulN = s.inventory.filter(i => i && i.foodState === 'carcass').length;
     check('E1 ecology decremented per fish of the haul (4 -> ' + (4 - haulN) + ')',
       (t.wildlife.creek_chub || 0) === 4 - haulN, JSON.stringify(t.wildlife));
@@ -134,10 +134,10 @@ function speciesCal(id) {
   {
     const s = freshGame();
     const t = creekNet(s);
-    t.wildlife = { creek_chub: 4 };
+    t.wildlife = { creek_chub: 20 };
     sayLog(() => forcedCatch(t));
     const net = t.nets[0];
-    // uses fray per fish of the haul: forced roll takes 3 -> 16 - 3 = 13.
+    // uses fray per fish of the haul: water this thick sends it 3 -> 16 - 3 = 13.
     const haulN = 3;
     check('E3 net uses decrement per fish of the haul (16 -> 13)', net && net.uses === 16 - haulN, 'uses=' + (net && net.uses));
   }

@@ -522,7 +522,20 @@ const BASELINE = {
   // FORAGE 45 and 35, HUNT 167 and 159, WATER 1291 and 1329, people left 91
   // and 89. Over 32 paired runs of 130 days the food Haven held did not move
   // (evidence/2026-12-26/fed-gifts). Tolerance stays 25%; nothing loosened.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 9, SEEK: 19, HUNT: 21 },
+  // Re-pinned 2026-12-27 (w5, traps that work on every land, joined with
+  // lead/next 0a90c60774): HUNT 21 -> 14 and FORAGE 9 -> 4 leave the bar; the
+  // rest stay and keep their numbers. Measured twice, identical. Traced by
+  // switching parts off: with trapTakes giving the old eastern woodland list
+  // the panel is inside the old pins (HUNT 21, FORAGE 11), and with the
+  // neighbours' snare meat back in their stores too it is lead/next's exactly.
+  // Mostly it is the shared draws moving when a neighbour's snare catches:
+  // with that night on a stream of its own, old list against new gives HUNT
+  // 21 and 18, FORAGE 6 and 5. Tolerance stays 25%; nothing loosened.
+  // Re-pinned the same day (w5, traps close by nights): a neighbour's snare
+  // draws nothing now, so the draws move once more: HUNT 14 -> 25, FORAGE
+  // 4 -> 8; the rest stay in the bar. And the old animal list gives this very
+  // panel, number for number, so what a trap can hold moved nothing by itself.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 25 },
 
 
 };

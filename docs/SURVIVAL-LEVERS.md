@@ -1,5 +1,18 @@
 # Survival levers and investigation register
 
+## A spear counts for whoever holds it (2026-12-27, w15, agent/w15-spear-counts) [needs-eyes]
+
+The lead's order. With no real bow carried a spear takes the ranged slot, and
+the reader looked in the melee slot alone. Proved by
+`scripts/godpath/test-spear-counts.js` (quick), the mutants
+`spear-strikes-as-bare-hands` and `bow-strikes-up-close`, and the spear-counts
+scene at 390x736 and 390x844. Its 16 is in evidence/2026-12-27/spear-counts.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a spear alone adds for one of Haven's, or for someone who turned on it | equipment.js weaponBonusOf | nothing: they struck as with bare hands | its own bonus (15 to 30), half of it on each blow on the board; also in hunts, contests, and what they think of their own strength |
+| A bow up close | equipment.js weaponBonusOf | nothing | nothing |
+
 ## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
 
 This is w6's find. On seeds 90815 and 90816, every fireless night came in a siege, with the beast
@@ -276,6 +289,11 @@ decisions, not Steve's words; numbers set on non-goal seeds. Evidence:
 | Hunting taken on as a duty (w5 2026-12-25) | villager-brain.js vbrainAlignObjective (DUTY hunt); game.js forage return | the trip back to a beast's ground: a hide and practice, no food | a food hunt of their own, with the hide when something was taken, and the practice |
 | Gifts on a hunt (w5 2026-12-25) | foodStore.js takeGameNear | Tracker, Game Sense and Field Dressing counted only on an asked hunt | on every hunt: Tracker 1.3 times the game found (not on top of tracking learned), Game Sense 1.4, Field Dressing 1.3 times the meat kept |
 | Known hands for strange meat (w5 2026-12-25) | villager-mapmem.js mapmemHaulCandidate | up to two for any strange body | a second only while there is still a load for them |
+| Residents' trap line (w5 2026-12-27, agent decision, the lead's) | fieldStores.js homeLineNight, homeLineWalk, homeLineTrip, homeLineWeight; villager-objectives.js TRAPS (characterGen.json workFood.trapLine) | a fixed pull of 1.6 (2.4 with thin stores); one roll a trip for 100 to 400 kcal, a pit roll for 400 to 1,000; no animal taken | four real wires (and a pit) on one tile; a night adds the trapper's chance, the animal leaves the tile, a catch keeps 3 nights; the trip weighed by the meat expected a part of the day against their usual food trip, and by the share of that promise their walks have really found. First 16: passed its rule but held (4 Havens starved against 0; one traced to trappers never learning that wires come up empty, fixed). Second 16: HARM, playloop resident-days -223 [-489, -8]: fed neighbours send fewer people to Haven; their snares' meat now counts inside the food they already get. Third 16 (92301-92316): no harm by the rule (resident-days capable -31 [-132, +54], playloop +32 [-144, +224]), but unresolved: 3 Havens starved in the arm and 3 in the base. Confirm (91901-91916): passed; playloop close to the line (resident-days -137 [-307, +3], capable +65 [-70, +206]); no Haven lost that the base kept |
+| What a trap can hold (w5 2026-12-27, agent decision) | fieldStores.js trapTakes (recipes.json takes), read by checkTraps, havenSnareDaily and Haven's line | the recipe's own list: eastern woodland animals, so nothing at all in most regions | that list, and what animals.json says is snared (up to 4,000 kcal) or trapped (7,000 to 30,000), but not the region's hunters of people. Yours and the neighbours' too. Measured with the row above: this part is the likely cause of the harm there |
+| When a trap closes (w5 2026-12-27, agent decision, the lead's) | fieldStores.js trapNight, trapTaker, read by game.js checkTraps, havenSnareDaily and Haven's line | yours and the neighbours': a 0.4 draw each dawn, a random kind of those there; a mender's wear a coin toss; neighbours set on a random tile near them | nights add up to one (0.4 a night, times 0.65 a level of wary ground: 3 nights fresh); the kind there is most of; a mender's use goes every other catch; neighbours set where there is most and nobody else traps. 91301-91316: no harm (resident-days capable +47 [-37, +126], playloop +66 [-4, +136]; no Haven lost that the base kept). Neighbours take three times the animals (39 to 125 a run); counted since, their ground is not hunted out |
+| A catch still alive in your trap (w5 2026-12-27, agent decision, the lead's) | fieldStores.js trapMeet, read by game.js checkTraps; recipes.json alive; characterGen.json huntWound (guardBy.known 1.75, bearerHungryKcal 500) | rolls, and only two animals: a rattlesnake in the box 60% for 8 to 14 (15% if you knew the recipe's third level), a boar in the pit 35% for 12 to 20 (10% for 5 to 10); its venom never ran or wore off | any animal with a close defense in a box, pit, weir, basket or trotline, read as a hunter's wound is: threat against your guard, 10 to 30 health when you fall short, nothing when you do not. Going in blind, alone and unarmed now always costs (boar 19, snake 18 and real venom, deer 15); knowing the trap's safe way, fed, rested and unhurt costs nothing from a snake, and nothing from a boar with a weapon in hand. 16 on 92701-92716: no harm, but it says nothing of this row: no bot was hurt at a trap in either arm |
+| The gill net, theft from your snare, being seen at theirs (w5 2026-12-27, agent decision, the lead's) | fieldStores.js netNight, lineThief, lineSeenBy (RATES) | net: a 0.35 draw each dawn, 1 to 3 fish at random; theft: up to 0.25 a catch within 6 tiles of a fire; seen: 0.35 | net: nights add up to one at 0.35, one fish for every 6 in the water, 3 at most; theft: a walker passing within a tile whose haven's hunger (0.75 famine, 0.5 under a day's food) outweighs their giving, caution and trust; seen: the walker or the fire within a tile, in daylight. 16 on 92701-92716: no harm; no bot took a fish off a net, and theft and being seen were too rare to judge |
 | Refused surplus (CAPDOOR) | villagerMealDay | the share a full pantry refused vanished while the ledger recorded it given | on by default: it goes into the villager's own store, what that cannot hold is eaten at the fire; the ledger records only what the pantry took (CAPDOOR=0 restores the old leak) |
 | Bigger bins | havenLife.js 'storage', foodStore.js startStorageBuild (characterGen.json storageBuild) | the play loop had no door to storage | Build bigger bins: 24 day-parts of hands (+12 a tier; a builder halves, stash halves again), done by residents as their home chore; a tier is pantry cap x1.5 and +20 L cistern. Fixed w9 2026-12-18 (w14 broken-build search): a tier multiplied the cap read through pantryCapKcal(), which already holds the Longhouse x1.25, so tiers compounded at x1.875 (1.85M kcal by tier 5 on seed 9401); a tier now multiplies Haven's stored cap once (759k by tier 5) |
 | Preserved food and the cap | havenFoodNeed | | decided no: preserved food stays inside the fresh cap (capLost 0 in every work-food arm with bins and CAPDOOR) |
@@ -2952,6 +2970,8 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most, by blows whose striker they saw (not a trap, a wound's toll, a blow out of cover or one while blind); nobody has: the nearest, you first |
 | Somebody beaten with an enemy beside them | party.js tbWayClear | knelt, whatever ground was open | runs for ground they can reach this turn with none of you beside it, and is gone next turn unless run down; caught, held or hemmed in, they kneel |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
+| Somebody in an attacker's way | party.js (raider and rebel steps) | they walked in a straight line and stopped if anybody stood in it, their own side too: 28 to 55 of 100 turns in an uprising ended with no step and no blow | they walk round, by the way beasts and friends do |
+| Where a big animal stands when a fight opens | game.js startCombat | only its corner was looked at, so its body could open on you, a friend or a tree | its whole body on free ground if there is any, never on anybody, as far off as a small one would open |
 | A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
 
 No number was tuned. How the runs move is measured branch by branch; see the evidence README.
@@ -3084,6 +3104,29 @@ Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
 
+## Sent away, and still there after dawn (w15, 2026-12-26)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who the uprising comes for | betrayal.js exilePlayer, justice.js justiceTick | sent away by the moot, or fled it | sent away for freeloading or the phoenix fires too |
+
+No number moved. Every one of them was told it would happen; leaving before dawn is still safe. Neither
+bot is sent away in the runs we have, so no run measures it.
+
+## A raid you answer with a fight is fought on the board (w15, 2026-12-26) [needs-eyes]
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who fights a raid when the bearer is at Haven | villageAgency.js answerRaidDefense, raidFight.js | up to 4 of Haven's people, each against one of theirs, one after another; the bearer takes no part | the bearer, whoever travels with them and the same up to 4, on the board against the whole band at once |
+| Who fights when the bearer is away | the same | the line, without the bearer | unchanged |
+| A raider's health, blow and pace | migration.json raids.raider | 90, 6-12 (bold 8-14), 3 | unchanged, now read on the board too |
+| When a raider stops | party.js tbBroken | the line fight's own flight rule | on the board, the rule for anybody who comes at you: own wounds and what they see, their leader's fall most |
+| Running from it | raidFight.js raidFightHandOver | could not be done | Haven's line finishes it with whoever is left, wounds kept |
+
+No number moved. What the settlement costs (stores if the line breaks, their dead, the feeling between the two
+fires) is one function for both ways. The bearer can now be hurt or killed in a raid they chose to fight.
+The paired runs are in evidence/2026-12-26/raid-board/README.md.
+
 ## Three beasts that now do what they say (2026-12-27, w15, agent/w15-fight-faults-join)
 
 Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared fights and the paired 16's
@@ -3192,3 +3235,15 @@ Time is survival-affecting. An agent decision on the lead's call, not Steve's
 words. Not panel-measured: no default bot presses Rob the Dead (only the
 VILENEED arm, off by default; oracle-v2 blacklists it), so default panels cannot move;
 the vile-need panel (92601-92616) saw 97 refusals that each cost 20 minutes.
+
+
+## Every beast closes to what its own blow reaches (2026-12-27, w8, agent/w8-close-reach)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How near a beast comes before it stops to strike | game.js encWantRange (new tbBlowReach), read by the approach loop in tbMonsterTurn | 4 squares for any line, beam, charge, burst or ambush blow, whatever its reach (the Herald reaches 3 at most); the belltoad radius + 1 | the blow's own reach, at most 4: line/beam/charge its length, burst/ambush its radius, melee its reach, lunge/direct its range; the Focus Group closes to its radius as before, the hummice still 2 |
+
+An agent decision on the lead's task from w14's find, not Steve's words. A bow
+could shoot about 20 kinds from outside their blow for free. Survival-affecting
+(fights land harder on bearers and helpers): measured by the danger 16 on seeds
+91801-91816 against 0a90c60774 (evidence/2026-12-27/close-reach). [needs-eyes]

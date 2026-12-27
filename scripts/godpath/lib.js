@@ -253,16 +253,23 @@ function standWild(Game, test) {
   return best.t;
 }
 
-// noSnareTheft(Game) -> restore(). A catch near a neighbour's fire can be
-// stolen (fieldStores.js, Steve: "Stealing is an event that can occur"),
-// drawn from Math.random; a test that pins Math.random low to force a catch
-// would have every catch stolen. This sets the theft chance to 0 until
-// restore() is called, for tests that measure the trap, not the theft.
+// noSnareTheft(Game) -> restore(). A catch on ground a hungry neighbour walks
+// can be stolen (fieldStores.js lineThief, Steve: "Stealing is an event that
+// can occur"). This turns theft off until restore() is called, for tests that
+// measure the trap, not the theft.
 function noSnareTheft(Game) {
   const ev = Game.data.earlyVariety = Game.data.earlyVariety || {};
   const had = Object.prototype.hasOwnProperty.call(ev, 'snares'), old = ev.snares;
-  ev.snares = Object.assign({}, old || {}, { theftNear: 0 });
+  ev.snares = Object.assign({}, old || {}, { theft: 0 });
   return () => { if (had) ev.snares = old; else delete ev.snares; };
+}
+
+// ripeTraps(Game): every trap of the bearer's has stood its nights, so the
+// next checkTraps closes it if its ground holds something it takes
+// (fieldStores.js trapNight; nothing is drawn, so a pinned Math.random no
+// longer makes a catch).
+function ripeTraps(Game) {
+  for (const row of Game.map.tiles) for (const t of row) for (const tr of (t.traps || [])) if (!tr.owner) tr.near = 1;
 }
 
 // Haven knows its water the way play teaches it (w12 2026-12-26): one
@@ -305,5 +312,5 @@ function tapCtx(policy) {
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
-  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, hallKnowsWater, tapCtx,
+  deedGates, withDeedGates, raidDen, standWild, noSnareTheft, ripeTraps, hallKnowsWater, tapCtx,
 };
