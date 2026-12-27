@@ -30,7 +30,7 @@
 //   - tbAlienTurn(m)
 // rules:
 //   - knowledge_gated: true (code: encounters.js)
-//   - close_defense_is_its_own: a close animal answers a grab only with the defense its data names (closeDefense: antlers, horns, tusks, beak, pinch, spurs, bite; the biting behaviors bite); with none it has no close strike and shows no teeth (Steve 2026-12-17 "Very few things dice-driven."; lead 2026-12-27: a non-biter does not bite) (code: encounters.js, animals.json)
+//   - close_defense_is_its_own: a close animal answers a grab only with the defense its data names (closeDefense: antlers, horns, tusks, beak, pinch, spurs, claws, quills, bite; the biting behaviors bite); with none it has no close strike and shows no teeth (Steve 2026-12-17 "Very few things dice-driven."; lead 2026-12-27: a non-biter does not bite) (code: encounters.js, animals.json)
 //   - close_reactions_from_causes: a close animal's lash, snap, strike, bite, lost grip and charge follow encReactRead, never a roll (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
 //   - (alien-wiring) alien-player pool rolls SEPARATE from monsters in checkEncounter (guarded); hostile person-fighters take bespoke tbAlienTurn via tbMonsterTurn+tbHostileTurn intercepts, never the monster/betrayal pipelines; tbEndCheck counts alien hostiles (code: encounters.js)
 // consumes:
@@ -445,7 +445,7 @@
       r.word = 'rattling: step closer and it strikes';
     }
     // Its close answer is its own (animals.json closeDefense: bite, antlers,
-    // horns, tusks, beak, pinch, spurs); the biting kinds bite by nature. An
+    // horns, tusks, beak, pinch, spurs, claws, quills); the biting kinds bite by nature. An
     // animal with none has no close strike: a deer does not bite, it bolts.
     var biter = beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor';
     var def = (this.data.animals || []).find(function (x) { return x.id === a.id; }) || {};
@@ -453,7 +453,7 @@
     r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');
     var bites = !!r.defense && beh !== 'quilled' && beh !== 'bedding' && !(this.isRegionPredator && this.isRegionPredator(a.id));
     if (!bites || a.pstate === 'winded') r.bite = false; // spent, sides heaving: past fighting back
-    var SHOWS = { bite: 'teeth bared', antlers: 'antlers lowered', horns: 'horns lowered', tusks: 'tusks out', beak: 'beak open', pinch: 'claws raised', spurs: 'spurs ready' };
+    var SHOWS = { bite: 'teeth bared', antlers: 'antlers lowered', horns: 'horns lowered', tusks: 'tusks out', beak: 'beak open', pinch: 'claws raised', spurs: 'spurs ready', claws: 'claws out', quills: 'quills up' };
     if (r.bite && dist <= 2 && !r.word) r.word = SHOWS[r.defense] || 'teeth bared';
     if (beh === 'charger') {
       r.charge = dist <= 3 && a.pstate !== 'winded';
@@ -2676,6 +2676,8 @@
           : grabRead.defense === 'beak' ? 'The beak clamps down — ' + this.encDmg(biteDmg) + '.'
           : grabRead.defense === 'pinch' ? 'It pinches — ' + this.encDmg(biteDmg) + '. The claws hold on.'
           : grabRead.defense === 'spurs' ? 'A spur rakes your wrist — ' + this.encDmg(biteDmg) + '.'
+          : grabRead.defense === 'claws' ? 'The claws rake you — ' + this.encDmg(biteDmg) + '.'
+          : grabRead.defense === 'quills' ? 'Quills drive into your hand — ' + this.encDmg(biteDmg) + '. They work inward.'
           : 'It bites! Teeth in your hand — ' + this.encDmg(biteDmg) + '. Wild things have teeth.');
         if (bBeh === 'defensive') {
           // RATTLESNAKE: fangs, not teeth. The venom is in.
