@@ -8741,7 +8741,7 @@
    "area": "food",
    "why": "the food trip is never offered at the dawn pick",
    "file": "src/js/villager-objectives.js",
-   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; }",
+   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; }",
    "replace": "try { wfPicks = null; }",
    "checks": [
     {
@@ -21411,9 +21411,9 @@
   {
    "id": "detox-presses-early",
    "area": "food",
-   "why": "The mash ferments its days before it can be pressed (plants.json detox.days). Pressing at once skips the ferment; test-manioc-detox.js must see it.",
+   "why": "The mash ferments its days before it can be pressed (plants.json detox.days). Pressing at once skips the ferment; test-manioc-detox.js must see it. The step lives in detoxStep, shared by the bearer and the village cook.",
    "file": "src/js/food.js",
-   "find": "      if (day < ready) { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${ready}.`); return null; }",
+   "find": "      if (day < ready) return { step: 'wait', ready, dx };",
    "replace": "",
    "checks": [
     {
@@ -23657,7 +23657,7 @@
    "area": "food",
    "why": "The village meal draw did not ask the one fire reader whether it cooked the piece.",
    "file": "src/js/game.js",
-   "find": "if (opts.cook) cooked = this.fireCooked(item, cooked, true);",
+   "find": "if (fire) cooked = this.fireCooked(item, cooked, true);",
    "replace": "if (false) cooked = this.fireCooked(item, cooked, true);",
    "checks": [
     {
@@ -26876,8 +26876,8 @@
    "area": "food",
    "why": "pantryDraw sorts by a comparator of its own",
    "file": "src/js/game.js",
-   "find": "      cands.sort((a, b) => this.pantryEatOrder(a, b));",
-   "replace": "      cands.sort((a, b) => ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
+   "find": ": 0) || this.pantryEatOrder(a, b));",
+   "replace": ": 0) || ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-goodfood.js"
@@ -41669,19 +41669,6 @@
    ]
   },
   {
-   "id": "cassava-warning-names-preparation",
-   "area": "food",
-   "why": "Cassava stays on plain cooking for now (the lead's call (c)), and its raw warning names its preparation from its data (rawNote). Dropping the plant's own note for the general one is the bug; test-manioc-raw.js must see the preparation named.",
-   "file": "src/js/food.js",
-   "find": "      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});",
-   "replace": "      item.diseaseRisk = Object.assign({}, RISK.mustCook);",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-manioc-raw.js"
-    }
-   ]
-  },
-  {
    "id": "burial-no-snapshot",
    "why": "w9 2026-12-26 burial: nobody is named close at the death, so nobody ever wants to bury them",
    "file": "src/js/burial.js",
@@ -42963,8 +42950,8 @@
    "why": "w9 2026-12-26 the predator's maul in huntAnimal would take health directly, past a worn shawl, while its words named the blow",
    "file": "src/js/encounters.js",
    "area": "combat",
-   "find": "      maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it",
-   "replace": "      s.health = Math.max(0, s.health - maulDmg);",
+   "find": "      if (!dry) maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it; a dry read hurts no one",
+   "replace": "      if (!dry) s.health = Math.max(0, s.health - maulDmg);",
    "checks": [
     {
      "cmd": "scripts/test-encounter-blows.js"
@@ -44841,6 +44828,591 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-chase-lands-whole.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-dawn-not-counted",
+   "area": "villages",
+   "why": "A dawn away from Haven with you is a day of their own lost; it is counted (once a day).",
+   "file": "src/js/party.js",
+   "find": "        if ((this.dayPart || 0) !== 0) return;",
+   "replace": "        return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-missed-hook-gone",
+   "area": "villages",
+   "why": "The dawn is counted where departures are decided (objMaybeDepart away from Haven).",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }",
+   "replace": "      if (!atHaven || outWithYou) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-line-one-dawn",
+   "area": "villages",
+   "why": "The cost is said only when 2 or more of their dawns were lost this week.",
+   "file": "src/js/party.js",
+   "find": "        if (this.partyMissedTrips(vid) >= 2) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);",
+   "replace": "        if (this.partyMissedTrips(vid) >= 1) out.push(PARTY_FOOD_WORK[(v.lastWork || {})[vid].kind]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-sickroom-never-gone",
+   "area": "villages",
+   "why": "The sickroom is named only for a medic who has been gone with you.",
+   "file": "src/js/party.js",
+   "find": "        if (gone && this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {",
+   "replace": "        if (this.isMedicDutyEligible && this.isMedicDutyEligible(vid) && this.partyPatientAtHaven(vid)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-button-always",
+   "area": "villages",
+   "why": "The send-home row shows only with the true cost line.",
+   "file": "src/js/havenLife.js",
+   "find": "          if (line) out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });",
+   "replace": "          out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-uncapped",
+   "area": "villages",
+   "why": "A person sent home for food owes at most 3 trips.",
+   "file": "src/js/party.js",
+   "find": "      const owed = need === 'food' ? Math.min(SEND_HOME_RUNS_MAX, this.partyMissedTrips(vid)) : 0;",
+   "replace": "      const owed = need === 'food' ? this.partyMissedTrips(vid) : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-stores-never-free",
+   "area": "villages",
+   "why": "The hold ends when the stores read better to them than when they were sent.",
+   "file": "src/js/party.js",
+   "find": "      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "replace": "      return { holds: runsLeft > 0, need: 'food', runsLeft, storesNoBetter };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trips-never-free",
+   "area": "villages",
+   "why": "The hold ends when the missed trips are made.",
+   "file": "src/js/party.js",
+   "find": "      return { holds: runsLeft > 0 && !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "replace": "      return { holds: !storesBetter, need: 'food', runsLeft, storesNoBetter };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-refusal-apart",
+   "area": "villages",
+   "why": "The refusal reads the hold's own cause: said exactly when the hold holds.",
+   "file": "src/js/party.js",
+   "find": "      if (!why.holds) return null;",
+   "replace": "      if (!why.holds) { /* mutant */ }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trip-not-counted",
+   "area": "villages",
+   "why": "A food trip made while held counts toward the trips owed.",
+   "file": "src/js/party.js",
+   "find": "        if (rec && rec.need === 'food' && PARTY_FOOD_WORK[kind]) rec.made = (rec.made || 0) + 1;",
+   "replace": "        if (false) rec.made = (rec.made || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-trip-hook-gone",
+   "area": "villages",
+   "why": "The trip is counted where the person sets out (objDepart).",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-bot-ignores-stores",
+   "area": "instruments",
+   "why": "The bots press only on an evening the stores read under 3 days.",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (pd >= 3) return;",
+   "replace": "    ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-bot-ignores-card",
+   "area": "instruments",
+   "why": "The bots press only where the card offers it.",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (!row) continue;",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-capable-ignores-card",
+   "area": "instruments",
+   "why": "The capable bot presses only where the card offers it.",
+   "file": "scripts/policies/capable.js",
+   "find": "      if (!row) continue;\r\n      const r = Game.havenPersonDo(vid, 'sendhome');",
+   "replace": "      const r = Game.havenPersonDo(vid, 'sendhome');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-bot.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-companion-at-haven",
+   "area": "villages",
+   "why": "a companion out with you is read as at Haven by their node, so no dawn is ever missed and the send-home row never shows in play",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { outWithYou = atHaven && !(this.map.px === hx",
+   "replace": "try { outWithYou = false && !(this.map.px === hx",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-away-home-counts",
+   "area": "villages",
+   "why": "a companion at Haven with you at dawn is counted as away, so a party home every night shows the row",
+   "file": "src/js/villager-objectives.js",
+   "find": "outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && ",
+   "replace": "outWithYou = atHaven && true && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-pick-blind",
+   "area": "villages",
+   "why": "Sent home to help with food, their own pick leans to food work while the runs are owed (as the feed goal does).",
+   "file": "src/js/villager-objectives.js",
+   "find": "owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid));",
+   "replace": "owedFood = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-home-pick-stale",
+   "area": "villages",
+   "why": "Sent home, a trip picked while away with you is weighed again from Haven.",
+   "file": "src/js/party.js",
+   "find": "        if (o && o.state === 'ready') { o.kind = 'idle'; o.state = 'idle'; }",
+   "replace": "        if (false) { o.kind = 'idle'; o.state = 'idle'; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-filled-words-silent",
+   "area": "villages",
+   "why": "When others filled the stores first, the hold ends with nothing owed and they say so.",
+   "file": "src/js/party.js",
+   "find": "(shWhy.runsLeft || 0) > 0) this.say(",
+   "replace": "(shWhy.runsLeft || 0) > 0 && false) this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "sh-owed-need-partial",
+   "area": "villages",
+   "why": "Owed food runs weigh food work by the pantry's whole need (foodWorkPick opts.owed).",
+   "file": "src/js/foodStore.js",
+   "find": "const need = (opts && opts.owed) ? 1 : this.havenFoodNeed(pantryKcal);",
+   "replace": "const need = this.havenFoodNeed(pantryKcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-send-home-away.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-needs-knowledge",
+   "area": "food",
+   "why": "The village cook works a counter detox only for a plant they know (plantKnownBy). Any cook detoxing is the bug; test-village-detox.js must see the unknowing cook leave it.",
+   "file": "src/js/food.js",
+   "find": "        const knows = pid => !!(this.plantKnownBy && this.plantKnownBy(cookId, pid));",
+   "replace": "        const knows = pid => true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-to-pantry",
+   "area": "food",
+   "why": "Finished detox food leaves the counter for the pantry, where the meal draws it. Leaving it on the counter is the bug; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "              stash.splice(i, 1);\r\n              (v.pantry = v.pantry || []).push(it);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "village-detox-called-at-meal",
+   "area": "food",
+   "why": "The cook's detox runs at the nightly meal (villageEats). Removing the call leaves every root on the counter; test-village-detox.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (this.villageDetox) this.villageDetox(v, cookId);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-detox-knowledge-bar",
+   "area": "food",
+   "why": "The bearer's detox is held to the same bar as a resident's: knowing the preparation (L2 or prepKnown). Without it the bearer detoxes at L1; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!this.detoxKnown(it.plantId)) { this.say('You do not know how this is prepared.'); return null; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "detox-roast-needs-fire",
+   "area": "food",
+   "why": "The roast step needs a fire (the hearth for the village). Without the check a cold hearth roasts; test-village-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!opts.fire) return { step: 'nofire', ready, dx };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-village-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "cassava-own-detox",
+   "area": "food",
+   "why": "Cassava follows its own preparation (soak, ferment, roast), worked by the village cook who knows it. test-manioc-raw.js must see it need its detox.",
+   "file": "src/data/plants.json",
+   "find": "    \"id\": \"cassava\",\r\n    \"detox\": {",
+   "replace": "    \"id\": \"cassava\",\r\n    \"detoxOff\": {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-raw.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-raised-at-the-unhurt-r7",
+   "area": "combat",
+   "why": "Vex raises the beam at someone whole, which she keeps for the hurt; the old round-7 test asks both halves (scripts/test-alien-r7-breakit-20261009.js).",
+   "file": "src/js/minds.js",
+   "find": "if (way === 'hurt' && whole) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-alien-r7-breakit-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-gift-never",
+   "area": "food",
+   "why": "A villager's spare food can deepen a gift, as the bearer's does.",
+   "file": "src/js/foodStore.js",
+   "find": "done = this.feedGift(who, t.id);",
+   "replace": "done = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-gift-own-price",
+   "area": "food",
+   "why": "It costs a villager what it costs the bearer.",
+   "file": "src/js/foodStore.js",
+   "find": "kcal: this.feedPrice(who, { kind: 'ability', level: g.level })",
+   "replace": "kcal: 500",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-unused-first",
+   "area": "food",
+   "why": "The gift they lean on most comes first, and one they never used last.",
+   "file": "src/js/foodStore.js",
+   "find": "out.push(...gifts.filter(g => g.used > 0), t, ...gifts.filter(g => !(g.used > 0)));",
+   "replace": "out.push(...gifts.filter(g => !(g.used > 0)), t, ...gifts.filter(g => g.used > 0));",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-past-the-bottom",
+   "area": "food",
+   "why": "A gift at its bottom takes no more food.",
+   "file": "src/js/villager-magic.js",
+   "find": "}).filter(g => g.level < 3).sort(",
+   "replace": "}).sort(",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "bearing-peek-saw",
+   "area": "combat",
+   "why": "Reading a hostile's bearing writes nothing: what they saw is remembered only on their turn.",
+   "file": "src/js/party.js",
+   "find": "saw = peek ? Object.assign({}, h._saw || {}) : (h._saw = h._saw || {});",
+   "replace": "saw = (h._saw = h._saw || {});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ]
+  },
+  {
+   "id": "bearing-peek-leader",
+   "area": "combat",
+   "why": "Reading a hostile's bearing does not settle who leads them.",
+   "file": "src/js/party.js",
+   "find": "        if (peek) return who; // a look settles nothing",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-every-aim.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-always-cooked",
+   "area": "food",
+   "why": "supper is cooked whether or not the hearth is lit: the hole this closed",
+   "file": "src/js/game.js",
+   "find": "fire = opts.cook && !noFire;",
+   "replace": "fire = opts.cook;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-raw-first",
+   "area": "food",
+   "why": "with no fire, people eat raw food before food that needs no cooking",
+   "file": "src/js/game.js",
+   "find": "(noFire ? (this.needsFire(a) ? 1 : 0) - (this.needsFire(b) ? 1 : 0) : 0) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-cook-blamed",
+   "area": "food",
+   "why": "a cook is blamed for a meal eaten raw at a cold hearth",
+   "file": "src/js/game.js",
+   "find": "cookId = noFire ? null : ctx.cookId;",
+   "replace": "cookId = ctx.cookId;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-bearer-spared",
+   "area": "food",
+   "why": "the bearer's own plate of raw food carries no danger",
+   "file": "src/js/game.js",
+   "find": "if (entry.noFire && item.diseaseRisk && !cookedLike)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-supper-own-fire-ignored",
+   "area": "food",
+   "why": "a fire the bearer lit at Haven cooks nothing",
+   "file": "src/js/game.js",
+   "find": "return !!(bearer && this.nearFire && this.nearFire());",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-supper.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-clean-rolls",
+   "area": "prey",
+   "why": "A clean shot, the causes clearly with you, always lands.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-miss-rolls",
+   "area": "prey",
+   "why": "A sure miss, the causes clearly against you, never lands.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'clean' ? true : this.tallyCause('hunt', a.id, chance);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-hard-dice",
+   "area": "prey",
+   "why": "A hard shot is decided by the strikes before it, not a coin.",
+   "file": "src/js/encounters.js",
+   "find": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : this.tallyCause('hunt', a.id, chance);",
+   "replace": "var landed = band.kind === 'clean' ? true : band.kind === 'miss' ? false : Math.random() < chance;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-flinch-coin",
+   "area": "prey",
+   "why": "An animal bolts at your strike when its alertness passes the line, not on a coin.",
+   "file": "src/js/food.js",
+   "find": "      if (fleeP > 0.5) {",
+   "replace": "      if (Math.random() < fleeP) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-read-consumes",
+   "area": "prey",
+   "why": "Reading the strike for the chip changes nothing (a lined-up shot is spent only by the strike).",
+   "file": "src/js/encounters.js",
+   "find": "try { if (s.cleanShotReady) { cleanShotLined = true; if (!dry) s.cleanShotReady = false; } } catch (e) {}",
+   "replace": "try { if (s.cleanShotReady) { cleanShotLined = true; s.cleanShotReady = false; } } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-chip-word",
+   "area": "prey",
+   "why": "How a strike from here would go shows on the chip before you act.",
+   "file": "src/js/fieldChoices.js",
+   "find": "return (b && b.word) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-miss-why",
+   "area": "prey",
+   "why": "A sure miss names its cause: alertness, the tool, or skill.",
+   "file": "src/js/encounters.js",
+   "find": "var why = (r.aware || 0) >= 0.5 ? 'alert' : (r.wrongTool || r.unprepared) ? 'tool' : 'skill';",
+   "replace": "var why = 'skill';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hunt-read.js"
     }
    ]
   },

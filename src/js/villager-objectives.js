@@ -1215,7 +1215,14 @@
       // candidate above (the larger weight, carrying the role); a cook's
       // turn at the racks is a chore at home. Pure arithmetic: no new draws.
       var wfPicks = null;
-      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
+      // SENT HOME TO HELP (party.js sendHomeFoodOwed, agent decision 2026-12-26):
+      // they know why they came home. While the food runs they owe hold them
+      // (the stores they believe in no better than when they left), the need
+      // they weigh food work by is the pantry's whole need; their own role,
+      // skill and what that work has paid still choose forage, hunt or fish.
+      var owedFood = false;
+      try { owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid)); } catch (eSH) { console.warn('[objectives] owed food', eSH); }
+      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
       if (wfPicks && wfPicks.length) {
         for (var wfi = 0; wfi < wfPicks.length; wfi++) {
           var wfc = wfPicks[wfi];
@@ -2411,6 +2418,8 @@
         obj.tx = _dt.ground.x; obj.ty = _dt.ground.y;
       }
       this.npcSetNode(vid, obj.tx, obj.ty);
+      // The work they last went out to do (party.js partyWorkUndone names it).
+      if (/^(FORAGE|HUNT|TRAPS|FISH|WATER|HAUL)$/.test(obj.kind || '')) { v.lastWork = v.lastWork || {}; v.lastWork[vid] = { kind: obj.kind, day: s.day || 0 }; try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); } }
       try { this.npcSetInside(vid, false); } catch (e) {}
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
       // daylight left (dawn: dawn, midday and dusk) and home by night, not a
@@ -2568,7 +2577,13 @@
     // Called from npcNodeTravel for each villager at haven, once per day-part.
     objMaybeDepart(rid, node, atHaven, hx, hy) {
       if (this._postGo && this._postGo.rid === rid) this._postGo = null;
-      if (!atHaven) return;
+      // away from Haven with the player at dawn: a day of their own lost (party.js partyNoteMissedDawn).
+      // Someone travelling with you keeps Haven's node (nothing moves a
+      // companion's node with you), so where they are is where you are: out
+      // with you, they are not at Haven and set out on no trip of their own.
+      var outWithYou = false;
+      try { outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && (this.travelingWith ? this.travelingWith() : []).indexOf(rid) >= 0; } catch (eW) { console.warn('[objectives] with you', eW); }
+      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }
       var v = this.state.village;
       // expeditions (agency) own their departures; don't double-book
       try {
