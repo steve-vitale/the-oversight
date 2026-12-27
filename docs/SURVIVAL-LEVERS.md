@@ -3106,3 +3106,14 @@ Who goes out to meet a Producer is survival-affecting (trip deaths,
 resident-days). An agent decision on the lead's call, not Steve's words;
 measured on fresh seeds 92201-92216 against 4e33de9051 before merging
 (evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
+
+## Rob the Dead is not offered on a stripped body (2026-12-27, w10, agent/w10-grave-gate)
+
+| Lever | Where | Was | Now |
+|---|---|---|---|
+| Rob the Dead's gate | abilityActions.js _graveRobberReach (precheck grave_robber.rob_grave) | any unburied body in reach passed; on a stripped body, or one whose first thing the pack can't take, the 20 minutes were paid and lootCorpse then refused | only a body with something left whose first thing fits the pack; otherwise the button is off and says why, and a press charges nothing |
+
+Time is survival-affecting. An agent decision on the lead's call, not Steve's
+words. Not panel-measured: no default bot presses Rob the Dead (only the
+VILENEED arm, off by default; oracle-v2 blacklists it), so default panels cannot move;
+the vile-need panel (92601-92616) saw 97 refusals that each cost 20 minutes.

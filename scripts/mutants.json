@@ -46780,6 +46780,45 @@
      "cmd": "scripts/godpath/test-vile-need.js"
     }
    ]
+  },
+  {
+   "id": "grave-gate-offers-stripped",
+   "area": "abilities",
+   "why": "Rob the Dead is not offered, or charged for, on a body already stripped",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (!left.length) { res.stripped = true; continue; }",
+   "replace": "      if (!left.length) { res.corpse = c; return res; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-grave-gate.js"
+    }
+   ]
+  },
+  {
+   "id": "grave-gate-ignores-pack",
+   "area": "abilities",
+   "why": "Rob the Dead is not offered when the pack can't take the body's first thing",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (typeof game.canCarry === 'function' && !game.canCarry(left[0].kg || 0.3)) { res.heavy = true; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-grave-gate.js"
+    }
+   ]
+  },
+  {
+   "id": "grave-gate-stops-at-stripped",
+   "area": "abilities",
+   "why": "a stripped body does not hide a full one beside it",
+   "file": "src/js/abilityActions.js",
+   "find": "      var left = _graveRobberLeft(c);",
+   "replace": "      if (res.stripped) return res;\n      var left = _graveRobberLeft(c);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-grave-gate.js"
+    }
+   ]
   }
  ]
 }
