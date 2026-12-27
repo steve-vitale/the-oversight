@@ -32,3 +32,34 @@ Reported per bot and arm (watched numbers, not verdicts):
   - litres hauled; days on half water rations; cistern days at dusk;
   - deaths by thirst or dirty water;
   - resident-days; wins and losses.
+
+AMENDMENT (w12, 2026-12-26, written before any run; the lead's all-clear
+came with lead/next 5566e632aa). These arms replace the arms above; every
+other term stands.
+
+Change under test now (agent/w12-water, five commits, then the join):
+  9cbb3d7761 own water runs go to known water, and bring water only from
+             water ground;
+  2b5e519f95 asked water runs follow the same rule; the card says when it
+             is a search;
+  5219e2e470 Haven knows where it drinks: water ground and dry ground seen
+             are told at the hearth at night (only to those there); the
+             player's walked water counts only when they stand at Haven;
+  65b717d049 those who live at Haven when the run begins know the true
+             water within max(npcMaxDist, 2) rings; a danger-tightened water
+             run goes to known water a ring out or searches the ring, else
+             waits at Haven;
+  2190397319 on a board with no water the founders know the nearest true
+             water past it (beyondTile) to the wild ring (12), a long known
+             trip; a day's walk there and back is 2 rings (a ring a
+             day-part), so searches stay within 2 rings;
+  b3529bd64f the join: merge of lead/next 5566e632aa.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 5566e632aa (lead/next, the join's base)
+  B = b3529bd64f (agent/w12-water joined)
+  scripts/policies/*, scripts/goals-probe.js and scripts/sim-harness.js are
+  byte-identical between A and B (git diff 5566e632aa b3529bd64f on them
+  is empty).
+Seeds 76801-76816, 90 days, SIM_LANDING=varied, as above. Neutrality on
+76801 for each arm and bot, as above.
