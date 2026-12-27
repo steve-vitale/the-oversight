@@ -260,10 +260,12 @@
    "sim": "Snare catches and thefts per run by owner.",
    "done": [
     "Snares wilderness only, every haven's marked, theft both ways (test-snare-theft.js, phone proof)",
-    "Stashes buried and dug from the play loop (test-snare-theft.js, phone proof)"
+    "Stashes buried and dug from the play loop (test-snare-theft.js, phone proof)",
+    "Residents' trap line is real wire on real ground, and a trap works on every land (agent decision 2026-12-27; test-trap-line.js, scene w5-trap-line; not measured yet)"
    ],
    "proof": [
     "scripts/test-snare-theft.js",
+    "scripts/godpath/test-trap-line.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
     "evidence/2026-12-16/haven-life-coverage/README.md",
     "evidence/2026-12-16/field-rates/README.md"
@@ -865,10 +867,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "minds": {
-   "status": "engine",
+   "status": "partial",
    "work": "C5",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item. First met there: whether a neighbour empties your snare (vaCharacter, fieldStores.js lineWalker, w5 2026-12-27)."
   },
   "modifier-pipeline": {
    "status": "engine-core",
@@ -1221,10 +1223,10 @@
    "why": "Built for the play loop."
   },
   "statusEffects": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C11",
    "disposition": "keep",
-   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges."
+   "why": "The engine for poison, bleed, fear and the rest. Applied by the engine; app.js only draws the badges. First met in the play loop: a rattlesnake's venom from your own box trap (fieldStores.js trapMeet, w5 2026-12-27)."
   },
   "systemFeed": {
    "status": "native",

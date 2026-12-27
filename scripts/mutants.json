@@ -19092,71 +19092,6 @@
    ]
   },
   {
-   "id": "pack-topped-up-every-meal",
-   "area": "food",
-   "why": "a pack is filled from Haven's stores at every meal instead of once a day, so nobody away ever runs short",
-   "file": "src/js/game.js",
-   "find": "      if (p && !p.topUpDone) {",
-   "replace": "      if (p) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-sharcensus-20261014.js"
-    }
-   ]
-  },
-  {
-   "id": "pack-never-topped-up",
-   "area": "food",
-   "why": "a short pack is not filled at the meal (6d3e3f5c96), so people away go hungry beside full stores",
-   "file": "src/js/game.js",
-   "find": "        if (dawn < want) {\n          try {\n            const extra",
-   "replace": "        if (false) {\n          try {\n            const extra",
-   "checks": [
-    {
-     "cmd": "scripts/test-sharcensus-20261014.js"
-    }
-   ]
-  },
-  {
-   "id": "alien-beam-never-raised",
-   "area": "conversation",
-   "why": "a stranger who has a reason to raise the beam never does",
-   "file": "src/js/alienPlayers.js",
-   "find": "        if (!why) return false;",
-   "replace": "        return false;",
-   "checks": [
-    {
-     "cmd": "scripts/test-break-alien-20261009.js"
-    }
-   ]
-  },
-  {
-   "id": "alien-beam-not-kept",
-   "area": "conversation",
-   "why": "Vex raises the beam at someone unhurt, whatever Vex wants it for",
-   "file": "src/js/alienPlayers.js",
-   "find": "        if (kept) {",
-   "replace": "        if (false) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-break-alien-20261009.js"
-    }
-   ]
-  },
-  {
-   "id": "alien-beam-same-turn",
-   "area": "conversation",
-   "why": "the raise and the hit land on one turn, with nothing to answer",
-   "file": "src/js/alienPlayers.js",
-   "find": "        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
-   "replace": "        this.apFireBeam(fighter);\n        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
-   "checks": [
-    {
-     "cmd": "scripts/test-break-alien-20261009.js"
-    }
-   ]
-  },
-  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
@@ -43817,6 +43752,474 @@
    ]
   },
   {
+   "id": "trap-line-animal-stays",
+   "area": "prey",
+   "why": "what Haven's wire holds is not taken off the ground it stood on: food out of nothing again; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "g.wl[id]--; if (g.wl[id] <= 0) delete g.wl[id];",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-keeps-forever",
+   "area": "prey",
+   "why": "a catch nobody walks out to keeps on the wire for ever; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (d - tr.held.day >= C.keepDays)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-one-night",
+   "area": "prey",
+   "why": "every wire closes on its first night, whatever the trapper's skill; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (tr.near < 1 - 1e-9) return false;",
+   "replace": "if (tr.near < 0) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-wary",
+   "area": "prey",
+   "why": "the ground never learns Haven's wire, so one line takes the same tile bare; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "[tr.recipeId + '@' + HOME] = { level: Math.min(3, shy + 1), day: d }",
+   "replace": "[tr.recipeId + '@' + HOME] = { level: 0, day: d }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-counted-twice",
+   "area": "prey",
+   "why": "a catch brought home stays on the wire and is eaten again on the next walk; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "tr.held = null; L.home = (L.home || 0) + 1;",
+   "replace": "L.home = (L.home || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-fixed-pull",
+   "area": "prey",
+   "why": "a trip to the line is wanted the same however little it should hold; test-sickconfirm-b.js must fail",
+   "file": "src/js/villager-objectives.js",
+   "find": "? this.homeLineWeight(vid, lineTrip, pantry) :",
+   "replace": "? 1.6 :",
+   "checks": [
+    {
+     "cmd": "scripts/test-sickconfirm-b.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-hears-no-need",
+   "area": "prey",
+   "why": "people walk the line with the stores full; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!pick) return null; // no food trip is wanted of them today",
+   "replace": "if (!pick) return 1.6;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-regions-forgot",
+   "area": "prey",
+   "why": "a snare or pit holds only the eastern woodland animals its list names, so on most lands it takes nothing; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "return list.concat(more);",
+   "replace": "return list;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-tiger-in-pit",
+   "area": "prey",
+   "why": "a pit takes the region's own hunters of people; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": " && !away.has(a.id)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-yours-by-old-list",
+   "area": "prey",
+   "why": "your own snare still holds only what the old list names; test-trap-line.js must fail",
+   "file": "src/js/game.js",
+   "find": "this.trapTakes(recipe).filter(sid => (_wl[sid]",
+   "replace": "(recipe.catches || []).filter(sid => (_wl[sid]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-theft-of-own",
+   "area": "prey",
+   "why": "taking a catch off Haven's own line is offered as a theft; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (tr.owner === HOME) { // Haven's own line: nothing is stolen here",
+   "replace": "if (false) { // Haven's own line: nothing is stolen here",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-lifted",
+   "area": "prey",
+   "why": "a line on empty ground stays there for good; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (stale('snare') && (!k.pit || stale('pit_trap'))) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-run",
+   "area": "prey",
+   "why": "nothing runs the nights of Haven's line; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "try { this.homeLineNight(); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-yours-rolls",
+   "area": "prey",
+   "why": "your trap is a draw each dawn again; test-traps-caused.js must fail",
+   "file": "src/js/game.js",
+   "find": "this.trapNight(trap, trapChance, _shy.level)",
+   "replace": "Math.random() < trapChance",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-yours-never-wary",
+   "area": "prey",
+   "why": "ground that has learned your trap closes it as soon as fresh ground; test-traps-caused.js must fail",
+   "file": "src/js/game.js",
+   "find": "this.trapNight(trap, trapChance, _shy.level)",
+   "replace": "this.trapNight(trap, trapChance, 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-theirs-rolls",
+   "area": "prey",
+   "why": "a neighbour's snare is a draw each dawn again; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!this.trapNight(m.tr, 0.4, shy.level)) {",
+   "replace": "if (Math.random() >= 0.4) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-nights-kept",
+   "area": "prey",
+   "why": "a trap that has closed once closes every night after; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "tr.near = Math.max(0, tr.near - 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-least-taken",
+   "area": "prey",
+   "why": "a trap takes the kind there is least of, so the scarce go first; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "(n[b] - n[a]) || (a < b ? -1 : 1))[0]",
+   "replace": "(n[a] - n[b]) || (a < b ? -1 : 1))[0]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-on-your-ground",
+   "area": "prey",
+   "why": "the neighbours set their wire on the ground your snare stands on; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "|| (tiles[y][x].traps || []).length) continue;",
+   "replace": "|| (tiles[y][x].traps || []).some(tr => tr.owner === ov.id)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-poorest-ground",
+   "area": "prey",
+   "why": "the neighbours set on the ground with the least; test-traps-caused.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "near.sort((a, b) => (b.n - a.n)",
+   "replace": "near.sort((a, b) => (a.n - b.n)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-caused-mender-same",
+   "area": "prey",
+   "why": "a mender's trap wears as fast as anyone's; test-traps-caused.js must fail",
+   "file": "src/js/game.js",
+   "find": "trap.wear = (trap.wear || 0) + 1 - Math.min(1, Math.max(0, this.modTarget('tool.decay_slow', 0)));",
+   "replace": "trap.wear = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-caused.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-rolls",
+   "area": "prey",
+   "why": "a gill net is a draw each dawn again; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "!this.trapNight(net, r.netNightly + (rare || 0), 0)",
+   "replace": "Math.random() >= r.netNightly + (rare || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-one-haul",
+   "area": "prey",
+   "why": "a net holds three whatever the water; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "Math.max(1, Math.min(r.netMost, Math.round(n / r.netFishPer), net.uses == null ? r.netMost : net.uses))",
+   "replace": "Math.min(r.netMost, net.uses == null ? r.netMost : net.uses)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-past-its-uses",
+   "area": "prey",
+   "why": "a net on its last use still takes a full haul; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "Math.round(n / r.netFishPer), net.uses == null ? r.netMost : net.uses)",
+   "replace": "Math.round(n / r.netFishPer))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-net-scarce-first",
+   "area": "prey",
+   "why": "a net takes the kind there is least of, so the scarce go first; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "(wl[b] - wl[a]) || (a < b",
+   "replace": "(wl[a] - wl[b]) || (a < b",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-well-fed",
+   "area": "prey",
+   "why": "a haven with food at home steals as a hungry one does; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "days < r.hungryDays ? r.needHungry : 0",
+   "replace": "r.needHungry",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-anyone",
+   "area": "prey",
+   "why": "a neighbour's character and trust hold nobody back; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (need > holds) return",
+   "replace": "if (need > 0) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-from-afar",
+   "area": "prey",
+   "why": "a haven that never passes your ground has your catch; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "filter(w => w.route.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 1))",
+   "replace": "filter(w => w.route.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-under-you",
+   "area": "prey",
+   "why": "your catch is taken from the ground you woke on; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!(r.theft > 0) || (this.map.px === x && this.map.py === y)) return null;",
+   "replace": "if (!(r.theft > 0)) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-by-allies",
+   "area": "prey",
+   "why": "an ally empties your snare; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (this.isAllied && this.isAllied('haven', ov.id)) continue;\n        const days",
+   "replace": "const days",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-theft-one-walker",
+   "area": "prey",
+   "why": "the same person walks a haven's line every day; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "who[(d == null ? day() : d) % who.length]",
+   "replace": "who[0]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-seen-in-the-dark",
+   "area": "prey",
+   "why": "you are seen at their snare in the dark; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!ov || part > 2) return null;",
+   "replace": "if (!ov) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "traps-people-seen-all-day",
+   "area": "prey",
+   "why": "whoever walks the line is there at every hour; test-traps-people.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "p.part === part && by(p)",
+   "replace": "by(p)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-traps-people.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-learns",
+   "area": "prey",
+   "why": "a trapper goes on expecting full wires however many walks come home empty; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "      kcal *= paid;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-empty-walk-unnoted",
+   "area": "prey",
+   "why": "an empty walk is not remembered; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "        this._lineNotePaid(vid, found, went && went.promise);\n",
+   "replace": "        if (found) this._lineNotePaid(vid, found, went && went.promise);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-haven-finds-unread",
+   "area": "prey",
+   "why": "a new trapper does not hear what Haven's walks have found; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "p._haven != null ? p._haven : 1",
+   "replace": "1",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
    "id": "seed-saving-nobody-knows",
    "area": "gardens",
    "why": "the technique does nothing again: nobody holds seed back",
@@ -46037,6 +46440,253 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-w5seek-first.js"
+    }
+   ]
+  },
+  {
+   "id": "neighbour-snare-paid-twice",
+   "area": "prey",
+   "why": "a neighbour's snare catch is added to stores that already had it; test-snare-theft.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "            m.tr.held = null; L.theirs++;",
+   "replace": "            ov.pantryKcal = (ov.pantryKcal || 0) + m.tr.held.kcal; m.tr.held = null; L.theirs++;",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
+   "id": "neighbour-snare-robbed-free",
+   "area": "prey",
+   "why": "robbing a neighbour's snare costs their stores nothing; test-snare-theft.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "      if (ov) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - this._lineMeat(tr.held.kcal));\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-never-met",
+   "area": "prey",
+   "why": "a live catch hands itself over again; test-trap-alive.js must fail",
+   "file": "src/js/game.js",
+   "find": "            this.trapMeet(recipe, animal);\n",
+   "replace": "            \n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-craft-unread",
+   "area": "prey",
+   "why": "the recipe's safe way counts for nothing; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "gear, known, alone:",
+   "replace": "gear, known: false, alone:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-known-no-guard",
+   "area": "prey",
+   "why": "knowing the safe way never helps; test-trap-alive.js must fail",
+   "file": "src/js/game.js",
+   "find": "if (hr.known) guard *= num(gb, 'known', 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-weapon-unread",
+   "area": "prey",
+   "why": "a weapon makes no difference at the trap; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "faced: animal.id, kcal: 1, gear,",
+   "replace": "faced: animal.id, kcal: 1, gear: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-company-unread",
+   "area": "prey",
+   "why": "you are always alone at the trap; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "alone: !this.partyMembers().length",
+   "replace": "alone: true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-hunger-unread",
+   "area": "prey",
+   "why": "a starving bearer is as quick as a fed one; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "tired: spent || hungry,",
+   "replace": "tired: spent,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-hurt-unread",
+   "area": "prey",
+   "why": "old wounds count for nothing at the trap; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "hurt: (s.health == null ? 100 : s.health) < cfg.hurtShare * this.maxHealth()",
+   "replace": "hurt: false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-no-venom",
+   "area": "prey",
+   "why": "the snake bites without its venom; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "const venom = lost > 0 && animal.venom;",
+   "replace": "const venom = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-deadfall-too",
+   "area": "prey",
+   "why": "a deadfall holds its deer alive; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "const how = (recipe || {}).alive;\n      if (!how || !animal)",
+   "replace": "const how = (recipe || {}).alive || { safe: '', careless: '', next: '' };\n      if (!animal)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-coin",
+   "area": "prey",
+   "why": "the wound is a coin toss again; test-trap-alive.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!w.dmg) {",
+   "replace": "if (!w.dmg || Math.random() < 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-dies-of-hunger",
+   "area": "prey",
+   "why": "killed at your own pit, you are said to have starved; test-trap-alive.js must fail",
+   "file": "src/js/game.js",
+   "find": "if (preTraps > 0 && scholar.health <= 0 && !res.killedBy) res.killedBy = 'injuries';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-alive-told-last",
+   "area": "prey",
+   "why": "the wound is told after the weight of the meat; test-trap-alive.js must fail",
+   "file": "src/js/nightWord.js",
+   "find": "said.sort((a, b) => /is alive in the /.test(b) - /is alive in the /.test(a));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-alive.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-topped-up-every-meal",
+   "area": "food",
+   "why": "a pack is filled from Haven's stores at every meal instead of once a day, so nobody away ever runs short",
+   "file": "src/js/game.js",
+   "find": "      if (p && !p.topUpDone) {",
+   "replace": "      if (p) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-topped-up",
+   "area": "food",
+   "why": "a short pack is not filled at the meal (6d3e3f5c96), so people away go hungry beside full stores",
+   "file": "src/js/game.js",
+   "find": "        if (dawn < want) {\n          try {\n            const extra",
+   "replace": "        if (false) {\n          try {\n            const extra",
+   "checks": [
+    {
+     "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-never-raised",
+   "area": "conversation",
+   "why": "a stranger who has a reason to raise the beam never does",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!why) return false;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-not-kept",
+   "area": "conversation",
+   "why": "Vex raises the beam at someone unhurt, whatever Vex wants it for",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (kept) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-same-turn",
+   "area": "conversation",
+   "why": "the raise and the hit land on one turn, with nothing to answer",
+   "file": "src/js/alienPlayers.js",
+   "find": "        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "replace": "        this.apFireBeam(fighter);\n        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
     }
    ]
   },

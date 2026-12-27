@@ -37,11 +37,11 @@ function countCarcasses(Game) {
 }
 
 (async () => {
-  // ---- 1. SHYNESS: deterministic threshold test (override Math.random;
-  // checkTraps rolls Math.random() directly, so the fixed value controls it).
-  // fresh: 0.3 < 0.4 -> catch. shy3: 0.3 > 0.4*0.65^3=0.11 -> miss.
-  // shy3 with 0.05 < 0.11 -> catch (the floor holds).
-  async function catchWithFixedRandom(presetShy, randVal) {
+  // ---- 1. SHYNESS: how many nights a trap takes (fieldStores.js trapNight;
+  // no roll since 2026-12-27, the lead's order). A night adds 0.4, times 0.65
+  // for each level the ground has learned; the trap closes at one. Fresh
+  // ground: 3 nights. Ground at level 3: 0.11 a night, 10 nights.
+  async function nightsToCatch(presetShy) {
     const Game = await fresh();
     const s = Game.state.scholar;
     Game.grantKnowledge('recipe', 'pit_trap', 3, { type: 'test' });
@@ -57,19 +57,16 @@ function countCarcasses(Game) {
     // f2144e399e: p up to 0.25 near another haven), so a 0.05 catch would be
     // stolen; this measures shyness, so theft is off for the call.
     const restoreTheft = require('./godpath/lib').noSnareTheft(Game);
-    const orig = Math.random;
-    Math.random = () => randVal;
-    let caught = false;
+    let n = 0;
     try {
       const before = countCarcasses(Game);
-      Game.checkTraps();
-      caught = countCarcasses(Game) > before;
-    } finally { Math.random = orig; restoreTheft(); }
-    return caught;
+      while (n < 20 && countCarcasses(Game) === before) { n++; Game.checkTraps(); } // the day held still, so the ground does not forget
+    } finally { restoreTheft(); }
+    return n;
   }
-  check('fresh trap catches on 0.30 roll (0.30 < 0.40)', await catchWithFixedRandom(0, 0.30));
-  check('shy3 trap misses on 0.30 roll (0.30 > 0.40*0.65^3=0.11)', !(await catchWithFixedRandom(3, 0.30)));
-  check('shy3 trap still catches on 0.05 roll (floor holds)', await catchWithFixedRandom(3, 0.05));
+  const fresh3 = await nightsToCatch(0), shy10 = await nightsToCatch(3);
+  check('fresh ground: the trap closes on its third night', fresh3 === 3, 'nights=' + fresh3);
+  check('ground that has learned it: ten nights, and it still closes', shy10 === 10, 'nights=' + shy10);
 
   // ---- 2. SHYNESS RELAXES: level 3 at day 1, check at day 10 (9 quiet days -> relax 3 -> 0)
   {
