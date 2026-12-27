@@ -8,9 +8,12 @@
 // leaving fewer than 2), the same line names it: "..., and with it the last
 // of your <plant> seed." Seed kept in the pack, seed of a plant the bearer
 // does not know, and spoiled seed are not named.
-// THE SOW BUTTON: refused for want of seed, it says when Haven's pantry
-// holds 2+ units of seed of a plant the bearer knows, instead of sending
-// them out to forage. Unknown, spoiled or single units: the old words.
+// THE SOW BUTTON: at Haven the bearer may sow seed of a plant they know
+// straight from Haven's pantry, and the seed button says whose store it comes
+// from (pack seed first). Not when that food is the last Haven has (a night
+// or less): then the refusal names the seed and says why, instead of sending
+// them out to forage. Only the 2 seed units leave the pantry, never a spoiled
+// row. Unknown, spoiled or single units: the old words, never offered.
 //
 // Every scene runs the real game (sim-harness): the homecoming through
 // returnToVillage, the button through gardenGate('sow'), gardenChoices (the
@@ -99,15 +102,50 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     say.length = 0; const did = G.gardenDo('seed', known.id);
     return { gate, card, did, said: say.join(' | ') };
   };
-  // 7. The pantry holds known seed: the refusal says so, on the card and on a tap.
+  // 7. A fed pantry holds known seed: the bearer sows it straight from the
+  // pantry, the button says whose store it is, and only the seed leaves.
+  const fed = (...rows) => { v.pantry = []; G.stockPantry(100000, 'scene stores', { pieceKcal: 500 }); for (const r of rows) v.pantry.push(r); v.pantryKcal = G.pantryKcal(); };
+  const otherKcal = pid => (v.pantry || []).filter(i => i.plantId !== pid).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 0), 0);
+  {
+    atGarden(); fed(row(known, 3));
+    const nights = G.pantryDaysEstimate(), seeds = (G.gardenChoices() || {}).seeds || [], opt = seeds.find(o => o.pid === known.id);
+    ok('a fed pantry (more than a night) offers its known seed', nights > 1 && !!opt && opt.from === 'pantry' && opt.units === 3, JSON.stringify({ nights, seeds: seeds.map(o => [o.pid, o.from, o.units]) }));
+    const note = opt ? G.gardenSeedNote(opt, opt.units) : '';
+    ok('the seed button says it comes from Haven\'s pantry', /^2 of 3 from Haven's pantry/.test(note), note);
+    const other0 = otherKcal(known.id), b = button();
+    ok('the gate and the card are open', b.gate.ok === true && b.card.ok === true, JSON.stringify({ gate: b.gate, card: b.card }));
+    ok('a tap sows the bed from the pantry and says so', G.gardenPlots()[0].pid === known.id && b.said.includes("(2 units sown, from Haven's pantry.)"), b.said);
+    ok('exactly 2 seed units leave the pantry, and nothing else', pantryUnits(known.id) === 1 && otherKcal(known.id) === other0 && v.pantryKcal === G.pantryKcal(), JSON.stringify({ seed: pantryUnits(known.id), other0, other: otherKcal(known.id) }));
+  }
+  // 7b. The seed is Haven's last food (a night or less): not sown, and the
+  // button says why; nothing moves.
   {
     atGarden(); v.pantry = [row(known, 2)]; v.pantryKcal = G.pantryKcal();
     const b = button();
-    ok('the gate is refused (sowing is from the pack)', b.gate.ok === false && b.gate.short === 'seed in the pantry', JSON.stringify(b.gate));
-    ok('its reason names the pantry seed, not foraging', b.gate.reason.includes(`Haven's pantry holds ${known.name} seed`) && /Take 2 units from the pantry/.test(b.gate.reason) && !/forage/.test(b.gate.reason), b.gate.reason);
+    ok('the last food: the gate is refused, named', b.gate.ok === false && b.gate.short === 'seed in the pantry' && b.gate.reason.includes(`Haven's pantry holds ${known.name} seed, but it is the last food Haven has`) && !/forage/.test(b.gate.reason), JSON.stringify(b.gate));
     ok('the play-loop card shows the same reason', b.card.ok === false && b.card.reason === b.gate.reason, JSON.stringify(b.card));
-    ok('a tap says it and sows nothing', b.did && b.did.ok === false && b.said.includes(`${known.name} seed`) && !G.gardenPlots()[0].pid, JSON.stringify({ did: b.did, said: b.said }));
-    ok('and the pantry seed is untouched', pantryUnits(known.id) === 2);
+    ok('a tap says it and sows nothing; the seed stays', b.did && b.did.ok === false && !G.gardenPlots()[0].pid && pantryUnits(known.id) === 2, JSON.stringify({ did: b.did, said: b.said }));
+  }
+  // 7c. Seed in the pack and the pantry: the pack's is sown, the pantry kept.
+  {
+    atGarden(); s.inventory.push(row(known, 2)); fed(row(known, 4));
+    const opt = (G.sowOptions() || []).find(o => o.pid === known.id);
+    ok('pack seed comes first, as one button, and says so', (G.sowOptions() || []).filter(o => o.pid === known.id).length === 1 && opt && opt.from === 'pack' && /^2 of 2 from your pack/.test(G.gardenSeedNote(opt, opt.units)), JSON.stringify(opt && [opt.from, opt.units]));
+    const b = button();
+    ok('sowing takes the pack seed and leaves the pantry', G.gardenPlots()[0].pid === known.id && !s.inventory.some(i => i.plantId === known.id) && pantryUnits(known.id) === 4 && !b.said.includes('from Haven'), b.said);
+  }
+  // 7d. A spoiled row beside a fresh one: the fresh one is sown, the spoiled one left.
+  {
+    atGarden(); fed(row(known, 2), row(known, 5, { spoilDay: day() - 1 }));
+    const opt = (G.sowOptions() || []).find(o => o.pid === known.id);
+    button();
+    const left = (v.pantry || []).filter(i => i.plantId === known.id).map(i => [i.units, i.spoilDay < day() ? 'spoiled' : 'fresh']);
+    ok('only fresh seed is counted and taken', opt && opt.units === 2 && G.gardenPlots()[0].pid === known.id && JSON.stringify(left) === JSON.stringify([[5, 'spoiled']]), JSON.stringify({ units: opt && opt.units, left }));
+  }
+  // 7e. An unknown plant's seed in a fed pantry is never offered.
+  {
+    atGarden(); fed(row(unknown, 4));
+    ok('an unknown plant in a fed pantry is not offered', !(G.sowOptions() || []).some(o => o.pid === unknown.id) && G.gardenGate('sow').ok === false);
   }
   // 8. Controls: unknown seed, spoiled seed and a single unit keep the old words.
   for (const [name, rows] of [['unknown seed', [row(unknown, 4)]], ['spoiled seed', [row(known, 4, { spoilDay: day() - 1 })]], ['a single unit', [row(known, 1)]], ['an empty pantry', []]]) {
@@ -115,9 +153,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const b = button();
     ok(`${name} in the pantry: the old reason, nothing named`, b.gate.short === 'no seed stock' && /forage 2\+ units/.test(b.gate.reason) && !b.gate.reason.includes(unknown.name) && !b.gate.reason.includes(known.name), JSON.stringify(b.gate));
   }
-  // 9. Seed in the pack: the button is open as before.
+  // 9. Seed in the pack, an empty pantry: the button is open as before.
   {
-    atGarden(); s.inventory.push(row(known, 2)); v.pantry = [row(known, 2)];
+    atGarden(); s.inventory.push(row(known, 2)); v.pantry = []; v.pantryKcal = 0;
     ok('seed in the pack: the button opens', G.gardenGate('sow').ok === true);
   }
 
