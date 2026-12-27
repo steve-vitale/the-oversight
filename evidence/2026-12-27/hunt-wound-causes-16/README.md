@@ -99,3 +99,80 @@ The kcal movements are read as divergence, not as an effect of the rule.
   macaque wounds only weak lone hunters.
 - Foresight is not in either arm (w15's huntCost joins after this), so no
   avoidance can be counted.
+
+## Follow-up (lead 2026-12-27): stalking is not a strike; 90916 traced; the macaque
+
+### 1. 'trailed' removed (d453f442b0)
+
+No villager hunt strikes an animal and leaves it alive, so there is no
+wounded quarry for the cause to read. huntStalk is ordinary stalking
+progress, so the cause is removed. Gap: when a struck-and-escaped quarry
+exists, it may raise the threat.
+
+Replay: only the seeds where B had wounds, candidate C = d453f442b0, same
+runner (replay-and-trace.json.gz).
+
+| | B (with trailed) | C (without) |
+|---|---|---|
+| capable, 7 seeds: wounds | 109 | 137 |
+| playloop, 8 seeds: wounds | 146 | 76 |
+| hunting deaths | 0 | 0 |
+| Havens lost | 1 (cap 90916) | 0 |
+
+Causes on C's wounds:
+- capable: cornered 135, alone 134, tired 70, hurt 6, charged 1;
+- playloop: alone 76, cornered 71, tired 55, charged 4.
+
+Per-seed counts move both ways. A wound changes the run from then on, so
+capable rising is divergence (90906 69, 90915 27), not a stronger rule.
+- Rhesus macaque wounds: 43 to 2 (capable), 34 to 15 (playloop).
+- Most C wounds come from bengal tiger, nilgai, wild boar, black bear and
+  chital.
+
+### 2. capable 90916, the lost Haven, traced day by day (trace.js)
+
+**The chain "wounds, then fewer hunts, then hunger" is not what happened.**
+- **The wounds.** All 5 in B went to one hunter, Pavel, on days 8-14 (boar,
+  14-19 health each). He was alive at the end ("Pavel rests at Haven" on day
+  123).
+- **Hunting was not feeding Haven in either arm.** After day 15, hunting
+  brought home 19,539 kcal in 95 trips in A and 2,376 in 17 trips in B. Haven
+  ate what it gathered:
+  - A: 2.58M kcal gathered and 0.16M fished;
+  - B: 1.62M gathered and 0.20M fished.
+- **The roster gap came from other causes.** B lost three residents on days
+  32, 36 and 38 (gen_pf3290g, gen_l9d6jxw, diana_osei), none of them the
+  wounded hunter. B ran with 6 people on days 38-80 where A had 9, so there
+  were fewer gatherers.
+- **B ran out of food.** Its pantry fell from day 75 and was empty on days
+  117-118 and again from 122. The creek was fished out ("the water's fished
+  out"). On days 122-124 B's trips brought in no food at all. Haven
+  scattered at the end of day 124 (3/3 empty nights).
+- **Other food was there but too little.** Gathering was the only real
+  source at the end, about 9-13k kcal a day for 11 people. Preserved stores
+  were 0-480 kcal.
+- **A was on the same edge.** Its pantry was 172 kcal on day 108 and 0 on
+  day 117, and a 50k-kcal inflow on day 121 carried it to the Table on day
+  126.
+
+So the loss is a late famine on a knife edge that both arms faced. It came
+from a roster history that diverged after the early wounds, not from hunters
+lost to boars. With 'trailed' removed (C), the same seed is not lost.
+
+### 3. The rhesus macaque
+
+- **closeDefense 'bite'.** It is in its own text only through the
+  diseaseVector: "never let them bite". The codex speaks of bites as disease
+  exposure, not as a close weapon. It passes the data test, but the support
+  is thin.
+- **difficulty 'medium'.** This is the hunt-hardness word: how hard it is to
+  take (with fleeDifficulty 'medium', "the troop explodes in every
+  direction"), the same as the vervet monkey. It is right for that use. It is
+  the wrong scale for close danger: the wound threat multiplies
+  closeDefense by difficulty, so a hard-to-catch 3,500-kcal monkey counts
+  0.7, the same as a hard-to-catch dangerous animal would.
+- Without 'trailed' its threat cornered is 0.875. It wounds only hunters
+  out alone whose guard is under 1.17 (15 and 2 wounds in the replay).
+- Agent proposal for the lead: base close danger on size (calories) or on a
+  dedicated field, not on hunt difficulty. Alternatively, drop the
+  macaque's 'bite' as unsupported by its codex. Not changed here.
