@@ -38307,6 +38307,19 @@
    ]
   },
   {
+   "id": "today-line-cook-unread",
+   "area": "conversation",
+   "why": "Whoever cooked today is on record for it; a line with no words for that says they sat by the fire.",
+   "file": "src/js/game.js",
+   "find": "garden: 'worked the garden', cook: 'been cooking',",
+   "replace": "garden: 'worked the garden',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-today-line.js"
+    }
+   ]
+  },
+  {
    "id": "today-line-yesterday",
    "area": "conversation",
    "why": "yesterday's work is not said to be today's",
