@@ -42218,6 +42218,110 @@
    "find": "+ cueOf(h, t),",
    "replace": ",",
    "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "id": "react-lash-any",
+   "area": "prey",
+   "why": "A cornered animal with a way out past you breaks for it; it lashes out only when you stand in that way or it has none.",
+   "file": "src/js/encounters.js",
+   "find": "r.lash = dist <= 1 && (inWay || noWay);",
+   "replace": "r.lash = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-snap-arrive",
+   "area": "prey",
+   "why": "A hissing turtle snaps only at one who stayed beside it through its turn.",
+   "file": "src/js/encounters.js",
+   "find": "r.snap = dist <= 1 && prev != null && prev <= 1;",
+   "replace": "r.snap = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-strike-held",
+   "area": "prey",
+   "why": "A rattling snake strikes only at one who steps closer after the warning.",
+   "file": "src/js/encounters.js",
+   "find": "r.strike = dist <= 1 && prev != null && prev > dist;",
+   "replace": "r.strike = dist <= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-bite-calm",
+   "area": "prey",
+   "why": "A grabbed animal bites only when it is watching you (a biter) or knows you are there.",
+   "file": "src/js/encounters.js",
+   "find": "r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');",
+   "replace": "r.bite = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-grip-armed",
+   "area": "prey",
+   "why": "Bitten with a weapon in hand, you hold on; only a bare hand lets go.",
+   "file": "src/js/encounters.js",
+   "find": "        if (unarmedHunt) { // bitten barehanded",
+   "replace": "        if (true) { // bitten barehanded",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-charge-far",
+   "area": "prey",
+   "why": "A boar comes at a miss only from within its charge of you, and not when spent.",
+   "file": "src/js/encounters.js",
+   "find": "r.charge = dist <= 3 && a.pstate !== 'winded';",
+   "replace": "r.charge = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-chip-word",
+   "area": "prey",
+   "why": "What a close animal will do if pressed shows on its chip before you act.",
+   "file": "src/js/fieldChoices.js",
+   "find": "return (G.encReactRead && (G.encReactRead(a, p) || {}).word) || '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-bite-spent",
+   "area": "prey",
+   "why": "A spent animal, sides heaving, does not bite the hand that takes it.",
+   "file": "src/js/encounters.js",
+   "find": "if (!bites || a.pstate === 'winded') r.bite = false;",
+   "replace": "if (!bites) r.bite = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
   }
  ]
 }
