@@ -1,0 +1,43 @@
+The waking cold reads the air: a 16, terms set before any run (w12, 2026-12-27)
+
+Arms
+  A = 894eb2ff51 (lead/next: the day shiver and rest's shiver read the
+      weather word 'cold'; temperature.js charges 12 kcal on freezing parts
+      the roll did not call cold)
+  B = 1730e431c3 (agent/w12-weather-word: both read airFreezes, the part's
+      air below 0 C; the 12 kcal charges only the night part)
+  Roots: git archive of index.html, scripts, src (+ ROOT-COMMIT).
+  Bots: git diff A B -- scripts/policies scripts/goals-probe.js
+  scripts/sim-harness.js shows only winsupport.js (restReady). capable and
+  playloop do not load winsupport (only wildhold and vetrel do), so the bots
+  that run here are the same in both arms.
+
+Runs
+  Seeds 95001-95016 (fresh, never tuned on). 130 days. Policies capable and
+  playloop, read separately. SIM_LANDING=varied, ARM=none, goals-probe.js.
+  At most 3 node processes.
+  Observer: a read-only preload (cold-probe.js) wraps say and advancePart.
+  It counts:
+  - the day shiver's lines (20 kcal each);
+  - the 12 kcal stand-in shiver, by each arm's own rule after advancePart;
+  - rests, and rests the cold kept from healing ("won't let go"), with the
+    air at the time;
+  - the morning "A cold snap." line and its air;
+  - the region and the season and air the run opened in.
+  Neutrality: seed 95001, both arms, both policies, run with and without it.
+  The goals-probe JSON must be byte-identical.
+
+Harm rule (per policy)
+  guard 1: the paired 95% t-interval (15 df) of B-A resident-days, summed to
+           the shorter run's end, must not lie wholly below zero.
+  guard 2: stand->fall minus fall->stand must be under 2.
+  Every Haven lost in B and not in A is examined by cause.
+  Wins: read only as far as a 130-day run shows them; counted, not a guard.
+
+What it is read for (not a guard)
+  The bearer's shiver kcal (20s and 12s), A vs B. Failed rests (the cold
+  kept the healing), A vs B, and how many of them were at or above 0 C.
+  By region and by the season each run opened in, a winter start especially.
+  Bearer deaths and the bearer's death causes, A vs B.
+  Harm by either guard, or a rise in bearer deaths in B, is a failure to
+  report, not to tune away.

@@ -31435,9 +31435,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           let atHavenR = this.location === 'haven';
           const rt = this.playerTile();
           if (rt && rt.type === 'haven') atHavenR = true;
-          coldShiver = this.state.weather === 'cold' && !atHavenR &&
+          // The air, not the weather word: a cold roll in a mild season is
+          // not freezing (airFreezes, temperature.js; lead 2026-12-27).
+          coldShiver = !!(this.airFreezes && this.airFreezes()) && !atHavenR &&
             !this.shelteredFromSky() && !this.nearFire() && !this.hasAbility('cold_blooded');
-        } catch (e) {}
+        } catch (e) { console.warn('[rest] cold', e); }
         // RELIC — second_skin: no blisters, no misery. Energy returns faster.
         const restMult = S.modifiers.resolve(1, 'rest.energy', S.modifiers.collectModifiers(scholar, this.data.abilities, this.data.synergies), {});
         const restGain = Math.round(30 * restMult);
@@ -31468,7 +31470,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // COST HONESTY: rest burns 96 ticks + the ACTION_COSTS.rest kcal — most
         // of the day part. The message names both so rest feels earned, not stolen.
         msg = coldShiver
-          ? `You huddle and try to rest through most of the ${DAY_PARTS[this.dayPart] || 'day'} — but the cold snap won't let go. Shivering the whole time, no real recovery. (-${restSpent} kcal — the work happened; the cold kept the recovery. No healing while exposed in the cold, energy can't rise past 40. Fire, the hall, or your tent.)`
+          ? `You huddle and try to rest through most of the ${DAY_PARTS[this.dayPart] || 'day'} — but the freezing air won't let go. Shivering the whole time, no real recovery. (-${restSpent} kcal — the work happened; the cold kept the recovery. No healing while exposed in the cold, energy can't rise past 40. Fire, the hall, or your tent.)`
           : crisis
           ? `You settle in and rest through most of the ${DAY_PARTS[this.dayPart] || 'day'}. Breath slows. +${restGain} energy — but your body has nothing to rebuild with. (No healing while starving or dehydrated: eat and drink first.)`
           : `You settle in and rest through most of the ${DAY_PARTS[this.dayPart] || 'day'}. Breath slows. +${restGain} energy. (-${restSpent} kcal — rest burns fuel too.)`;
@@ -32304,7 +32306,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fuel to stay warm whether you're moving or not: each day part spent
       // exposed in a cold snap costs 20 kcal, named honestly. The hall hearth
       // and your own fire are the answers. cold_blooded bodies budget through it.
-      if (this.state.weather === 'cold' && this.dayPart < 3 && !this.over) {
+      // The air, not the weather word (lead 2026-12-27): this part's air is
+      // below freezing (airFreezes, temperature.js). The night part's shiver
+      // is temperature.js stressTick's, on the same test: one tax per part.
+      if (this.airFreezes && this.airFreezes() && this.dayPart < 3 && !this.over) {
         try {
           let atHaven = this.location === 'haven';
           const ct = this.playerTile();
@@ -32313,9 +32318,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const sc = this.state.scholar;
             if (!this.hasAbility('cold_blooded')) {
               sc.kcal = Math.max(0, (sc.kcal || 0) - 20);
-              this.say('The cold snap steals your warmth — breath smoking, fingers clumsy. (-20 kcal shivering. Fire, the hall, or your tent.)');
+              this.say('The freezing air steals your warmth — breath smoking, fingers clumsy. (-20 kcal shivering. Fire, the hall, or your tent.)');
             } else {
-              this.say('Cold-blooded: the snap means nothing to your budgeted body. (No shiver tax.)');
+              this.say('Cold-blooded: the freezing air means nothing to your budgeted body. (No shiver tax.)');
             }
           }
         } catch (e) {}
@@ -38191,9 +38196,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const prevWeather = this.state.weather;
       // REGIONS: the landing region's season table (Game.season()).
       this.state.weather = this.rollWeather(wr);
+      // THE AIR, NOT THE WORD (lead 2026-12-27): the coming day is cold when
+      // its air freezes by dawn (airFreezes on day+1's dawn, the day's coldest
+      // part; temperature.js). A cold roll in a warm season is not a cold
+      // snap, and a freezing clear day is a cold day to a cold-blooded body.
+      let coldDayAhead = false;
+      try { coldDayAhead = !!(this.airFreezes && this.airFreezes((scholar.day || 1) + 1, 0)); } catch (eCA) { console.warn('[weather] cold day ahead', eCA); }
+      const coldSnap = this.state.weather === 'cold' && coldDayAhead;
       // DRAMA (Steve 2026-10-07): dramatic weather change — screen-wide effect
       try {
-        if (this.state.weather !== prevWeather && (this.state.weather === 'rain' || this.state.weather === 'cold')) {
+        if (this.state.weather !== prevWeather && (this.state.weather === 'rain' || coldSnap)) {
           this.drama('weather', this.state.weather);
         }
       } catch (e) {}
@@ -38204,8 +38216,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (got > 0) this.giftWorked('player', 'water', [['water.rain_catch', 0, x => Math.min(got, Math.round(x))]]);
           this.say(got > 0 ? `Rain. You dance. It works. +${got}L clean water. (rain_dancer)` : 'Rain. You dance — but your pack is already full of water. (rain_dancer)');
         } else this.say('Rain. Steady, cold, honest rain.');
-      } else if (this.state.weather === 'cold') {
-        this.say('A cold snap. Breath smokes. The woods go quiet.');
+      }
+      if (coldSnap) this.say('A cold snap. Breath smokes. The woods go quiet.');
+      if (coldDayAhead) {
         const _coldBack = Math.round(2200 * (1 - this.modTarget('body.cold_need', 1)));
         if (_coldBack > 0) {
           const _k0 = scholar.kcal;

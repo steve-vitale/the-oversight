@@ -11,6 +11,7 @@
 //   - villagerStress()
 //   - narrateSky()
 //   - nightFreezes(day) -> true when the night after day freezes by dawn: tempC at dawn (part 0) of day+1 below 0, tonight's sky (lead 2026-12-27; the cold night's one test)
+//   - airFreezes(day, part) -> true when the air of that day part is below 0 °C (default: now); the waking cold's one test: the day shiver, rest's shiver, the night part's shiver (lead 2026-12-27)
 // rules:
 //   - temp_from_calendar: base °C from the season's temp label (frozen -12 / cold 2 / cool 10 / mild 17 / warm 24 / hot 31), seasonal sine ±5 peaking mid-season, day-part swing (dawn -4, afternoon +4), weather modifier (heat +6, cold -6, storm -3, rain -2); clamped -40..48 (code: tempC)
 //   - sky_derived: heatwave when the roll is heat or tempC ≥ 35; snow when the roll is cold and tempC < 0; frost when the roll is cold and tempC ≥ 0; storm stays storm (code: skyKind)
@@ -225,13 +226,14 @@
           Game.applyStatus('scholar', 'heatstroke', { source: 'the scorching air' });
         }
       } else if (t < 0 && playerExposedForCold()) {
-        // Freezing air on a day the weather roll didn't name 'cold': charge
-        // the shiver the label would have charged. (Named cold days already
-        // bite via the existing cold-snap code — no double tax.)
-        if ((Game.state.weather || 'clear') !== 'cold') {
+        // The night part's shiver, as it begins. Dawn, midday and dusk are
+        // game.js advancePart's day shiver, charged as each ends, on the same
+        // test (airFreezes): one tax per part, and the weather word no longer
+        // decides either (lead 2026-12-27).
+        if (curPart() >= 3) {
           s.kcal = Math.max(0, (s.kcal || 0) - 12);
           const line = canReadSky()
-            ? `Freezing — ${t}°C, and the roll didn't even call it cold. (-12 kcal shivering. Fire, the hall, or your tent.)`
+            ? `Freezing — ${t}°C as the light goes. (-12 kcal shivering. Fire, the hall, or your tent.)`
             : `${feltLine('snow')} (Shivering burns fuel. Fire, the hall, or your tent.)`;
           sayOnceToday('frostbite-kcal', line);
         }
@@ -281,6 +283,12 @@
   function nightFreezes(day) {
     const d = typeof day === 'number' ? day : curDay();
     return tempC(d + 1, 0) < 0;
+  }
+  // airFreezes(day, part): the air of that day part is below freezing. The
+  // awake body's cold, as nightFreezes is the night's: the weather word
+  // 'cold' is a roll, and a cold roll in a mild season is not freezing.
+  function airFreezes(day, part) {
+    return tempC(day, part) < 0;
   }
 
   function narrateSky() {
@@ -457,8 +465,9 @@
 
   // The cold night's one test, read by sleep, the night watch and the hearth.
   Game.nightFreezes = function (day) { return nightFreezes(day); };
+  Game.airFreezes = function (day, part) { return airFreezes(day, part); };
   Game.temperature = {
-    tempC: tempC, nightFreezes: nightFreezes, band: band, bandName: function (t) { return BAND_NAME[band(t)] || 'Mild'; },
+    tempC: tempC, nightFreezes: nightFreezes, airFreezes: airFreezes, band: band, bandName: function (t) { return BAND_NAME[band(t)] || 'Mild'; },
     skyKind: skyKind, canReadSky: canReadSky, forecast: forecast,
     observeDay: observeDay, statusLine: statusLine, install: install,
     _TEMP_MEAN: TEMP_MEAN

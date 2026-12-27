@@ -711,7 +711,12 @@
         const v = this.state.village || {};
         let n = need;
         const fed = []; // what their gifts changed about today's food
-        if (this.state.weather === 'cold') {
+        // The air, not the weather word, as the bearer's cold_blooded refund
+        // (lead 2026-12-27): read at the evening meals after endDay rolls the
+        // coming day, so the coming day is cold when its dawn freezes.
+        let coldAhead = false;
+        try { coldAhead = !!(this.airFreezes && this.airFreezes(((this.state.scholar || {}).day || 1) + 1, 0)); } catch (eCA) { console.warn('[magic] cold day ahead', eCA); }
+        if (coldAhead) {
           const c = Math.round(n * this.magicTarget(who, 'body.cold_need', 1));
           if (c < n) { this.magicDid(who, 'body.cold_need', { kcal: n - c }); fed.push(['body.cold_need', 1, (b => x => Math.round(b * x))(n)]); n = c; }
         }

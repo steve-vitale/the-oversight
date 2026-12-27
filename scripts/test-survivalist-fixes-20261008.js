@@ -93,7 +93,10 @@ function freshGame(Game) {
     const s = Game.state.scholar;
     s.kcal = 1500; s.hydration = 100; s.health = 40; s.energy = 0;
     const h0 = Math.round(s.health);
-    Game.doAction('rest');
+    // Air above freezing: rest shivers when the air freezes, not on the weather
+    // word (lead 2026-12-27), and this run opens on a -1 °C winter morning.
+    const af0 = Game.airFreezes; Game.airFreezes = () => false;
+    try { Game.doAction('rest'); } finally { Game.airFreezes = af0; }
     ok('F1 fed rest still heals', Math.round(s.health) > h0, `${h0} -> ${Math.round(s.health)}`);
   }
 

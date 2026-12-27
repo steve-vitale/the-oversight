@@ -173,12 +173,16 @@ function plantFire(Game, s, x, y, burnTicks) {
     {
       const s = freshGame(Game);
       Game.state.weather = 'cold';
-      s.energy = 90; s.kcal = 500; s.hydration = 50;
-      Game.doAction('rest');
-      check('E4 shiver-rest at energy 90 stays 90', s.energy === 90, `energy=${s.energy}`);
-      s.energy = 10;
-      Game.doAction('rest');
-      check('E4 shiver-rest at energy 10 rises toward 40 cap', s.energy > 10 && s.energy <= 40, `energy=${s.energy}`);
+      // rest shivers when the air freezes, not on the weather word (lead 2026-12-27)
+      const af0 = Game.airFreezes; Game.airFreezes = () => true;
+      try {
+        s.energy = 90; s.kcal = 500; s.hydration = 50;
+        Game.doAction('rest');
+        check('E4 shiver-rest at energy 90 stays 90', s.energy === 90, `energy=${s.energy}`);
+        s.energy = 10;
+        Game.doAction('rest');
+        check('E4 shiver-rest at energy 10 rises toward 40 cap', s.energy > 10 && s.energy <= 40, `energy=${s.energy}`);
+      } finally { Game.airFreezes = af0; }
     }
 
     // H1: makeFire names its costs (success + failure)

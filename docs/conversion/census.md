@@ -167,7 +167,7 @@ Systems: 191. Reached from the play loop: 95. Classic screens only: 28. Engine o
 | table-talk | `tableTalk.js` | engine | 0/3 | 0 |
 | table-witness | `table-witness.js` | unwired | 0/0 | 0 |
 | telemetry-hooks | `telemetry-hooks.js` | unwired | 0/1 | 0 |
-| temperature | `temperature.js` | engine | 0/9 | 0 |
+| temperature | `temperature.js` | engine | 0/10 | 0 |
 | text | `text.js` | unwired | 0/1 | 0 |
 | their-things | `theirThings.js` | play-loop | 1/8 | 0 |
 | tile-scenes | `tile-scenes.js` | classic | 0/5 | 3 |
@@ -242,22 +242,22 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 4. RIVER TRADER | 30412 | play-loop | 3 | 0 | 4 |
 | 5. TRIAL OF THE SYSTEM | 30542 | engine | 0 | 0 | 5 |
 | 6. STORM FRONT | 30717 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 31610 | play-loop | 5 | 1 | 19 |
-| ABILITY LANES | 32565 | play-loop | 2 | 2 | 18 |
-| KNOWLEDGE EFFECTS | 32860 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 33014 | play-loop | 5 | 4 | 70 |
-| THE FEAST BUNDLE | 35985 | play-loop | 5 | 2 | 38 |
-| TURN-BASED GRID COMBAT | 38725 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40653 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40711 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 41052 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41655 | play-loop | 6 | 17 | 99 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46500 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 47012 | classic | 0 | 6 | 22 |
-| BATCH 3 | 47953 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 48248 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49554 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 53447 | play-loop | 9 | 11 | 74 |
+| SYSTEM QUESTS | 31612 | play-loop | 5 | 1 | 19 |
+| ABILITY LANES | 32570 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32865 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 33019 | play-loop | 5 | 4 | 70 |
+| THE FEAST BUNDLE | 35990 | play-loop | 5 | 2 | 38 |
+| TURN-BASED GRID COMBAT | 38738 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40666 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40724 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 41065 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41668 | play-loop | 6 | 17 | 99 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46513 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 47025 | classic | 0 | 6 | 22 |
+| BATCH 3 | 47966 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 48261 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49567 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 53460 | play-loop | 9 | 11 | 74 |
 
 ## Content (src/data)
 

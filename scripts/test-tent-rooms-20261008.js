@@ -194,14 +194,18 @@ async function main() {
     // cold-day shiver tax: the real advancePart path
     st.scholar.dayTicks = 100; Game.dayPart = 1;
     Game.state.weather = 'cold';
-    st.scholar.kcal = 1000;
-    Game.enterTent(5, 4);
-    Game.advancePart();
-    check('3f. NO shiver tax while inside tent (real advancePart)', st.scholar.kcal === 1000, 'kcal=' + st.scholar.kcal);
-    Game.exitTent();
-    st.scholar.dayTicks = 100; Game.dayPart = 1; st.scholar.kcal = 1000;
-    Game.advancePart();
-    check('3g. shiver tax bites when exposed outside', st.scholar.kcal === 980, 'kcal=' + st.scholar.kcal);
+    // the day shiver bites when the air freezes, not on the weather word (lead 2026-12-27)
+    const af0 = Game.airFreezes; Game.airFreezes = () => true;
+    try {
+      st.scholar.kcal = 1000;
+      Game.enterTent(5, 4);
+      Game.advancePart();
+      check('3f. NO shiver tax while inside tent (real advancePart)', st.scholar.kcal === 1000, 'kcal=' + st.scholar.kcal);
+      Game.exitTent();
+      st.scholar.dayTicks = 100; Game.dayPart = 1; st.scholar.kcal = 1000;
+      Game.advancePart();
+      check('3g. shiver tax bites when exposed outside', st.scholar.kcal === 980, 'kcal=' + st.scholar.kcal);
+    } finally { Game.airFreezes = af0; }
   }
 
   // ============ 4. INTERIOR FIRE: rain-immune; EXPOSED FIRE: rain tax ============

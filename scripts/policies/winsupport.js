@@ -82,7 +82,8 @@ function maxMonsterWave(Game, f) {
 }
 // Can the rest verb actually heal right now? The verb's own rules: no
 // healing in metabolic crisis (kcal<=0 or hydration<=0), no healing while
-// cold-shivering (cold + exposed + no fire/shelter). Read-only mirror.
+// cold-shivering (freezing air + exposed + no fire/shelter). Read-only mirror:
+// the air test is the game's own (Game.airFreezes), as rest() reads it.
 function restReady(Game) {
   try {
     const s = (Game.state || {}).scholar || {};
@@ -93,7 +94,7 @@ function restReady(Game) {
     try { sheltered = !!(Game.shelteredFromSky && Game.shelteredFromSky()); } catch (e) {}
     try { nearFire = !!(Game.nearFire && Game.nearFire()); } catch (e) {}
     try { coldBlooded = !!(Game.hasAbility && Game.hasAbility('cold_blooded')); } catch (e) {}
-    const coldShiver = Game.state.weather === 'cold' && !haven && !sheltered && !nearFire && !coldBlooded;
+    const coldShiver = !!(Game.airFreezes && Game.airFreezes()) && !haven && !sheltered && !nearFire && !coldBlooded;
     return !coldShiver;
   } catch (e) { return false; }
 }

@@ -102,7 +102,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   }
 
   // ---- a meal ----
-  fresh('photosynthesis', 'cold_blooded'); G.state.weather = 'cold'; G.magicBody(id, 2000, false);
+  // a cold day is one whose coming dawn freezes, not the weather word (lead 2026-12-27)
+  fresh('photosynthesis', 'cold_blooded'); G.state.weather = 'cold'; { const af0 = G.airFreezes; G.airFreezes = () => true; try { G.magicBody(id, 2000, false); } finally { G.airFreezes = af0; } }
   T.ok('a villager\'s day of eating teaches each gift that eased it, once', theirs('photosynthesis') === 1 && theirs('cold_blooded') === 1, JSON.stringify(v.npcGifts));
   fresh('extra_stomach'); G.state.weather = 'clear'; { const cap = G.kcalCap(); s.kcal = Math.round(cap * 0.95); G.settleGifts('player', s.kcal, 2200); const deep = mine('extra_stomach');
     fresh('extra_stomach'); s.kcal = 1500; G.settleGifts('player', s.kcal, 2200);
