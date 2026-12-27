@@ -20,6 +20,14 @@ Q2-Q34 as parked is archived in `docs/_archive-OPEN-QUESTIONS-2026-12-16.md`
   the place scene with the grid's character and strategy; some places are
   held by a monster until it is defeated; scouting and stealth matter.
 
+## What raiders say in a fight (2026-12-27, w15; agent decisions on the lead's order, not Steve's words)
+
+- A raider's lines on the board are their own (migration.json `raids.lines`, raidFight.js `raiderLine`): people who came for the
+  stores. A neighbour who turns on you keeps every line they had; none was cut.
+- They stay adults with homes and reasons, not villains, and no line claims what the game has not made true (why they
+  came, how far, who is beside them). A line costs the same coin as the one it replaces, so no fight comes out differently.
+- "grabs for you's weapon hand" was an old slip in the neighbours' lines; it now reads "your".
+
 ## Decided by the agent from canon (2026-12-16; agent decisions, not Steve's words)
 
 | Q | Decision | From |

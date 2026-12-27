@@ -1748,7 +1748,7 @@
           `"Stop! STOP!" ${h.name}'s voice cracks. They're crying now.`,
           `"I don't want to do this!" ${h.name} is shaking. Everyone is shaking.`,
         ];
-        this.say(`🔪 ${begs[Math.floor(Math.random() * begs.length)]}`);
+        this.say(`🔪 ${this.raiderLine(h, 'hurt') || begs[Math.floor(Math.random() * begs.length)]}`);
         // begging costs them the turn. they're not fighting right now.
         if (this.tbEndCheck()) return;
         return;
@@ -1773,11 +1773,11 @@
             `${h.name} throws their hands up. "Done. I'm done. You win." They're sobbing.`,
             `"No more." ${h.name} sinks down, done fighting. Done with all of it.`,
           ];
-          this.tbKneel(h, `🔪 ${yields[Math.floor(Math.random() * yields.length)]}`);
+          this.tbKneel(h, `🔪 ${this.raiderLine(h, 'yield') || yields[Math.floor(Math.random() * yields.length)]}`);
           return;
         }
         h.fled = true;
-        this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
+        this.say(`🔪 ${this.raiderLine(h, 'flee') || `${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`}`);
         const v = this.state.village;
         // A raider who runs goes home; they are nobody Haven has lost.
         if (!h.raider) (v.fledBetrayers = v.fledBetrayers || []).push({ vid: h.villagerId, day: this.state.scholar.day });
@@ -1792,7 +1792,7 @@
           `${h.name} freezes. Just... stops. Staring at nothing.`,
           `${h.name} can't move. Panic has them by the throat.`,
         ];
-        this.say(`🔪 ${fr[Math.floor(Math.random() * fr.length)]}`);
+        this.say(`🔪 ${this.raiderLine(h, 'freeze') || fr[Math.floor(Math.random() * fr.length)]}`);
         if (this.tbEndCheck()) return;
         return;
       }
@@ -1840,7 +1840,7 @@
           `{n} grabs for {t}'s weapon hand and they go down together, scrabbling.`,
           `{n} strikes at {t} with a sound caught between a sob and a snarl.`,
         ];
-        this.say(`🔪 ${this.pickFresh(verbs, 'humanRetaliate').replace('{n}', () => h.name).replace('{t}', () => tgt)}`);
+        this.say(`🔪 ${this.raiderLine(h, 'strike', tgt) || this.pickFresh(verbs, 'humanRetaliate').replace('{n}', () => h.name).replace("{t}'s", () => (tgt === 'you' ? 'your' : tgt + "'s")).replace('{t}', () => tgt)}`);
         this.tbDamage(foe.key, dmg, h.name, h.key);
         // PIERCE (brawler break-it 2026-10-10): hostile attackers have no
         // mdef so pierce is 0 — math unchanged — but the keyed source lets
@@ -1856,7 +1856,7 @@
           `{n} paces a wide arc, weapon low. Stalling. Hoping you'll run first.`,
           `{n} glances over their shoulder. Whatever they're looking for, it isn't you.`,
         ];
-        this.say(`🔪 ${this.pickFresh(circ, 'humanCircle').replace('{n}', () => h.name)}`);
+        this.say(`🔪 ${this.raiderLine(h, 'close') || this.pickFresh(circ, 'humanCircle').replace('{n}', () => h.name)}`);
       }
       if (this.tbEndCheck()) return;
     },
