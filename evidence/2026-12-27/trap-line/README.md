@@ -55,4 +55,4 @@ the neighbours' catches are B alone.
   taken up; the neighbours' and the bearer's catches; small game within 2 tiles
   of Haven; all food into the stores; nights under 60% of need; deaths; days; wins.
 - Tracers only read the game. By sha1: trace6.js 9bb72cd20b, t62.js c4a86520b4,
-  run-tl.sh f454c49b97, read-tl.js fe84c54319. The reader refuses until all 64 are in.
+  run-tl.sh 39596f068e, read-tl.js fe84c54319. The reader refuses until all 64 are in.
