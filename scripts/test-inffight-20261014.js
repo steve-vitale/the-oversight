@@ -329,6 +329,10 @@ async function newDuelGame(seed, opts) {
     // used to stop at radius + 1 (3 for this bare burst), one square outside its croak;
     // it now closes to the burst's own reach, like every beast.
     ok('G3: toad burst want-range is its own reach', wrToad === Game.tbBlowReach(burst) && wrToad === 1, 'got ' + wrToad);
+    // It stopped one square short of its own croak and never reached anybody
+    // (w15 2026-12-26): a toad comes in to the croak's own spread.
+    const wrCroak = Game.encWantRange(toad, { type: 'burst', radius: 2 });
+    ok('G3: the toad closes to the spread of its croak', wrCroak === 2, 'got ' + wrCroak);
     if (FIX_ON) {
       ok('G3: focus_group burst want-range calibrated', wrFg === 1, 'got ' + wrFg);
       ok('G3: focus_group direct unaffected', wrFgDirect === 3, 'got ' + wrFgDirect);

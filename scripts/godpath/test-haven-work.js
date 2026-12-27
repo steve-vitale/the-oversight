@@ -163,6 +163,7 @@ const K = require('./lib'), T = K.reporter('haven-work');
 
   T.section('5. each job matters');
   const cold = G.havenColdNow; G.havenColdNow = () => true;
+  const nf0 = G.nightFreezes; G.nightFreezes = () => true; // PREPARED: tonight freezes by dawn
   const _hands = G.havenUpkeepHands; G.havenUpkeepHands = () => [];
   v.wood = 0; v.havenWork = { wear: 0 };
   const h0 = ids.map(id => v.health[id] !== undefined ? v.health[id] : 100);
@@ -173,7 +174,7 @@ const K = require('./lib'), T = K.reporter('haven-work');
   const h2 = ids.map(id => v.health[id]);
   const ow = G.havenUpkeepDay();
   T.ok('control: the same cold night with wood on the pile hurts nobody', !ow.cold && ids.every((id, i) => v.health[id] === h2[i]));
-  G.havenColdNow = cold;
+  G.havenColdNow = cold; G.nightFreezes = nf0;
   v.havenWork = { wear: 0 };
   const f0 = G.toolsFactor();
   v.havenWork = { wear: 5000 };

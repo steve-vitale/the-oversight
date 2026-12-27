@@ -20,10 +20,11 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
   const meet = (id, o = {}) => {
     K.newRun(G, 'Columbus, Ohio'); let at = null;
     G.map.tiles.forEach((r, y) => r.forEach((t, x) => { if (!at && !['haven', 'ruin'].includes(t.type)) { G.genDetail(x, y); const n = Object.values(t.secrets || {}).filter(q => q.yield > 0).length; if (n >= 8) at = [x, y]; } }));
-    G.map.px = at[0]; G.map.py = at[1]; G.state.village.party = []; G.state.scholar.insideHaven = false; G.state.scholar.inventory = o.pack || []; G.state.scholar.day = 40;
+    G.map.px = at[0]; G.map.py = at[1]; G.state.village.party = []; G.state.scholar.insideHaven = false; const pack = JSON.stringify(o.pack || []); G.state.scholar.inventory = JSON.parse(pack); G.state.scholar.day = 40;
     if (o.known) G.state.villagerTricks = { [id]: true };
     G.startCombat(id); const f = G.tbfight, p = G.tbFighter('p'), m = f.fighters.find(q => q.kind === 'monster');
-    f.fighters = f.fighters.filter(q => q === p || q === m); p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5; mine(); said = [];
+    f.fighters = f.fighters.filter(q => q === p || q === m); p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5; mine();
+    G.state.scholar.inventory = JSON.parse(pack); said = []; // an Eater that opens beside you has been in your pack by now
     return { f, p, m, t: G.tileAt(...at) };
   };
   const mine = () => { for (let g = 0; g < 60 && G.inCombat() && !G.tbIsPlayerTurn(); g++) G.tbAdvance(); };
@@ -99,13 +100,14 @@ const T = K.reporter('taught-answers' + (CE || CA || CD ? ' (control)' : ''));
     S.m.speed = 0; S.p.mx = 4; S.p.my = 4; S.m.mx = 5; S.m.my = 4;
     if (CD) { const E = G.tbMonsterTurn; G.tbMonsterTurn = function (m) { const r = E.apply(this, arguments); if (S.f.tsVenue === 'daytime') G.tbDamage('p', 5, 'a stray', m.key); return r; }; }
     let slots = [], bumped = false, quiet = 0, hurt = 0, marks = 0, told = false, elsewhere = 0;
-    for (let i = 0; i < 30 && quiet < 3; i++) {
+    // One quiet turn there: a second dull spell now ends the fight (w15 2026-12-27).
+    for (let i = 0; i < 30 && quiet < 1; i++) {
       const v0 = S.f.tsVenue, h = S.p.hp; hold(); if (slots[slots.length - 1] !== S.f.tsVenue) slots.push(S.f.tsVenue);
       if (said.some(t => /welcome to DAYTIME SLOT/.test(t))) { told = said.some(t => /nothing happens here/.test(t)); if (S.m.telegraph) marks++; continue; }
       if (v0 === 'daytime' && S.f.tsVenue === 'daytime') { quiet++; hurt += h - S.p.hp; if (S.m.telegraph) marks++; } else if (v0) elsewhere += h - S.p.hp;
     }
     T.ok('two still turns and it moves you to the daytime slot, and says what that is', told && slots.includes('daytime'), slots.join(' '));
-    T.ok('there it aims nothing and nothing lands', quiet >= 2 && hurt === 0 && marks === 0, JSON.stringify({ quiet, hurt, marks }));
+    T.ok('there it aims nothing and nothing lands', quiet >= 1 && hurt === 0 && marks === 0, JSON.stringify({ quiet, hurt, marks }));
     T.ok('elsewhere it does hurt you', elsewhere > 0, elsewhere);
     const h = S.m.hp; S.f.tsVenue === 'daytime' && (S.p.acted = false, G.tbPlayerStrike(S.m.key)); mine();
     T.ok('and you can still strike it', S.m.hp < h, h - S.m.hp);

@@ -10,7 +10,9 @@
 //   - cold, nobody is praised or blamed for cooking;
 //   - the first wood makes supper cooked again, and a fire the bearer lit at
 //     Haven cooks the bearer's own;
-//   - a person out on the road eats from the pack as before.
+//   - a pack for the road is put up at the same hearth: cooked when it is lit,
+//     raw when it is cold (changed on purpose with villagers' raw game,
+//     test-raw-game.js; until then a pack went in raw under either).
 // Usage: node scripts/godpath/test-cold-supper.js [seed]
 'use strict';
 const K = require('./lib'), T = K.reporter('cold-supper');
@@ -81,6 +83,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
 
   T.section('the road');
   const road = cold => { fresh([MEAT()], cold); v.away = { [id]: { until: 9999, reason: 'fishing' } }; const o = supper(); return J([o, gut(id), v.sick]); };
-  T.ok('out on the road the hearth changes nothing', road(true) === road(false), road(true) + road(false));
+  const [lit, cold] = [road(false), road(true)].map(x => JSON.parse(x));
+  T.ok('a pack put up at a lit hearth is cooked and does no harm; at a cold one it is raw', lit[0].length > 0 && lit[0].every(d => d.cooked) && lit[1] === 0.5 && cold[0].every(d => !d.cooked) && cold[1] > 0.5, J([lit, cold]));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

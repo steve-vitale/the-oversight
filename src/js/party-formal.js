@@ -330,6 +330,7 @@
       // Once told, they know: for the rest of the fight they do it unasked
       // whenever they judge it worth their turn (orderUnasked).
       if (order === 'flank' || order === 'hold') (fighter.told = fighter.told || {})[order] = true;
+      if (order) { fighter.bid = true; fighter.leaving = null; } // a word from you keeps them here (ofUse.js)
       const nm = this.displayName(vid);
       const lines = {
         distract: `"Hey! OVER HERE!" ${nm} bangs steel on steel, making a show of it.`,

@@ -296,6 +296,7 @@ function competentEat(Game) {
         let score = 1;
         const fs = it.foodState || '';
         if (fs === 'cooked' || fs === 'smoked' || fs === 'preserved' || fs === 'rendered') score = 10;
+        else if (it.foodKind === 'meat' && it.diseaseRisk) score = -10; // the row says it is raw
         else if (fs === 'raw') score = (it.plantId || '').startsWith('meat_') ? -10 : 2;
         if (score > bestScore) { bestScore = score; best = i; }
       }
@@ -3681,7 +3682,7 @@ function keepPromiseFood(Game, ctx, vid) {
             for (let i = pantry.length - 1; i >= 0 && took < 3; i--) {
               const it = pantry[i];
               if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0) continue;
-              if (pass === 0 && it.foodState === 'raw') continue;
+              if (pass === 0 && (it.foodState === 'raw' || (it.foodKind === 'meat' && it.diseaseRisk))) continue;
               try { Game.takeFromPantry(i); took++; } catch (e) { break; }
             }
           }
