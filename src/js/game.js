@@ -19101,7 +19101,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // (r22: 'haul' was missing — the entire HAUL return branch in
               // objReturnEffect, including the HAUL-UNREVEALED pantry deposit,
               // was dead code; completed carcass hauls never landed.)
-              try { this.objReturnEffect(rid, away.purpose); } catch (e) {}
+              try { this.objReturnEffect(rid, away.purpose, away); } catch (e) {}
             }
             // water a dowser felt on the way (an expedition's is told from its own record)
             if (away.purpose !== 'expedition' && !hurtReturn) { try { this.dowserHome(rid, away, this.map.px === hx && this.map.py === hy); } catch (e) { console.warn('[objectives] dowser home', e); } }

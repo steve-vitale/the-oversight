@@ -41517,6 +41517,110 @@
      "cmd": "scripts/test-bearer-gift-how.js"
     }
    ]
+  },
+  {
+   "id": "water-nearest-farthest",
+   "area": "brain",
+   "why": "a water run goes to the farthest water they know, not the nearest",
+   "file": "src/js/villager-brain.js",
+   "find": "if (!best || c.dist < best.dist ||",
+   "replace": "if (!best || c.dist > best.dist ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-range-ignored",
+   "area": "brain",
+   "why": "water out of the person's range is chosen",
+   "file": "src/js/villager-brain.js",
+   "find": "          if (reach != null && dist > reach) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-time-one-way",
+   "area": "brain",
+   "why": "the run's time is the walk out only, not there and back",
+   "file": "src/js/villager-objectives.js",
+   "find": "        o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;",
+   "replace": "        o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = d;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-search-unsaid",
+   "area": "brain",
+   "why": "knowing no water, the run is not a search: the door line and the trip record say nothing",
+   "file": "src/js/villager-objectives.js",
+   "find": "o.tightness = r; o.partsLeft = 2 * r; o.waterSearch = true;",
+   "replace": "o.tightness = r; o.partsLeft = 2 * r; o.waterSearch = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-dry-brings-water",
+   "area": "brain",
+   "why": "a run that stood on no water still brings water home",
+   "file": "src/js/villager-objectives.js",
+   "find": "          carry = 0;\n        }\n",
+   "replace": "        }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-found-unmarked",
+   "area": "brain",
+   "why": "standing on water is not recorded, so even a run that reached water brings none",
+   "file": "src/js/villager-objectives.js",
+   "find": "away.waterFound = { x: nx, y: ny, terrain: _wt.type };",
+   "replace": "away.waterFoundAt = { x: nx, y: ny };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-dry-said-wrong",
+   "area": "brain",
+   "why": "a run that reached dry ground says it never reached the water",
+   "file": "src/js/villager-objectives.js",
+   "find": ": away.waterReached ? `",
+   "replace": ": false ? `",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-known-meanders",
+   "area": "brain",
+   "why": "a run to known water meanders like a search, and a roll decides whether it reaches the water",
+   "file": "src/js/villager-objectives.js",
+   "find": "      if (away && away.waterRun === 'known') leashed = true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
   }
  ]
 }

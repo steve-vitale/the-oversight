@@ -13,6 +13,7 @@
 //   - vbrainLogs(live)
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
 //   - vbrainNotePlace(vid, x, y, patch)
+//   - vbrainNearestWater(vid, hx, hy, reach) -> {x, y, dist, terrain, src}|null: the nearest water this person KNOWS (their own place memory: walked, told, origin-seeded), within reach rings of Haven; never the true map
 //   - vbrainTellPlace(fromVid, toVid)
 //   - vbrainForageYield(vid, away, roll, opts)
 //   - vbrainKnowTurf(vid, cx, cy, ring, count)
@@ -1856,6 +1857,31 @@
     },
     // How many days this villager has stood on (x,y) with their own feet
     // (0 = never: a story or a childhood memory is not a visit). Pure read.
+    // WATER THEY KNOW (w12 2026-12-26, the water trips' rolls): the nearest
+    // place in this person's own memory whose ground is water, within reach
+    // rings of Haven. Nearest first; then the surer water (TERRAIN_WATER:
+    // a creek before a wetland); then what they saw before what they were
+    // told; then the place they knew longest (the order in memory). No draw.
+    vbrainNearestWater: function (vid, hx, hy, reach) {
+      try {
+        var places = placesOf(this, vid);
+        var best = null;
+        for (var k in places) {
+          var p = places[k];
+          if (!p || TERRAIN_WATER[p.terrain] == null) continue;
+          var xy = k.split(','), x = +xy[0], y = +xy[1];
+          if (x === hx && y === hy) continue;
+          var dist = Math.max(Math.abs(x - hx), Math.abs(y - hy));
+          if (reach != null && dist > reach) continue;
+          var c = { x: x, y: y, dist: dist, terrain: p.terrain, src: p.src || 'seen', w: TERRAIN_WATER[p.terrain] };
+          if (!best || c.dist < best.dist || (c.dist === best.dist && (c.w > best.w || (c.w === best.w && c.src === 'seen' && best.src !== 'seen')))) best = c;
+        }
+        if (best) delete best.w;
+        return best;
+      } catch (e) { brainWarn('nearestWater', e); return null; }
+    },
+    // is this ground water (the same table the spatial sense scores by)
+    vbrainIsWaterGround: function (terrain) { return TERRAIN_WATER[terrain] != null; },
     vbrainPlaceVisits: function (vid, x, y) {
       try {
         var br = ensure(this);
@@ -2129,7 +2155,17 @@
           // Food: as far as they walk for it on a trip of their own (foodStore.js
           // foodReach), asked or not.
           if (purpose === 'forage' && this.workFoodOn && this.workFoodOn()) reach = Math.max(1, this.foodReach(vid, hx, hy));
+          // WATER THEY KNOW (w12 2026-12-26): a water duty goes to the nearest
+          // water this person knows within the duty's reach, there and back;
+          // knowing none, it is a search over the ground they know least.
+          o.waterSearch = false;
+          if (purpose === 'water' && !lookFor) {
+            var wk = this.vbrainNearestWater(vid, hx, hy, reach);
+            if (wk) { o.tx = wk.x; o.ty = wk.y; o.tightness = Math.max(1, wk.dist); o.partsLeft = 2 * o.tightness; o.where = 'the ' + wk.terrain + ' they know'; return; }
+            o.waterSearch = true;
+          }
           var spot = this.vbrainSpatialTarget(vid, lookFor || purpose, hx, hy, reach);
+          if (spot && o.waterSearch) { o.tx = spot.tx; o.ty = spot.ty; o.tightness = Math.max(1, spot.dist); o.partsLeft = 2 * o.tightness; o.where = 'looking for water'; return; }
           if (spot) {
             o.tx = spot.tx; o.ty = spot.ty; o.tightness = spot.dist; o.where = spot.why || null;
           } else if (atHome) {
