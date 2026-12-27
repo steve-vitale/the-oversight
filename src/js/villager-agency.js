@@ -1450,7 +1450,7 @@
       // outcome now pays the fight's real price through the hurt pipeline.)
       a.know[vid].monsters++;
       if (rec.outcome === 'vKill') {
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('[agency] expedition kill wound', e); }
         // WAVE GATE (break-it 2026-10-09): village-wide kill minimums —
         // see resolveWildMonsterEncounter. The expedition's kill counts too.
         try { this.recordWaveKill(m.id, vid, 'agency', this.trickSummary ? this.trickSummary(rec) : null); } catch (e) {}
@@ -1501,7 +1501,7 @@
         return;
       }
       if (rec.outcome === 'mFlee') {
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('[agency] expedition drive-off wound', e); }
         a.xp[vid].bravery += 1;
         // stood it down = real contact = teachable (gap-breadth 2026-10-10).
         // Evades are just sightings — they stay flavor, never knowledge.
@@ -1512,7 +1512,7 @@
       }
       if (rec.outcome === 'vDie') return this.expedDeath(vid, mName, nm, playerAtHaven, m.id);
       // vFlee: real wounds from the real fight, then the hurt pipeline
-      try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) {}
+      try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('[agency] expedition flee wound', e); }
       // POST-FLEE REST: fled at or below 25% of max — flag the day's rest and
       // log it in the expedition encounters list, never a silent save.
       var _pfRest = false;
@@ -1700,7 +1700,7 @@
             meatUnknown++;
           }
         }
-        if (meatKcal > 0) this.stockPantry(meatKcal, 'Expedition meat');
+        if (meatKcal > 0) this.stockPantry(meatKcal, 'Expedition meat', { raw: true });
       } catch (e) {}
       var dist = ex.dist || 1;
       if (dist >= 4) this.recordDeed(vid, 'mapped_far', `${nm} walked farther than anyone's gone and came back with the map in their head.`, 3);
@@ -2122,7 +2122,7 @@
             try { if (!this.convoWouldBlock(vid, closers[ci])) { closerLine = closers[ci]; break; } } catch (e) { closerLine = closers[ci]; break; }
           }
           if (closerLine) {
-            try { if (this.sayLine(vid, closerLine)) { spokenText = closerLine; closedOut = true; } } catch (e) {}
+            try { if (this.sayLine(vid, closerLine, { aside: true })) { spokenText = closerLine; closedOut = true; } } catch (e) {}
           }
         }
         if (!spokenText) {

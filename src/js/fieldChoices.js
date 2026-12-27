@@ -170,6 +170,10 @@
       id: a.id, name: G.encAnimalLabel(a), known, dist, dx: a.mx - p.x, dy: a.my - p.y, mood, moodWord: MOOD[mood], badge,
       water: G.encWaterPrey(a.id), hidden, reach: reach(), weapon: weaponWord(),
       cue: G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+      // What it will do if you press it, in words (encounters.js encReactRead).
+      react: (() => { try { return (G.encReactRead && (G.encReactRead(a, p) || {}).word) || ''; } catch (e) { warn('react', e); return ''; } })(),
+      // How a strike from here would go, in words (encounters.js encStrikeRead/encStrikeBand): a clean shot, a hard shot, or why it cannot land.
+      shot: (() => { try { const b = G.encStrikeBand && G.encStrikeBand(G.encStrikeRead()); return (b && b.word) || ''; } catch (e) { warn('shot', e); return ''; } })(),
       // Tracked (tracker.track): where it would bolt from where you stand,
       // recomputed as you move (food.js preyBoltPreview). Untracked, unread.
       bolt: a.tracked && G.preyBoltPreview ? G.preyBoltPreview(a) : null,
@@ -239,6 +243,13 @@
     for (let c = [best.x, best.y]; c && !(c[0] === p.x && c[1] === p.y); c = seen.get(key(c[0], c[1]))) path.unshift(c);
     return { path, target: { x: best.x, y: best.y }, score: best.score };
   }
+  function calmMove(a) {
+    const it = (G.activatableAbilities ? G.activatableAbilities() : []).find(x => x.id === 'animal_ken.calm_beast');
+    const rd = it && G.encCalmRead ? G.encCalmRead(a) : null;
+    if (!it || !rd || rd.why === 'at ease') return null;
+    if (!it.available) return { id: 'calm', label: 'Calm it', promise: it.why || 'It will not settle.', ok: false };
+    return { id: 'calm', label: 'Calm it', promise: (rd.why === 'fed' ? 'It has eaten' : 'It is frightened') + ': low and slow, and it ' + (rd.leaves ? 'turns and goes.' : 'settles where it is.') + ' 10 min.' };
+  }
   function huntMoves(a, r) {
     const d = detail();
     const p = you();
@@ -279,6 +290,12 @@
     else if (r.known && beh === 'stalker') { holdLabel = 'Hold your ground'; holdWhy = 'Prey that holds loses its interest.'; }
     else if (running) { holdWhy = 'Let it run: out of notice it settles.'; }
     moves.push({ id: 'hold', label: holdLabel, promise: holdWhy });
+    // Calm (Animal Ken, w12 2026-12-27): for someone who holds it, with the
+    // read of the animal's state before the time is spent (encounters.js
+    // encCalmRead). At ease, there is nothing to calm and no row; starving,
+    // or its blood up and not fed, the row is there, blocked, saying why.
+    const cm = calmMove(a);
+    if (cm) moves.push(cm);
     // Back off: give it room.
     const away = cand.filter(c => c.dist > dist).sort((u, v) => v.dist - u.dist)[0];
     if (away && !r.hidden) {
@@ -855,6 +872,7 @@
           return { ok: stepTo(ch.to), ran: 'microMove' };
         case 'downwind': case 'cutoff': return Object.assign(walkArc(ch.path), { ran: 'microMove' });
         case 'hold': return { ok: !!G.fieldHoldStill(), ran: 'animalTurn' };
+        case 'calm': return { ok: G.useAbility('animal_ken', 'calm_beast') !== false, ran: 'useAbility' };
         case 'ready': {
           const it = G.state.scholar.inventory[+rest];
           const want = it && it.itemId;

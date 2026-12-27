@@ -50,7 +50,7 @@ const { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const BEFORE = !!process.env.BEFORE;
 
-const PRE = ['src/js/engine/state.js', 'src/js/game.js', 'src/js/ledger.js'];
+const PRE = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/game.js', 'src/js/ledger.js'];
 if (BEFORE) {
   for (const f of PRE) {
     execSync(`git show HEAD:${f} > /tmp/bp-before-${path.basename(f)}`, { cwd: ROOT });
@@ -66,6 +66,9 @@ const srcOf = (f) => BEFORE && PRE.includes(f)
 // ---- localStorage stub (engine uses it directly) ----
 const _store = {};
 globalThis.localStorage = {
+  // As a real store has: wiping every save finds the earlier copies by these.
+  get length() { return this._keys().length; },
+  key(i) { return this._keys()[i] ?? null; },
   getItem: (k) => (k in _store ? _store[k] : null),
   setItem: (k, v) => { _store[k] = String(v); },
   removeItem: (k) => { delete _store[k]; },
@@ -102,7 +105,7 @@ Math.random = function () { return rng(); };
 function reseed(s) { rng = mulberry32(s); }
 
 global.window = global; // stub for modules needing `window` at load
-const FILES = ['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
+const FILES = ['src/js/engine/state.js', 'src/js/engine/farCopy.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
   'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
   'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
   'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js', 'src/js/convo-dialogue.js',

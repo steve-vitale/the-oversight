@@ -33,12 +33,20 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  // shoots 35 growing-days, muscadine 730, cassava 270; a growing-day is a
  // day of the season's warmth, so the calendar wait walks the seasons.
  T.ok('ordinary crops use long authored profiles, including grape form mismatch',G.gardenProfile(crop,'shoots').maturityDays===35&&G.gardenProfile('muscadine','shoots').maturityDays===730&&G.gardenProfile('sweet_cassava','roots').maturityDays===270);
- fresh();const plot=planted();s.day+=7;
+ // Seed saving (w5 2026-12-27): a bearer from a plant trade holds back what a
+ // bed takes to sow, out of the harvest. This check was written for one who
+ // does not, and the cast moved under seed 12 (a community gardener now), so
+ // the trade is set here, and the gardener's harvest is checked beside it.
+ const trade=t=>{const p=G.getPerson(G.villagerId),was=p.formerOccupation;p.formerOccupation=t;return was;};
+ fresh();const cast=trade('clerk');const plot=planted();s.day+=7;
  const left=G.gardenGrowthLeft(plot,s.day);
  T.ok('an ordinary bed is not a free seven-day crop',!G.plotRipe(plot,s.day)&&left>=G.gardenProfile(crop).maturityDays-7&&Number.isFinite(left));
  s.day+=left-1;const early=G.plotRipe(plot,s.day);s.day+=1;T.ok('ordinary crop really matures after its full profile',!early&&G.plotRipe(plot,s.day));
  const expected=G.gardenHarvestUnits(plot);G.harvestGarden();
  T.ok('a mature crop delivers real species food and starts its regrowth clock',s.inventory.some(i=>i.plantId===crop&&i.units===expected)&&!G.plotRipe(plot,s.day)&&G.gardenGrowthLeft(plot,s.day)===G.gardenForecast(G.gardenCropProfile(plot),G.gardenCropProfile(plot).regrowDays,s.day).days);
+ trade('community gardener');v.seedStore={};s.inventory=s.inventory.filter(i=>i.plantId!==crop);
+ const kept=planted();s.day+=G.gardenGrowthLeft(kept,s.day);const grown=G.gardenHarvestUnits(kept);G.harvestGarden();
+ T.ok('a gardener holds back seed for one bed out of that harvest, and nothing goes missing',G.gardenPlantTrade(G.villagerId)&&v.seedStore[crop]===G.data.gardening.sowing.seedUnits&&s.inventory.some(i=>i.plantId===crop&&i.units===grown-v.seedStore[crop]));trade(cast);
  // A real bed of roots is about 29 kg: more than a pack, so it goes to the
  // store, which takes only food you know (w9 2026-12-18 real rates).
  fresh();G.state.codex.plants.burdock={level:1};const root=planted('burdock');s.day+=G.gardenGrowthLeft(root,s.day);G.harvestGarden();
@@ -72,7 +80,10 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  T.ok('zero-unit stacks cannot provide a missing second seed or spend time',!G.gardenPlots()[0].pid&&s.kcal===seedFood&&s.dayTicks===seedTime);
  fresh();planted().pid=null;const farmer=v.roster.find(id=>id!==G.villagerId),person=G.getPerson(farmer),occupation=person.formerOccupation,knowledge=G.villagerKnowsPlants;
  person.formerOccupation='farmer';G.villagerKnowsPlants=id=>id===farmer?['dandelion']:knowledge.call(G,id);
- const sowed=G.villagerSowPlot(farmer);person.formerOccupation=occupation;G.villagerKnowsPlants=knowledge;
+ // Staged: dandelion is out to gather, whatever season the run lands in (the
+ // seed must be real, gardenSeedFor; the landing's season follows the setup's draws).
+ const inSeason=G.gardenInSeason;G.gardenInSeason=()=>true;
+ const sowed=G.villagerSowPlot(farmer);person.formerOccupation=occupation;G.villagerKnowsPlants=knowledge;G.gardenInSeason=inSeason;
  T.ok('a real known farmer selects and sows an authored crop without an exception',!!sowed&&G.gardenPlots()[0].pid==='dandelion'&&G.gardenPlots()[0].cultivation.maturityDays===35);
  fresh();const npc=v.roster.find(id=>id!==G.villagerId),npcPlot=planted();s.abilities=[];v.npcAbilities={[npc]:[{id:'green_whisper',level:2,xp:0}]};G.npcNeeds(npc).hunger=10;
  const playerFood=s.kcal;G.cultivateGarden(npc);

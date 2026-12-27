@@ -72,8 +72,7 @@
    ],
    "medicinal": "boolean?",
    "taxon": "string[]?",
-   "detox": "object?",
-   "rawNote": "string?"
+   "detox": "object?"
   },
   "$comment_seasons": "Season ids are the ids the climates.json calendars use: four temperate seasons, plus wet/dry/dry_cool/dry_hot/hot/cool for the tropical, arid and monsoon calendars.",
   "$comment_spoilageDays": "Dried grains, pulses, syrup and gum keep for months or a year, so the cap is 365, not 60."
@@ -143,6 +142,8 @@
    "systemDesignation": "string?",
    "aggression": "string",
    "follows": "boolean",
+   "behaviorNote": "string?",
+   "followsNote": "string?",
    "fear": "string",
    "unknown": "string?",
    "vibe": "string?",
@@ -180,6 +181,7 @@
     "knownCue": "string?",
     "threatLines": "object?",
     "relentless": "boolean?",
+    "announces": "boolean?",
     "statue": "boolean?",
     "quiet": "boolean?",
     "crowdLimit": "number?",
@@ -655,6 +657,9 @@
    "behavior": "string?",
    "behaviorDesc": "string?",
    "waterAffinity": ["in", "near"],
+   "closeDefense": ["bite", "antlers", "horns", "tusks", "beak", "pinch", "spurs", "claws", "quills"],
+   "venom": "string?",
+   "rutSeason": ["spring", "summer", "fall", "winter", "wet", "dry", "hot", "cool", "dry_hot", "dry_cool"],
    "fleeDifficulty": [
     "trivial",
     "easy",

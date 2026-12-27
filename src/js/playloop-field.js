@@ -27,9 +27,9 @@
   // The order a hunt's moves come in, by what the animal is doing.
   const HUNT_ORDER = {
     calm: ['strike', 'creep', 'downwind', 'cutoff', 'walk', 'hold', 'back'],
-    watching: ['hold', 'downwind', 'strike', 'back', 'creep', 'cutoff', 'walk'],
-    seen: ['back', 'hold', 'strike', 'downwind', 'cutoff', 'creep', 'walk'],
-    running: ['chase', 'strike', 'hold', 'back'],
+    watching: ['hold', 'calm', 'downwind', 'strike', 'back', 'creep', 'cutoff', 'walk'],
+    seen: ['back', 'calm', 'hold', 'strike', 'downwind', 'cutoff', 'creep', 'walk'],
+    running: ['chase', 'calm', 'strike', 'hold', 'back'],
     spent: ['strike', 'chase', 'walk', 'creep', 'hold'],
     hidden: ['hold', 'strike', 'back'],
   };
@@ -48,6 +48,8 @@
     const a = read && read.animal;
     if (a) {
       const facts = [a.moodWord, a.dist + ' pace' + (a.dist === 1 ? '' : 's')];
+      if (a.react) facts.splice(1, 0, a.react);
+      if (a.shot) facts.splice(a.react ? 2 : 1, 0, a.shot);
       if (read.wind && read.wind.word) facts.push(read.wind.word);
       out.pill = `<div class="pl-threat${a.mood === 'seen' ? ' hot' : ''}" role="status"><b>${esc(cap(a.name))}</b><span>${esc(facts.join(' · '))}</span></div>`;
       out.place = { dist: a.dist, dx: a.dx, hidden: a.hidden };

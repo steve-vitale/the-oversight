@@ -61,6 +61,15 @@
 //     never a worldMonsters scan — and a w5seek party of 2+ armed walks
 //     in to MEET a Producer (facing counts on flee) instead of giving it
 //     room (code: winPlanFightGate). W5SEEK default ON, opt-out =0 (see w5seekOn).
+//   - winplan_seekoneparty: one party per Producer: a holder takes a (code: otherSeekParty)
+//     wave-5 seek only when no other living holder seeks the same Producer
+//     outside its own party; the rest keep their work (w10 2026-12-27, the
+//     lead's call). Opt-out SEEKONEPARTY=0 exact old.
+//   - winplan_w5first: with no seat yet, when a Producer faced is the only (code: w5seekWants)
+//     term the lesser seat lacks (table.js lesserShort), the same holder
+//     goes to meet one; done once one is faced, or carries on for the
+//     second when the lesser seat opens (w10 2026-12-27, the lead's call
+//     (a)). Opt-out W5SEEK_FIRST=0 exact old.
 //   - winplan_vetseek: while veterans bind the fifth draft (code: winPlanHavenTick)
 //     (capped standing clears t5, readiness5 short veterans, living
 //     veterans < demand), a holder who has heard of a wave-4 species
@@ -624,16 +633,22 @@
   // Deed voice: the missing wave-5 deed spoken truthfully in the
   // floor-wait, once per faced-count state (0, then 1) per
   // village — not spam. Counts come from tableSeat detail.w5.
-  function w5seekVoice(self, v, vid, faced) {
+  function w5seekVoice(self, v, vid, faced, want) {
     try {
+      want = want === 1 ? 1 : 2;
       var stamp = v.w5seekVoice || {};
-      if (stamp.faced === faced) return false;
-      v.w5seekVoice = { faced: faced };
+      if (stamp.faced === faced && (stamp.want || 2) === want) return false;
+      v.w5seekVoice = { faced: faced, want: want };
       if (typeof self.say !== 'function') return false;
       var name = beatName(self, vid);
       var h = 0; var key = String(vid) + ':' + faced;
       for (var i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
-      var lines = faced === 0 ? [
+      // FIRST PRODUCER: no seat yet, and a Producer faced is all the
+      // ledger still wants for the lesser one.
+      var lines = want === 1 ? [
+        (tableSet(self) ? name + ': "The table won\'t give us even the lesser seat until we\'ve faced a Producer. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."' : name + ': "The ledger still wants a Producer faced. Everything else it asks, we have. I\'m going out to meet one \u2014 meeting counts, even if we run."'),
+        (tableSet(self) ? '"One thing stands between us and a seat," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."' : '"One thing is missing from the ledger," ' + name + ' says. "We have never faced a Producer. I\'m going out to be seen by one \u2014 if it runs us off, that still counts."'),
+      ] : faced === 0 ? [
         name + ': "The table\'s ledger wants two different Producers faced before it calls our seat the full one. We\'ve faced none. I\'m going out to meet one \u2014 meeting counts, even if we run."',
         name + ' looks at the offer and shakes their head. "A lesser seat, unless we face two different Producers. None so far. Somebody has to go and be seen by one \u2014 might as well be us."',
       ] : [
@@ -645,6 +660,52 @@
       return true;
     } catch (e) { return false; }
   }
+  // w5seekWants(self, seat) -> how many different Producers the village
+  // is short of for the seat it is waiting on, or 0. A lesser seat wants
+  // two for the full one. FIRST PRODUCER (w10 2026-12-27, the lead's
+  // call (a)): with no seat yet, when a Producer faced is the only term
+  // the lesser seat still lacks (table.js lesserShort), the ledger wants
+  // one, and the holder goes to meet it. Any other term short: 0, as
+  // before (a wave-5 hunt cannot buy crises, contests or scale).
+  // Opt-out W5SEEK_FIRST=0 is the old rule exactly.
+  function w5seekFirstOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.W5SEEK_FIRST === '0'); } catch (e) { return true; }
+  }
+  function w5seekWants(self, seat) {
+    if (!seat || !seat.detail || seat.detail.w5 == null) return 0;
+    if (seat.seat === 'lesser') return 2;
+    if (seat.seat !== 'none' || !w5seekFirstOn() || typeof self.lesserShort !== 'function') return 0;
+    var short = [];
+    try { short = self.lesserShort(seat.detail) || []; } catch (e) { warnWP('lesser short', e); return 0; }
+    return (short.length === 1 && short[0] === 'w5') ? 1 : 0;
+  }
+  // ONE PARTY PER PRODUCER (w10 2026-12-27, the lead's call; agent decision,
+  // not Steve's words): a holder takes a wave-5 seek only when no other
+  // living holder already seeks the same Producer (the same heard kind, or
+  // "a Producer" when none is heard) outside the holder's own party. The
+  // party that goes is a holder and the hands it lacks (the deed party's
+  // pair); everyone else keeps their work. When that party stands down or
+  // its holder dies, the next holder's tick takes the seek: caused by need,
+  // no cap number. Opt-out SEEKONEPARTY=0 is the old rule exactly.
+  function seekonepartyOn() {
+    try { return !(typeof process !== 'undefined' && process.env && process.env.SEEKONEPARTY === '0'); } catch (e) { return true; }
+  }
+  function otherSeekParty(self, v, vid, plan, target) {
+    try {
+      var wp = (v && v.winPlan) || {};
+      var mine = (plan && plan.party) || [];
+      for (var hid in wp) {
+        if (!Object.prototype.hasOwnProperty.call(wp, hid) || hid === vid) continue;
+        var hp = wp[hid];
+        if (!hp || !hp.w5seek || (hp.needWave | 0) !== 5) continue;
+        if ((hp.target || null) !== (target || null)) continue;
+        if (!alive(self, hid)) continue;
+        if ((hp.party || []).indexOf(vid) >= 0 || mine.indexOf(hid) >= 0) continue;
+        return hid;
+      }
+    } catch (e) { warnWP('one party', e); }
+    return null;
+  }
   // Retarget one holder's plan at wave 5 when the deed state
   // calls for it; stand a w5seek plan down when the deed is met.
   // Returns true when the plan was (re)targeted this tick.
@@ -654,24 +715,33 @@
       var seat = null;
       try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
-      if (plan.w5seek && faced != null && faced >= 2) {
+      var want = w5seekWants(self, seat);
+      // A first-Producer seek is done once one is faced, unless the lesser
+      // seat it opened now wants the second (then it carries on as before).
+      if (plan.w5seek && faced != null && (faced >= 2 || (plan.w5first && faced >= 1 && want !== 2))) {
         plan.w5seek = false;
+        plan.w5first = false;
         if (plan.stage === 'hunt' || plan.stage === 'party') plan.stage = 'standing';
         bump(self, 'w5seekStanddowns');
         return false;
       }
-      if (!seat || seat.seat !== 'lesser' || faced == null || faced >= 2) return false;
+      if (!want || faced == null || faced >= want) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;
       if (plan.stage === 'table') return false;
       var target = w5seekHeardTarget(self, vid);
       if (plan.w5seek && (plan.needWave | 0) === 5 && (plan.target || null) === target) {
-        w5seekVoice(self, v, vid, faced);
+        w5seekVoice(self, v, vid, faced, want);
+        return false;
+      }
+      if (seekonepartyOn() && otherSeekParty(self, v, vid, plan, target)) {
+        bump(self, 'w5seekOnePartyKeeps');
         return false;
       }
       plan.needWave = 5;
       plan.w5seek = true;
+      plan.w5first = want === 1;
       plan.target = target;
       plan.node = null;
       plan.party = [];
@@ -679,7 +749,8 @@
       var g = gearOf(self, vid);
       plan.stage = (g.armed && g.armored) ? 'party' : 'gear';
       bump(self, 'w5seekRetargets');
-      w5seekVoice(self, v, vid, faced);
+      if (want === 1) bump(self, 'w5seekFirstRetargets');
+      w5seekVoice(self, v, vid, faced, want);
       return true;
     } catch (e) { return false; }
   }
@@ -1776,7 +1847,8 @@
       var seat = null;
       try { seat = self.tableSeat ? self.tableSeat() : null; } catch (e) {}
       var faced = (seat && seat.detail && seat.detail.w5 != null) ? (seat.detail.w5 | 0) : null;
-      if (!seat || seat.seat !== 'lesser' || faced == null || faced >= 2) return false;
+      var want = w5seekWants(self, seat);
+      if (!want || faced == null || faced >= want) return false;
       var uw = 0;
       try { uw = self.unlockedWave ? self.unlockedWave() : 0; } catch (e) {}
       if ((uw | 0) < 5) return false;

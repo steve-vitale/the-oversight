@@ -1,0 +1,34 @@
+Siege wood laid in on sight: a 16, terms set before any run (w12, 2026-12-27)
+
+Arms
+  A = ffde81b635 (lead/next: the siege stock is laid in only once mustered)
+  B = 3f39d2e4b1 (agent/w12-siege-wood: also when a wave-4+ beast is seen on
+      the ground Haven watches, and the wood goes ahead of the mending while
+      laying in)
+  Roots: git archive of index.html, scripts, src (+ ROOT-COMMIT).
+  Same bots in both arms: git diff A B -- scripts/policies
+  scripts/goals-probe.js scripts/sim-harness.js is empty.
+
+Runs
+  Seeds 93101-93116 (fresh, never tuned on). 130 days. Policies capable and
+  playloop, read separately. SIM_LANDING=varied, ARM=none, goals-probe.js.
+  At most 3 node processes.
+  Observer: a read-only preload (siege-probe.js) records each upkeep day's
+  pile, cut, burn, cold night and its cause, muster, yard, the nearest
+  wave-4+ beast and the siege flag. Neutrality: seed 93101, both arms, both
+  policies, run with and without it; the probe JSON must be byte-identical.
+
+Harm rule (per policy)
+  guard 1: the paired 95% t-interval (15 df) of B-A resident-days, summed to
+           the shorter run's end, must not lie wholly below zero.
+  guard 2: stand->fall minus fall->stand must be under 2.
+  Every Haven lost in B and not in A is examined by cause.
+  Wins: read only as far as a 130-day run shows them; counted, not a guard.
+
+What it is read for (not a guard)
+  Cold hearth nights caused by the muster, A vs B, and the pile on the first
+  shut day of each siege. Days a siege stock was laid in on sight ('seen').
+  The mending's share: wear and slow hands, A vs B, since wood now goes
+  ahead of mending while laying in.
+  A rise in fireless siege nights in B, or harm by either guard, is a
+  failure to report, not to tune away.

@@ -1,0 +1,79 @@
+Water runs from what is true: the verdict 16. Terms (w12, 2026-12-26),
+written before any run. The run itself waits for the lead's all-clear
+(no sims of 16 or more until merges 183-189 are proved on lead/next).
+
+Change under test (agent/w12-water):
+  9cbb3d7761 a person's own water run goes to the nearest water they know,
+             walks there and back (leashed), and brings water only from
+             water ground they stood on; knowing none it is a search;
+  2b5e519f95 an asked water run follows the same rule; the ask card says
+             when it is a search.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 76a0f69ae8 (lead/next, the branch's base)
+  B = 2b5e519f95 (or the branch tip named in the README if a fix follows)
+  The bot files (scripts/policies/*, scripts/goals-probe.js) are
+  byte-identical between A and B: the branch changes none of them.
+Seeds 76801-76816 (fresh, non-goal, never tuned on). 90 days,
+SIM_LANDING=varied, ARM=none, scripts/goals-probe.js, the shared panel
+observer. capable and playloop are read separately and never pooled.
+
+Neutrality first: on seed 76801, obs0 and obs1 must be byte-identical for
+each arm and bot, with warn 0.
+
+Harm rule:
+  guard 1: the paired 95% interval of B-A resident-days must not lie wholly below zero;
+  guard 2: stand->fall minus fall->stand under 2;
+  any Haven lost in B but not in A is examined (seed, day, cause).
+
+Reported per bot and arm (watched numbers, not verdicts):
+  - water runs: own and asked; known-water runs, searches; runs that came
+    back dry, by cause (dry ground / found none / never reached);
+  - litres hauled; days on half water rations; cistern days at dusk;
+  - deaths by thirst or dirty water;
+  - resident-days; wins and losses.
+
+AMENDMENT (w12, 2026-12-26, written before any run; the lead's all-clear
+came with lead/next 5566e632aa). These arms replace the arms above; every
+other term stands.
+
+Change under test now (agent/w12-water, five commits, then the join):
+  9cbb3d7761 own water runs go to known water, and bring water only from
+             water ground;
+  2b5e519f95 asked water runs follow the same rule; the card says when it
+             is a search;
+  5219e2e470 Haven knows where it drinks: water ground and dry ground seen
+             are told at the hearth at night (only to those there); the
+             player's walked water counts only when they stand at Haven;
+  65b717d049 those who live at Haven when the run begins know the true
+             water within max(npcMaxDist, 2) rings; a danger-tightened water
+             run goes to known water a ring out or searches the ring, else
+             waits at Haven;
+  2190397319 on a board with no water the founders know the nearest true
+             water past it (beyondTile) to the wild ring (12), a long known
+             trip; a day's walk there and back is 2 rings (a ring a
+             day-part), so searches stay within 2 rings;
+  b3529bd64f the join: merge of lead/next 5566e632aa.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 5566e632aa (lead/next, the join's base)
+  B = b3529bd64f (agent/w12-water joined)
+  scripts/policies/*, scripts/goals-probe.js and scripts/sim-harness.js are
+  byte-identical between A and B (git diff 5566e632aa b3529bd64f on them
+  is empty).
+Seeds 76801-76816, 90 days, SIM_LANDING=varied, as above. Neutrality on
+76801 for each arm and bot, as above.
+
+AMENDMENT 2 (w12, 2026-12-26, written before any run; the lead's check of
+the probe). The play-loop bot sat at Water 0 through a day on 84101 while
+the stores' row offered the cistern's creek water: its creek rule ran only
+at bedtime. 4ec5a03263 (agent/w12-drinkbot, on lead/next 5566e632aa) drinks
+it by day at the same mark (Water under 30, no bottles left). Both arms carry
+it; these arms replace amendment 1's. Every other term stands.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 4ec5a03263 (lead/next 5566e632aa + the bot rule)
+  B = a1fa4ae052 (agent/w12-water joined, + the bot rule)
+  scripts/policies/*, scripts/goals-probe.js and scripts/sim-harness.js are
+  byte-identical between A and B (git diff 4ec5a03263 a1fa4ae052 on them is
+  empty).

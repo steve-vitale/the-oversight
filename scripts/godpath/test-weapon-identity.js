@@ -194,7 +194,12 @@ const T = K.reporter('weapon-identity');
   T.ok('control: without the flag the Phase Sling is halved like any sling', stripped.state === 'covered' && stripped.lost < phaseOpen.lost);
 
   T.section('silent: the first miss from range does not spook prey');
-  function hunt(weaponId) {
+  // The strike is decided by causes (encounters.js encStrikeBand): a sling at a
+  // calm rabbit is a hard shot (0.51 here), and a hard shot lands when the
+  // animal's tally reaches 1. A fresh tally starts at 0.5, so the first shot
+  // lands. A miss is staged as a tally already spent (0): the shot cannot land
+  // and the silent grace has something to answer.
+  function hunt(weaponId, fresh) {
     G.tbfight = null; G.over = false;
     K.newRun(G); s = G.state.scholar; s.kcal = 5000; s.health = 100; s.equipped = {}; s.inventory = [];
     const d = item(weaponId);
@@ -205,18 +210,23 @@ const T = K.reporter('weapon-identity');
     s.animal = { id: animal.id, mx: 5, my: 4, aware: 0, pstate: 'graze', turns: 0 };
     const a = s.animal, lines = [];
     const fb = G.feedback; G.feedback = function (t) { lines.push(String(t)); return fb.apply(this, arguments); };
+    const spent = () => { if (fresh) return; const T = G.state.causeTally = G.state.causeTally || {}; (T.hunt = T.hunt || {})[animal.id] = 0; };
     let first, second;
     try {
+      spent();
       first = fixed(0.999, () => G.huntAnimal());
       const stayed1 = s.animal === a && a.mx === 5 && a.my === 4;
       const used1 = !!a._silentShotUsed;
-      if (s.animal === a) { a.mx = 5; a.my = 4; s.mx = 2; s.my = 4; second = fixed(0.999, () => G.huntAnimal()); }
-      return { stayed1, used1, lines, gone2: s.animal !== a || a.pstate === 'bolt' || a.mx !== 5 || a.my !== 4, id: animal.id };
+      const killed1 = s.animal !== a && lines.some(l => /Got it/.test(l));
+      if (s.animal === a) { a.mx = 5; a.my = 4; s.mx = 2; s.my = 4; spent(); second = fixed(0.999, () => G.huntAnimal()); }
+      return { stayed1, used1, killed1, lines, gone2: s.animal !== a || a.pstate === 'bolt' || a.mx !== 5 || a.my !== 4, id: animal.id };
     } finally { G.feedback = fb; }
   }
   const quiet = hunt('sling'), loud = hunt('crude_bow');
   T.ok('sling (silent): the missed animal stays put and the second chance is spent', quiet.stayed1 && quiet.used1 && quiet.lines.some(l => /made no sound/.test(l)), JSON.stringify({ id: quiet.id, lines: quiet.lines.slice(0, 3) }));
   T.ok('...and the second miss is an ordinary miss', !quiet.lines.slice(1).some(l => /made no sound/.test(l)) || quiet.lines.filter(l => /made no sound/.test(l)).length === 1);
+  const freshShot = hunt('sling', true);
+  T.ok('control: the same shot with a fresh tally lands (the miss above is staged by its cause, not by dice)', freshShot.killed1, JSON.stringify(freshShot.lines.slice(0, 2)).slice(0, 200));
   T.ok('control: a crude bow (not silent) gets no such grace', !loud.used1 && !loud.lines.some(l => /made no sound/.test(l)), JSON.stringify(loud.lines.slice(0, 3)));
   T.ok('silent is data: sling, starfall bow, apex bow', ['sling', 'starfall_bow', 'apex_bow'].every(id => item(id).weapon.silent === true) && !item('bow').weapon.silent);
 

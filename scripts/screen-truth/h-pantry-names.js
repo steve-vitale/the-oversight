@@ -13,6 +13,7 @@ SCENES['h-pantry-names'] = async (P, ok) => {
     const s = G.state.scholar, v = G.state.village;
     for (const id of v.roster || []) if (id !== G.villagerId) Object.assign(G.objOf(id), { kind: 'REST', purpose: 'rest', state: 'indoor', indoor: true, partsLeft: 9 });
     G.identifyPlant('bitter_cassava', 'taught'); G.identifyPlant('stinging_nettle', 'taught');
+    G.state.codex.plants.bitter_cassava.level = 2; // the detox shows to a bearer who knows how it is prepared (the lead's call (b))
     s.prepStash = [
       { name: 'Bitter Manioc', plantId: 'bitter_cassava', foodKind: 'plant', foodState: 'raw', edible: true, safe: false, units: 4, kcalEach: 350, kg: 0.4, spoilDay: s.day + 3 },
       { name: 'Stinging Nettle', plantId: 'stinging_nettle', foodKind: 'plant', foodState: 'cooked', edible: true, safe: true, units: 4, kcalEach: 17, kg: 0.05, spoilDay: s.day + 5 },

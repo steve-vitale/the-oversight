@@ -16,6 +16,8 @@
 //   - apChooseTarget(m) -> the fighter this persona goes for
 //   - apKitTurn(m, t) -> {consumed, t} : the persona uses its kit this turn (free steps, then at most one scored move)
 //   - apStrikeMod(m, t, base) -> {base, skip, line}: kit passives and persona restraint on the melee strike
+//   - apSpares(m, t) -> '' or the line that shows they will not hit one nearly down: plain blow, heavy strike and beam alike
+//   - apHeldBack(m, dmg) -> the blow as hard as they let it be (mind.holdsBack)
 //   - apAfterStrike(m, t, landed) -> what the blow leaves (slow, bleed) and persona beats after a strike (savoring)
 //   - apHasGear(m, id), apGearLands(m), apGearShows(m, t), apGearNotes(m) -> what the strangers' gear does, shown one turn and landing the next (encounters.js tbAlienTurn)
 //   - tbHoldTurn(v) -> true when they spent the turn stopping a bleed that would finish one of their side, themself included
@@ -540,6 +542,26 @@
       } catch (e) { warn('apKitTurn', e); return out; }
     },
 
+    // RESTRAINT IS THE PERSON'S, NOT ONE BLOW'S (2026-12-26): it covered
+    // only the plain strike, so the fighter who "will not strike the nearly
+    // down" still brought the heavy strike, and Sarge the beam, on them.
+    // '' when they would hit t; else the line that shows they will not.
+    // Hurt by that very person this moment, Sarge answers all the same.
+    apSpares(m, t) {
+      if (this.apMindsOff || !m || !t) return '';
+      const mind = this.apMind(m.alienPid);
+      if (!(mind.spares > 0) || hpFrac(t) >= mind.spares || (m._lastHurtBy === t.key && mind.spares < 0.3)) return '';
+      const nm = m.name || 'The stranger', tn = t.kind === 'player' ? 'you' : t.name;
+      return (m.abilities || []).indexOf('generous') >= 0
+        ? `${nm} lowers the blade and steps back from ${tn}. "Breathe. Then again."`
+        : `${nm} checks the blow — ${tn === 'you' ? 'you are' : tn + ' is'} in no state to answer it. They wait.`;
+    },
+    // The one who pulls blows pulls every one of them.
+    apHeldBack(m, dmg) {
+      const held = this.apMindsOff || !m ? 0 : this.apMind(m.alienPid).holdsBack;
+      return held > 0 ? Math.max(1, Math.round(dmg * (1 - held))) : dmg;
+    },
+
     // apStrikeMod(m, t, base): the melee strike through the kit's passives
     // and the persona's restraint. skip = they do not strike this turn.
     apStrikeMod(m, t, base) {
@@ -550,15 +572,9 @@
         const holds = (id) => kit.indexOf(id) >= 0;
         const mind = this.apMind(m.alienPid);
         const nm = m.name || 'The stranger';
-        const tn = t.kind === 'player' ? 'you' : t.name;
         // restraint first: an honourable or atoning fighter does not strike the nearly down
-        if (mind.spares > 0 && hpFrac(t) < mind.spares && !(m._lastHurtBy === t.key && mind.spares < 0.3)) {
-          out.skip = true;
-          out.line = holds('generous')
-            ? `${nm} lowers the blade and steps back from ${tn}. "Breathe. Then again."`
-            : `${nm} checks the blow — ${tn === 'you' ? 'you are' : tn + ' is'} in no state to answer it. They wait.`;
-          return out;
-        }
+        const spared = this.apSpares(m, t);
+        if (spared) { out.skip = true; out.line = spared; return out; }
         let b = base;
         if (holds('steady_hands')) b = Math.max(b, 11);
         if (holds('night_eyes') && this.isNight && this.isNight()) b += 2;
@@ -567,7 +583,7 @@
         if (holds('evidence_board')) b += Math.min(3, Object.keys(m._apStruck).length);
         if ((m._apAdrenaline || 0) > 0) { b = Math.round(b * 1.3); m._apAdrenaline -= 1; }
         if (m._apAim) { b = Math.round(b * m._apAim); m._apAim = 0; out.line = `${nm}'s aimed strike lands exactly where it was pictured.`; }
-        if (mind.holdsBack > 0) b = Math.max(1, Math.round(b * (1 - mind.holdsBack)));
+        b = this.apHeldBack(m, b);
         // the one who studies pain does not end the lesson early
         if (mind.prolong > 0 && hpFrac(t) < mind.prolong && b >= (t.hp || 0)) {
           b = Math.max(1, (t.hp || 1) - 1);
@@ -632,7 +648,7 @@
         return !o.villagerId || !this.pairAffinity || this.pairAffinity(v.villagerId, o.villagerId) >= 0;
       };
       // whoever fights beside them: yours for yours, theirs for theirs
-      const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
+      const side = o => v.kind === 'hostile' ? (o.kind === 'hostile' || o.kind === 'kneeling') && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
       // Across the line too, for somebody they hold dear (game.js tbSpared); their own come first.
       const dear = (o) => {
         const pair = v.kind === 'hostile' ? ['player', 'villager'].includes(o.kind) : o.kind === 'hostile' && !o.alienPid;
@@ -702,7 +718,10 @@
     //   hurt    not until the prey is hurt (the share a beam from full spares)
     //   afraid  not at someone already afraid: they come and use their hands
     //   alive   not at someone it would finish
+    // And never at someone they would spare (apSpares).
     apBeamKept(m, t) {
+      const spared = this.apSpares(m, t);
+      if (spared) return spared;
       const way = (this.apMind(m.alienPid) || {}).beam;
       if (!way || this.apMindsOff || !t) return '';
       const nm = m.name || 'The stranger', p = t.kind === 'player';
@@ -999,7 +1018,7 @@
       if (h && h.alive && !h.fled && !h.alienPid) {
         h._rooted = (h._frozen || 0) > 0 || (h._bound || 0) > 0;
         if (this.seSpend(h, '_frozen') && !h._frozen) this.say(`${h.name} can lift their feet again.`);
-        if (this.seSpend(h, '_bound')) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
+        if (this.seSpend(h, '_bound') && !h.knelt) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
         if (this.seSpend(h, 'stunned')) { this.say(`${h.name} reels, and loses the turn.`); this.tbEndCheck(); return; }
         if (this.seFizzle(h)) { this.tbEndCheck(); return; }
         if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }

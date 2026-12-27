@@ -46,16 +46,10 @@
   // aimed action may choose. The engines keep their own refusals; this is
   // the same rule stated once so the picker never offers a wasted tap.
   var _ctl = function (m) { return (m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0; };
-  // Who the low posture can work on: not a monster, and not a stranger,
-  // who is a person (alienPlayers.js "separation").
-  function _calmable(m) {
-    return !!m && m.kind !== 'monster' && m.kind !== 'player' && m.kind !== 'villager' && m.kind !== 'ally' && !m.alienPid;
-  }
   var TARGET_IF = {
     controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
     bindable: function (m) { return _ctl(m); },
     blinded: function (m) { return (m.blind || 0) > 0; },
-    calmable: _calmable, // wired-exempt: dispatched by name from abilities.json targetIf
     frightenable: function (m, game) { return !(game.tbUnmoved && game.tbUnmoved(m)); }, // wired-exempt: dispatched by name from abilities.json targetIf (Stare Down)
     hurt: function (x) { return (x.hp || 0) < (x.maxHp || 0); }
   };
@@ -810,14 +804,14 @@
         });
       }
       if (hasAb('purify')) {
-        var poisoned = (s.poisons || []).length > 0;
-        var pfAvail = poisoned && s.purifyDay !== s.day;
+        var pr = self.purifyReach(), pfDoes = [pr.self ? 'the poison in you' : '', pr.creek ? 'the creek water in you' : '', pr.beside ? (pr.beside.creek ? 'the creek water in ' : 'the poison in ') + pr.beside.name : '', pr.bottles ? 'the creek water you carry' : '', pr.cistern ? 'the creek water in the cistern' : ''].filter(Boolean);
+        var pfAvail = pfDoes.length > 0 && s.purifyDay !== s.day;
         out.push({
           abilityId: 'purify', actionId: null, id: 'purify',
           target: 'self', name: 'Purify',
-          desc: 'Use magic to remove poison. Once per day.',
+          desc: 'Use magic to clear ' + (pfDoes.length ? pfDoes.join(', and ') : 'poison') + '. Once per day.',
           available: pfAvail,
-          why: pfAvail ? null : (!poisoned ? 'Not poisoned.' : 'Used today.')
+          why: pfAvail ? null : (!pfDoes.length ? 'Nothing here to clear.' : 'Used today.')
         });
       }
       if (hasAb('compost_king')) {
@@ -881,29 +875,6 @@
     var perDay = (game.TIME && game.TIME.TICKS_PER_DAY) || 512;
     if (ticks > 0 && ((s.dayTicks || 0) + ticks) >= perDay) return s.day + 1;
     return s.day;
-  }
-  // CALM SCAN-DEFAULT (sim-calmbeast-b 2026-10-28): the action bar never
-  // passes a target, so the old calm_beast precheck (tbFighter(null))
-  // refused every bar tap. Mirrors war_cry.challenge's pattern: when the
-  // target is null, resolve it by scanning the live fight. The predicate
-  // is exactly the precheck's own eligibility test (alive, kind not
-  // monster / player / villager) — no new eligibility, so monsters stay
-  // uncalmable and the impl's monster refusal still stands. Returns the
-  // fighter's key, or null. (Fled is not excluded here, matching the
-  // explicit-target path, which also attempts on a fled key — a known
-  // edge, same class before and after, not a new behaviour.)
-  function _calmableFighter(game) {
-    var f = game.tbfight;
-    if (!f || f.over || !f.fighters) return null;
-    for (var i = 0; i < f.fighters.length; i++) {
-      var m = f.fighters[i];
-      if (!m || !m.alive) continue;
-      // Never one of your own: an 'ally' is a blade you mustered, and calming
-      // one used to end the whole fight (w14 2026-12-24).
-      if (!_calmable(m)) continue;
-      return m.key;
-    }
-    return null;
   }
   // Current local encounter only. Lifetime sightings are knowledge, not a
   // location/time record; they cannot establish a fresh trail on this ground.
@@ -1037,16 +1008,16 @@
       }
       return { ok: false, why: 'No one adjacent to take it — the stored fury stays stored.' };
     },
-    'animal_ken.calm_beast': function (game, target) {
-      // The bar passes no target (self/none actions); the old code looked
-      // up tbFighter(null) and refused every bar tap. With no target,
-      // scan the live fight for someone calmable (challenge pattern);
-      // an explicit target keeps the old key lookup untouched.
-      // Refuse before the turn is spent, not after.
-      var key = target || _calmableFighter(game);
-      var m = key && game.tbFighter ? game.tbFighter(key) : null;
-      if (!_calmable(m) || !m.alive)
-        return { ok: false, why: 'Nothing here to calm.' };
+    // CALM FROM ITS STATE (w12 2026-12-27): for the animal in front of you on
+    // the hunt, never a person or a beast on a fight board. Nothing here: not
+    // offered. An animal its state will not let settle: refused with that
+    // read, before the beat is spent (encounters.js encCalmRead).
+    'animal_ken.calm_beast': function (game) {
+      var a = _localAnimal(game);
+      if (!a || game.inCombat()) return { ok: false, why: 'Nothing here to calm.', hide: true };
+      var r = game.encCalmRead ? game.encCalmRead(a) : null;
+      if (!r) return { ok: false, why: 'Nothing here to calm.', hide: true };
+      if (!r.settles) return { ok: false, why: r.why === 'starving' ? 'It is too hungry to settle.' : r.why === 'blood up' ? 'Its blood is up and its belly is not full: it will not settle.' : 'It is at ease already: nothing to calm.' };
       return { ok: true };
     },
     'field_dressing.dress_game': function (game, target) {
@@ -1565,36 +1536,13 @@
       return true;
     },
 
-    'animal_ken.calm_beast': function (game, target) {
-      // Scan-default (sim-calmbeast-b): a bar tap carries no target, so
-      // resolve one from the live fight (challenge pattern); an explicit
-      // target keeps the old lookup. Without a target AND without a
-      // calmable fighter, the precheck above normally refuses first —
-      // this is the defensive echo of that refusal, not a new path.
-      var key = target || _calmableFighter(game);
-      var m = key ? game.tbFighter(key) : null;
-      if (!m) {
-        game.say('Nothing here to calm. (Calm)');
-        return false;
-      }
-      // Only works on non-predatory animals (not monsters).
-      if (m.kind === 'monster') {
-        game.say('You try the calming breath, the low posture. It doesn\'t care — this thing isn\'t an animal, it\'s a monster. It\'s coming. (Calm — failed, it\'s a monster.)');
-        return false;
-      }
-      // It used to send a stranger off half the time.
-      if (!_calmable(m)) {
-        game.say('You lower your hands, breathe slow. They watch you do it. This is a person, not an animal. (Calm)');
-        return false;
-      }
-      // 50% chance to end the fight peacefully.
-      if (Math.random() < 0.5) {
-        game.say('You lower your hands, breathe slow, make yourself small and uninteresting. It watches you for a long moment... then turns and goes. The fight is over. (Calm — it worked.)');
-        try { game.tbEnd('calmed'); } catch (e) {}
-      } else {
-        game.say('You try to calm it, but it\'s too far gone — hunger or fear has it. It\'s still coming. (Calm — failed.)');
-      }
-      return true;
+    'animal_ken.calm_beast': function (game) {
+      // Calm spent on the animal in front of you (encounters.js encCalm): it
+      // settles where it stands, or turns and leaves the ground.
+      var a = _localAnimal(game);
+      if (!a || !game.encCalm) { game.say('Nothing here to calm. (Calm)'); return false; }
+      var r = game.encCalm();
+      return !!(r && r.done);
     },
 
     'dead_aim.dead_aim_shot': function (game, target) {

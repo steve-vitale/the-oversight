@@ -3,6 +3,7 @@
 // description: The scalability core. Every computed value resolves base -> collect modifiers -> apply adds, then multiplies -> final.
 // provides:
 //   - resolve(base, target, modifiers, context)
+//   - applying(target, modifiers, context)
 //   - checkCondition(cond, ctx)
 //   - levelOf(entry)
 //   - scaledValue(m, level)
@@ -40,6 +41,19 @@
       else if (m.op === 'multiply') mul *= m.value;
     }
     return (base + add) * mul;
+  }
+
+  // applying(target, modifiers, context): the modifiers resolve() would use
+  // for this target that change the value (an add of 0 or a multiply of 1
+  // changes nothing). Pure: for observers (game.js modTarget's watch).
+  function applying(target, modifiers, context) {
+    const out = [];
+    for (const m of modifiers || []) {
+      if (m.target !== target && m.target !== 'all') continue;
+      if (m.condition && context && !checkCondition(m.condition, context)) continue;
+      if ((m.op === 'add' && m.value) || (m.op === 'multiply' && m.value !== 1)) out.push(m);
+    }
+    return out;
   }
 
   function checkCondition(cond, ctx) {
@@ -485,7 +499,7 @@
   };
 
   global.Scattering = global.Scattering || {};
-  global.Scattering.modifiers = { resolve, scaledValue, collectModifiers, checkCondition, collectKnowledgeModifiers, hasKnowledgeUnlock, describe: describeModifier, MOD_NOUNS: MOD_NOUNS };
+  global.Scattering.modifiers = { resolve, applying, scaledValue, collectModifiers, checkCondition, collectKnowledgeModifiers, hasKnowledgeUnlock, describe: describeModifier, MOD_NOUNS: MOD_NOUNS };
   global.Scattering.hasAbility = hasAbility;
   global.Scattering.abilityLevel = abilityLevel;
   global.Scattering.ownedAbilityEntries = ownedEntries;
