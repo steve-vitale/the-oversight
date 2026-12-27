@@ -26,3 +26,13 @@ own health and not 20.
   villagers; fights a village took to a stranger, how they ended and who died in
   them; runs from a fight, and how many of those killed the bearer; strangers
   who broke off; wins, in either direction.
+
+## What the runs use (written before the first run)
+
+- Base: 5566e632aa (lead/next), with scripts/ taken from 2dcdc1a4d5.
+- Arm: 2dcdc1a4d5. Later commits on this branch before the runs touch notes only.
+- Resident-days are counted over the days both runs of a pair could have had
+  (goals-eval.js pairWindow), so a run that ends early in a win is not read as a loss.
+- Runner and readers, by sha1: t60.js 2c1db7d3cf, trace6.js 9bb72cd20b (both only
+  read the game), run-ff.sh ca61b5dbcf, read-ff.js e38147939f. The reader refuses
+  to print until all 64 runs are there.
