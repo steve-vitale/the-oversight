@@ -64,3 +64,16 @@ The two roots, `sg0` = 6debf56cae and `sg1` = 5f7e2fc2af (both named above befor
 any run), were compared with their commits, 661 game, bot and probe files: none
 differs. The bots, the probe and the harness are the same in both. Written after
 the runs started and before any result was read.
+
+## Three runs were seen early (2026-12-26)
+
+These terms say the result is read once, after the last run. That was not kept
+for three runs, all seed 89701. While checking that the new counter wrote its
+files, w6 printed how each stood with the Table: `sg0` capable, sat or ended on
+day 125, no win; `sg0` playloop, won on day 110; `sg1` capable, sat or ended on
+day 125, no win. No other row of theirs was seen.
+
+One thing was changed afterwards because of it: the reader's row for runs with
+no win now marks a run that is over as "sat-or-ended", where it would have said
+that no seat was there. It is a label. No arm, seed, bot, length, number, stop
+rule or game code was changed.
