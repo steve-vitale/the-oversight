@@ -57,6 +57,10 @@ const F = require('../lib/fight-fixture');
   const felt = r => fresh.some(q => q.i === r.i && q.g < r.g && q.landed && q.move === r.move);
   ok(told.some(felt) && told.some(r => !felt(r)) && told.every(r => r.name === (felt(r) ? r.move : 'the attack')), "and its own name once that very blow has landed, 'the attack' before", told.map(r => [r.move, r.name, felt(r)]).slice(0, 6));
 
+  // With people beside you it still says whom the blow is for, as every foe's line does.
+  const aim = (goes, here) => line({ key: 'm_0', name: 'The Herald', known: true, seesYou: true, tell: { name: 'the attack', warning: 'The sky goes white.', here, goes } }, false);
+  ok(aim({ key: 'v', who: 'Mara', closest: false }, false) === 'The sky goes white. It goes for Mara.' && aim({ key: 'v', who: 'Mara', closest: true }, false) === 'The sky goes white. It goes for whoever is closest: Mara, just now.' && aim({ key: 'v', who: 'Mara', closest: false }, true) === 'The sky goes white. You are standing in it.', 'its own words are followed by whom it goes for, or that you stand in it', aim({ who: 'Mara' }, false));
+
   // The Naming, below half its health: the rounds it counts are the rounds there are.
   const low = stand('herald', true, 4, 22, m => { m.hp = Math.floor(m.maxHp * 0.45); }).filter(r => r.move === 'The Naming');
   const runs = []; for (const r of low) { const l = runs[runs.length - 1]; if (l && l[0].tg === r.tg) l.push(r); else runs.push([r]); }

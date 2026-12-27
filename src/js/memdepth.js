@@ -40,6 +40,7 @@
         ambushed: 'what happened on the trail',
         voted_guilty: 'voting guilty at the moot',
         voted_acquit: 'voting to let them walk at the moot',
+        judged_unheard: 'calling the moot while I was out',
         abandoned_alliance: 'walking away from the alliance',
         false_accusation: 'the false accusation at the moot',
         stolen_from: 'stealing from their pack',

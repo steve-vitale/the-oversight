@@ -66,6 +66,11 @@ function ok(name, cond, extra) {
   // talkAtHaven). Without them villagers-own-paths fell 0.74 to 0.57 on
   // seeds 9101-9108 (evidence/2026-12-16/playloop-goals).
   ok('it talks with people at Haven', (c.plTalks || 0) > 0, JSON.stringify({ talks: c.plTalks }));
+  // plTalks also counts talk on the People row, so it stayed above zero with
+  // the evening's conversations taken out (mutant playloop-bot-never-talks).
+  // capConvos is bumped by those conversations alone.
+  const evening = (playloop.lastCtx || {}).capConvos || 0;
+  ok('it holds the evening\'s conversations', evening > 0, JSON.stringify({ evening, talks: c.plTalks }));
   // Everyone at Haven: the duties (staffHaven). Without them the village
   // stood on chores and starved (evidence/2026-12-16/playloop-staffing).
   ok('it staffs Haven\'s duties (a fisher or a cook)', (c.plStaffed || 0) > 0, JSON.stringify({ staffed: c.plStaffed, cook: c.cookStaffed, fish: c.fishStaffed }));

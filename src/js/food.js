@@ -27,6 +27,7 @@
 //   - stacksMatch()       (fungibility gate for stack merging)
 //   - spoilBonusDays()    (preservation_instinct shelf-life bonus)
 //   - isSpoiled()         (bonus-aware spoilage boundary)
+//   - asRot(it), buryRot(t), fedMore(t, n), rotCarriers(), villagerFeedsGround(vid, t)  (Compost King: rot is weight and no food; the ground it goes into gives a tenth more)
 //   - spoilSlowOf(who)    (preserve_food spoil_slow: shelf-life multiplier in a person's keeping)
 //   - slowSpoilage()      (dawn: food in a preserver's keeping ages slower)
 //   - isPrepMaterial(it) / takePrepMaterial(idx, units) (actual counter stock into the pack)
@@ -188,7 +189,41 @@
     rawMeat: { p: 0.35, dmg: 12, note: 'raw meat' },
     mustCook: { p: 0.25, dmg: 8, note: 'raw (it needed cooking)' },
     acornRaw: { p: 0.10, dmg: 5, note: 'raw acorn (white oak is mildest — red oak would be worse)' },
+    // UNDETOXED (w11 2026-12-26, the lead's call; agent decision, not Steve's
+    // words): a plant whose data names a detox (bitter manioc)
+    // carries its raw danger until the detox is done; the fire alone does
+    // not clear it. The same shape as mustCook. The numbers are B's
+    // candidate, judged by the manioc 16 (evidence/2026-12-26/manioc).
+    undetoxed: { p: 0.35, dmg: 12, note: 'not detoxed (cyanide)', detox: true },
   };
+  const RISK_SFX = ' \u26A0\uFE0F Risky raw — cook it.';
+  const DETOX_SFX = ' \u26A0\uFE0F Risky raw, and cooking alone will not make it safe: it needs its detox.';
+  // applyRawRisk(item, plant): the raw danger an identified plant carries.
+  // A detox in the data (bitter manioc) is the undetoxed risk; no
+  // needsCooking, because the fire does not clear it (only detoxFood does).
+  // "dangerShows": "learned" in the detox (bitter manioc, which looks
+  // exactly like the sweet kind) keeps the danger off the item until the
+  // eater has learned it (rawDangerKnown): "If you don't know, it doesn't
+  // show." Otherwise prose that says it must be cooked is the mustCook
+  // risk, as before. -> true when a risk was set.
+  function applyRawRisk(item, plant) {
+    if (!plant) return false;
+    if (plant.detox) {
+      item.diseaseRisk = Object.assign({}, RISK.undetoxed, plant.detox.dangerShows === 'learned' ? { learned: true } : {});
+      if (!item.diseaseRisk.learned) item.prep = (item.prep || '') + DETOX_SFX;
+      return true;
+    }
+    if (MUST_COOK_RE.test(plant.preparation || '')) {
+      item.needsCooking = true;
+      // A plant may name its preparation in its own raw note ("rawNote":
+      // cassava, w11 2026-12-26, the lead's call (c)); the marker and the
+      // harm line both read it. The numbers stay mustCook's.
+      item.diseaseRisk = Object.assign({}, RISK.mustCook, plant.rawNote ? { note: plant.rawNote } : {});
+      item.prep = (item.prep || '') + RISK_SFX;
+      return true;
+    }
+    return false;
+  }
 
   // Lump forms: one opaque stack per form. The field bag, honestly lumped.
   const LUMP_FORMS = {
@@ -264,15 +299,15 @@
       if (!(e.prepKnown || (e.level || 0) >= 2)) return; // nothing earned — stay honest
       const full = p.preparation || 'Edible. The Codex knows it now.';
       const isNut = NUT_IDS[pid] || NUT_RE.test(p.preparation || '');
-      const RISK_SFX = ' \u26A0\uFE0F Risky raw — cook it.';
       const pantry = (this.state.village || {}).pantry;
       for (const cont of [this.state.scholar.inventory, this.state.scholar.prepStash, pantry]) {
         for (const it of (cont || [])) {
           if (!it || it.plantId !== pid || it.lump || it.foodKind === 'nut') continue;
           const cur = String(it.prep || '');
           if (cur.indexOf(PREP_UNKNOWN) !== 0) continue; // earned or custom — hands off
-          const hadRisk = !isNut && (cur.endsWith(RISK_SFX) || MUST_COOK_RE.test(p.preparation || ''));
-          it.prep = full + (hadRisk ? RISK_SFX : '');
+          const detoxRisk = !isNut && it.diseaseRisk && it.diseaseRisk.detox && !it.detoxed;
+          const hadRisk = !isNut && !p.detox && (cur.endsWith(RISK_SFX) || MUST_COOK_RE.test(p.preparation || ''));
+          it.prep = full + (detoxRisk ? DETOX_SFX : hadRisk ? RISK_SFX : '');
         }
       }
     },
@@ -407,7 +442,6 @@
     // A foraged plant, knowledge-gated. Unknown plants aren't food yet.
     foodForageItem(plant, isKnown, units, kcal, day, harvestShares) {
       const isNut = NUT_IDS[plant.id] || NUT_RE.test(plant.preparation || '');
-      const mustCook = MUST_COOK_RE.test(plant.preparation || '');
       const base = {
         plantId: plant.id, units, kg: 0.1,
         ...(harvestShares && Object.keys(harvestShares).length ? { harvestShares } : {}),
@@ -441,11 +475,7 @@
       // prepKnown/L2+ knowledge — a fresh-foraged L1 plant gets the honest
       // placeholder until the first bite or L2 teaches it (refreshItemPrep).
       item.prep = this.itemPrepFor(plant.id);
-      if (mustCook) {
-        item.needsCooking = true;
-        item.diseaseRisk = Object.assign({}, RISK.mustCook);
-        item.prep = (item.prep ? item.prep + ' ' : '') + '\u26A0\uFE0F Risky raw — cook it.';
-      }
+      applyRawRisk(item, plant);
       if (plant.id === 'acorn_white_oak') {
         // shelled acorn still carries a whisper of tannin risk for the unknowing
         item.diseaseRisk = Object.assign({}, RISK.acornRaw);
@@ -603,11 +633,7 @@
           : isNut ? 'Needs shelling — crack and pick the nutmeats.'
           : this.itemPrepFor(pid),
       };
-      if (!isNut && !notFood && MUST_COOK_RE.test(p.preparation || '')) {
-        item.needsCooking = true;
-        item.diseaseRisk = Object.assign({}, RISK.mustCook);
-        item.prep += ' \u26A0\uFE0F Risky raw — cook it.';
-      }
+      if (!isNut && !notFood) applyRawRisk(item, p);
       delete comp[pid];
       lump.units -= e.units;
       let minSpoil = Infinity;
@@ -834,7 +860,7 @@
     },
 
     // CLEAN: gutting. Needs a knife + knowing how. Blind attempts are messy but teach.
-    cleanCarcass(idx, container) {
+    cleanCarcass(idx, container, opts) {
       const inv = container || this.state.scholar.inventory;
       const day = this.state.scholar.day;
       // SPOILAGE BOUNDARY: one boundary everywhere (isSpoiled, bonus-aware).
@@ -859,7 +885,7 @@
       const targets = (idx === undefined ? inv.map((it, i) => i) : [idx])
         .filter(i => inv[i] && inv[i].foodState === 'carcass');
       if (!targets.length) { this.say('No carcasses to clean.'); return null; }
-      if (!this.hasCuttingTool()) {
+      if (!(opts && opts.blade) && !this.hasCuttingTool()) { // opts.blade: somebody with you has one (killCarry.js)
         // HONEST PATH (hunter loop 2026-10-05): the knifeless message used to
         // be a dead end — no recipe existed for any knife. Now it points at
         // the stone knife recipe everyone knows.
@@ -1226,7 +1252,8 @@
           m = t ? (this.hasCuttingTool() ? 'needs cleaning' : 'needs cleaning (no knife)') : 'needs cleaning (you don\'t know how)';
         }
       }
-      else if (it.diseaseRisk) m = '\u26A0\uFE0F Risky: ' + (it.diseaseRisk.note || 'raw');
+      // A danger learned, not seen (bitter manioc): no word until it is known.
+      else if (it.diseaseRisk && !(it.diseaseRisk.learned && !this.rawDangerKnown(it.plantId))) m = '\u26A0\uFE0F Risky: ' + (it.diseaseRisk.note || 'raw');
       else if (it.parasiteRisk && (it.foodState !== 'cooked' || it.undercooked)) {
         // TRICHINOSIS (hunter break-it 2026-10-10): smoking never kills the
         // worms (BEAR.md: only 'cooked' clears it). The old marker printed a
@@ -2270,7 +2297,7 @@
     // ---------- prey behavior ----------
 
     preyWariness(adef) {
-      const d = (adef && adef.difficulty) || 'medium';
+      const d = adef && adef.difficulty ? this.huntHardness(adef) : 'medium'; // deadly is as wary as hard
       return d === 'easy' ? 0.45 : d === 'hard' ? 0.75 : 0.6;
     },
 
@@ -2692,6 +2719,22 @@
       return (p && p.detox) || null;
     },
     needsDetox(it) { return !!this.detoxOf(it); },
+    // rawDangerKnown(pid): the eater has learned this plant's raw danger:
+    // made ill by it (noteRawHarm), or knows the plant well (codex L2+, which
+    // teaching, watching and practice all raise). (w11 2026-12-26, the
+    // lead's call; agent decision.)
+    rawDangerKnown(pid) {
+      const e = pid && ((this.state.codex || {}).plants || {})[pid];
+      return !!(e && (e.rawHarmKnown || (e.level || 0) >= 2));
+    },
+    // noteRawHarm(it): a raw bite just made the eater ill; the body remembers.
+    noteRawHarm(it) {
+      try {
+        if (!it || !it.plantId || !it.diseaseRisk || !it.diseaseRisk.learned) return;
+        const C = this.state.codex.plants = this.state.codex.plants || {};
+        (C[it.plantId] = C[it.plantId] || {}).rawHarmKnown = true;
+      } catch (e) { console.warn('[food] noteRawHarm', e); }
+    },
     // detoxFood(idx, container): the detox in two steps, as the plant's data
     // says: grate and set the mash to ferment, then (after its days) press
     // and roast it into what keeps. -> the item, or null when it cannot.
@@ -2714,6 +2757,8 @@
       this.tickAction(dx.finishTicks || 32);
       it.detoxed = true;
       it.foodState = 'preserved';
+      it.diseaseRisk = null; // the detox is what clears it
+      if (typeof it.prep === 'string') it.prep = it.prep.replace(DETOX_SFX, '');
       it.name = dx.into || it.name;
       it.spoilDay = day + (dx.keepsDays || 30);
       this.say(`You press every drop of juice out of the mash and roast it dry: ${dx.into || 'food'} that keeps for months.`);
@@ -2826,6 +2871,63 @@
       if (bonus === undefined || bonus === null) bonus = this.spoilBonusDays();
       return !!it && it.spoilDay !== undefined && it.spoilDay !== null
         && (it.spoilDay + (bonus || 0)) <= this.state.scholar.day;
+    },
+
+    isRot(it) { return !!it && !it.bonded && (!!it.rot || ((it.kcalEach || 0) > 0 && this.isSpoiled(it))); },
+    // rotKept(it): spoiled food somebody with Compost King keeps for the ground
+    // instead of leaving for the flies.
+    rotKept(it) {
+      return this.isRot(it) && !!(this.hasAbility && this.hasAbility('compost_king'));
+    },
+    // asRot(it): what it is once it has turned: weight and a name, and no food.
+    // Nothing that eats, shares, sells or counts food can mistake it for some.
+    asRot(it) {
+      const n = String(it.name || 'food');
+      return { rot: true, name: it.rot ? n : 'Spoiled ' + n.charAt(0).toLowerCase() + n.slice(1), units: Math.max(1, Math.floor(it.units || 1)), unit: it.unit, kg: it.kg || 0.1, kcalEach: 0, edible: false, spoilDay: 9999, rotDay: it.rotDay != null ? it.rotDay : this.state.scholar.day };
+    },
+    // buryRot(t): one piece of the bearer's rot into this ground, if it has had
+    // none. The gather does it as it goes (doAction), and the press does it by
+    // hand. Returns what went in, or null.
+    buryRot(t) {
+      if (!t || t.compost) return null;
+      const inv = this.state.scholar.inventory || [], idx = this.rotToBury();
+      if (idx < 0) return null;
+      // UNIT COERCION (break-it camps-4 2026-10-08): a unit-less item is one item.
+      const it = inv[idx]; it.units = Math.max(1, Math.floor(it.units || 1)) - 1;
+      if (it.units <= 0) inv.splice(idx, 1);
+      t.compost = true;
+      this.tele('compost_buried', { who: 'player' });
+      return it.rot ? it.name : this.asRot(it).name;
+    },
+    // fedMore(t, n): what fed ground adds to a gather of n: a tenth, kept to the
+    // piece, so what is left over waits in the ground for the next one.
+    fedMore(t, n) {
+      if (!t || !t.compost) return 0;
+      const owed = (t.compostOwed || 0) + n / 10, more = Math.floor(owed + 1e-9);
+      t.compostOwed = Math.max(0, owed - more);
+      return more;
+    },
+    // rotCarriers(): the villagers with Compost King. What goes bad in Haven's
+    // pantry is theirs to carry out (sweepSpoiled puts it by; nobody eats it).
+    rotCarriers() {
+      return ((this.state.village || {}).roster || []).filter(id => id !== this.villagerId && !(this.vpOf(id) || {}).dead && this.giftOn('compost_king', id));
+    },
+    // villagerFeedsGround(vid, t): one of them, gathering here, digs a piece in.
+    villagerFeedsGround(vid, t) {
+      const v = this.state.village || {};
+      if (!t || t.compost || !(v.rotHeap > 0) || !this.giftOn('compost_king', vid)) return false;
+      v.rotHeap--; t.compost = true;
+      this.tele('compost_buried', { who: vid });
+      if (!v.rotHeapTold && this.playerAtHaven && this.playerAtHaven()) {
+        v.rotHeapTold = true;
+        this.say(`${this.displayName(vid)} has been carrying Haven's spoiled food out and digging it in where they gather. That ground gives more now.`);
+      }
+      return true;
+    },
+    // rotToBury() -> the pack index of the food Compost King would bury, or -1.
+    // Only ever food that has already gone bad.
+    rotToBury() {
+      return ((this.state.scholar || {}).inventory || []).findIndex(i => this.isRot(i));
     },
 
     // spoilBonusDays: preservation_instinct grants +days before food turns
@@ -2976,6 +3078,7 @@
     sweepSpoiled() {
       const lost = [];
       const lostPantry = [];
+      const keptRot = [], oldRot = [];
       const conts = [this.state.scholar.inventory];
       try { const ps = this.prepStash(); if (ps && ps !== this.state.scholar.inventory) conts.push(ps); } catch (e) {}
       for (const cont of conts) {
@@ -2984,6 +3087,14 @@
           const it = cont[i];
           if (!it || it.bonded) continue;
           if (this.isKeepsake && this.isKeepsake(it)) continue;
+          if (cont === this.state.scholar.inventory && this.rotKept(it)) { // for the ground (Compost King)
+            // five days unburied and there is nothing left worth the weight
+            if (it.rot) { if (this.state.scholar.day - (it.rotDay || 0) >= 5) { oldRot.push(it.name.toLowerCase()); cont.splice(i, 1); } continue; }
+            keptRot.push(it.name || 'something');
+            const r = this.asRot(it), same = cont.find(x => x && x.rot && x.name === r.name && x.kg === r.kg && x.rotDay === r.rotDay);
+            if (same) { same.units += r.units; cont.splice(i, 1); } else cont[i] = r;
+            continue;
+          }
           if (this.isSpoiled(it)) { lost.push((((it.units || 1) > 1 ? it.units + ' ' : '') + (it.name || 'something'))); cont.splice(i, 1); }
         }
       }
@@ -2995,14 +3106,18 @@
       try {
         const v = this.state.village;
         if (v && v.pantry) {
+          const carried = this.rotCarriers().length > 0;
           for (let i = v.pantry.length - 1; i >= 0; i--) {
             const it = v.pantry[i];
             if (!it || it.bonded) continue;
-            if (this.isSpoiled(it)) { lostPantry.push((((it.units || 1) > 1 ? it.units + ' ' : '') + (it.name || 'something'))); v.pantry.splice(i, 1); }
+            if (this.isSpoiled(it)) {
+              if (carried) v.rotHeap = (v.rotHeap || 0) + Math.max(1, Math.floor(it.units || 1)); lostPantry.push((((it.units || 1) > 1 ? it.units + ' ' : '') + (it.name || 'something'))); v.pantry.splice(i, 1); }
           }
           v.pantryKcal = v.pantry.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
         }
       } catch (e) {}
+      if (oldRot.length) this.say(`You shake out the ${[...new Set(oldRot)].join(', ')}. There was no fresh ground for it, and there is nothing left of it now.`);
+      if (keptRot.length) this.say(`Overnight, ${keptRot.join('; ')} went bad. You keep ${keptRot.length === 1 ? 'it' : 'them'}. The ground will want ${keptRot.length === 1 ? 'it' : 'them'}.`);
       if (lost.length) {
         this.say(`Overnight, ${lost.join('; ')} went bad — beyond saving. You leave ${lost.length === 1 ? 'it' : 'them'} for the flies.`);
         // LEGIBILITY (food feel 2026-10-06): the loss teaches its own fix.
@@ -3116,6 +3231,7 @@
       else if (it.diseaseRisk && !shellgut3) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-it.diseaseRisk.dmg);
+        this.noteRawHarm(it);
         const damage = Math.max(0, hpBefore - s.health);
         this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. Fever by nightfall. (-${damage} health)`);
       }
@@ -3837,11 +3953,7 @@
         // itemPrepFor writes the honest placeholder.
         it.prep = isNut ? 'Needs shelling — crack and pick the nutmeats.'
           : this.itemPrepFor(pid);
-        if (MUST_COOK_RE.test(p.preparation || '') && !isNut) {
-          it.needsCooking = true;
-          it.diseaseRisk = Object.assign({}, RISK.mustCook);
-          it.prep += ' \u26A0\uFE0F Risky raw — cook it.';
-        }
+        if (!isNut) applyRawRisk(it, p);
         flipped++;
       }
     }

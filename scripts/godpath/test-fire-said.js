@@ -64,11 +64,13 @@ const rowOf = (html, vid) => { const m = html.match(new RegExp(`<button type="bu
   const pl = src('playloop.js');
   const stores = pl.indexOf("out.push({ id: 'stores'"), people = pl.indexOf("out.push({ id: 'people'"), asks = pl.indexOf("// Tonight's asks at Haven's own door");
   T.ok("Haven's people come right after the stores, before the asks and the villages", stores > 0 && people > stores && people < asks, JSON.stringify({ stores, people, asks }));
-  T.ok('the people line says Sit and talk when nobody has a word', /want: word \? `A word from \$\{[^}]+\}` : people \? 'Sit and talk' : ''/.test(pl));
+  // Someone lying sick or hurt with nobody to tend them comes first (untendWant).
+  T.ok('the people line says who lies untended first, then a word, then Sit and talk', /want: untendWant \|\| \(word \? `A word from \$\{.+?\}` : people \? 'Sit and talk' : ''\), hot: !!untendWant/.test(pl));
   T.ok('a press in a line\'s panel shows its words there, in full (pf-said)', /l\.panel = \(\) => `<p class="pl-result pf-said">\$\{esc\(news\)\}<\/p>` \+ inner\(\)/.test(pl));
   T.ok('a press that took its line away gets a line of its own', /out\.splice\([^;]*\{ id: 'said'/.test(pl));
   T.ok('after a press, what it said stays together for that line, not split among the villages it names', /const pressed = !!fire\.pressAt && items\.length > 0;/.test(pl) && /const villageItems = pressed \? \[\] :/.test(pl) && /news: pressed \? \[\] :/.test(pl));
-  T.ok('a press on the people line goes to the person (saidHere)', /H\.saidHere\(news, at\.stamp\)/.test(pl));
+  // Keyed by the press that said it, never by the click: opening another person is a click too.
+  T.ok('a press on the people line goes to the person (saidHere), once per press that said something', /H\.saidHere\(news, ui\.mark \|\| 'unmarked'\)/.test(pl) && !/saidHere\(news, at\.stamp\)/.test(pl));
   T.ok('which line a press was on is read from the panel it was made in', /const p = b\.closest\('\[data-pl-panel\]'\)/.test(pl) && /fire\.pressAt = \{ id:/.test(pl));
   T.ok('Go to the fire says what daylight it costs, and nothing at dusk', /part === 0 \? '<small>The whole day goes with it<\/small>' : part === 1 \? '<small>The afternoon goes with it<\/small>' : ''/.test(pl));
   T.ok('a line read in full is marked read, not left for You may have missed', /news\.classList\.remove\('cut'\);\s*try \{ const g = G\(\); if \(g\.playShow\) g\.playShow\(ui\.topItems \|\| \[\], 'opened'\);/.test(pl));

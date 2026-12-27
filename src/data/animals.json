@@ -80,6 +80,7 @@
   },
   {
     "id": "white_tailed_deer",
+    "herd": true,
     "activity": "crepuscular",
     "name": "White-tailed Deer",
     "scientific": "Odocoileus virginianus",
@@ -726,6 +727,7 @@
       "wetland"
     ],
     "description": "a Canada goose, neck out, coming at you",
+    "descriptionCalm": "a Canada goose, neck down, tearing at the grass",
     "calories": 2200,
     "difficulty": "medium",
     "method": [
@@ -739,6 +741,7 @@
       "4": "Mastery: nesting season (spring) is the danger window \u2014 pairs defend. A goose that advances on you is protecting something; note where it started."
     },
     "unknown": "a big gray bird, neck stretched out, honking as it comes at you",
+    "unknownCalm": "a big gray bird, long neck down, tearing at the grass",
     "emoji": "\ud83e\udebf",
     "behavior": "territorial",
     "behaviorDesc": "Does not flee \u2014 advances. Honks, neck low, wings half-out. Back off and it settles; press it and the wings and beak are real.",
@@ -841,6 +844,7 @@
       "forest_floor"
     ],
     "description": "a bobcat, tufted ears, watching you with yellow eyes",
+    "descriptionCalm": "a bobcat, tufted ears, yellow eyes on something else",
     "calories": 2250,
     "difficulty": "hard",
     "method": [
@@ -923,6 +927,7 @@
       "trail_edge"
     ],
     "description": "a crow watching you from a dead branch, head cocked",
+    "descriptionCalm": "a crow on a dead branch, head cocked",
     "calories": 350,
     "difficulty": "hard",
     "method": [
@@ -1031,6 +1036,7 @@
   },
   {
     "id": "javelina",
+    "herd": true,
     "activity": "diurnal",
     "name": "Javelina",
     "scientific": "Pecari tajacu",
@@ -1149,6 +1155,7 @@
   },
   {
     "id": "roosevelt_elk",
+    "herd": true,
     "activity": "crepuscular",
     "name": "Roosevelt Elk",
     "scientific": "Cervus canadensis roosevelti",
@@ -1388,6 +1395,7 @@
   },
   {
     "id": "bison",
+    "herd": true,
     "activity": "diurnal",
     "name": "American Bison",
     "scientific": "Bison bison",
@@ -1513,6 +1521,7 @@
       "grove"
     ],
     "description": "a moose, seven feet at the shoulder, regarding you with ancient indifference",
+    "descriptionCalm": "a moose, seven feet at the shoulder",
     "calories": 50000,
     "difficulty": "hard",
     "method": [
@@ -1605,6 +1614,7 @@
       "4": "Mastery: hunting one is a bad idea ecologically and practically. But if it comes to it \u2014 never run, make yourself big, fight back."
     },
     "unknown": "tawny movement at the edge of vision, gone before you turn \u2014 and a feeling of being watched",
+    "unknownCalm": "tawny movement at the edge of vision",
     "emoji": "\ud83d\udc06",
     "behavior": "stealthy",
     "behaviorDesc": "You never see it coming. The first sign is usually the feeling \u2014 the woods going quiet in a specific way.",
@@ -1856,6 +1866,7 @@
       "thicket"
     ],
     "description": "a coyote watching you from the tree line",
+    "descriptionCalm": "a coyote at the tree line, nose down",
     "calories": 8000,
     "difficulty": "hard",
     "method": [
@@ -1909,6 +1920,7 @@
     "fleeDifficulty": "hard",
     "huntText": "The herd lifts its heads as one. The stag steps forward, antlers wide — deciding whether you're worth the trouble.",
     "id": "red_deer",
+    "herd": true,
     "killText": "About {kcal} kcal — a mountain of venison, and a hide worth tanning. The antlers are tools, trade, and trophy all at once.",
     "knowledgeLevels": {
       "1": "Red deer. Big russet deer; stags carry wide antlers.",
@@ -2181,6 +2193,7 @@
     "calories": 12000,
     "common": false,
     "description": "a big gray wolf, yellow-eyed, watching you the way you watch deer",
+    "descriptionCalm": "a big gray wolf, yellow-eyed",
     "difficulty": "hard",
     "diseaseVector": "Wolves carry ticks and tapeworm — gloves for the hide, cook the meat.",
     "emoji": "🐺",
@@ -2343,6 +2356,7 @@
     "calories": 28000,
     "common": false,
     "description": "a powerfully built spotted cat with eyes that found you first",
+    "descriptionCalm": "a powerfully built spotted cat",
     "difficulty": "hard",
     "diseaseVector": "Apex predator — the danger is the teeth, not disease. Butcher away from camp; the smell of blood draws others.",
     "emoji": "🐅",
@@ -2383,12 +2397,14 @@
     "calories": 16000,
     "common": true,
     "description": "a barrel-bodied giant rodent, half-submerged, watching you with total calm",
+    "descriptionCalm": "a barrel-bodied giant rodent, half-submerged, perfectly calm",
     "difficulty": "medium",
     "diseaseVector": "Water's edge animal — cook the meat through; wetland parasites are real.",
     "emoji": "🐹",
     "fleeDifficulty": "medium",
     "huntText": "It watches you from the shallows, unimpressed. The herd grazes on, one head always up — you get one clean approach before the barking starts.",
     "id": "capybara",
+    "herd": true,
     "killText": "About {kcal} kcal — the world's largest rodent eats like pork and feeds a crowd. Gut fast in this heat.",
     "knowledgeLevels": {
       "1": "Capybara. Giant guinea pig, loves the water.",
@@ -2471,6 +2487,7 @@
     "fleeDifficulty": "medium",
     "huntText": "The herd materializes from the thicket, collars flashing white. Teeth click like castanets — the big boar is deciding whether you're worth charging.",
     "id": "collared_peccary",
+    "herd": true,
     "killText": "About {kcal} kcal — musky, strong, and it feeds everyone. The scent gland on the back ruins the meat if you nick it; cut wide around it.",
     "knowledgeLevels": {
       "1": "Peccary. Pig-like, collared, travels in herds.",
@@ -2917,6 +2934,7 @@
     "fleeDifficulty": "hard",
     "huntText": "The herd lifts its heads as one. Then the pronking starts — stiff-legged bounces — and they're gone in a dust line.",
     "id": "dorcas_gazelle",
+    "herd": true,
     "killText": "About {kcal} kcal — lean red meat, a serious hunt's reward. The herd will be warier for days.",
     "knowledgeLevels": {
       "1": "Dorcas gazelle. Small antelope, elegant horns. Very fast.",
@@ -2979,7 +2997,8 @@
     ],
     "scientific": "Chlorocebus pygerythrus",
     "tell": "a sharp barking alarm — the troop's sentry has made you.",
-    "unknown": "a grey-green monkey watching you from a branch, unimpressed"
+    "unknown": "a grey-green monkey watching you from a branch, unimpressed",
+    "unknownCalm": "a grey-green monkey on a branch, picking at the bark"
   },
   {
     "activity": "diurnal",
@@ -3022,7 +3041,8 @@
     ],
     "scientific": "Pternistis bicalcaratus",
     "tell": "a harsh cackling from deep in the grass — the covey is about to flush.",
-    "unknown": "a plump brown bird freezing in the grass, hoping you didn't see"
+    "unknown": "a plump brown bird freezing in the grass, hoping you didn't see",
+    "unknownCalm": "a plump brown bird, low in the grass"
   },
   {
     "activity": "nocturnal",
@@ -3148,7 +3168,8 @@
     ],
     "scientific": "Procavia capensis",
     "tell": "a sharp whistle from the rocks — the sentry has spotted you.",
-    "unknown": "plump shapes piled on a sun-warmed rock, scattering at your shadow"
+    "unknown": "plump shapes piled on a sun-warmed rock, scattering at your shadow",
+    "unknownCalm": "plump shapes piled on a sun-warmed rock"
   },
   {
     "activity": "both",
@@ -3172,6 +3193,7 @@
     "fleeDifficulty": "hard",
     "huntText": "It turns — massive head, horns like a battering ram. It is deciding whether you are a problem. You are.",
     "id": "african_buffalo",
+    "herd": true,
     "killText": "About {kcal} kcal — a mountain of meat. This was the most dangerous thing you've done this month. Butcher fast, guard the carcass, and expect company.",
     "knowledgeLevels": {
       "1": "African buffalo. Huge, black, horned. One of the most dangerous animals alive — never hunt alone.",
@@ -3190,7 +3212,8 @@
     ],
     "scientific": "Syncerus caffer",
     "tell": "lowers its massive head and paws the dust — the last warning you'll get.",
-    "unknown": "a black wall of muscle with horns, watching you back"
+    "unknown": "a black wall of muscle with horns, watching you back",
+    "unknownCalm": "a black wall of muscle with horns"
   },
   {
     "activity": "both",
@@ -3384,6 +3407,7 @@
     "fleeDifficulty": "hard",
     "huntText": "The herd lifts its heads as one. The blue bull stamps, decides, and they flow away like water — fast for their size.",
     "id": "nilgai",
+    "herd": true,
     "killText": "About {kcal} kcal — a mountain of lean meat, hide thick enough for real leather. The village eats for days.",
     "knowledgeLevels": {
       "1": "Nilgai — the 'blue bull'. Biggest antelope in Asia. The bulls are slate-grey, the cows tan.",
@@ -3426,6 +3450,7 @@
     "fleeDifficulty": "hard",
     "huntText": "White spots scatter like thrown dice. The herd bounces away in great leaps — the white rump patches flashing the alarm.",
     "id": "chital",
+    "herd": true,
     "killText": "About {kcal} kcal — tender venison, a spotted hide worth trading. The herd will remember this meadow for a week.",
     "knowledgeLevels": {
       "1": "Chital — the spotted deer. Herds of them, dawn and dusk.",
@@ -3747,6 +3772,7 @@
     "calories": 35000,
     "common": false,
     "description": "stripes flowing through the grass — a tiger, and it has seen you first",
+    "descriptionCalm": "stripes flowing through the grass — a tiger",
     "difficulty": "hard",
     "diseaseVector": "Apex meat — cook thoroughly; big cats carry parasites. And the claws: clean any scratch like your life depends on it.",
     "emoji": "🐅",
@@ -3922,6 +3948,7 @@
     "fleeDifficulty": "medium",
     "huntText": "A sharp bark from the thicket — the sika's alarm. It bounds in that rocking-horse gait, white tail flashing. It will circle back to check you; be ready when it does.",
     "id": "sika_deer",
+    "herd": true,
     "killText": "About {kcal} kcal — lean, dark, excellent. The hide is tough and the antlers are trade. A sika feeds the village for days.",
     "knowledgeLevels": {
       "1": "Sika deer. Spotted in summer, barking like a dog when alarmed.",
@@ -4059,7 +4086,8 @@
     ],
     "scientific": "Grus japonensis",
     "tell": "a high bugling at dawn and footprints like a child's hand in the mud.",
-    "unknown": "a huge white bird standing in the shallows, watching you"
+    "unknown": "a huge white bird standing in the shallows, watching you",
+    "unknownCalm": "a huge white bird standing in the shallows"
   },
   {
     "activity": "diurnal",
@@ -4116,6 +4144,7 @@
     "calories": 8000,
     "common": true,
     "description": "a heavy-bodied monkey with a red face and thick grey coat, watching you watch it",
+    "descriptionCalm": "a heavy-bodied monkey with a red face and thick grey coat",
     "difficulty": "hard",
     "diseaseVector": "Primates share our diseases — cook thoroughly, handle with care.",
     "emoji": "🐒",
@@ -4220,7 +4249,8 @@
     ],
     "scientific": "Panthera tigris altaica",
     "tell": "scrape marks on the trail and a cached kill under leaves — where a tiger hunts, the woods go quiet.",
-    "unknown": "stripes resolving out of the bamboo, watching you"
+    "unknown": "stripes resolving out of the bamboo, watching you",
+    "unknownCalm": "stripes resolving out of the bamboo"
   },
   {
     "activity": "diurnal",

@@ -34,7 +34,7 @@ async function main() {
   global.fetch = (f) => Promise.resolve({
     json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')))
   });
-  const order = ([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).slice(0, 80).join('\n'))
+  const order = ([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).join('\n'))
     .toString().split('\n')
     .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
   global.window = global;
@@ -61,8 +61,11 @@ async function main() {
   ok(evos.length === 26, '26 evolutions', evos.length);
   const fams = {};
   evos.forEach(e => { fams[e.family] = (fams[e.family] || 0) + 1; });
-  ok(Object.keys(fams).length === 13 && Object.values(fams).every(n => n === 2),
-    '13 families x 2 paths', JSON.stringify(fams));
+  // Herd Dream left fieldcraft for its own alien family (w13 2026-12-26, the
+  // lead's ruling): fieldcraft and herd_dream are families of one.
+  const ONE = ['fieldcraft', 'herd_dream'];
+  ok(Object.keys(fams).length === 14 && Object.entries(fams).every(([f, n]) => n === (ONE.includes(f) ? 1 : 2)),
+    '14 families: 2 paths each, fieldcraft and herd_dream 1', JSON.stringify(fams));
   // Qualitative: every evolution has a verb (not just numbers).
   ok(evos.every(e => e.verb && e.verb.length > 20 && !/^\+\d/.test(e.verb)),
     'every evolution has a qualitative verb');
@@ -89,8 +92,9 @@ async function main() {
 
   // ---------- (e) lane separation ----------
   console.log('(e) lane separation');
-  ok(evos.filter(e => e.lane === 'alien' || e.lane === 'alien-dark').every(e => /System|gift/i.test(e.flavor) || /System|gift/i.test(e.choiceText)),
-    'alien evolutions reference the System/gift');
+  // Herd Dream moved to the alien side with its words kept (the lead's ruling, 2026-12-26).
+  ok(evos.filter(e => (e.lane === 'alien' || e.lane === 'alien-dark') && e.id !== 'fieldcraft__herd_dream').every(e => /System|gift/i.test(e.flavor) || /System|gift/i.test(e.choiceText)),
+    'alien evolutions reference the System/gift (Herd Dream keeps its own words)');
   ok(evos.filter(e => e.lane === 'human' || e.lane === 'human-deep').every(e => !/System.*gift|the System/i.test(e.flavor)),
     'human evolutions have no System voice');
   const knackEvos = evos.filter(e => e.family === 'latent_knack');

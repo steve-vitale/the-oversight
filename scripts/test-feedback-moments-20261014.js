@@ -268,6 +268,17 @@ const SYSTEM_CYAN = /#4df3ff|#6ec8e6|#4ae8ff|SYSTEM/i;
   const normal = classesOf();
   T.ok('motion on: grounded crit animates (dfx-g-thud) and the System crit bursts (drama-hit)', normal.includes('dfx-g-thud') && normal.includes('drama-hit'), normal.join(','));
   T.ok('motion on: the board shakes', detail._cls.has('drama-shake'));
+  {
+    // The phone's place screen has no .detail: its picture shakes, the page and the choices on it stay.
+    const art = mkEl(), was = global.document.querySelector;
+    global.document.querySelector = q => (q === '.pl .pl-fc-art' ? art : null);
+    global.document.body._cls.clear();
+    global.setTimeout = (cb) => realSetTimeout(() => {}, 0);
+    D.shake(6);
+    global.setTimeout = realSetTimeout;
+    T.ok('in the place screen the picture shakes, not the page', art._cls.has('drama-shake') && !global.document.body._cls.has('drama-shake'), [...global.document.body._cls].join());
+    global.document.querySelector = was;
+  }
   T.ok('grounded crit carries no System cyan or System words', made.every(e => !SYSTEM_CYAN.test(e.innerHTML)), made.map(e => e.innerHTML).filter(h => SYSTEM_CYAN.test(h)).join(' | ').slice(0, 200));
 
   store.oversight_reduce_motion = '1';

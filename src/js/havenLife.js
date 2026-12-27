@@ -4,6 +4,7 @@
 // provides:
 //   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor, the season's put-by), a rival's tribute (rivals.js), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, fewer mouths in a famine and a merit claim on a place (darkPulls.js), a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
+//   - havenUntended() -> [{vid, name, why: 'sick'|'hurt'}]: while the player is at Haven, who lies sick or hurt (under 70) there with nobody at Haven to tend them (nobody at Haven tends: campHealerId); a standing fact, not a line in the log
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
@@ -36,7 +37,7 @@
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
-//   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
+//   - hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
 //   - switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
@@ -48,6 +49,10 @@
   const num = n => Math.round(n || 0).toLocaleString('en-US');
   const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
   const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  // how long they'll wait at the fire, by the rule that closes the card (villageAgency.js fireWaitSays)
+  const waits = (G, openDay, who) => { try { const s = G.fireWaitSays ? G.fireWaitSays(openDay, who) : ''; return s ? ' ' + s : ''; } catch (e) { console.warn('[havenLife] wait words', e && e.message); return ''; } };
+  // silence is an answer (hierarchy.js silenceWaitOut): the wait counts from the evening it was first heard
+  const heardWaits = (G, card, who) => { if (!card || !card.waitsForAnswer) return ''; return waits(G, card.heard == null ? null : card.heard, who); };
   const vname = (G, id) => { try { const v = G._otherVillage ? G._otherVillage(id) : null; return (v && v.name) || 'their fire'; } catch (e) { return 'their fire'; } };
   // Trust changes said in words, never numbers (hierarchy.js trustShiftWords).
   const tw = (G, n) => { try { if (typeof G.trustShiftWords === 'function') return G.trustShiftWords(n); } catch (e) { console.warn('[havenLife] trust words', e && e.message); } return n > 0 ? 'trust grows' : 'trust falls'; };
@@ -79,7 +84,7 @@
         choices: [ch('join', 'Join them'), ch('hold', 'Hold on here')] }),
       answer: (G, p, c) => G.answerFoldOffer(c) },
     { kind: 'beg', when: G => G.state.pendingBeg,
-      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.speaker || 'A speaker'} of ${vname(G, p.villageId)} begs food (~${num(p.amount || 1500)} kcal).`,
+      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.speaker || 'A speaker'} of ${vname(G, p.villageId)} begs food (~${num(p.amount || 1500)} kcal).${waits(G, p.day)}`,
         choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')].concat(buildChoices(G, 'beg')) }),
       answer: (G, p, c) => G.answerBeg(c) },
     // A RAID BUILDING (raidSources.js): a source past its scouts stage, with
@@ -130,7 +135,11 @@
           if (asked.length < maxQ) for (const q of qs) if (asked.indexOf(q[0]) < 0) choices.push(ch('q:' + q[0], q[1]));
           choices.push(ch('moot', 'Call a moot'), ch('vote:reject', 'Turn them away at the fire'));
         }
-        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}`, choices };
+        // What taking them in means for the stores (villageAgency.js
+        // petitionFoodWords, the join card's count). Advice only.
+        let food = '';
+        try { food = G.petitionFoodWords ? ' ' + G.petitionFoodWords(p).text : ''; } catch (e) { console.warn('[havenLife] petition food', e && e.message); }
+        return { eyebrow: 'Petitioners at your fire', text: `${names}${p.cause ? ` (${p.cause})` : ''}.${food}${asked.length >= maxQ && !p.awaitingPlayerVote ? ' The room grows restless — no more questions.' : ''}${p.awaitingPlayerVote && p.waitsAtFire ? waits(G, p.mootDay) : ''}`, choices };
       },
       answer: (G, p, c) => {
         const [a, b] = String(c).split(':');
@@ -228,6 +237,12 @@
     // Put food by (pressure D, 2026-12-18): the bearer reads the land's turn
     // at dawn; Haven puts food by for a season still ahead only once told
     // (foodStore.js havenKnowsLean).
+    // BURIAL (burial.js, w9 2026-12-26): someone means to go and bury their
+    // dead where they lie. Not a request: they go unless they choose to wait.
+    { kind: 'bury', when: G => (G.burialAsk ? G.burialAsk() : null),
+      ask: (G, b) => ({ eyebrow: 'Their dead', text: b.text,
+        choices: [ch('with', 'Go with them', 'At first light, to where they lie'), ch('wait', 'Ask them to wait', 'They may go anyway'), ch('say', 'Say nothing', 'They go at first light')] }),
+      answer: (G, b, c) => G.burialAnswer(c) },
     { kind: 'putby', when: G => (G.putByAskDue ? G.putByAskDue() : null),
       ask: (G, p) => ({ eyebrow: 'The season turns', text: `The land turns lean in ${p.inDays === 1 ? 'a day' : p.inDays + ' days'}, and little is put by. Haven's people do not know it is coming.`,
         choices: [ch('putby', 'Put food by', 'Cooks dry food; fewer hands to wood, water, stone'), ch('later', 'Hands to other work', 'Nothing put by before the lean weeks')] }),
@@ -260,21 +275,27 @@
       },
       answer: (G, p, c) => G.answerRelief(c) },
     { kind: 'aidoffer', when: G => G.state.pendingAidOffer,
-      ask: (G, p) => ({ eyebrow: 'An offer', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} offers ${p.kind} (~${num(p.amount)} kcal, no tribute).`, choices: [ch('accept', 'Accept'), ch('refuse', 'Refuse (pride)')] }),
+      ask: (G, p) => ({ eyebrow: 'An offer', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} offers ${p.kind} (~${num(p.amount)} kcal, no tribute).${waits(G, p.offerDay)}`, choices: [ch('accept', 'Accept'), ch('refuse', 'Refuse (pride)')] }),
       answer: (G, p, c) => G.answerAidOffer(c) },
     { kind: 'aidbeg', when: G => G.state.pendingAidBeg,
-      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} begs food (~${num(p.amount)} kcal).`, choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')] }),
+      ask: (G, p) => ({ eyebrow: 'At the gate', text: `${p.face || 'Someone'} of ${vname(G, p.villageId)} begs food (~${num(p.amount)} kcal).${waits(G, p.begDay)}`, choices: [ch('give', 'Give it'), ch('refuse', 'Refuse')] }),
       answer: (G, p, c) => G.answerAidBeg(c) },
     { kind: 'favor', when: G => G.state.pendingSystemFavor,
-      ask: (G, p) => ({ eyebrow: 'The System collects its favor', text: `${num(p.demandKcal || 1500)} kcal of tribute.`, choices: [ch('pay', 'Pay it'), ch('refuse', 'Refuse')] }),
+      ask: (G, p) => ({ eyebrow: 'The System collects its favor', text: `${num(p.demandKcal || 1500)} kcal of tribute.${heardWaits(G, p, 'It')}`, choices: [ch('pay', 'Pay it'), ch('refuse', 'Refuse')] }),
       answer: (G, p, c) => G.answerSystemFavor(c === 'pay' ? 'pay' : 'refuse') },
     { kind: 'app', many: G => { try { return ((G.mshipState ? G.mshipState() : {}).applications || []); } catch (e) { return []; } },
       key: a => a.id,
       ask: (G, a) => {
-        let why = '';
-        try { why = (G.judgeApplication(a).reasons || []).join(' '); } catch (e) { console.warn('[havenLife] judge', e && e.message); }
-        return { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
-          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')] };
+        let why = '', fed = null;
+        try { const j = G.judgeApplication(a); why = (j.reasons || []).join(' '); fed = j.fed == null ? null : !!j.fed; } catch (e) { console.warn('[havenLife] judge', e && e.message); }
+        // fed: whether Haven can carry them (membership.js foodSupports), the
+        // card's answer field, which a bot reads instead of the words.
+        const o = { eyebrow: 'Asking to join', text: `${a.name}${a.fromVillageName ? ' of ' + a.fromVillageName : ''} — ${a.formerOccupation || 'drifter'} · "${a.reason}"${why ? ' ' + why : ''}`,
+          choices: [ch('accept', 'Accept'), ch('refuse', 'Turn away')], fed };
+        // how long the letter waits (membership.js lettersWaitOut), from the
+        // evening it was first read at Haven
+        o.text += waits(G, a.heard == null ? null : a.heard, 'They');
+        return o;
       },
       answer: (G, a, c) => (c === 'accept' ? G.acceptApplication(a.id) : G.refuseApplication(a.id)) },
     // The realm's links: what each link is waiting on (the Haven panel's link rows).
@@ -297,10 +318,10 @@
       key: x => x.l.id + ':' + x.what,
       ask: (G, x) => {
         const { l, nm } = x;
-        if (x.what === 'demand') return { eyebrow: 'A demand', text: strip(l.pendingDemand.detail), choices: [ch('yes', 'Honor it'), ch('no', 'Refuse')] };
-        if (x.what === 'defense') return { eyebrow: 'The covenant calls', text: `${nm}'s treeline is burning — they call the covenant.`, choices: [ch('send', 'Send villagers (3 days)'), ch('refuse', `Refuse aloud (${tw(G, -10)})`)] };
-        if (x.what === 'tradecall') return { eyebrow: 'A call for help', text: `${nm} asks for help — hands, not tariff.`, choices: [ch('send', 'Send help (priced favor)'), ch('refuse', `Refuse aloud (${tw(G, -4)})`)] };
-        if (x.what === 'crisis') return { eyebrow: 'A challenge', text: `${nm} challenges the ${l.kind === 'covenant' ? 'covenant' : 'charter'} — concede, hold, or release.`, choices: [ch('concede', 'Concede (better terms)'), ch('hold', 'Hold the line'), ch('release', 'Release with honor')] };
+        if (x.what === 'demand') return { eyebrow: 'A demand', text: strip(l.pendingDemand.detail) + heardWaits(G, l.pendingDemand), choices: [ch('yes', 'Honor it'), ch('no', 'Refuse')] };
+        if (x.what === 'defense') return { eyebrow: 'The covenant calls', text: `${nm}'s treeline is burning — they call the covenant.${heardWaits(G, l.pendingDefense)}`, choices: [ch('send', 'Send villagers (3 days)'), ch('refuse', `Refuse aloud (${tw(G, -10)})`)] };
+        if (x.what === 'tradecall') return { eyebrow: 'A call for help', text: `${nm} asks for help — hands, not tariff.${heardWaits(G, l.pendingTradeCall)}`, choices: [ch('send', 'Send help (priced favor)'), ch('refuse', `Refuse aloud (${tw(G, -4)})`)] };
+        if (x.what === 'crisis') return { eyebrow: 'A challenge', text: `${nm} challenges the ${l.kind === 'covenant' ? 'covenant' : 'charter'} — concede, hold, or release.${heardWaits(G, l.pendingCovenantCrisis)}${l.pendingCovenantCrisis && l.pendingCovenantCrisis.waitsForAnswer ? ' Say nothing and it stands as holding firm.' : ''}`, choices: [ch('concede', 'Concede (better terms)'), ch('hold', 'Hold the line'), ch('release', 'Release with honor')] };
         if (x.what === 'reneg') return { eyebrow: 'A new speaker', text: `${nm}'s new speaker wants to talk before the tribute changes — grief delays the verdict.`, choices: [ch('gift', 'Send grain (1,500 kcal)'), ch('visit', 'Send a speaker (2 days)'), ch('wait', 'Let the silence answer')] };
         let rep = null, rnm = 'our speaker';
         try { rep = G.representative(); rnm = rep ? String(G.displayName(rep.id)).split(' ')[0] : rnm; } catch (e) { console.warn('[havenLife] rep', e && e.message); }
@@ -319,7 +340,7 @@
     { kind: 'counter', when: G => G.state.pendingCounter,
       ask: (G, p) => {
         const pv = (G.state.otherVillages || []).find(x => x.id === p.targetId);
-        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
+        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
       },
       answer: (G, p, c) => G.answerCounter(c) },
     { kind: 'warparty', when: G => G.state.pendingRaid,
@@ -470,7 +491,7 @@
             const a = A.ask(this, it);
             if (!a || !a.choices || !a.choices.length) continue;
             const id = A.kind + (A.many ? ':' + A.key(it) : '');
-            out.push({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later });
+            out.push(Object.assign({ id, kind: A.kind, eyebrow: a.eyebrow, text: a.text, choices: a.choices, later: !!a.later }, a.fed != null ? { fed: a.fed } : {}));
           }
         } catch (e) { console.warn('[havenLife] ask ' + A.kind, e && e.message); }
       }
@@ -503,6 +524,36 @@
       const by = {};
       for (const r of distinctNames(this, rows)) by[r.vid] = r.name;
       return by;
+    },
+    // THE UNTENDED (w12 2026-12-25, coordinator after the busy-day trace):
+    // a medic who goes out can leave someone hurt, and on a bare-pantry day
+    // that line scrolls past with everyone else's. Someone lying sick or hurt
+    // with nobody at Haven to tend them is a standing fact, so the Haven
+    // screen shows it for as long as it is true. Known only by being there:
+    // empty unless the player is at Haven.
+    havenUntended() {
+      const v = this.state.village || {};
+      try { if (!this.scholarAtHaven || !this.scholarAtHaven()) return []; } catch (e) { console.warn('[havenLife] untended at', e && e.message); return []; }
+      // Whoever tends at Haven, as the heal check and the rounds read it
+      // (campHealerId): the medic on duty, the player with the skill, anyone
+      // trained, or hands that close wounds. Not the duty holder alone, so
+      // "nobody tending" is never said while someone else is.
+      let tender = null;
+      try { tender = this.campHealerId ? this.campHealerId('haven') : (this.medicDutyHolder ? this.medicDutyHolder() : null); } catch (e) { console.warn('[havenLife] untended medic', e && e.message); }
+      if (tender) return [];
+      let here = [];
+      try { here = this.campPeopleIds ? (this.campPeopleIds('haven') || []) : []; } catch (e) { console.warn('[havenLife] untended here', e && e.message); }
+      const out = [];
+      for (const id of here) {
+        if (id === this.villagerId) continue;
+        const sick = !!(v.sick || {})[id];
+        const hp = (v.health || {})[id];
+        if (!sick && !(typeof hp === 'number' && hp < 70)) continue;
+        let name = '';
+        try { name = this.firstRef ? this.firstRef(id) : this.displayName(id); } catch (e) { console.warn('[havenLife] untended name', e && e.message); }
+        out.push({ vid: id, name, why: sick ? 'sick' : 'hurt' });
+      }
+      return out;
     },
     havenPeople() {
       const out = [];
@@ -558,16 +609,22 @@
         try { holdNow = standing && G.havenYardHold ? G.havenYardHold(vid, standing.task) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); }
         // One line at 390px: the short form; the reason is on the choice.
         const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (holdNow ? ' (' + holdNow.short + ')' : '') : keeps ? 'Keeps the garden' : '';
-        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '',
+        // What the work is likely to bring is said before you ask (w5
+        // 2026-12-24, foodStore.js askFoodRead), beside a day of their own.
+        const own = G.ownDayRead ? G.ownDayRead(vid) : null;
+        const note = own ? (own.kcal < 50 ? `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home next to nothing.` : `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home about ${G.foodAbout(own.kcal)} kcal a day, counting days they bring nothing.`) : '';
+        // A hunt that can hurt them says so here, before you ask (the lead 2026-12-25).
+        const brings = tid => { const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null, risk = tid === 'hunt' && G.huntRiskRead ? G.huntRiskRead(vid) : null; return [r && r.words, risk && risk.words].filter(Boolean).join('. '); };
+        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '', note,
           // THE TASK THEY ALREADY DO (w13 r4, lead 2026-12-18 after the
           // busy-work audit: 35% of forage asks re-asked a standing task and
           // changed nothing): its choice is the honest state, "Doing it each
           // day", not a press (now: true; playloop-haven.js draws it as text).
           // Any other yard ask a muster holds is blocked with its reason (w11 r7).
           opts: Object.entries(tasks).map(([tid, t]) => {
-            if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label: `"${phr[tid] || t.name}"`, sub: 'Doing it each day', ok: false, now: true, why: '' };
+            if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label: `"${phr[tid] || t.name}"`, sub: ['Doing it each day', brings(tid)].filter(Boolean).join('. '), ok: false, now: true, why: '' };
             const h = hold(tid);
-            return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() };
+            return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : [c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : '', brings(tid)].filter(Boolean).join('. '); } catch (e) { return ''; } })() };
           }) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
       if (comm.level !== 'none' && free) {
@@ -668,8 +725,9 @@
     },
     havenTalkState(vid) {
       const c = this.convoUI(vid);
-      const ts = (c.transcript || []).filter(t => t && t.text);
-      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id) })) };
+      // aside: how they look as they say it (conversation.js convoPastNote)
+      const ts = (c.transcript || []).filter(t => t && t.text).map(t => t.aside || t.shown ? { who: t.who, text: (t.aside ? t.aside + ' ' : '') + (t.shown || t.text) } : t);
+      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id), sub: x.sub || (x.id === 'invite_party' && this.standWord ? this.standWord(vid) : '') })) };
     },
     havenTalkReply(vid, choiceId) {
       const L = this.havenLifeLog();
@@ -717,7 +775,9 @@
         why: ok ? '' : `${sub}; the woodpile has ${pile}${pack ? `, your pack ${pack},` : ''} of the 10 wood` };
     },
     havenGatherings() {
-      const G = this, out = [];
+      // late: rows that wait at the bottom of the fire's list (a body's
+      // Butcher, never beside its Bury).
+      const G = this, out = [], late = [];
       // WATER (favor-water.js, blind study 1): what you carry can go into the
       // cistern; when it runs short, someone can be asked to fetch it.
       try {
@@ -778,6 +838,16 @@
         const fc = G.havenFeastCard();
         out.push({ id: 'feast', label: fc.cost ? `Host a feast (${num(fc.cost)} kcal)` : 'Host a feast', sub: fc.endsDay ? 'Everyone at Haven; it ends the day' : `Everyone at Haven, ${fc.timeWord}`, ok: true, opens: true });
       } catch (e) { console.warn('[havenLife] feast', e && e.message); }
+      // The dead at the fire, not yet buried (w9 2026-12-24): a bearer the
+      // village brought home lies by the dug grave, "the filling of it is
+      // yours" (recoverBearer). The body's own rows (journeys bodiesHere),
+      // each run by bodyDo; Search opens the pack sheet on the body.
+      try {
+        for (const b of (G.bodiesHere ? G.bodiesHere() : [])) {
+          const nm = b.who ? String(b.who).split(' ')[0] : '';
+          for (const r of b.rows) (r.dark ? late : out).push({ id: `body:${b.id}:${r.verb}`, label: r.verb === 'look' ? `Look at ${nm || 'the body'}` : r.verb === 'words' ? `Say a few words for ${nm || 'them'}` : r.verb === 'bury' ? (b.ash ? `Bury ${nm ? nm + "'s" : 'the'} ashes` : `Bury ${nm || 'them'}`) : r.label, sub: r.sub, ok: r.ok !== false, why: r.why || '', opens: r.verb === 'search', dark: !!r.dark });
+        }
+      } catch (e) { console.warn('[havenLife] bodies', e && e.message); }
       try {
         for (const g of (G.graves ? G.graves() : [])) {
           if (!g.respectsPaid) out.push({ id: 'respects:' + g.id, label: `Say a few words for ${g.name || 'the dead'}`, sub: 'At the marker by the fire', ok: true });
@@ -867,7 +937,7 @@
             // feast, the row shows shut with the refusal's own words.
             let blk = null;
             try { blk = G.allianceBlock ? G.allianceBlock(v.id) : null; } catch (e) { console.warn('[havenLife] allianceBlock', e && e.message); }
-            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: '', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
+            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: 'A feast, 1,500 kcal. No one bows, and no tribute.', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
           }
           // SOW A FEUD (roads.js): two neighbours against each other.
           if (G.feudPairs && canPledge) {
@@ -931,7 +1001,7 @@
           for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: shield`, sub: '', ok: true });
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
-      return out;
+      return out.concat(late);
     },
     // ---- the evening fire: one line per village (w10 2026-12-23) ----
     // Where every ask and every row of the fire lives on the evening's
@@ -1094,6 +1164,7 @@
       if (k === 'fetchwater') return { ok: G.askForWater().ok };
       if (k === 'creekdrink') { const r = G.drinkCisternCreek(); return { ok: !!r, result: r }; }
       if (k === 'creekfill') { const n0 = (G.state.scholar.water || []).length; G.fillWater({ unboiled: true }); return { ok: (G.state.scholar.water || []).length > n0 }; }
+      if (k === 'body') { const r = G.bodyDo(a, b, arg); return { ok: !!(r && r.ok), why: r && r.why, ui: r && r.ui, result: r }; }
       if (k === 'respects') return { ok: !!G.payGraveRespects(a) };
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }

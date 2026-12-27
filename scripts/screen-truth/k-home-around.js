@@ -22,6 +22,9 @@ SCENES['k-home-around'] = async (P, ok) => {
     G.woodCount = () => 0;
     const ha = G.hasAbility; G.hasAbility = (id) => (id === 'swimmer' ? false : ha.call(G, id));
     G.state.journey = null; G.map.px = A.x; G.map.py = A.y; G.pendingEncounter = null;
+    // Nothing about: a beast that hears you comes onto your ground (monsterComing).
+    G.state.worldMonsters = []; G.state.scholar.monster = null; G.wanderer = null; G.state.wandererNextDay = G.state.scholar.day + 9;
+    for (const q of [A, C, S]) G.tileAt(q.x, q.y).wildlife = {};
     const s = G.state.scholar; s.dayTicks = (G.TIME.TICKS_PER_PART || 128) + 2;
     return { h, A, C };
   });

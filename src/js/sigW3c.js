@@ -102,7 +102,9 @@
     try { roster = ((game.state || {}).village || {}).roster || []; } catch (e) {}
     var dead = corpses.filter(function (c) { return roster.indexOf(c.villagerId) === -1; });
     var known = dead.filter(function (c) { return c.deathKnown; });
-    var pool = known.length ? known : dead;
+    // Only a death the bearer knows of (w9 2026-12-25): a face they do not
+    // know is dead would tell them before anyone did. None known: a stranger.
+    var pool = known;
     if (!pool.length) return { name: 'a stranger', vid: null, stranger: true, line: null, abilities: [], cause: null };
     var c = pool[Math.floor(Math.random() * pool.length)];
     // A REAL line they said: the village-wide conversation memory
@@ -667,11 +669,11 @@
         if (cb.cbCoherence !== 0) out += '<button class="self-btn" id="c-funeral" title="Speak to it AS the person. Say goodbye properly. (The funeral)">🕯 Funeral</button>';
         if (!cb.cbNamed) out += '<button class="self-btn" id="c-nameit" title="Name it as NOT them — the village\'s naming debate as combat.">📛 Name it</button>';
       }
-      if (live('buffering')) out += '<button class="self-btn" id="c-closeeyes" title="Close your eyes — your next strike finds the faintest frame, but you won\'t see its announcements.">🙈 Close eyes</button>';
+      if (live('buffering')) out += '<button class="self-btn" id="c-closeeyes" title="Next strike finds the faintest frame. You miss its announcements.">🙈 Close eyes</button>';
       var ad = live('ad_break');
       if (ad && ad.adActive) {
         if (ad.adActive.progress >= ad.adActive.skipAt) out += '<button class="self-btn" id="c-skipad" title="Skip the ad.">⏭ Skip ad</button>';
-        out += '<button class="self-btn" id="c-lookaway" title="Look away — the ad\'s power is that you WATCH. Its gains starve; your next strike is blind.">👀 Look away</button>';
+        out += '<button class="self-btn" id="c-lookaway" title="Unwatched, its gains starve. Your next strike is blind.">👀 Look away</button>';
       }
       return out;
     },

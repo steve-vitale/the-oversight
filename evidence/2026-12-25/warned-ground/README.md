@@ -156,3 +156,205 @@ The Network has one staged proof, in the test, for all three of its pieces.
 
 The campaign 16 keeps its terms, seeds and guards; its after arm is this commit's
 `src` in place of 1463e5b814's. No run of it had started.
+
+### Results (352 fights, all finished)
+
+Totals over 32 fights an arm, 384 helpers. Before = ae55464812; fix only = 1463e5b814;
+fix + rule = b159cc059a. Whole reading with intervals: `learned-read.txt`; rows:
+`learned-fights.jsonl.gz`.
+
+| The Herald | before | fix only | fix + rule (learned as it goes) | never learned | all known |
+|---|---|---|---|---|---|
+| helpers fallen | 70 | 0 | 0 | 53 | 0 |
+| ran | 307 | 144 | 168 | 318 | 139 |
+| helper health lost | 16,375 | 4,941 | 5,710 | 15,796 | 4,801 |
+| bearer health lost | 188 | 331 | 301 | 46 | 398 |
+| rounds | 967 | 586 | 632 | 1,125 | 576 |
+| won | 32 | 31 | 31 | 32 | 31 |
+
+The surprise costs 28 more helper health a fight than knowing it all [8, 56], and
+nobody's life. The bearer never died.
+
+| The Finale's first two fights | crew: before | fix only | fix + rule | opening: before | fix only | fix + rule |
+|---|---|---|---|---|---|---|
+| helpers fallen | 21 | 63 | 30 | 56 | 24 | 28 |
+| ran | 178 | 48 | 143 | 61 | 26 | 35 |
+| helper health lost | 10,262 | 7,531 | 9,684 | 8,113 | 3,173 | 4,097 |
+| bearer deaths | 14 | 13 | 14 | 12 | 13 | 14 |
+| rounds | 141 | 224 | 166 | 507 | 408 | 445 |
+| won | 0 | 0 | 0 | 14 | 10 | 11 |
+
+**What this can't show.** The crew fight was lost every time on every build: the staged
+party is a fresh bearer with no late gear and twelve helpers. It can't speak to wins.
+The opening went from 14 won to 11 (-0.09 a fight, [-0.28, +0.09]): nothing, or a real
+drop too small for 32 fights to separate. Bearer deaths there, 12 to 14, likewise.
+
+### The Finale with real late parties: terms, fixed before any of these runs
+
+**Where the parties come from.** None of 192 finished ordinary runs (160 `capable`, 32
+`playloop`, 120 days) ever fought any part of the Finale; their 72 wins all came at the
+Table. The road bot does meet it (`scripts/endgame-reach.js`, ROAD=1, 180 days: `capable`
+plus a layer that calls coalitions and marches on titans): 57 of 64 earlier runs met the
+crew, day 111, with 40 to 43 people beside the bearer in the middle case. So these
+parties stand for a player who sets out after titans, not for ordinary play. The twelve
+used above were far too few.
+
+1. The road bot plays seeds 716201-716212 on ae55464812 with `capture.js`, which only
+   reads: the whole saved game is kept the moment before the crew fight opens, and again
+   before the opening does. If fewer than four seeds give a state for a fight, more seeds
+   run in order until four do, and the number is stated.
+2. For each fight, the four states nearest the middle: the sum of the distances from
+   the median, each divided by its interquartile range, in helpers beside the bearer,
+   bearer health and number of abilities. Ties go to the lower seed. Chosen before
+   any staged fight is run, and listed here with the rest.
+3. `full-party.js` loads the saved game and opens the fight, on seeds 716301-716316 for
+   each of the four parties: 64 fights an arm for the crew and 64 for the opening.
+   Two arms: before (ae55464812) and fix + rule (b159cc059a). 256 fights.
+   The bearer is played by the fight-choice bot, as above. What the save knows of the
+   foes' blows it keeps; the rest is learned as the game teaches.
+4. Reported: won, bearer deaths, helpers fallen and ran, helper and bearer health
+   lost, rounds, foe health left; in total and for each party.
+5. **Sixteen seeds on each of four parties is four parties, not 64 independent
+   fights.** The interval resamples parties and then seeds within them. With four
+   parties it will be wide, and it says little about parties unlike these.
+6. If the crew is still never beaten, that is reported as its own finding.
+
+**The parties chosen** (2026-12-25, before any staged fight ran). All twelve road-bot runs
+finished; 11 met the crew and 10 the opening. Middle case: crew 37 people beside a bearer
+at 100 health with 6 abilities; opening 29.5, 100 and 6. Nearest four, with their people
+and health:
+crew 716201 (37, 99), 716205 (40, 97), 716209 (32, 100), 716210 (43, 100);
+opening 716209 (29, 100), 716205 (32, 100), 716203 (26, 100), 716210 (39, 100).
+
+### The Finale with real late parties: result
+
+256 fights, 64 an arm for each fight. **Sixteen seeds on each of four parties is four
+parties, not 64 independent fights**; the intervals resample parties, then seeds.
+
+| crew, 32 to 43 people | before | fix + rule | a fight |
+|---|---|---|---|
+| Won | 20 | 26 | +0.09 [-0.08, 0.27] |
+| One of the crew got away | 40 | 37 | |
+| Fled / lost | 3 / 1 | 1 / 0 | |
+| Helpers fallen | 361 | 347 | -0.2 [-1.7, 0.9] |
+| Helpers who ran | 1,551 | 1,432 | -1.9 [-4.3, 0.6] |
+| Helper health lost | 111,688 | 107,204 | -70 [-221, 58] |
+| Bearer health lost | 867 | 586 | -4 [-13, 2] |
+
+| opening, 26 to 39 people | before | fix + rule | a fight |
+|---|---|---|---|
+| Won | 59 | 63 | +0.06 [0.00, 0.22] |
+| Helpers fallen | 99 | 20 | -1.2 [-3.7, 0.0] |
+| Helpers who ran | 116 | 58 | -0.9 [-2.7, 0.0] |
+| Rounds | 1,386 | 747 | -10 [-32, 0.1] |
+
+- **The crew can be beaten** by the parties who really come. The 0 of 96 above was the
+  dozen people, far too few.
+- Nothing is clearly better or worse in the crew fight. In the opening everything leans
+  the right way, but nearly all of it is one party, 716209 (92 fallen before, 17 after);
+  the other three win every time either way.
+- **77 of the 128 crew fights end with one of the three getting away** (in the
+  one read turn by turn, the Network Note, badly hurt). The node then holds and must be faced again,
+  with its wounds kept. The words say "The coalition falls back in good order", though
+  it was the enemy that ran. Not changed here.
+- Bearer health lost can be below zero: some gifts heal in the fight.
+- These parties stand for a player who sets out after titans. No ordinary run has met
+  the Finale.
+
+This tip's quick: 668 passed, 4 failed, the four stale proofs known before it.
+
+## The campaign 16: result
+
+Seeds 716101-716116, before ae55464812, after b159cc059a, read once. Both guards hold.
+
+| | before | after | a run |
+|---|---|---|---|
+| **Resident-days, shared window** | 15,345 | 15,191 | **-10 [-25, 1]** |
+| **Lost Havens** | 1 | 1 | the same seed |
+| Resident-days, whole run | 17,058 | 15,231 | -114 [-218, -36]; a won run stops counting |
+| Table wins | 12 | 14 | |
+| Helpers fallen in party fights | 15 | 22 | +0.44 [0.13, 0.81] |
+| Deaths, everyone | 67 | 81 | +0.88 [0.13, 1.88] |
+| Helper health lost | 4,408 | 5,163 | +47 [-11, 109] |
+| Bearer deaths | 3 | 3 | the same fights: Audit, Gavel, Reunion |
+
+**Every helper who fell, in both arms, fell in a fight with people**: 37 fights before,
+42 after, 15 and 22 fallen, 2,148 and 2,760 health. No beast killed a helper in 32
+runs, and nobody met the Herald or the Finale, so the large gains above are not in
+these runs. By foe: `campaign-16-by-foe.txt`. In 11 of the 12 pairs that split, the
+first fight that differs is with a beast and every earlier fight with people is the
+same in both. So the seven may be drift. The 480 staged fights had no people in them,
+and a stranger's raised weapon does mark ground that helpers now stay off, so it was
+tested next.
+
+## Fights with people: terms, fixed before any of them is played
+
+1. ae55464812 plays `playloop` on fresh seeds 716401-716416, 120 days, with
+   `capture-people.js`, which only reads: the whole saved game is kept the moment
+   before a fight with a person opens with two or more of ours beside the bearer.
+2. `people-fight.js` loads each saved game and opens that same fight on ae55464812 and
+   on b159cc059a, eight seeds each (716501-716508), the fight-choice bot as bearer.
+3. The branch waits if helpers fallen, or helper health lost, a fight is clearly up:
+   95% interval wholly above zero. The interval resamples the saved fights and then the
+   seeds within them; eight plays of one fight are not eight fights.
+4. Reported beside it: bearer health and deaths, rounds, won, turns begun with ground
+   marked and turns ended on it.
+
+### Added before any of these fights was played (the lead's, 2026-12-25)
+
+5. "Not clear" is not enough if it leans the same way, because helpers fallen already
+   rose clearly once ([0.13, 0.81] a run). After the first read-out the branch merges
+   only if helpers fallen a fight come out level or lower, or the interval's upper end
+   is at or under **+0.05 a fight** (one helper in twenty fights), which is named here
+   as small. Otherwise sixteen more run seeds are kept and played the same way
+   (716417-716432), and everything is read once more, together. That second reading is
+   the last; if it still passes neither test, the branch waits.
+6. The cause is recorded, not only the count. For each helper turn: whether it began on
+   marked ground, whether they left it, whether they struck, or did neither; how many
+   of ours could reach an enemy when it ended. For each fight, its length. For each
+   helper who fell: who was beside them (friends, the bearer, foes), how near the
+   nearest friend was, and how many of ours were in reach of an enemy.
+
+### Result: 32 saved fights from 15 runs, 512 plays
+
+Eleven plays in each arm opened no fight at all (the same eleven, four of the saved
+meetings), so 245 are compared with 245.
+
+| | before | after | a fight, 95% |
+|---|---|---|---|
+| helpers fallen | 21 | 12 | -0.04 [-0.09, 0.00] |
+| helper health lost | 2,147 | 739 | -5.7 [-12.8, -0.2] |
+| bearer health lost | 210 | 166 | -0.2 [-1.5, 0.7] |
+| bearer deaths, fights lost | 0 | 0 | |
+| won | 244 | 243 | |
+| rounds | 776 | 746 | -0.12 [-0.29, -0.01] |
+| helper turns begun on marked ground | 170 | 148 | |
+| of those, still on it at the end | 93 | 40 | -0.22 [-0.39, -0.06] |
+| helper turns with a strike | 1,065 | 1,086 | |
+| helper turns with neither a strike nor another act | 931 | 808 | |
+
+Helpers fallen come out lower, and the interval ends at 0.00: it meets the terms at the
+first reading, so seeds 716417-716432 are not used. Only seven of the 32 fights ever
+lost anybody. Five came out level and two better (3 to 0 and 5 to 0), so the size
+of the gain rests on two fights; that it does no harm rests on all of them.
+
+**The cause.** Leaving the ground did not cost strikes, and fights did not get longer.
+Everyone who fell, in both arms, had a friend beside them, and it was mostly the bearer
+(16 of 21, and 11 of 12); few had a foe beside them. Nobody fell for being left alone.
+So nothing here explains the ordinary runs' rise in helpers fallen (+0.13 to +0.81 a
+run). These are fights with strangers met on the way; fights between Havens were not
+played.
+
+### The -114 whole-run resident-days, split
+
+In all, -1,827 days over sixteen pairs. 1,673 of them (92%) are days only one of the two
+runs was still playing, and every one of those runs had stopped because it won at the
+Table: eight runs won sooner with the branch, one two days later. The other
+154 are days both were playing with fewer people: 716104 (-91), 716103 (-64),
+716101 (-26) and 716112 (-6), 716109 (-5), against +38 in four others. So it is mostly
+winning sooner; the part that is people lost is the shared-window number.
+**Why they win sooner was not looked for**, and two more wins in sixteen could be chance.
+
+**Ordinary runs never met the Herald or the Finale.** The large gains above are for
+players who go after titans. For everyone else this change is about even, with the
+question about people still open.

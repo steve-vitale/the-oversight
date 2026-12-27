@@ -386,7 +386,7 @@ const ACC = ['acc1', 'acc2', 'acc3', 'acc4'];
   if (hw.length >= 2) T.ok(`...the next inherits ${share} of 30 = ${Math.floor(30 * share)}`, hw[1].inheritedBond === Math.floor(30 * share));
   T.ok('fixture: the successor wears at least one keepsake of their own', hw.length >= 1, 'successor wears no keepsake — pick another seed');
   T.ok('the dead bearer\'s keepsakes themselves stay buried', !heir.inventory.concat(Object.values(heir.equipped)).some(i => i && i.owner === old));
-  T.ok('it is said aloud', ml.some(l => /Keepsake bond carried on: \+/.test(l)));
+  T.ok('it is said aloud', ml.some(l => /Your own .+ sits heavier for it/.test(l) && !/\d/.test(l)));
   T.ok('a sheet left open for a buried keepsake is gone', !heir.relicChoices);
   T.ok('inherited bond is real bond: levels answer to it', hw.length >= 1 && Game.keepsakeLevel(hw[0]) >= 1);
   // CONTROL: the same death with the inheritance hook removed -> bond 0

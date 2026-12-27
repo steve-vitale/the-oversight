@@ -19,6 +19,13 @@
 //   - gardenNeedsWeeding(plot, day)
 //   - gardenDryToday(day)
 //   - gardenSowChoice(vid)
+//   - gardenMaySow(vid)
+//   - gardenSowReasons(vid)
+//   - gardenGrowsWildHere(pid)
+//   - gardenInSeason(pid, day)
+//   - gardenSeedFor(vid, pid)
+//   - gardenTakeSeed(vid, pid, seed)
+//   - gardenKeeperOffer()
 //   - gardenWorkDue(vid)
 //   - gardenTickBeds()
 //   - gardenCapacityHint()
@@ -44,6 +51,7 @@
 //   - gardenKeeperWhy(vid) -> why the keeper is not on the beds today, '' when free
 //   - setGardenKeeper(vid)
 //   - gardenKeeperTurn()
+//   - gardenKeeperStayToday() -> {ok}: the player asks the keeper who means to go for food to keep the beds today; trust at 50 or a warm or gentle temper says yes
 //   - gardenWeedFactor(plot)
 //   - gardenExpectedUnits(pid)
 //   - gardenSowValue(pid, form, vid) -> {units, kcalHarvest, ripeDay, ripeIn, frost, perDay, again, longWait, laborDays}
@@ -58,6 +66,7 @@
 //   - gardenGlassCap()
 //   - gardenLights()
 //   - gardenUnderGlass(plot)
+//   - gardenSowSeasonGate(vid)
 //   - gardenMagicTakes(plot, day)
 //   - gardenGlazeMaterials(vid) -> {use, work, wood}|null
 //   - gardenGlazeGate(vid) -> {ok, short, reason, mat}
@@ -70,6 +79,7 @@
 //   - gardenForageWords(kcal, forageDay)
 //   - gardenMagicWho(known)
 //   - gardenOutlook() -> {say, cold, lights, magic}
+//   - gardenKnows() -> {magic, glass}: the garden magic (gardenMagicKnown) and whether glass (a light at Haven, or one the player can build) are known to the player; the card's line and the sow refusal both read it
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
 //   - care_not_chores: weeds cost yield, never a crop within days: a bed weeded within care.weedGraceDays loses nothing, each weedy growing day after takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTickBeds)
@@ -86,9 +96,13 @@
 //   - honest_sowing: the sow choice says the day a crop ripens and, for a known plant, what a harvest gives and how often (code: gardenSowValue)
 //   - wild_takes: each day a crop stands in an open bed the wild takes wild.takePerDay of it, so a crop that grows for weeks keeps little and one garden magic brings on in days keeps most; Steve: "Growing things without garden magic should be basically pointless." (code: gardenWildFactor, gardenTickBeds, gardenBedKcal, gardenSowValue)
 //   - winter_needs_glass: in a cold or frozen season garden magic takes only on a bed under a glazed light, and nothing grows there without magic; a bed under a light takes no frost; Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter." (code: gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds)
+//   - winter_sowing_needs_magic_and_glass: on a cold or frozen day nobody sows a bed unless it is under a glazed light and garden magic is to hand (a resident: their own or a caster at Haven; the player: magic they know of), the one rule for residents and the player, with the reason said and nothing taken; beds already in the ground are left as they are; Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter." (code: gardenSowSeasonGate, gardenSowChoice; game.js gardenGate sow, sowPlot)
 //   - greenhouse_is_work: a light is built by days of a person's work and Haven's wood and glazing (rawhide, oiled cloth, or fiber woven on the spot), up to what Haven's size and people can roof; the keeper builds one only on a day the beds need nothing and someone at Haven works garden magic (code: gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue, gardenWorkDue; game.js resolveOneAssignment garden, gardenChoices glaze)
 //   - glaze_one_decision: the player's light is one decision, not presses (Steve 2026-12-18: "Make sure there's no busy work"): offered only where the player knows someone at Haven works garden magic (the keeper's own rule, as the player knows it: gardenMagicKnown), one press gives the player's day and whoever keeps the garden finishes the rest on their own garden days; while they are on it there is nothing to press, and with nobody to finish it the choice says so (code: gardenGlazeHand, gardenGlazeOffer; game.js gardenChoices, gardenGate glaze)
 //   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
+//   - who_sows: a resident sows when they work garden magic, have a trade that works plants, or have brought in sowing.learnedHarvests harvests at Haven; anyone else weeds and harvests; the player is not gated (code: gardenMaySow, gardenSowChoice)
+//   - seed_is_real: a resident's seed is gathered from a plant that grows wild here and is in season, its gathering charged as labour, or sowing.seedUnits units taken from their own store or a named pantry row, never when Haven is down to its last night; no seed, no sowing (code: gardenSeedFor, gardenTakeSeed, villagerSowPlot)
+//   - keeper_by_asking: a resident whose hands make plants grow asks a keeper who took the beds up and cannot sow them; the keeper answers by temperament or sharing (volunteer.keepsBeds), aloud; a keeper the player named is never asked; each pair asks once (code: gardenKeeperOffer, gardenKeeperTurn, setGardenKeeper)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 //   - honest_card: the garden card says what a bed is worth against a day's foraging, plain and with the strongest garden magic the player knows of (their own, or a resident whose cast they saw), under the glass of the bed it goes in and through the seasons ahead; a resident's unseen magic does not show; Steve: "If you don't know, it doesn't show." (code: gardenMagicKnown, gardenBedWorth, gardenOutlook, game.js gardenChoices and gardenSeedNote, playloop.js gardenCard)
 // consumes:
@@ -286,6 +300,37 @@
     gardenUnderGlass(plot) {
       const i = this.gardenPlots().indexOf(plot);
       return i >= 0 && i < this.gardenLights();
+    },
+    // SOWING IN THE COLD (w8 2026-12-26, the lead's decision; Steve: "Garden
+    // magic is the only way to cultivate in winter.", "Greenhouse needed to
+    // grow in winter."): on a cold or frozen day a bed is sown only if the bed
+    // it goes in (the first empty one) is under a glazed light and garden
+    // magic is to hand: for a resident their own or a caster at Haven, for the
+    // player magic they know of (gardenMagicKnown: "If you don't know, it
+    // doesn't show"). One rule for residents and the player. It looks at the
+    // sowing day only: a bed sown before the cold, or already in the ground,
+    // is left to the seasons (gardenTickBeds). -> {ok, why}
+    gardenSowSeasonGate(vid = this.villagerId) {
+      if (!this.gardenColdDay()) return { ok: true, why: '' };
+      const lights = this.gardenLights(), bed = this.gardenPlots().findIndex(p => !p.pid && !p.dead), glass = bed >= 0 && bed < lights;
+      const player = vid === this.villagerId, knows = player ? this.gardenKnows() : null;
+      const magic = player ? knows.magic.length > 0 : !!(this.gardenMagicPlan(vid) || this.gardenMagicAtHaven());
+      if (glass && magic) return { ok: true, why: '' };
+      if (!player) return { ok: false, why: glass ? 'The cold has come: a bed under glass still needs garden magic to grow. Nothing is sown.'
+        : magic ? 'The cold has come: nothing takes outside glass. Sow under a glazed light.'
+        : 'The cold has come: nothing grows now without garden magic, and that only under glass. Nothing is sown.' };
+      // The player is told only what they know of ("If you don't know, it
+      // doesn't show."): garden magic once they know some, glass once Haven
+      // has a light or they can build one (gardenKnows, as the card's line);
+      // else what a gardener would see.
+      const glassKnown = knows.glass;
+      let why;
+      if (!magic) why = glassKnown ? 'It is too cold for anything to grow now, under glass or out. Nothing is sown.'
+        : 'It is too cold for anything to grow now. Nothing is sown.';
+      else if (!glassKnown) why = 'The cold has come: even garden magic grows nothing in the open now. Nothing is sown.';
+      else if (!lights) why = 'The cold has come: garden magic grows a bed now only under glass. Glaze a light first. Nothing is sown.';
+      else why = 'The cold has come: nothing takes outside glass, and every bed under glass is sown. Nothing is sown.';
+      return { ok: false, why };
     },
     // Garden magic takes on a growing bed, except in the cold outside glass.
     gardenMagicTakes(plot, d = day()) {
@@ -506,15 +551,24 @@
     },
     // The garden in one honest line for the card: what a bed is worth with
     // the magic, glass and season the player knows of.
+    // What the player knows of, for their words: the garden magic they know
+    // (own or witnessed) and glass (a light at Haven, or one they can build,
+    // which gardenGlazeOffer shows only to someone who knows garden magic).
+    gardenKnows() {
+      const magic = this.gardenMagicKnown();
+      return { magic, glass: this.gardenLights() > 0 || !this.gardenGlazeOffer().hidden };
+    },
     gardenOutlook() {
-      const known = this.gardenMagicKnown(), cold = this.gardenColdDay(), lights = this.gardenLights();
+      const knows = this.gardenKnows(), known = knows.magic, cold = this.gardenColdDay(), lights = this.gardenLights();
       const who = this.gardenMagicWho(known[0]), Who = who.charAt(0).toUpperCase() + who.slice(1);
       let say;
+      // "If you don't know, it doesn't show.": garden magic and glass are
+      // named only once known (gardenKnows, as the sow refusal).
       if (cold) {
-        if (!known.length) say = 'The cold has come: nothing grows now without garden magic, and that only under glass.';
-        else if (!lights) say = `The cold has come: ${who} garden magic grows a bed only under glass. Glaze a light first.`;
+        if (!known.length) say = knows.glass ? 'It is too cold for anything to grow now, under glass or out.' : 'It is too cold for anything to grow now.';
+        else if (!lights) say = knows.glass ? `The cold has come: ${who} garden magic grows a bed only under glass. Glaze a light first.` : `The cold has come: even ${who} garden magic grows nothing in the open now.`;
         else say = `The cold has come: only ${lights === 1 ? 'the bed under glass grows' : 'the ' + lights + ' beds under glass grow'}, by ${who} garden magic.`;
-      } else if (!known.length) say = 'Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.';
+      } else if (!known.length) say = 'A bed gives little: the wild takes most of a crop that grows for weeks.';
       else say = `${Who} garden magic brings a bed on in days, before the wild takes it.`;
       return { say, cold, lights, magic: known[0] || null };
     },
@@ -525,6 +579,10 @@
     },
     gardenHarvestTaken(plot, harvestedDay) {
       const profile = this.gardenCropProfile(plot);
+      const corn = plot.magicCorn;
+      if (corn && corn.yield === plot.magicYield && this.giftTaught && this.gardenHarvestUnits(plot) > this.gardenHarvestUnits({ ...plot, magicYield: corn.bare }))
+        this.giftTaught(corn.who, 'cornucopia', 'garden');
+      delete plot.magicCorn;
       plot.lastHarvest = harvestedDay;
       plot.magicGrowth = 0; plot.magicYield = 1;
       if (profile.version === 2) { plot.pickedUnits = 0; plot.growDays = 0; plot.dryDays = 0; plot.ripeOn = 0; plot.weeds = 0; plot.lastTend = harvestedDay; plot.weedOwed = 0; plot.wildDays = 0; }
@@ -633,12 +691,109 @@
       const d=day();
       return this.gardenPlots().some(p=>p.pid&&!p.dead&&this.plotRipe(p,d)&&['safe','cook'].includes((this.data.plants||[]).find(x=>x.id===p.pid)?.edibility)&&!this.gardenWaitsInGround(p,d));
     },
-    // The crop this resident would sow in an empty bed: one they know, safe
-    // to eat, that the seasons ahead let ripen, best food per bed-day. Only
-    // green hands sow (a trade that works plants); others weed and harvest.
-    gardenSowChoice(vid) {
+    // WHO SOWS (w8 2026-12-25, the lead's decision): a resident sows when
+    // their hands make plants grow (garden magic), when they have learned
+    // the rows by bringing in sowing.learnedHarvests harvests at Haven, or
+    // when their trade works plants. Anyone else weeds and harvests. The
+    // player is not gated here: sowPlot sows any plant they know or have a
+    // guide for. Before, only the trade counted, and a resident whose gift
+    // was making plants grow never sowed a bed (w12's census: 16 playloop
+    // and 35 capable runs of 64 with garden magic held and nothing sown).
+    gardenMaySow(vid) {
+      const r = this.gardenSowReasons(vid);
+      return !!(r && (r.trade || r.magic || r.learned));
+    },
+    // gardenSowReasons(vid): which of the three lets this resident sow, each
+    // on its own: a trade that works plants, garden magic, or learned rows
+    // (sowing.learnedHarvests harvests brought in at Haven). Read only, and
+    // the one place the rule lives, so a census can say why each bed was
+    // sown. -> {trade, magic, learned}, or null for the player or nobody.
+    gardenSowReasons(vid) {
+      if (vid == null || vid === this.villagerId) return null;
       const occ = String(this.getPerson(vid)?.formerOccupation || '').toLowerCase();
-      if (!['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w))) return null;
+      const trade = ['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w));
+      const magic = !!this.gardenMagicPlan(vid);
+      const need = Number((rules().sowing || {}).learnedHarvests);
+      const n = ((this.state.village || {}).gardenHarvests || {})[vid] || 0;
+      const learned = Number.isFinite(need) && need > 0 && n >= need;
+      return { trade, magic, learned };
+    },
+    // gardenGrowsWildHere(pid): the plant grows wild on Haven's ground: the
+    // region's own forage table, its bushes, or a nut of its trees (the same
+    // pools cellPlantSpecies draws the wild from).
+    gardenGrowsWildHere(pid) {
+      try {
+        if (Object.prototype.hasOwnProperty.call(((this.biome && this.biome()) || {}).forageTable || {}, pid)) return true;
+        if ((this.regionBushes ? this.regionBushes() : []).includes(pid)) return true;
+        const trees = (this.regionFlora ? this.regionFlora().trees : null) || [];
+        return trees.some(t => t && t.nut === pid);
+      } catch (e) { console.warn('[garden] wild here', e); return false; }
+    },
+    // gardenInSeason(pid, d): the plant is out to gather today (plants.json
+    // seasons against the region's own season id; a plant with no seasons
+    // listed is always out).
+    gardenInSeason(pid, d = day()) {
+      const plant = (this.data.plants || []).find(p => p.id === pid);
+      const list = (plant && plant.seasons) || [];
+      if (!list.length) return true;
+      let id = null;
+      try { id = this.season ? this.season(d).id : null; } catch (e) { console.warn('[garden] season', e); }
+      return id != null && list.includes(id);
+    },
+    // THE SEED IS REAL (w8 2026-12-25, the lead's decision): a resident's
+    // seed comes from somewhere. Gathered: the plant grows wild here and is
+    // in season, and gathering sowing.seedUnits units costs the time a day
+    // of foraging takes to bring in that much of it. Carried: seedUnits of
+    // it in their own store. Pantry: seedUnits of it the bearer brought home
+    // with its name on it (forage brought in by residents is plain "Foraged
+    // food" and holds no seed), never when Haven is down to its last night.
+    // No seed, no sowing. -> {how, labourDays, units} or null
+    gardenSeedFor(vid, pid) {
+      const C = rules().sowing || {}, units = Math.max(1, Number(C.seedUnits) || 2);
+      const plant = (this.data.plants || []).find(p => p.id === pid);
+      if (!plant) return null;
+      const forageDay = (((this.data.characterGen || {}).workFood || {}).kcalPerPart || 0) * 3;
+      if (this.gardenGrowsWildHere(pid) && this.gardenInSeason(pid)) {
+        const labourDays = forageDay > 0 ? units * Math.max(0, plant.caloriesPerUnit || 0) / forageDay : 0;
+        return { how: 'gathered', labourDays, units };
+      }
+      const d = day();
+      const fresh = i => i && i.plantId === pid && (i.units || 0) > 0 && !(i.spoilDay != null && i.spoilDay <= d);
+      const have = rows => rows.filter(fresh).reduce((t, i) => t + (i.units || 0), 0);
+      const own = ((this.state.village || {}).ownStores || {})[vid] || [];
+      if (have(own) >= units) return { how: 'carried', labourDays: 0, units };
+      const pantry = (this.state.village || {}).pantry || [];
+      if (have(pantry) >= units) {
+        let nights = 999;
+        try { nights = this.pantryDaysEstimate ? this.pantryDaysEstimate() : 999; } catch (e) { console.warn('[garden] seed nights', e); }
+        if (nights > 1) return { how: 'pantry', labourDays: 0, units };
+      }
+      return null;
+    },
+    // gardenTakeSeed(vid, pid, seed): take the carried or pantry seed it
+    // names (gathered seed costs labour only). -> units taken
+    gardenTakeSeed(vid, pid, seed) {
+      if (!seed || seed.how === 'gathered') return 0;
+      const v = this.state.village || {}, d = day();
+      const rows = seed.how === 'carried' ? (((v.ownStores || {})[vid]) || []) : (v.pantry || []);
+      let need = seed.units, took = 0;
+      for (let i = rows.length - 1; i >= 0 && need > 0; i--) {
+        const it = rows[i];
+        if (!it || it.plantId !== pid || (it.units || 0) <= 0 || (it.spoilDay != null && it.spoilDay <= d)) continue;
+        const u = Math.min(need, it.units);
+        it.units -= u; need -= u; took += u;
+        if (it.units <= 0) rows.splice(i, 1);
+      }
+      if (seed.how === 'pantry') v.pantryKcal = this.pantryKcal ? this.pantryKcal() : v.pantryKcal;
+      return took;
+    },
+    // The crop this resident would sow in an empty bed: one they know, safe
+    // to eat, that the seasons ahead let ripen, with real seed to hand
+    // (gardenSeedFor), best food per bed-day. Only those gardenMaySow lets
+    // sow; others weed and harvest.
+    gardenSowChoice(vid) {
+      if (!this.gardenMaySow(vid)) return null;
+      if (!this.gardenSowSeasonGate(vid).ok) return null; // the cold: glass and magic or no sowing
       const known = this.villagerKnowsPlants ? (this.villagerKnowsPlants(vid) || []) : [];
       const magicHere = this.gardenMagicAtHaven();
       const forageDay = (((this.data.characterGen || {}).workFood || {}).kcalPerPart || 0) * 3;
@@ -649,12 +804,16 @@
         if (!['safe', 'cook'].includes(plant.edibility) || !(plant.caloriesPerUnit > 0)) continue;
         const val = this.gardenSowValue(pid, plant.form, vid);
         if (val.ripeDay == null || val.perDay <= 0) continue;
+        const seed = this.gardenSeedFor(vid, pid);
+        if (!seed) continue;
         // Worth a day? Without garden magic at Haven a bed must bring more
-        // food for its labour than a day of foraging, or they forage instead
-        // (Steve: "Growing things without garden magic should be basically
-        // pointless."; a person does not spend days on what does not pay).
-        if (!magicHere && !(val.laborDays > 0 && val.kcalHarvest / val.laborDays >= forageDay)) continue;
-        if (!best || val.perDay > best.val.perDay) best = { pid, plant, val };
+        // food for its labour (gathering its seed included) than a day of
+        // foraging, or they forage instead (Steve: "Growing things without
+        // garden magic should be basically pointless."; a person does not
+        // spend days on what does not pay).
+        const labour = (val.laborDays || 0) + (seed.labourDays || 0);
+        if (!magicHere && !(labour > 0 && val.kcalHarvest / labour >= forageDay)) continue;
+        if (!best || val.perDay > best.val.perDay) best = { pid, plant, val, seed };
       }
       return best;
     },
@@ -725,7 +884,7 @@
       const v=this.state.village,person=this.getPerson(vid);
       if(vid===this.villagerId||!(v.roster||[]).includes(vid)||!person||person.dead)return false;
       if(this.waterFavorCompanions?.().includes(vid))return false;
-      if(this.companyFavorHolding?.(vid))return false;
+      if(this.companyFavorHolding?.(vid)||this.mootHolds?.(vid))return false;
       const node=this.npcNode(vid);
       const home=this.gardenHome();
       return node?.nx===home.x&&node?.ny===home.y&&(v.health?.[vid]??100)>=40&&(!this.isSheltered?.(vid)||this.gardenYardOpen());
@@ -736,6 +895,8 @@
     // as gardenKeeperReady; no beds at all comes first.
     gardenKeeperWhy(vid) {
       const v=this.state.village,person=this.getPerson(vid);
+      // A death the bearer has not heard of reads as out, not free (w9 death news).
+      if(person&&person.dead&&this.bearerKnowsDeath&&!this.bearerKnowsDeath(vid))return 'away from Haven today';
       if(!person||person.dead||!(v.roster||[]).includes(vid))return 'no longer at Haven';
       if(!this.gardenPlots().length)return 'no bed dug yet: other food work until one is';
       if(this.waterFavorCompanions?.().includes(vid))return 'at the creek with you';
@@ -751,8 +912,26 @@
       if(vid!=null&&!this.gardenKeeperReady(vid)){this.say('Choose a living resident who can work at Haven.');return false;}
       this.state.village.gardenKeeper=vid;
       this.state.village.gardenKeeperDeclined=!vid;
+      // A keeper the player named is theirs: nobody asks them for the beds.
+      this.state.village.gardenKeeperNamed=!!vid;
       this.say(vid?`${this.displayName(vid)} will work the garden once each day while at Haven. Other orders take priority.${this.gardenPlots().length?'':' No bed is dug yet: until one is, they do other food work.'}`:'The garden has no standing caretaker.');
       this.tickAction(16);this.save();return true;
+    },
+    // gardenKeeperStayToday(): the player asks the keeper, who means to go
+    // for food (objPostRead free), to keep the beds today. Who they are and
+    // how far they trust the player decide: trust at the friendly line (50)
+    // or a warm or gentle temper says yes. A pure answer: no roll.
+    gardenKeeperStayToday() {
+      const v=this.state.village,vid=v.gardenKeeper;
+      if(!vid){this.say('The garden has no caretaker to ask.');return {ok:false,reason:'no keeper'};}
+      if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return {ok:false,reason:'not at Haven'};
+      const trust=(v.trust||{})[vid]??10;
+      let temper='steady';try{temper=(this.npcTemper&&this.npcTemper(vid))||'steady';}catch(e){console.warn('[garden] keeper temper',e);}
+      const yes=trust>=50||temper==='warm'||temper==='gentle';
+      v.keeperStayAsked={vid,day:day(),yes};
+      const nm=this.displayName(vid).split(' ')[0];
+      this.say(yes?`🌱 ${nm}: "Alright. The beds today."`:`🌱 ${nm}: "The beds don't eat. I'll be back by dark."`);
+      this.tickAction(2);this.save();return {ok:yes};
     },
     gardenKeeperTurn() {
       const v=this.state.village;
@@ -760,8 +939,10 @@
       // A keeper who died or left the Haven keeps no beds: the garden goes
       // back to whoever takes it up (gardenVolunteer), not to a name.
       const kept=v.gardenKeeper;
-      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)){v.gardenKeeper=null;v.gardenKeeperDeclined=false;}
+      // Haven gives the beds to someone else only once it has heard (w9 death news).
+      if(kept&&(!(v.roster||[]).includes(kept)||!this.getPerson(kept)||this.getPerson(kept).dead)&&!(this.havenKnowsDeath&&!this.havenKnowsDeath(kept))){v.gardenKeeper=null;v.gardenKeeperDeclined=false;v.gardenKeeperNamed=false;}
       if(!v.gardenKeeper&&!v.gardenKeeperDeclined&&this.gardenPlots().length)this.gardenVolunteer();
+      try{this.gardenKeeperOffer();}catch(eO){console.warn('[garden] keeper offer',eO);}
       let vid=v.gardenKeeper;
       if(!vid||v.gardenKeeperDay===day()||!this.gardenPlots().length)return;
       const busy=id=>Object.entries(v.taskLeads||{}).some(([task,lead])=>lead===id&&task!=='garden')||(!!v.assignments?.[id]&&v.assignments[id].task!=='garden');
@@ -769,7 +950,11 @@
         // The keeper is away, hurt, sheltering or leading other work today.
         // Beds that need a hand get one from whoever would take the garden
         // up (the same order and sharing rule), for the day only.
-        vid=this.gardenStandIn();
+        // COVER first (villager-objectives.js objPostCoverFor, agent decision
+        // 2026-12-25): someone who told the keeper yes today works the beds.
+        let cov=null;
+        try{cov=Object.keys(v.postCover||{}).find(id=>{const c=this.objPostCovering?.(id);return c&&c.post==='keeper'&&c.for===kept&&this.gardenKeeperReady(id);})||null;}catch(e){console.warn('[garden] cover',e);}
+        vid=cov||this.gardenStandIn();
         if(!vid)return;
       }
       // Only a day with garden work in it is a garden day: the rest of the
@@ -780,6 +965,8 @@
       // orders are consumed here so the normal resolver cannot double work.
       if(v.assignments?.[vid]?.task==='garden')delete v.assignments[vid];
       this.resolveOneAssignment(vid,{task:'garden'});
+      // Who has worked these beds knows them (objPostBedLoss reads it).
+      for(const p of this.gardenPlots()){p.knownBy=p.knownBy||{};p.knownBy[vid]=day();}
     },
     // Residents at Haven free to take the garden as their own work, in the
     // order their path makes likely: green magic, then green hands, then
@@ -813,14 +1000,51 @@
       const vid=this.gardenHands()[0];
       if(!vid)return null;
       v.gardenKeeper=vid;
+      v.gardenKeeperNamed=false;
       this.say(`🌱 ${this.displayName(vid)} takes up the garden behind the hall: "Someone has to keep it. I will." They will work the beds once a day while at Haven.`);
       return vid;
+    },
+    // TAKING OVER THE BEDS (w8 2026-12-25, the lead's decision): a keeper
+    // who took the beds up themselves and cannot sow them (gardenMaySow)
+    // may be asked for them by a resident at Haven whose hands make plants
+    // grow. The keeper answers by who they are (volunteer.keepsBeds: their
+    // temperament or the way they share), aloud; nothing is swapped in
+    // silence. A keeper the player named is never asked. Each keeper is
+    // asked once by each person, so it never goes back and forth: a holder
+    // who takes the beds can sow them and is never asked in turn.
+    // -> {holder, keeper, gave} or null
+    gardenKeeperOffer() {
+      const v=this.state.village,keeper=v.gardenKeeper,d=day();
+      if(!keeper||v.gardenKeeperNamed||v.gardenOfferDay===d||!this.gardenPlots().length)return null;
+      if(this.gardenMaySow(keeper)||!this.gardenKeeperReady(keeper))return null;
+      v.gardenOffers=v.gardenOffers||{};
+      const holder=this.gardenHands().find(id=>id!==keeper&&this.gardenMagicPlan(id)&&!v.gardenOffers[keeper+'>'+id]);
+      if(!holder)return null;
+      v.gardenOfferDay=d;
+      const kp=(this.getPerson(keeper)||{}).personality||{},K=rules().volunteer?.keepsBeds||{};
+      const keeps=(K.temperaments||[]).includes(kp.temperament)||(K.sharing||[]).includes(kp.sharing);
+      v.gardenOffers[keeper+'>'+holder]={day:d,gave:!keeps};
+      const H=this.displayName(holder),Kn=this.displayName(keeper);
+      // Mid-sentence a description takes a small letter ("asks a woman, maybe
+      // 50s"); at the start of a sentence it keeps its capital.
+      const Km=/^(A|An|The) /.test(Kn)?Kn.charAt(0).toLowerCase()+Kn.slice(1):Kn;
+      // Said aloud, and kept for the dawn screen (nightNote): the play loop
+      // does not read the log, so a line only said there changes hands in
+      // silence on the phone.
+      const tell=line=>{this.say(line);try{if(this.nightNote)this.nightNote('garden',line.replace(/^🌱 /,''));}catch(eN){console.warn('[garden] keeper word',eN);}};
+      if(keeps){
+        tell(`🌱 ${H} asks ${Km} for the garden: "Let me take the beds. I can make them pay." ${Kn} keeps them: "I dug them. They stay mine."`);
+        return {holder,keeper,gave:false};
+      }
+      v.gardenKeeper=holder;v.gardenKeeperNamed=false;
+      tell(`🌱 ${H} asks ${Km} for the garden: "Let me take the beds. I can make them pay." ${Kn} hands them over: "Then they're yours. I'll help where I can."`);
+      return {holder,keeper,gave:true};
     },
     // Residents at Haven who can cast on the beds today, strongest first.
     gardenMagicCasters() {
       const v=this.state.village;
       const home=this.gardenHome(),at=id=>{const n=this.npcNode(id);return n?.nx===home.x&&n?.ny===home.y;};
-      return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)
+      return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)&&!this.mootHolds?.(id)
           &&(v.health?.[id]??100)>=40&&(!this.isSheltered?.(id)||this.gardenYardOpen())&&!this.waterFavorCompanions?.().includes(id)&&this.gardenMagicPlan(id))
         .map(id=>({vid:id,plan:this.gardenMagicPlan(id)}))
         .sort((a,b)=>(b.plan.growth-a.plan.growth)||(b.plan.yield-a.plan.yield)||String(a.vid).localeCompare(String(b.vid)));
@@ -842,7 +1066,7 @@
       if (npc && (!(this.state.village.roster || []).includes(vid) || !this.getPerson(vid) || this.getPerson(vid).dead)) return false;
       Object.assign(plot,{pid:null,dead:false,weeds:0,plantedDay:0,lastHarvest:0,lastTend:day(),cultivation:null,magicGrowth:0,magicYield:1});
       if (npc) {
-        const needs=this.npcNeeds(vid);if(needs)needs.hunger=Math.min(100,(needs.hunger||0)+40/25);
+        this.burnFood(vid,40);
         this.say(`${this.displayName(vid)} clears a dead bed. The soil is ready for new seed.`);
       } else {
         this.state.scholar.kcal -= 40;
@@ -862,7 +1086,7 @@
       const cost=this.abilityActionDef(source,'cultivate')?.action?.cost?.kcal;
       if(!Number.isFinite(cost)||cost<=0)return null;
       return {source,costKcal:cost,growth:magic.growthByLevel[Math.max(thumb,whisper)] + (thumb && whisper ? magic.whisperSynergyByLevel[whisper] : 0),
-        yield:magic.thumbYieldByLevel[thumb] * magic.cornucopiaYieldByLevel[corn]};
+        yield:magic.thumbYieldByLevel[thumb] * magic.cornucopiaYieldByLevel[corn], bareYield:magic.thumbYieldByLevel[thumb]};
     },
     gardenMagicGate(vid = this.villagerId) {
       if (vid === this.villagerId) { const gate=this.gardenWorkGate(); if(!gate.ok)return{ok:false,why:gate.reason}; }
@@ -898,14 +1122,17 @@
       let n=0;
       for(const plot of this.gardenPlots()){
         if(!this.gardenMagicTakes(plot))continue;
-        plot.magicGrowth=(plot.magicGrowth||0)+plan.growth;plot.magicYield=Math.max(plot.magicYield||1,plan.yield);
+        const had=plot.magicYield||1,bare=Math.max(had,plan.bareYield);
+        plot.magicGrowth=(plot.magicGrowth||0)+plan.growth;plot.magicYield=Math.max(had,plan.yield);
+        // Whose Cornucopia made this bed heavier, and what it would give without.
+        if(plot.magicYield>bare)plot.magicCorn={who:vid,bare,yield:plot.magicYield};else if(plot.magicYield!==had)delete plot.magicCorn;
         plot.magicDay=day();plot.magicOwner=vid;plot.lastTend=day();plot.weeds=0;n++;
       }
       // A bed coaxed on is a day's gardening on the field track, whoever did it.
       this.creditDeed?.(vid,'gardening');
       if(npc){
         // Practice: the gift deepens with the cast, as the bearer's does in useAbility.
-        this.practiceGift?.(vid,plan.source,2);
+        this.practiceGift?.(vid,plan.source,2,'food');
         if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven){
           this.noteVillagerAbilityUse(vid,plan.source);
           // The player stood by: they know this person works garden magic (gardenMagicKnown).

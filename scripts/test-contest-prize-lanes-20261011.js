@@ -202,7 +202,13 @@ async function main() {
   const fresh = granted.filter(id => !held0.includes(id));
   ok(fresh.length === 1 && kit.slice(0, 3).includes(fresh[0]),
     'first rung lights at the shared first threshold: one of the first 3 combat kit abilities, chosen', JSON.stringify(granted));
-  ok(lines.some(t => /Earned, chosen/.test(t)), 'the choice is narrated ("Earned, chosen")');
+  // 6c4bbe5f59 (2026-12-24, w6, agent decision of the lead's) took
+  // "Earned, chosen" out with the track and level: the line now says what the
+  // System held out and which one they took, and names no level or track.
+  const gave = (Game.abilityDef(fresh[0]) || {}).name || fresh[0];
+  const chose = lines.filter(t => /held out three things/.test(t));
+  ok(chose.length === 1 && chose[0].includes('took ' + gave), 'the choice is narrated, once, by what they took', JSON.stringify(chose));
+  ok(!chose.some(t => /\b(level|XP|combat) ?\d/i.test(t)), 'and names no level or track', JSON.stringify(chose));
 
   // ---- G. wiring ----
   // NOTE: metaProgression.js wrapHook()s _contestEnd, so Game._contestEnd

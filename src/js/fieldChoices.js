@@ -35,7 +35,7 @@
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
 // consumes:
-//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encHuntWeapon, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
+//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encHuntWeapon, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, areaNoWay, standoffRead, abilityLevel, hasAbility
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -623,6 +623,9 @@
     if (stop === 'clean') why = known ? (n ? ' The green you know here is worked.' : ' There is no green you know here.') : (n ? ' The safe green here is worked.' : ' There is no safe green to work here.');
     else if (stop === 'nothing') why = ' ' + (refusal || 'Nothing more comes up.');
     else if (stop === 'interrupted') why = ' Something cuts the work short.';
+    // The green is there; the way to it from this side is not (journeys
+    // areaPrepare, w9 2026-12-25).
+    else if (stop === 'noway') why = ' No way through to the green from this side.';
     return head + bag + unk + why;
   }
   // known: the known greens only (each sweep is doAction forage knownOnly:
@@ -638,7 +641,7 @@
       if (G.dayPart >= end || s.day !== day0) { stop = 'time'; break; }
       const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));
       if (!q) { stop = 'clean'; break; }
-      if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = 'interrupted'; break; }
+      if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = !G.inCombat() && G.areaNoWay && G.areaNoWay() ? 'noway' : 'interrupted'; break; }
       // The engine's last word on this sweep is the reason it took nothing
       // (heard through say itself: the log drops a repeat, and sims mute it).
       let last = '';
@@ -729,8 +732,28 @@
   }
 
   // ---------- the pack ----------
+  // A KILL TOO BIG TO CARRY (killCarry.js): one card where it lies. What you
+  // and the people with you can take, what would have to come out of the pack
+  // for more, and whether Haven hears of the rest. One press takes it all in.
+  function killChoices() {
+    const r = G.killRead ? G.killRead() : null;
+    if (!r) return [];
+    const out = [], left = r.leftKg >= 0.5, wt = n => (n >= 10 ? Math.round(n) : n) + ' kg';
+    const turns = r.turns <= 0 ? 'turns today' : r.turns === 1 ? 'turns tomorrow' : 'good for ' + r.turns + ' days';
+    const stuck = !(r.canKg > 0);
+    if (stuck && r.whole && !r.blade) out.push({ id: 'kill:take', group: 'carry', label: 'Cut up the ' + r.name, promise: 'Nobody here has a blade for this', ok: false, cost: '' });
+    else if (stuck) { if (!r.putDown && !r.tell) out.push({ id: 'kill:take', group: 'carry', label: 'Take some of the ' + r.name, promise: 'Your pack is full', ok: false, cost: '' }); }
+    else {
+      const who = r.mates.length ? 'You ' + wt(r.ownKg) + ', the others ' + wt(Math.max(0, Math.round((r.canKg - r.ownKg) * 10) / 10)) : wt(r.canKg);
+      out.push({ id: 'kill:take', group: 'carry', label: (r.whole && r.blade ? 'Cut up the ' + r.name + (r.count > 1 ? 's' : '') : 'Take the ' + r.name) + (left ? ', take what fits' : ''), promise: who + (left ? ' · ' + wt(r.leftKg) + ' stays, ' + turns : ' · all of it') + (r.whole && r.blade ? ' · smells of blood' : ''), cost: r.whole && r.blade ? 'A short job' : '' });
+    }
+    if (left) out.push(r.tell ? { id: 'kill:quiet', group: 'carry', label: 'Keep it to yourself', promise: 'You mean to tell Haven of the ' + wt(r.leftKg), cost: '' }
+      : { id: 'kill:tell', group: 'carry', label: "Tell Haven when you're back", promise: 'Someone may come for ' + wt(r.leftKg) + ', ' + turns, cost: '' });
+    if (r.putDown) out.push({ id: 'kill:drop', group: 'carry', label: 'Put down the ' + String(r.putDown.name).toLowerCase(), promise: wt(r.putDown.kg) + ' out of the pack, that much more meat', cost: '' });
+    return out;
+  }
   function carryChoices() {
-    const out = [];
+    const out = killChoices();
     const c = carryRead();
     if (c.spoils.length && G.hasCuttingTool && G.hasCuttingTool()) {
       const sp = c.spoils[0];
@@ -852,7 +875,7 @@
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
           return { ok: G.setNet() != null, ran: 'setNet' };
         case 'patch':
-          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the patch' };
+          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: !G.inCombat() && G.areaNoWay && G.areaNoWay() ? 'no way through to the patch from this side' : 'could not reach the patch' };
           return { ok: G.cellInteract(xy[0], xy[1]) != null, ran: 'cellInteract' };
         case 'work': return workGround(+rest);
         case 'known': return workGround(+rest, true);
@@ -860,6 +883,10 @@
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach it' };
           G.examineCell(xy[0], xy[1]);
           return { ok: true, ran: 'examineCell' };
+        case 'kill': {
+          const k = rest === 'take' ? G.killTake() : rest === 'drop' ? G.killPutDown() : G.killTell(rest === 'tell');
+          return { ok: k.ok, ran: 'kill:' + rest, line: k.line };
+        }
         case 'dress': G.cleanCarcass(+rest); return { ok: true, ran: 'cleanCarcass' };
       }
     } catch (e) { warn('do ' + id, e); return { ok: false, why: 'error' }; }

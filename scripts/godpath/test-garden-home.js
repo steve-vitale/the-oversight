@@ -54,10 +54,17 @@ const T = K.reporter('test-garden-home');
   G.map.px = ov.x; G.map.py = ov.y;
   T.ok('at the new fire the garden gate opens', G.gardenWorkGate().ok, JSON.stringify(G.gardenWorkGate()));
   T.ok('breaking ground is allowed there', G.gardenGate('make').ok, JSON.stringify(G.gardenGate('make')));
+  // The square must not be dirt already, or the check below says nothing.
+  const next = G.gardenSlot(0), before = G.genDetail(ov.x, ov.y);
+  if (before[next.y][next.x] === 'dirt') before[next.y][next.x] = 'grass';
+  const old = G.genDetail(4, 4);
+  if (old[next.y][next.x] === 'dirt') old[next.y][next.x] = 'grass';
+  T.ok('the ground there is unbroken before, at both fires', G.genDetail(ov.x, ov.y)[next.y][next.x] !== 'dirt' && G.genDetail(4, 4)[next.y][next.x] !== 'dirt');
   G.makePlot();
   T.ok('a bed is broken at the new fire', G.gardenPlots().length === 1 && G.tileAt(ov.x, ov.y).plots.length === 1 && G.tileAt(4, 4).plots.length === 1);
   const slot = G.gardenSlot(0);
   T.ok('the ground under it, at the new fire, turns to dirt', G.genDetail(ov.x, ov.y)[slot.y][slot.x] === 'dirt');
+  T.ok('the old Haven\'s ground is left as it was', G.genDetail(4, 4)[slot.y][slot.x] !== 'dirt');
   const plant = (G.data.plants || []).find(p => p && p.edibility === 'safe' && (p.form === 'berries' || p.form === 'shoots'));
   const bed = G.gardenPlots()[0];
   G.gardenPlant(bed, plant.id, 1);
@@ -103,6 +110,10 @@ const T = K.reporter('test-garden-home');
   const ready = (id) => Object.assign(G.objOf(id), { kind: 'FORAGE', purpose: 'forage', state: 'ready', indoor: false, tx: H.x, ty: Math.max(0, H.y - 1), companion: null, targetVid: null, solo: true });
   const danger0 = G.objDanger;
   G.objDanger = function () { return { verdict: 'go' }; };
+  // Food in the pantry: a keeper whose beds need nothing may go for food on a
+  // day the pantry reads low to them (objPostRead, w12 2026-12-24); the order
+  // is under test where it holds.
+  G.stockPantry(150000, 'Foraged food', { foodKind: 'plant' });
   try {
     vv.gardenKeeper = keeper;
     ready(keeper); ready(other);

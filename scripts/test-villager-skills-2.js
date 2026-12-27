@@ -58,10 +58,12 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const [cx, cy] = [tiles[0][0], tiles[0][1]];
     const fill = () => { const w = JSON.parse(snapW); tiles.forEach(([x, y, t], i) => { t.wildlife = w[i]; }); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = G.tileAt(cx + dx, cy + dy); if (t && t.type !== 'haven') t.wildlife = { [rabbit.id]: 50 }; } };
     fill(); strip(a, 'scarecrow'); strip(a, 'poisoner');
-    const plain = G.takeGameNear(a, cx, cy, 'hunt', 8, 0, 1);
+    // five days of it, from the start of the trail both times
+    const trail = () => { G.state.village.huntStalk = {}; };
+    trail(); const plain = G.takeGameNear(a, cx, cy, 'hunt', 15, 0, 1);
     fill(); give(a, 'scarecrow'); give(a, 'poisoner');
     tele.length = 0;
-    const baited = G.takeGameNear(a, cx, cy, 'hunt', 8, 0, 1);
+    trail(); const baited = G.takeGameNear(a, cx, cy, 'hunt', 15, 0, 1);
     fill();
     check('the same work-food hunt with both baits brings more home', baited.takes > plain.takes && baited.byBait > 0 && !(plain.byBait > 0), `${baited.takes} vs ${plain.takes}`);
     check('the take it raised is told, once for each bait held', tele.filter(([k, dd]) => k === 'skill_changed' && (dd.skill === 'scarecrow' || dd.skill === 'poisoner')).length === 2);

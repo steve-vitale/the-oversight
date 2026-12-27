@@ -141,7 +141,7 @@ function unmockCombat() {
     S().abilityChoices = [{ id: 'rage', name: 'Rage', description: 'x' }];
     Game.chooseAbility('rage');
     ok(S().abilities.length === 6, 'chooseAbility refuses at 6/6');
-    ok(/No free ability slots/.test(said.join('\n')), 'refusal is narrated, not silent');
+    ok(/It waits\. It will come back when there is room/.test(said.join('\n')), 'refusal is narrated, not silent');
     // pact path at 5/6 with no utility held: gift must not land 7/6
     S().abilities = S().abilities.slice(0, 5);
     S().day = 40;

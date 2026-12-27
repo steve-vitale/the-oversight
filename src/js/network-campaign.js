@@ -10,6 +10,9 @@
 //   - networkStatus() -> short Haven line for app.js
 //   - networkFightRefusal(mid) -> null | {msg, why}: would startCombat refuse this piece now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - networkRestorePieces() -> respawns any summoned, uncleared piece missing from the world (wanderWorldMonsters wrap)
+//   - networkMarchCheck() -> each dawn: warns as a begun march nears too few for its next piece, says so the first morning it is, ends it the next; true when it ended it
+//   - networkMarchThin() -> what a begun march is already too few for (its next piece, or the heart), else ''
+//   - networkMarchLost(how, n) -> ends the march; how 'home' when the bearer sent them back (titans.js titanStandDown)
 //   - _networkTest (test hooks)
 // rules:
 //   - one_node_per_sector: the 9x9 map is 9 sectors; each holds exactly one piece (code: networkNodeTile)
@@ -17,6 +20,7 @@
 //   - one_coalition: soundTitanCall for the network refuses once the march starts (code: soundTitanCall wrap)
 //   - dead_stay_dead: campaignGrieve removes the fallen from the muster after every node (code: networkResolve)
 //   - coalition_must_survive: a loss leaving fewer than floor blades ends the campaign; the key is lost (code: networkResolve)
+//   - never_stuck: a begun march that can't field its next piece ends there and then, or the morning after it is told so, however it lost its people; it is never left standing with nobody able to join (code: networkMarchCheck, needNow)
 //   - wild_is_not_a_node: a mast or limb that walks the map (wildFromWave) is fought like any monster; only the piece that carries a networkNode is the march's (code: wildPiece)
 //   - pieces_hold_their_ground: network pieces never wander and do not crowd the roaming cap (code: wanderWorldMonsters / worldMonsterCap wraps)
 // consumes:
@@ -143,23 +147,73 @@
     try { Game.tele('network_fallen', { day: (Game.state.scholar || {}).day || 0, survivors: survivors() }); } catch (e) { console.warn('network tele', e); }
   }
 
-  function networkLose(n) {
+  // What the piece in front of the march asks for: the heart, more than the rest.
+  function needNow() {
+    const cur = current();
+    return cur && cur.piece === 'heart' ? (campCfg().heartMinSurvivors || 10) : (campCfg().floor || 5);
+  }
+  // networkMarchThin(): the heart is out of this march's reach, said while it is
+  // still some pieces off; or its next piece is. '' when neither is so.
+  function networkMarchThin() {
+    const c = camp(), n = survivors(), heart = campCfg().heartMinSurvivors || 10;
+    if (c.started && !c.lost && !c.done && n < needNow()) return ` That is too few for ${(current() || {}).title || 'the next piece'}, which needs ${needNow()}: they can't go on.`;
+    return c.started && !c.lost && !c.done && n < heart && (current() || {}).piece !== 'heart'
+      ? ` The heart will ask for ${heart}; ${n} can't reach it.` : '';
+  }
+  // networkMarchCheck(): a begun march with too few people for the next piece
+  // can never fight again. The count only falls: both ways onto a muster (the
+  // call, Haven's commit) refuse a begun march, and the dawn has already struck
+  // off anyone who left Haven (titanReconcileBearer), so coming back does not
+  // count. The wounded, the away and the held still do. People go hungry and
+  // leave, or die at home between fights, so each dawn asks. It says so as the
+  // number nears what the next piece needs; the first morning there are too few
+  // they say they can't go on; the next, they go (w14 2026-12-24). Returns true
+  // when it ended it.
+  function morning(text) {
+    Game.say(text);
+    // On first light's own line, not among what was said overnight as well.
+    if (!Game.nightNote) return;
+    Game.nightNote('march', text, { thisDawn: true });
+    for (const x of Game._miss || []) if (x.text === text) x.listed = 'dawn';
+  }
+  function networkMarchCheck() {
+    const c = (((Game.state || {}).titans || {}).campaigns || {}).network;
+    if (!c || !c.started || c.lost || c.done || (Game.tbfight && !Game.tbfight.over)) return false;
+    const n = survivors(), need = needNow(), heart = campCfg().heartMinSurvivors || 10;
+    const was = c.dawnCount == null ? Infinity : c.dawnCount;
+    c.dawnCount = n;
+    if (n < need) {
+      if (!n || c.breaksUp) { morning(networkLose(n, 'dawn')); return true; }
+      c.breaksUp = true;
+      morning(`📡 The march on the Network can't go on with this few: ${n} left, and ${(current() || {}).title || 'the next piece'} needs ${need}. Nobody new can join it. Tomorrow they go home, and the march is lost.`);
+      return false;
+    }
+    if (n < was && (n - need <= 2 || (n < heart && was >= heart))) morning(`📡 The march on the Network is down to ${n}. ${(current() || {}).title || 'The next piece'} needs ${need}; with fewer, the march is lost.${networkMarchThin()}`);
+    return false;
+  }
+  // networkLose(n, how): the one end of a march that did not win. how 'home':
+  // the bearer sent them back; 'dawn': the morning says it (the text is returned);
+  // else too few are left for the next piece.
+  function networkLose(n, how) {
     const pg = Game.progState();
     const c = camp();
     c.lost = true; pg.networkLost = true;
     tst().musters[NET] = null;
     try { if (Game.titanReleaseCommitted) Game.titanReleaseCommitted(NET); } catch (e) { console.warn('network release', e); }
     removePieces();
-    Game.say(`💀 The coalition is spent — ${n} blades left, the march needs ${campCfg().floor || 5}. The Network stays on the air. The pieces fold back into the sky. The key is lost for this run.`);
-    try { if (Game.recordMoment) Game.recordMoment('The Network broke the coalition. The show goes on.'); } catch (e) { console.warn('network moment', e); }
+    const home = how === 'home', cur = current();
+    const text = `${home ? '📡 The march is over.' : `💀 The coalition is spent — ${n} blades left, ${cur && cur.piece === 'heart' ? 'the heart' : 'the march'} needs ${needNow()}.`} The Network stays on the air. The pieces fold back into the sky. The key is lost for this run.`;
+    if (how !== 'dawn') Game.say(text);
+    try { if (Game.recordMoment) Game.recordMoment(home ? 'The march on the Network was sent home. The show goes on.' : 'The Network broke the coalition. The show goes on.'); } catch (e) { console.warn('network moment', e); }
     try { Game.tele('network_lost', { node: (current() || {}).id || null }); } catch (e) { console.warn('network tele', e); }
+    return text;
   }
 
   // Would falling back now leave fewer blades than the march needs? The dead
   // of this fight are still on the muster until campaignGrieve.
   Game.networkBreaksUp = function (f) {
     const dead = ((f && f.fighters) || []).filter(x => x.kind === 'ally' && !x.alive).length;
-    return survivors() - dead < (campCfg().floor || 5);
+    return survivors() - dead < needNow();
   };
 
   function networkResolve(snap) {
@@ -168,20 +222,21 @@
     if (!node) return;
     try { if (Game.campaignGrieve) Game.campaignGrieve(snap, NET); } catch (e) { console.warn('network grieve', e); }
     const n = survivors();
-    if (snap.result === 'won' || (snap.result === 'routed' && snap.pieceDead) || snap.fell) {
+    if (snap.result === 'won' || ((snap.result === 'routed' || snap.result === 'fled') && snap.pieceDead) || snap.fell) {
       if (Game.titanFellSaid) Game.titanFellSaid(snap, node.title);
       removePieces(node.id);
       c.cleared.push(node.id);
       c.idx++;
       if (node.piece === 'heart' || c.idx >= nodes().length) { networkFall(); return; }
+      if (n < needNow()) { Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}).`); networkLose(n); return; }
       try { if (Game.campaignCamp) Game.campaignCamp(NET); } catch (e) { console.warn('network camp', e); }
       const nx = current();
       const t = nx ? c.tiles[nx.id] : null;
-      Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}). The coalition camps: you heal half of what you lost, the blades a quarter. ${n} blades march on. Next: ${nx ? nx.title : '?'}${t ? ` (${where(t)})` : ''}.`);
+      Game.say(`🏕️ ${node.title} is down (${c.idx}/${nodes().length}). The coalition camps: you heal half of what you lost, the blades a quarter. ${n} blades march on. Next: ${nx ? nx.title : '?'}${t ? ` (${where(t)})` : ''}.${networkMarchThin()}`);
       try { if (Game.recordMoment) Game.recordMoment(`The Network: ${node.title} fell (${n} blades left).`); } catch (e) { console.warn('network moment', e); }
       return;
     }
-    if (n < (campCfg().floor || 5)) { networkLose(n); return; }
+    if (n < needNow()) { networkLose(n); return; }
     // THE DEAD STAY DEAD, ON BOTH SIDES (endgame-reach 2026-11-14): the node
     // keeps what the assault cost it. Before, a piece that was not beaten
     // went back to full strength (and its escort was a fresh monster each
@@ -199,7 +254,7 @@
         kept = ` It keeps its wounds: ${w.piece} of ${w.pieceMax} left${(node.escorts || []).length ? (left ? `, its escort still stands` : `, its escort is dead`) : ''}.`;
       }
     } catch (e) { console.warn('network wounds', e); }
-    Game.say(`💀 ${node.title} holds. The coalition falls back in good order — the dead stay dead.${kept} (${n} blades. Re-face it when ready. No new fires will answer.)`);
+    Game.say(`💀 ${node.title} holds. The coalition falls back in good order — the dead stay dead.${kept} (${n} blades. Re-face it when ready. No new fires will answer.)${networkMarchThin()}`);
   }
 
   // applyWounds(game, node): a re-faced node starts where the last assault
@@ -256,7 +311,7 @@
         return { msg: `⛔ THE NETWORK notices you the way a broadcast notices one viewer. The march needs ${d.minAllies || 20} blades (you have ${have}). Sound the call.`, why: `Not alone: the march needs ${d.minAllies || 20} blades (you have ${have})` };
       }
     } else {
-      const need = cur.piece === 'heart' ? (campCfg().heartMinSurvivors || 10) : (campCfg().floor || 5);
+      const need = needNow();
       const n = survivors();
       if (n < need) return { msg: `⛔ ${cur.title} needs ${need} surviving blades — the march has ${n}.`, why: `It needs ${need} surviving blades (the march has ${n})` };
     }
@@ -369,6 +424,9 @@
   Game.networkNodeTile = nodeTile;
   Object.assign(Game, {
     networkSummon,
+    networkMarchCheck,
+    networkMarchThin,
+    networkMarchLost(how, n) { networkLose(n == null ? survivors() : n, how); },
     networkStatus() {
       const c = camp();
       if (!c.summoned) return null;

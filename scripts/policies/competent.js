@@ -4,7 +4,9 @@
 // keeps the takes/gives ledger honest. This is the skill-ceiling seed.
 'use strict';
 const idle = require('./idle');
+const { answerDepth } = require('./depth-choice');
 const {chooseConversationChoice}=require('./conversation-pages');
+const {readMoot}=require('./moot-wait');
 const { vinebank } = require('./vinebank'); // materials-banking arm (VINEBANK=1, default OFF)
 const snareteach = require('./snareteach'); // teach-drive arm (SNARETEACH=1, default OFF)
 const {answerNearbyRequest}=require('./village-requests');
@@ -3557,7 +3559,7 @@ function holdConversation(Game, ctx, vid) {
           try {
             const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
             if (!pending && Game.convoChoices) {
-              const page1 = Game.convoChoices(vid) || [];
+              const page1 = readMoot(Game, Game.convoChoices(vid) || [], ctx);
               const p1 = pickTalkChoice(page1, seen);
               if (p1 && talkChoiceScore(p1.id) >= 68) {
                 pick = p1;
@@ -3567,7 +3569,7 @@ function holdConversation(Game, ctx, vid) {
           } catch (e) { pick = null; }
         }
         let capturedMenu = null;
-        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = choices; return pickTalkChoice(choices,seen); },ctx);
+        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = readMoot(Game, choices, ctx); return pickTalkChoice(capturedMenu,seen); },ctx);
         if (!pick) break;
         // ENDFILLER: only filler remains on the full unseen menu —
         // leave instead of recapping / sitting silent. Pending-raise
@@ -4690,6 +4692,61 @@ function staffDeadfallDuty(Game, ctx) {
   } catch (e) { return 0; }
 }
 
+// ASK BY WHAT IT BRINGS (w5 2026-12-24, the lead's order): the food hands
+// this leader wants (by the pantry, as the creek crew always was) are asked
+// for the work the ask card says pays best over what that person brings left
+// to themselves (foodStore.js askFoodRead, ownDayRead: the card's own
+// figures, nothing else), moved when the card says other work pays them
+// better, and sent back to their own day when none does. Work nobody has done
+// yet is tried by one person at a time. With no figure for a person's own day
+// yet, one tries. Figures are compared as the card prints them, to the
+// hundred. The bot reads the card before it asks, as a player would (the lead
+// 2026-12-24); COMPETENT_ASK_READ=0 is the old fixed crew at the creek, which
+// is also how it plays a version that has no card.
+const FOOD_ASKS = ['fish', 'forage', 'hunt'];
+const readsAskCard = Game => process.env.COMPETENT_ASK_READ !== '0' && !!Game.askFoodRead;
+function foodAskGain(Game, vid, task) {
+  const own = Game.ownDayRead(vid), r = Game.askFoodRead(vid, task);
+  if (!r || !own || (r.kcal == null && !r.none)) return null; // not known
+  const shown = k => Math.round(k / 100);
+  return shown(r.none ? 0 : r.kcal) - shown(own.kcal); // none: no fish in the water
+}
+// opts.keepExtra: people asked beyond the crew are not sent home here (the
+// play-loop bot also asks in the evening, playloop.js people()).
+function staffFoodByRead(Game, want, ctx, opts) {
+  const v = Game.state.village || {};
+  const asked = () => Object.keys(v.assignments || {}).filter(id => FOOD_ASKS.includes((v.assignments[id] || {}).task));
+  for (const id of asked()) {
+    const task = v.assignments[id].task, g = foodAskGain(Game, id, task);
+    const best = FOOD_ASKS.map(t => ({ t, g: foodAskGain(Game, id, t) })).filter(x => x.g != null).sort((a, b) => b.g - a.g)[0];
+    if (g != null && best.g > g && best.g > 0) {
+      const r = Game.assignTask(id, best.t, { via: 'in-person' });
+      if (r && r.ok) { ctx.foodAskMoved = (ctx.foodAskMoved || 0) + 1; continue; }
+    }
+    if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' }); ctx.foodAskDropped = (ctx.foodAskDropped || 0) + 1; }
+  }
+  const extra = asked().map(id => ({ id, g: foodAskGain(Game, id, v.assignments[id].task) || 0 })).sort((a, b) => b.g - a.g).slice(want);
+  if (!(opts && opts.keepExtra)) for (const x of extra) Game.assignTask(x.id, 'rest', { via: 'in-person' });
+  const picks = [];
+  for (const id of freeVillagers(Game)) for (const task of FOOD_ASKS) {
+    const g = foodAskGain(Game, id, task);
+    if (g != null && g > 0) picks.push({ id, task, g });
+  }
+  picks.sort((a, b) => b.g - a.g);
+  const done = new Set();
+  for (const p of picks) {
+    if (asked().length >= want) return;
+    if (done.has(p.id)) continue;
+    const r = Game.assignTask(p.id, p.task, { via: 'in-person' });
+    if (r && r.ok) { done.add(p.id); ctx.foodAskByRead = (ctx.foodAskByRead || 0) + 1; }
+  }
+  // Nobody has a figure for the creek yet: one person tries it.
+  const some = (v.roster || []).find(id => id !== Game.villagerId), creek = some && Game.askFoodRead(some, 'fish');
+  if (asked().length < want && creek && creek.kcal == null && !creek.none && !asked().some(id => v.assignments[id].task === 'fish')) {
+    if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx)) ctx.foodAskTried = (ctx.foodAskTried || 0) + 1;
+  }
+}
+
 // opts.noGarden: staff the duties without working the beds (the play-loop
 // bot gardens through its own screen, playloop.js garden()).
 // COOK_ASK_KCAL: fresh food within 3 days of spoiling that opens a cook ask.
@@ -4711,13 +4768,15 @@ function counterPlay(Game, ctx, opts) {
       const fishers = Object.values(v.assignments || {}).filter(a => a && a.task === 'fish').length;
       const day = (Game.state.scholar || {}).day || 0;
       const wantFishers = pantryKcal < 15000 ? 3 : (pantryKcal < 30000 || day <= 5) ? 2 : 1;
-      for (let i = fishers; i < wantFishers; i++) {
+      const byRead = readsAskCard(Game);
+      if (byRead) staffFoodByRead(Game, wantFishers, ctx, opts);
+      for (let i = fishers; !byRead && i < wantFishers; i++) {
         if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx))
           ctx.fishStaffed = (ctx.fishStaffed || 0) + 1;
         else break;
       }
       // The pantry recovered: the crew shrinks back to what it now calls for.
-      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
+      if (!byRead && fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
     } catch (e) {}
     // STAFF THE SMOKE RACKS (longsim food 2026-10-11): a competent leader
     // puts a cook on duty when fresh food is about to rot. Anyone can work
@@ -6606,6 +6665,8 @@ const competent = {
         }
       }
     } catch (e) {}
+    // The depth choice, by what the cards say (depth-choice.js).
+    try { answerDepth(Game, ctx, ctx.depthStyle || 'competent'); } catch (e) { ctx.depthErr = String(e && e.message).slice(0, 80); }
     // TAKE THE SYSTEM'S OFFER (coverage 2026-10-09): an experienced player
     // chooses an ability when offered — the sim never did, so ability_granted
     // never fired. Pick the first offer (a competent player takes the gift).
@@ -7109,7 +7170,7 @@ const competent = {
               // STRIKE muted + in range: a strike is a violation. Step
               // to an adjacent tile outside the field if one exists,
               // else WAIT to flip the mute.
-              const _field = (_mod.modFieldSet instanceof Set) ? _mod.modFieldSet : null;
+              const _field = Array.isArray(_mod.modField) ? new Set(_mod.modField) : null;
               let _stepped = false;
               if (_field) {
                 const _cands = [];
@@ -7332,5 +7393,8 @@ module.exports._tradePeerOn = tradePeerOn; // test-capable-capstone-work.js
 module.exports.HEARTH_WOOD_HANDS = HEARTH_WOOD_HANDS;
 module.exports.COOK_ASK_KCAL = COOK_ASK_KCAL;
 module.exports.assignAnother = assignAnother;
+module.exports.staffFoodByRead = staffFoodByRead; // test-ask-says-food.js
+module.exports.foodAskGain = foodAskGain; // playloop.js people()
+module.exports.readsAskCard = readsAskCard;
 module.exports.releaseAsks = releaseAsks; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)

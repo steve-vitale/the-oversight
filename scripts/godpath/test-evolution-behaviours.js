@@ -147,10 +147,15 @@ global.localStorage = { getItem: k => (saves.has(String(k)) ? saves.get(String(k
   T.ok('green sovereign: every dawn leaves 150 kcal', G.pantryKcal() - pk === 150, G.pantryKcal() - pk);
   fresh(null, { noFight: true }); pk = G.pantryKcal(); G.trig('onDayTick', { day: s.day });
   T.ok('control: not held, dawn brings nothing', G.pantryKcal() === pk);
-  fresh('fieldcraft__herd_dream', { noFight: true }); pk = G.pantryKcal(); fixed(0.1, () => G.trig('onDayTick', { day: s.day }));
-  T.ok('herd dream: a dawn that makes the 1-in-5 roll stocks 250 kcal', G.pantryKcal() - pk === 250);
-  fresh('fieldcraft__herd_dream', { noFight: true }); pk = G.pantryKcal(); fixed(0.9, () => G.trig('onDayTick', { day: s.day }));
-  T.ok('...and one that fails it stocks nothing', G.pantryKcal() === pk);
+  // Herd Dream (w13 2026-12-26): a cause, not a roll: the dawn after a day
+  // the holder was really among a living herd (game.js herdMetOn), once a night.
+  const dream = EVO('fieldcraft__herd_dream').triggers[0].do[0].kcal;
+  fresh('fieldcraft__herd_dream', { noFight: true }); G.state.herdMet = { p: s.day - 1 }; pk = G.pantryKcal(); fixed(0.99, () => G.trig('onDayTick', { day: s.day }));
+  T.ok(`herd dream: the dawn after a day among a herd stocks ${dream} kcal, whatever a draw would say`, dream > 0 && G.pantryKcal() - pk === dream, G.pantryKcal() - pk);
+  pk = G.pantryKcal(); G.trig('onDayTick', { day: s.day });
+  T.ok('...one dream a night', G.pantryKcal() === pk);
+  fresh('fieldcraft__herd_dream', { noFight: true }); G.state.herdMet = { p: s.day - 2 }; pk = G.pantryKcal(); fixed(0.01, () => G.trig('onDayTick', { day: s.day }));
+  T.ok('...and a dawn with no herd met the day before stocks nothing, whatever a draw would say', G.pantryKcal() === pk);
   fresh('system_utility__hearth', { noFight: true }); s.health = 50; G.trig('onEat', { actor: 'p', kcal: 300 });
   T.ok('hearth king: a meal knits 6 HP', s.health === 56, s.health);
   fresh(null, { noFight: true }); s.health = 50; G.trig('onEat', { actor: 'p', kcal: 300 });

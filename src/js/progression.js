@@ -81,7 +81,9 @@
     },
     'first-grave': {
       name: 'THE FIRST GRAVE',
-      line: (ctx) => `${ctx.name || 'Someone'} is dead. The village digs its first grave, and everyone understands at once: this place can kill you. It just did.`,
+      line: (ctx) => ctx.away
+        ? `${ctx.name || 'Someone'} is dead, out where they fell. There is no body to bury yet, and everyone understands at once: this place can kill you. It just did.`
+        : `${ctx.name || 'Someone'} is dead. The village will dig its first grave, and everyone understands at once: this place can kill you. It just did.`,
       sys: 'SYSTEM: "Oh. Oh no. Was that supposed to happen? The audience is crying. I did not know they could do that."',
     },
     'breach': {
@@ -205,19 +207,19 @@
       const led = (d, n) => { try { if (this.ledgerAdd) this.ledgerAdd(d, n); } catch (e) {} };
       if (t === 20) {
         led('embrace', 1);
-        this.say(`◈ THE SPARK — something clicks. A trick ${fname} learned long ago suddenly has edges it never had. ${sys ? 'SYSTEM: "ANOMALY: organic unit demonstrates pattern recognition. Slot capacity increased. We are taking notes."' : 'The world feels a fraction more legible.'} (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE SPARK — something clicks. A trick ${fname} learned long ago suddenly has edges it never had. ${sys ? 'SYSTEM: "ANOMALY: organic unit demonstrates pattern recognition. Slot capacity increased. We are taking notes."' : 'The world feels a fraction more legible.'} ${this.giftRoomLine()}`);
       } else if (t === 40) {
         led('brokerage', 1);
         const mentor = this.bestMentor();
         if (mentor) {
-          this.say(`◈ THE MENTOR — ${this.displayName(mentor)} watches ${fname} work, then reaches over. "No. Like this." An hour later something has unlocked that no manual could teach. (Ability slots: ${this.abilitySlots()})`);
+          this.say(`◈ THE MENTOR — ${this.displayName(mentor)} watches ${fname} work, then reaches over. "No. Like this." An hour later something has unlocked that no manual could teach. ${this.giftRoomLine()}`);
           try { this.bumpTrust(mentor, 4, 'mentored you through the slot moment'); } catch (e) {}
         } else {
-          this.say(`◈ THE MENTOR — nobody left to teach ${fname}. So the System tries, clumsily, to be a teacher. It almost works. (Ability slots: ${this.abilitySlots()})`);
+          this.say(`◈ THE MENTOR — nobody left to teach ${fname}. So the System tries, clumsily, to be a teacher. It almost works. ${this.giftRoomLine()}`);
         }
       } else if (t === 60) {
         led('showmanship', 1);
-        this.say(`◈ THE TRIAL — the audience is restless. The System offers ${fname} a trial, broadcast live. Survive it and take the slot. Refuse it and... well. The audience remembers refusals. (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE TRIAL — the audience is restless. The System offers ${fname} a trial, broadcast live. Survive it and take the slot. Refuse it and... well. The audience remembers refusals. ${this.giftRoomLine()}`);
         this.offerAudienceTrial('milestone');
         // SENTIMENT AT 60 (pacing build 2026-10-10): the thesis mechanic was
         // taught at 80 to 2% of runs — a pre-finale footnote. It's a mid-game
@@ -226,11 +228,11 @@
         this.teachSentiment();
       } else if (t === 70) {
         led('embrace', 1);
-        this.say(`◈ THE CREEP — ${fname}'s thoughts have an echo now. The System's echo. Or theirs. Hard to tell anymore. Gifts used in sequence resonate — try them together. (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE CREEP — ${fname}'s thoughts have an echo now. The System's echo. Or theirs. Hard to tell anymore. Gifts used in sequence resonate — try them together. ${this.giftRoomLine()}`);
         try { if (this.state.scholar.synergyHint !== true) { this.state.scholar.synergyHint = true; } } catch (e) {}
       } else if (t === 80) {
         led('embrace', 1);
-        this.say(`◈ THE GRANT — full integration. The System opens the last slot like a door it built just for ${fname}. "You have been adequate entertainment. We upgrade adequate." (Ability slots: ${this.abilitySlots()})`);
+        this.say(`◈ THE GRANT — full integration. The System opens the last slot like a door it built just for ${fname}. "You have been adequate entertainment. We upgrade adequate." ${this.giftRoomLine()}`);
       }
       try { this.save(); } catch (e) {}
     },
@@ -488,9 +490,9 @@
           for (const a of unmaxed) if (needFor(a) < needFor(target)) target = a;
           const xpAmt = Math.round(6 * mult);
           try { this.gainAbilityXP(target.id, xpAmt); } catch (e) { target.xp = (target.xp || 0) + 6; }
-          msg = `You hold ${name} and practice — one gift, deeply. They would want you to get better at this. (+${xpAmt} experience to ${target.name || target.id})`;
+          msg = `You hold ${name} and practice — one gift, deeply. They would want you to get better at this. ${target.name || target.id} comes a little easier for it.`;
         } else {
-          msg = `You hold ${name}. It hums — but the surge wants three mastered gifts, and you hold ${maxed}. Not yet.`;
+          msg = `You hold ${name}. It hums — but the surge wants more from you: three gifts grown as far as they go. Not yet.`;
         }
       }
       this.say(`💛 ${msg}`);
@@ -808,8 +810,9 @@
           let detail = {};
           try { detail = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).detail || {}; } catch (e) {}
           const miss = [];
-          if ((detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
-          if ((detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
+          const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
+          if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
+          if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
           if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
@@ -857,8 +860,9 @@
           let detail = {};
           try { detail = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).detail || {}; } catch (e) {}
           const miss = [];
-          if ((detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
-          if ((detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
+          const firstShort = typeof this.lesserWaveGaps === 'function' ? this.lesserWaveGaps(detail).early : true;
+          if (firstShort && (detail.w1 | 0) < 4) miss.push('wave-1 monsters faced');
+          if (firstShort && (detail.w2 | 0) < 4) miss.push('wave-2 monsters faced');
           if ((detail.w3 | 0) < 3) miss.push('wave-3 monsters faced');
           if ((detail.contestsN | 0) < 2) miss.push('contests survived');
           if ((detail.crisesN | 0) < 2) miss.push('crises weathered');
@@ -895,7 +899,7 @@
         this.say(`◈ ARC II — THE SHOW. The sky tore open a week ago and the village is still here. Still eating. The audience has noticed. Strangers will come — not because the plot says so, but because surviving is worth watching.`);
       } else if (n === 3) {
         try { if (this.ledgerAdd) this.ledgerAdd('might', 1); } catch (e) {}
-        let arc3line = `◈ ARC III — ENGINES. SYSTEM: "VIEWERSHIP MILESTONE. Organic unit demonstrates compounding capability. Resonance protocols unlocked." — Your gifts deepen. Used in sequence, they resonate. The village is no longer just surviving. It is becoming something.`;
+        let arc3line = `◈ ARC III — ENGINES. SYSTEM: "VIEWERSHIP MILESTONE. Organic unit demonstrates compounding capability. Resonance protocols unlocked." — Your gifts have begun to answer one another. Used in sequence, they resonate. The village is no longer just surviving. It is becoming something.`;
         // GRAVE-FIRST ACKNOWLEDGMENT (pacing build 2026-10-10): the crucible
         // usually opens with a grave. Name it — the village survived the worst
         // thing together, and the beat should say so.
@@ -964,7 +968,7 @@
       const tasks = [
         { id: 'haul_small', text: 'Haul 1,000 kcal to the pantry within 3 days.', need: 1000, have: 0, kind: 'pantry' },
         { id: 'haul', text: 'Haul 3,000 kcal to the pantry within 3 days.', need: 3000, have: 0, kind: 'pantry' },
-        { id: 'identify', text: 'Fully identify 3 plants (knowledge level 3) within 3 days.', need: 3, have: 0, kind: 'identify' },
+        { id: 'identify', text: 'Learn what 3 more plants are good for, until your pages on them say "you know its uses", within 3 days.', need: 3, have: 0, kind: 'identify' },
       ];
       // IDENTIFY AVAILABILITY (gap-integration 2026-10-10): late-game there
       // may be fewer than 3 plants left below L3 — offering the task then is
@@ -1062,7 +1066,7 @@
       try { if (this.ledgerAdd) this.ledgerAdd('showmanship', 3); } catch (e) {}
       try { if (this.recordMoment && t) this.recordMoment(`Survived the audience's trial: ${t.text}.`); } catch (e) {}
       const luck = (pg.flags || {}).quiet_luck ? ' Quiet luck was with you.' : '';
-      this.say(`◈ TRIAL COMPLETE — the audience applauds, which sounds like static. (+15 integration${gift ? `, gift: ${gift}` : ''})${luck}`);
+      this.say(`◈ TRIAL COMPLETE — the audience applauds, which sounds like static. ${gift ? `(A gift: ${gift}.)` : ''}${luck}`);
       try { this.save(); } catch (e) {}
     },
 

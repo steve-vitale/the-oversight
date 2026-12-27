@@ -206,6 +206,16 @@ that the arrival rendered. Live narration must invalidate the walking scene even
 when the log ring has reached its cap.
 
 Use real swipes, wait for inertia to stop and verify the hit target before a tap.
+
+In Playwright's headless shell, waiting is not enough. Rest the finger about
+300 ms before lifting it at the end of a swipe. If it lifts while still moving,
+the shell loses about half of the next taps, even a second later, on screens
+that don't scroll, and on a bare page of buttons with none of our code. With the
+rest it lost 0 of 80. A full Edge lost none of the same taps without the rest.
+So a tap lost right after a flick there is the browser's fault, not the game's;
+before looking for a game bug, repeat it in a full browser. A real phone has not
+been checked. Counts: `evidence/2026-12-25/lost-taps/README.md`.
+
 A tile panel covering the dpad must be dismissed; tapping through it is not a
 movement test. Do not automatically repeat an apparently missed costly action.
 

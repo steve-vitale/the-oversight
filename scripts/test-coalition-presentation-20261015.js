@@ -50,7 +50,7 @@ const K = require('./godpath/lib'), T = K.reporter('coalition-presentation');
   const empty = () => '', document = { body: { classList: { contains: () => true } } };
   const buckets = new Proxy({ swarmSrc: [], mon: {} }, { get: (o, k) => k in o ? o[k] : new Set() });
   const renderSource = process.env.COALITION_RENDER_SOURCE ? fs.readFileSync(process.env.COALITION_RENDER_SOURCE, 'utf8') : src;
-  const render = new Function('Game', 'S', 'document', 'tbAllTelegraphCells', 'tgPlayerAlertClasses', 'villagerSpriteHtml', 'monsterSpriteHtml', 'humanoidSpriteHtml', 'CELL_GLYPH', 'PLANT_GLYPH', 'esc', 'targetingCells', extract('combatPresentation') + extract('renderDetail', renderSource) + ';return renderDetail;')(
+  const render = new Function('Game', 'S', 'document', 'tbAllTelegraphCells', 'tgPlayerAlertClasses', 'villagerSpriteHtml', 'monsterSpriteHtml', 'humanoidSpriteHtml', 'CELL_GLYPH', 'PLANT_GLYPH', 'esc', 'targetingCells', extract('combatPresentation') + extract('heldInFight') + extract('heldWords') + extract('renderDetail', renderSource) + ';return renderDetail;')(
     G, globalThis.Scattering, document, () => buckets, () => [], empty, empty, empty, {}, {}, s => String(s).replace(/</g, '&lt;'), () => new Set());
   const html = render(G._fullStatus.call(G));
   T.ok('actual renderer emits twenty-four rows and 576 cells', (html.match(/class="drow"/g) || []).length === 24 && (html.match(/data-cx=/g) || []).length === 576);

@@ -96,6 +96,8 @@ function randomPlays(Game, id, n, seed, raw) {
   return won / n;
 }
 
+// a gated label ends with its reason in plain words: no level, no count
+const plainWhy = l => /\([^()]{8,}\)$/.test(l) && !/\d|\blevel|\+\)$/i.test(l.slice(l.lastIndexOf('(')));
 (async () => {
   const Game = await K.load({ seed: 20261114 });
   K.newRun(Game);
@@ -152,7 +154,7 @@ function randomPlays(Game, id, n, seed, raw) {
   o = Game.challengeOptions(ctxE).options;
   const bank = o.find(x => x.gated === 'endurance_bank_fire');
   T.ok('fitting ability (by path): the option appears, unlocked', !!bank && !bank.locked);
-  T.ok('requirement is in the label in the (needs X N+) style', !!bank && /\(needs Survivalist 1\+\)$/.test(bank.label), bank && bank.label);
+  T.ok('requirement is in the label, in plain words (growth is felt, not named, 2026-12-24)', !!bank && /\(something in you knows how to last\)$/.test(bank.label), bank && bank.label);
   T.ok('stake is stated in the sub line', !!bank && /Lead \+4/.test(bank.sub) && /150 kcal/.test(bank.sub), bank && bank.sub);
   // failing control: the rule removed -> the option is gone
   const saved = D.rules.slice();
@@ -162,7 +164,7 @@ function randomPlays(Game, id, n, seed, raw) {
   clearBuild(Game);
   const ctxC = { kind: 'contest', id: 'drop', cat: 'endurance', phase: 2, meter: { label: 'Lead', key: 'meter' } };
   let rg = Game.challengeOptions(ctxC).options.find(x => x.gated === 'endurance_read_ground');
-  T.ok('a track requirement is known to everyone: shown locked below the level', !!rg && rg.locked && /Field 2\+/.test(rg.label), rg && rg.label);
+  T.ok('a track requirement is known to everyone: shown locked below the level', !!rg && rg.locked && /\(you've hardly worked the land yet\)$|\(you'd need more days out on the land\)$/.test(rg.label), rg && rg.label);
   setTrack(Game, 'field', 2);
   rg = Game.challengeOptions(ctxC).options.find(x => x.gated === 'endurance_read_ground');
   T.ok('track level reached: unlocked', !!rg && !rg.locked);
@@ -172,7 +174,7 @@ function randomPlays(Game, id, n, seed, raw) {
   const ctxK = { kind: 'contest', id: 'wheel', cat: 'chance', phase: 0, meter: { label: 'Nerve', key: 'meter' } };
   T.ok('no worn keepsake of the lane: hidden', !Game.challengeOptions(ctxK).options.some(x => x.gated === 'chance_keepsake'));
   const meet = Game.challengeMeets({ skill: { domain: 'nature', levels: 3 } });
-  T.ok('knowledge requirement: unmet and unknown with no lore', !meet.ok && !meet.known && /Nature lore 3\+/.test(meet.label), JSON.stringify(meet));
+  T.ok('knowledge requirement: unmet and unknown with no lore', !meet.ok && !meet.known && /^you know nothing yet of what lives here$/.test(meet.label), JSON.stringify(meet));
   const natureIds = Game.data.knowledge.filter(k => k.domain === 'nature').slice(0, 3).map(k => k.id);
   Game.state.codex.skills[natureIds[0]] = { level: 1 };
   T.ok('knowledge requirement: known (locked) once you hold some of that lore', Game.challengeMeets({ skill: { domain: 'nature', levels: 3 } }).known === true && Game.challengeMeets({ skill: { domain: 'nature', levels: 3 } }).ok === false);
@@ -321,7 +323,7 @@ function randomPlays(Game, id, n, seed, raw) {
     Game.fireCrisis(kind, { name: 'Mara' }); Game.challengePump();
     const bc2 = Game.state.activeContest;
     const g = bc2 && bc2.phases[0].choices.find(c => c.gated && !c.locked);
-    if (g && /\(needs .+\+\)$/.test(g.label)) gatedOk++; else crisisNotes.push(kind + ':no-gated');
+    if (g && plainWhy(g.label)) gatedOk++; else crisisNotes.push(kind + ':no-gated');
     Game.state.activeContest = null;
   }
   T.ok('all six crises open a played choice with at least three stated-stake options', crisisOk === 6, crisisNotes.join(','));
@@ -330,7 +332,7 @@ function randomPlays(Game, id, n, seed, raw) {
   Game.progState().crises = {};
   Game.fireCrisis('first-grave', { name: 'Mara' }); Game.challengePump();
   const k0 = Game.state.scholar.kcal, t0 = Game.state.scholar.trauma;
-  const r1 = Game.contestChoose(0); // Fill the grave yourself: -250 kcal, +3 trauma
+  const r1 = Game.contestChoose(0); // Dig the grave yourself (at home) or Keep the vigil yourself (away): -250 kcal, +3 trauma
   T.ok('a crisis choice has real consequences and closes the beat', r1 && r1.done && Game.state.activeContest === null && Game.state.scholar.kcal === k0 - 250 && Game.state.scholar.trauma === t0 + 3, JSON.stringify(r1 && r1.log));
   T.ok('the choice is recorded', !!(Game.state.challengeDone || {})['crisis:first-grave']);
   Game.progState().crises = {};
@@ -410,7 +412,7 @@ function randomPlays(Game, id, n, seed, raw) {
     const none = Game.challengeSiteOptions(kind).filter(x => !x.locked).length;
     setAbilities(Game, ['forager', 'brawler', 'miser', 'socialite', 'caregiver'].map(p => abilityOfPath(Game, p)));
     const some = Game.challengeSiteOptions(kind).filter(x => !x.locked);
-    T.ok(kind + ': no build -> no usable gated answer; fitting build -> one with a (needs ...) label', none === 0 && some.length >= 1 && /\(needs .+\+\)$/.test(some[0].label), none + ' / ' + some.length);
+    T.ok(kind + ': no build -> no usable gated answer; fitting build -> one that says why, with no number', none === 0 && some.length >= 1 && plainWhy(some[0].label), none + ' / ' + some.length);
   }
   // beg: the build answer feeds them without Haven's pantry
   const VA = Game.state.villages || (Game.state.world && Game.state.world.villages) || null;

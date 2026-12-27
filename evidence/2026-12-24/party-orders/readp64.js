@@ -1,0 +1,12 @@
+// read64.js <dir> <from> <to>: the registered read-out; windows cut by goals-eval's own code.
+const fs=require('fs'),E=require('D:/owtmp/w14/gap/ord/pbase/scripts/goals-eval.js');const [d,lo,hi]=[process.argv[2],+process.argv[3],+process.argv[4]];
+const J=(a,s)=>JSON.parse(fs.readFileSync(d+'/'+a+'-playloop-'+s+'.json')),F=(a,s)=>fs.readFileSync(d+'/'+a+'-playloop-'+s+'.fights','utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l));
+const X=process.argv[5]||'new',A=[],B=[],P=[];let miss=0;for(let s=lo;s<=hi;s++){let a,b,fa,fb;try{a=J('pbase',s);b=J(X,s);fa=F('pbase',s);fb=F(X,s);}catch(e){miss++;continue;}A.push(a);B.push(b);
+ const one=E.pairRd([a],[b]),T=E.pairWindow(a,b),sum=r=>r.residentsByDay.slice(0,T).reduce((x,y)=>x+y,0),won=r=>/^table-won/.test(r.runEnd||''),cnt=(r,re)=>Object.entries(r.deathCauses||{}).filter(([k])=>re.test(k)).reduce((x,[,n])=>x+n,0),pf=f=>f.filter(x=>x.party);
+ if(!one.known)throw new Error('no residentsByDay '+s);const two=(f)=>[f(a,fa),f(b,fb)];
+ P.push({s,T,shared:two(sum),whole:two(r=>r.residentDays),lost:two(r=>+!!r.communityLost),deaths:two(r=>r.humanDeaths),spoiler:two(r=>cnt(r,/Spoiler/)),wins:two(r=>+won(r)),party:two((r,f)=>pf(f).length),bearer:two((r,f)=>pf(f).filter(x=>x.bDead).length),bearerAll:two((r,f)=>f.filter(x=>x.bDead).length),helpers:two((r,f)=>pf(f).reduce((x,y)=>x+y.down,0)),helperHp:two((r,f)=>pf(f).reduce((x,y)=>x+y.hLost,0)),day:two(r=>won(r)?r.day:null)});}
+let S=20261224;const R=()=>(S=(S*1103515245+12345)%2147483648)/2147483648,n=P.length;
+const ci=f=>{const v=P.map(f),X=[];for(let i=0;i<10000;i++){let t=0;for(let j=0;j<n;j++)t+=v[Math.floor(R()*n)];X.push(t/n);}X.sort((a,b)=>a-b);return (v.reduce((a,b)=>a+b,0)/n).toFixed(2)+' ['+X[250].toFixed(2)+', '+X[9749].toFixed(2)+']';};
+const rd=E.pairRd(A,B);console.log(n,'pairs, missing',miss,'| pooled pairRd: shared',(-100*rd.loss).toFixed(1)+'%','whole',(-100*rd.old).toFixed(1)+'%','windowed pairs',rd.windowed);
+for(const k of ['shared','whole','lost','deaths','spoiler','wins','party','bearer','bearerAll','helpers','helperHp'])console.log((k==='shared'?'* ':'  ')+k.padEnd(10),P.reduce((a,p)=>a+p[k][0],0),P.reduce((a,p)=>a+p[k][1],0),' per run',ci(p=>p[k][1]-p[k][0]));
+console.log('  win days without:',P.map(p=>p.day[0]).filter(Boolean).join(' '),'| with:',P.map(p=>p.day[1]).filter(Boolean).join(' '));if(process.env.V)for(const p of P)console.log(p.s,p.T,p.shared[1]-p.shared[0]);

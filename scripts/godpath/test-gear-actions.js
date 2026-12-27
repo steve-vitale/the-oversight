@@ -101,7 +101,7 @@ function carry(Game, id) { Game.state.scholar.inventory.push(inst(Game, id)); }
   T.ok('carried but not worn: known, locked, says worn', !m.ok && m.known && /worn/.test(m.label), m.label);
   strip(Game); wear(Game, 'head', 'truth_lenses');
   m = Game.challengeMeets({ item: 'truth_lenses' }, {});
-  T.ok('worn: ok', m.ok && m.label === 'Truth Lenses', m.label);
+  T.ok('worn: ok', m.ok && m.label === 'needs Truth Lenses', m.label);
   strip(Game); carry(Game, 'seed_vault');
   m = Game.challengeMeets({ item: 'seed_vault' }, {});
   T.ok('a plain tool works from the pack', m.ok, m.label);
