@@ -32,3 +32,46 @@ cistern only for water Haven would drink that night and cannot boil.
 - **Also:** food per resident-day, deaths by cause, wins with their day.
 - Read once after the last run. A crash is retried once, then its pair is
   dropped and named.
+
+## Result (read once, 2026-12-27)
+
+64 of 64 runs finished, none crashed. **It passes the stop rule. The new depths
+were never reached, so the 16 says nothing about them in play.** `pw1` minus
+`pw0`, a run:
+
+| | capable | playloop |
+|---|---|---|
+| resident-days over shared days, % | +3.42 [-0.62, 11.67] | +0.03 [0.00, 0.08] |
+| lost Havens | 2 and 1 | 0 and 0 |
+| wins | 5 and 6 | 15 and 15 |
+| deaths | -0.25 [-0.56, 0.00] | -0.13 [-0.38, 0.00] |
+| kcal eaten per resident-day | -35 [-97, 1] | +5 [-7, 22] |
+| nights with no fire, count | +4.50 [0.00, 10.38] | +0.31 [-0.13, 1.00] |
+
+The capable differences come from 4 runs of 16 (28 of the 32 pairs in both bots
+end with the same wins and losses, and 24 are the same run throughout). The
+Haven saved is one seed, 90828; its longer life also adds fireless nights. That
+is not evidence the gift saves Havens.
+
+**What Purify did, all runs together:**
+
+| | capable | playloop |
+|---|---|---|
+| villagers holding it at the end | 32 | 31 |
+| gut rot cleared from the holder | 22, in 4 runs | 6, in 4 runs |
+| food that burned, kcal | 1,756 | 468 |
+| lessons | 22 | 6 |
+| most lessons for a run (all its holders) | 12 | 3 |
+| villagers at the second or third depth | 0 | 0 |
+| cistern, bottles, someone beside them | 0 | 0 |
+| presses by the bearer | 0 (held in 2 runs) | 0 (held in 1) |
+| creek water the hearth boiled, litres | 31,898 | 49,352 |
+| wood that took, logs | 5,061 | 6,758 |
+
+It cleared no water in the cistern, so it saved no wood, and boiling matters as
+much as it did. It is not on the broken-builds list.
+
+**Why nobody gets there.** The second depth takes six lessons. A lesson is one
+gut rot prevented, and a person drinking creek water every night comes to that
+point about once in ten nights. Holders drank creek water on 123 person-nights
+in the driest run (90823) and got 12 lessons between two of them.
