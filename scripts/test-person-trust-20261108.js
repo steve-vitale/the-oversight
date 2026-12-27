@@ -511,7 +511,18 @@ const BASELINE = {
   // WATER 59, EAT 20, VISIT 50, FORAGE 9, SEEK 19, HUNT 16 (the faulty
   // pin's 62, 18, 66, 7, 19, 10 above; the base's 71, 23, 74, 9, 21, 15).
   // Tolerance stays 25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 9, SEEK: 19, HUNT: 16 },
+  // Re-pinned 2026-12-27 (w6's feeding, on purpose: a villager eating past
+  // full can deepen a gift). HUNT 16 -> 21 leaves the bar; every other kind
+  // stays inside and keeps its number. Measured twice on the branch joined with
+  // lead/next d85e52bc28, identical; that lead/next alone gives the old 16, and
+  // the two differ in src only by feeding, so feeding is the cause.
+  // It moves the course of a run, not its lean. On an earlier join the same
+  // change took this seed's FORAGE from 7 to 3; here it goes 9 to 10. Nine
+  // seeds then, 84101-84109, 30 days, lead/next ef55b03e75 against feeding:
+  // FORAGE 45 and 35, HUNT 167 and 159, WATER 1291 and 1329, people left 91
+  // and 89. Over 32 paired runs of 130 days the food Haven held did not move
+  // (evidence/2026-12-26/fed-gifts). Tolerance stays 25%; nothing loosened.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 9, SEEK: 19, HUNT: 21 },
 
 
 };

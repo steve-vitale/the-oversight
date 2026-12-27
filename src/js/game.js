@@ -90,6 +90,7 @@
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
 //   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
+//   - supperFire(bearer?) -> is there a fire to cook tonight's supper on at Haven; needsFire(item) -> raw until a fire has been at it
 //   - bodyLoad(who, route), clearBodyLoad(who, route), ticksActive(day?) (the body-load book; ticks out of a cold season)
 //   - tallyCause(scope, key, add, start?) -> true when a cause's tally reaches 1 (outcomes that were a chance per event; w5 2026-12-17)
 //   - mosquitoIs(m), tickIs(m) (vector-monster id gates: giant mosquito, alien tick)
@@ -7401,8 +7402,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     huntWoundHome(vid, got) {
       const ids = (got && got.ids) || [];
       const temp = ((this.vpOf && this.vpOf(vid)) || {}).personality;
-      const dmg = Math.max(0, ...((got && got.faced) || []).map(aid => this.huntDutyWound({ faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear }, this.villagerCompetence(vid, 'hunt'), (temp && temp.temperament) || 'steady')));
+      const comp = this.villagerCompetence(vid, 'hunt'), stance = (temp && temp.temperament) || 'steady';
+      // the moment as the trip met it: what they killed (cornered), who
+      // walked with them (alone)
+      let worst = null;
+      for (const aid of (got && got.faced) || []) {
+        const hr = { faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear, vid };
+        if (got.mate !== undefined) hr.alone = !got.mate;
+        const w = this.huntDutyWoundWhy(hr, comp, stance);
+        if (w.dmg > 0 && (!worst || w.dmg > worst.dmg)) worst = Object.assign({ aid }, w);
+      }
+      const dmg = worst ? worst.dmg : 0;
       if (!(dmg > 0)) return 0;
+      if (got) got.woundWords = this.huntWoundWords(worst);
       const v = this.state.village || {}, h0 = v.health || {}, was = h0[vid] !== undefined ? h0[vid] : 100;
       this.hurtVillager(vid, dmg, 'hunting');
       const h1 = v.health || {}, alive = (v.roster || []).includes(vid);
@@ -7420,40 +7432,102 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const gear = S.equipment && S.equipment.weaponBonusOf ? (S.equipment.weaponBonusOf(p, this.data.items) || 0) / 100 : 0;
         const pool = this.regionAnimalPool ? this.regionAnimalPool() : null, comp = this.villagerCompetence(vid, 'hunt');
         const temp = (((this.vpOf && this.vpOf(vid)) || p).personality || {}).temperament || 'steady';
-        let hp = 0;
+        let hp = 0, worst = null;
         const tier = this.occHuntTier ? (this.occHuntTier(p) || 1) : 1;
         for (const a of this.data.animals || []) {
           if ((pool && !pool.has(a.id)) || a.waterAffinity === 'in' || !this.gameInHand(a, gear > 0, tier)) continue;
-          hp = Math.max(hp, this.huntDutyWound({ faced: a.id, kcal: 1, gear }, comp, temp));
+          const w = this.huntDutyWoundWhy({ faced: a.id, kcal: 1, gear, vid }, comp, temp);
+          if (w.dmg > hp) { hp = w.dmg; worst = Object.assign({ aid: a.id }, w); }
         }
-        return hp > 0 ? { hp, words: `Could come home hurt, up to ${hp} health` } : null;
+        if (!(hp > 0)) return null;
+        // only what Haven can know: their own state, and a rut the codex
+        // tells of (the animal known to its third level)
+        const known = (worst.causes || []).filter(c => c === 'alone' || c === 'tired' || c === 'hurt' || (c === 'rut' && ((((this.state.village || {}).animals || {})[worst.aid] || {}).level || 0) >= 3));
+        const SAY = { alone: 'alone', tired: 'tired', hurt: 'already hurt', rut: 'the ' + (((this.data.animals || []).find(a => a.id === worst.aid) || {}).name || 'game').toLowerCase() + ' in rut' };
+        return { hp, words: `Could come home hurt, up to ${hp} health` + (known.length ? ' (worse: ' + known.map(c => SAY[c]).join(', ') + ')' : ''), causes: known };
       } catch (e) { console.warn('[hunt] risk', e); return null; }
     },
 
-    // huntDutyWound(hr, comp, temp): the wound a hunt duty leaves, from what
-    // the hunter closed with, never a roll (w9 2026-12-17; Steve: "ver few
-    // things in this should be 'dice3 driven"). A dangerous animal turns on
-    // the hunter whether they bring it down or miss; a big animal only when
-    // it is cornered at the kill; small game never. The hunter's guard is
-    // their competence, their weapon and how close their temperament takes
-    // them in (workFood.huntWound). Short of the threat, they are hurt by
-    // how far short they are: minDmg..maxDmg health. Returns 0 when unhurt.
-    huntDutyWound(hr, comp, temp) {
+    // huntDutyWound(hr, comp, temp) -> health: the wound a hunt leaves, from
+    // what the hunter closed with and the moment they met it, never a roll
+    // (w9 2026-12-17, causes 2026-12-27; Steve: "ver few things in this
+    // should be 'dice3 driven"). hr = {faced, kcal, gear, vid?, alone?,
+    // tired?, hurt?, season?}; with vid, what is not given is read
+    // from the hunter's record. huntCost and huntRiskRead read it before a
+    // hunt, huntWoundHome after. 0 when unhurt.
+    huntDutyWound(hr, comp, temp) { return this.huntDutyWoundWhy(hr, comp, temp).dmg; },
+    // closeDefenseOf(animalId) -> 'bite'|'claws'|... |null: what an animal
+    // answers with up close (animals.json closeDefense; the biting kinds bite
+    // by nature). One reading for the bearer's board (encReactRead) and a
+    // villager's hunt (huntDutyWoundWhy).
+    closeDefenseOf(aid) {
+      const an = (this.data.animals || []).find(a => a.id === aid);
+      if (!an) return null;
+      const beh = an.behavior;
+      return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);
+    },
+    // huntDutyWoundWhy(hr, comp, temp) -> {dmg, causes, defense, threat, guard}.
+    // THREAT is what the animal brings up close: its own close defense by
+    // its weight (workFood.huntWound.defense x difficulty); one with none
+    // never wounds unless it turns on its hunter (the old flat 'dangerous').
+    // It rises when cornered at the kill, when it charges a hunter who
+    // walked up and did not take it, and in its rut (animals.json
+    // rutSeason). A beast that has a way out and is not charging or turning
+    // breaks away. Days already spent after a kind of animal (huntTrail) are
+    // stalking, not a strike: they do not make it fiercer (lead 2026-12-27;
+    // a wounded quarry would, but no villager hunt strikes and leaves one). GUARD is competence x (1 + weapon) x stance,
+    // falling alone (nobody walked with them), tired (the brain's own going-
+    // home thresholds: hunger over tiredHunger or energy under tiredEnergy)
+    // and hurt (under hurtShare of their ceiling). Guard short of threat
+    // wounds by how far short: minDmg..maxDmg.
+    huntDutyWoundWhy(hr, comp, temp) {
+      const none = { dmg: 0, causes: [], defense: null, threat: 0, guard: 0 };
       const cfg = (((this.data.characterGen || {}).workFood || {}).huntWound) || {};
       const aid = hr && hr.faced;
-      if (!aid) return 0;
+      if (!aid) return none;
       const an = (this.data.animals || []).find(a => a.id === aid);
-      if (!an) return 0;
-      const closed = (hr.kcal || 0) > 0;
-      let threat = 0;
-      if (this.turnsOnHunter(an)) threat = Number(cfg.dangerous) || 1;
-      else if (closed && (an.calories || 0) >= (Number(cfg.bigKcal) || 10000)) threat = Number(cfg.big) || 0.5;
-      if (threat <= 0) return 0;
+      if (!an) return none;
+      const num = (o, k, d) => { const n = Number((o || {})[k]); return Number.isFinite(n) ? n : d; };
+      const tb = cfg.threatBy || {}, gb = cfg.guardBy || {};
+      const closed = (hr.kcal || 0) > 0, turns = this.turnsOnHunter(an), def = this.closeDefenseOf(aid);
+      let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;
+      if (turns) base = Math.max(base, num(cfg, 'dangerous', 1));
+      if (!(base > 0)) return none;
+      const causes = [];
+      const vid = hr.vid, v = this.state.village || {};
+      let threat;
+      if (closed) { threat = base * num(tb, 'cornered', 1); causes.push('cornered'); }
+      else if (an.behavior === 'charger') { threat = base * num(tb, 'charger', 1); causes.push('charged'); }
+      else if (turns) threat = base;
+      else return none;
+      const season = hr.season !== undefined ? hr.season : ((this.season && this.season()) || {}).id;
+      if (an.rutSeason && season === an.rutSeason) { threat *= num(tb, 'rut', 1); causes.push('rut'); }
       const stance = (cfg.stance || {})[temp] || 1;
-      const guard = Math.max(0, Number(comp) || 0) * (1 + Math.max(0, Number(hr.gear) || 0)) * stance;
-      if (guard >= threat) return 0;
-      const lo = Number(cfg.minDmg) || 10, hi = Number(cfg.maxDmg) || 30;
-      return Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat));
+      let guard = Math.max(0, Number(comp) || 0) * (1 + Math.max(0, Number(hr.gear) || 0)) * stance;
+      let alone = hr.alone, tired = hr.tired, hurt = hr.hurt;
+      if (vid) {
+        if (alone === undefined) { try { const mate = this.objOf && (this.objOf(vid) || {}).companion; alone = !(mate && mate !== vid); } catch (e) { console.warn('[hunt] company', e); alone = true; } }
+        if (tired === undefined) { const n = (v.needs || {})[vid]; tired = !!n && ((n.hunger || 0) > num(cfg, 'tiredHunger', 70) || (n.energy == null ? 100 : n.energy) < num(cfg, 'tiredEnergy', 20)); }
+        if (hurt === undefined) { const h = (v.health || {})[vid]; hurt = h !== undefined && h < num(cfg, 'hurtShare', 0.5) * (this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100); }
+      }
+      if (alone) { guard *= num(gb, 'alone', 1); causes.push('alone'); }
+      if (tired) { guard *= num(gb, 'tired', 1); causes.push('tired'); }
+      if (hurt) { guard *= num(gb, 'hurt', 1); causes.push('hurt'); }
+      if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };
+      const lo = num(cfg, 'minDmg', 10), hi = num(cfg, 'maxDmg', 30);
+      return { dmg: Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat)), causes, defense: def, threat, guard };
+    },
+    // huntWoundWords(why) -> the wound told by its cause, no figure but the
+    // health lost (told by the caller).
+    huntWoundWords(w) {
+      const an = (this.data.animals || []).find(a => a.id === (w && w.aid)) || {};
+      const name = 'the ' + String(an.name || 'animal').toLowerCase();
+      const WEAP = { claws: 'its claws', tusks: 'its tusks', bite: 'its teeth', horns: 'its horns', antlers: 'its antlers', quills: 'its quills', beak: 'its beak', spurs: 'its spurs', pinch: 'its claws' };
+      const c = (w && w.causes) || [];
+      const how = c.includes('cornered') ? name + ' was cornered at the kill' : c.includes('charged') ? name + ' came at them when they missed' : name + ' turned on them';
+      const more = [c.includes('rut') && 'it was in rut'].filter(Boolean);
+      const them = [c.includes('alone') && 'alone', c.includes('tired') && 'tired', c.includes('hurt') && 'already hurt'].filter(Boolean);
+      return how + (more.length ? ' (' + more.join(', ') + ')' : '') + ', and ' + (WEAP[w.defense] || 'it') + ' found them' + (them.length ? '. They were ' + them.join(' and ') : '') + '.';
     },
 
     resolveOneAssignment(vid, a) {
@@ -14924,7 +14998,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wary: freeze, assess. you can feel it deciding.
         if (!a.alerted) {
           a.alerted = true;
-          if (Math.random() < 0.5) this.say(`${this.encCap(aname)} goes still — ears up, deciding about you.`);
+          if (Math.random() < 0.5) this.say(`${this.encWho ? this.encWho(a, aname) : this.encCap(aname)} goes still — ears up, deciding about you.`);
         }
         // FOOD REALITY: the wary ones sometimes decide early and bolt.
         // Stalkers (tracker) get closer; the clumsy watch lunch leave.
@@ -19105,7 +19179,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // A hunt of their own can hurt them as an asked one does (huntWoundHome).
               if (_fCatch && _fCatch.role === 'hunt') {
                 const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);
-                if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
+                if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health): ${_fCatch.woundWords || 'the wild charges interest.'}`);
               }
               // A hunt taken on as a duty brings the hide and the practice home
               // with the meat, as the old errand did.
@@ -33899,7 +33973,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // zero rolls — weird meat laundered through the pantry was free
       // calories for you and a 20% lottery for everyone else.
       const exposure = this.freshExposure();
-      const drawn = this.pantryDraw(v, want + pricePart, { cook: true, exposure });
+      const drawn = this.pantryDraw(v, want + pricePart, { cook: true, noFire: !this.supperFire(true), exposure });
+      const eatenRaw = drawn.items.filter(d => d.noFire && this.needsFire(d.item)).map(d => String(d.item.name || 'food'));
       const taken = drawn.taken;
       // the price is eaten first, tonight; the rest is the body's part
       const pricePaid = Math.min(pricePart, taken);
@@ -33957,7 +34032,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (taken > 0) {
         // HONEST DRAW: the beat reports what was banked and names the
         // return — "+{taken} kcal" claimed kcal the body never banked.
-        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked + pricePaid)} kcal from the communal pantry.${eatenRaw.length ? ` The hearth is cold: ${eatenRaw.length > 1 ? 'some of it' : 'the ' + eatenRaw[0]} was eaten raw.` : ''}${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
@@ -34088,6 +34163,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           } catch (e) {}
         }
         if (shellgut) continue;
+        // RAW: no fire at Haven tonight, so it is the same bite as eating it
+        // raw from the pack (eat): its dose, its harm, its fever.
+        if (entry.noFire && item.diseaseRisk && !cookedLike) {
+          const gutP = this.gutRisk(item.diseaseRisk.p);
+          if (!this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(item, gutP);
+          else {
+            scholar.health = Math.max(0, (scholar.health || 100) - item.diseaseRisk.dmg);
+            if (this.noteRawHarm) this.noteRawHarm(item);
+            this.contractDisease('disease', { source: 'the ' + item.name });
+            this.say(`The ${item.name} was ${item.diseaseRisk.note || 'risky'}. (-${item.diseaseRisk.dmg} health)`);
+          }
+          if (item.parasiteRisk && this.exposeBody('scholar', 'gut', item.parasiteRisk.p || 0.25))
+            this.contractDisease(item.parasiteRisk.id || 'trichinosis', { source: 'the ' + item.name });
+        }
         // POISON survives the fire (same as eating it yourself).
         if (item.poisonRisk && this.exposeBody('scholar', 'toxin', item.poisonRisk.p || 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 10);
@@ -34140,14 +34229,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // nightly meal eats fresh-first — now it actually does. Knowledge
       // gating untouched: unknown flesh (kcalEach 0) never reaches this sort.
       const SLAB_KCAL = 2000; // the same slab size as pantryEatOrder
-      cands.sort((a, b) => this.pantryEatOrder(a, b));
+      // A COLD HEARTH (2026-12-27, the lead): at Haven with no fire the meal is
+      // eaten as it is. What needs no fire goes first; raw food only after it.
+      const noFire = !!(opts.cook && opts.noFire), fire = opts.cook && !noFire;
+      cands.sort((a, b) => (noFire ? (this.needsFire(a) ? 1 : 0) - (this.needsFire(b) ? 1 : 0) : 0) || this.pantryEatOrder(a, b));
       let need = want;
       let drewAny = false, stoppedForCrumbs = false;
       for (const item of cands) {
         if (need <= 0) break;
         let effectiveKcal = item.kcalEach || 0;
         let cooked = false;
-        if (opts.cook) {
+        if (fire) {
           if (item.rawKcal) {
             // Village cooking, abstracted: the shared digestibility math at a
             // perfect outcome — the village cook's contribution is safety +
@@ -34172,7 +34264,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             cooked = true;
           }
         }
-        if (opts.cook) cooked = this.fireCooked(item, cooked, true);
+        if (fire) cooked = this.fireCooked(item, cooked, true);
         if (effectiveKcal <= 0) continue;
         // ROUNDING (meals-like-people 2026-10-08): the player's draw ceils
         // (proved behavior, keep). Villagers eat to their need and stop:
@@ -34202,7 +34294,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (units <= 0) continue;
         out.taken += units * effectiveKcal;
-        out.items.push({ item, units, effectiveKcal, cooked });
+        out.items.push(noFire ? { item, units, effectiveKcal, cooked, noFire } : { item, units, effectiveKcal, cooked });
         if (opts.exposure) this.trackMealExposure(opts.exposure, item, cooked);
         item.units -= units;
         need -= units * effectiveKcal;
@@ -34244,6 +34336,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     fireCooked(item, drawCooked, atVillageFire) {
       if (!item) return false;
       return !!(drawCooked || item.foodState === 'cooked' || (atVillageFire && item.needsCooking));
+    },
+    // needsFire(item): food that is raw until a fire has been at it.
+    needsFire(item) {
+      if (!item || this.fireCooked(item)) return false;
+      return !!(item.rawKcal || item.needsCooking || item.diseaseRisk);
+    },
+    // supperFire(bearer): is there a fire to cook tonight's supper on: Haven's
+    // hearth, or for the bearer's own plate a fire they have lit there.
+    supperFire(bearer) {
+      if (!(this.havenHearthCold && this.havenHearthCold())) return true;
+      return !!(bearer && this.nearFire && this.nearFire());
     },
     fireMadeSafe(item, drawCooked) {
       return this.fireCooked(item, drawCooked) && !!(item.rawKcal || item.needsCooking);
@@ -35624,15 +35727,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const exposure = this.freshExposure();
       let pile = { taken: 0, items: [] };
       let cookId = null, fromPack = 0, putBack = 0;
+      const noFire = !away && !this.supperFire();
       if (!fasting && dayWant > 50) {
         if (!away) {
-          cookId = ctx.cookId;
+          cookId = noFire ? null : ctx.cookId; // no fire, nobody cooked it
           // home with food still in the pack: that first (packKcal)
           fromPack = this.packEat(vid, dayWant, exposure);
           dayWant -= fromPack;
           // After that the kitchen serves only what is still wanted. Food comes
           // in whole pieces, so what they do not eat of one goes back.
-          if (!fromPack || dayWant > 50) pile = this.pantryDraw(v, dayWant, { cook: true, exposure, round: 'floor1' });
+          if (!fromPack || dayWant > 50) pile = this.pantryDraw(v, dayWant, { cook: true, noFire, exposure, round: 'floor1' });
           if (fromPack && pile.taken > dayWant) {
             putBack = Math.round(pile.taken - dayWant);
             const parts = pile.items.map(d => ({ item: d.item, weight: d.units * d.effectiveKcal }));
@@ -35650,7 +35754,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (!fasting && burnWant > 0) {
-        const extra = this.pantryDraw(v, burnWant, { cook: !away, exposure, round: 'near' });
+        const extra = this.pantryDraw(v, burnWant, { cook: !away, noFire, exposure, round: 'near' });
         pile.taken += extra.taken; burnWant -= extra.taken;
         if (!away) pile.items = pile.items.concat(extra.items);
         else if (extra.taken > 0) this.recordHarvestDraw(this.captureIntakeEater(vid), { items: extra.items }, 'ration', extra.taken);
@@ -36636,6 +36740,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       v.mealLog = []; // today's co-eating record — company is organic, not scheduled
       const cookId = this.villageCookId(v);
+      // THE COOK WORKS THE COUNTER'S DETOX before the pot (w11 2026-12-26, the
+      // lead's call (b)): a cook at home who knows the plant (food.js villageDetox).
+      if (this.villageDetox) this.villageDetox(v, cookId);
       let totalEat = 0, totalGive = 0, totalDrawn = 0;
       const providers = [];
       let anyStarving = false;
@@ -46007,8 +46114,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ON THE LINE (warranty caller, Steve 2026-10-06): a villager the
       // caller reached is stuck listening — they lose the turn. Hurting the
       // caller mid-call hangs it up (the bad-connection rule is the peel).
+      // Only the caller's line is a call (onLineBy, set where it connects);
+      // any other stun on a friend reads as what it is (w15's list, w11
+      // 2026-12-26: a scream's or a blow's stun said "is on the line").
+      const onLine = !!v.onLineBy;
       if (this.seSpend(v, 'stunned')) {
-        this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
+        if (!((v.stunned || 0) > 0)) delete v.onLineBy;
+        this.say(onLine ? `${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.` : `${v.name} reels, and loses the turn.`);
         return;
       }
       // A WORD FROM THE BEARER, or their own part in the party (party-formal.js).
@@ -50555,7 +50667,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // WRONG NUMBER CONNECTS: they're on the line — stunned, listening.
             // Hurt the caller to hang it up for them.
             if (t.kind === 'villager') {
-              t.stunned = Math.max(t.stunned || 0, 1);
+              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;
               this.say(`${t.name} is on the line — the voice won't stop. Hit the caller to hang it up.`);
             }
             this.audioEvent('serviceRush', {});

@@ -1215,7 +1215,14 @@
       // candidate above (the larger weight, carrying the role); a cook's
       // turn at the racks is a chore at home. Pure arithmetic: no new draws.
       var wfPicks = null;
-      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
+      // SENT HOME TO HELP (party.js sendHomeFoodOwed, agent decision 2026-12-26):
+      // they know why they came home. While the food runs they owe hold them
+      // (the stores they believe in no better than when they left), the need
+      // they weigh food work by is the pantry's whole need; their own role,
+      // skill and what that work has paid still choose forage, hunt or fish.
+      var owedFood = false;
+      try { owedFood = !!(this.sendHomeFoodOwed && this.sendHomeFoodOwed(vid)); } catch (eSH) { console.warn('[objectives] owed food', eSH); }
+      try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; } catch (eWF) { console.warn('[objectives] work food pick', eWF); }
       if (wfPicks && wfPicks.length) {
         for (var wfi = 0; wfi < wfPicks.length; wfi++) {
           var wfc = wfPicks[wfi];
@@ -2411,6 +2418,8 @@
         obj.tx = _dt.ground.x; obj.ty = _dt.ground.y;
       }
       this.npcSetNode(vid, obj.tx, obj.ty);
+      // The work they last went out to do (party.js partyWorkUndone names it).
+      if (/^(FORAGE|HUNT|TRAPS|FISH|WATER|HAUL)$/.test(obj.kind || '')) { v.lastWork = v.lastWork || {}; v.lastWork[vid] = { kind: obj.kind, day: s.day || 0 }; try { if (this.sendHomeTripMade) this.sendHomeTripMade(vid, obj.kind); } catch (eSH) { console.warn('[objectives] trip made', eSH); } }
       try { this.npcSetInside(vid, false); } catch (e) {}
       // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
       // daylight left (dawn: dawn, midday and dusk) and home by night, not a
@@ -2484,7 +2493,20 @@
         var fvToday = 0;
         try { fvToday = (this.state.scholar || {}).day || 0; } catch (e) {}
         if (this._fvDepartDay !== fvToday) { this._fvDepartDay = fvToday; this._fvDepartSeq = 0; this._fvDepartUsed = {}; }
-        var fvPool = obj.purpose === 'water' ? [
+        // A hunter's or a fisher's food trip (foodRole) says what they go to do:
+        // a leaning hunter's line said "heads out to forage" (w15's list, w11
+        // 2026-12-26). The same pool machinery; the forage pool is unchanged.
+        var fvRole = obj.purpose === 'forage' && (obj.foodRole === 'hunt' || obj.foodRole === 'fish') ? obj.foodRole : null;
+        var fvPool = fvRole === 'hunt' ? [
+          '"Going after meat. Back ' + _back + '."',
+          '"Something out there is dinner. Home ' + _back + '."',
+          '"Meat\'s out there somewhere. Back ' + _back + ', with luck."',
+          '"Out to hunt. Home ' + _back + '."',
+        ] : fvRole === 'fish' ? [
+          '"Going to try the water. Back ' + _back + '."',
+          '"Fish don\'t catch themselves. Home ' + _back + '."',
+          '"Line and patience. Back ' + _back + '."',
+        ] : obj.purpose === 'water' ? [
           '"The well won\'t fill itself."',
           '"Water first. Everything else waits."',
           '"Off to the well — back with a full skin."',
@@ -2508,7 +2530,7 @@
         var fvGuard = 0;
         while (this._fvDepartUsed[fvIdx] && fvGuard < fvPool.length) { fvIdx = (fvIdx + 1) % fvPool.length; fvGuard++; }
         this._fvDepartUsed[fvIdx] = 1;
-        purposeLine = (obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
+        purposeLine = (fvRole === 'hunt' ? 'heads out to hunt. ' : fvRole === 'fish' ? 'heads out to fish. ' : obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
         // knowing no water near, the run is a search, and they say so
         if (obj.purpose === 'water' && obj.waterSearch) purposeLine = 'heads out to look for water. "Nobody knows any near. I\'ll find some."';
       } else {
@@ -2568,7 +2590,13 @@
     // Called from npcNodeTravel for each villager at haven, once per day-part.
     objMaybeDepart(rid, node, atHaven, hx, hy) {
       if (this._postGo && this._postGo.rid === rid) this._postGo = null;
-      if (!atHaven) return;
+      // away from Haven with the player at dawn: a day of their own lost (party.js partyNoteMissedDawn).
+      // Someone travelling with you keeps Haven's node (nothing moves a
+      // companion's node with you), so where they are is where you are: out
+      // with you, they are not at Haven and set out on no trip of their own.
+      var outWithYou = false;
+      try { outWithYou = atHaven && !(this.map.px === hx && this.map.py === hy) && (this.travelingWith ? this.travelingWith() : []).indexOf(rid) >= 0; } catch (eW) { console.warn('[objectives] with you', eW); }
+      if (!atHaven || outWithYou) { try { if (this.partyNoteMissedDawn) this.partyNoteMissedDawn(rid); } catch (eMD) { console.warn('[objectives] missed dawn', eMD); } return; }
       var v = this.state.village;
       // expeditions (agency) own their departures; don't double-book
       try {
