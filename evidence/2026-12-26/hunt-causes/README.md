@@ -168,3 +168,41 @@ Spawning comes after the hunt roll, per the lead.
   - Kill rates are reported old against new. They are not tuned to match.
   - Win counts carry the KNOWN FAULT note: the bots see a Table price no
     player sees.
+
+## Tests changed on purpose (80ae6c7d9e), before and after
+
+Four existing tests rigged the strike or the flinch with a forced roll. The
+caused strike has no roll to force, so each one now sets the cause (the
+tally, or the animal's alertness) instead. No assertion was dropped or made
+looser. Each one still checks the same outcome, and two now check more.
+
+1. **test-animals-js-gaps-20261008.js**
+   - Before: a rabbit at fleeP 0.45 bolted when the roll was 0.4 and held
+     when it was 0.5, which tested the coin.
+   - After: at 0.45 it holds under both rolls, and an alert rabbit (fleeP
+     0.63) bolts under a roll of 0.99. That is three checks instead of two,
+     and the outcome must not depend on the dice either way.
+   - The turtle-miss check ("no 'bolts' on a miss") is unchanged. The miss
+     is now forced by an empty tally as well as the old roll.
+2. **godpath/test-gift-roads-fight.js** (Night Eyes)
+   - Before: each strike's roll was forced to `at`.
+   - After: the deer's tally is set to 1 - `at`, which lands exactly when the
+     old roll would. The landing assertions are unchanged.
+3. **test-social-animals-20261008.js** (the slow animal's near and clean miss)
+   - Before: a calm turtle was struck with the roll forced to 0.72 (near) or
+     0.99 (clean).
+   - After: a calm turtle in hand is a clean shot, which always lands. So
+     the check uses a turtle that has half noticed you (aware 0.4, a hard
+     shot), and the tally (0.35, or 0) puts the strike in the near-miss band
+     or a clean miss.
+   - Both text assertions are unchanged ("Not even close" is absent on the
+     near miss; the slow-animal lines are present).
+4. **test-hunter-stalk-nerf-20261008.js**
+   - Before: A, B and B0 were measured at aware 0.6 as bolt rates under the
+     coin (fleeP 0.42 / 0.27 / 0.12), with the assertion B < A.
+   - After: the same assertions (nerf live, B < A, the full stack never
+     bolts) at aware 0.8, where fleeP is 0.60 / 0.45 / 0.30.
+   - Reason: with the flinch now a line, stealth is worth something only
+     where it pulls an animal back under the line. The comparison has to
+     start where the baseline animal is over the line. At 0.6 neither
+     configuration can bolt, so B < A could never be tested there.
