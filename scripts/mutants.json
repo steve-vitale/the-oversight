@@ -42359,6 +42359,19 @@
      "cmd": "scripts/godpath/test-unset-health-settlement.js"
     }
    ]
+  },
+  {
+   "id": "encounter-maul-direct",
+   "why": "w9 2026-12-26 the predator's maul in huntAnimal would take health directly, past a worn shawl, while its words named the blow",
+   "file": "src/js/encounters.js",
+   "area": "combat",
+   "find": "      maulDmg = this.encHurt(maulDmg); // through addHealth: worn gear can turn it",
+   "replace": "      s.health = Math.max(0, s.health - maulDmg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-encounter-blows.js"
+    }
+   ]
   }
  ]
 }
