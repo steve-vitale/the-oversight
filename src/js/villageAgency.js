@@ -3,6 +3,8 @@
 // description: Foreign villages as players — inner life (famine, succession, schism), splinter events, petition-to-join beats, rumor-carried internal events.
 // provides:
 //   - villageAgencyDaily()
+//   - fireWaitDays() -> 2: how long someone waits at your fire for an answer; fireWaitWords(n) -> 'two days'; fireWaitSays(openDay) -> the card's line, "They'll wait two days for an answer.", from the same number, so words and rule cannot differ
+//   - fireWaitOver(openDay, day) -> bool: someone waiting at your fire for an answer has waited two days and walks home; the begging speaker's rule, shared by the aid offer and the aid beg (safetynets.js aidCardsWaitOut)
 //   - ensureFaces(v)
 //   - havenRoom()
 //   - openPetition(pet)
@@ -34,6 +36,7 @@
 //   - _vaAdmitPetitioners(pet)
 //   - _vaTurnAway(pet, why)
 //   - _vaPetitionConsequences(pet, accepted)
+//   - _vaWaitedForVote(pet): after the moot, the petitioners wait fireWaitDays for your vote, then walk as they would before one, at that cost; said once if you are at Haven; an older save's petition closes quietly (agent decision 2026-12-26)
 //   - _vaFamineAct(v)
 //   - _vaStageBeg(v)
 //   - _vaStageRaidDefense(v)
@@ -174,6 +177,27 @@
 
     // villageAgencyDaily: every known village lives its own day. Rides
     // hierarchyDaily (which rides membershipDaily at the day boundary).
+    // fireWaitOver(openDay, day): a person who came to your fire for an
+    // answer waits two days, then walks home. One waiting rule for every
+    // card a neighbour brings in person (the begging speaker here, the aid
+    // offer and the aid beg in safetynets.js). No roll.
+    fireWaitDays() { return 2; },
+    fireWaitWords(n) {
+      return ({ 1: 'a day', 2: 'two days', 3: 'three days', 4: 'four days' })[n] || (n + ' days');
+    },
+    fireWaitOver(openDay, day) {
+      return day - (openDay || 0) >= this.fireWaitDays();
+    },
+    // fireWaitSays(openDay): what the card says while they wait, the days
+    // left by the same count fireWaitOver closes on.
+    fireWaitSays(openDay, who) {
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[villageAgency] wait day', e); }
+      // not yet heard (hierarchy.js silenceWaitOut): the whole wait is ahead
+      var left = openDay == null ? this.fireWaitDays() : this.fireWaitDays() - (day - openDay);
+      return left > 0 ? (who || 'They') + '\'ll wait ' + this.fireWaitWords(left) + ' for an answer.' : '';
+    },
+
     villageAgencyDaily() {
       var ovs = [];
       try { ovs = this.state.otherVillages || []; } catch (e) {}
@@ -187,15 +211,21 @@
         var pet = this.state.pendingPetition;
         if (pet && !pet.vote && !pet.awaitingPlayerVote && day - (pet.day || 0) >= 3) {
           this._vaTurnAway(pet, 'waited');
+        } else if (pet && pet.awaitingPlayerVote && (!pet.waitsAtFire || this.fireWaitOver(pet.mootDay, day))) {
+          // SILENCE IS AN ANSWER (agent decision 2026-12-26): after the moot
+          // they wait for your vote as long as anyone waits at your fire,
+          // then walk as they would before one, at that cost. A petition from
+          // an older save closes quietly.
+          this._vaWaitedForVote(pet);
         }
       } catch (e) {}
       // an unanswered begging speaker walks after 2 days
       try {
         var pb = this.state.pendingBeg;
-        if (pb && day - (pb.day || 0) >= 2) {
+        if (pb && this.fireWaitOver(pb.day, day)) {
           this.state.pendingBeg = null;
           var bv = this._otherVillage(pb.villageId);
-          this.say(`${pb.speaker} waits two days at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
+          this.say(`${pb.speaker} waits ${this.fireWaitWords(this.fireWaitDays())} at your fire, getting thinner. Nobody answers. They walk back to ${(bv && bv.name) || 'their fire'} with nothing. They'll remember the silence.`);
           try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, -4); } catch (e) {}
         }
       } catch (e) {}
@@ -931,6 +961,8 @@
       if (playerVoter) {
         this.say(`The moot turns to you. Your vote matters here — and everyone will remember it.`);
         pet.awaitingPlayerVote = true;
+        // they wait at the fire for your vote as for any answer (fireWaitOver)
+        pet.mootDay = (this.state.scholar || {}).day || 0; pet.waitsAtFire = true;
         return { awaitingPlayerVote: true, acceptSoFar: accept, need: need };
       }
       return this._vaFinishPetition(pet, 0);
@@ -1144,6 +1176,17 @@
 
     // _vaTurnAway: they walk. Said aloud — never silent. The origin village
     // hears, and judges.
+    _vaWaitedForVote(pet) {
+      var quiet = !pet.waitsAtFire, here = false;
+      try { here = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { console.warn('[villageAgency] vote wait presence', e); }
+      var speaker = firstOf((pet.petitioners[0] || {}).name);
+      var realSay = this.say, realCons = this._vaPetitionConsequences, realDeed = this.applicantDeed;
+      this.say = function () {};
+      if (quiet) { this._vaPetitionConsequences = function () {}; this.applicantDeed = null; }
+      try { this._vaTurnAway(pet, 'waited'); } finally { this.say = realSay; this._vaPetitionConsequences = realCons; this.applicantDeed = realDeed; }
+      if (!quiet && here) this.say(`They waited ${this.fireWaitWords(this.fireWaitDays())} for your vote. Nobody gave it. ${speaker} nods — not angry, just done — and they walk.`);
+    },
+
     _vaTurnAway(pet, why) {
       var speaker = firstOf((pet.petitioners[0] || {}).name);
       if (why === 'waited') {

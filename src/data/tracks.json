@@ -299,5 +299,16 @@
     "overdueMinParts": 2,
     "giveUpOver": 2,
     "giveUpMinParts": 16
+  },
+  "_burial": "BURIAL (w9 2026-12-26, the lead's call, ours under Steve's 'Design through people'): residents bury their own dead. Who wants to: those close to the dead when they died (pairAffinity at least closeAffinity, the closest maxMourners). They go only when they know where the body lies (they carried the word, or word came home from someone who knew), can reach it (npcMaxDist), and are fit (health at least the range floor, not sick, hunger at most hungerMax). Grief is their closeness over 60. Ground known deadly (the dead were killed by a beast or a person: the cause says so (deadlyCause, or a beast's name from monsters or animals), or a beast or killer is named) is weighed by temper: they go unasked when grief is more than that temper's fear. Asked to wait, they stay when their trust in the bearer (over 100) plus that fear reaches their grief; asking the same person again past waitsFree costs waitTrustCost trust. digParts: parts spent at the body.",
+  "burial": {
+    "closeAffinity": 25,
+    "maxMourners": 2,
+    "hungerMax": 55,
+    "digParts": 1,
+    "waitsFree": 1,
+    "waitTrustCost": 3,
+    "deadlyCause": "combat|raid|ambush|titan|alien|monster|fight|sortie|expedition|muster|patrol|beast|bear|wolf|split",
+    "fear": { "steady": 0.4, "dry": 0.4, "warm": 0.4, "bold": 0.1, "cautious": 0.8, "gentle": 0.6, "prickly": 0.3, "withdrawn": 0.5, "restless": 0.25, "intense": 0.2, "anxious": 0.9 }
   }
 }

@@ -114,7 +114,7 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
       v.away = {};
       v.trust = v.trust || {}; v.trust[vid] = 50;
       const proto = G.synthPrototype(p);
-      proto.secret = secretText;
+      proto.secret = secretText; delete proto.secretKind; // these words, not the drawn secret
       p.prototype = proto;
       // Force the 20% roll: stub Math.random around startConvo only.
       Math.random = () => 0.05;
@@ -166,7 +166,7 @@ T.ok('Q1 picker (3) a normal verbal menu still picks dlg:more',
       v.away = {};
       v.trust = v.trust || {}; v.trust[vid] = 50;
       const proto = G.synthPrototype(p);
-      proto.secret = secretText;
+      proto.secret = secretText; delete proto.secretKind; // these words, not the drawn secret
       p.prototype = proto;
       Math.random = () => 0.05;
       let st = null;

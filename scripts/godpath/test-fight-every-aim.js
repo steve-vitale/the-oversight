@@ -34,7 +34,8 @@ const seedArg = process.argv.indexOf('--seed');
       while ((m = re.exec(h))) { const id = /data-pl-fc="([^"]*)"/.exec(m[1]); const b = { text: un(m[2]), off: /\sdisabled/.test(m[1]), dataset: {} };
         if (id) { b.dataset.plFc = un(id[1]); this.btns.push(b); } else if (/data-pl-fcback/.test(m[1])) this.back = b; else if (/data-pl-fcmore/.test(m[1])) this.more = b; } },
     querySelectorAll(q) { return q === '[data-pl-fc]' ? this.btns : []; },
-    querySelector(q) { return q === '[data-pl-fcback]' ? this.back : q === '[data-pl-fcmore]' ? this.more : q === '.pl-fc-pick' && this.back ? this.box : q === '[data-pl="below"]' && this.back ? {} : null; },
+    querySelector(q) { return q === '[data-pl-fcback]' ? this.back : q === '[data-pl-fcmore]' ? this.more : q === '.pl-fc-pick, .pl-fc-more' && this.back ? this.box : q === '.pl-fc-more' && /pl-fc-more"/.test(this.html) ? this.long : q === '[data-pl="below"]' && this.back ? {} : null; },
+    long: { offsetHeight: 0, style: {} },
     box: { scrollHeight: 0, clientHeight: 0, scrollTop: 0, classList: { toggle() {} } },
   };
   const page = { document: { createElement: () => ({}), head: { appendChild() {} }, documentElement: { scrollHeight: 0 } }, window: { innerHeight: 844, innerWidth: 390 }, localStorage: { getItem: () => null } };
@@ -162,6 +163,12 @@ const seedArg = process.argv.indexOf('--seed');
   f = stage([], 'uprising'); draw();
   const said = spy('tbPlayerTalk', () => { into('fold:act:talk'); press(root.btns[root.btns.length - 1]); });
   ok(said.length === 1 && said[0][1] === 'taunt' && f.fighters.filter(x => x.kind === 'hostile').pop().key === said[0][0], 'the last word to the last of them is said to them', said);
+  // The list under More takes the room the screen has left, never more.
+  const se = page.document.documentElement;
+  const openMore = (tall, over) => { f = stage(['intimidating_presence', 'pocket_sand', 'war_cry'], 'five'); draw(); root.long = { offsetHeight: tall, style: {} }; se.scrollHeight = 844 + over; press(root.more); const h = root.long.style.maxHeight; press(root.more); se.scrollHeight = 0; return h; };
+  ok(openMore(429, 168) === '261px', 'More choices gives up what would run past the screen', openMore(429, 168));
+  ok(openMore(300, 0) === undefined, 'and keeps its whole height when it fits', openMore(300, 0));
+  ok(openMore(300, 290) === '84px', 'and never shows less than one choice', openMore(300, 290));
   console.log(`turns ${turns}, legal aims ${aims}, unreachable ${Object.values(lost).reduce((a, b) => a + b, 0)}, longest question ${longest}`);
   S.ui = had0;
   done();

@@ -59,6 +59,7 @@ const { leadfeast } = require('./feastscale');
 const { harmScore } = require('./risk-aware');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
+const { answerDepth } = require('./depth-choice');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -901,6 +902,12 @@ function tuneDraft(Game, ctx) {
       return;
     }
   } catch (e) { note(ctx, 'tuneDraft: ' + e.message); }
+}
+// The depth choice, by what the cards say (depth-choice.js). The style is left
+// on ctx so competent, which runs underneath, answers a late one the same way.
+function answerGrowth(Game, ctx) {
+  ctx.depthStyle = ctx.depthStyle || 'capable';
+  try { answerDepth(Game, ctx, ctx.depthStyle); } catch (e) { note(ctx, 'answerGrowth: ' + e.message); }
 }
 function chooseOffers(Game, ctx) {
   try {
@@ -1869,6 +1876,7 @@ const capable = Object.assign({}, BASE, {
   upkeep(Game, ctx) {
     if (!Game.tbfight || Game.tbfight.over) { try { forgetBlows(Game, ctx); } catch (e) { note(ctx, 'forgetBlows: ' + e.message); } }
     chooseOffers(Game, ctx); // before competent's ch[0] pick in daily
+    answerGrowth(Game, ctx);
     // Haven broke (scatter.js): the day is the road's, toward a haven that
     // may take the party in; not the ruin's (scatter-seek.js).
     if (SC.seekClassic(Game, ctx, C.walkTo)) { try { if (Game.state.scholar.kcal < Game.kcalCap() * 0.6) Game.eat(); } catch (e) { note(ctx, 'scatter eat: ' + e.message); } return; }
@@ -1879,6 +1887,7 @@ const capable = Object.assign({}, BASE, {
   daily(Game, ctx) {
     if (!Game.tbfight || Game.tbfight.over) { try { forgetBlows(Game, ctx); } catch (e) { note(ctx, 'forgetBlows: ' + e.message); } }
     chooseOffers(Game, ctx);
+    answerGrowth(Game, ctx);
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
     ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)

@@ -47,6 +47,18 @@ const T = K.reporter('put-down' + (CONTROL ? ' (control)' : ''));
   S.v[0].mx = 5; S.v[0].my = 5; E.rrTake(G, S.m);
   T.ok('a rewind puts nobody back onto somebody who has moved there since', S.f.rrTakes === 1 && one(S), where(S));
 
+  // THE CUT ITSELF. It puts the bearer on a square drawn at random, and it is
+  // two squares wide: its corner is one of the four it stands on. The draws
+  // here name its other three first, then open ground.
+  S = setup([], { battleSize: 2, mx: 4, my: 2 });
+  Object.assign(S.m, { edInit: true, edCycle: 2, edCutIdx: 1, edPrevSnap: null }); S.f.edFloor = { x: 1, y: 7 }; S.f.edFloorItems = [];
+  const inner = G.tbGridMax() - 1, named = [[5, 2], [4, 3], [5, 3], [2, 4]], draws = named.flatMap(([x, y]) => [(x - 0.5) / inner, (y - 0.5) / inner]);
+  const under = new Set(G.fighterTiles(S.m).map(String)), dice = Math.random; let drawn = 0;
+  Math.random = () => drawn < draws.length ? draws[drawn++] : dice();
+  try { E.edCut(G, S.m); } finally { Math.random = dice; }
+  T.ok('the cut was offered the three squares under it that are not its corner', named.slice(0, 3).every(q => under.has(String(q))) && drawn === draws.length, JSON.stringify({ under: [...under], drawn }));
+  T.ok('the bearer lands clear of the whole of it', one(S) && S.at(S.p) === '2,4' && G.state.scholar.mx === 2 && G.state.scholar.my === 4, where(S));
+
   T.section('steps that never looked');
   S = setup([[3, 0], [5, 0], [3, 1], [4, 1]], { mx: 4, my: 0 });
   for (let i = 0; i < 20; i++) { S.m.mx = 4; S.m.my = 0; G.tbHeronDrift(S.m); if (!one(S)) break; }

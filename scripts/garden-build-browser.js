@@ -30,6 +30,7 @@ const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'garden-build-browser
 const HEIGHTS = String(arg('heights', '736,844')).split(',').map(Number);
 const SEED = Number(arg('seed', '4242'));
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const { runDice } = require('./screen-truth-check.js');
 fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2' };
@@ -60,12 +61,11 @@ async function session(browser, base, height, scene, body) {
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
   const c = await ctx.newCDPSession(page);
   await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await page.addInitScript((seed) => {
-    let a = seed >>> 0;
-    Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  await page.addInitScript(runDice, SEED);
+  await page.addInitScript(() => {
     window.__touches = [];
     document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') window.__touches.push(e.isTrusted); }, true);
-  }, SEED);
+  });
   const H = {
     page, height,
     async tap(sel) {
@@ -152,6 +152,8 @@ async function gardenScene(H, seen) {
     Scattering.ui.rerender();
   }, seen);
   await H.page.waitForTimeout(400);
+  // Step outside lies under Around Haven's line now: opened by touch, as a player does.
+  if (!(await H.has('[data-pl-act="Step outside"]')) && await H.has('[data-pl-line="around"]')) await H.tap('[data-pl-line="around"]');
   if (await H.has('[data-pl-act="Step outside"]')) await H.tap('[data-pl-act="Step outside"]');
   const act = await H.page.evaluate(() => { const b = [...document.querySelectorAll('[data-pl-act]')].find(e => /^Garden/.test(e.dataset.plAct) && e.offsetParent); return b ? b.dataset.plAct : null; });
   if (!act) throw Error('no Garden action on the place: ' + JSON.stringify(await H.page.evaluate(() => ({ acts: [...document.querySelectorAll('[data-pl-act]')].map(e => e.dataset.plAct + (e.offsetParent ? '' : '(hidden)')), cards: [...document.querySelectorAll('.pl-card')].map(e => e.className), area: Scattering.Game.areaActions().map(a => a.label) }))));

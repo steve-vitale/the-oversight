@@ -78,11 +78,13 @@ function setup(day) {
       const s = setup(30);
       const G = H.Game, ap = G.apState();
       G.apAdjustFavor(favor, 'test pin', 'fight'); // pinned: apFavor reads lanes (audit-shows 2026-10-09)
-      const seen = new Set();
+      const seen = new Set(), aliens = () => (s.inventory || []).filter(i => i.itemId && (G.data.items || []).some(d => d.id === i.itemId && d.origin === 'alien'));
       for (let t = 0; t < 300; t++) {
         ap.lastPackageDay = -999; s.day++;
+        // Only what THIS package brought: the bearer may have come with a curio.
+        const had = new Set(aliens());
         if (G.apCarePackage()) {
-          const g = (s.inventory || []).filter(i => i.itemId && (G.data.items || []).some(d => d.id === i.itemId && d.origin === 'alien')).pop();
+          const g = aliens().filter(i => !had.has(i)).pop();
           if (g) seen.add(g.itemId);
           s.inventory = (s.inventory || []).filter(i => !(i.itemId && (G.data.items || []).some(d => d.id === i.itemId && d.origin === 'alien')));
         }

@@ -21,15 +21,7 @@ const ROOT = path.join(__dirname, '..');
 // lucky random world to satisfy the pantry assertion below.
 Math.random = require('./sim-harness').mulberry32(20261018);
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js', 'src/js/convo-mood.js',
- 'src/js/convoTopics.js', 'src/js/journal.js', 'src/js/party.js', 'src/js/party-formal.js',
- 'src/js/truth.js', 'src/js/contests.js', 'src/js/storage.js', 'src/js/perceive.js',
- 'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js',
- 'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js', 'src/js/ledger.js',
- 'src/js/villager-agency.js', 'src/js/codex-people.js', 'src/js/membership.js',
- 'src/js/hierarchy.js', 'src/js/debug-scenarios.js'].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+require('./lib/whole-game')(); // every module, in index.html order
 const Game = globalThis.Scattering.Game;
 
 let pass = 0, fail = 0;
@@ -76,6 +68,9 @@ function endDay() { said.length = 0; try { Game.endDay(); } catch (e) { said.pus
 function campNight() {
   const s = Game.state.scholar;
   s.kcal = 4000; s.hydration = 100; s.water = [{ days: 3 }];
+  // endDay alone skips the day Haven's people would have worked. Three nights
+  // of an empty pantry end the run, and this is about the walk home.
+  Game.state.village.pantry.push({ name: 'Dried beans', kcalEach: 1000, units: 40, spoilDay: 999 });
   endDay();
 }
 
@@ -158,12 +153,12 @@ function campNight() {
     // A fed village can gather exactly its daily need: its pantry legitimately
     // stays flat below the cap. Observe actual daily work instead of requiring
     // an arbitrary stock change. Delegate every draw to the real engine.
-    const deplete = Game.depleteRandomTile;
+    // The take goes through rivals.js (their own ground first); a day they had
+    // already taken before Haven came near is not taken twice, and counts once.
+    const strip = Game.rivalStrip, stripped = Game.rivalStripped;
     let workedDays = 0;
-    Game.depleteRandomTile = function (...args) {
-      if (args[3] && args[3].byVillage === v) workedDays++;
-      return deplete.apply(this, args);
-    };
+    Game.rivalStrip = function (...args) { if (args[0] === v) workedDays++; return strip.apply(this, args); };
+    Game.rivalStripped = function (...args) { const r = stripped.apply(this, args); if (args[0] === v && r) workedDays++; return r; };
     walkTo(0, 0); // far away
     for (let i = 0; i < 5; i++) campNight();
     const dayGone = v.day; // should NOT have advanced while away (no one watching)
@@ -173,7 +168,7 @@ function campNight() {
     ok('distant-village-frozen-while-away', dayGone === dayFirst, `day ${dayFirst} -> ${dayGone} while away`);
     ok('distant-village-catchup-on-return', v.day === s.day, `village.day=${v.day} scholar.day=${s.day}`);
     const pantryNow = Math.round(v.pantryKcal || 0), cap = v.population * 8000;
-    Game.depleteRandomTile = deplete;
+    Game.rivalStrip = strip; Game.rivalStripped = stripped;
     ok('distant-village-no-work-while-away', workedWhileAway === 0, `workdays ${workedWhileAway}`);
     ok('distant-village-actually-works-every-catchup-day', v.day > dayGone && workedDays === v.day - dayGone,
       `workdays ${workedDays}, missed days ${v.day - dayGone}`);

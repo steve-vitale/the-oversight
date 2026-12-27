@@ -390,6 +390,8 @@
         ]
       },
       "kcalPerDay": 2000,
+      "domain": "medical",
+      "tell": "wound",
       "name": "ER nurse",
       "plantsKnown": 2,
       "teachTags": [
@@ -430,6 +432,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "food",
+      "tell": "kitchen",
       "name": "line cook",
       "plantsKnown": 2,
       "teachTags": [
@@ -479,6 +483,8 @@
       "kcalPerDay": 2200,
       "knowsSnare": true,
       "knowsPit": true,
+      "domain": "outdoors",
+      "tell": "animal",
       "name": "hunting guide",
       "plantsKnown": 2,
       "teachTags": [
@@ -519,6 +525,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "electrician",
       "plantsKnown": 1,
       "teachTags": [],
@@ -556,6 +564,7 @@
         ]
       },
       "kcalPerDay": 1900,
+      "domain": "knowledge",
       "name": "ESL teacher",
       "plantsKnown": 1,
       "polyglot": [
@@ -597,6 +606,7 @@
         ]
       },
       "kcalPerDay": 1900,
+      "domain": "knowledge",
       "name": "interpreter",
       "plantsKnown": 1,
       "polyglot": [
@@ -640,6 +650,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "mechanic",
       "plantsKnown": 1,
       "teachTags": [],
@@ -677,6 +689,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "medical",
+      "tell": "wound",
       "name": "paramedic",
       "plantsKnown": 1,
       "teachTags": [
@@ -720,6 +734,8 @@
       },
       "kcalPerDay": 2200,
       "knowsSnare": true,
+      "domain": "outdoors",
+      "tell": "soil",
       "name": "farmer",
       "plantsKnown": 3,
       "teachTags": [
@@ -761,6 +777,8 @@
         ]
       },
       "kcalPerDay": 2100,
+      "domain": "mechanical",
+      "tell": "wood",
       "name": "carpenter",
       "plantsKnown": 2,
       "teachTags": [],
@@ -798,6 +816,7 @@
         ]
       },
       "kcalPerDay": 1900,
+      "domain": "knowledge",
       "name": "librarian",
       "plantsKnown": 2,
       "teachTags": [],
@@ -844,6 +863,7 @@
       "kcalPerDay": 2300,
       "knowsSnare": true,
       "knowsPit": true,
+      "domain": "outdoors",
       "name": "trail crew lead",
       "plantsKnown": 3,
       "teachTags": [
@@ -887,6 +907,8 @@
         ]
       },
       "kcalPerDay": 2200,
+      "domain": "medical",
+      "tell": "wound",
       "name": "army medic",
       "plantsKnown": 1,
       "teachTags": [
@@ -932,6 +954,7 @@
       },
       "kcalPerDay": 2100,
       "knowsSnare": true,
+      "domain": "outdoors",
       "name": "fishing guide",
       "plantsKnown": 2,
       "teachTags": [
@@ -974,6 +997,8 @@
         ]
       },
       "kcalPerDay": 2000,
+      "domain": "outdoors",
+      "tell": "soil",
       "name": "community gardener",
       "plantsKnown": 3,
       "teachTags": [
@@ -994,6 +1019,7 @@
       "trackLean": {"craft": 12, "social": 6},
       "pathLean": ["caregiver"],
       "id": "midwife",
+      "domain": "medical",
       "name": "Midwife",
       "teachTags": [
         "medicinal"
@@ -1038,6 +1064,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["caregiver", "miser"],
       "id": "dentist",
+      "domain": "medical",
       "name": "Dentist",
       "teachTags": [
         "medicinal"
@@ -1082,6 +1109,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["caregiver", "survivalist"],
       "id": "pharmacist",
+      "domain": "medical",
       "name": "Pharmacist",
       "teachTags": [
         "medicinal"
@@ -1126,6 +1154,8 @@
       "pathLean": ["hunter", "caregiver"],
       "huntTier": 1.2,
       "id": "veterinarian",
+      "domain": "medical",
+      "tell": "wound",
       "name": "Veterinarian",
       "teachTags": [
         "medicinal"
@@ -1170,6 +1200,7 @@
       "trackLean": {"craft": 12, "social": 6},
       "pathLean": ["caregiver", "brawler"],
       "id": "physical_therapist",
+      "domain": "medical",
       "name": "physical therapy aide",
       "teachTags": [
         "medicinal"
@@ -1213,6 +1244,7 @@
       "trackLean": {"combat": 12, "craft": 6},
       "pathLean": ["survivalist", "shieldbearer"],
       "id": "firefighter",
+      "domain": "uniformed",
       "name": "Firefighter",
       "teachTags": [],
       "abilityWeights": {
@@ -1254,6 +1286,7 @@
       "trackLean": {"combat": 12, "social": 6},
       "pathLean": ["shieldbearer", "socialite"],
       "id": "police_officer",
+      "domain": "uniformed",
       "name": "Police officer",
       "teachTags": [],
       "abilityWeights": {
@@ -1296,6 +1329,7 @@
       "trackLean": {"social": 12},
       "pathLean": ["socialite", "explorer"],
       "id": "dispatcher_911",
+      "domain": "uniformed",
       "name": "emergency dispatcher",
       "teachTags": [],
       "abilityWeights": {
@@ -1337,6 +1371,7 @@
       "trackLean": {"social": 12},
       "pathLean": ["caregiver", "socialite"],
       "id": "social_worker",
+      "domain": "care",
       "name": "Social worker",
       "teachTags": [],
       "abilityWeights": {
@@ -1380,6 +1415,7 @@
       "pathLean": ["caregiver", "survivalist"],
       "huntTier": 1.2,
       "id": "mortician",
+      "domain": null,
       "name": "Mortician",
       "teachTags": [],
       "abilityWeights": {
@@ -1453,6 +1489,7 @@
       "kcalPerDay": 2300,
       "maxAge": 65,
       "minAge": 20,
+      "domain": "mechanical",
       "name": "plumber",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1495,6 +1532,7 @@
       "kcalPerDay": 2100,
       "maxAge": 70,
       "minAge": 19,
+      "domain": "mechanical",
       "name": "locksmith",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1537,6 +1575,7 @@
       "kcalPerDay": 2400,
       "maxAge": 60,
       "minAge": 20,
+      "domain": "mechanical",
       "name": "welder",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1579,6 +1618,7 @@
       "kcalPerDay": 2500,
       "maxAge": 60,
       "minAge": 19,
+      "domain": "mechanical",
       "name": "roofer",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1620,6 +1660,7 @@
       "kcalPerDay": 2500,
       "maxAge": 70,
       "minAge": 21,
+      "domain": "mechanical",
       "name": "mason",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1662,6 +1703,8 @@
       "kcalPerDay": 2300,
       "maxAge": 65,
       "minAge": 19,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "HVAC tech",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1704,6 +1747,8 @@
       "kcalPerDay": 2100,
       "maxAge": 65,
       "minAge": 18,
+      "domain": "mechanical",
+      "tell": "machine",
       "name": "appliance repair tech",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1746,6 +1791,7 @@
       "kcalPerDay": 2600,
       "maxAge": 70,
       "minAge": 22,
+      "domain": "craft",
       "name": "blacksmith",
       "plantsKnown": 1,
       "teachTags": [],
@@ -1791,6 +1837,7 @@
       "maxAge": 60,
       "minAge": 18,
       "knowsSnare": true,
+      "domain": "service",
       "name": "exterminator",
       "plantsKnown": 2,
       "teachTags": [],
@@ -1833,6 +1880,7 @@
       "kcalPerDay": 2200,
       "maxAge": 65,
       "minAge": 20,
+      "domain": "mechanical",
       "name": "glazier",
       "plantsKnown": 0,
       "teachTags": [],
@@ -1842,6 +1890,7 @@
       "trackLean": {"field": 12},
       "pathLean": ["forager", "hunter"],
       "id": "beekeeper",
+      "domain": "outdoors",
       "name": "Beekeeper",
       "teachTags": [
         "food"
@@ -1887,6 +1936,8 @@
       "pathLean": ["brawler", "forager"],
       "huntTier": 1.2,
       "id": "butcher",
+      "domain": "food",
+      "tell": "kitchen",
       "name": "Butcher",
       "teachTags": [
         "food"
@@ -1931,6 +1982,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["forager", "survivalist"],
       "id": "baker",
+      "domain": "food",
       "name": "Baker",
       "teachTags": [
         "food"
@@ -1976,6 +2028,7 @@
       "pathLean": ["hunter", "survivalist"],
       "huntTier": 1.2,
       "id": "fisherman",
+      "domain": "outdoors",
       "name": "Fisherman",
       "teachTags": [
         "food"
@@ -2021,6 +2074,7 @@
       "pathLean": ["hunter", "brawler"],
       "huntTier": 1.4,
       "id": "rancher",
+      "domain": "outdoors",
       "name": "Rancher",
       "teachTags": [
         "food"
@@ -2068,6 +2122,8 @@
       "trackLean": {"craft": 12, "social": 6},
       "pathLean": ["forager", "socialite"],
       "id": "chef",
+      "domain": "food",
+      "tell": "kitchen",
       "name": "Chef",
       "teachTags": [
         "food"
@@ -2112,6 +2168,7 @@
       "pathLean": ["forager", "explorer"],
       "huntTier": 1.4,
       "id": "forager",
+      "domain": "outdoors",
       "name": "Wild food forager",
       "teachTags": [
         "food"
@@ -2158,6 +2215,7 @@
       "trackLean": {"craft": 12},
       "pathLean": ["miser", "forager"],
       "id": "vintner",
+      "domain": "food",
       "name": "Vintner",
       "teachTags": [
         "food"
@@ -2201,6 +2259,7 @@
       "trackLean": {"field": 12, "strange": 6},
       "pathLean": ["forager", "explorer"],
       "id": "mushroom_grower",
+      "domain": "outdoors",
       "name": "Mushroom grower",
       "teachTags": [
         "food"
@@ -2245,6 +2304,7 @@
       "trackLean": {"field": 12},
       "pathLean": ["explorer", "survivalist"],
       "id": "sailor",
+      "domain": "outdoors",
       "name": "Sailor",
       "teachTags": [
         "food"
@@ -2323,6 +2383,7 @@
       "kcalPerDay": 1850,
       "maxAge": 65,
       "minAge": 20,
+      "domain": "office",
       "name": "programmer",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2367,6 +2428,7 @@
       "kcalPerDay": 2300,
       "maxAge": 68,
       "minAge": 21,
+      "domain": "service",
       "name": "truck driver",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2408,6 +2470,7 @@
       "kcalPerDay": 2000,
       "maxAge": 60,
       "minAge": 18,
+      "domain": "craft",
       "name": "street artist",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2449,6 +2512,7 @@
       "kcalPerDay": 1950,
       "maxAge": 65,
       "minAge": 18,
+      "domain": null,
       "name": "musician",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2490,6 +2554,7 @@
       "kcalPerDay": 1950,
       "maxAge": 70,
       "minAge": 22,
+      "domain": "knowledge",
       "name": "journalist",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2534,6 +2599,7 @@
       "kcalPerDay": 1900,
       "maxAge": 70,
       "minAge": 26,
+      "domain": "office",
       "name": "lawyer",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2576,6 +2642,7 @@
       "kcalPerDay": 1900,
       "maxAge": 75,
       "minAge": 20,
+      "domain": "craft",
       "name": "tailor",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2621,6 +2688,7 @@
       "maxAge": 45,
       "minAge": 19,
       "knowsSnare": true,
+      "domain": "uniformed",
       "name": "infantry soldier",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2665,6 +2733,7 @@
       "maxAge": 65,
       "minAge": 25,
       "knowsSnare": true,
+      "domain": "outdoors",
       "name": "bush pilot",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2709,6 +2778,7 @@
       "kcalPerDay": 2000,
       "maxAge": 65,
       "minAge": 21,
+      "domain": "service",
       "name": "bartender",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2736,6 +2806,7 @@
       "kcalPerDay": 2000,
       "minAge": 18,
       "maxAge": 75,
+      "domain": "service",
       "name": "barber",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2760,6 +2831,7 @@
       "kcalPerDay": 2400,
       "minAge": 20,
       "maxAge": 65,
+      "domain": "service",
       "name": "dockworker",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2784,6 +2856,7 @@
       "kcalPerDay": 2000,
       "minAge": 30,
       "maxAge": 80,
+      "domain": "service",
       "name": "crossing guard",
       "plantsKnown": 1,
       "teachTags": [],
@@ -2808,6 +2881,7 @@
       "kcalPerDay": 1900,
       "minAge": 25,
       "maxAge": 80,
+      "domain": "craft",
       "name": "piano tuner",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2831,6 +2905,7 @@
       "kcalPerDay": 2000,
       "minAge": 20,
       "maxAge": 70,
+      "domain": "service",
       "name": "florist",
       "plantsKnown": 3,
       "teachTags": [],
@@ -2855,6 +2930,7 @@
       "kcalPerDay": 2300,
       "minAge": 20,
       "maxAge": 70,
+      "domain": "service",
       "name": "postal worker",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2879,6 +2955,7 @@
       "kcalPerDay": 2200,
       "minAge": 22,
       "maxAge": 70,
+      "domain": "service",
       "name": "taxi driver",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2903,6 +2980,7 @@
       "kcalPerDay": 2100,
       "minAge": 22,
       "maxAge": 65,
+      "domain": "uniformed",
       "name": "night security guard",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2927,6 +3005,7 @@
       "kcalPerDay": 2400,
       "minAge": 18,
       "maxAge": 45,
+      "domain": "service",
       "name": "bike messenger",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2950,6 +3029,7 @@
       "kcalPerDay": 2000,
       "minAge": 20,
       "maxAge": 60,
+      "domain": null,
       "name": "radio DJ",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2973,6 +3053,7 @@
       "kcalPerDay": 2300,
       "minAge": 17,
       "maxAge": 50,
+      "domain": "uniformed",
       "name": "lifeguard",
       "plantsKnown": 0,
       "teachTags": [],
@@ -2996,6 +3077,7 @@
       "kcalPerDay": 2300,
       "minAge": 21,
       "maxAge": 65,
+      "domain": "outdoors",
       "name": "zookeeper",
       "plantsKnown": 1,
       "teachTags": [],
@@ -3016,6 +3098,7 @@
       "kcalPerDay": 2000,
       "minAge": 22,
       "maxAge": 75,
+      "domain": "craft",
       "name": "pottery instructor",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3040,6 +3123,7 @@
       "kcalPerDay": 2100,
       "minAge": 20,
       "maxAge": 70,
+      "domain": "service",
       "name": "hotel housekeeper",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3064,6 +3148,7 @@
       "kcalPerDay": 2000,
       "minAge": 18,
       "maxAge": 60,
+      "domain": "service",
       "name": "comic shop owner",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3088,6 +3173,7 @@
       "kcalPerDay": 2300,
       "minAge": 20,
       "maxAge": 75,
+      "domain": "mechanical",
       "name": "chimney sweep",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3111,6 +3197,7 @@
       "kcalPerDay": 2000,
       "minAge": 18,
       "maxAge": 55,
+      "domain": "craft",
       "name": "tattoo artist",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3134,6 +3221,7 @@
       "kcalPerDay": 2100,
       "minAge": 22,
       "maxAge": 70,
+      "domain": "outdoors",
       "name": "aquarium keeper",
       "plantsKnown": 1,
       "teachTags": [],
@@ -3158,6 +3246,7 @@
       "kcalPerDay": 2400,
       "minAge": 20,
       "maxAge": 60,
+      "domain": "outdoors",
       "name": "arborist",
       "plantsKnown": 3,
       "teachTags": [],
@@ -3182,6 +3271,7 @@
       "kcalPerDay": 2200,
       "minAge": 25,
       "maxAge": 70,
+      "domain": "service",
       "name": "bus driver",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3205,6 +3295,7 @@
       "kcalPerDay": 2000,
       "minAge": 25,
       "maxAge": 75,
+      "domain": "service",
       "name": "dry cleaner",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3228,6 +3319,7 @@
       "kcalPerDay": 1900,
       "minAge": 16,
       "maxAge": 70,
+      "domain": "craft",
       "name": "sign painter",
       "plantsKnown": 0,
       "teachTags": [],
@@ -3252,6 +3344,7 @@
       "kcalPerDay": 2300,
       "minAge": 24,
       "maxAge": 70,
+      "domain": "service",
       "name": "rail conductor",
       "plantsKnown": 0,
       "teachTags": [],
@@ -6544,7 +6637,7 @@
         "\"Thanks. I think. I'm going to go process that somewhere quiet.\"",
         "\"...I'm going to go be quiet somewhere else now.\"",
         "\"Okay. Bye. This was — fine. It was fine.\"",
-        "\"A small wave. Already retreating inward.\""
+        "A small wave. Already retreating inward."
       ],
       "cautious": [
         "\"Well. We'll see how it goes.\"",
@@ -6642,7 +6735,7 @@
     "silence": {
       "warm": [
         "\"Hey, quiet's fine too. I'm not going anywhere.\"",
-        "\"Sits with you in the quiet. It's comfortable.\"",
+        "Sits with you in the quiet. It's comfortable.",
         "\"No need to fill it. I'm good right here.\""
       ],
       "gentle": [
@@ -6653,17 +6746,17 @@
       "bold": [
         "\"Strong silent type, huh? I can respect that.\"",
         "\"Say less. I like it.\"",
-        "\"Nods, approving. \"Actions over words.\""
+        "Nods, approving. \"Actions over words.\""
       ],
       "prickly": [
         "\"...Right. Well. This is comfortable.\"",
         "\"Finally, someone who shuts up.\"",
-        "\"Grunt. It's almost friendly.\""
+        "Grunt. It's almost friendly."
       ],
       "withdrawn": [
         "They look relieved, honestly. Quiet people recognize each other.",
         "\"...This is nice. Don't ruin it.\"",
-        "\"Settles deeper into the quiet. Content.\""
+        "Settles deeper into the quiet. Content."
       ],
       "dry": [
         "\"A conversationalist. Truly.\"",
@@ -6673,16 +6766,16 @@
       "intense": [
         "They watch you. Waiting. The silence stretches — they don't break first.",
         "\"Silence. Interesting choice. Tell me more with your face.\"",
-        "\"Leans in. The quiet feels loaded, deliberate.\""
+        "Leans in. The quiet feels loaded, deliberate."
       ],
       "steady": [
         "\"Sometimes there's nothing to say. That's fine.\"",
-        "\"Nods slowly. The quiet holds, easy.\"",
+        "Nods slowly. The quiet holds, easy.",
         "\"Good silence. The useful kind.\""
       ],
       "cautious": [
         "\"You don't trust easy. Noted. Not a criticism.\"",
-        "\"Studies you in the quiet. Filing things away.\"",
+        "Studies you in the quiet. Filing things away.",
         "\"Mm. Quiet people notice everything. I respect that.\""
       ],
       "restless": [
@@ -6695,66 +6788,66 @@
       "warm": [
         "Laughs — real, surprised. \"Okay, I needed that.\"",
         "\"Ha!\" They laugh so hard they snort. \"Don't tell anyone.\"",
-        "\"Doubles over laughing. \"Stop, stop — okay, continue.\""
+        "Doubles over laughing. \"Stop, stop — okay, continue.\""
       ],
       "gentle": [
         "Smiles, soft. \"You're funny. Don't let it go to your head.\"",
-        "\"A quiet giggle. \"That was sweet. Thank you.\"",
-        "\"Covers their mouth, laughing. \"Shh. We're supposed to be serious.\""
+        "A quiet giggle. \"That was sweet. Thank you.\"",
+        "Covers their mouth, laughing. \"Shh. We're supposed to be serious.\""
       ],
       "bold": [
         "Barks a laugh. \"Ha! Alright, alright.\"",
-        "\"Roars laughing, claps you on the shoulder. \"THAT'S what I'm talking about!\"",
+        "Roars laughing, claps you on the shoulder. \"THAT'S what I'm talking about!\"",
         "\"Ha!\" Points at you. \"Keeping that one.\""
       ],
       "dry": [
         "\"Adequate. I've heard worse. From professionals.\"",
-        "\"The smallest smile. \"I'll allow it.\"",
+        "The smallest smile. \"I'll allow it.\"",
         "\"Ha.\" Deadpan. \"I'm laughing internally. It's a whole thing.\""
       ],
       "prickly": [
         "Almost smiles. Catches themself. \"...That was almost funny.\"",
-        "\"Snorts despite themself. \"Don't. I'm trying to be grumpy.\"",
-        "\"A crack in the armor: a real grin. Gone in a second.\""
+        "Snorts despite themself. \"Don't. I'm trying to be grumpy.\"",
+        "A crack in the armor: a real grin. Gone in a second."
       ],
       "grieving": [
         "Doesn't laugh — but something eases, a fraction. \"Thanks for trying.\"",
-        "\"Almost smiles. \"They would've laughed at that.\"",
-        "\"A ghost of a laugh. \"Sorry. It's — thank you.\""
+        "Almost smiles. \"They would've laughed at that.\"",
+        "A ghost of a laugh. \"Sorry. It's — thank you.\""
       ],
       "scared": [
         "A shaky giggle escapes. \"Don't — okay, that helped a little.\"",
-        "\"Laughs, high and nervous, then steadier. \"Okay. Okay.\"",
-        "\"Giggles despite the fear. \"Don't stop. It's helping.\""
+        "Laughs, high and nervous, then steadier. \"Okay. Okay.\"",
+        "Giggles despite the fear. \"Don't stop. It's helping.\""
       ],
       "default": [
         "A short laugh. The tension drops a notch.",
-        "\"Snorts. \"Okay, that was good.\"",
-        "\"Grins. \"I'll give you that one.\""
+        "Snorts. \"Okay, that was good.\"",
+        "Grins. \"I'll give you that one.\""
       ],
       "steady": [
-        "\"A solid chuckle. \"Good one.\"",
-        "\"Laughs, easy. \"Needed that more than I knew.\"",
-        "\"Shakes their head, grinning. \"You're trouble.\""
+        "A solid chuckle. \"Good one.\"",
+        "Laughs, easy. \"Needed that more than I knew.\"",
+        "Shakes their head, grinning. \"You're trouble.\""
       ],
       "cautious": [
-        "\"Laughs — then glances around like humor might be a trap. \"Okay, that was good.\"",
-        "\"A careful smile that turns real. \"Alright. You got me.\"",
-        "\"Chuckles despite the risk assessment. \"Worth it.\""
+        "Laughs — then glances around like humor might be a trap. \"Okay, that was good.\"",
+        "A careful smile that turns real. \"Alright. You got me.\"",
+        "Chuckles despite the risk assessment. \"Worth it.\""
       ],
       "restless": [
-        "\"Explodes laughing. \"YES. Say it again!\"",
-        "\"Laughs while bouncing on their toes. \"Okay okay okay — more.\"",
-        "\"Cackles. \"I needed that like air.\""
+        "Explodes laughing. \"YES. Say it again!\"",
+        "Laughs while bouncing on their toes. \"Okay okay okay — more.\"",
+        "Cackles. \"I needed that like air.\""
       ],
       "intense": [
-        "\"A sharp, startled laugh. \"...Okay. That landed.\"",
-        "\"Laughs — sudden and total, like a dam breaking. \"AGAIN.\"",
+        "A sharp, startled laugh. \"...Okay. That landed.\"",
+        "Laughs — sudden and total, like a dam breaking. \"AGAIN.\"",
         "\"HA!\" They look almost surprised at themselves."
       ],
       "withdrawn": [
-        "\"A small, private smile. Almost a laugh. Counts.\"",
-        "\"Huffs — which, for them, is hysterics.\"",
+        "A small, private smile. Almost a laugh. Counts.",
+        "Huffs — which, for them, is hysterics.",
         "\"Heh.\" They look away, but they're smiling."
       ]
     },
@@ -7314,7 +7407,7 @@
       "withdrawn": [
         "\"...I need to go be quiet for a while.\"",
         "\"Okay. That's — I need a minute. A long minute.\"",
-        "\"They're already drifting away. \"Later.\""
+        "They're already drifting away. \"Later.\""
       ],
       "default": [
         "\"Anyway — I should get going.\"",

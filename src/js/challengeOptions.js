@@ -519,7 +519,14 @@
       // the Stores row does, read when it opens (w11 2026-12-24, lead: a
       // careful player can say no to the trial the bot always takes).
       const food = def.foodNote ? this.beatFoodNote() : '';
-      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '') + (food ? ' ' + food : '');
+      // The breach's card is read when it opens, from where the thing is
+      // (breachStillOut): "gone" only when it is gone.
+      let body = def.text || '';
+      if (def.kind === 'crisis' && def.id === 'breach') {
+        const out = ((data().crises || {}).breach || {}).outside;
+        try { if (out && out.text && this.breachStillOut && this.breachStillOut()) body = out.text; } catch (e) { warn('breach words: ' + e.message); }
+      }
+      const text = (def.title ? def.title + '\n\n' : '') + body + (food ? ' ' + food : '');
       st.activeContest = {
         kind: 'beat', beatKind: ctx.kind, beatId: def.id, title: def.title || '◈ A DECISION',
         contestId: 'beat:' + def.id, participant: 'player', participants: ['player'], others: [],
@@ -753,7 +760,7 @@
         } else if (e.readLie) {
           const f = live[0], l = lies[f];
           const what = f === 'occupation' ? 'what they used to do' : f === 'origin' ? 'where they come from' : 'what they want';
-          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [`seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
+          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [{ text: `seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`, kind: 'claimed', field: f, value: l.told }], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
           lines.push(`${first} says it again: "${l.told}." You see it plainly now: that one is a lie. (A doubt is noted. You can press it.)`);
         } else {
           const f = live[0], l = lies[f];

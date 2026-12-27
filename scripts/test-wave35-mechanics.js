@@ -255,6 +255,8 @@ function startFight(Game, mid, said) {
     const m = startFight(Game, 'eater', said);
     // give it poison via the real inventory path (hasItem reads inventory)
     try { Game.state.scholar.inventory = Game.state.scholar.inventory || []; Game.state.scholar.inventory.push({ itemId: 'poison', units: 1 }); } catch (e) {}
+    // the answer is offered only to a bearer who has learned it (2026-12-26)
+    Game.state.villagerTricks = Object.assign(Game.state.villagerTricks || {}, { eater: true });
     runMonsterPhase(Game, said);
     const m2 = Game.tbfight.fighters.find(x => x.kind === 'monster');
     ok('eater: eats and grows', m2.sigEater && m2.sigEater.eaten > 0, JSON.stringify(m2.sigEater));

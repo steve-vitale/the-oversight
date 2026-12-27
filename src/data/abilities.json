@@ -2953,6 +2953,9 @@
   {
     "description": "Animals started going quiet around you this week. Not tame \u2014 listening. Like they\u2019re waiting to see what you\u2019ll do.",
     "id": "beast_calm",
+    "alsoEvolves": [
+      "fieldcraft__herd_dream"
+    ],
     "role": "enabler",
     "slotRole": "wildcard",
     "knackOrigins": [
@@ -3885,6 +3888,7 @@
   },
   {
     "id": "crowd_favorite",
+    "evolutionFamily": "system_social",
     "name": "Crowd Favorite",
     "description": "Your social abilities scale with your audience: effects \u00d7(1 + fans/10). The crowd is a resource. Work it.",
     "flavor": "THEY'RE CHANTING YOUR NAME. WE TAUGHT THEM. YOU'RE WELCOME. NOW USE IT.",
@@ -4634,6 +4638,10 @@
     "lane": "magic",
     "rarity": "rare",
     "id": "the_crowd_moves",
+    "alsoEvolves": [
+      "system_social__puppet",
+      "system_social__beloved"
+    ],
     "name": "The Crowd Moves",
     "path": "socialite",
     "subclass": "demagogue",
@@ -4856,6 +4864,10 @@
     "lane": "magic",
     "rarity": "uncommon",
     "id": "bribe",
+    "alsoEvolves": [
+      "system_social__puppet",
+      "system_social__beloved"
+    ],
     "name": "Bribe",
     "path": "miser",
     "subclass": "dealer",
@@ -4897,6 +4909,10 @@
     "lane": "magic",
     "rarity": "rare",
     "id": "sweetener",
+    "alsoEvolves": [
+      "system_social__puppet",
+      "system_social__beloved"
+    ],
     "name": "Sweetener",
     "path": "miser",
     "subclass": "dealer",
