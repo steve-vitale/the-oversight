@@ -90,3 +90,10 @@ different heard kind.)
   and the win 11 days later; with one party out at a time, the village met
   its first Producer later on this seed.
 - playloop 92213: the one trip death, and two more deaths than OLD.
+
+## Note (w10, 2026-12-27): empty counters
+
+The observer's `counts` field is empty in every run: it read capable's
+counters from a ctx the harness never used. Do not read those as zeros.
+The observer also ran in 10-day chunks, so bot memory kept in ctx reset
+every 10 days (both arms alike). See evidence/2026-12-27/ctx-trap.
