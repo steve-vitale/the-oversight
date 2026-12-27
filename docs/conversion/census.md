@@ -11,7 +11,7 @@ Systems: 187. Reached from the play loop: 88. Classic screens only: 30. Engine o
 | abilityActions | `abilityActions.js` | play-loop | 1/7 | 1 |
 | alienPlayers | `alienPlayers.js` | play-loop | 5/110 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
-| betrayal | `betrayal.js` | classic | 0/72 | 4 |
+| betrayal | `betrayal.js` | classic | 0/73 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/25 | 0 |
 | broadcast | `broadcast.js` | classic | 0/9 | 2 |
 | build-version | `build.js` | engine | 0/1 | 0 |
@@ -239,21 +239,21 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 5. TRIAL OF THE SYSTEM | 30294 | engine | 0 | 0 | 5 |
 | 6. STORM FRONT | 30469 | play-loop | 3 | 0 | 9 |
 | SYSTEM QUESTS | 31360 | play-loop | 4 | 1 | 18 |
-| ABILITY LANES | 32300 | play-loop | 2 | 2 | 18 |
-| KNOWLEDGE EFFECTS | 32595 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32749 | play-loop | 5 | 4 | 68 |
-| THE FEAST BUNDLE | 35679 | play-loop | 5 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 38357 | play-loop | 6 | 2 | 40 |
-| earned knowledge | 40279 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 40337 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 40678 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 41281 | play-loop | 6 | 17 | 98 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46067 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 46579 | classic | 0 | 6 | 21 |
-| BATCH 3 | 47497 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 47792 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 49098 | play-loop | 3 | 4 | 37 |
-| PHOENIX REWORK | 52987 | play-loop | 8 | 11 | 74 |
+| ABILITY LANES | 32302 | play-loop | 2 | 2 | 18 |
+| KNOWLEDGE EFFECTS | 32597 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32751 | play-loop | 5 | 4 | 68 |
+| THE FEAST BUNDLE | 35681 | play-loop | 5 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 38359 | play-loop | 6 | 2 | 40 |
+| earned knowledge | 40281 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 40339 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 40680 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 41283 | play-loop | 6 | 17 | 98 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 46069 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 46581 | classic | 0 | 6 | 21 |
+| BATCH 3 | 47499 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 47794 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 49100 | play-loop | 3 | 4 | 37 |
+| PHOENIX REWORK | 52989 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
