@@ -3,13 +3,16 @@
 // (Game.sleepPreview().warn, "A freezing night ...") and avoids sleeping
 // exposed when it can, as a player would: home if Haven is the next node
 // over, else a packed tent pitched beside it, else a fire it can light, fed
-// until it lasts till dawn. Engine verbs only (travelTo, pitchTent,
-// makeFire, feedFire); the policy draws no randomness. It reads nothing the
-// screen does not show: the warning, the bed's name, what is in the pack.
+// until it lasts till dawn, with fallen branches gathered beside you first
+// when nothing in the pack burns (fuel-ahead.js). Engine verbs only
+// (travelTo, pitchTent, makeFire, feedFire, gatherFallen); the policy draws
+// no randomness. It reads nothing the screen does not show: the warning, the
+// bed's name, what is in the pack, the trees beside you.
 // Counters go to ctx.freezeRead (warned, home, tent, fireMade, fireFailed,
 // fed, lasted, exposed, noFuel, noTime, errors).
 'use strict';
 
+const FA = require('./fuel-ahead');
 const WARN = /A freezing night/;
 
 function store(ctx) {
@@ -71,6 +74,9 @@ function answerFreezingNight(Game, ctx) {
     }
     // 3. a fire: light one if there is none, then feed it to last till dawn
     if (w.p.quality === 'ground' && !myFire(Game)) {
+      // Nothing that burns: gather fallen branches beside you first
+      // (fuel-ahead.js), leaving the time a fire takes.
+      if (!(Game.fireFuel && Game.fireFuel())) FA.gatherForFire(Game, ctx, () => !!Game.fireFuel(), 48 + 10);
       if (!(Game.fireFuel && Game.fireFuel())) { st.noFuel++; st.exposed++; return; }
       let tries = 0;
       while (!myFire(Game) && tries++ < 2 && Game.fireFuel() && ticksLeft(Game) > 48 + 10 && !Game.over) {
@@ -81,8 +87,12 @@ function answerFreezingNight(Game, ctx) {
       }
     }
     let feeds = 0;
-    while (myFire(Game) && !Game.fireLastsTillDawn() && Game.feedFuel() && ticksLeft(Game) > 8 + 10 && feeds++ < 8 && !Game.over) {
+    while (myFire(Game) && !Game.fireLastsTillDawn() && ticksLeft(Game) > 8 + 10 && feeds++ < 8 && !Game.over) {
+      // Out of fuel with the fire short of dawn: gather another branch.
+      if (!Game.feedFuel()) FA.gatherForFire(Game, ctx, () => !!Game.feedFuel(), 8 + 10);
+      if (!Game.feedFuel()) break;
       const f = myFire(Game);
+      if (!f) break;
       try { Game.feedFire(f.cx, f.cy); } catch (e) { err(st, 'feedFire', e); break; }
       st.fed++;
     }

@@ -48390,6 +48390,136 @@
      "cmd": "scripts/test-freezing-read.js"
     }
    ]
+  },
+  {
+   "id": "fuel-ahead-no-field-gather",
+   "area": "instruments",
+   "why": "Nothing in the pack burns on a freezing night: the bot no longer gathers fallen branches before lighting (freeze-read 16, capable 93213: 23 nights exposed for want of fuel).",
+   "file": "scripts/policies/freezing-read.js",
+   "find": "      if (!(Game.fireFuel && Game.fireFuel())) FA.gatherForFire(Game, ctx, () => !!Game.fireFuel(), 48 + 10);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-no-feed-gather",
+   "area": "instruments",
+   "why": "The fire is short of dawn and the pack is empty: the bot no longer gathers another branch to feed it.",
+   "file": "scripts/policies/freezing-read.js",
+   "find": "      if (!Game.feedFuel()) FA.gatherForFire(Game, ctx, () => !!Game.feedFuel(), 8 + 10);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-any-cell",
+   "area": "instruments",
+   "why": "Gather fallen is pressed on any cell beside the bearer, not only a tree the board offers it on.",
+   "file": "scripts/policies/fuel-ahead.js",
+   "find": "    if (c === 'tree' || c === 'bigtree') return { cx: x, cy: y };\n",
+   "replace": "    if (c) return { cx: x, cy: y };\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-no-time-reserve",
+   "area": "instruments",
+   "why": "The bot gathers even when the day has no time left for the fire it gathers for.",
+   "file": "scripts/policies/fuel-ahead.js",
+   "find": "      if (ticksLeft(Game) <= reserve + GATHER_TICKS) { st.fieldNoTime++; break; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-stash-always",
+   "area": "instruments",
+   "why": "The pack's logs go in the stash whatever the stores read, not only when the hearth is under two nights of wood.",
+   "file": "scripts/policies/fuel-ahead.js",
+   "find": "  return !!(sd && sd.wood != null && sd.wood < HEARTH_DAYS);\n",
+   "replace": "  return !!(sd && sd.wood != null && sd.wood >= 0);\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-stash-anywhere",
+   "area": "instruments",
+   "why": "The bot presses Stash for the hearth away from Haven, where the stash is out of reach.",
+   "file": "scripts/policies/fuel-ahead.js",
+   "find": "  if (Game.over || (Game.inCombat && Game.inCombat()) || !atHaven(Game) || !hearthShort(Game)) return 0;\n",
+   "replace": "  if (Game.over || (Game.inCombat && Game.inCombat()) || !hearthShort(Game)) return 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-capable-not-called",
+   "area": "instruments",
+   "why": "capable's evening no longer puts fuel by for a hearth short of wood.",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { FA.stashForHearth(Game, ctx); } catch (e) { note(ctx, 'hearth fuel: ' + e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-pl-no-stash",
+   "area": "instruments",
+   "why": "playloop home with the hearth short no longer stashes its logs and branches.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  stashHome(P, ctx);\n  stashHearthWood(P, ctx);\n",
+   "replace": "  stashHome(P, ctx);\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-pl-no-out",
+   "area": "instruments",
+   "why": "playloop's place work no longer gathers firewood for a hearth short of wood.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  acted += hearthWood(P, ctx, turn);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
+  },
+  {
+   "id": "fuel-ahead-pl-gather-stocked",
+   "area": "instruments",
+   "why": "playloop gathers firewood at every place, the hearth stocked or not.",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_NOFIREWOOD || !FA.hearthShort(P)) return 0;\n",
+   "replace": "  if (process.env.PL_NOFIREWOOD) return 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-fuel-ahead.js"
+    }
+   ]
   }
  ]
 }
