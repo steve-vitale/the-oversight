@@ -13,6 +13,9 @@
 //   - vbrainLogs(live)
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
 //   - vbrainNotePlace(vid, x, y, patch)
+//   - vbrainWaterReach(vid) -> rings a water run walks: a day's walk there and back (daylight batches / 2), not a duty's reach
+//   - vbrainNoteWaterLook(vid, x, y) -> marks a place looked at for water (it is told at the hearth, so others do not look there again)
+//   - vbrainHallWater() -> {listeners, told}: at night, water that anyone at Haven's hearth stood on (the player too, when at Haven), and places looked at for water and found dry, are told to everyone at the hearth; nobody away hears it
 //   - vbrainNearestWater(vid, hx, hy, reach) -> {x, y, dist, terrain, src}|null: the nearest water this person KNOWS (their own place memory: walked, told, origin-seeded), within reach rings of Haven; never the true map
 //   - vbrainTellPlace(fromVid, toVid)
 //   - vbrainForageYield(vid, away, roll, opts)
@@ -1882,6 +1885,88 @@
     },
     // is this ground water (the same table the spatial sense scores by)
     vbrainIsWaterGround: function (terrain) { return TERRAIN_WATER[terrain] != null; },
+    // A WATER RUN'S REACH (w12 2026-12-26, the lead's call (b)): water is worth
+    // a day's walk. There and back in the daylight parts' batches (dawn,
+    // midday, dusk), so half of them each way; the 9x9 board clamps it.
+    vbrainWaterReach: function (vid) {
+      var T = this.TIME || {};
+      var batches = 3 * (T.TICKS_PER_PART || 128) / (T.TICKS_PER_BATCH || 32);
+      return Math.max(1, Math.floor(batches / 2));
+    },
+    vbrainNoteWaterLook: function (vid, x, y) {
+      try {
+        var p = placesOf(this, vid)[x + ',' + y];
+        if (p) p.waterLooked = true;
+        return p || null;
+      } catch (e) { brainWarn('waterLook', e); return null; }
+    },
+    // HAVEN KNOWS WHERE IT DRINKS (w12 2026-12-26, the lead's call (a), with
+    // its conditions: only those at the hearth that night hear it, someone
+    // away learns it when they are home on a later night; the player's own
+    // sightings reach the hall the same way). Tellers are the people at the
+    // hearth and the player when at Haven; what is told is water ground they
+    // stood on, and ground looked at for water and found dry. Into each
+    // listener's memory as a story (notePlace secondhand: their own eyes
+    // outrank it). No draw.
+    vbrainHallWater: function () {
+      var out = { listeners: 0, told: 0 };
+      try {
+        var v = (this.state || {}).village || {};
+        var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        var away = v.away || {};
+        var present = [];
+        var roster = v.roster || [];
+        for (var i = 0; i < roster.length; i++) {
+          var id = roster[i];
+          if (id === this.villagerId || away[id]) continue;
+          var per = this.getPerson ? this.getPerson(id) : null;
+          if (!per || per.dead) continue;
+          var n = this.npcNode ? this.npcNode(id) : null;
+          if (n && (n.nx !== hx || n.ny !== hy)) continue;
+          present.push(id);
+        }
+        if (!present.length) return out;
+        var lore = {}; // key -> {terrain, toldBy}
+        var self = this;
+        var add = function (key, terrain, by) { if (!lore[key] && terrain) lore[key] = { terrain: terrain, toldBy: by }; };
+        for (i = 0; i < present.length; i++) {
+          var mine = placesOf(this, present[i]);
+          for (var k in mine) {
+            if (!Object.prototype.hasOwnProperty.call(mine, k)) continue;
+            var p = mine[k];
+            if (!p || p.src !== 'seen' || !p.terrain) continue;
+            if (TERRAIN_WATER[p.terrain] != null || p.waterLooked) add(k, p.terrain, present[i]);
+          }
+        }
+        // the player, at Haven tonight: water they stood on (their map's
+        // walked tiles; they saw the ground under their own boots)
+        var here = false;
+        try { here = !!(this.map && this.map.px === hx && this.map.py === hy); } catch (eH) { brainWarn('hall here', eH); }
+        if (here) {
+          var seen = ((this.state || {}).scholar || {}).seenTiles || {};
+          for (var sk in seen) {
+            if (!Object.prototype.hasOwnProperty.call(seen, sk) || !seen[sk] || seen[sk].k !== 'v') continue;
+            var xy = sk.split(','), t = self.tileAt ? self.tileAt(+xy[0], +xy[1]) : null;
+            if (t && TERRAIN_WATER[t.type] != null) add(sk, t.type, this.villagerId);
+          }
+        }
+        for (i = 0; i < present.length; i++) {
+          var lid = present[i], theirs = placesOf(this, lid), heard = false;
+          for (var key in lore) {
+            var l = lore[key];
+            if (l.toldBy === lid) continue;
+            var had = theirs[key];
+            if (had && had.terrain === l.terrain) continue;
+            var c = key.split(',');
+            var r = notePlace(this, lid, +c[0], +c[1], { secondhand: true, toldBy: l.toldBy, terrain: l.terrain });
+            if (r && r.src === 'told') { out.told++; heard = true; }
+          }
+          if (heard) out.listeners++;
+        }
+        v.hallWaterTold = (v.hallWaterTold || 0) + out.told;
+      } catch (e) { brainWarn('hallWater', e); }
+      return out;
+    },
     vbrainPlaceVisits: function (vid, x, y) {
       try {
         var br = ensure(this);
@@ -2160,6 +2245,7 @@
           // knowing none, it is a search over the ground they know least.
           o.waterSearch = false;
           if (purpose === 'water' && !lookFor) {
+            reach = this.vbrainWaterReach(vid);
             var wk = this.vbrainNearestWater(vid, hx, hy, reach);
             if (wk) { o.tx = wk.x; o.ty = wk.y; o.tightness = Math.max(1, wk.dist); o.partsLeft = 2 * o.tightness; o.where = 'the ' + wk.terrain + ' they know'; return; }
             o.waterSearch = true;

@@ -67,7 +67,9 @@ const T = K.reporter('test-water-known');
   T.ok('two rings out: four parts, there and back', o.tightness === 2 && o.partsLeft === 4, JSON.stringify(o));
   T.ok('nearest first: a nearer pond they were told of wins', (() => { wet(hx - 1, hy, 'pond'); told(hx - 1, hy, 'pond'); const q = fresh(); G.objWaterRun(w, q, hx, hy, 3); return q.tx === hx - 1 && q.partsLeft === 2; })());
   T.ok('their own knowledge, never the true map: water nobody told them of is not chosen', (() => { dry(); forget(); wet(hx + 1, hy); const q = fresh(); return G.objWaterRun(w, q, hx, hy, 3) === 'search'; })());
-  T.ok('out of their range: not chosen', (() => { dry(); forget(); wet(hx + 3, hy); saw(hx + 3, hy); const q = fresh(); return G.objWaterRun(w, q, hx, hy, 2) === 'search'; })());
+  // a water run's reach is a day's walk, not their ranging (the lead's call
+  // (b), w12 2026-12-26; it replaced the old 'out of their range' case)
+  T.ok('a day\'s walk: water they know four rings out is chosen, whatever their range', (() => { dry(); forget(); wet(hx + 4, hy); saw(hx + 4, hy); const q = fresh(); return G.objWaterRun(w, q, hx, hy, 1) === 'known' && q.tx === hx + 4 && q.partsLeft === 8; })());
   dry(); forget(); wet(hx + 2, hy); saw(hx + 2, hy);
   const same = Array.from({ length: 12 }, () => { const q = fresh(); G.objWaterRun(w, q, hx, hy, 3); return [q.tx, q.ty, q.partsLeft].join(','); });
   T.ok('no draw: the same run twelve times', new Set(same).size === 1, same[0]);
@@ -93,8 +95,10 @@ const T = K.reporter('test-water-known');
   T.section('4. knowing no water: a search, said at the door');
   dry(); forget();
   o = fresh();
-  T.ok('none known: a search as far as they range', G.objWaterRun(w, o, hx, hy, 2) === 'search' && o.waterSearch && o.partsLeft === 4, JSON.stringify(o));
-  o.tx = hx; o.ty = hy - 2; o.tightness = 2;
+  const wr = G.vbrainWaterReach(w);
+  T.ok('none known: a search within a day\'s walk', G.objWaterRun(w, o, hx, hy, 2) === 'search' && o.waterSearch && o.tightness === wr && o.partsLeft === 2 * wr, JSON.stringify(o));
+  // the place is the spatial sense's (objPick's spot branch sets it, and the walk there and back)
+  o.tx = hx; o.ty = hy - 2; o.tightness = 2; o.partsLeft = 4;
   const r4 = run(o);
   T.ok('the door line says they are looking', r4.said.some(t => /heads out to look for water/.test(t)), JSON.stringify(r4.said.slice(0, 3)));
   T.ok('a dry board: none home, and the line says they looked', r4.water === 0 && r4.said.some(t => /They looked, and found none in reach/.test(t)), JSON.stringify(r4.said.filter(t => /💧/.test(t))));

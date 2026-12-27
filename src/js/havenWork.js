@@ -315,7 +315,7 @@
     // A WATER ASK TO SOMEONE WHO KNOWS NO WATER (w12 2026-12-26, the lead:
     // "Knowing none, the assignment card says so plainly"): not a hold, a
     // plain note on the ask, the row and the reply. A duty's reach is the
-    // same one the day's plan walks (villager-brain.js faceOutdoor).
+    // same one the day's plan walks (villager-brain.js faceOutdoor): a day's walk.
     havenWaterUnknown(vid) {
       if (!vid || !this.vbrainNearestWater) return null;
       const v = this.state.village || {};
@@ -323,10 +323,9 @@
       if (this.vbrainNearestWater(vid, hx, hy, this.waterDutyReach(vid))) return null;
       return { block: false, short: 'a search', why: 'They know no water in reach: each run is a search.' };
     },
+    // a water run's reach: a day's walk (villager-brain.js vbrainWaterReach)
     waterDutyReach(vid) {
-      let reach = 2;
-      try { reach = Math.max(1, Math.min(2, this.npcMaxDist ? this.npcMaxDist(vid) : 2)); } catch (e) { console.warn('[havenWork] water reach', e); reach = 2; }
-      return reach;
+      return this.vbrainWaterReach ? this.vbrainWaterReach(vid) : 2;
     },
     // AN ASKED WATER RUN (w12 2026-12-26): the walk the carry stands on.
     // Known water: they walk to it; if the ground there is not water (a
@@ -343,6 +342,7 @@
         try { t = this.tileAt(x, y); } catch (e) { console.warn('[havenWork] water tile', e); }
         try { if (this.vbrainNotePlace) this.vbrainNotePlace(vid, x, y); } catch (e) { console.warn('[havenWork] water place', e); }
         const wet = !!(t && this.vbrainIsWaterGround(t.type));
+        try { if (!wet && this.vbrainNoteWaterLook) this.vbrainNoteWaterLook(vid, x, y); } catch (e) { console.warn('[havenWork] water look', e); }
         return { found: wet, how: wet ? how : (how === 'known' ? 'dry' : 'none'), x, y, terrain: t ? t.type : null };
       };
       const wk = this.vbrainNearestWater(vid, hx, hy, reach);

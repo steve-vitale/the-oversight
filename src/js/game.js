@@ -32130,6 +32130,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fire, the day's killers tell their tales — the report the naming
       // debate waits on. Defensive: a tale bug never breaks the night.
       if (this.dayPart === 3) { try { this.killerTaleBeat(); } catch (e) {} }
+      // HAVEN KNOWS WHERE IT DRINKS (w12 2026-12-26): at the night's hearth,
+      // water anyone there stood on is told to all there (villager-brain.js).
+      if (this.dayPart === 3) { try { if (this.vbrainHallWater) this.vbrainHallWater(); } catch (eHW) { console.warn('[hall] water', eHW); } }
       if (this.dayPart === 3) {
         try {
           const v = this.state.village;

@@ -41660,6 +41660,84 @@
      "cmd": "scripts/godpath/test-water-assigned.js"
     }
    ]
+  },
+  {
+   "id": "water-hall-away-hears",
+   "area": "brain",
+   "why": "someone away from Haven hears what the hearth tells",
+   "file": "src/js/villager-brain.js",
+   "find": "          if (id === this.villagerId || away[id]) continue;\n",
+   "replace": "          if (id === this.villagerId) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-never-told",
+   "area": "brain",
+   "why": "the night's hearth never tells Haven's water",
+   "file": "src/js/game.js",
+   "find": "      if (this.dayPart === 3) { try { if (this.vbrainHallWater) this.vbrainHallWater(); } catch (eHW) { console.warn('[hall] water', eHW); } }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-player-anywhere",
+   "area": "brain",
+   "why": "the player's sightings reach the hall when the player is not at Haven",
+   "file": "src/js/villager-brain.js",
+   "find": "        try { here = !!(this.map && this.map.px === hx && this.map.py === hy); }",
+   "replace": "        try { here = true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-dry-untold",
+   "area": "brain",
+   "why": "ground looked at for water and found dry is not told, so the hall searches it again",
+   "file": "src/js/villager-brain.js",
+   "find": "            if (TERRAIN_WATER[p.terrain] != null || p.waterLooked) add(k, p.terrain, present[i]);\n",
+   "replace": "            if (TERRAIN_WATER[p.terrain] != null) add(k, p.terrain, present[i]);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-hall-player-shown",
+   "area": "brain",
+   "why": "ground the player was only shown is told as if they stood on it",
+   "file": "src/js/villager-brain.js",
+   "find": "|| !seen[sk] || seen[sk].k !== 'v') continue;",
+   "replace": "|| !seen[sk]) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-hall.js"
+    }
+   ]
+  },
+  {
+   "id": "water-reach-duty-short",
+   "area": "brain",
+   "why": "a water run's reach is a duty's two rings, not a day's walk",
+   "file": "src/js/villager-brain.js",
+   "find": "      return Math.max(1, Math.floor(batches / 2));\n",
+   "replace": "      return 2;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
   }
  ]
 }

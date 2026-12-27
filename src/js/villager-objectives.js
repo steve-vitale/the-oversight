@@ -13,7 +13,7 @@
 //   - objResourceSee(vid)
 //   - objMaybeDepart(rid, node, atHaven, hx, hy)
 //   - objPostRead(rid, o) -> null | {post: 'medic'|'keeper', hold, why, low, loss, gain, cover?, left?, patient?}: whether the Haven medic's or garden keeper's post keeps them home today, the trip o in mind weighed against the work waiting that they know of
-//   - objWaterRun(vid, o, hx, hy, maxD) -> 'known'|'search': a water run goes to the nearest water the person knows (vbrainNearestWater), there and back a part per ring each way; none known, a search; no draw. objReturnEffect brings home only water they stood on (away.waterFound), and says why when none
+//   - objWaterRun(vid, o, hx, hy, maxD) -> 'known'|'search': a water run goes to the nearest water the person knows within a day's walk (vbrainNearestWater, vbrainWaterReach), there and back a part per ring each way; none known, a search; no draw. objReturnEffect brings home only water they stood on (away.waterFound), and says why when none
 //   - objPostTrip(rid, o) -> {parts, days, gain}: the trip they have in mind, its length and expected food
 //   - objPostMedicLoss(rid, trip, care) -> {loss, left, fever}: the medic's known patients, in their lost work food
 //   - objPostBedLoss(rid, trip, care) -> {loss}: the keeper's known beds, in food lost while they are out
@@ -2825,11 +2825,13 @@
     // objWaterRun(vid, o, hx, hy, maxD) -> 'known'|'search': the water run
     // they set out on (w12 2026-12-26). Known water in their range: its
     // place, its rings, and the walk there and back (a part of the day per
-    // ring each way). None known: a search as far as they range, the place
+    // ring each way). None known: a search within a day's walk, the place
     // left to the spatial sense (objPick), and o.waterSearch for the door
     // line and the trip record. No draw.
     objWaterRun(vid, o, hx, hy, maxD) {
       o.purpose = 'water'; o.waterSearch = false;
+      // a day's walk, not their ranging (the lead's call (b), w12 2026-12-26)
+      if (this.vbrainWaterReach) maxD = this.vbrainWaterReach(vid);
       var wk = null;
       try { wk = this.vbrainNearestWater ? this.vbrainNearestWater(vid, hx, hy, Math.max(1, maxD)) : null; } catch (eWK) { console.warn('[objectives] known water', eWK); }
       if (wk) {
@@ -3255,6 +3257,8 @@
           if (nx === away.nx && ny === away.ny) away.waterReached = true;
           var _wt = this.tileAt ? this.tileAt(nx, ny) : null;
           if (!away.waterFound && _wt && this.vbrainIsWaterGround && this.vbrainIsWaterGround(_wt.type)) away.waterFound = { x: nx, y: ny, terrain: _wt.type };
+          // looked at for water and dry: told at the hearth (vbrainHallWater)
+          if (_wt && !this.vbrainIsWaterGround(_wt.type) && this.vbrainNoteWaterLook) this.vbrainNoteWaterLook(rid, nx, ny);
         }
       } catch (eWF) { console.warn('[objectives] water found', eWF); }
       if (_firstWalk) { try { if (this.creditDeed) this.creditDeed(rid, 'discovery'); } catch (eD) { console.warn('[tracks] errand discovery deed', eD); } }

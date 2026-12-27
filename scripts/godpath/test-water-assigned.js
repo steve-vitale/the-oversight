@@ -43,7 +43,7 @@ const T = K.reporter('test-water-assigned');
   const haul = () => { v.water = { clean: 0, dirty: 0 }; said.length = 0; G.resolveOneAssignment(w, { task: 'water', assignedDay: G.state.scholar.day, standing: true }); return { water: cistern(), said: said.filter(t => /💧/.test(t)) }; };
   const card = () => { const acts = G.havenPersonActs(w) || []; const ask = acts.find(a => a.id === 'ask') || {}; return { ask, water: (ask.opts || []).find(o => o.id === 'water') || {} }; };
   const reach = G.waterDutyReach(w);
-  T.ok('a duty reach of one or two rings', reach >= 1 && reach <= 2, String(reach));
+  T.ok('a water run\'s reach is a day\'s walk', reach === G.vbrainWaterReach(w) && reach >= 4, String(reach));
 
   T.section('1. water they know: the ask and the run are as before');
   dry(); forget(); wet(hx + 1, hy); saw(hx + 1, hy);

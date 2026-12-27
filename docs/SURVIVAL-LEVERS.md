@@ -3017,3 +3017,16 @@ membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
 Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
+
+## Water runs from what is true (2026-12-26, w12, agent/w12-water)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Where a water run goes | villager-objectives.js objWaterRun, villager-brain.js faceOutdoor, havenWork.js assignWaterRun | a rolled distance and direction (pick of DIRS8), or the asked carry with no walk at all | the nearest water the person knows within a day's walk; knowing none, a search of the ground the spatial sense picks |
+| Whether it brings water | villager-objectives.js objAwayStep/objReturnEffect, havenWork.js assignWaterRun | always, wherever they went | only from water ground they stood on; dry ground brings none and is remembered dry |
+| How far water is worth | villager-brain.js vbrainWaterReach | the person's ranging (npcMaxDist, 0-6) | a day's walk (6 rings, the board clamps it) |
+| Who knows Haven's water | villager-brain.js vbrainHallWater | each person's own memory only | told at the night's hearth to everyone there; the player's walked water too, on nights at Haven |
+
+Agent decisions on the lead's water spec (no roll decides a water trip). Survival-affecting:
+measured by the water 16 on fresh seeds 76801-76816 against 76a0f69ae8 (terms
+evidence/2026-12-26/w12-water/TERMS.txt), after the lead's all-clear.
