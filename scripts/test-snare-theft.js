@@ -110,6 +110,13 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   G.map.px = theirs.x; G.map.py = theirs.y;
   for (const tr of (G.tileAt(theirs.x, theirs.y).traps || [])) if (tr.owner) tr.seen = true; // what travelTo marks on arrival
   ok('seen, their snare is marked, with whose it is', (G.snaresOnMap() || []).some(m => !m.mine && m.x === theirs.x && m.y === theirs.y && m.owner === ov.id));
+  // A catch they fetch themselves is part of the day's food they already get
+  // (game.js simVillageDay: ranging and traps), so their stores do not gain by
+  // it (w5 2026-12-27, agent decision, the lead's; it was paid twice).
+  theirs.tr.held = { id: 'cottontail_rabbit', kcal: 800, day: s.day - 1 };
+  ov.pantryKcal = 5000; const took0 = G.snareLedger().theirs;
+  await quietLog(() => withRandom(0.99, () => G.havenSnareDaily()));
+  ok('their own catch is fetched, and their stores do not gain twice', !theirs.tr.held && G.snareLedger().theirs === took0 + 1 && ov.pantryKcal === 5000, JSON.stringify({ held: theirs.tr.held, k: ov.pantryKcal }));
   theirs.tr.held = { id: 'cottontail_rabbit', kcal: 800, day: s.day };
   const rob = (G.fieldStoreActions() || []).find(a => /^rob:/.test(a.id));
   ok('a held catch in their snare can be taken', !!rob);
@@ -119,6 +126,7 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   ok('taking it puts the carcass in your pack, marked stolen', r3.ok && s.inventory.length === inv1 + 1 && s.inventory[s.inventory.length - 1].stolen === true);
   ok('seen taking it, their trust falls and the shared ground\'s tension rises', ov.trust < tr0 && (ov.commons || {}).tension > 0, JSON.stringify({ tr0, tr: ov.trust, c: ov.commons }));
   ok('their snare is empty after', !theirs.tr.held);
+  ok('and they go without the meat that was on it, not the whole animal', ov.pantryKcal === 5000 - 800 * G.data.characterGen.workFood.hunt.meatShare, String(ov.pantryKcal));
   ov.x = home.x; ov.y = home.y;
 
   // 5. A stash on wild ground.

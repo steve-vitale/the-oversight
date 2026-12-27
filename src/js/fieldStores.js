@@ -6,7 +6,7 @@
 //   - fieldStoreActions() -> the place screen's choices here: check or take up your own standing trap (what it did, how worn it is; no roll), set a snare (each trap you hold), make and set one from what you carry (craft, a recipe you know), bury a stash, dig up your stash, empty another haven's snare
 //   - fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}]
 //   - fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}
-//   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
+//   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people, whose food for the day already has it in (called with checkTraps at the day's end)
 //   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
 //   - homeLineRows() -> [{t, tr, x, y}] every wire and pit Haven's own trappers have standing (trap rows with owner 'home', by: who set it)
 //   - homeLineTrip(vid, hx, hy, maxD) -> {tx, ty, dist, parts, fresh, kcal, per} | null: the trip this trapper would make to the line, and what they expect of it a part
@@ -222,6 +222,8 @@
       const item = this.foodCarcass(an, tr.held.kcal, day(), 'trapped');
       item.stolen = true;
       this.landKill(item, an);
+      // their day's food had that meat in it, so their stores go without it
+      if (ov) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - this._lineMeat(tr.held.kcal));
       tr.held = null;
       const L = this.snareLedger();
       L.stolenByUs++;
@@ -255,7 +257,10 @@
         }
         for (const m of mine) {
           if (m.tr.held && m.tr.held.day < d) {
-            ov.pantryKcal = (ov.pantryKcal || 0) + m.tr.held.kcal;
+            // It is part of the food they already get: a village's day has
+            // its ranging and its traps in it (game.js simVillageDay, up to
+            // 60% of need), so nothing is added to their stores here (w5
+            // 2026-12-27, the lead's choice; it was paid twice, whole weight).
             m.tr.held = null; L.theirs++;
           }
         }
@@ -396,6 +401,8 @@
       const parts = line ? dist : dist + C.setParts;
       return { tx, ty, dist, why, parts, fresh: !line, promise, kcal: Math.round(kcal), per: kcal / (line ? parts : parts + dist) };
     },
+    // The meat on a trapped animal of this weight, by hands with no training.
+    _lineMeat(kcal) { return Math.round((kcal || 0) * (Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6)); },
     // What share of its promise a walk of the line has found: this person's
     // own walks, else what Haven's trappers have found, else all of it. Kept
     // as food trips are (noteFoodReturn): each walk counts half against the
