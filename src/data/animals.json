@@ -104,6 +104,7 @@
     "unknown": "a large brown quadruped, white tail raised in alarm",
     "emoji": "\ud83e\udd8c",
     "behavior": "wary",
+    "closeDefense": "antlers",
     "behaviorDesc": "Grazes with head down, ears swiveling. At the first wrong sound, the white tail goes up and it's gone.",
     "fleeDifficulty": "hard",
     "huntText": "It grazes, ears tracking every sound. The white tail flicks \u2014 once, twice \u2014 then it explodes into motion.",
@@ -225,6 +226,7 @@
     "unknown": "a waddling pale shape, playing dead (badly)",
     "emoji": "\ud83d\udc3e",
     "behavior": "plays_dead",
+    "closeDefense": "bite",
     "behaviorDesc": "When threatened, it flops over, tongue out, playing dead. It's not dead. It's waiting for you to leave.",
     "fleeDifficulty": "easy",
     "huntText": "It hisses, shows teeth \u2014 then flops over. Tongue lolling. Dead. Except the eye that tracks you. It's faking.",
@@ -381,6 +383,7 @@
     "unknown": "claws under every second rock",
     "emoji": "\ud83e\udd9e",
     "behavior": "aquatic_defensive",
+    "closeDefense": "pinch",
     "behaviorDesc": "Under rocks in the creek. When you lift the rock, it darts backward, claws up. Grab behind the claws.",
     "fleeDifficulty": "easy",
     "huntText": "You lift the rock. It shoots backward, claws raised like a tiny boxer. Grab it right behind the claws \u2014 fast.",
@@ -619,6 +622,7 @@
     "unknown": "a dark bristling mass, head low, pawing the dirt",
     "emoji": "\ud83d\udc17",
     "behavior": "charger",
+    "closeDefense": "tusks",
     "behaviorDesc": "Paws the ground and snorts a warning when it notices you. Press it \u2014 or miss \u2014 and it CHARGES: 150 pounds straight at you. Sidestep, don't outrun.",
     "fleeDifficulty": "dangerous",
     "huntText": "It sees you. The head drops, the front hooves scrape \u2014 then it comes, fast and low, tusks first. This is the part everyone warned you about.",
@@ -744,6 +748,7 @@
     "unknownCalm": "a big gray bird, long neck down, tearing at the grass",
     "emoji": "\ud83e\udebf",
     "behavior": "territorial",
+    "closeDefense": "beak",
     "behaviorDesc": "Does not flee \u2014 advances. Honks, neck low, wings half-out. Back off and it settles; press it and the wings and beak are real.",
     "fleeDifficulty": "dangerous",
     "huntText": "HONK. The neck stretches flat and it comes at you, wings half-spread, utterly committed. This bird has never lost a fight it started.",
@@ -1139,6 +1144,7 @@
     "unknown": "something orange and black moving very slowly through the rocks",
     "emoji": "\ud83e\udd8e",
     "behavior": "slow",
+    "closeDefense": "bite",
     "behaviorDesc": "Moves deliberately, tongue flicking. In no hurry. It has never needed to hurry.",
     "fleeDifficulty": "easy",
     "huntText": "It doesn't flee. It turns its beaded head toward you, slowly, and opens its mouth.",
@@ -1179,6 +1185,7 @@
     "unknown": "a bugling cry in the mist, then something enormous moving between the trees",
     "emoji": "\ud83e\udece",
     "behavior": "wary",
+    "closeDefense": "antlers",
     "behaviorDesc": "Grazes in herds, always one head up. The bull bugles \u2014 a sound that rearranges your priorities.",
     "fleeDifficulty": "hard",
     "huntText": "The herd lifts their heads as one. The bull steps forward, bugling \u2014 a challenge and a warning.",
@@ -1301,6 +1308,7 @@
     "unknown": "two eyes and a ridged back breaking the black water's surface",
     "emoji": "\ud83d\udc0a",
     "behavior": "patient",
+    "closeDefense": "bite",
     "behaviorDesc": "Floats motionless for hours. Only the eyes move, tracking. Explodes when it decides.",
     "fleeDifficulty": "medium",
     "huntText": "The water erupts \u2014 a wall of armored muscle and teeth where the log used to be.",
@@ -1342,6 +1350,7 @@
     "unknown": "a beaver-sized shape in the shallows with improbably orange teeth",
     "emoji": "\ud83e\udda6",
     "behavior": "wary",
+    "closeDefense": "bite",
     "behaviorDesc": "Swims with just eyes and nose above water. Dives at the first wrong sound.",
     "fleeDifficulty": "easy",
     "huntText": "It surfaces with a snort, orange teeth bared \u2014 then dives with barely a ripple.",
@@ -1418,6 +1427,7 @@
     "unknown": "a brown mountain that moves, with a massive humped head",
     "emoji": "\ud83e\uddac",
     "behavior": "unpredictable",
+    "closeDefense": "horns",
     "behaviorDesc": "Grazes placidly, tail swishing \u2014 then the head comes up and the whole ton of it is looking at you.",
     "fleeDifficulty": "hard",
     "huntText": "The herd shifts. A big bull turns broadside, pawing the dirt \u2014 the universal sign for 'reconsider.'",
@@ -1537,6 +1547,7 @@
     "unknown": "long legs and a massive palmate rack emerging from the mist over the water",
     "emoji": "\ud83e\udece",
     "behavior": "unpredictable",
+    "closeDefense": "antlers",
     "behaviorDesc": "Stands in the shallows, cropping willows. Ears swivel toward you \u2014 deciding.",
     "fleeDifficulty": "medium",
     "huntText": "It lifts its massive head, water streaming from its muzzle, and just... looks at you. Deciding.",
@@ -1944,6 +1955,7 @@
   {
     "activity": "crepuscular",
     "behavior": "skittish",
+    "closeDefense": "antlers",
     "behaviorDesc": "Sits tight in its form until the last second, then explodes in a zigzag. Hares outrun everything except a dog or a snare they don't see.",
     "biomes": [
       "meadow",
@@ -2263,6 +2275,7 @@
   {
     "activity": "both",
     "behavior": "aquatic",
+    "closeDefense": "bite",
     "behaviorDesc": "Schools in the shallows, spiny dorsal cocked. Nips at anything — easy to catch, prickly to handle.",
     "biomes": [
       "creek",
@@ -2512,6 +2525,7 @@
   {
     "activity": "diurnal",
     "behavior": "wary",
+    "closeDefense": "tusks",
     "behaviorDesc": "Crosses the canopy in pairs, screaming. Lands to eat clay at the riverbank licks — the one predictable thing about it.",
     "biomes": [
       "grove",
@@ -2551,6 +2565,7 @@
   {
     "activity": "diurnal",
     "behavior": "wary",
+    "closeDefense": "beak",
     "behaviorDesc": "Hops branch to branch, tossing its ridiculous beak around like it weighs nothing. Wary of everything, curious about everything.",
     "biomes": [
       "grove",
@@ -2789,6 +2804,7 @@
   {
     "activity": "diurnal",
     "behavior": "skittish",
+    "closeDefense": "bite",
     "behaviorDesc": "Scratches in flocks, exploding upward in a clatter of wings at the first wrong step. Loud — the whole savanna hears them go.",
     "biomes": [
       "meadow",
@@ -2878,6 +2894,7 @@
   {
     "activity": "nocturnal",
     "behavior": "skittish",
+    "closeDefense": "tusks",
     "behaviorDesc": "Freezes flat in the grass, ears down, then vanishes in bounds. Crepuscular feeder — dawn and dusk are the windows.",
     "biomes": [
       "meadow"
@@ -2962,6 +2979,7 @@
   {
     "activity": "diurnal",
     "behavior": "social",
+    "closeDefense": "horns",
     "behaviorDesc": "Troops raid, squabble, and post sentries. Clever, quick, and they learn — a troop you hunt today ambushes your snares tomorrow.",
     "biomes": [
       "grove",
@@ -3005,6 +3023,7 @@
   {
     "activity": "diurnal",
     "behavior": "skittish",
+    "closeDefense": "bite",
     "behaviorDesc": "Bursts from the grass with a whirring cackle, flying low and fast. Coveys scatter — mark where each lands.",
     "biomes": [
       "thicket",
@@ -3049,6 +3068,7 @@
   {
     "activity": "nocturnal",
     "behavior": "bold",
+    "closeDefense": "spurs",
     "behaviorDesc": "Fearless beyond reason. It will stand down a leopard, eat a scorpion, and raid your camp for the honey — in that order.",
     "biomes": [
       "thicket",
@@ -3091,6 +3111,7 @@
   {
     "activity": "diurnal",
     "behavior": "bold",
+    "closeDefense": "bite",
     "behaviorDesc": "Strides the grassland in pairs, hammering the ground for snakes and tortoises. Huge, loud, and utterly unafraid of you.",
     "biomes": [
       "meadow",
@@ -3220,6 +3241,7 @@
   {
     "activity": "both",
     "behavior": "predator",
+    "closeDefense": "horns",
     "behaviorDesc": "The reason the savanna goes quiet at dusk. Lions hunt in prides, see in the dark, and consider you a rounding error.",
     "biomes": [
       "meadow",
@@ -3305,6 +3327,7 @@
   {
     "activity": "nocturnal",
     "behavior": "aquatic",
+    "closeDefense": "bite",
     "behaviorDesc": "The night catfish — air-breathing, mud-walking, and strong enough to straighten a hook. Hunts by smell in the dark.",
     "biomes": [
       "creek",
@@ -3434,6 +3457,7 @@
   {
     "activity": "crepuscular",
     "behavior": "skittish",
+    "closeDefense": "horns",
     "behaviorDesc": "Grazes in herds at dawn and dusk, melting into cover at midday. Spotted coat breaks up in dappled light — look for movement, not shape.",
     "biomes": [
       "meadow",
@@ -3477,6 +3501,7 @@
   {
     "activity": "diurnal",
     "behavior": "flamboyant",
+    "closeDefense": "antlers",
     "behaviorDesc": "Struts in the open, absurdly visible — then explodes into flight, screaming. The males display at dawn; the sound carries a mile.",
     "biomes": [
       "meadow",
@@ -3559,6 +3584,7 @@
   {
     "activity": "nocturnal",
     "behavior": "opportunist",
+    "closeDefense": "bite",
     "behaviorDesc": "Circles the camp at night, bold and clever. Takes the weak, the young, the unwatched — and your drying meat if you let it.",
     "biomes": [
       "meadow",
@@ -3642,6 +3668,7 @@
   {
     "activity": "nocturnal",
     "behavior": "defensive",
+    "closeDefense": "bite",
     "behaviorDesc": "Waddles the night trails, rattling its quills at everything. It cannot shoot them — but backing into them is bad enough.",
     "biomes": [
       "thicket",
@@ -3973,6 +4000,7 @@
   {
     "activity": "nocturnal",
     "behavior": "forager",
+    "closeDefense": "antlers",
     "behaviorDesc": "A night forager with a bandit's mask and a badger's build. Omnivorous and unbothered — it eats roots, frogs, persimmons, and your garbage, in that order of preference.",
     "biomes": [
       "thicket",

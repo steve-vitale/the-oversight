@@ -29,6 +29,7 @@
 //   - tbAlienTurn(m)
 // rules:
 //   - knowledge_gated: true (code: encounters.js)
+//   - close_defense_is_its_own: a close animal answers a grab only with the defense its data names (closeDefense: antlers, horns, tusks, beak, pinch, spurs, bite; the biting behaviors bite); with none it has no close strike and shows no teeth (Steve 2026-12-17 "Very few things dice-driven."; lead 2026-12-27: a non-biter does not bite) (code: encounters.js, animals.json)
 //   - close_reactions_from_causes: a close animal's lash, snap, strike, bite, lost grip and charge follow encReactRead, never a roll (Steve 2026-12-17 "Very few things dice-driven.") (code: encounters.js)
 //   - (alien-wiring) alien-player pool rolls SEPARATE from monsters in checkEncounter (guarded); hostile person-fighters take bespoke tbAlienTurn via tbMonsterTurn+tbHostileTurn intercepts, never the monster/betrayal pipelines; tbEndCheck counts alien hostiles (code: encounters.js)
 // consumes:
@@ -404,7 +405,7 @@
     var cheb = function (x, y) { return Math.max(Math.abs(a.mx - x), Math.abs(a.my - y)); };
     var dist = cheb(px, py), prev = a.lastPX == null ? null : cheb(a.lastPX, a.lastPY);
     var beh = this.encAnimalBehavior(a.id), aw = a.aware || 0;
-    var r = { dist: dist, prev: prev, word: '', lash: false, snap: false, strike: false, bite: false, charge: false };
+    var r = { dist: dist, prev: prev, word: '', lash: false, snap: false, strike: false, bite: false, charge: false, defense: null };
     if (a.pstate === 'cornered') {
       var ex = a.mx <= 4 ? 0 : 8, ey = a.my <= 4 ? 0 : 8;
       var ddx = Math.sign(ex - a.mx), ddy = Math.sign(ey - a.my), nx = a.mx + ddx, ny = a.my + ddy;
@@ -424,11 +425,17 @@
       r.strike = dist <= 1 && prev != null && prev > dist;
       r.word = 'rattling: step closer and it strikes';
     }
+    // Its close answer is its own (animals.json closeDefense: bite, antlers,
+    // horns, tusks, beak, pinch, spurs); the biting kinds bite by nature. An
+    // animal with none has no close strike: a deer does not bite, it bolts.
     var biter = beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor';
+    var def = (this.data.animals || []).find(function (x) { return x.id === a.id; }) || {};
+    r.defense = def.closeDefense || (biter ? 'bite' : null);
     r.bite = biter ? aw >= 0.5 : (aw >= 0.9 || a.pstate === 'cornered');
-    var bites = beh !== 'quilled' && beh !== 'bedding' && !(this.isRegionPredator && this.isRegionPredator(a.id));
+    var bites = !!r.defense && beh !== 'quilled' && beh !== 'bedding' && !(this.isRegionPredator && this.isRegionPredator(a.id));
     if (!bites || a.pstate === 'winded') r.bite = false; // spent, sides heaving: past fighting back
-    if (r.bite && dist <= 2 && !r.word) r.word = 'teeth bared';
+    var SHOWS = { bite: 'teeth bared', antlers: 'antlers lowered', horns: 'horns lowered', tusks: 'tusks out', beak: 'beak open', pinch: 'claws raised', spurs: 'spurs ready' };
+    if (r.bite && dist <= 2 && !r.word) r.word = SHOWS[r.defense] || 'teeth bared';
     if (beh === 'charger') {
       r.charge = dist <= 3 && a.pstate !== 'winded';
       if (r.charge && !r.word) r.word = 'head low: miss and it comes';
@@ -2637,6 +2644,12 @@
           ? 'It catches you with a tusk — ' + biteDmg + ' damage. Boars don\'t bite, they slash.'
           : bBeh === 'constrictor'
           ? 'It whips around and bites — ' + biteDmg + ' damage. Teeth, no venom. The insult is worse than the wound.'
+          : grabRead.defense === 'antlers' ? 'An antler catches you — ' + biteDmg + ' damage. It swings its head hard.'
+          : grabRead.defense === 'horns' ? 'It hooks you with a horn — ' + biteDmg + ' damage.'
+          : grabRead.defense === 'tusks' ? 'A tusk opens your shin — ' + biteDmg + ' damage.'
+          : grabRead.defense === 'beak' ? 'The beak clamps down — ' + biteDmg + ' damage.'
+          : grabRead.defense === 'pinch' ? 'It pinches — ' + biteDmg + ' damage. The claws hold on.'
+          : grabRead.defense === 'spurs' ? 'A spur rakes your wrist — ' + biteDmg + ' damage.'
           : 'It bites! Teeth in your hand — ' + biteDmg + ' damage. Wild things have teeth.');
         if (bBeh === 'defensive') {
           // RATTLESNAKE: fangs, not teeth. The venom is in.

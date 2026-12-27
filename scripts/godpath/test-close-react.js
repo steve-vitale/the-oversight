@@ -10,7 +10,9 @@
 //     through its turn;
 //   - a rattlesnake that has rattled strikes only when you step closer;
 //   - a close grab: a biter that is watching you bites, a calm one does not;
-//     a non-biter bites only when it knows you are there; bitten barehanded
+//     an animal answers only with the defense its data names (a deer's
+//     antlers, never teeth), and one with none (a rabbit) has no close strike;
+//     a non-biter answers only when it knows you are there; bitten barehanded
 //     you lose your grip, with a weapon you hold on; a spent animal never bites;
 //   - a boar within its charge of you comes at a miss; far off or spent, never;
 //   - the chip says each cause in words, before you act, with no numbers.
@@ -81,7 +83,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     if (weapon) G.encHuntWeapon = () => ({ name: 'spear', range: 1 });
     try { withDice(dice == null ? 0.5 : dice, () => G.huntAnimal()); } finally { G.encHuntWeapon = hw; }
     const text = said.join(' ');
-    return { bit: /bites|Fangs|tusk/.test(text), fumbled: /You fumble/.test(text), text };
+    return { bit: /bites|Fangs|tusk/.test(text), hurt: s.health < 100, teeth: /bites|teeth|Teeth|Fangs/.test(text), fumbled: /You fumble/.test(text), text };
   };
   const watched = grab('gray_rat_snake', { aware: 0.6 });
   T.ok('a biter watching you bites the hand that grabs it', watched.bit, watched.text.slice(0, 140));
@@ -95,7 +97,15 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const rabbitWatch = grab('cottontail_rabbit', { aware: 0.6 });
   T.ok('a rabbit that is only watching does not bite', !rabbitWatch.bit, rabbitWatch.text.slice(0, 120));
   const rabbitKnows = grab('cottontail_rabbit', { aware: 0.95 });
-  T.ok('a rabbit that knows you are there bites', rabbitKnows.bit, rabbitKnows.text.slice(0, 120));
+  T.ok('a rabbit, even one that knows you are there, has no close strike', !rabbitKnows.hurt && !rabbitKnows.teeth, rabbitKnows.text.slice(0, 120));
+  const possum = grab('opossum', { aware: 0.95 });
+  T.ok('control: an opossum (teeth in its data) that knows you are there bites', possum.bit && possum.hurt, possum.text.slice(0, 120));
+  const possumWatch = grab('opossum', { aware: 0.6 });
+  T.ok('an opossum that is only watching does not bite', !possumWatch.hurt, possumWatch.text.slice(0, 120));
+  const deer = grab('white_tailed_deer', { aware: 0.95 }, true);
+  T.ok('a deer that knows you are there answers with an antler, not teeth', deer.hurt && /antler/i.test(deer.text) && !deer.teeth, deer.text.slice(0, 160));
+  const deerCalm = grab('white_tailed_deer', { aware: 0.1 }, true);
+  T.ok('a calm deer does not strike', !deerCalm.hurt, deerCalm.text.slice(0, 120));
   const spentSnake = grab('gray_rat_snake', { aware: 0.6, pstate: 'winded' });
   T.ok('a spent biter, sides heaving, does not bite', !spentSnake.bit, spentSnake.text.slice(0, 120));
   G.encStrikeReact = sr;
@@ -124,12 +134,18 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const w4 = word('gray_rat_snake', [5, 4], [4, 4], { aware: 0.6 });
   const w5 = word('wild_boar', [5, 4], [3, 4], { aware: 0.6 });
   const w6 = word('gray_rat_snake', [5, 4], [4, 4], { aware: 0.1 });
+  const w7 = word('white_tailed_deer', [5, 4], [4, 4], { aware: 1 });
+  const w8 = word('cottontail_rabbit', [5, 4], [4, 4], { aware: 1 });
+  const w9 = word('opossum', [5, 4], [4, 4], { aware: 1 });
   T.ok('cornered in its way: the chip says so', /stand in its way out/.test(w1), w1);
   T.ok('a hissing turtle: the chip says staying brings the snap', /stay beside it and it snaps/.test(w2), w2);
   T.ok('a rattling snake: the chip says a step closer brings the strike', /step closer and it strikes/.test(w3), w3);
   T.ok('a watching biter: teeth bared', /teeth bared/.test(w4), w4);
   T.ok('a near boar: a miss brings it', /miss and it comes/.test(w5), w5);
   T.ok('a calm biter shows no warning', w6 === '', w6);
+  T.ok('a wide-awake deer shows its antlers, not teeth', /antlers lowered/.test(w7) && !/teeth/.test(w7), w7);
+  T.ok('a wide-awake rabbit shows no close strike', w8 === '', w8);
+  T.ok('control: a wide-awake opossum bares its teeth', /teeth bared/.test(w9), w9);
   T.ok('no numbers in any of it', [w1, w2, w3, w4, w5].every(w => !/\d/.test(w)), [w1, w2, w3, w4, w5].join(' | '));
 
   T.done();

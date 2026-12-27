@@ -42582,6 +42582,32 @@
      "cmd": "scripts/godpath/test-close-react.js"
     }
    ]
+  },
+  {
+   "id": "react-defense-any",
+   "area": "prey",
+   "why": "An animal with no close defense in its data (a rabbit) never strikes or shows teeth at a grab.",
+   "file": "src/js/encounters.js",
+   "find": "var bites = !!r.defense && beh",
+   "replace": "var bites = beh",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
+  },
+  {
+   "id": "react-defense-word",
+   "area": "prey",
+   "why": "The chip shows the animal's own defense (a deer's antlers), never teeth it does not use.",
+   "file": "src/js/encounters.js",
+   "find": "r.word = SHOWS[r.defense] || 'teeth bared';",
+   "replace": "r.word = 'teeth bared';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-close-react.js"
+    }
+   ]
   }
  ]
 }
