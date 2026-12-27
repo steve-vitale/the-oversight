@@ -4,6 +4,7 @@
 // provides:
 //   - tableSeat()
 //   - lesserWaveGaps(detail) -> {early, late}: whether the lesser seat's wave bars still stand short; a kind of wave 3 or higher faced beyond its own bar stands in for a missing wave-1 or wave-2 kind (tableSeat, tableMissingBars and tableTalk read it)
+//   - lesserShort(detail) -> the lesser seat's terms still short, by name ([] when met); tableSeat decides the lesser seat by it (win-plan.js w5seekWants reads it)
 //   - tableSeatLine()
 //   - tableWithdrawLine()
 //   - tableMissingBars()
@@ -149,6 +150,29 @@
       const lack = Math.max(0, 4 - w(1)) + Math.max(0, 4 - w(2));
       return { early: lack > spare, late, lack, spare };
     },
+    // lesserShort(detail) -> the lesser seat's terms that still stand short,
+    // by name ('waves-early', 'w3', 'w4', 'w5', 'contests', 'crises',
+    // 'scale', 'stage', 'food', 'ladder'); [] when the lesser seat is met.
+    // tableSeat decides the lesser seat by it, so the two never disagree; a
+    // villager who knows the ledger reads it to see when the one thing
+    // missing is a Producer faced (win-plan.js w5seekWants).
+    lesserShort(d) {
+      const out = [];
+      const gaps = this.lesserWaveGaps(d || {});
+      if (gaps.early) out.push('waves-early');
+      const w = k => (d && d['w' + k]) | 0;
+      if (w(3) < 3) out.push('w3');
+      if (w(4) < 2) out.push('w4');
+      if (w(5) < 1) out.push('w5');
+      if (!(((d && d.contestsN) | 0) >= 3)) out.push('contests');
+      if (!(((d && d.crisesN) | 0) >= 2)) out.push('crises');
+      const rank = d && d.rank;
+      if (!(rank === 'regional' || rank === 'national' || rank === 'global')) out.push('scale');
+      if (!(((d && d.stage) | 0) >= 2)) out.push('stage');
+      if (!(d && d.foodDeeds)) out.push('food');
+      if (!(((d && d.ladderPeakStage) | 0) >= 1)) out.push('ladder');
+      return out;
+    },
     tableSeat() {
       try {
         const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };
@@ -168,7 +192,6 @@
         const crisesN = Object.keys((pg && pg.crises) || {}).length;
         let rank = 'village';
         try { rank = (typeof this.scaleRank === 'function') ? this.scaleRank() : 'village'; } catch (e) {}
-        const scaleOk = rank === 'regional' || rank === 'national' || rank === 'global';
         let stage = 0;
         try { stage = (typeof this.integrationStage === 'function') ? this.integrationStage() : 0; } catch (e) {}
         // LADDER leg 2: foodDeeds is sentimentTaught alone (progression.js).
@@ -184,9 +207,8 @@
         // short of one wave-2 kind for 80 days. Later kinds beyond their own
         // bars stand in for missing first ones; the late bars never ease
         // (Steve 2026-11-16: "Early sitting should probably be harder").
-        const gaps = this.lesserWaveGaps({ w1, w2, w3, w4, w5 });
-        const lesser = !gaps.early && !gaps.late && contestsN >= 3 && crisesN >= 2 && scaleOk && stage >= 2 && foodDeeds && lad.peak >= 1;
         const detail = Object.assign({ w1, w2, w3, w4, w5, contestsN, crisesN, rank, stage, foodDeeds }, ladderDetail);
+        const lesser = this.lesserShort(detail).length === 0;
         if (lesser) return { seat: 'lesser', detail };
         return { seat: 'none', detail };
       } catch (e) { return { seat: 'none', detail: {} }; }
