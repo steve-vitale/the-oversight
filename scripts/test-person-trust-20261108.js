@@ -503,8 +503,15 @@ const BASELINE = {
   // 84102 gives WATER 71, EAT 23, VISIT 74, FORAGE 9, SEEK 21, HUNT 15 (all
   // within 25% but HUNT); 2 deaths more by day 30 on the branch (an ambush
   // on day 13 and a contest on day 17, not thirst: water came in from day 1).
+  // Re-pinned again 2026-12-27 (agent/w12-water-fixes): the founders' own
+  // water was noted as a visit today, game seen there included, so every
+  // founder 'saw' prey on day 1 and a known-prey hunt duty fired for all
+  // (test-combat-social-duty-dawn caught it). Founders now know their water
+  // as origin ground. Same seed, same rule; measured on the fix: LEAVE 1,
+  // WATER 59, EAT 20, VISIT 50, FORAGE 9, SEEK 19, HUNT 16 (the faulty
+  // pin's 62, 18, 66, 7, 19, 10 above; the base's 71, 23, 74, 9, 21, 15).
   // Tolerance stays 25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 7, SEEK: 19, HUNT: 10 },
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 9, SEEK: 19, HUNT: 16 },
 
 
 };

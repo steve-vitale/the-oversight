@@ -103,7 +103,7 @@ The bots take the seat on a strong price (scripts/policies/table-judgment.js). N
 
 Paired comparisons keep the same rule on both sides, so their differences are less exposed than their levels. Famine, food and death counts before a sit do not read the price.
 
-`TABLE_SIT_RULE=seen` is the same bot reading only the seat row: a full seat with a door open is taken; a lesser one once nothing on the row has got better for 10 days (agent decision, not measured yet). The old rule is still the default. Runs record which rule they used (`sitRule`, `knobs`).
+`TABLE_SIT_RULE=seen` is the same bot reading only the seat row: a full seat with a door open is taken; a lesser one once nothing on the row has got better for 10 days (agent decision, not measured yet). Since 2026-12-26 it is the default (the lead's decision, recorded as an agent decision); `TABLE_SIT_RULE=price` is the old rule. Runs record which rule they used (`sitRule`, `knobs`).
 
 ## Mutation standard (2026-12-15)
 

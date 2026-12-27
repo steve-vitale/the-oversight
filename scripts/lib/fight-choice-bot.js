@@ -169,7 +169,10 @@ function turn(P, st) {
   const v = P.fightChoices();
   if (!v || !v.mine) return false;
   sample(v, st);
-  const C = v.choices;
+  // Somebody running from you is no longer the danger: let them go, and see to
+  // whoever still means it. FB_CHASE=1 is the bot that runs them down.
+  const gone = process.env.FB_CHASE === '1' ? [] : v.scene.foes.filter(x => x.running).map(x => ':' + x.key);
+  const C = v.choices.filter(c => !gone.some(k => /^(act:strike|move:close):/.test(c.id) && c.id.endsWith(k)));
   const by = (id) => C.find(c => c.id === id);
   const pre = (p) => C.filter(c => c.id.startsWith(p));
   const you = v.scene.you;

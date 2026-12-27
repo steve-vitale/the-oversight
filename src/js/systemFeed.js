@@ -233,6 +233,12 @@
       if (/\b(died|dead|death|killed|dying|hurt|hurting|wounded|bleed|sick|fever|poison|starv|thirst|stole|stolen|raid|missing|lost|left Haven|ran off)/i.test(t)) w += 4;
       if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
       if (/[\u26A0\u2620\u{1F480}\u{1FA78}]|\b(beast|monster|danger|warning)\b/iu.test(t)) w += 1;
+      // What a master took, waited for or sent back (tributeWeek.js, w8
+      // 2026-12-25): Haven's food and its standing with the master, and the
+      // next week's answer, rest on it. It ranks with a death or a sickness
+      // (4 and a name), above an open question (4): in the famine the card
+      // is for, a crowded morning of sickness and asks had dropped it.
+      if (/\b(tribute|owed|arrears)\b|off Haven's shelf|comes the other way/i.test(t)) w += 5;
       // Work you asked for that has stopped, and food ground that has given
       // out: both wait on what you do next (w5 2026-12-24).
       if (/"I'm not doing that for you any more\."|\bstop .{3,40} until you ask again\./.test(t)) w += 4;
