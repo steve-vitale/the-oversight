@@ -9316,8 +9316,8 @@
    "area": "food",
    "why": "a hunt wound is a roll again",
    "file": "src/js/game.js",
-   "find": "      if (guard >= threat) return 0;",
-   "replace": "      if (Math.random() >= 0.15) return 0;",
+   "find": "      if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };",
+   "replace": "      if (Math.random() >= 0.15) return { dmg: 0, causes, defense: def, threat, guard };",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -9329,8 +9329,8 @@
    "area": "food",
    "why": "small game wounds as a dangerous animal does",
    "file": "src/js/game.js",
-   "find": "      if (threat <= 0) return 0;\n      const stance",
-   "replace": "      if (threat <= 0) threat = 0.5;\n      const stance",
+   "find": "      if (!(base > 0)) return none;",
+   "replace": "      if (!(base > 0)) base = 0.5;",
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
@@ -27305,8 +27305,8 @@
    "area": "food",
    "why": "Nothing is said of being hurt where nothing they could take would hurt them.",
    "file": "src/js/game.js",
-   "find": "return hp > 0 ? { hp, words:",
-   "replace": "return hp >= 0 ? { hp, words:",
+   "find": "        if (!(hp > 0)) return null;",
+   "replace": "        if (!(hp > 0)) return { hp, words: `Could come home hurt, up to ${hp} health`, causes: [] };",
    "checks": [
     {
      "cmd": "scripts/test-asked-hunt.js"
@@ -45595,6 +45595,175 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-capable-drink-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-alone",
+   "area": "brain",
+   "why": "Alone, nobody at their back, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (alone) { guard *= num(gb, 'alone', 1);",
+   "replace": "if (false) { guard *= num(gb, 'alone', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-tired",
+   "area": "brain",
+   "why": "Tired (the brain's own going-home line), a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (tired) { guard *= num(gb, 'tired', 1);",
+   "replace": "if (false) { guard *= num(gb, 'tired', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-hurt",
+   "area": "brain",
+   "why": "Setting out hurt, a hunter's guard falls.",
+   "file": "src/js/game.js",
+   "find": "if (hurt) { guard *= num(gb, 'hurt', 1);",
+   "replace": "if (false) { guard *= num(gb, 'hurt', 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-cornered",
+   "area": "brain",
+   "why": "An animal cornered at the kill fights harder.",
+   "file": "src/js/game.js",
+   "find": "if (closed) { threat = base * num(tb, 'cornered', 1);",
+   "replace": "if (closed) { threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-charger",
+   "area": "brain",
+   "why": "A charger comes at a hunter who walked up and missed.",
+   "file": "src/js/game.js",
+   "find": "else if (an.behavior === 'charger') { threat",
+   "replace": "else if (false) { threat",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-rut",
+   "area": "brain",
+   "why": "In its rut (animals.json rutSeason) an animal is more dangerous.",
+   "file": "src/js/game.js",
+   "find": "if (an.rutSeason && season === an.rutSeason) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-cause-breaks-away",
+   "area": "brain",
+   "why": "An animal with a way out, not charging, turning or trailed, breaks away.",
+   "file": "src/js/game.js",
+   "find": "      else if (turns) threat = base;",
+   "replace": "      else if (true) threat = base;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-threat-flat",
+   "area": "brain",
+   "why": "The threat is the animal's own close defense by its difficulty, not the old flat figure.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "replace": "let base = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-no-defense-wounds",
+   "area": "brain",
+   "why": "An animal with no close defense never wounds.",
+   "file": "src/js/game.js",
+   "find": "let base = def ? num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1) : 0;",
+   "replace": "let base = num(cfg.defense, def, 1) * num(cfg.difficulty, an.difficulty, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-words-cause",
+   "area": "brain",
+   "why": "The wound comes home told by its cause.",
+   "file": "src/js/game.js",
+   "find": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health): ${_fCatch.woundWords || 'the wild charges interest.'}`);",
+   "replace": "this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-ask-rut-unknown",
+   "area": "brain",
+   "why": "The ask card names a rut only when the codex tells of it.",
+   "file": "src/js/game.js",
+   "find": "(c === 'rut' && ((((this.state.village || {}).animals || {})[worst.aid] || {}).level || 0) >= 3)",
+   "replace": "c === 'rut'",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-one-reading",
+   "area": "brain",
+   "why": "The board reads its close defense through the same helper as a villager's hunt.",
+   "file": "src/js/game.js",
+   "find": "return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);",
+   "replace": "return an.closeDefense || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "hunt-stalk-not-strike",
+   "area": "brain",
+   "why": "Days already spent stalking a kind of animal are not a strike: they do not make it fiercer.",
+   "file": "src/js/game.js",
+   "find": "      const vid = hr.vid, v = this.state.village || {};",
+   "replace": "      const vid = hr.vid, v = this.state.village || {}; if (vid && this.huntTrail && this.huntTrail(vid, aid) > 0) base *= 1.2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-wound-causes.js"
     }
    ]
   }

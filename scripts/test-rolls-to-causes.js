@@ -71,12 +71,12 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const danger = (G.data.animals || []).find(a => a.id === 'wild_boar') || (G.data.animals || []).find(a => a.fleeDifficulty === 'dangerous');
   ok('a small and a dangerous animal in the data', !!small && !!danger);
   const realTrip = G.dutyFood, realComp = G.villagerCompetence, realHurt = G.hurtVillager;
-  const hunt = ({ animal, kcal, comp, temperament, gear, rand }) => {
+  const hunt = ({ animal, kcal, comp, temperament, gear, rand, company }) => {
     for (const q of [p, (G.data.villagers || []).find(x => x.id === vid)]) if (q) q.personality = Object.assign({}, q.personality, { temperament });
     v.health[vid] = 100;
     let hurt = 0;
     // an asked hunt's day (w5 2026-12-25): what it took and what it closed with
-    G.dutyFood = () => ({ first: true, kcal, got: { kcal, ids: kcal > 0 ? [animal.id] : [], faced: [animal.id], gear: gear || 0, at: { x: 1, y: 1 }, what: animal.name } });
+    G.dutyFood = () => ({ first: true, kcal, got: { kcal, ids: kcal > 0 ? [animal.id] : [], faced: [animal.id], gear: gear || 0, at: { x: 1, y: 1 }, what: animal.name, mate: company ? 'a companion' : null } });
     G.villagerCompetence = () => comp;
     G.hurtVillager = (id, dmg) => { if (id === vid) hurt += dmg; };
     Math.random = () => rand;
@@ -92,12 +92,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const boarHurt = hunt({ animal: danger, kcal: 9000, comp: 0.7, temperament: 'bold', rand: 0.999 });
   ok('a bold, unarmed hand who closes with a dangerous animal is hurt, whatever the dice', boarHurt >= 10 && boarHurt <= 30, String(boarHurt));
   ok('the same hand is hurt the same on any dice', hunt({ animal: danger, kcal: 9000, comp: 0.7, temperament: 'bold', rand: 0 }) === boarHurt);
-  ok('an armed, careful, able hunter takes it unhurt', hunt({ animal: danger, kcal: 9000, comp: 1.1, temperament: 'cautious', gear: 0.3, rand: 0 }) === 0);
+  // someone at their back (w9 2026-12-27: alone, a hunter's guard falls)
+  ok('an armed, careful, able hunter with company takes it unhurt', hunt({ animal: danger, kcal: 9000, comp: 1.1, temperament: 'cautious', gear: 0.3, rand: 0, company: true }) === 0);
   const lessHurt = hunt({ animal: danger, kcal: 9000, comp: 0.9, temperament: 'bold', rand: 0.5 });
   ok('a better guard is hurt less', lessHurt < boarHurt, `${lessHurt} vs ${boarHurt}`);
   ok('a bold hand closes in and is hurt where a cautious one of the same skill and weapon is not',
-    hunt({ animal: danger, kcal: 9000, comp: 0.9, temperament: 'bold', gear: 0.2, rand: 0.5 }) > 0 &&
-    hunt({ animal: danger, kcal: 9000, comp: 0.9, temperament: 'cautious', gear: 0.2, rand: 0.5 }) === 0);
+    hunt({ animal: danger, kcal: 9000, comp: 0.9, temperament: 'bold', gear: 0.25, rand: 0.5, company: true }) > 0 &&
+    hunt({ animal: danger, kcal: 9000, comp: 0.9, temperament: 'cautious', gear: 0.25, rand: 0.5, company: true }) === 0);
   const missed = hunt({ animal: danger, kcal: 0, comp: 0.7, temperament: 'bold', rand: 0.5 });
   ok('a dangerous animal missed still turns on the hunter', missed > 0, String(missed));
   const big = (G.data.animals || []).find(a => a.id === 'white_tailed_deer');
