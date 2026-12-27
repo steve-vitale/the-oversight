@@ -1629,6 +1629,34 @@ function askThroughCard(Game, P, ctx) {
   return G;
 }
 
+// Send them home when their card offers it (w12 2026-12-26, send-home
+// rebuild, party.js sendHome): someone travelling with you whose card shows
+// "Send them home to help" (only when their work really goes undone) is sent
+// home from that card, if the stores read under 3 days to the player (the
+// status line's pantryDays). The old game has no such row: nothing is
+// pressed and plSendHomeNoRow counts companions on a low evening.
+function sendHomeWhenOffered(P, ctx) {
+  try {
+    const pd = (P.status() || {}).pantryDays;
+    if (pd != null && pd >= 3) return;
+    const people = P.havenPeople() || [];
+    const st2 = P.st().village || {};
+    const withYou = new Set([...(st2.party || []), ...(st2.followers || [])]);
+    if (!withYou.size) return;
+    let any = false;
+    for (const p of people) {
+      if (!withYou.has(p.vid)) continue;
+      if (typeof P.havenPersonDo !== 'function') { bump(ctx, 'plSendHomeNoRow'); continue; }
+      const row = (p.acts || []).find(a => a.id === 'sendhome');
+      if (!row) continue;
+      const r = P.havenPersonDo(p.vid, 'sendhome');
+      any = true;
+      bump(ctx, r && r.ok ? 'plSendHome' : 'plSendHomeFailed');
+    }
+    if (any) bump(ctx, 'plSendHomeEvenings');
+  } catch (e) { note(ctx, 'send home: ' + e.message); }
+}
+
 // Feed it (playloop-feed.js, the evening's row): when the stores can spare
 // it, deepen what the bearer holds, an ability first, the cheapest step.
 function feed(P, ctx) {
@@ -2842,6 +2870,7 @@ const playloop = {
         debtComfort(P, ctx);
         bedtime(P, ctx);
         feed(P, ctx);
+        sendHomeWhenOffered(P, ctx);
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
       }
@@ -2880,4 +2909,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, groundClosed }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, sendHomeWhenOffered, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, strand: { strandWatch, surface }, held: { handleHeld, scoutReason }, knack: { answerKnack }, links: { linkAnswer, courtAtFire }, sense: { debtComfort, DEBT_NIGHTS, DEBT_DAYS, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, foodAskPick, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered, spotSeen, spotNothing, workPlace } };
