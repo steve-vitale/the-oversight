@@ -41729,10 +41729,10 @@
   {
    "id": "water-reach-duty-short",
    "area": "brain",
-   "why": "a water run's reach is a duty's two rings, not a day's walk",
+   "why": "a search reaches the day's four parts out, not a day's walk there and back",
    "file": "src/js/villager-brain.js",
-   "find": "      return Math.max(1, Math.floor(batches / 2));\n",
-   "replace": "      return 2;\n",
+   "find": "      return Math.max(1, Math.floor(parts / 2));\n",
+   "replace": "      return Math.max(1, Math.floor(parts));\n",
    "checks": [
     {
      "cmd": "scripts/godpath/test-water-known.js"
@@ -41788,6 +41788,58 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-water-known.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-unknown",
+   "area": "brain",
+   "why": "on a board with no water the founders do not know the water past it",
+   "file": "src/js/villager-brain.js",
+   "find": "        var far = boardHasWater(this, hx, hy) ? null : nearestBeyondWater(this, hx, hy);\n",
+   "replace": "        var far = null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-board-wet",
+   "area": "brain",
+   "why": "founders on a board with water are given far water too",
+   "file": "src/js/villager-brain.js",
+   "find": "        var far = boardHasWater(this, hx, hy) ? null : nearestBeyondWater(this, hx, hy);\n",
+   "replace": "        var far = nearestBeyondWater(this, hx, hy);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-asked-instant",
+   "area": "brain",
+   "why": "an asked run to water past a day's walk carries at once, with no days away",
+   "file": "src/js/havenWork.js",
+   "find": "      if (wk && wk.dist > reach) {\n",
+   "replace": "      if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
+    }
+   ]
+  },
+  {
+   "id": "water-far-edge-never",
+   "area": "brain",
+   "why": "a known run to water past the board never reaches it from the edge",
+   "file": "src/js/villager-objectives.js",
+   "find": "          if (_off && away.waterRun === 'known' && !away.waterReached",
+   "replace": "          if (false && _off && away.waterRun === 'known' && !away.waterReached",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-far.js"
     }
    ]
   }

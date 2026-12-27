@@ -96,6 +96,7 @@ const T = K.reporter('test-water-known');
   dry(); forget();
   o = fresh();
   const wr = G.vbrainWaterReach(w);
+  T.ok('a search reaches a day\'s walk there and back: two rings (a ring a day-part, four parts a day)', wr === 2, String(wr));
   T.ok('none known: a search within a day\'s walk', G.objWaterRun(w, o, hx, hy, 2) === 'search' && o.waterSearch && o.tightness === wr && o.partsLeft === 2 * wr, JSON.stringify(o));
   // the place is the spatial sense's (objPick's spot branch sets it, and the walk there and back)
   o.tx = hx; o.ty = hy - 2; o.tightness = 2; o.partsLeft = 4;

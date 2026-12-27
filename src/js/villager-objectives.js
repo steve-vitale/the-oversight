@@ -2833,7 +2833,8 @@
       // a day's walk, not their ranging (the lead's call (b), w12 2026-12-26)
       if (this.vbrainWaterReach) maxD = this.vbrainWaterReach(vid);
       var wk = null;
-      try { wk = this.vbrainNearestWater ? this.vbrainNearestWater(vid, hx, hy, Math.max(1, maxD)) : null; } catch (eWK) { console.warn('[objectives] known water', eWK); }
+      // known water as far as the wild ring: past a day's walk it is a long trip
+      try { wk = this.vbrainNearestWater ? this.vbrainNearestWater(vid, hx, hy, this.vbrainWaterKnownReach ? this.vbrainWaterKnownReach() : Math.max(1, maxD)) : null; } catch (eWK) { console.warn('[objectives] known water', eWK); }
       if (wk) {
         var d = Math.max(1, wk.dist);
         o.tx = wk.x; o.ty = wk.y; o.tightness = d; o.partsLeft = 2 * d;
@@ -3274,6 +3275,17 @@
       try {
         if (away && away.waterRun) {
           if (nx === away.nx && ny === away.ny) away.waterReached = true;
+          // WATER PAST THE BOARD (w12 2026-12-26): a walker's steps stop at
+          // the board's edge (npcSetNode); a known run to water beyond it
+          // walks the rest off the board, its days paid by the trip's parts.
+          // At the edge toward it they reach it, and fill there if it is water.
+          var _off = away.nx < 0 || away.nx > 8 || away.ny < 0 || away.ny > 8;
+          if (_off && away.waterRun === 'known' && !away.waterReached && nx === clampN(away.nx) && ny === clampN(away.ny)) {
+            away.waterReached = true;
+            var _ft = this.tileAt ? this.tileAt(away.nx, away.ny) : null;
+            try { if (this.vbrainNotePlace) this.vbrainNotePlace(rid, away.nx, away.ny); } catch (eFN) { console.warn('[objectives] far place', eFN); }
+            if (_ft && this.vbrainIsWaterGround(_ft.type)) away.waterFound = { x: away.nx, y: away.ny, terrain: _ft.type };
+          }
           var _wt = this.tileAt ? this.tileAt(nx, ny) : null;
           if (!away.waterFound && _wt && this.vbrainIsWaterGround && this.vbrainIsWaterGround(_wt.type)) away.waterFound = { x: nx, y: ny, terrain: _wt.type };
           // looked at for water and dry: told at the hearth (vbrainHallWater)

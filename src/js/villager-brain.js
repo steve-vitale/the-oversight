@@ -13,8 +13,9 @@
 //   - vbrainLogs(live)
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
 //   - vbrainNotePlace(vid, x, y, patch)
-//   - vbrainWaterReach(vid) -> rings a water run walks: a day's walk there and back (daylight batches / 2), not a duty's reach
+//   - vbrainWaterReach(vid) -> rings a search walks: a day's walk there and back (a ring a day-part: the day's parts / 2)
 //   - vbrainFoundersKnowWater() -> once at the run's start, each resident knows the true water within max(npcMaxDist, 2) rings of Haven as their own memory; newcomers and the player do not
+//   - vbrainWaterKnownReach() -> how far known water is worth a trip: the wild ring past the board (game.js beyondTile); a trip past a day's walk is a long one
 //   - vbrainPlaceAt(vid, x, y) -> what they remember of a place, or null
 //   - vbrainNoteWaterLook(vid, x, y) -> marks a place looked at for water (it is told at the hearth, so others do not look there again)
 //   - vbrainHallWater() -> {listeners, told}: at night, water that anyone at Haven's hearth stood on (the player too, when at Haven), and places looked at for water and found dry, are told to everyone at the hearth; nobody away hears it
@@ -970,6 +971,11 @@
     ruin: 0.65, building: 0.6, haven: 0.5,
   };
   var TERRAIN_WATER = { creek: 1, pond: 1, water: 1, river: 1, lake: 1, spring: 1, wetland: 0.6 };
+  // The wild ground past the home board runs to the 12-tile wilderness ring
+  // (game.js beyondTile: past it, city districts). Water they know is worth
+  // walking to as far as that (a long trip, days away); a search stays within
+  // a day's walk.
+  var WILD_RING = 12;
   function terrainAt(self, x, y) {
     try { var t = self.tileAt ? self.tileAt(x, y) : null; return (t && t.type) || null; }
     catch (e) { brainWarn('terrainAt', e); return null; }
@@ -1033,6 +1039,32 @@
       if (!ter) continue;
       places[x + ',' + y] = { terrain: ter, visits: 0, lastDay: 0, forage: null, src: 'origin' };
     }
+  }
+  function boardHasWater(self, hx, hy) {
+    for (var y = 0; y <= 8; y++) for (var x = 0; x <= 8; x++) {
+      if (x === hx && y === hy) continue;
+      var t = terrainAt(self, x, y);
+      if (t && TERRAIN_WATER[t] != null) return true;
+    }
+    return false;
+  }
+  // the nearest water past the home board, ring by ring (Chebyshev from
+  // Haven) out to the wild ring; ties: the surer water, then the scan order
+  function nearestBeyondWater(self, hx, hy) {
+    if (!self.beyondTile) return null;
+    for (var r = 1; r <= WILD_RING; r++) {
+      var best = null;
+      for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        var x = hx + dx, y = hy + dy;
+        if (x >= 0 && x <= 8 && y >= 0 && y <= 8) continue;
+        var t = self.beyondTile(x, y);
+        var w = t && TERRAIN_WATER[t.type];
+        if (w != null && (!best || w > best.w)) best = { x: x, y: y, dist: r, terrain: t.type, w: w };
+      }
+      if (best) { delete best.w; return best; }
+    }
+    return null;
   }
   function notePlace(self, vid, x, y, patch) {
     if (!vid || x == null || y == null) return null;
@@ -1888,12 +1920,13 @@
     // is this ground water (the same table the spatial sense scores by)
     vbrainIsWaterGround: function (terrain) { return TERRAIN_WATER[terrain] != null; },
     // A WATER RUN'S REACH (w12 2026-12-26, the lead's call (b)): water is worth
-    // a day's walk. There and back in the daylight parts' batches (dawn,
-    // midday, dusk), so half of them each way; the 9x9 board clamps it.
+    // a day's walk there and back. A walker goes a ring a day-part
+    // (objAwayStep, once a part), so a day's four parts are two rings out and
+    // two back. Known water past it is a long trip (vbrainWaterKnownReach).
     vbrainWaterReach: function (vid) {
       var T = this.TIME || {};
-      var batches = 3 * (T.TICKS_PER_PART || 128) / (T.TICKS_PER_BATCH || 32);
-      return Math.max(1, Math.floor(batches / 2));
+      var parts = (T.TICKS_PER_DAY || 512) / (T.TICKS_PER_PART || 128);
+      return Math.max(1, Math.floor(parts / 2));
     },
     // THOSE WHO LIVE AT HAVEN KNOW WHERE THEY DRINK (w12 2026-12-26, the
     // lead's decision for Steve): once, at the run's start, each resident
@@ -1927,6 +1960,22 @@
             if (ter && TERRAIN_WATER[ter] != null) { notePlace(this, id, x, y, null); out++; }
           }
         }
+        // A BOARD WITH NO WATER (the lead's decision, w12 2026-12-26): people
+        // do not found a Haven a day from any water. The founders know the
+        // nearest true water past the home board, from the world map
+        // (game.js beyondTile, generated as play would), ring by ring out to
+        // the wild ring. None there either: Haven starts without it.
+        var far = boardHasWater(this, hx, hy) ? null : nearestBeyondWater(this, hx, hy);
+        if (far) {
+          for (i = 0; i < roster.length; i++) {
+            var fid = roster[i];
+            if (fid === this.villagerId) continue;
+            var fp = this.getPerson ? this.getPerson(fid) : null;
+            if (!fp || fp.dead) continue;
+            notePlace(this, fid, far.x, far.y, null); out++;
+          }
+          br.foundersFarWater = { x: far.x, y: far.y, terrain: far.terrain, dist: far.dist };
+        }
       } catch (e) { brainWarn('foundersWater', e); }
       return out;
     },
@@ -1934,6 +1983,9 @@
     vbrainPlaceAt: function (vid, x, y) {
       try { return placesOf(this, vid)[x + ',' + y] || null; } catch (e) { brainWarn('placeAt', e); return null; }
     },
+    // how far known water is worth a trip: the wild ring (a long trip past a
+    // day's walk costs its days away and what they carry)
+    vbrainWaterKnownReach: function () { return WILD_RING; },
     vbrainNoteWaterLook: function (vid, x, y) {
       try {
         var p = placesOf(this, vid)[x + ',' + y];
@@ -2287,7 +2339,7 @@
           o.waterSearch = false;
           if (purpose === 'water' && !lookFor) {
             reach = this.vbrainWaterReach(vid);
-            var wk = this.vbrainNearestWater(vid, hx, hy, reach);
+            var wk = this.vbrainNearestWater(vid, hx, hy, this.vbrainWaterKnownReach());
             if (wk) { o.tx = wk.x; o.ty = wk.y; o.tightness = Math.max(1, wk.dist); o.partsLeft = 2 * o.tightness; o.where = 'the ' + wk.terrain + ' they know'; return; }
             o.waterSearch = true;
           }

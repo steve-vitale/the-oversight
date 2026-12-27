@@ -104,7 +104,9 @@ const K = require('./lib'), T = K.reporter('haven-fuel');
   T.ok('a standing water ask says it is held, in one short line', (askAct() || {}).sub === 'Each day: fetch water (held: muster)', (askAct() || {}).sub);
   place(2);
   // knowing no water in reach is said on the card (w12 2026-12-26); the
-  // control reads a Haven that knows its creek, told at the hearth
+  // control reads a Haven that knows its creek, told at the hearth; PREPARED:
+  // a creek a ring out (this seed's nearest is three rings, a long walk)
+  G.map.tiles[v.py ?? 4][(v.px ?? 4) + 1].type = 'creek';
   K.hallKnowsWater(G);
   const rowFar = (askAct() || {}).sub;
   v.assignments = {};

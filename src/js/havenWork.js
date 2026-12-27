@@ -25,7 +25,7 @@
 //   - havenYardHold(vid, task) -> null | {block, why, short}: under a muster with the monster within the yard's reach, a yard ask is held (block) and a wood ask waits on a crew with the nerve to walk out
 //   - havenYardHeld(vid, task) -> why a yard ask is refused now, or ''
 //   - havenWaterUnknown(vid) -> null | {block: false, short, why}: an asked hauler who knows no water within a duty's reach; the ask row says each run will be a search
-//   - assignWaterRun(vid) -> {found, how: 'known'|'search'|'dry'|'none'|'nowhere', x, y, terrain}: an asked water run walks to the water they know, or searches; water comes home only from water ground they stood on
+//   - assignWaterRun(vid) -> {found, how: 'known'|'search'|'dry'|'none'|'nowhere'|'out'|'away', x, y, terrain}: water past a day's walk is a long trip, out then home with the carry: an asked water run walks to the water they know, or searches; water comes home only from water ground they stood on
 // rules:
 //   - asked_water_known: an asked water run goes to the nearest water the hauler knows within a duty's reach; knowing none it is a search of one place by the spatial sense, and only true water ground brings water; no roll decides it (code: assignWaterRun; game.js resolveOneAssignment water)
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
@@ -320,7 +320,9 @@
       if (!vid || !this.vbrainNearestWater) return null;
       const v = this.state.village || {};
       const hx = v.px ?? 4, hy = v.py ?? 4;
-      if (this.vbrainNearestWater(vid, hx, hy, this.waterDutyReach(vid))) return null;
+      const known = this.vbrainNearestWater(vid, hx, hy, this.vbrainWaterKnownReach ? this.vbrainWaterKnownReach() : this.waterDutyReach(vid));
+      if (known && known.dist <= this.waterDutyReach(vid)) return null;
+      if (known) return { block: false, short: 'a long walk', why: 'Water they know is past a day\'s walk: runs take days.' };
       return { block: false, short: 'a search', why: 'They know no water in reach: each run is a search.' };
     },
     // a water run's reach: a day's walk (villager-brain.js vbrainWaterReach)
@@ -345,7 +347,21 @@
         try { if (!wet && this.vbrainNoteWaterLook) this.vbrainNoteWaterLook(vid, x, y); } catch (e) { console.warn('[havenWork] water look', e); }
         return { found: wet, how: wet ? how : (how === 'known' ? 'dry' : 'none'), x, y, terrain: t ? t.type : null };
       };
-      const wk = this.vbrainNearestWater(vid, hx, hy, reach);
+      const wk = this.vbrainNearestWater(vid, hx, hy, this.vbrainWaterKnownReach ? this.vbrainWaterKnownReach() : reach);
+      // A LONG WALK (w12 2026-12-26): water they know past a day's walk is a
+      // trip of its own, there and back a day-part per ring each way (the
+      // same as an own run). The asked hauler is away for it, and the carry
+      // comes home once, when they do. Saved: v.waterFar[vid].
+      if (wk && wk.dist > reach) {
+        v.waterFar = v.waterFar || {};
+        const now = ((this.state.scholar || {}).day || 0) * 4 + (this.dayPart || 0);
+        const f = v.waterFar[vid];
+        if (!f) { const parts = 2 * wk.dist; v.waterFar[vid] = { x: wk.x, y: wk.y, back: now + parts }; return { found: false, how: 'out', parts, x: wk.x, y: wk.y, terrain: wk.terrain }; }
+        if (now < f.back) return { found: false, how: 'away' };
+        delete v.waterFar[vid];
+        return look(f.x, f.y, 'known');
+      }
+      if (v.waterFar && v.waterFar[vid]) delete v.waterFar[vid];
       if (wk) return look(wk.x, wk.y, 'known');
       let spot = null;
       try {

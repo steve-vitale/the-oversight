@@ -3024,7 +3024,9 @@ check rerun is in evidence/2026-12-25/who-comes-2-results.
 |---|---|---|---|
 | Where a water run goes | villager-objectives.js objWaterRun, villager-brain.js faceOutdoor, havenWork.js assignWaterRun | a rolled distance and direction (pick of DIRS8), or the asked carry with no walk at all | the nearest water the person knows within a day's walk; knowing none, a search of the ground the spatial sense picks |
 | Whether it brings water | villager-objectives.js objAwayStep/objReturnEffect, havenWork.js assignWaterRun | always, wherever they went | only from water ground they stood on; dry ground brings none and is remembered dry |
-| How far water is worth | villager-brain.js vbrainWaterReach | the person's ranging (npcMaxDist, 0-6) | a day's walk (6 rings, the board clamps it) |
+| How far a search walks | villager-brain.js vbrainWaterReach | the person's ranging (npcMaxDist, 0-6) | a day's walk there and back: 2 rings (a ring a day-part, 4 parts a day) |
+| How far known water is worth a trip | villager-brain.js vbrainWaterKnownReach | the person's ranging | the wild ring (12, game.js beyondTile); past a day's walk a long trip, away its parts |
+| A board with no water | villager-brain.js vbrainFoundersKnowWater, nearestBeyondWater | water hauled from nowhere | the founders know the nearest true water past the board; none to the wild ring, a dry start |
 | Who knows Haven's water | villager-brain.js vbrainHallWater | each person's own memory only | told at the night's hearth to everyone there; the player's walked water too, on nights at Haven |
 | What Haven knows on day 1 | villager-brain.js vbrainFoundersKnowWater | origin-seeded ground only (most residents knew no water) | each starting resident knows the true water within max(npcMaxDist, 2) rings, by their own eyes; none in range, a dry start |
 | A danger-tightened water run | villager-objectives.js objTightenOrDefer | a drawn orthogonal neighbour | water they know a ring out, or a search of the ring; the ring known dry, it waits |

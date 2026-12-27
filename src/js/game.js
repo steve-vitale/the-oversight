@@ -7723,6 +7723,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // water they know, or searches for some (havenWork.js assignWaterRun);
         // water comes home only from water ground they stood on.
         const _run = this.assignWaterRun ? this.assignWaterRun(vid) : { found: true, how: 'known' };
+        if (_run.how === 'out') {
+          const _days = _run.parts >= 4 ? `about ${this.pluralize(Math.round(_run.parts / 4), 'day')}` : 'by dark';
+          this.say(`💧 ${first} sets out on the long walk to the ${_run.terrain} they know, past the edge of the land around Haven. Back ${_days}.`);
+          this.remember(vid, 'task', 'water (assigned, the long walk)');
+          return;
+        }
+        if (_run.how === 'away') return;
         if (!_run.found) {
           v.waterRunsDry = (v.waterRunsDry || 0) + 1;
           this.say(_run.how === 'dry'

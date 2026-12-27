@@ -120,7 +120,9 @@ const T = K.reporter('test-water-hall');
   T.ok('once a run: a later call (a newcomer joining) seeds nothing', (() => { v.vbrain.places[b] = {}; return G.vbrainFoundersKnowWater() === 0 && !place(b, hx + 1, hy); })());
   T.ok('the player is not given it: their map is only what they walked', !Object.keys(s.seenTiles || {}).length);
   dry(); forgetAll(); delete br.foundersKnewWater; s.day = 1;
-  T.ok('no true water in range: Haven starts without known water', G.vbrainFoundersKnowWater() === 0 && ppl.every(id => !G.vbrainNearestWater(id, hx, hy, 6)));
+  // no water on the board nor past it to the wild ring (the far case is test-water-far.js)
+  for (let y = hy - 12; y <= hy + 12; y++) for (let x = hx - 12; x <= hx + 12; x++) { if (x >= 0 && x <= 8 && y >= 0 && y <= 8) continue; const t = G.beyondTile(x, y); if (t && WET.includes(t.type)) t.type = 'meadow'; }
+  T.ok('no true water in range or past the board: Haven starts without known water', G.vbrainFoundersKnowWater() === 0 && ppl.every(id => !G.vbrainNearestWater(id, hx, hy, 12)));
   dry(); forgetAll(); wet(hx + 1, hy); delete br.foundersKnewWater; s.day = 30;
   T.ok('an old save past day 1 is marked, not seeded', G.vbrainFoundersKnowWater() === 0 && br.foundersKnewWater === true && !place(a, hx + 1, hy));
   s.day = 1;
