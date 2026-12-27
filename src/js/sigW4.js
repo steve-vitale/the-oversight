@@ -724,6 +724,14 @@
       if (t.stock > 0) t.stock--;
     }
   }
+  // It grows 15 for every 1000 kcal it has eaten in all: no one square holds
+  // that much, so counted meal by meal it never grew. Returns what it gained.
+  function eaterAte(E, kcal) {
+    var was = E.growth;
+    E.eaten += kcal;
+    E.growth = Math.floor(E.eaten / 1000) * 15;
+    return E.growth - was;
+  }
   function sigEaterHook(game, m) {
     var f = null;
     try { f = game.tbfight; } catch (e) {}
@@ -740,9 +748,7 @@
     if (meal > 0) eatSquare(found);
     var hint = knowsEaterMeal(game) ? ' Poison the meal, or end it.' : '';
     if (meal > 0) {
-      E.eaten += meal;
-      var gain = Math.floor(meal / 1000) * 15;
-      E.growth += gain;
+      var gain = eaterAte(E, meal);
       say(game, '👄 SMACKING — audible chewing from a mile off. It eats ' + what + ' (' + meal + ' kcal). The belly swells. (' + (gain > 0 ? '+' + gain + ' damage growth. ' : '') + 'Total eaten: ' + E.eaten + ' kcal.' + hint + ')');
       try { game.audioEvent('eaterGorge'); } catch (e4) {}
     } else {
@@ -751,16 +757,12 @@
     // Adjacent pack-snacking.
     try {
       var p = game.tbFighter('p'), mf = game.tbFighter(m.key || 'm0');
-      if (p && mf && Math.abs((p.mx || 0) - (mf.mx || 0)) + Math.abs((p.my || 0) - (mf.my || 0)) <= 1) {
-        var s = game.state.scholar;
-        if ((s.packKcal || 0) > 0) {
-          var stolen = Math.min(500, s.packKcal);
-          s.packKcal -= stolen;
-          E.eaten += stolen; E.growth += Math.floor(stolen / 1000) * 15;
-          say(game, '👄 It drools toward the richest food — YOUR PACK. (-' + stolen + ' kcal. Guard the pantry — keep your distance.)');
-        }
+      if (p && p.alive && mf && game.fighterDistTo(mf, p.mx, p.my) <= 1 && game.playerPackKcal() > 0) {
+        // The food you really carry (it read a number nothing ever set).
+        var stolen = game.playerPackSpend(500), grew = eaterAte(E, stolen);
+        if (stolen > 0) say(game, '👄 It drools toward the richest food — YOUR PACK. (-' + stolen + ' kcal. ' + (grew > 0 ? '+' + grew + ' damage growth. ' : '') + 'Guard the pantry — keep your distance.)');
       }
-    } catch (e5) {}
+    } catch (e5) { console.warn('[sigW4] pack snack', e5); }
     return false; // generic Gorge [45,75] + growth runs
   }
   function tbEaterPoison() {
@@ -860,9 +862,10 @@
             if (targetKey === 'p' && by && by.mdef && by.mdef.id === 'algorithm' && f.sigW4algoCounter) {
               dmg = Math.round(dmg * 1.5);
             }
-            // Influencer: followers sharpen the Ratio.
-            if (t && t.mdef && t.mdef.id === 'influencer' && sourceKey !== 'p') {
-              var fol = (t.sigInfl && t.sigInfl.followers) || 0;
+            // Influencer: followers sharpen the Ratio, its own blow. (It hung
+            // on the one being hit, so your friends' blows on it grew instead.)
+            if (by && by.mdef && by.mdef.id === 'influencer') {
+              var fol = (by.sigInfl && by.sigInfl.followers) || 0;
               if (fol > 0) dmg = Math.round(dmg * (1 + fol * 0.1));
             }
             // Eater: growth adds to its damage.
