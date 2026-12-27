@@ -36,3 +36,28 @@ own health and not 20.
 - Runner and readers, by sha1: t60.js 2c1db7d3cf, trace6.js 9bb72cd20b (both only
   read the game), run-ff.sh ca61b5dbcf, read-ff.js e38147939f. The reader refuses
   to print until all 64 runs are there.
+
+## Result (64 of 64 runs, read once, 2026-12-27)
+
+No harm by the terms. But the part expected to matter most was never tried.
+
+| Bot | Resident-days a run, base to arm | Paired 95% interval | Lost Havens |
+|---|---|---|---|
+| capable | 1,247 to 1,247 | 0 to 0: all 16 pairs identical | 0 and 0 |
+| playloop | 1,078 to 1,066 | -61 to +31 | 0 and 0 |
+
+- For playloop the interval still allows a loss of 61 resident-days, about 6%.
+  7 of its 16 pairs were identical.
+- Wins, no verdict: capable 12 and 12, playloop 15 and 14. Deaths of people a run:
+  capable 1.25 and 1.25, playloop 5.19 and 4.81 (interval -1.00 to +0.19).
+- **A village never fought a stranger in the field, in any of the 64 runs.** That
+  fight (apVillagerRetaliate) follows only when a stranger has killed a lone
+  resident out in the world, and it was never called. So these runs say nothing
+  about strangers having their own health there. The terms called it the part most
+  likely to move survival; that was wrong at this rate. Its only proof is the
+  scripted scenes in scripts/godpath/test-fight-faults.js.
+- The bots ran from about one fight a run (playloop) or none (capable). The card
+  never said the bearer would die, and nobody died running.
+
+runs-16.json.gz holds one row a run. read-ff.js is the reader as it was run; it
+expects the raw outputs, which stay outside the repository.
