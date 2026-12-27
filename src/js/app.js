@@ -13800,7 +13800,12 @@
       if (_conf && !(Game.state.village.challenge || {}).cid) {
         btns += ' <button class="btn sm ghost" data-act="mediate">🕊 Mediate</button>';
       }
-    } catch (e) {}
+      const _q = Game.quarrelSides && !(Game.state.village.challenge || {}).cid ? Game.quarrelSides(villagerId) : null;
+      if (_q) {
+        btns += ` <button class="btn sm ghost" data-act="sidethem">Side with ${esc(Game.displayName(_q.them))}: ${esc(Game.displayName(_q.other))} will hold it against you</button>`;
+        btns += ` <button class="btn sm ghost" data-act="sideother">Side with ${esc(Game.displayName(_q.other))}: ${esc(Game.displayName(_q.them))} will hold it against you</button>`;
+      }
+    } catch (e) { console.warn('[person] quarrel', e); }
     try {
       const _v = Game.state.village;
       const _heatIds = Object.keys(_v.heat || {}).filter(id => (_v.heat[id] || 0) > 0);
@@ -14337,6 +14342,11 @@
     else if (act === 'mediate') {
       const r = Game.mediateConflict(vid);
       view.result = r ? 'You tried to mediate.' : null;
+    }
+    else if (act === 'sidethem' || act === 'sideother') {
+      const q = Game.quarrelSides(vid);
+      const r = q && Game.takeSides(act === 'sidethem' ? q.them : q.other);
+      view.result = r ? `You said ${Game.displayName(r.winner)} was right.` : null;
     }
     else if (act === 'support') {
       const r = Game.askSupport(vid);
@@ -16147,7 +16157,8 @@
     slot.querySelectorAll('[data-stasharmor]').forEach(b => b.onclick = rewire(() => Game.donateArmor(+b.dataset.stasharmor), null));
     slot.querySelectorAll('[data-stashmed]').forEach(b => b.onclick = rewire(() => Game.donateMedicine(+b.dataset.stashmed), null));
     slot.querySelectorAll('[data-activate]').forEach(b => b.onclick = (e) => {
-      Game.activateAbility(b.dataset.activate); inlineView.result = 'Activated.'; refresh();
+      // A refusal is told as one; the game's own line says why (w10 2026-12-27).
+      const r = Game.activateAbility(b.dataset.activate); inlineView.result = r === false ? 'Not done.' : 'Activated.'; refresh();
     });
   }
 
@@ -18776,6 +18787,8 @@
     // allies stand with you (titan musters, party fights). One use each per
     // fight; both cost the action. (Game.tbPlayerRally/tbPlayerWarCry.)
     const hasAllies = tf.fighters.some(x => (x.kind === 'ally' || x.kind === 'villager') && x.alive && !x.fled);
+    // Somebody has said they are going back: the place screen's own choice.
+    const askStay = hasAllies ? (Game.fightChoices().choices || []).find(c => c.id === 'free:stay') : null;
     // INTEGRATED (Steve 2026-10-05): combat actions use the SAME selfbar
     // styling as the normal you: bar. No separate combat UI block — the
     // actions live where actions always live.
@@ -18815,6 +18828,7 @@
       <button class="self-btn" id="c-shout" ${p.acted ? 'disabled' : ''} title="Bellow — scatter noise-fearing monsters (2/fight)">📢 Shout</button>
       ${hasAllies ? `<button class="self-btn" id="c-rally" ${(p.acted || tf.rallyUsed) ? 'disabled' : ''} title="Rally the coalition — regroup on you, hold the line, focus your target (1/fight)">📢 Rally</button>` : ''}
       ${hasAllies ? `<button class="self-btn" id="c-warcry" ${(p.acted || tf.warCryUsed) ? 'disabled' : ''} title="War cry — stagger foes, embolden allies. They'll hear you. (1/fight)">🗣️ War cry</button>` : ''}
+      ${askStay ? `<button class="self-btn" id="c-stay" title="${esc(askStay.promise)}">✋ ${esc(askStay.label)}</button>` : ''}
       <button class="self-btn" id="c-offer" ${p.acted ? 'disabled' : ''} title="Offer food — buy off the curious thief">🍖 Offer</button>
       <button class="self-btn" id="c-eat" ${p.acted ? 'disabled' : ''} title="Eat rations — 250 kcal, +25 HP. Costs your action, not your movement.">🍗 Eat</button>
       ${Game.sigW3bCombatButtons ? Game.sigW3bCombatButtons() : ''}
@@ -18955,6 +18969,7 @@
     });
     on('c-shout', () => { Game.tbPlayerShout(); rerender(); });
     on('c-rally', () => { Game.tbPlayerRally(); rerender(); });
+    on('c-stay', () => { Game.fightChoose('free:stay'); rerender(); });
     on('c-warcry', () => { Game.tbPlayerWarCry(); rerender(); });
     on('c-well', () => { Game.tbPlayerGravityWell(); rerender(); });
     on('c-flip', () => {

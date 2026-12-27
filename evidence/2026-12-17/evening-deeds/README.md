@@ -274,3 +274,11 @@ These are prepared scenes. Each scene and its result:
   - At 736 the people list overruns 742 against 736, as on the base.
 - **Rationing:** its sub was shortened to fit its button ("Half rations, 3
   days: hungry, mood strained").
+
+## Note (w10, 2026-12-27): empty counters
+
+The census read the play loop's counters (`pl`) from a ctx the harness never
+used, so every per-run `pl` was empty and the summary's `table` row
+(askSeen, rowSeen, seats) is 0 in every arm. Do not trust those zeros. The
+Table numbers in this README come from the census's own samples and stand.
+Fixed in scripts/evening-deeds-census.js; see evidence/2026-12-27/ctx-trap.

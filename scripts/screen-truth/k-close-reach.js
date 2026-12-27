@@ -1,6 +1,7 @@
 // Every beast closes to what its own blow reaches (w8 2026-12-27). A bearer
-// with a bow holds four squares off on open ground; the living wire's
-// Discharge reaches two. PREPARED: the open ground, the bow, the beast and
+// with a bow holds four squares off on open ground; the Drum-Belly's
+// Thunderclap reaches one. (The living wire was the beast here; its discharge
+// now keeps to water (w15), so on dry ground it honestly never lands.) PREPARED: the open ground, the bow, the beast and
 // where both stand; the hold is a real tap on the fight card. Before the fix
 // it stopped at four and the bow was never answered.
 'use strict';
@@ -35,7 +36,7 @@ const read = P => P.page.evaluate(() => {
     over: document.scrollingElement.scrollHeight - innerHeight, mine: G.tbIsPlayerTurn(), log: G.log.slice(-6).join(' | ') };
 });
 SCENES['k-close-reach'] = async (P, ok) => {
-  await P.prep(setUp, 'living_wire');
+  await P.prep(setUp, 'drumbelly_tanuki');
   await P.page.waitForFunction(() => Scattering.Game.tbfight && Scattering.Game.tbIsPlayerTurn(), null, { timeout: 60000 });
   await P.page.waitForTimeout(3500); await P.sheets(); // the beast's entrance
   if (!(await read(P)).hold) { await P.tap('[data-pl-fcmore]'); await P.page.waitForTimeout(400); }

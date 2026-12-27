@@ -98,7 +98,7 @@ function teleTypes(srcDir) {
 const GROUPS = {
   monsters: { measures: ['met', 'fought', 'killed', 'killedPeople'], primary: 'met', what: 'monsters.json' },
   titans: { measures: ['omen', 'mustered', 'fought', 'slain'], primary: 'omen', what: 'titans.json' },
-  abilities: { measures: ['held', 'playerHeld', 'offered', 'picked', 'used'], primary: 'held', what: 'abilities.json' },
+  abilities: { measures: ['held', 'playerHeld', 'offered', 'picked', 'used', 'applied'], primary: 'held', what: 'abilities.json' },
   synergies: { measures: ['active', 'villager', 'track', 'coheld'], primary: 'active', what: 'synergies.json' },
   paths: { measures: ['recognized', 'playerRecognized'], primary: 'recognized', what: 'godpaths.json paths' },
   subclasses: { measures: ['recognized', 'playerRecognized'], primary: 'recognized', what: 'godpaths.json subclasses' },
@@ -118,6 +118,19 @@ const GROUPS = {
   systems: { measures: ['called'], primary: 'called', what: '@ontology provides in src/js' },
 };
 
+// legacyActivatable(jsDir): the legacy pressable abilities, read from
+// abilityActions.js _legacyActivatables (each is offered behind
+// hasAb('<id>')). They have no data actions and are pressed through
+// Game.activateAbility: activatable, not passives (w10 2026-12-27).
+function legacyActivatable(jsDir) {
+  const src = fs.readFileSync(path.join(jsDir, 'abilityActions.js'), 'utf8');
+  const at = src.indexOf('_legacyActivatables: function');
+  if (at < 0) throw Error('abilityActions.js has no _legacyActivatables');
+  const end = src.indexOf('\n    },', at);
+  const body = src.slice(at, end < 0 ? undefined : end);
+  return [...new Set([...body.matchAll(/hasAb\('([a-z_]+)'\)/g)].map(m => m[1]))].sort();
+}
+
 function catalog(root) {
   const D = (f) => readJson(path.join(root, 'src/data', f + '.json'));
   const gp = D('godpaths');
@@ -133,10 +146,15 @@ function catalog(root) {
     const g = gp.paths[pid].god;
     if (g && g.id) { gods.push(g.id); godPath[g.id] = pid; if (g.deed && g.deed.event) godDeed[g.deed.event] = g.id; }
   }
-  const abilityPath = {}, activatable = [], godFinal = {};
+  const abilityPath = {}, activatable = [], godFinal = {}, actionOwner = {};
+  const legacy = legacyActivatable(path.join(root, 'src/js'));
   for (const a of D('abilities')) {
     if (a && a.id && a.path) abilityPath[a.id] = a.path;
-    if (a && a.id && (a.actions || []).length) activatable.push(a.id);
+    if (a && a.id && ((a.actions || []).length || legacy.includes(a.id))) activatable.push(a.id);
+    // actionOwner: an action id that belongs to exactly one ability. A
+    // villager's combat cast is told by its action (game.js offers
+    // 'settle_debt' for trade_of_blows), so the census credits the ability.
+    for (const x of (a && a.actions) || []) if (x && x.id) actionOwner[x.id] = actionOwner[x.id] === undefined ? a.id : null;
     if (a && a.id && a.unlock && a.unlock.type === 'ascension' && a.unlock.god) godFinal[a.id] = a.unlock.god;
   }
   const monsterName = {};
@@ -175,7 +193,7 @@ function catalog(root) {
       signals: teleTypes(path.join(root, 'src/js')),
       systems: systems.map(s => s.id),
     },
-    systems, subPath, godPath, godDeed, abilityPath, activatable, godFinal, monsterName, byName, nameKey,
+    systems, subPath, godPath, godDeed, abilityPath, activatable, actionOwner, godFinal, monsterName, byName, nameKey,
     titanMonster: Object.fromEntries(keys(titans).filter(k => titans[k] && titans[k].monster).map(k => [k, titans[k].monster])),
   };
 }
@@ -344,13 +362,15 @@ function coverage(rows, cat) {
   }
   // Abilities held but never used by anyone, in any run.
   const ab = out.groups.abilities;
-  // Only abilities with actions can be pressed; a passive shows as used only
-  // when its trigger fires, so passives are listed apart.
+  // Only abilities with actions (or a legacy press) can be pressed; a
+  // passive shows as used when its trigger fires or one of its modifiers
+  // changes a player value (applied), so passives are listed apart.
   if (ab) {
     const act = new Set(cat.activatable || []);
-    const idle = (cat.groups.abilities || []).filter(id => ab.measures.held.per[id].runs > 0 && !ab.measures.used.per[id].runs);
+    const runsOf = (m, id) => ((ab.measures[m] || {}).per || {})[id] ? ab.measures[m].per[id].runs : 0;
+    const idle = (cat.groups.abilities || []).filter(id => runsOf('held', id) > 0 && !runsOf('used', id));
     ab.heldNeverUsed = idle.filter(id => act.has(id));
-    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id));
+    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id) && !runsOf('applied', id));
   }
   return out;
 }
@@ -728,4 +748,4 @@ function arcs(rows) {
   return out;
 }
 
-module.exports = { WIN_BAND, arcs, variantOf, RESULTS, fightContext, canonicalItem, survived, fightsWithBearerDeaths, FIGHT_CAUSES, permP, GROUPS, OUTCOMES, catalog, sourceSystems, ontologySystems, teleTypes, coverage, pickWin, compare, flagOf, seedPolicy, decompose, runEnders, naive, phaseOf, endKind, wilson, stratDiff, bootDiff, rng, quantile, MIN_N, MIN_DAYS };
+module.exports = { legacyActivatable, WIN_BAND, arcs, variantOf, RESULTS, fightContext, canonicalItem, survived, fightsWithBearerDeaths, FIGHT_CAUSES, permP, GROUPS, OUTCOMES, catalog, sourceSystems, ontologySystems, teleTypes, coverage, pickWin, compare, flagOf, seedPolicy, decompose, runEnders, naive, phaseOf, endKind, wilson, stratDiff, bootDiff, rng, quantile, MIN_N, MIN_DAYS };

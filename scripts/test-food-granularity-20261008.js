@@ -119,13 +119,23 @@ function freshGame(Game) {
       safe: true, foodKind: 'meat', foodState: 'cleaned',
       diseaseRisk: { p: 1, dmg: 12, note: 'raw meat' }, // forced: always fires
     }];
-    const before = Object.keys(v.sick).length;
+    // Raw means eaten raw (w6 2026-12-27): a lit hearth cooks cleaned meat, so
+    // the same supper is served at a cold hearth and then at a lit one.
+    const before = Object.keys(v.sick).length, fire = Game.supperFire, meat = JSON.stringify(v.pantry);
+    Game.supperFire = () => false;
     Game.villageEats();
     const sickNow = Object.keys(v.sick).filter(id => id !== Game.villagerId);
-    check('raw meat sickens villagers', sickNow.length > before,
+    check('raw meat at a cold hearth sickens villagers', sickNow.length > before,
       'sick=' + sickNow.length);
     const names = sickNow.map(id => (v.sick[id] || {}).name).join(',');
     check('sickness is food poisoning', /poison|raw|gut|belly/i.test(names), names);
+    const w = freshGame(Game);
+    for (const id of w.roster) { const p = Game.getPerson(id); if (p && id !== Game.villagerId) p.providesPerDay = 0; }
+    w.pantry = JSON.parse(meat); w.sick = {};
+    Game.supperFire = () => true;
+    Game.villageEats();
+    Game.supperFire = fire;
+    check('control: the same meat at a lit hearth is cooked and sickens nobody', Object.keys(w.sick).length === 0 && (w.pantry[0] || { units: 0 }).units < 60, JSON.stringify(w.sick));
   }
 
   console.log('BUG 2b — clean cooked meals do NOT sicken');
