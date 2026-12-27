@@ -82,3 +82,19 @@ runs lasted 25 and 37 days longer in the new arm. All these nights are from day 
 on, when sieges come, and on them the pile held 0 to 4 logs against 3 to 4
 burned a night. So the extra nights are sieges and longer runs. I found nothing in
 them that points at the cold-supper rule.
+
+## On the phone (2026-12-27)
+
+`screen/`, prepared scene, real taps, 390x736 and 390x844: the stores hold 60,000
+kcal of meat a hunter brought home. Open the stores from the classic view, go
+back, sit at the fire, sleep a real night with the hearth lit, and open them again.
+
+- Before: "Game meat x120 - Risky: raw meat".
+- After: "Game meat x88 - Risky: raw meat - spoils in 2d". **A lit supper cooks
+  what people eat, not the pile.** What nobody ate is still raw.
+- Also after: "Meal leftovers x1 - cooked - spoils in 2d". That is the only cooked
+  row a supper makes: food that came back from a plate. Most nights leave none.
+  To get one, the scene gives everyone a little food in their pack and fixes the
+  page's randomness. Of the 14 numbers tried only one left a cooked row; seven
+  never reached the stores the second morning; the one I looked at was stopped by
+  the first-gift card.
