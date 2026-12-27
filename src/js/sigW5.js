@@ -576,6 +576,17 @@
         game.say('📅 The guide flips back — quickly. You are too boring for this slot. (BUMPED — next venue: DAYTIME SLOT.)');
       }
       f.tsSnap = { px: p.mx, py: p.my };
+      // The show does not cut away in the middle of its own stunt: a bump to
+      // the daytime slot waits for the blow already wound up. Being dull books
+      // the move; you still have to be out of the way of what was coming.
+      if (m.tsHi != null && m.tsBump && !V.benign) {
+        if (m.tsWait == null) {
+          m.tsWait = m.telegraph ? Math.max(1, m.telegraph.turnsLeft || 1) : 0;
+          if (m.tsWait) game.say('📅 DAYTIME SLOT, right after this. The guide holds the page until the stunt is done.');
+        }
+        if (m.tsWait > 0) { m.tsWait--; return false; }
+      }
+      m.tsWait = null;
       // the reschedule
       if (m.tsHi != null) {
         var nv = m.tsBump ? TS_VENUES[5] : TS_VENUES[m.tsHi];
@@ -583,14 +594,18 @@
         m.tsHi = null; m.tsBump = false; m.tsN = 1;
         p.tsNative = null; // you owned the venue, not the schedule
         f.tsVenue = nv.id; f.tsDmgMult = nv.dmgMult || 1;
-        if (nv.benign) m.telegraph = null; // what it was winding up belongs to the other slot
+        if (nv.benign) m.telegraph = null;
         try { game.audioEvent('tsReschedule', { venue: nv.id }); } catch (err) {}
         game.say('📅 RESCHEDULED — welcome to ' + nv.name + '. ' + nv.desc + '. (Hold onto something. The guide already eyes the next slot.)');
         try { game.tbRefreshTelegraphUI(); } catch (err) {}
         if (game.tbEndCheck()) return true;
         return true; // the reschedule IS the turn
       }
-      if (m.tsN % 3 === 0) {
+      // Nothing happens in the daytime slot. A blow struck there is something
+      // happening, and the guide goes looking for a better hour at once.
+      var woke = !!V.benign && struck;
+      if (woke) game.say('📅 Something HAPPENED in the daytime slot. The guide is already turning pages.');
+      if (woke || m.tsN % 3 === 0) {
         var nextIdx = (m.tsIdx + 1) % 5;
         m.tsHi = nextIdx;
         var nn2 = TS_VENUES[nextIdx];
