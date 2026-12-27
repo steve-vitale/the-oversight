@@ -29,7 +29,7 @@ const K = require('./lib'), T = K.reporter('first bite words');
   T.section('1. a plant that must be cooked, eaten raw');
   T.ok('(stinging nettle carries a raw risk here)', !!G.foodForageItem(plant('stinging_nettle'), true, 1, 100, day).diseaseRisk);
   let b = bite('stinging_nettle', true);
-  T.ok('made ill: the illness line names the cause, as before', /The .* was raw \(it needed cooking\)\. Fever by nightfall/.test(b.said) && b.hurt, b.said);
+  T.ok('made ill: the illness line names the cause, and the fever is promised once (the fever\'s own line)', /The .* was raw \(it needed cooking\)\. \(-\d+ health\)/.test(b.said) && (b.said.match(/Fever by nightfall/g) || []).length === 1 && b.hurt, b.said);
   T.ok('and the first-bite line does not call it edible; they know what it does to them raw', !/edible/i.test(b.said) && /you know what it does to you raw/.test(b.said), b.said);
   b = bite('stinging_nettle', false);
   T.ok('not made ill: not called edible, no word of risk', !/edible|risky|fever/i.test(b.said), b.said);

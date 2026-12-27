@@ -901,7 +901,7 @@
       const e = escapePlan(mode);
       if (!e.ok) continue;
       const bits = [];
-      if (e.blows.length) bits.push(`Turning your back gives ${e.blows.length > 1 ? 'them' : 'it'} a free blow.`);
+      if (e.blows.length) bits.push(e.blows.length > 1 ? 'They get a free blow.' : 'It gets a free blow.');
       const shut = e.lost.filter(x => x.noWay).length, all = e.lost.length + e.outrun.length + e.caught.length;
       if (shut) bits.push(all === 1 ? 'It has no way through to you.' : shut === all ? 'They have no way through to you.' : `${shut} of them can't get through to you.`);
       if (e.clear) bits.push('You get clear.');
@@ -912,7 +912,7 @@
         if (x.stays) bits.push(`It can hurt you from where it stands. ${but}`);
         else bits.push(!x.afar ? `It catches you: ${x.why}.` : `It can't walk to you${known(x.m) ? ', but can still hurt you' : ''}. ${but}`);
       }
-      if (mode === 'drop') bits.push(`You leave the pack: ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
+      if (mode === 'drop') bits.push(`You leave ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
       else if (e.laden < 3) bits.push(`The load slows you to ${e.laden}.`);
       let haven = '';
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
