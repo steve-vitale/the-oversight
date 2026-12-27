@@ -16147,7 +16147,8 @@
     slot.querySelectorAll('[data-stasharmor]').forEach(b => b.onclick = rewire(() => Game.donateArmor(+b.dataset.stasharmor), null));
     slot.querySelectorAll('[data-stashmed]').forEach(b => b.onclick = rewire(() => Game.donateMedicine(+b.dataset.stashmed), null));
     slot.querySelectorAll('[data-activate]').forEach(b => b.onclick = (e) => {
-      Game.activateAbility(b.dataset.activate); inlineView.result = 'Activated.'; refresh();
+      // A refusal is told as one; the game's own line says why (w10 2026-12-27).
+      const r = Game.activateAbility(b.dataset.activate); inlineView.result = r === false ? 'Not done.' : 'Activated.'; refresh();
     });
   }
 

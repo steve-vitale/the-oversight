@@ -3162,3 +3162,23 @@ Who goes out to meet a Producer is survival-affecting (trip deaths,
 resident-days). An agent decision on the lead's call, not Steve's words;
 measured on fresh seeds 92201-92216 against 4e33de9051 before merging
 (evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
+
+## A legacy press says whether it fired (2026-12-27, w10, agent/w10-ability-fired)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What Game.activateAbility returns for a plain-id ability (blood_magic, dowsing, echo_location, field_medicine, herbal_remedy, purify, compost_king, cannibal_frenzy, time_skip) | game.js activateAbility; read by villager-build.js installWitnessWraps, abilityActions.js (feasted form), foodPower.js (the bill line), telemetry-hooks.js | always null | true when the press fired, false when refused |
+
+Survival-affecting through the party's witness: a party beside the bearer
+now witnesses a fired legacy press (npcWitnessAbility), which it never did
+(null read as "not used"), so villagers can learn these abilities by
+watching. A refused legacy press no longer runs the feasted form (its heal
+bonus measured 0 HP, but in a fight it marked a feasted combat use).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The food a refused legacy press costs | foodPower.js activateAbility | the tier cost was burned before the branch answered, refusal or not (except time_skip's and echo_location's prechecked refusals) | given back when the branch refuses (herbal "Not sick", purify "Not poisoned", compost_king, cannibal_frenzy, a treatment already used); dowsing on dry ground still pays, by design |
+
+Agent changes on the lead's calls (census follow-up 1; refusals honest),
+not Steve's words. Measured together on fresh seeds 93001-93016
+(evidence/2026-12-27/ability-fired-panel).

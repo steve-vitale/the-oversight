@@ -29106,7 +29106,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.tickAction(2);
       const fired = this._activateAbilityInner(id, target);
       if (fired) this.gainAbilityXP(id, 1);
-      return null;
+      // FIRED, NOT NULL (w10 2026-12-27): the press says whether it fired.
+      // It returned null, so telemetry, the party's witness and the
+      // observers read every legacy press as a refusal.
+      return !!fired;
     },
 
     // _activateAbilityInner: the legacy hardcoded activatable branches.
@@ -33789,7 +33792,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // base → collect → adds, then multiplies → final. Use for EVERY number
     // an ability could touch. New content = new target, never new plumbing.
     modTarget(target, base, ctx) {
-      return globalThis.Scattering.modifiers.resolve(base, target, this.mods(), ctx || {});
+      const M = globalThis.Scattering.modifiers, mods = this.mods();
+      const out = M.resolve(base, target, mods, ctx || {});
+      // MODIFIER WATCH (w10 2026-12-27): observer only. A sim observer may
+      // set this._modWatch to hear which held modifiers changed a value; the
+      // game never sets it, and the watch reads nothing it could change.
+      const watch = this._modWatch;
+      if (typeof watch === 'function') {
+        try { watch(target, M.applying(target, mods, ctx || {})); } catch (e) { console.warn('[modTarget] watch', e && e.message); }
+      }
+      return out;
     },
 
     // metabolicDaily: conservation of energy. Every System ability has a

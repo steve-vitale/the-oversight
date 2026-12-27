@@ -1530,8 +1530,8 @@
    "area": "abilities",
    "why": "a press is answered but the skill never runs",
    "file": "src/js/journeys.js",
-   "find": "      G.activateAbility(id);\n      // What the action taught",
-   "replace": "      void 0;\n      // What the action taught",
+   "find": "      const r = G.activateAbility(id);\n      // What the action taught",
+   "replace": "      const r = void 0;\n      // What the action taught",
    "checks": [
     {
      "cmd": "scripts/test-playloop-own-actions.js"
@@ -2789,7 +2789,7 @@
    "area": "instruments",
    "why": "the probe is blind to villagers casting abilities, so held-but-never-used lists every villager power",
    "file": "scripts/sim-value-probe.js",
-   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) inc(R.abilities.used, id, n);",
+   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) used(id, n);",
    "replace": "",
    "checks": [
     {
@@ -47571,6 +47571,175 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "activate-fired-returns-null",
+   "area": "abilities",
+   "why": "activateAbility must say whether a legacy press fired; null read every press as a refusal (telemetry, witness, census)",
+   "file": "src/js/game.js",
+   "find": "      return !!fired;\n",
+   "replace": "      return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "activate-refusal-told-as-success",
+   "area": "abilities",
+   "why": "a legacy refusal after the food burn must state only the food it took, not a treatment",
+   "file": "src/js/foodPower.js",
+   "find": "        else if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "replace": "        else if (false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "modwatch-counts-null-modifiers",
+   "area": "abilities",
+   "why": "an add of 0 or a multiply of 1 changes nothing and must not count as a modifier applied",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      if ((m.op === 'add' && m.value) || (m.op === 'multiply' && m.value !== 1)) out.push(m);\n",
+   "replace": "      out.push(m);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-modifier-watch.js"
+    }
+   ]
+  },
+  {
+   "id": "modwatch-never-called",
+   "area": "abilities",
+   "why": "modTarget must tell the observer which held modifiers changed a value",
+   "file": "src/js/game.js",
+   "find": "        try { watch(target, M.applying(target, mods, ctx || {})); } catch (e) { console.warn('[modTarget] watch', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-legacy-not-activatable",
+   "area": "instruments",
+   "why": "the legacy pressable abilities are activatable, not passives, in the census",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": " || legacy.includes(a.id))) activatable.push(a.id);\n",
+   "replace": ")) activatable.push(a.id);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-applied-ignored",
+   "area": "instruments",
+   "why": "a passive seen applied is not held-never-triggered",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id) && !runsOf('applied', id));\n",
+   "replace": "    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id));\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-applied-counts-own-reads",
+   "area": "instruments",
+   "why": "the observer's own modTarget reads are not the game's",
+   "file": "scripts/sim-value-probe.js",
+   "find": "  G._modWatch = (target, mods) => { if (A.quiet) return; for",
+   "replace": "  G._modWatch = (target, mods) => { for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-action-owner-dropped",
+   "area": "instruments",
+   "why": "a villager cast told by its action (settle_debt) credits its ability (trade_of_blows)",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    else if ((cat.actionOwner || {})[id]) inc(R.abilities.used, cat.actionOwner[id], n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-verbs-as-abilities",
+   "area": "instruments",
+   "why": "god and keepsake verbs are not abilities.json entries and are counted apart",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    else if (id === 'god' || id === 'keepsake') inc(verbs, id, n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-legacy-list-silent",
+   "area": "instruments",
+   "why": "a source without _legacyActivatables must be an error, not an empty legacy list",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (at < 0) throw Error('abilityActions.js has no _legacyActivatables');\n",
+   "replace": "  if (at < 0) return [];\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-dropped",
+   "area": "abilities",
+   "why": "a legacy press its own branch refuses burns no food (foodPower: refusals burn nothing)",
+   "file": "src/js/foodPower.js",
+   "find": "      if (refunded) s.kcal += kc;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-pays-dowsing-back",
+   "area": "abilities",
+   "why": "dowsing on dry ground spends its food by design; only a refusal is given back",
+   "file": "src/js/foodPower.js",
+   "find": "      const refunded = r === false && id !== 'dowsing';",
+   "replace": "      const refunded = r === false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "placeskill-refusal-as-run",
+   "area": "journeys",
+   "why": "the play loop is told a refused press as a refusal, not a run",
+   "file": "src/js/journeys.js",
+   "find": "      return r === false ? { ok: false, why: 'refused' } : { ok: true, ran: true };",
+   "replace": "      return { ok: true, ran: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
     }
    ]
   }
