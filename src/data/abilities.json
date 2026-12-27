@@ -423,7 +423,7 @@
     "role": "support",
     "slotRole": "wildcard",
     "name": "Diplomatic Incident",
-    "description": "Trust builds 2x faster. You're TOO good though \u2014 once per week you can start a diplomatic incident: villagers argue, you pick the winner (+trust with them, -trust with the loser).",
+    "description": "Trust builds 2x faster. You're TOO good though: once a week, when two people at Haven are at odds, you can end it by saying who is right. They trust you more. The other one trusts you less by as much, remembers it, and tells people.",
     "flavor": "Peace is just war with better catering. You cater beautifully.",
     "pool": "system",
     "tier": "utility",
@@ -1833,7 +1833,7 @@
     "role": "support",
     "slotRole": "opener",
     "name": "Third Eye",
-    "description": "A small eye opens on your forehead when danger is near. +30% ambush detection. It weeps when you lie.",
+    "description": "A small eye opens on your forehead when danger is near. +30% ambush detection. When you lie to someone it weeps, and they see it.",
     "flavor": "ANOTHER EYE! It sees the danger! It also sees your LIES! (We see them too! We don't mind!)",
     "pool": "system",
     "tier": "body_horror",
@@ -1957,7 +1957,7 @@
     "name": "Wanderlust",
     "tier": "utility",
     "pool": "fallback",
-    "description": "You kept moving. -10% travel cost. But you can't sit still \u2014 resting in one place more than two parts of the day gives you the itch (-5 morale); arriving somewhere new: +5 morale.",
+    "description": "You kept moving. -10% travel cost. But you can't sit still \u2014 rest in one place through most of a day and your feet won't let you. Ground you've never stood on wakes you up.",
     "flavor": "The horizon is a personal insult you intend to answer.",
     "unlock": {
       "type": "fallback"
@@ -2119,7 +2119,7 @@
     "slotRole": "sustain",
     "name": "Purify",
     "pool": "care",
-    "description": "Use magic to remove poison from yourself. Once a day.",
+    "description": "Use magic to clear poison from yourself, or creek water on the day it makes you sick. Once a day.",
     "modifiers": [],
     "unlock": {
       "type": "system_offer"
@@ -2129,8 +2129,8 @@
       "cooldown": "day"
     },
     "deepening": {
-      "2": "Your purifications hold \u2014 treated water stays safe for days.",
-      "3": "MASTER: you purify at scale \u2014 a whole barrel in the time of a cup."
+      "2": "Your hand on someone's brow draws the poison out of them as well, and the creek water you carry goes clear with it.",
+      "3": "You lean over Haven's cistern and the creek water settles, a whole barrel in the time of a cup. What you clear cannot take hold again before dawn."
     },
     "lane": "magic",
     "rarity": "common",
@@ -2468,7 +2468,8 @@
       {
         "target": "fire.heat",
         "op": "add",
-        "value": 1
+        "value": 1,
+        "scale": "level"
       }
     ],
     "triggers": [
@@ -2669,15 +2670,13 @@
         "effect": "Read the current animal's alertness, flight or exhaustion. Does not diagnose hunger or disease."
       },
       {
-        "target": "foe",
-        "targetIf": "calmable",
         "id": "calm_beast",
-        "context": "combat",
+        "context": "explore",
         "name": "Calm",
         "cost": {
-          "turn": true
+          "time_min": 10
         },
-        "effect": "Attempt to calm a non-predatory animal. May end the fight peacefully."
+        "effect": "Settle the animal in front of you, as its state allows: a frightened or fed one settles (a cornered one, one coming on, or the land's great predator turns and goes); a starving one, or one with its blood up and its belly not full, does not. Never a person."
       }
     ],
     "deepening": {

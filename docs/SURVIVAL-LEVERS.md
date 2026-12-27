@@ -1,5 +1,46 @@
 # Survival levers and investigation register
 
+## Haven lays in siege wood when it sees the beast coming (2026-12-27, agent/w12-siege-wood)
+
+This is w6's find. On seeds 90815 and 90816, every fireless night came in a siege, with the beast
+within reach of the woodlot, and the pile held 0 to 4 logs. Traced in the base (ffde81b635):
+- Haven laid in fire.musterKeepDays of wood only once a muster held (the beast within 2) and the
+  yard was still open. On three of those four runs that window lasted 1 to 3 days.
+- A beast seen 3 or 4 tiles off for days before the muster was not laid in for.
+- Mending went ahead of the wood.
+- On 90816 the cistern's boiling took about 25 of the 36 logs laid in, in the first five shut days.
+- The shut sieges ran 10 to 40 days, far past any six-day stock.
+
+Proved by `scripts/godpath/test-siege-wood.js` (quick) and the `siege-wood-*` mutants. The 16
+is in evidence/2026-12-27/w12-siege-wood.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When Haven lays in a siege stock | havenWork.js havenUpkeepDay, havenSiegeSeen | mustered (beast within 2) and the yard open | also with no muster, while a wave-4+ beast is on the ground Haven watches (shelter.js musterWatchReach, the muster's own stand-down reach of 3) and the yard is open |
+| Wood or mending first | havenUpkeepDay woodFirst | wood first only when the hearth was short or it was cold | also while laying in for a siege |
+| The numbers | haven-work.json fire.musterKeepDays, shelter.js stand-down reach | 6 days, 3 tiles | unchanged: no new numbers, no dice |
+
+Left as it is (the lead's agent decision, 2026-12-27; logged for Steve): the boiling still spends
+the siege stock once the yard is shut. Clean water against a fire is a real tradeoff, and the long
+siege is the pressure the player has to break.
+
+## Calm goes by the animal's state, on the hunt (2026-12-27, w12, agent/w12-calm-animals) [needs-eyes]
+
+The lead's order from w15's find: Calm reached no animal (every beast on a
+fight board is a monster) and ended a fight on an even coin; its only target
+was a person who turned on you. Proved by `scripts/godpath/test-calm-animals.js`
+(quick), the `calm-*` mutants and the k-calm-animal scene at 390x736 and 390x844.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Who Calm is for | abilityActions.js animal_ken.calm_beast, abilities.json | a fighter on the board that was not a monster: in practice a hostile person, 50% to end the fight | the animal in front of you on the hunt (scholar.animal); never in a fight, never a person |
+| Whether it settles | encounters.js encCalmRead | an even coin | frightened (alert 0.5 or more, or fleeing, hiding, cornered, hunkered, playing dead) or fed (hunger 35 or under) settles; starving (hunger over 70) or coming on, charging or pawing and not fed does not; read before the 10 minutes are spent |
+| What it does to the board | encounters.js encCalm | the fight ended as 'calmed' | it goes back to grazing where it stands (watching you no more); a cornered one, one that was coming on, or the land's apex predator leaves the ground |
+| Where a player finds it | fieldChoices.js calmMove, playloop-field.js | the classic combat bar only | a "Calm it" row on the hunt card with its read; blocked with why when it would not settle; no row when the animal is at ease |
+
+Animals on the hunt carry no wound field, so no wound is read (none was invented).
+Measured by a 16 on fresh seeds 92001-92016 (terms in evidence/2026-12-27/w12-calm).
+
 ## Meat Haven knows is safe is fetched as food work (2026-12-24, agent/w16-known-meat)
 
 The lead's call: scored on the food it brings home, with the walk, the danger
@@ -225,6 +266,7 @@ decisions, not Steve's words; numbers set on non-goal seeds. Evidence:
 | Gardener practices | gardenPractices, gardenCareFactor (gardening.json practices) | none (the 0.8 x competence haircut stood in for skill) | spacing x1.15 and seed x1.3 from the sower, pest care x1.2 from whoever weeds, a dry spell unwatered costs up to 50%; from a farmer's or gardener's trade (botanist, herbalist: seed and pests) or from 1/3/5/8 harvests brought in |
 | Garden labour | gardenLabour, gardenWorkDue, gardenKeeperTurn, villager-brain garden_keeper / keeperHeld (gardening.json labour, laborDaysM2) | sow 16 ticks, tend 16 ticks a day for every bed, harvest 16; the keeper held at Haven every day | sow / weed / harvest 42 / 22 / 36% of the crop's person-days per m2 (the player in time, a keeper from one day); weeds due at 12-14 days; a keeper stays home only on a day the beds have work and forages like anyone otherwise |
 | Garden storage | stockPantry keepDays, gardenKeepDays, gardenWaitsInGround (gardening.json keepDays, groundKeepDays) | every garden harvest spoiled in 3 days in the store | a lifted crop keeps keepDays (sweet potato 120, yam 180, roots 30-60, greens 3); cassava and sunchoke wait in the ground while the store is full, up to groundKeepDays |
+| Seed saving (w5 2026-12-27, agent decision, the lead's) | gardenCultivation.js gardenSeedWanted, gardenSeedFor, gardenHeldSeed (gardening.json sowing.seedUnits, sowing.held) | a farming village's codex taught it and nothing read it; the seed packet and seed vaults could not be sown | whoever worked with plants, or a bearer who learned it, holds 2 units of a crop back from a harvest as dry seed (out of the food, never spoils, up to 2 a crop); the packet sows once after last frost, a vault each known crop once | measured on its own 16 (90701-90716): no harm, no gain claimed; used in 11 of 32 runs (evidence/2026-12-27/seed-saving/) |
 | What the wild takes (w9 2026-12-18, Steve: "Growing things without garden magic should be basically pointless.") | gardenWildFactor, gardenTickBeds, gardenSowValue (gardening.json wild.takePerDay) | a crop lost nothing while it stood in the bed | each day a crop stands in the bed the wild takes 10% of it ((1 - 0.1)^days kept); a plain bed brings at most 1,515 kcal per person-day of its labour in its best month (trade gardener 2,718) against a forage day of 3,900; a daily level-1 Green Thumb cast brings it on in days, median month 13,473 |
 | Winter garden (w9 2026-12-18, Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter.") | gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds | garden magic grew any bed in any season | in a cold or frozen season magic takes only on a bed under a glazed light; nothing grows there without magic; a light keeps the frost off a tender crop |
 | Greenhouse (w9 2026-12-18) | gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue; game.js garden keeper, gardenChoices glaze (gardening.json greenhouse) | none | a light over one bed takes 2 person-days, 6 wood and 2 rawhide or 4 oiled cloth (or 12 fiber woven on the spot, a day more); Haven roofs 1/2/3/4 beds by tier plus one per 8 people; a keeper builds on a day the beds need nothing, only when someone at Haven works garden magic |
@@ -253,6 +295,7 @@ limiters to success and survival of a haven. Everyone has to eat." Evidence:
 | Lever | Read in | Before | Now |
 |---|---|---|---|
 | Kept share of a day surplus / carried haul | villagerMealDay, forage-trip return, villageLives haul (foodStore.js keepSplit, keepHaul) | the untrusted or selfish share vanished; flat selfish 50% / pragmatic 80% of a big haul | kept share by sharing style (characterGen.json sharingPot.keep, 0 generous .. 0.8 hoarder) plus temperament (temperKeep, -0.1 .. +0.1), dried into the keeper's own store (x0.8 kcal, 15-day shelf; a preserver keeps better); a full store (10,000 kcal) sends the rest to the pantry |
+| Food work of someone sent home to help | foodStore.js foodWorkPick opts.owed, villager-objectives.js objPick, party.js sendHome, sendHomeFoodOwed | a trip picked while away went ahead; food work weighed only by the pantry's own need | re-weighed from Haven on being sent home; while owed runs hold them, food work weighs as the whole need (1), role and skill choose the kind; the stores reading better first end it with nothing owed (agent decision 2026-12-26) |
 | A keeper's meals | villagerMealDay | own catch, then the pantry | own catch, then their own store, then the pantry |
 | Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
 | Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |
@@ -2905,6 +2948,9 @@ Measured on 84001-84016 with the rest of the branch: see the evidence README.
 | Holding a wound | game.js tbHoldWound, fightChoices.js | a potion, or nothing | your action, theirs or a friend's stops it, by who they are |
 | People who attack you | game.js tbHostileTurn | bled without harm, and a stun or a falter cost them nothing | they bleed, lose the turn, and can be spared when it is all they have |
 | Lifeline, Molt, Ember Heart, Second Wind | game.js tbWouldFall | not asked when a bleed was what killed | asked, as for a blow |
+| When somebody who came at you gives up | party.js NERVE, tbBroken, tbKneel | a 55% roll below 12/30/45% health, or a 40% roll to run; one kneeling ended it for all | no roll: health lost plus what they saw (fell .25, knelt .2, ran .15, the one who began it double) against nerve (.88/.7/.55); each alone |
+| Whom an attacker goes for | party.js tbWhomTheyGoFor, game.js tbDamage (_hurt) | the nearest, and always you when a friend was just as near, whatever the friend did to them | whoever within reach has hurt them most, by blows whose striker they saw (not a trap, a wound's toll, a blow out of cover or one while blind); nobody has: the nearest, you first |
+| Somebody beaten with an enemy beside them | party.js tbWayClear | knelt, whatever ground was open | runs for ground they can reach this turn with none of you beside it, and is gone next turn unless run down; caught, held or hemmed in, they kneel |
 | The strangers' gear | alienPlayers.js | nine pieces did nothing | they do what is written on them, shown a turn ahead |
 | A call to come together (Rally) | game.js Rally | walked everybody in at full speed, held feet and slowed ones too | moves each by the steps they really have; held feet stay where they are. **Unmeasured:** 2385b83216 came after the branch's 64 runs, as a one-line fix with its own test |
 
@@ -2962,6 +3008,26 @@ for the final version's 64: see evidence/2026-12-24/bearer-meal.
 A correctness fix, not tuned. It makes some fights real that used to end free,
 so runs will move; that is not measured yet.
 
+## The week's tribute, read by who the master is (2026-12-25, w8, agent/w8-famine-tribute)
+
+An agent decision on the lead's approval of the famine-tribute proposal
+(docs/OPEN-QUESTIONS.md). Why: a Haven in famine was charged as a fed one, and
+two dice decided whether its master said so or asked for more.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The week's tribute to a master | tributeWeek.js tributeWeekCard, answerTributeWeek; havenLife.js havenAsks 'tributeweek' | a row "Pay tribute to X / N kcal/wk, due", paid down to the last of the shelf | one card when due: pay, the other answer (hands 3 days or someone to ask for time 2 days), pay nothing, part; each priced in Haven's nights or people |
+| A week short | tributeWeek.js tributeWeekSettle, from hierarchy.js linkTick | arrears and trust -6 whatever Haven held; said on a 0.4 roll | by the master: starving takes what is owed; hard takes the shelf down to its floor (migration.json tributeWeek.floorNights); others wait for a hungry Haven (under hungryNights 3) or when asked; else trust -6, said |
+| Hands for the week | tributeWeek.js answerTributeWeek (m.loaned), tributeWeekSettle | none | a person away handsDays 3; a fed master counts it as the week; refuses by temperament (tributeWeek.balk) |
+| Grain to a hungry Haven | tributeWeek.js tributeWeekSettle | none | from a fed master with giveMasterNights 20 days, a leader no bolder than giveBold 0.3, link trust giveTrust 60; out of its pantry, at most a week's tribute |
+| The master's extra call | hierarchy.js linkTick, primaryDemand(linkId, why); tributeWeek.js tributeDemandWhy | a 0.2 roll each week, kind picked at random | its own food under demandNights 3 days (more food); or a bond at leanTrust 40 every leanWeeks 4 (hands from a hard leader, counsel otherwise) |
+| A bow's terms | havenLife.js counter card | the terms only | the terms and what a week of them leaves Haven, in nights |
+| The morning's list | systemFeed.js missWeight | a master's answer could fall below the bar | lines about tribute, what is owed and what a master took or sent are offered at first light |
+| The playloop bot | scripts/policies/playloop.js askChoice 'tributeweek', 'counter'; gatherings | pressed every tribute row; accepted every counter | pays the week if the card says it leaves AFFORD_DAYS 5, else part if that does, else the other answer, else nothing; walks from terms that leave fewer than 5 nights |
+
+Proved by scripts/godpath/test-tribute-week.js, the tribute-* mutants and the
+screen scene scripts/screen-truth/k-tribute-week.js. Numbers to be judged by the
+registered run.
 ## A kill weighs what it weighs (2026-12-25, w5)
 
 | Lever | Read in | Before | Now |
@@ -3017,3 +3083,112 @@ membership.js havenWordReaches from game.js catchUpSim on a visit). Before:
 Haven's live food or roof answer, whenever their village knew Haven (16 of
 50 re-asks within 5 days in who-comes-2, 7 the same or the next day). The
 check rerun is in evidence/2026-12-25/who-comes-2-results.
+
+## Three beasts that now do what they say (2026-12-27, w15, agent/w15-fight-faults-join)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared fights and the paired 16's
+terms: evidence/2026-12-27/beast-items/README.md.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Timeslot's slot | sigW5.js tsLightSlot, tsMoveToSlot | a line of text | the squares its blow covers; you are set down there when the page turns, unless you own the venue or were bumped |
+| Being dull to the Timeslot | sigW5.js tsReschedule | bumped to the harmless daytime slot as often as you liked | once; dull again and it goes, nothing won |
+| The Influencer's followers | sigW4.js spawnFan | a number | bodies on the board: 30 health, 5 to 10 a blow, four at most; those still standing sharpen its blow |
+| Favor the followers drain | sigW4.js, alienPlayers.js apAdjustFavor | none | one a round for each, from your fondest fan club |
+| The Audit's bill | sigW4.js sigAuditHook | always 20 health | 500 kcal of the food you carry, or 20 health if you have less |
+| The Audit's tax | sigW4.js auditTaxes | said, never taken | what you did most (your strike, or one ability) at half strength for two rounds |
+| The Strike's demands | sigW4.js meet | one press and it left, for nothing | 2,000 kcal you carry, the tool you hold, or three rounds of standing still, counted |
+| Your own strikes in wave-5 fights | sigW5.js tbDamage | tired, dramatic entrance, the Rerun's messages and owning a venue passed them by | they count |
+
+## Seven fights that did not do what they said (2026-12-26, w15, agent/w15-fight-faults)
+
+Agent decisions on the lead's order (docs/OPEN-QUESTIONS.md). Prepared cases
+only (scripts/godpath/test-beast-faults.js, test-haven-gate-restore.js); **not
+measured over whole runs**: no new runs while the merges are being proved.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The Breach (counts towards the crises the Table asks for) | game.js startCombat, havenGateRestore, havenLeftBehind | any fight on the ground beside Haven | a fight on Haven's own ground, or a thing that comes to the gate behind you or goes on to the door |
+| How near a one-square beast comes to burst | game.js encWantRange | four squares (the toad three), so the toad, the Drum-Belly and the Callback's ovation burst over empty ground | the burst's own spread |
+| The eel's discharge | game.js tbShockCells | any ground | water and the squares beside it, as its counter says |
+| The Influencer's followers | sigW4.js | a tenth more each on your friends' blows against it | a tenth more each on its own blow |
+| The Eater's growth and its reach into your pack | sigW4.js eaterAte | never | 15 for each 1000 kcal eaten in all; up to 500 kcal of real food a turn when you stand beside it |
+| The Timeslot's Daytime Slot | sigW5.js tsReschedule | a bump cancelled the blow being wound up, and you could strike there for the whole stay | it waits for that one blow; a strike there makes the guide pick the next slot, a round ahead |
+| An attack on a neighbour | corruption.js psychoViolenceTick | said "hurt badly", took nothing | the fight's own wounds, and the words for how it ended |
+
+## Water runs from what is true (2026-12-26, w12, agent/w12-water)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Where a water run goes | villager-objectives.js objWaterRun, villager-brain.js faceOutdoor, havenWork.js assignWaterRun | a rolled distance and direction (pick of DIRS8), or the asked carry with no walk at all | the nearest water the person knows within a day's walk; knowing none, a search of the ground the spatial sense picks |
+| Whether it brings water | villager-objectives.js objAwayStep/objReturnEffect, havenWork.js assignWaterRun | always, wherever they went | only from water ground they stood on; dry ground brings none and is remembered dry |
+| How far a search walks | villager-brain.js vbrainWaterReach | the person's ranging (npcMaxDist, 0-6) | a day's walk there and back: 2 rings (a ring a day-part, 4 parts a day) |
+| How far known water is worth a trip | villager-brain.js vbrainWaterKnownReach | the person's ranging | the wild ring (12, game.js beyondTile); past a day's walk a long trip, away its parts |
+| A board with no water | villager-brain.js vbrainFoundersKnowWater, nearestBeyondWater | water hauled from nowhere | the founders know the nearest true water past the board; none to the wild ring, a dry start |
+| Who knows Haven's water | villager-brain.js vbrainHallWater | each person's own memory only | told at the night's hearth to everyone there; the player's walked water too, on nights at Haven |
+| What Haven knows on day 1 | villager-brain.js vbrainFoundersKnowWater | origin-seeded ground only (most residents knew no water) | each starting resident knows the true water within max(npcMaxDist, 2) rings, by their own eyes; none in range, a dry start |
+| A danger-tightened water run | villager-objectives.js objTightenOrDefer | a drawn orthogonal neighbour | water they know a ring out, or a search of the ring; the ring known dry, it waits |
+
+Agent decisions on the lead's water spec (no roll decides a water trip). Survival-affecting:
+measured by the water 16 on fresh seeds 76801-76816 against 76a0f69ae8 (terms
+evidence/2026-12-26/w12-water/TERMS.txt), after the lead's all-clear.
+
+## A holder goes to meet the lesser seat's first Producer (2026-12-27, w10, agent/w10-w5seek)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a win-plan holder seeks a wave-5 kind | win-plan.js w5seekWants (w5seekTick, holderSuccTick), table.js lesserShort | only once the lesser seat was offered, to face the two Producers the full seat wants | also with no seat yet, when a Producer faced is the only term the lesser seat lacks; done once one is faced (or carries on for the second when the lesser seat opens) |
+
+Sending people to meet a Producer is survival-affecting (deaths, resident-days,
+veterans). An agent decision on the lead's call (a), not Steve's words;
+measured on fresh seeds 77001-77016 against 1241c35459 before merging
+(evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.
+
+## A resident's garden cast takes the bearer's cast time (2026-12-27, w8, agent/w8-cast-time)
+
+| Lever | Where | Was | Now |
+|---|---|---|---|
+| A resident's garden cast | gardenCultivation.js gardenCastTime, castHolds; game.js resolveAssignments, isEngaged | free: no time from their day | the bearer's 16 ticks (gardening.json magic.castTicks), owed; a whole part owed (8 casts) is given up, as a moot holds people |
+
+The lead's ruling (villagers and players are treated the same). Survival-affecting: a held part is a part with no ask, no lead work and no objective started. Measured by the 16 on seeds 91401-91416 against aaaea4b231 (terms in evidence/2026-12-27/garden-cast-time/README.md).
+
+## One party per Producer (2026-12-27, w10, agent/w10-seek-one-party)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| How many go out after one Producer | win-plan.js otherSeekParty (w5seekTick) | every win-plan holder at Haven who qualified took the same wave-5 seek with its own companion (playloop 77006: 16 holders, most of the village at once) | one party per Producer: the first holder and the hands its party lacks; the rest keep their work until that party stands down or its holder dies |
+
+Who goes out to meet a Producer is survival-affecting (trip deaths,
+resident-days). An agent decision on the lead's call, not Steve's words;
+measured on fresh seeds 92201-92216 against 4e33de9051 before merging
+(evidence/2026-12-27/seek-one-party terms). Opt-out SEEKONEPARTY=0.
+
+## A legacy press says whether it fired (2026-12-27, w10, agent/w10-ability-fired)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What Game.activateAbility returns for a plain-id ability (blood_magic, dowsing, echo_location, field_medicine, herbal_remedy, purify, compost_king, cannibal_frenzy, time_skip) | game.js activateAbility; read by villager-build.js installWitnessWraps, abilityActions.js (feasted form), foodPower.js (the bill line), telemetry-hooks.js | always null | true when the press fired, false when refused |
+
+Survival-affecting through the party's witness: a party beside the bearer
+now witnesses a fired legacy press (npcWitnessAbility), which it never did
+(null read as "not used"), so villagers can learn these abilities by
+watching. A refused legacy press no longer runs the feasted form (its heal
+bonus measured 0 HP, but in a fight it marked a feasted combat use).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The food a refused legacy press costs | foodPower.js activateAbility | the tier cost was burned before the branch answered, refusal or not (except time_skip's and echo_location's prechecked refusals) | given back when the branch refuses (herbal "Not sick", purify "Not poisoned", compost_king, cannibal_frenzy, a treatment already used); dowsing on dry ground still pays, by design |
+
+Agent changes on the lead's calls (census follow-up 1; refusals honest),
+not Steve's words. Measured together on fresh seeds 93001-93016
+(evidence/2026-12-27/ability-fired-panel).
+## Rob the Dead is not offered on a stripped body (2026-12-27, w10, agent/w10-grave-gate)
+
+| Lever | Where | Was | Now |
+|---|---|---|---|
+| Rob the Dead's gate | abilityActions.js _graveRobberReach (precheck grave_robber.rob_grave) | any unburied body in reach passed; on a stripped body, or one whose first thing the pack can't take, the 20 minutes were paid and lootCorpse then refused | only a body with something left whose first thing fits the pack; otherwise the button is off and says why, and a press charges nothing |
+
+Time is survival-affecting. An agent decision on the lead's call, not Steve's
+words. Not panel-measured: no default bot presses Rob the Dead (only the
+VILENEED arm, off by default; oracle-v2 blacklists it), so default panels cannot move;
+the vile-need panel (92601-92616) saw 97 refusals that each cost 20 minutes.

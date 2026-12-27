@@ -17,6 +17,7 @@
 //   - craftKnowUse(vid, task) -> true when the craft lifted the day's hand (a use, told)
 //   - fishingYield(vid) -> what the fisher knows of the water (fishing.yield, knowledge fish_yield)
 //   - havenMediator(c) -> {vid, val}: the best mediator at Haven for a quarrel (bearer at home included, never one of the two)
+//   - quarrelSides(vid) -> the two people in vid's known quarrel when the bearer (Diplomatic Incident) can end it by taking a side today, or null; takeSides(winner) ends it; sidesPick(c) -> who at home would end this one, and for whom
 //   - quarrelCool(c) -> true when a mediator at home cooled the quarrel today (and at 10 it is over)
 //   - mendHandCraft(vid) -> {sid, add}: the hand-craft a mender brings (cordage or sewing, the better one)
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
@@ -61,6 +62,8 @@
   const LESSON = { base: 0.15, sideDay: 0.02, sideMax: 0.15, need: 0.1, perTeacherLevel: 0.05, regard: 0.002 };
   // The camp healer's patch (game.js villagerHealCheck): +25 HP.
   const PATCH = 25;
+  // Taking a side (Diplomatic Incident): days between, the trust it moves (Mediate's own six), the heat a villager steps in at, what the loser's circle makes of it.
+  const SIDES_DAYS = 7, SIDES_TRUST = 6, SIDES_HOT = 55, SIDES_TALE = { honest: -2, generous: -4 };
   // The skill-lane bait skills on the trap line (abilities.json hunt.trap_catch).
   const TRAP_LANE = ['scarecrow', 'poisoner'];
   // What a healer knows of wounds and the body (knowledge.json heal_bonus).
@@ -319,6 +322,89 @@
       } catch (e) { warn('havenMediator', e); }
       return out;
     },
+    // ---------- A7b. Diplomatic Incident: a quarrel ended by taking a side ----------
+    // The card (w6 2026-12-25, agent decision): once in seven days its holder
+    // can end a real quarrel over one person's head. It takes no roll. What
+    // it costs is people: the one who won trusts the holder more and the
+    // other the same amount less, the loser remembers who did it, those they
+    // talk to hear of it, and what they held against the winner stays, cooler.
+    quarrelSides(vid) {
+      try {
+        const v = this.state.village || {};
+        if (!this.hasAbility || !this.hasAbility('diplomat')) return null;
+        if (v.sidesDay != null && this.state.scholar.day - v.sidesDay < SIDES_DAYS) return null;
+        const c = (v.conflicts || []).find(x => !x.resolved && x.known && (x.a === vid || x.b === vid));
+        if (!c || !this._bothHome(c)) return null;
+        return { c, them: vid, other: c.a === vid ? c.b : c.a };
+      } catch (e) { warn('quarrelSides', e); return null; }
+    },
+    _bothHome(c) {
+      const v = this.state.village || {}, dead = id => !!((this.vpOf && this.vpOf(id)) || {}).dead;
+      return [c.a, c.b].every(id => (v.roster || []).includes(id) && !(v.away || {})[id] && !dead(id));
+    },
+    takeSides(winner) {
+      const q = this.quarrelSides(winner);
+      if (!q) return null;
+      const v = this.state.village, loser = q.other, w = this._learnName(winner), l = this._learnName(loser);
+      const n = this.trustGainProgressive ? this.trustGainProgressive(winner, SIDES_TRUST) : SIDES_TRUST;
+      this.bumpTrust(winner, SIDES_TRUST, 'took their side');
+      this.bumpTrust(loser, -n, 'took the other side');
+      v.sidesDay = this.state.scholar.day;
+      this._endOverHead(q.c, winner, loser);
+      this.remember(winner, 'sided_with', 'took their side against ' + loser);
+      this.remember(loser, 'sided_against', 'took ' + winner + "'s side against them");
+      // the loser's circle feels it, and the tale goes round the usual way
+      this.applyRep(loser, SIDES_TALE, 1, true);
+      this.seedGossip('took_sides', SIDES_TALE, [loser, winner], true);
+      this.say(`You say it in front of them both: ${w} is right. ${l} looks at you, not at ${w}, for a long moment, and goes to eat somewhere else. It's over. It isn't forgiven.`);
+      this.tele('sides_taken', { by: 'player', winner, loser, trust: n });
+      this.notePlaystyle('social'); this.socialTick(winner);
+      this.save();
+      return { ok: true, winner, loser, trust: n };
+    },
+    // The quarrel is over; the one it went against keeps half of what an open
+    // quarrel puts between two people (grievanceBetween: 0.8 of its heat).
+    _endOverHead(c, winner, loser) {
+      const left = Math.round((c.tension || 0) * 0.4);
+      c.resolved = true; c.tension = 0;
+      if (left > 0 && this.recordGrievance) this.recordGrievance(loser, winner, 'overruled', left);
+    },
+    // sidesPick(c): somebody at home who holds the gift, is no part of it and
+    // is closer to one of the two than to the other. They step in when it is
+    // hot enough to turn into something worse (betrayal.js: 55 and over) and
+    // nobody at home knows how to talk it down.
+    sidesPick(c) {
+      try {
+        if (!c || c.resolved || (c.tension || 0) < SIDES_HOT || !this._bothHome(c) || !this.pairAffinity) return null;
+        const v = this.state.village, day = this.state.scholar.day;
+        let best = null;
+        for (const id of (this.campPeopleIds ? this.campPeopleIds('haven') : [])) {
+          if (id === c.a || id === c.b || (this._knowIsPlayer && this._knowIsPlayer(id))) continue;
+          if (!this.npcHasAbility(id, 'diplomat')) continue;
+          const last = (v.sidesBy || {})[id];
+          if (last != null && day - last < SIDES_DAYS) continue;
+          const lean = this.pairAffinity(id, c.a) - this.pairAffinity(id, c.b);
+          if (lean && (!best || Math.abs(lean) > best.lean)) best = { by: id, winner: lean > 0 ? c.a : c.b, loser: lean > 0 ? c.b : c.a, lean: Math.abs(lean) };
+        }
+        return best;
+      } catch (e) { warn('sidesPick', e); return null; }
+    },
+    _sidesAtHome(c) {
+      const p = this.sidesPick(c);
+      if (!p) return false;
+      const v = this.state.village;
+      (v.sidesBy = v.sidesBy || {})[p.by] = this.state.scholar.day;
+      this._endOverHead(c, p.winner, p.loser);
+      this.bondAdd(p.by, p.winner, SIDES_TRUST, 'took their side');
+      this.bondAdd(p.by, p.loser, -SIDES_TRUST, 'took the other side');
+      this.villagerAbilityEffect(p.by, 'diplomat', { winner: p.winner, loser: p.loser });
+      this.tele('sides_taken', { by: p.by, winner: p.winner, loser: p.loser });
+      if (c.known && this.playerAtHaven && this.playerAtHaven()) {
+        const n = id => this._learnName(id);
+        this.say(`${n(p.by)} has had enough of it, and says so in front of everyone: ${n(p.winner)} is right. That's the end of the argument. ${n(p.loser)} doesn't say a word to either of them all evening.`);
+      }
+      return true;
+    },
     // quarrelCool(c): a day of a quarrel at Haven (game.js socialSimmer).
     // Nobody to mediate: it cools a point a day down to 30, as always. A
     // mediator at home talks it down by 1 + what they know (1.3 or 1.6 a
@@ -331,6 +417,7 @@
           // someone at home who knows mediation but not yet enough to move it
           // (level 1 adds nothing) still sits with it: a use, no change
           if (m.learner) this.personSkillUse(m.learner, 'mediate', 1);
+          else if (this._sidesAtHome(c)) return true;
           if (c.tension > 30) c.tension -= 1;
           return false;
         }
@@ -613,7 +700,7 @@
   if (typeof _isSpoiled === 'function') {
     Game.isSpoiled = function (it, bonus) {
       try {
-        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null) {
+        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null && it.spoilDay <= today(this)) { // before its day it is good whoever keeps it (food.js isSpoiled)
           const pan = (this.state && this.state.village && this.state.village.pantry) || null;
           if (pan && pan.indexOf(it) >= 0) {
             const p = this.havenPreserver();

@@ -19,6 +19,10 @@
 // Feel verdict printed at the end; hard assertion only on D == 0 bolts
 // (the math demands it: fleeP goes negative, Math.random() < fleeP impossible).
 //
+// 2026-12-26 (hunt-read, changed on purpose): the flinch is now a line, not a
+// coin. An animal bolts when fleeP > 0.5 and holds otherwise, so A/B/B0 use
+// aware 0.8, where the baseline crosses the line (0.60) and the nerfed
+// passive keeps it under (0.45). At aware 0.6 both sat under the line.
 // Usage: SEED=1 node scripts/test-hunter-stalk-nerf-20261008.js
 const fs = require('fs');
 const path = require('path');
@@ -71,9 +75,9 @@ function setOccHunter(on) {
   console.log(`seed=${SEED} | resolved stealth.move_silent = ${resolved.toFixed(2)} (nerf live: 0.15)`);
 
   const configs = {
-    A: { label: 'A baseline (no stalk)', stalk: false, passive: 0, tracker: 1, aware: 0.6, night: false, hunter: false, dist: 2 },
-    B: { label: 'B nerfed passive (0.15)', stalk: true, passive: 0.15, tracker: 1, aware: 0.6, night: false, hunter: false, dist: 2 },
-    B0: { label: 'B0 old passive (0.30, in-memory)', stalk: true, passive: 0.30, tracker: 1, aware: 0.6, night: false, hunter: false, dist: 2 },
+    A: { label: 'A baseline (no stalk)', stalk: false, passive: 0, tracker: 1, aware: 0.8, night: false, hunter: false, dist: 2 },
+    B: { label: 'B nerfed passive (0.15)', stalk: true, passive: 0.15, tracker: 1, aware: 0.8, night: false, hunter: false, dist: 2 },
+    B0: { label: 'B0 old passive (0.30, in-memory)', stalk: true, passive: 0.30, tracker: 1, aware: 0.8, night: false, hunter: false, dist: 2 },
     C: { label: 'C stalked approach (active+passive)', stalk: true, passive: 0.15, tracker: 1, aware: 0.2, night: false, hunter: false, dist: 2, useActive: true },
     D: { label: 'D full stack (active+passive+L3 tracker+hunter+night+close)', stalk: true, passive: 0.15, tracker: 3, aware: 0.2, night: true, hunter: true, dist: 1 },
   };
@@ -114,9 +118,9 @@ function setOccHunter(on) {
 
   // analytic sanity
   const analytic = {
-    A: 0.6 * 0.9 - 1 * 0.12,
-    B: 0.6 * 0.9 - 1 * 0.12 - 0.15,
-    B0: 0.6 * 0.9 - 1 * 0.12 - 0.30,
+    A: 0.8 * 0.9 - 1 * 0.12,
+    B: 0.8 * 0.9 - 1 * 0.12 - 0.15,
+    B0: 0.8 * 0.9 - 1 * 0.12 - 0.30,
     C: 0.2 * 0.9 - 1 * 0.12 - 0.15,
     D: 0.2 * 0.9 - 3 * 0.12 - 0.15 - 0.10 - 0.08 - 0.10,
   };

@@ -232,7 +232,12 @@ const THRESH = { stalk: 10, blood_trail: 3, ambush: 2, war_cry: 3, haymaker: 3, 
   // A real player behavior, not a unit mock: spawn a prey animal via the real
   // encounter state, approach with the real stalkAnimal verb, kill with the
   // real huntAnimal. Deterministic per seed (seeded RNG).
-  async function huntProbe(seed) {
+  // ARMED (w13 2026-12-27): the strike is caused since hunt-read (encounters.js
+  // encStrikeBand): a deer is too big for bare hands, a sure miss every time.
+  // The old roll let a bare-handed deer die now and then; the hunter here
+  // carries a fire-hardened spear, the plain hunting weapon, so a deer is a
+  // shot the strike can land. Rabbits stay a chase.
+  async function huntProbe(seed, bare) {
     const r = await loadGame({ seed, mode: 'god', fullTelemetry: false });
     const G2 = r.Game;
     await setupGame(G2);
@@ -244,8 +249,11 @@ const THRESH = { stalk: 10, blood_trail: 3, ambush: 2, war_cry: 3, haymaker: 3, 
     // rerolled the draws) would read as a deed grant. Start from none.
     for (const k of ['stalk', 'blood_trail', 'track_read']) { if (G2.state.codex.skills) delete G2.state.codex.skills[k]; }
     s2.softStepStreak = 0; s2.integration = 100;
+    s2.equipped = s2.equipped || {};
+    if (bare) { delete s2.equipped.melee; delete s2.equipped.ranged; }
+    else s2.equipped.melee = { itemId: 'fire_hardened_spear', name: 'Fire-hardened Spear' };
     try { G2.travelTo(4, 3); } catch (e) {}
-    let kills = 0;
+    let kills = 0; const killsBy = {};
     for (let e = 0; e < 14 && kills < 6; e++) {
       s2.mx = 4; s2.my = 4; s2.kcal = 3000; s2.health = 100;
       const loud = e % 3 === 2; // every 3rd encounter starts loud: a chase
@@ -260,17 +268,20 @@ const THRESH = { stalk: 10, blood_trail: 3, ambush: 2, war_cry: 3, haymaker: 3, 
           else G2.stalkAnimal();
         } catch (err) { break; }
       }
-      if (!s2.animal) kills++;
+      if (!s2.animal) { kills++; killsBy[loud ? 'rabbit' : 'deer'] = (killsBy[loud ? 'rabbit' : 'deer'] || 0) + 1; }
       s2.animal = null;
       if (G2.over) break;
     }
     // skill-lane deeds land in codex.skills (ability lanes 2026-10-14)
-    return { kills, deeds: s2.practiceDeeds || {}, abilities: (s2.abilities || []).map(a => a.id)
+    return { kills, killsBy, deeds: s2.practiceDeeds || {}, abilities: (s2.abilities || []).map(a => a.id)
       .concat(['stalk', 'blood_trail'].filter(id => G2.hasAbility(id))) };
   }
   const hp11 = await huntProbe(11);
   const hp42 = await huntProbe(42);
   ok(hp11.kills >= 5 && hp42.kills >= 5, 'hunt loop: real kills through the engine', `${hp11.kills}/${hp42.kills}`);
+  ok((hp11.killsBy.deer || 0) + (hp42.killsBy.deer || 0) > 0, 'hunt loop: the spear takes deer, not only rabbits', JSON.stringify([hp11.killsBy, hp42.killsBy]));
+  const bare11 = await huntProbe(11, true);
+  ok(!(bare11.killsBy.deer > 0), 'control: bare-handed, no deer dies (too big for bare hands)', JSON.stringify(bare11.killsBy));
   const stalkTotal = (hp11.deeds.stalk || 0) + (hp42.deeds.stalk || 0);
   const btTotal = (hp11.deeds.blood_trail || 0) + (hp42.deeds.blood_trail || 0);
   ok(stalkTotal > 0, 'hunt loop: stalk deeds fire from quiet steps', String(stalkTotal));

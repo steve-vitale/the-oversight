@@ -35,6 +35,8 @@ const K = require('./lib'), T = K.reporter('haven-work');
   v.water = { clean: 0, dirty: 0 };
   const eff = G.villagerCompetence(vid, 'water') * G.trustTaskMult(vid);
   const [carry, drewC] = noDice(() => G.waterCarryL(vid, eff));
+  // an asked run walks to water they know (w12 2026-12-26): told at the hearth
+  K.hallKnowsWater(G);
   G.resolveOneAssignment(vid, { task: 'water' });
   T.ok('an assigned run brings the carry rule\'s load, as creek water', v.water.dirty === carry && v.water.clean === 0, `${v.water.dirty} vs ${carry}`);
   T.ok('own run and carry rule agree for the same person', own === G.waterCarryL(vid, G.villagerCompetence(vid, 'water')));
@@ -161,6 +163,7 @@ const K = require('./lib'), T = K.reporter('haven-work');
 
   T.section('5. each job matters');
   const cold = G.havenColdNow; G.havenColdNow = () => true;
+  const nf0 = G.nightFreezes; G.nightFreezes = () => true; // PREPARED: tonight freezes by dawn
   const _hands = G.havenUpkeepHands; G.havenUpkeepHands = () => [];
   v.wood = 0; v.havenWork = { wear: 0 };
   const h0 = ids.map(id => v.health[id] !== undefined ? v.health[id] : 100);
@@ -171,7 +174,7 @@ const K = require('./lib'), T = K.reporter('haven-work');
   const h2 = ids.map(id => v.health[id]);
   const ow = G.havenUpkeepDay();
   T.ok('control: the same cold night with wood on the pile hurts nobody', !ow.cold && ids.every((id, i) => v.health[id] === h2[i]));
-  G.havenColdNow = cold;
+  G.havenColdNow = cold; G.nightFreezes = nf0;
   v.havenWork = { wear: 0 };
   const f0 = G.toolsFactor();
   v.havenWork = { wear: 5000 };

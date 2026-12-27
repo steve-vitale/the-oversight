@@ -6,8 +6,8 @@
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenUntended() -> [{vid, name, why: 'sick'|'hurt'}]: while the player is at Haven, who lies sick or hurt (under 70) there with nobody at Haven to tend them (nobody at Haven tends: campHealerId); a standing fact, not a line in the log
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
-//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
-//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
+//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, send home to help and leave the party for someone with you, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
+//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, sendHome, dismissFromParty, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
 //   - havenFeastCard() -> {ok, why, cost, have, come:[name], stay:[{name, why}], ticks, endsDay, timeText}: the feast before the press, by hostFeast's own reckoning (blind study 1, D3)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
@@ -34,7 +34,7 @@
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
 //   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild, waveEarlyCallOffer, callNextWaveEarly
-//   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
+//   - startConvo, convoUI, convoTurn, endConvo, inParty, sendHomeNeed, sendHome, dismissFromParty, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
 //   - hostFeast, graves, payGraveRespects, examineGrave, bodiesHere, bodyDo, buildShelter, payTribute, tendLink
@@ -337,10 +337,21 @@
         if (x.what === 'reneg') return G.answerRenegotiation(id, c);
         return G.answerAccord(c);
       } },
+    // THE WEEK'S TRIBUTE (tributeWeek.js): one card when Haven's week to a
+    // master falls due; at most four answers, each priced in Haven's nights
+    // or people. The master's answer comes with its wagons at the week's end.
+    { kind: 'tributeweek', many: G => { try { return G.tributeWeekDue ? G.tributeWeekDue() : []; } catch (e) { console.warn('[havenLife] tribute week', e && e.message); return []; } },
+      key: l => l.id,
+      ask: (G, l) => G.tributeWeekCard(l),
+      answer: (G, l, c) => G.answerTributeWeek(l.id, c) },
     { kind: 'counter', when: G => G.state.pendingCounter,
       ask: (G, p) => {
         const pv = (G.state.otherVillages || []).find(x => x.id === p.targetId);
-        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
+        // A bow's terms say what a week of them leaves Haven, in the
+        // header's nights (foodStore.js havenTakeWords).
+        let cost = '';
+        try { if (p.asSubordinate && p.tributeKcalPerWeek > 0 && G.havenTakeWords) cost = ` A week of it: ${num(p.tributeKcalPerWeek)} kcal. ${G.havenTakeWords(p.tributeKcalPerWeek)}`; } catch (e) { console.warn('[havenLife] counter cost', e && e.message); }
+        return { eyebrow: 'A counter-offer', text: `${(pv && pv.name) || 'them'} counters: ${p.terms}${heardWaits(G, p)}${cost}`, choices: [ch('accept', 'Accept their terms'), ch('sweeten', 'Sweeten it (1,500 kcal)'), ch('walk', 'Walk away')] };
       },
       answer: (G, p, c) => G.answerCounter(c) },
     { kind: 'warparty', when: G => G.state.pendingRaid,
@@ -580,6 +591,21 @@
       let convo = { active: false, transcript: [] };
       try { convo = G.convoUI ? G.convoUI(vid) : convo; } catch (e) { console.warn('[havenLife] convo', e && e.message); }
       out.push({ id: 'talk', label: convo.active ? 'Go on talking' : (convo.transcript && convo.transcript.length ? 'Talk again' : 'Talk'), sub: convo.active ? '' : '10 kcal', ok: true });
+      // WITH YOU (party.js sendHome, dismissFromParty; agent decision
+      // 2026-12-25/26): someone following you or in your party can be sent
+      // home to help, with no trust lost, only when their work really goes
+      // undone (party.js partyWorkUndone); the sub is that plain line. A
+      // party member can also be asked to leave.
+      try {
+        const pv = G.state.village || {};
+        const member = !!(G.inParty && G.inParty(vid));
+        const follower = (pv.followers || []).includes(vid);
+        if (member || follower) {
+          const line = G.partyCostLine ? G.partyCostLine(vid) : null;
+          if (line) out.push({ id: 'sendhome', label: 'Send them home to help', sub: line, ok: true });
+          if (member) out.push({ id: 'dismiss', label: 'Ask them to leave the party', sub: 'They may take it badly', ok: true });
+        }
+      } catch (e) { console.warn('[havenLife] with you', e && e.message); }
       try {
         const opts = G.giveFoodOptions ? G.giveFoodOptions() : [];
         out.push({ id: 'give', label: 'Give food', sub: opts.length ? '' : 'You have no food to give', ok: opts.length > 0, why: opts.length ? '' : 'You have no food to give.', opts: opts.map(o => ({ id: o.id, label: strip(o.label), sub: strip(o.desc) })) });
@@ -656,6 +682,14 @@
       try { const dk = G.darkPersonKnown ? G.darkPersonKnown(vid) : {}; if (free && dk.payer) out.push({ id: 'standup', label: `Stand up to ${G.firstRef ? G.firstRef(dk.payer) : G.displayName(dk.payer)}`, sub: (t => t.charAt(0).toUpperCase() + t.slice(1))(`${G.firstRef ? G.firstRef(vid) : G.displayName(vid)} stops paying; they will hold it against you`), ok: true }); } catch (e) { console.warn('[havenLife] standup', e && e.message); }
       try { if (free && G.canMakeAmends && G.canMakeAmends(vid) && ((G.state.village.amendsDay || {})[vid] !== day())) out.push({ id: 'amends', label: 'Make amends', sub: 'Own what you did', ok: true }); } catch (e) { console.warn('[havenLife] amends', e && e.message); }
       try { if (free && (G.state.village.conflicts || []).find(x => !x.resolved && x.known && (x.a === vid || x.b === vid))) out.push({ id: 'mediate', label: 'Mediate', sub: 'Their quarrel', ok: true }); } catch (e) { console.warn('[havenLife] mediate', e && e.message); }
+      // DIPLOMATIC INCIDENT (villager-learning.js takeSides): say who is right.
+      try {
+        const q = free && G.quarrelSides ? G.quarrelSides(vid) : null;
+        if (q) {
+          const nm = id => G.firstRef ? G.firstRef(id) : G.displayName(id);
+          out.push({ id: 'sides', label: 'Say who is right', sub: 'It ends their quarrel today', ok: true, opts: [[q.them, q.other], [q.other, q.them]].map(([w, l]) => ({ id: w, label: `Side with ${nm(w)}`, sub: `${nm(l)} will hold it against you, and so will whoever they tell` })) });
+        }
+      } catch (e) { console.warn('[havenLife] sides', e && e.message); }
       try {
         const v = G.state.village, heat = Object.keys(v.heat || {}).filter(id => (v.heat[id] || 0) > 0);
         if (free && (v.challenge || heat.length)) out.push({ id: 'support', label: 'Ask for support', sub: 'Stand with you', ok: true }, { id: 'rally', label: 'Rally the village', sub: 'Address everyone', ok: true });
@@ -705,10 +739,13 @@
       if (actId === 'amends') return { ok: !!G.makeAmends(vid) };
       if (actId === 'standup') return { ok: !!G.darkStandUp(vid, G.villagerId) };
       if (actId === 'mediate') return { ok: !!G.mediateConflict(vid) };
+      if (actId === 'sides') return { ok: arg != null && !!G.takeSides(arg), arg };
       if (actId === 'support') return { ok: !!G.askSupport(vid) };
       if (actId === 'rally') return { ok: !!G.rallyVillage() };
       if (actId === 'confront') return { ok: !!G.confrontGossip(vid) };
       if (actId === 'podask') return { ok: !!G.podAsk(vid) };
+      if (actId === 'sendhome') { const r = G.sendHome(vid); return { ok: !!(r && r.ok), result: r }; }
+      if (actId === 'dismiss') { const r = G.dismissFromParty(vid); return { ok: !!(r && r.ok), result: r }; }
       return { ok: false };
     },
 
@@ -807,6 +844,8 @@
           let sub = `A ${tp.seat} seat today; ${nd ? nd + (nd === 1 ? ' door' : ' doors') + ' open' : 'no door open yet'}`;
           if (tp.overtime) sub += `; overtime ×${tp.overtime}, standing −${tp.standingCost}`;
           if (tp.key) sub += '; the key is yours';
+          // THE SEAT READ (2026-12-26): what sitting today and waiting would do, in words (table.js tableSeatRead).
+          if (tp.read) sub += '. ' + tp.read;
           out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });
         }
       } catch (e) { console.warn('[havenLife] table', e && e.message); }
@@ -880,7 +919,11 @@
           const sub = l.subordinate === 'haven';
           const other = sub ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null));
           const nm = G._ovName ? G._ovName(other) : 'them';
-          if (sub && !(l.tributePaidWeek >= wk)) out.push({ id: 'tribute:' + l.id, label: `Pay tribute to ${nm}`, sub: `${num(l.tributeKcalPerWeek || 0)} kcal/wk, due`, ok: true });
+          // The week's tribute is a card now (tributeWeek.js, havenAsks
+          // 'tributeweek'): one decision when it falls due, priced in nights.
+          // The row stays only for a week already answered short and still
+          // open (Haven may top it up), never as a second way to answer.
+          if (sub && !(l.tributePaidWeek >= wk) && l.weekAnswer && l.weekAnswer.week === wk && (l.weekAnswer.how === 'part')) out.push({ id: 'tribute:' + l.id, label: `Pay the rest to ${nm}`, sub: `${num(Math.max(0, (l.tributeKcalPerWeek || 0) - (l.tributeWeek === wk ? (l.tributePaidKcal || 0) : 0)))} kcal. ${(G.havenTakeWords ? G.havenTakeWords(Math.max(0, (l.tributeKcalPerWeek || 0) - (l.tributeWeek === wk ? (l.tributePaidKcal || 0) : 0))) : '')}`, ok: true });
           if (!sub) {
             const tended = l.tendedWeek >= wk;
             out.push({ id: 'grain:' + l.id, label: `Send grain to ${nm} (1,500 kcal)`, sub: tended ? 'Sent this week' : 'Their trust', ok: !tended, why: tended ? 'Already sent this week.' : '' });
@@ -1169,7 +1212,13 @@
       if (k === 'markers') { for (const gr of G.graves()) G.examineGrave(gr.id); return { ok: true }; }
       if (k === 'shelter') { const r = G.buildShelter(); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'storage') { const r = G.startStorageBuild(); return { ok: !!(r && r.ok), result: r }; }
-      if (k === 'tribute') return { ok: !!G.payTribute(a) };
+      if (k === 'tribute') {
+        // The rest of a week answered with part (the row exists only then).
+        const l = (G.hierarchyState ? G.hierarchyState() : []).find(x => x && x.id === a);
+        const wk = G._week ? G._week() : 0;
+        const rest = l ? Math.max(0, (l.tributeKcalPerWeek || 0) - (l.tributeWeek === wk ? (l.tributePaidKcal || 0) : 0)) : null;
+        return { ok: !!G.payTribute(a, rest) };
+      }
       if (k === 'grain') return { ok: !!G.tendLink(a) };
       if (k === 'back') { const r = G.tableFacilitate(a, b); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'table') { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat(); if (r && !r.ok && r.msg) G.say(r.msg); return { ok: !(r && r.ok === false), result: r }; }

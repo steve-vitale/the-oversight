@@ -60,6 +60,7 @@ const { harmScore } = require('./risk-aware');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const { answerDepth } = require('./depth-choice');
+const VN = require('./vile-need');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -392,12 +393,83 @@ function warned(Game) {
   const s = Game.state.scholar || {}, cap = (Game.kcalCap && Game.kcalCap()) || 2000;
   return { hungry: (s.kcal || 0) <= cap * HEED_KCAL, thirsty: (s.hydration || 0) < HEED_HYD };
 }
+// Home is the haven tile itself (w12 2026-12-27). Game.playerAtHaven() is
+// the narration gate, true within a step of Haven; one step off, Enter and
+// Fill Water both refuse ("No water here"), and the bearer sat at Water 0
+// for days beside a full cistern (capable 77311, 77316, 77302 on the water
+// re-measure). A player sees they are a step off and takes the step.
+// CAP_HOMENEAR=1 is the old bot.
+function onHavenTile(Game) {
+  if (process.env.CAP_HOMENEAR === '1') return Game.playerAtHaven();
+  const v = Game.state.village || {};
+  if (!Game.map) return Game.playerAtHaven();
+  return Game.map.px === (v.px != null ? v.px : 4) && Game.map.py === (v.py != null ? v.py : 4);
+}
+function stepOnHaven(Game, ctx) {
+  if (onHavenTile(Game) || !Game.playerAtHaven()) return false;
+  const v = Game.state.village || {};
+  try { Game.travelTo(v.px != null ? v.px : 4, v.py != null ? v.py : 4); } catch (e) { note(ctx, 'step on haven: ' + e.message); }
+  const ok = onHavenTile(Game);
+  bump(ctx, ok ? 'capStepOnHaven' : 'capStepOnHavenRefused');
+  return ok;
+}
+// Room for a bottle (w12 2026-12-27): Fill Water refuses a full pack and
+// says so ("Drink some or drop weight before filling"); the bearer pressed
+// it every part at Water 0 inside the hall (capable 77312: 19.3 of 20 kg,
+// five stripped hides). Make room as the line says: drink what is carried;
+// then the pack's materials go into the hall's stash, heaviest first; then
+// the heaviest thing that is not food, a weapon, armour, a tool, medicine or
+// bonded is left. CAP_NOROOM=1 is the old bot.
+function roomForWater(Game, ctx) {
+  if (process.env.CAP_NOROOM === '1' || !Game.canCarry || Game.canCarry(1)) return true;
+  const s = Game.state.scholar || {};
+  bump(ctx, 'capRoomNeed');
+  for (let i = 0; i < 6 && !Game.canCarry(1) && (s.water || []).length; i++) {
+    const n0 = s.water.length;
+    try { Game.doAction('drink'); } catch (e) { note(ctx, 'room drink: ' + e.message); }
+    if ((s.water || []).length >= n0) break;
+    bump(ctx, 'capRoomDrank');
+  }
+  if (!Game.canCarry(1) && Game.donateMaterial) {
+    const by = {};
+    for (const it of (s.inventory || [])) {
+      if (!it || !it.material || it.bonded) continue;
+      const x = by[it.material] || (by[it.material] = { mat: it.material, units: 0, w: 0 });
+      x.units += it.units || 1; x.w += (it.kg || 0.1) * (it.units || 1);
+    }
+    for (const x of Object.values(by).sort((a, b) => b.w - a.w)) {
+      if (Game.canCarry(1)) break;
+      const k0 = Game.packWeight();
+      try { Game.donateMaterial(x.mat, x.units); } catch (e) { note(ctx, 'room stash: ' + e.message); }
+      if (Game.packWeight() < k0) bump(ctx, 'capRoomStashed');
+    }
+  }
+  for (let i = 0; i < 6 && !Game.canCarry(1); i++) {
+    const inv = s.inventory || [];
+    let best = -1, bw = 0;
+    inv.forEach((it, idx) => {
+      if (!it || it.bonded || it.material || (it.kcalEach || 0) > 0 || it.edible) return;
+      try { if ((Game.isWeapon && Game.isWeapon(it)) || (Game.isStashableArmor && Game.isStashableArmor(it)) || (Game.isStashableTool && Game.isStashableTool(it)) || (Game.isMedicine && Game.isMedicine(it)) || (Game.isKeepsake && Game.isKeepsake(it))) return; } catch (e) { note(ctx, 'room kind: ' + e.message); return; }
+      const w = (it.kg || 0.1) * (it.units == null ? 1 : it.units);
+      if (w > bw) { bw = w; best = idx; }
+    });
+    if (best < 0) break;
+    const n0 = inv.length;
+    try { Game.dropItem(best); } catch (e) { note(ctx, 'room drop: ' + e.message); }
+    if ((s.inventory || []).length >= n0) break;
+    bump(ctx, 'capRoomDropped');
+  }
+  const ok = Game.canCarry(1);
+  if (!ok) bump(ctx, 'capRoomNone');
+  return ok;
+}
 function heedWarnings(Game, ctx) {
   if (process.env.CAP_NOHEED === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return null;
   let w = warned(Game);
   if (!w.hungry && !w.thirsty) return null;
   bump(ctx, 'capWarned');
-  if (!Game.playerAtHaven()) {
+  stepOnHaven(Game, ctx);
+  if (!onHavenTile(Game)) {
     if (w.hungry && packKcalOf(Game) > 0) { try { C.competentEat(Game); } catch (e) { note(ctx, 'heed eat: ' + e.message); } }
     w = warned(Game);
     const s = Game.state.scholar || {};
@@ -408,9 +480,10 @@ function heedWarnings(Game, ctx) {
     if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');
     try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
-    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }
+    if (!onHavenTile(Game)) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
-    if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
+    stepOnHaven(Game, ctx);
+    if (!onHavenTile(Game)) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
   }
   const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0, warnedThirst = w.thirsty;
   // Outside the hall: competent's doorstep step (in, eat, drink). Inside
@@ -420,7 +493,7 @@ function heedWarnings(Game, ctx) {
   if (w.hungry) { try { C.competentEat(Game); } catch (e) { note(ctx, 'heed eat: ' + e.message); } }
   if (w.thirsty) {
     // The well, as competent's drinkSafe drinks it: fill, boil, drink.
-    try { if ((s.water || []).length < 3) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
+    try { if ((s.water || []).length < 3 && roomForWater(Game, ctx)) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
     try { if ((s.water || []).length) { if (C.canBoilHere(Game)) Game.boilWater(); else bump(ctx, 'capHeedNoFire'); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
   }
   if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);
@@ -525,6 +598,7 @@ function carryOut(Game, ctx) {
     if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0 || it.edible === false || it.plantId === 'meat_human') return -1;
     if (it.gardenShares && (it.needsCooking || it.safe === false || it.diseaseRisk || it.poisonRisk || it.parasiteRisk)) return -1;
     try { if (Game.isSpoiled && Game.isSpoiled(it)) return -1; } catch (e) { note(ctx, 'carry spoiled: ' + e.message); }
+    if (it.foodKind === 'meat' && it.diseaseRisk) return -1; // the row says it is raw
     const fs = it.foodState || '';
     if (fs === 'cooked' || fs === 'smoked' || fs === 'preserved' || fs === 'rendered') return 3;
     if (fs === 'raw' && String(it.plantId || '').startsWith('meat_')) return -1;
@@ -634,13 +708,14 @@ const ACTION_PLAN = {
   'god.no_lies': (I) => (I.n('god.no_lies') < 1 && I.mons.some(m => m.telegraph) ? 6.5 : null),
   'god.rally_cry': (I) => ((I.f.fighters || []).filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled).length >= 1 && I.turn <= 3 ? 7 : null),
   'god.buy_passage': (I) => (I.outmatched ? 9 : null),
-  'animal_ken.calm_beast': (I) => { const m = (I.f.fighters || []).find(x => x && x.alive && !x.fled && x.kind !== 'monster' && x.kind !== 'player' && x.kind !== 'villager' && x.key !== 'p'); return m ? { s: 6, t: m.key } : null; },
+  // animal_ken.calm_beast: no fight score. Calm is not a fight verb (w12
+  // 2026-12-27): it reaches an animal on the hunt, never a fighter.
 };
 
 // Before running from a fight we can't win: one try at a verb that ends
-// it (talk it down, calm it) or stalls the pursuers (stun, blind, hesitate).
+// it (talk it down) or stalls the pursuers (stun, blind, hesitate).
 const ESCAPE_ACTIONS = {
-  'peacemaker.walk_in': 1, 'animal_ken.calm_beast': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1,
+  'peacemaker.walk_in': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1,
   'pocket_sand.throw_sand': 1, 'fear_aura.loom': 1, 'intimidating_presence.stare_down': 1,
   'keepsake.hold': 1, // anchor L2: the flee through the edge can't be cut off
   'keepsake.find_the_gap': 1, // wayfinding L2: open ground before the run
@@ -793,6 +868,8 @@ function capableFight(Game, ctx) {
   if (st.hpEnd != null && st.hpEnd - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = st.hpEnd - (p.hp || 0);
   const mons = liveMons(f);
   if (!mons.length) return withEnv(() => C.competent.fight(Game, ctx));
+  // The Strike is counting your still rounds, and the card says so: keep them.
+  if (mons.some(m => m.sigStrike && m.sigStrike.still) && Game.tbPlayerWait() !== false) return true;
   // 1. real flee (an escape ability gets one try first)
   let flee = false;
   try { flee = shouldFlee(Game, ctx, st, f, p, mons); } catch (e) { note(ctx, 'shouldFlee: ' + e.message); }
@@ -1275,12 +1352,25 @@ function stakesOnScreen(prompt) {
 // the price.
 const DOOR_HAVE = { feared: [12.6, 0.76], beloved: [11.6, 1.29], witness: [12.4, 1.08], indispensable: [11.9, 1.36], relay: [11.0, 1.05], storm: [13.4, 0.97] };
 const DOOR_CLIMB = { 'beloved/dark': 17, defiant: 12 };
-function doorMargin(Game, pid, price) {
+// THE DOOR'S REACH (the lead's call (b), 2026-12-26; evidence/2026-12-26/
+// sit-seen). DOOR_HAVE is a fit over runs, so it carries the average run's
+// reads and not this run's: on 75710 the bot took Feared (one read met, 14 of
+// 17) over Beloved (both met, 18 of 19). A door's close is its opening price,
+// plus the climb its beats give with the best answers, plus 2 for each read
+// met. The reads are counted from the door list ("(you have N)"), so nothing
+// a player cannot see is used. DOOR_CLIMB0 is that climb at price 0 on the
+// light road, walked on the real game (test-table-door-reach re-walks it and
+// fails when the game's beats move). A door missing here keeps the fit.
+// CAPABLE_DOOR_REACH=0 restores the fit.
+const DOOR_CLIMB0 = { feared: 7, beloved: 9, witness: 9, indispensable: 10, relay: 8, assimilated: 7, defiant: 9, storm: 9 };
+const READ_GAIN = 2;
+function doorMargin(Game, pid, price, met) {
   if (typeof Game.tableBar !== 'function') return null;
   const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
   const branch = br.branch || 'light';
   const b = Game.tableBar({ path: pid, branch, opening: { path: pid }, meters: {} });
   if (!b || b.bar == null) return null;
+  if (met != null && branch === 'light' && DOOR_CLIMB0[pid] != null && process.env.CAPABLE_DOOR_REACH !== '0') return DOOR_CLIMB0[pid] + price + READ_GAIN * met - b.bar;
   const fit = branch === 'light' ? DOOR_HAVE[pid] : null;
   const climb = DOOR_CLIMB[pid + '/' + branch] != null ? DOOR_CLIMB[pid + '/' + branch] : (DOOR_CLIMB[pid] != null ? DOOR_CLIMB[pid] : 12);
   const have = fit ? fit[0] + fit[1] * price : price + climb;
@@ -1288,6 +1378,12 @@ function doorMargin(Game, pid, price) {
 }
 function doorBarTerm(Game, pid, d) {
   if (process.env.CAPABLE_READ_BAR === '0' || !d || !d.priced) return 0;
+  if (process.env.CAPABLE_DOOR_REACH !== '0') {
+    const reach = doorMargin(Game, pid, d.price, d.met);
+    // Ranked by the reach against the bar: the door nearest to carrying wins
+    // even when none carries; past a safe margin of 2, no extra pull.
+    if (reach != null && DOOR_CLIMB0[pid] != null) return 4 * Math.max(-10, Math.min(2, reach));
+  }
   const margin = doorMargin(Game, pid, d.price);
   if (margin == null) return 0;
   return 4 * Math.max(-3, Math.min(2, margin));
@@ -1374,8 +1470,11 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       const doors = doorsOnScreen(prompt);
       const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
       const d = nm ? doors[nm] : null;
-      if (d) sc += d.price * 2 + d.met * 3;
       // ctx.capReadBar === false (doorseek.js): a risk-taker that does not read the bar.
+      const reads = !(ctx && ctx.capReadBar === false) && process.env.CAPABLE_READ_BAR !== '0' && process.env.CAPABLE_DOOR_REACH !== '0' && d && d.priced && DOOR_CLIMB0[pid] != null && doorMargin(Game, pid, d.price, d.met) != null;
+      // With the reach read, price and reads count only through it (a small
+      // price tiebreak); without it, as before.
+      if (d) sc += reads ? d.price * 0.5 : d.price * 2 + d.met * 3;
       const bt = (ctx && ctx.capReadBar === false) ? 0 : doorBarTerm(Game, pid, d);
       sc += bt;
       if (ctx) ctx._barTerm = bt;
@@ -1554,6 +1653,24 @@ function greedyWaits(Game, pv, force) {
   return true;
 }
 const { priceReady: tablePriceReady } = require('./table-judgment');
+// THE WAIT'S GUARD (the lead's call (c), 2026-12-26; agent decision, not
+// Steve's words). VETGUARD's lesson (r49: the endgame's fights eat the living
+// veterans the price counts while the bot defers) applied to every wait at
+// the Table, not only the greedy one: once the seat is ready and the bot is
+// holding (for the full seat, or for the lesser seat's row to stop
+// improving), it remembers the most living veterans it has had during the
+// wait; if one of them dies, it stops waiting and sits with what is left.
+// It is a sit rule only. It never refuses a fight, so it cannot make the bot
+// hide from the fights the seat needs: it changes nothing until a veteran
+// is already lost. A player sees the death on the screen. Reset when the seat
+// is not ready. CAPABLE_WAIT_VETGUARD=0 turns it off.
+function waitVetsFell(Game, ctx, ready) {
+  if (process.env.CAPABLE_WAIT_VETGUARD === '0') return false;
+  if (!ready) { ctx.capWaitVetPeak = null; return false; }
+  const v = livingVeterans(Game);
+  if (ctx.capWaitVetPeak == null || v > ctx.capWaitVetPeak) ctx.capWaitVetPeak = v;
+  return v < ctx.capWaitVetPeak;
+}
 function tableRoad(Game, ctx) {
   try {
     const pg = Game.progState ? Game.progState() : {};
@@ -1571,9 +1688,11 @@ function tableRoad(Game, ctx) {
         // ctx.capGreedy / ctx.capHoldFull (2026-11-16, reference.js and
         // reference-dark.js): a policy may turn greedy waiting on, or supply
         // its own full-seat hold rule. Unset in capable: unchanged behavior.
-        if (pv.ready && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
-        else if (pv.ready && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
-        else if (pv.ready && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
+        const vetsFell = waitVetsFell(Game, ctx, !!pv.ready);
+        if (vetsFell) bump(ctx, 'capWaitVetGuard');
+        if (pv.ready && !vetsFell && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        else if (pv.ready && !vetsFell && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
+        else if (pv.ready && !vetsFell && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
           if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = seatKind; }
@@ -1891,6 +2010,7 @@ const capable = Object.assign({}, BASE, {
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
     ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
+    try { VN.press(Game, ctx); } catch (e) { note(ctx, 'vile-need: ' + e.message); } // VILENEED=1 only
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
     // Ammo before the bow (ammo-stock.js): stones from the stash for a
     // sling, arrows or bolts made at the Craft row, before the base's
@@ -1906,6 +2026,7 @@ const capable = Object.assign({}, BASE, {
     putByForWinter(Game, ctx);
     buildBins(Game, ctx);
     feedIt(Game, ctx);
+    sendHomeWhenOffered(Game, ctx);
     // Before the night: the warnings again (the night burns what is left).
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
   },
@@ -1921,6 +2042,31 @@ const capable = Object.assign({}, BASE, {
   },
   contest: capableContest,
 });
+
+// sendHomeWhenOffered(Game, ctx) (w12 2026-12-26, send-home rebuild): at
+// the evening, someone travelling with you whose card shows "Send them home
+// to help" (it shows only when their work really goes undone, party.js
+// partyCostLine) is sent home from that card, if the stores read under 3
+// days (the evening header's figure, pantryDaysEstimate). A game without the
+// row presses nothing: sendHomeNoChoice counts the evenings someone was
+// with you while the stores read low.
+function sendHomeWhenOffered(Game, ctx) {
+  try {
+    if (Game.over || (Game.tbfight && !Game.tbfight.over)) return;
+    const pd = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : 0;
+    if (pd >= 3) return;
+    const v = Game.state.village || {};
+    const withYou = [...new Set([...(v.party || []), ...(v.followers || [])])];
+    if (!withYou.length) return;
+    if (typeof Game.havenPersonActs !== 'function' || typeof Game.sendHome !== 'function') { bump(ctx, 'sendHomeNoChoice'); return; }
+    for (const vid of withYou) {
+      const row = (Game.havenPersonActs(vid) || []).find(a => a.id === 'sendhome');
+      if (!row) continue;
+      const r = Game.havenPersonDo(vid, 'sendhome');
+      bump(ctx, r && r.ok ? 'sendHomeDone' : 'sendHomeFailed');
+    }
+  } catch (e) { note(ctx, 'sendHome: ' + e.message); }
+}
 
 // buildBins(Game, ctx) (2026-12-17): a capable player sets Haven to build
 // bigger bins when the pantry sits near its cap, the same door the Haven
@@ -2123,4 +2269,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, onHavenTile, stepOnHaven, roomForWater, sendHomeWhenOffered, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
