@@ -74,29 +74,45 @@ const K = require('./lib'), T = K.reporter('today line');
   T.ok('a death registered by the game reaches the line', grieving(a) && !grieving(b), line(a) + ' / ' + line(b));
 
   T.section('3. Looking changes nothing; every line is backed by a record');
-  K.newRun(G);
-  const real = Math.random; let bad = [], said = 0, looks = 0, changed = 0, draws = 0;
-  for (let d = 0; d < 12 && !G.over; d++) {
-    for (let p = 0; p < 4 && !G.over; p++) {
-      const V = G.state.village, day = G.state.scholar.day;
-      for (const id of V.roster.filter(x => x !== G.villagerId)) {
-        G.npcNeeds(id); G.corpses(); // made on first use, by any screen
-        const before = JSON.stringify(G.state);
-        Math.random = () => { draws++; return real(); };
-        let l; try { l = G.personActivityLine(id); } finally { Math.random = real; }
-        looks++; if (JSON.stringify(G.state) !== before) changed++;
-        if (!WORK.test(l)) continue;
-        said++;
-        const o = (V.objectives || {})[id] || {}, w = (V.workedToday || {})[id] || {}, k = (V.assignments || {})[id] || {};
-        const backed = / today\.$/.test(l) ? (w.day === day || k.lastDay === day) : (o.kind === 'HAVEN_CHORE' && o.state === 'indoor');
-        if (!backed || (V.away || {})[id]) bad.push(day + ' ' + l);
+  // Several games, not one: how many people are seen at work in a single
+  // twelve days swings from 5 to 52, and depends on the draws of that game.
+  const real = Math.random, OWN = ['visit', 'leave', 'seek', 'explore', 'expedition'];
+  const LOOKS = 1000, SEEN = 6 / 308; // the share asked of the one game before (more than 5 of its 308 looks)
+  const backed = (l, id) => {
+    const V = G.state.village, day = G.state.scholar.day;
+    const o = (V.objectives || {})[id] || {}, w = (V.workedToday || {})[id] || {}, k = (V.assignments || {})[id] || {};
+    return !(V.away || {})[id] && (/ today\.$/.test(l) ? (w.day === day || k.lastDay === day) : (o.kind === 'HAVEN_CHORE' && o.state === 'indoor'));
+  };
+  const bad = [], unread = new Set(); let said = 0, looks = 0, changed = 0, draws = 0, games = 0, idle = 0;
+  while (looks < LOOKS && games++ < 12) {
+    K.newRun(G);
+    for (let d = 0; d < 12 && !G.over; d++) {
+      for (let p = 0; p < 4 && !G.over; p++) {
+        const V = G.state.village, day = G.state.scholar.day;
+        for (const id of V.roster.filter(x => x !== G.villagerId)) {
+          G.npcNeeds(id); G.corpses(); // made on first use, by any screen
+          const before = JSON.stringify(G.state);
+          Math.random = () => { draws++; return real(); };
+          let l; try { l = G.personActivityLine(id); } finally { Math.random = real; }
+          looks++; if (JSON.stringify(G.state) !== before) changed++;
+          // work the game put on record today that the line has no words for
+          const w = (V.workedToday || {})[id];
+          if (w && w.day === day && !(V.away || {})[id] && !OWN.includes(w.task) && !G.todayLine(id)) unread.add(w.task);
+          if (!WORK.test(l)) { if (!backed('They have been cooking today.', id)) idle++; continue; }
+          said++;
+          if (!backed(l, id)) bad.push(day + ' ' + l);
+        }
+        if (p < 3) G.advancePart();
       }
-      if (p < 3) G.advancePart();
+      G.state.scholar.kcal = 2500; G.state.scholar.hydration = 100; G.state.scholar.health = 100;
+      G.endDay();
     }
-    G.state.scholar.kcal = 2500; G.state.scholar.hydration = 100; G.state.scholar.health = 100;
-    G.endDay();
   }
-  T.ok('looking draws nothing and writes nothing', looks > 50 && !draws && !changed, JSON.stringify({ looks, draws, changed }));
-  T.ok('real days show real work, and none without a record', said > 5 && !bad.length, said + ' of ' + looks + ' ' + bad.slice(0, 3).join(' / '));
+  const tally = said + ' of ' + looks + ' in ' + games + ' games ';
+  T.ok('looking draws nothing and writes nothing', looks >= LOOKS && !draws && !changed, JSON.stringify({ looks, draws, changed }));
+  T.ok('real days show real work', said >= looks * SEEN, tally);
+  T.ok('...and none without a record', said > 0 && !bad.length, tally + bad.slice(0, 3).join(' / '));
+  T.ok('control: the same line on somebody with no record would be caught', idle > 0);
+  T.ok('all work on record is work the line can read', !unread.size, [...unread].join(' '));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
