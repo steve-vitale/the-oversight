@@ -6,6 +6,7 @@
 //   - Game.beatOf(vid) -> current beat {tag, topic, line}
 //   - Game.bridgeLine(vid, fromTopic) -> contextual bridge when leaving a topic
 //   - Game.convoBridgeLines() -> all bridge lines, flat (memory-quote gate)
+//   - Game.convoMysteryOf(line) -> what an unexplained line is about, or null
 //   - Game.beatMenuResponses(vid) -> beat+topic aware replies with variation
 // rules:
 //   - tag_at_source: every NPC line is tagged when generated, not classified after the fact (code: convo-beats.js wrapOpening/wrapThreadBeat, Steve 2026-10-06)
@@ -378,6 +379,15 @@
     },
   };
 
+  // convoMysteryOf(line): what a line nobody can explain is about (monsters,
+  // system, situation), or null. Which lines those are is written in
+  // characterGen.json (mysteries), never guessed from a word: "strange" is
+  // also in "strangers", and the thing at the treeline had no such word.
+  Game.convoMysteryOf = function (line) {
+    const said = String(line || ''), all = ((this.data || {}).characterGen || {}).mysteries || {};
+    return Object.keys(all).find(k => all[k].some(l => said.includes(l))) || null;
+  };
+
   // beatMenuResponses: the beat+topic matrix menu builder. Called by
   // Game.buildMenu (conversation.js) — no longer an override of anything.
   // Questions and offers-with-machinery still defer (existing handlers).
@@ -527,8 +537,7 @@
     }
     // Theorize surfaces contextually on mystery beats.
     if (tag === 'news') {
-      const text = beat.line ? String(beat.line).toLowerCase() : '';
-      if (/system|monster|strange|weird|don't understand|why/.test(text) && !seen.has('dlg:theorize')) {
+      if (this.convoMysteryOf(beat.line) && !seen.has('dlg:theorize')) {
         out.push({ id: 'dlg:theorize', label: '"What do you think it means?"' });
       }
     }
