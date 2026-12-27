@@ -45042,7 +45042,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const who = near.f.kind === 'player' ? 'you' : near.f.name;
       this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
     },
+    // An electric burst runs through water (the eel): it reaches its own
+    // squares, the water, and the wet edge beside it. Dry ground is out of it,
+    // as its counter says.
+    tbShockCells(f, cells) {
+      const d = this.genDetail(this.map.px, this.map.py), own = new Set(this.fighterTiles(f).map(([x, y]) => x + ',' + y));
+      const water = (x, y) => !!d[y] && d[y][x] === 'water' && !this.tbTerrainAt(x, y);
+      return cells.filter(c => {
+        if (own.has(c.cx + ',' + c.cy)) return true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (water(c.cx + dx, c.cy + dy)) return true;
+        return false;
+      });
+    },
     tbPatternCells(f, pattern, tx, ty) {
+      if (pattern.burstStyle === 'discharge') return this.tbShockCells(f, this.tbPatternCells(f, { ...pattern, burstStyle: null }, tx, ty));
       if (f.battleSize) {
         const size = this.fighterSize(f);
         if (pattern.type === 'burst' || pattern.type === 'ambush') {
@@ -46633,7 +46646,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // telegraph engine, and the codex gates are all shared.
 
     // Advance-until range per monster: burst monsters close to their blast
-    // (radius + 1) instead of declaring at nothing. Other monsters keep the
+    // (its radius) instead of declaring at nothing. Other monsters keep the
     // generic want — their batches own their tuning.
     encWantRange(m, pat) {
       if (pat.type === 'melee') return pat.reach || 1;
@@ -46642,7 +46655,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // spear reach. Bombarding from 3 made them unhittable; the fight is a
       // brawl around the hum, not a siege.
       if (pat.type === 'burst' && this.humiceIs(m)) return 2;
-      if (pat.type === 'burst' && this.toadIs(m)) return (pat.radius || 2) + 1;
       // FOCUS GROUP CLOSE (longsim scale-wall r19 arm 1, 2026-10-14): the
       // lead's Deliberation is a SELF-CENTERED burst (radius 1 — patternCells
       // centers burst on the attacker), but the default want-range for burst
@@ -46656,6 +46668,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Steve's rule: monsters were sent to fight — the group closes; it
       // never leaves, never disengages. FOCUSGROUP_CLOSE=0 disables (RED).
       if (pat.type === 'burst' && this.focusGroupIs(m) && this.focusGroupCloseOn()) return pat.radius || 1;
+      // A burst spreads from the beast's own square, so it comes in until the
+      // spread can reach you. From further off it burst over empty ground for
+      // the whole fight (the toad one square short, the Drum-Belly three).
+      // Wide beasts keep their own distance here.
+      if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;
       return 4;
     },
     // FOCUS-GROUP CLOSE gate (longsim scale-wall r19 arm 1, 2026-10-14):
