@@ -140,9 +140,9 @@ People ask to join when their own village starves or runs short (membership.js
 applicantMotives). Neighbours whose snares now hold something run short less
 often. That is cause B, and it fits; it was not switched off alone to prove it.
 
-**And the neighbours' snare meat is over-counted.** simVillageDay and
-_linkedVillageWeek already feed a village by all of its people working the
-whole day; the snare's catch comes on top, though somebody had to walk it. It
+**And the neighbours' snare meat is counted twice.** simVillageDay already
+covers "ranging, traps, and work the sim doesn't map" with up to 60% of a
+village's need a day; the snare's catch (havenSnareDaily) comes on top. It
 is also added as the whole animal, where Haven's own trappers count the meat
 (workFood.hunt.meatShare, 0.6). In the eastern woodland it has been so all along
 (46 to 66 catches a run in the base); elsewhere the snares held nothing, which hid it.
