@@ -854,8 +854,8 @@
    "area": "table",
    "why": "the lesser seat needs a recognised god class",
    "file": "src/js/table.js",
-   "find": "const lesser = w1 >= 4 && w2 >= 4",
-   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && w1 >= 4 && w2 >= 4",
+   "find": "const lesser = !gaps.early && !gaps.late",
+   "replace": "const lesser = !!(this.godpathClass && this.godpathClass('player')) && !gaps.early && !gaps.late",
    "mustKill": "\"the table prices the run, never gates on godhood\" (AGENTS.md, docs/TABLE.md)"
   },
   {
@@ -863,8 +863,8 @@
    "area": "table",
    "why": "the lesser seat no longer asks for the late war",
    "file": "src/js/table.js",
-   "find": "w3 >= 3 && w4 >= 2 && w5 >= 1 && contestsN >= 3",
-   "replace": "w3 >= 3 && contestsN >= 3",
+   "find": "const late = w(3) < 3 || w(4) < 2 || w(5) < 1;",
+   "replace": "const late = w(3) < 3;",
    "checks": [
     {
      "cmd": "scripts/test-table-seat-rules.js"
