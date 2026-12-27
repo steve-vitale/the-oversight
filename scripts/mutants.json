@@ -8741,7 +8741,7 @@
    "area": "food",
    "why": "the food trip is never offered at the dawn pick",
    "file": "src/js/villager-objectives.js",
-   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; }",
+   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry, owedFood ? { owed: true } : null) : null; }",
    "replace": "try { wfPicks = null; }",
    "checks": [
     {
@@ -42414,7 +42414,7 @@
   },
   {
    "id": "sh-bot-ignores-stores",
-   "area": "villages",
+   "area": "instruments",
    "why": "The bots press only on an evening the stores read under 3 days.",
    "file": "scripts/policies/capable.js",
    "find": "    if (pd >= 3) return;",
@@ -42427,7 +42427,7 @@
   },
   {
    "id": "sh-bot-ignores-card",
-   "area": "villages",
+   "area": "instruments",
    "why": "The bots press only where the card offers it.",
    "file": "scripts/policies/playloop.js",
    "find": "      if (!row) continue;",
@@ -42440,7 +42440,7 @@
   },
   {
    "id": "sh-capable-ignores-card",
-   "area": "villages",
+   "area": "instruments",
    "why": "The capable bot presses only where the card offers it.",
    "file": "scripts/policies/capable.js",
    "find": "      if (!row) continue;\r\n      const r = Game.havenPersonDo(vid, 'sendhome');",
