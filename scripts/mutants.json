@@ -30621,8 +30621,8 @@
    "area": "combat",
    "why": "The line under the foe says a blow is coming 'at where you stand' when it will miss, and nothing when it will land: the scene reads 'does it miss' as 'does it hit' (test-fight-tell-where.js: never 'at where you stand' for a blow that misses).",
    "file": "src/js/fightChoices.js",
-   "find": "clearSquare(m, tg, p.mx, p.my, []) === false : null, //",
-   "replace": "clearSquare(m, tg, p.mx, p.my, []) : null, //",
+   "find": "    if (c !== null) return c === false;\n",
+   "replace": "    if (c !== null) return c;\n",
    "checks": [
     {
      "cmd": "scripts/godpath/test-fight-tell-where.js"
@@ -46123,8 +46123,8 @@
    "area": "combat",
    "why": "The Herald's own words no longer say whom the blow goes for, which every other foe's line does (test-herald-omens.js: followed by whom it goes for).",
    "file": "src/js/playloop-fight.js",
-   "find": "${t.here ? ' You are standing in it.' : !t.goes ? ''",
-   "replace": "${t.here ? ' You are standing in it.' : true ? ''",
+   "find": "' You are standing in it.') : !t.goes ? ''",
+   "replace": "' You are standing in it.') : true ? ''",
    "checks": [
     {
      "cmd": "scripts/godpath/test-herald-omens.js"
@@ -46739,6 +46739,32 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-beasts-close-to-reach.js"
+    }
+   ]
+  },
+  {
+   "id": "tell-closest-lands-unsaid",
+   "area": "combat",
+   "why": "A blow re-aimed at the nearest as it lands, with you the nearest, lands where you stand: the line must say so (the belltoad's Lunge named you as the nearest and never said where it lands; w8 2026-12-27).",
+   "file": "src/js/fightChoices.js",
+   "find": "    if (!goes || !goes.closest) return null;\n",
+   "replace": "    return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-tell-where.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-card-back-twice",
+   "area": "combat",
+   "why": "A move put up front for what you know works is not offered again in its own place (Back off showed twice on the living wire's card; w8 2026-12-27).",
+   "file": "src/js/playloop-fight.js",
+   "find": "if (c && !main.includes(c) && main.length < max) main.push(c); }",
+   "replace": "if (c && main.length < max) main.push(c); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-card-once.js"
     }
    ]
   }

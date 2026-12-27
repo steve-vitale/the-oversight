@@ -303,6 +303,21 @@
     return { key: o.key, closest, who: o === R.p ? 'you' : short(o) + (twin ? ` (${whereFrom(R.p, o.mx, o.my)})` : '') };
   }
 
+  // WHERE IT LANDS, AS THE BOARD STANDS (w8 2026-12-27, the lead's order): clearSquare
+  // answers "does it miss" for a square you might step to, and with company it
+  // promises nothing for a blow re-aimed at the nearest as it lands. Where you stand
+  // now the nearest is known (goesFor, the engine's own rule): the blow lands on its
+  // squares, and those can be yours. The belltoad's Lunge named you as the nearest
+  // and never said it lands where you stand.
+  function hereNow(m, tg, p, goes) {
+    const c = clearSquare(m, tg, p.mx, p.my, []);
+    if (c !== null) return c === false;
+    if (!goes || !goes.closest) return null;
+    const o = G.tbFighter(goes.key);
+    if (!o) return null;
+    return G.tbPatternCells(m, tg.pattern || {}, o.mx, o.my).some(q => q.cx === p.mx && q.cy === p.my);
+  }
+
   // ---------- movement intents ----------
   function wantLabel(n) { return n === 1 ? '1 step' : n + ' steps'; }
   function sideOf(m, p, c) {
@@ -1032,6 +1047,7 @@
       const tg = m.telegraph;
       let tell = null;
       if (tg) {
+        const goes = goesFor(R, m);
         tell = {
           winding: !sweeping(tg) || !((tg.firing || 0) > 0),
           firing: sweeping(tg) && (tg.firing || 0) > 0,
@@ -1039,8 +1055,8 @@
           name: k && G.encAttackName ? G.encAttackName(m, tg.attackName) : null,
           beam: (tg.pattern || {}).type === 'beam' || (tg.pattern || {}).type === 'line',
           angle: typeof tg.angle === 'number' ? tg.angle : null,
-          goes: goesFor(R, m), // {key, who, closest}: the one it is held on, or whoever is nearest just now
-          here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
+          goes, // {key, who, closest}: the one it is held on, or whoever is nearest just now
+          here: k ? hereNow(m, tg, p, goes) : null, // it lands where you stand
           // The Herald's own words for the blow, once it is known (encounter.announces).
           warning: k ? warningOf(m, tg) : null,
         };

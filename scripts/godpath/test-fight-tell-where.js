@@ -44,9 +44,12 @@ const F = require('../lib/fight-fixture');
   // closes to its own blow, so a bearer alone is nearly always inside it and the
   // misses this claim needs came from beasts stopping short. With a party, some
   // blows go for a helper and miss the bearer who stood still.
-  for (const id of FOES) for (let i = 0; i < 2; i++) {
-    Math.random = K.H.mulberry32(9101 * 7919 + i * 104729 + id.length);
-    try { F.meet(G, id, { i, known: true, hp: 4000, party: i ? 2 : 0 }); } catch (e) { wrong.push(id + ' would not start: ' + e.message); continue; }
+  // A third meeting replays the first one's draw with the party beside you (w8
+  // 2026-12-27): the belltoad's Lunge, re-aimed at the nearest as it lands, named
+  // you as the nearest and never said it lands where you stand.
+  for (const id of FOES) for (let i = 0; i < 3; i++) {
+    Math.random = K.H.mulberry32(9101 * 7919 + (i === 2 ? 0 : i) * 104729 + id.length);
+    try { F.meet(G, id, { i: i === 2 ? 0 : i, known: true, hp: 4000, party: i ? 2 : 0 }); } catch (e) { wrong.push(id + ' would not start: ' + e.message); continue; }
     const f = G.tbfight;
     for (let g = 0; f && G.tbfight === f && !f.over && g < 24; g++) {
       if (!G.tbIsPlayerTurn()) { G.tbAdvance(); continue; }
