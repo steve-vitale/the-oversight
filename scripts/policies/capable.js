@@ -1576,6 +1576,24 @@ function greedyWaits(Game, pv, force) {
   return true;
 }
 const { priceReady: tablePriceReady } = require('./table-judgment');
+// THE WAIT'S GUARD (the lead's call (c), 2026-12-26; agent decision, not
+// Steve's words). VETGUARD's lesson (r49: the endgame's fights eat the living
+// veterans the price counts while the bot defers) applied to every wait at
+// the Table, not only the greedy one: once the seat is ready and the bot is
+// holding (for the full seat, or for the lesser seat's row to stop
+// improving), it remembers the most living veterans it has had during the
+// wait; if one of them dies, it stops waiting and sits with what is left.
+// It is a sit rule only. It never refuses a fight, so it cannot make the bot
+// hide from the fights the seat needs: it changes nothing until a veteran
+// is already lost. A player sees the death on the screen. Reset when the seat
+// is not ready. CAPABLE_WAIT_VETGUARD=0 turns it off.
+function waitVetsFell(Game, ctx, ready) {
+  if (process.env.CAPABLE_WAIT_VETGUARD === '0') return false;
+  if (!ready) { ctx.capWaitVetPeak = null; return false; }
+  const v = livingVeterans(Game);
+  if (ctx.capWaitVetPeak == null || v > ctx.capWaitVetPeak) ctx.capWaitVetPeak = v;
+  return v < ctx.capWaitVetPeak;
+}
 function tableRoad(Game, ctx) {
   try {
     const pg = Game.progState ? Game.progState() : {};
@@ -1593,9 +1611,11 @@ function tableRoad(Game, ctx) {
         // ctx.capGreedy / ctx.capHoldFull (2026-11-16, reference.js and
         // reference-dark.js): a policy may turn greedy waiting on, or supply
         // its own full-seat hold rule. Unset in capable: unchanged behavior.
-        if (pv.ready && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
-        else if (pv.ready && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
-        else if (pv.ready && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
+        const vetsFell = waitVetsFell(Game, ctx, !!pv.ready);
+        if (vetsFell) bump(ctx, 'capWaitVetGuard');
+        if (pv.ready && !vetsFell && greedyWaits(Game, pv, !!ctx.capGreedy)) { bump(ctx, 'capGreedyWaits'); ctx.capGreedyMaxTier = Math.max(ctx.capGreedyMaxTier | 0, pv.overtime | 0); }
+        else if (pv.ready && !vetsFell && seatKind !== 'full' && (typeof ctx.capHoldFull === 'function' ? ctx.capHoldFull(Game, pv, missing) : holdsForFullSeat(Game, pv, missing))) { bump(ctx, 'capFullSeatHolds'); }
+        else if (pv.ready && !vetsFell && !tablePriceReady(Game)) { bump(ctx, 'capPriceWaits'); }
         else if (pv.ready) {
           const r = Game.tableTakeSeat();
           if (r && r.ok) { bump(ctx, 'capSeatTaken'); ctx.capSeatDay = day(Game); ctx.capSeatKind = seatKind; }
@@ -2145,4 +2165,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, waitVetsFell, doorMargin, DOOR_CLIMB0, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

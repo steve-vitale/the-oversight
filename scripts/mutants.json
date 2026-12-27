@@ -41543,6 +41543,19 @@
      "cmd": "scripts/godpath/test-table-door-reach.js"
     }
    ]
+  },
+  {
+   "id": "bots-wait-ignores-lost-veteran",
+   "area": "instruments",
+   "why": "the bot keeps holding a ready Table seat after a veteran dies during the wait, so the endgame's fights keep eating what the price counts (VETGUARD r49)",
+   "file": "scripts/policies/capable.js",
+   "find": "  return v < ctx.capWaitVetPeak;\n",
+   "replace": "  return false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-wait-vetguard.js"
+    }
+   ]
   }
  ]
 }
