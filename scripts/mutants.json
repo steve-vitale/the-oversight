@@ -39146,6 +39146,19 @@
    ]
   },
   {
+   "id": "secret-offer-by-words",
+   "area": "conversation",
+   "why": "In a real confession, what the secret is about decides the offer, not its words",
+   "file": "src/js/conversation.js",
+   "find": "return proto.secretKind || (/can't read/.test(proto.secret || '') ? 'cannot_read' : null);",
+   "replace": "return /can't read/.test(proto.secret || '') ? 'cannot_read' : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-journey-deepening-r120-secret-response-20261108.js"
+    }
+   ]
+  },
+  {
    "id": "secret-old-save-forgotten",
    "area": "conversation",
    "why": "a secret saved without its kind is still found",
