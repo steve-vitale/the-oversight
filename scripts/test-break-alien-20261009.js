@@ -18,6 +18,10 @@
 //       you HEARD the name while the system still said "Stranger". Fix:
 //       naming on the feed IS the reveal path — it fires whenever the naming
 //       message is actually heard.
+// 2026-12-27 (w16): the test had been playing without minds.js. In the whole
+// game nobody rolls for the beam: Vex keeps it until the one it is meant for is
+// hurt (dd3b842cf9, apBeamKept), shows that, and then raises it. The scenes
+// below hurt them first, and prove the keeping too.
 // Seeded (RNG installed pre-eval by the harness); SEED env override; 3 seeds.
 // NOTE: apFeedMessage reads global Math.random at call time, so the feed
 // tests script it directly and restore the harness RNG afterwards.
@@ -73,24 +77,23 @@ async function main() {
     Game.apRevealAlien('vex_marlowe', 'test');
     // Round 6: raised at the player one turn (apMaybeBeamAttack), fired
     // down that lane the next (apFireBeam).
-    const pF = { key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, name: 'You', mx: 4, my: 2 }; // adjacent: no ground between
+    const pF = { key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, name: 'You', mx: 4, my: 2 }; // adjacent: no ground between; whole, to begin with
     const aF = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', alive: true, fled: false, _enraged: false, mx: 4, my: 1 };
     Game.tbfight = { fighters: [pF, aF], over: false, _beamCooldown: 0 };
     H.clearLog();
-    // One reset, then repeated rolls (the LCG's consecutive seeds are
-    // correlated — resetting per attempt would re-roll ~the same value).
     RNG.reset(seed);
-    let fired = false, tries = 0;
-    while (!fired && tries < 60) {
-      Game.tbfight._beamCooldown = 0;
-      pF.hp = 100; pF.alive = true;
-      fired = Game.apMaybeBeamAttack(aF);
-      tries++;
-    }
-    assert(fired, 'seed ' + seed + ': beam fires within 60 seeded rolls');
-    assert(pF.hp === 100, 'seed ' + seed + ': the raise alone hurts no one (hp ' + pF.hp + ')');
+    assert(Game.apMaybeBeamAttack(aF) === false && !aF.telegraph && /Too fresh\. Not yet\./.test(H.sayText()), 'seed ' + seed + ': at someone unhurt it stays at their side, and that shows');
+    pF.hp = 80;
+    assert(Game.apMaybeBeamAttack(aF) === true, 'seed ' + seed + ': at someone hurt it is raised, with nothing to roll');
+    assert(pF.hp === 80 && aF.telegraph && aF.telegraph.kind === 'apBeam', 'seed ' + seed + ': the raise alone hurts no one (hp ' + pF.hp + ')');
+    const at = { mx: pF.mx, my: pF.my }, raised = aF.telegraph;
+    pF.mx = 1; pF.my = 6; // out of its lane
+    assert(!raised.cells.some(c => c.cx === 1 && c.cy === 6), 'seed ' + seed + ': fixture: that square is out of the lane');
     Game.apFireBeam(aF);
-    assert(pF.hp < 100, 'seed ' + seed + ': beam damage actually lands (hp ' + pF.hp + ')');
+    assert(pF.hp === 80, 'seed ' + seed + ': out of its lane, it finds no one (hp ' + pF.hp + ')');
+    Object.assign(pF, at); aF.telegraph = raised;
+    Game.apFireBeam(aF);
+    assert(pF.hp < 80, 'seed ' + seed + ': in its lane, the damage lands (hp ' + pF.hp + ')');
     assert(Game.tbfight._beamCooldown === 3, 'seed ' + seed + ': cooldown set to 3 on fire');
     const again = Game.apMaybeBeamAttack(aF);
     assert(again === false, 'seed ' + seed + ': immediate re-fire blocked by cooldown');
@@ -105,19 +108,14 @@ async function main() {
   for (const seed of SEEDS) {
     prime();
     // NOT revealed: ap.known empty
-    const pF = { key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, name: 'You', mx: 4, my: 2 }; // adjacent: no ground between
+    const pF = { key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, name: 'You', mx: 4, my: 2 }; // adjacent: no ground between; whole, to begin with
     const aF = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', alive: true, fled: false, _enraged: false, mx: 4, my: 1 };
     Game.tbfight = { fighters: [pF, aF], over: false, _beamCooldown: 0 };
     H.clearLog();
     RNG.reset(seed);
-    let fired = false, tries = 0;
-    while (!fired && tries < 60) {
-      Game.tbfight._beamCooldown = 0;
-      pF.hp = 100; pF.alive = true;
-      fired = Game.apMaybeBeamAttack(aF);
-      tries++;
-    }
-    assert(fired, 'seed ' + seed + ': beam fires pre-reveal within 60 rolls');
+    assert(Game.apMaybeBeamAttack(aF) === false, 'seed ' + seed + ': unhurt, it stays at their side');
+    pF.hp = 80;
+    assert(Game.apMaybeBeamAttack(aF) === true, 'seed ' + seed + ': the beam is raised pre-reveal');
     Game.apFireBeam(aF);
     const said = H.sayText();
     assert(!/Vex/.test(said) && !/phase lance/i.test(said),
@@ -150,9 +148,10 @@ async function main() {
     const pF = Game.tbFighter('p');
     // Beside it: a clear line (round 6: no line, no raise).
     pF.mx = aF.mx; pF.my = aF.my + (aF.my < 8 ? 1 : -1);
+    pF.hp = Game.state.scholar.health = 80; // hurt: what Vex waits for
     const hp0 = pF.hp;
     const realR = Math.random;
-    Math.random = () => 0.0; // force the 40% sadistic roll to fire
+    Math.random = () => 0.999; // no die decides it: the worst roll there is
     H.clearLog();
     Game.tbAlienTurn(aF);
     // The raise is the whole turn: no hit yet, the lane is pointed at you.

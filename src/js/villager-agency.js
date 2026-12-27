@@ -822,6 +822,7 @@
         var key = nx + ',' + ny;
         a.stats[vid].nodes[key] = true;
         // SPATIAL SENSE: ground walked is ground known.
+        try { if (this.newGround && this.vbrainPlaceVisits && !(nx === hx && ny === hy) && this.vbrainPlaceVisits(vid, nx, ny) === 0) this.newGround(vid); } catch (e) { console.warn('[agency] new ground', e); } // Wanderlust (party.js)
         try { if (this.vbrainNotePlace) this.vbrainNotePlace(vid, nx, ny); } catch (e) { console.warn('[agency] note place', e); }
       }
       // REARM-WITNESS (sim-rearm-witness-b): standing on this node, the
@@ -1699,7 +1700,7 @@
             meatUnknown++;
           }
         }
-        if (meatKcal > 0) this.stockPantry(meatKcal, 'Expedition meat');
+        if (meatKcal > 0) this.stockPantry(meatKcal, 'Expedition meat', { raw: true });
       } catch (e) {}
       var dist = ex.dist || 1;
       if (dist >= 4) this.recordDeed(vid, 'mapped_far', `${nm} walked farther than anyone's gone and came back with the map in their head.`, 3);

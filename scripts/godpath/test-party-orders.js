@@ -133,9 +133,9 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : HELD ? ' (contro
   T.section('told once, they still judge each blow');
   const told = q => { S = setup([[3, 4]], { mx: 4, my: 4, ...q }, [5, 4]); G.orderMember(S.v[0].villagerId, 'hold'); S.v[0].order = null; said.length = 0; };
   const fights = () => { const was = S.m.hp; turn(S.v[0]); return !S.v[0].holding && S.m.hp < was; }, why = () => said.filter(x => /doesn't set for this one/.test(x));
-  told(); bite(1, 3); T.ok('a nip does not cost them their strike', fights()); T.ok('they say so', why().length === 1, said.join(' | '));
+  told({ hp: 2000, maxHp: 2000 }); bite(1, 3); T.ok('a nip does not cost them their strike', fights()); T.ok('they say so', why().length === 1, said.join(' | '));
   for (let i = 0; i < 30; i++) { bite(1, 3); turn(S.v[0]); }
-  T.ok('once, and thirty nips later the foe is nearly down', why().length === 1 && S.m.hp <= 400 - 31 * 4, `${why().length} said, foe at ${S.m.hp}`);
+  T.ok('once, and thirty nips later they have struck it thirty-one times', why().length === 1 && S.m.hp <= 2000 - 31 * 4, `${why().length} said, foe at ${S.m.hp}`);
   bite(1, 3); c = offers().find(x => /:hold:/.test(x.id)); T.ok('they can be asked again for this one, told they would sooner fight', !!c && c.again === true && /sooner fight on/.test(c.promise), c && c.promise);
   if (c) G.fightChoose(c.id); hp = S.m.hp; turn(S.v[0]); T.ok('and the word stands, for that blow', S.v[0].holding && S.m.hp === hp);
   bite(1, 3); T.ok('and for that one only', fights());

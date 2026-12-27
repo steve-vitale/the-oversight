@@ -60,6 +60,7 @@ const { harmScore } = require('./risk-aware');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const { answerDepth } = require('./depth-choice');
+const VN = require('./vile-need');
 
 const BASE = leadfeast;
 const ENV = { COMPETENT_DIRECTIONAL_FLEE: '1', FEASTSCALE_R13: '1', COMPETENT_ROUTE_AROUND: '1' };
@@ -597,6 +598,7 @@ function carryOut(Game, ctx) {
     if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0 || it.edible === false || it.plantId === 'meat_human') return -1;
     if (it.gardenShares && (it.needsCooking || it.safe === false || it.diseaseRisk || it.poisonRisk || it.parasiteRisk)) return -1;
     try { if (Game.isSpoiled && Game.isSpoiled(it)) return -1; } catch (e) { note(ctx, 'carry spoiled: ' + e.message); }
+    if (it.foodKind === 'meat' && it.diseaseRisk) return -1; // the row says it is raw
     const fs = it.foodState || '';
     if (fs === 'cooked' || fs === 'smoked' || fs === 'preserved' || fs === 'rendered') return 3;
     if (fs === 'raw' && String(it.plantId || '').startsWith('meat_')) return -1;
@@ -866,6 +868,8 @@ function capableFight(Game, ctx) {
   if (st.hpEnd != null && st.hpEnd - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = st.hpEnd - (p.hp || 0);
   const mons = liveMons(f);
   if (!mons.length) return withEnv(() => C.competent.fight(Game, ctx));
+  // The Strike is counting your still rounds, and the card says so: keep them.
+  if (mons.some(m => m.sigStrike && m.sigStrike.still) && Game.tbPlayerWait() !== false) return true;
   // 1. real flee (an escape ability gets one try first)
   let flee = false;
   try { flee = shouldFlee(Game, ctx, st, f, p, mons); } catch (e) { note(ctx, 'shouldFlee: ' + e.message); }
@@ -2006,6 +2010,7 @@ const capable = Object.assign({}, BASE, {
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
     ctx.tableOwner = 1; // capable plays the Table itself (tableRoad below)
+    try { VN.press(Game, ctx); } catch (e) { note(ctx, 'vile-need: ' + e.message); } // VILENEED=1 only
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
     // Ammo before the bow (ammo-stock.js): stones from the stash for a
     // sling, arrows or bolts made at the Craft row, before the base's
