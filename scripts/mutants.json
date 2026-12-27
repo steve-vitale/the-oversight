@@ -43399,6 +43399,19 @@
      "cmd": "scripts/godpath/test-table-pods-adults-only.js"
     }
    ]
+  },
+  {
+   "id": "adults-only-lily-pad-holds-child",
+   "area": "table",
+   "why": "Adults only: the giant water lily's leaves were 'wide enough to hold a child'; the measure is now a curled-up person, and the adults-only scan must catch the child coming back",
+   "file": "src/data/plants.json",
+   "find": "some wide enough to hold a curled-up person",
+   "replace": "some wide enough to hold a child",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
   }
  ]
 }

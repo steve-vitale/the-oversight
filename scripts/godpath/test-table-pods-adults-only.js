@@ -56,7 +56,6 @@ const ALLOWED = [
   ['src/data/lifeseeds.json', 'drilled into {first} as a kid', "the villager's own childhood"],
   ['src/data/lifeseeds.json', 'and {town} as a kid', "the villager's own childhood"],
   ['src/data/migration.json', 'NO CHILDREN (Steve 2026-11-20', 'the adults-only rule itself'],
-  ['src/data/plants.json', 'wide enough to hold a child', 'a measure'],
   ["src/data/plants.json", "The roça's easy child", 'a metaphor'],
   ['src/data/plants.json', "the children's harvest.", "a plant's folk name"],
   ['src/data/regions.json', "The children's harvest.", "a plant's folk name"],
