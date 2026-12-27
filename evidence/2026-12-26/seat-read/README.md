@@ -132,3 +132,16 @@ veterans-at-sit column is empty, as in the sit-seen panel.)
 The observer's counts field is empty in every arm (the bot's counters live
 on a context the harness copies), so the guard's firing is read from the
 trace, not from the counts.
+
+## Bot note: the veteran guard (c) gave away 75808 (a bot rule fault; the lead's call, 2026-12-27)
+
+On capable 75808 the wait's veteran guard (capable.js waitVetsFell, commit
+(c)) sat the seat on day 94 because the last veteran died during the wait,
+while the game's read still said "Your case is still growing". The sitting
+was short (indispensable 16/21) and the run was downgraded. OLD waited on
+day 94 and sat on day 112 at 23/21, a win. So the guard overrides a read
+that was right: losing a veteran does not by itself mean that waiting
+stops paying. This is a fault in the bot rule, not in the read. It is
+recorded here and not changed in this branch. It is the same kind of loss
+rule as the seen bot's "someone was lost to the wait" (75801), but on
+75801 every door was far short and no arm won.
