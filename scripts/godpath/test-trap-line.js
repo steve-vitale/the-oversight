@@ -55,7 +55,11 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   await walk(); const once = pot();
   ok('a second walk the same day brings nothing more', Math.abs(once - held * rabbit * share) <= held);
 
-  // 3. Empty land feeds nobody.
+  // 3. Empty land feeds nobody, and teaches nobody trapping.
+  const deeds = [], cd0 = G.creditDeed; G.creditDeed = function (id, k) { if (k === 'trapping') deeds.push(id); return cd0.apply(this, arguments); };
+  land({ cottontail_rabbit: 20 }); T.traps = [{ recipeId: 'snare', owner: 'home', by: hand, setDay: s.day - 1, uses: 9, mx: 4, my: 4, held: { id: 'cottontail_rabbit', kcal: rabbit, day: s.day } }];
+  await walk(); const caught = deeds.length; await walk();
+  ok('a catch is their trapping deed; a walk that finds nothing is not', caught === 1 && deeds.length === 1 && deeds[0] === hand, JSON.stringify(deeds)); G.creditDeed = cd0;
   land({}); v.pantry = []; T.traps = [1, 2, 3, 4].map(() => ({ recipeId: 'snare', owner: 'home', by: hand, setDay: s.day, uses: 10, mx: 4, my: 4 }));
   for (let i = 0; i < 12; i++) night(); await walk();
   ok('no animals: no meat, and the wire is taken up', pot() === 0 && !rows().length && v.lineKit[hand].length === 4, JSON.stringify(v.lineKit));
