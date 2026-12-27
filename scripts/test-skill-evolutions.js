@@ -131,6 +131,11 @@ const KNOWN_CROSS = ['iron_stomach', 'purify', 'battlefield_grace', 'adrenaline_
   fresh();
   const herd = G.data.animals.filter(a => a.herd).map(a => a.id);
   T.ok('herd animals are marked in animals.json', herd.length >= 5 && herd.includes('bison'), herd.join());
+  // Lead 2026-12-26 (agent decision): pronghorn and warthog live in herds and sounders; wild boar stays unmarked for now.
+  T.ok('pronghorn and warthog are herd animals; wild boar is not, yet', herd.includes('pronghorn') && herd.includes('warthog') && !herd.includes('wild_boar'));
+  const faunaIds = new Set((G.data.regions || []).flatMap(r => [].concat(((r.fauna || {}).animals) || [], ((r.fauna || {}).add) || [])));
+  const herdNowhere = herd.filter(id => !faunaIds.has(id));
+  T.ok('every herd animal lives in some region\'s fauna, so somebody can meet it', faunaIds.size > 50 && !herdNowhere.length, herdNowhere.join());
   const t = G.playerTile(), bison = G.data.animals.find(a => a.id === 'bison');
   t.type = bison.biomes[0]; t.wildlife = { bison: 4 }; s.animal = null;
   const R = Math.random; Math.random = () => 0.1; try { G.checkAnimals(); } finally { Math.random = R; }

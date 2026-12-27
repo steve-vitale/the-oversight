@@ -41767,6 +41767,32 @@
      "cmd": "scripts/godpath/test-fever-once.js"
     }
    ]
+  },
+  {
+   "id": "herd-data-warthog",
+   "area": "prey",
+   "why": "Warthogs live in sounders: herd-marked, so a Beast Calm holder who meets them learns (agent decision, lead 2026-12-26). test-skill-evolutions must see the mark.",
+   "file": "src/data/animals.json",
+   "find": "    \"id\": \"warthog\",\n    \"herd\": true,",
+   "replace": "    \"id\": \"warthog\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
+  },
+  {
+   "id": "herd-data-fauna-reach",
+   "area": "prey",
+   "why": "Every herd-marked animal lives in some region fauna, or nobody can meet it. test-skill-evolutions must see a herd animal taken out of the only region that has it.",
+   "file": "src/data/regions.json",
+   "find": "        \"helmeted_guineafowl\",\n        \"warthog\",",
+   "replace": "        \"helmeted_guineafowl\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-skill-evolutions.js"
+    }
+   ]
   }
  ]
 }
