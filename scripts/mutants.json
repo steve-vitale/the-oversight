@@ -34490,8 +34490,8 @@
    "why": "A day kept at a post (held or covered) lasts the parts until evening, not a roll of 2 or 3 (Steve: very few things dice-driven).",
    "file": "src/js/villager-objectives.js",
    "area": "brain",
-   "find": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;",
-   "replace": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);",
+   "find": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;\r\n      o.chore = post === 'keeper' ? 'garden' : 'fire';",
+   "replace": "o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);\r\n      o.chore = post === 'keeper' ? 'garden' : 'fire';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-post-weighed.js"
@@ -41515,6 +41515,136 @@
    "checks": [
     {
      "cmd": "scripts/test-bearer-gift-how.js"
+    }
+   ]
+  },
+  {
+   "id": "defer-chore-rolls",
+   "area": "brain",
+   "why": "A deferred trip is the parts until evening, not a roll.",
+   "file": "src/js/villager-objectives.js",
+   "find": "      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = dp < 3 ? 3 - dp : 1;\r\n      o.chore = this.objShortChore();",
+   "replace": "      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);\r\n      o.chore = this.objShortChore();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "defer-chore-picked",
+   "area": "brain",
+   "why": "A deferred trip takes the chore Haven is short of, not a picked one.",
+   "file": "src/js/villager-objectives.js",
+   "find": "      o.chore = this.objShortChore();",
+   "replace": "      o.chore = pick(['fire', 'repair', 'sweep', 'cook']);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "short-chore-no-build",
+   "area": "brain",
+   "why": "The bins being built are the chore Haven is short of.",
+   "file": "src/js/villager-objectives.js",
+   "find": "      try { if (this.storageBuildActive && this.storageBuildActive()) return 'build'; }",
+   "replace": "      try { if (false) return 'build'; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "short-chore-crowded-racks",
+   "area": "brain",
+   "why": "A second cook is not sent to racks someone already works.",
+   "file": "src/js/villager-objectives.js",
+   "find": "            if (!cooks) return 'cook';",
+   "replace": "            return 'cook';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "med-defer-old-roll",
+   "area": "brain",
+   "why": "The medicine errand deferred goes through objDeferChore.",
+   "file": "src/js/villager-objectives.js",
+   "find": "      return this.objDeferChore(o, hx, hy);\r\n    },\r\n    // Align guard",
+   "replace": "      o.kind = 'HAVEN_CHORE'; o.indoor = true; o.state = 'indoor'; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']); return o;\r\n    },\r\n    // Align guard",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "defer-verdict-old-roll",
+   "area": "brain",
+   "why": "The danger read's defer goes through objDeferChore.",
+   "file": "src/js/villager-objectives.js",
+   "find": "short of, until evening: objDeferChore)\r\n        this.objDeferChore(o, hx, hy);",
+   "replace": "short of, until evening: objDeferChore)\r\n        o.kind = 'HAVEN_CHORE'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "tighten-defer-old-roll",
+   "area": "brain",
+   "why": "A trip that cannot shrink goes through objDeferChore.",
+   "file": "src/js/villager-objectives.js",
+   "find": "      } else {\r\n        this.objDeferChore(o, hx, hy);\r\n      }\r\n    },",
+   "replace": "      } else {\r\n        o.kind = 'HAVEN_CHORE'; o.indoor = true; o.state = 'indoor'; o.tx = hx; o.ty = hy; o.partsLeft = 2 + Math.floor(R() * 2); o.chore = pick(['fire', 'repair', 'sweep', 'cook']);\r\n      }\r\n    },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "tighten-tile-random",
+   "area": "brain",
+   "why": "A tightened trip goes to the best near ground they know, not a random step.",
+   "file": "src/js/villager-objectives.js",
+   "find": "        var tt = this.objTightenTile(rid, o, hx, hy);",
+   "replace": "        var _d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]); var tt = { x: clampN(hx + _d[0]), y: clampN(hy + _d[1]) };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "tighten-tile-no-heading",
+   "area": "brain",
+   "why": "With nothing known, the step goes the way they were heading.",
+   "file": "src/js/villager-objectives.js",
+   "find": "        if (Math.abs(ay) > Math.abs(ax)) { dx = 0; dy = Math.sign(ay); } else { dx = Math.sign(ax) || 1; dy = 0; }",
+   "replace": "        dx = 1; dy = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
+    }
+   ]
+  },
+  {
+   "id": "near-best-ignores-knowledge",
+   "area": "brain",
+   "why": "The near best is read from what they know.",
+   "file": "src/js/villager-brain.js",
+   "find": "        ranked.sort(function (a, b) { return (b.score - a.score) || (along(b) - along(a)) || (a.y - b.y) || (a.x - b.x); });",
+   "replace": "        ranked.sort(function (a, b) { return (along(b) - along(a)) || (a.y - b.y) || (a.x - b.x); });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-defer-chore.js"
     }
    ]
   }
