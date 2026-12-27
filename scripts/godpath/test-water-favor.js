@@ -85,8 +85,13 @@ const K=require('./lib'),P=require('../lib/conversation-playtest'),T=K.reporter(
   T.ok('a missed clock expires the task while the real cargo and return escort remain',v.promises[vid].kept==='broken'&&favor.state==='broken'&&G.waterFavorCompanions().includes(vid)&&favor.waterRun.partnerWater.length===2);
   const row=G.journalPromises(vid).find(p=>p.favorId===favor.id);
   T.ok('an expired journal still explains real carried water and the return',row.status==='expired'&&/carry|Walk back/.test(row.requirements),JSON.stringify(row));
+  // PREPARED: no monster comes at Haven on this walk home. Which one does is a
+  // draw, and beating it beside them is +5 trust of its own, nothing to do with
+  // the promise (found 2026-12-27: any change to the draws before it, here the
+  // traps that no longer roll, could bring one). The claim is as strict as it was.
+  const beasts=G.villagerMonsterTick;G.villagerMonsterTick=()=>{};
   G.travelTo(v.px,v.py);v.positions[vid]={mx:s.mx,my:Math.min(8,s.my+1)};
-  const result=G.convoPerformFavor(vid,favor);
+  const result=G.convoPerformFavor(vid,favor);G.villagerMonsterTick=beasts;
   T.ok('late unloading transfers real water without restoring kept-promise credit',result.ok&&result.promiseMissed&&v.water.dirty===4&&v.promises[vid].kept==='broken'&&v.trust[vid]===trust);
  }
  {

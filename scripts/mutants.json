@@ -20394,6 +20394,19 @@
    ]
   },
   {
+   "id": "water-favor-late-credit",
+   "area": "food",
+   "why": "water brought home after the promise was missed earns their trust anyway; test-water-favor.js must fail",
+   "file": "src/js/favor-water.js",
+   "find": "const missed=v.promises?.[vid]?.kept!==true;",
+   "replace": "const missed=v.promises?.[vid]?.kept!==true;if(missed)this.bumpTrust(vid,2,\"brought the water after all\");",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-water-favor.js"
+    }
+   ]
+  },
+  {
    "id": "water-ask-asks-again",
    "area": "brain",
    "why": "the person who said no is asked again the same day",

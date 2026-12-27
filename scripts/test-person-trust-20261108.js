@@ -535,7 +535,17 @@ const BASELINE = {
   // draws nothing now, so the draws move once more: HUNT 14 -> 25, FORAGE
   // 4 -> 8; the rest stay in the bar. And the old animal list gives this very
   // panel, number for number, so what a trap can hold moved nothing by itself.
-  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 25 },
+  // Re-pinned 2026-12-27 (w5, after the traps joined lead/next at c0cbc561d3):
+  // HUNT 25 -> 17, the only kind outside the bar; nobody hunts less. The 25 was
+  // one lucky order of the shared draws. lead/next WITHOUT the traps (b6ae6a6208)
+  // also gives 17 on this seed, as the merged tree does. To see past the order,
+  // the same seed was run 12 times on each tree with 0 to 11 draws burned after
+  // setup: HUNT averages 16.3 without the traps (12 to 20), 17.0 on the traps
+  // branch the 25 came from (12 to 25), and 16.2 on the merged tree (13 to 22).
+  // So the pin now sits at the average, not at the top of the range. Tolerance
+  // stays 25%; nothing loosened. One seed's count still moves by more than the
+  // bar when any draw before it goes, so expect this again.
+  kinds: { LEAVE: 1, WATER: 59, EAT: 20, VISIT: 50, FORAGE: 8, SEEK: 19, HUNT: 17 },
 
 
 };
