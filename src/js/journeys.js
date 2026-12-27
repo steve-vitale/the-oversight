@@ -691,6 +691,7 @@
       });
     },
 
+    // The tests' lookup (test-journey-backby): game code indexes journeyKinds() plans itself, so check-wired flags this as unwired; kept on purpose (the lead's call, 2026-12-27).
     journeyPlan(kind, i) {
       const k = G.journeyKinds().find(j => j.id === kind);
       return (k && k.plans[i || 0]) || null;
