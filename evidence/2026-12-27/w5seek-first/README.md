@@ -111,3 +111,32 @@ earlier panels. The lost Haven is capable 77005 on day 10 in both arms.)
 - **playloop 77006**: the first Producer came 19 days later in NEW (104 -> 123)
   with 16 first-seek retargets: the holder kept going out and coming back
   without facing one. It still won (day 125 against 106).
+
+### Deaths and retargets, traced (the lead's two checks, 2026-12-27)
+
+Single reruns of the panel's own runs (same roots, observer and loop) with
+each removal logged (who, why, their win-plan and any w5seek party they were
+in) and each w5seek plan's changes logged daily. No new panel.
+
+- **capable 77001 (NEW).** One resident was killed on day 95: Itsuki Hara,
+  not a veteran, holding a wave-5 seek and in Rosa Mendez's wave-5 hunt
+  party. That seek was the second-Producer one (the lesser seat was open),
+  in a village whose first Producer the new seek had gone out for from day
+  87. OLD 77001 (same trace) lost nobody between day 42 and its sit. So this
+  death is on a Producer trip, a cost of the change.
+- **capable 77014 (NEW).** Nobody died. The two veterans left on day 93 as
+  the Table's tribute (removeVillager 'tribute': capable delivered the
+  military-tribute capstone for the full seat, which pays two veterans).
+  With no veteran left, guard (c) sat. Not a death on a trip; the bot paid
+  its veterans and then its own guard fired.
+- **playloop 77006 (NEW).** One resident was killed on day 100 on a
+  first-Producer hunt: Darius Petrov, holding a first seek and in Teresa
+  Rueda's first-seek party. OLD 77006 had no death after day 35.
+- **The 16 retargets on 77006 are 16 different holders, one each.** The
+  target stays null throughout (no wave-5 kind heard), no plan stands down
+  and restarts, and no rule flips day to day. What changes often is each
+  holder's companion, which is the existing party machinery. No fix.
+
+So in 3 traced NEW runs, 2 residents died on Producer trips that the same
+OLD runs did not make. The panel does not count deaths on trips; sizing that
+cost needs a death census over the 64 runs (not run).
