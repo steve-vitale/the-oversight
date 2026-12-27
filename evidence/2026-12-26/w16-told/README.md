@@ -58,3 +58,5 @@ Seeds 727501-727516, read once. Before is 5566e632aa, after is 9e68cdde66. 64 of
 - 727511, both bots: the same verdicts with the same votes for and against.
 
 So the lost people come from the runs drifting apart, not from how the room judged those who went out.
+
+**The lead's reading, 2026-12-27:** no interval is wholly on the bad side, so told merges once its checks on the join are clean. The leniency roll is a follow-up in docs/OPEN-QUESTIONS.md and is not built here.
