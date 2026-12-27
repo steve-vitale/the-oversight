@@ -39,7 +39,7 @@ function fakeGame(o) {
 
   T.section('2. the stake on the label is read');
   const opt = { id: 'build', label: 'Feed the Multitude. Answer as The Living Garden. (needs terror 4+)' };
-  delete process.env.CAPABLE_READ_STAKES;
+  process.env.CAPABLE_READ_STAKES = '0'; // reading stakes is the default now; 0 is the old blind bot
   const off = cap.scoreTableOption({}, opt, { meters: { terror: 3 } });
   process.env.CAPABLE_READ_STAKES = '1';
   const shortSc = cap.scoreTableOption({}, opt, { meters: { terror: 3 } });
@@ -52,8 +52,25 @@ function fakeGame(o) {
 
   T.section('3. a real run waits through Overtime');
   // seed 1, capable, 150 days: the plain bot sits on day 93 (dashboard-diag-base16).
+  // SEED RULE (agent decision 2026-12-25, set before looking at greedy): the
+  // seed is the first from 1 up where the PLAIN bot sits before the last day
+  // of the run. Rechecked on 73d77a9159 plus the plea-quote fix: seed 1 still
+  // qualifies (plain bot: Table waiting day 91, sat day 125), so the seed did
+  // not move and no seeds were skipped; greedy there reached tier 3 and sat on
+  // day 145. On the plea fix's own base (9714f30663) one greedy seed-1 run lost
+  // its Haven on day 118 (pantry empty, tier 0, never sat). That run parted
+  // from the old one on day 7, when the resumed talk stopped hanging a yes/no
+  // question, so the bot's id hash saw a different menu; the day-10 exiles
+  // that followed have an untraced cause. One run: not a trend, not a cost of
+  // the fix. BOT GAP (not a game fault): greedyWaits has no pantry rule, so it
+  // can keep the seat waiting while Haven starves. Unchanged here.
+  // SEED MOVED 1 -> 2 by the rule above (51cf67f200). Foes now go round
+  // behind people in every fight (4e0320e1a9), so seed 1 plays differently:
+  // its plain bot's run ends on day 97 without sitting, so seed 1 no longer
+  // qualifies. Seed 2's plain bot sits on day 121. Seed 2 was fixed before any
+  // greedy run on it was looked at; no assertion changed.
   process.env.CAPABLE_GREEDY = '1';
-  const { Game, manifest } = await H.quietLog(() => H.loadGame({ seed: 1, mode: 'test-greedy' }));
+  const { Game, manifest } = await H.quietLog(() => H.loadGame({ seed: 2, mode: 'test-greedy' }));
   // MULTI-REGION WORLD (region-wave1 2026-10-14): more than one region is
   // playable now, so pickLandingRegion draws randomly. This is a behavioral
   // regression test with a fixed seed — pin the landing to the woodlands.

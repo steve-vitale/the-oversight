@@ -192,7 +192,7 @@
       if (!an) { tr.held = null; return { ok: false }; }
       const item = this.foodCarcass(an, tr.held.kcal, day(), 'trapped');
       item.stolen = true;
-      this.state.scholar.inventory.push(item);
+      this.landKill(item, an);
       tr.held = null;
       const L = this.snareLedger();
       L.stolenByUs++;

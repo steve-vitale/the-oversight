@@ -29,8 +29,22 @@ const FILES = {
 const MISSING_OK = new Set(['events.json', 'systemMessages.json', 'shop.json', 'trials.json']);
 
 function checkType(val, spec, where) {
+  // A nested shape inside a shape ({ k: spec }): an object whose present
+  // fields each pass their own spec (an array spec is an enum). It used to
+  // reach spec.endsWith and crash the whole gate.
+  if (spec && typeof spec === 'object' && !Array.isArray(spec)) {
+    if (val === undefined || val === null) return true;
+    if (typeof val !== 'object' || Array.isArray(val)) return false;
+    return Object.entries(spec).every(([k, ks]) => val[k] === undefined || val[k] === null ||
+      (Array.isArray(ks) ? ks.includes(val[k]) : checkType(val[k], ks, where)));
+  }
   if (spec.endsWith('?') && (val === undefined || val === null)) return true;
   const s = spec.replace(/\?$/, '');
+  // A union ("number|string"): the value passes if it passes any part.
+  if (s.includes('|')) return s.split('|').some(part => checkType(val, part, where));
+  if (s === 'number[]') return Array.isArray(val) && val.every(v => typeof v === 'number');
+  if (s === 'object[]') return Array.isArray(val) && val.every(v => v && typeof v === 'object' && !Array.isArray(v));
+  if (s === 'string[][]') return Array.isArray(val) && val.every(v => Array.isArray(v) && v.every(x => typeof x === 'string'));
   if (s === 'string') return typeof val === 'string';
   if (s === 'number') return typeof val === 'number' && !Number.isNaN(val);
   if (s === 'boolean') return typeof val === 'boolean';
@@ -47,10 +61,24 @@ function checkType(val, spec, where) {
   return true;
 }
 
+// A schema may allow one entry's out-of-range value by name, with its reason:
+// exceptions: { <id>: { "<field>.<key>": { value, why } } }. Only that exact
+// value on that entry is allowed; the cap stays for everyone else.
+function excused(schema, entry, fieldPath, val) {
+  const ex = schema.exceptions && entry && entry.id && schema.exceptions[entry.id];
+  const rule = ex && ex[fieldPath];
+  return !!(rule && typeof rule.why === 'string' && rule.why && rule.value === val);
+}
+
 function validateEntry(entry, schema, file, idx) {
   const where = `${file}#${idx} (${entry.id || 'no-id'})`;
   for (const f of schema.required || []) {
     if (entry[f] === undefined || entry[f] === null) err(file, `${where}: missing required field '${f}'`);
+  }
+  // requireOneOf: [[a, b]] means at least one of a or b must be present.
+  for (const group of schema.requireOneOf || []) {
+    if (!group.some(f => entry[f] !== undefined && entry[f] !== null))
+      err(file, `${where}: needs one of ${group.map(f => `'${f}'`).join(' or ')}`);
   }
   for (const [field, spec] of Object.entries(schema.types || {})) {
     const val = entry[field];
@@ -61,6 +89,9 @@ function validateEntry(entry, schema, file, idx) {
         if (!Array.isArray(val)) { err(file, `${where}: field '${field}' must be an array`); continue; }
         const shape = spec[0];
         val.forEach((el, ei) => {
+          // $oneOf: [a, b] inside a shape means each element needs a or b.
+          if (Array.isArray(shape.$oneOf) && !shape.$oneOf.some(k => el && el[k] !== undefined && el[k] !== null))
+            err(file, `${where}: '${field}[${ei}]' needs one of ${shape.$oneOf.map(k => `'${k}'`).join(' or ')}`);
           for (const [k, ks] of Object.entries(shape)) {
             if (Array.isArray(ks)) { // nested enum inside shape
               if (el[k] !== undefined && !ks.includes(el[k]))
@@ -82,14 +113,17 @@ function validateEntry(entry, schema, file, idx) {
           // edible:true = wholly edible, no note needed (e.g. joke/snake monsters)
         } else {
           for (const [k, ks] of Object.entries(spec)) {
-            if (!checkType(val[k], ks, where)) err(file, `${where}: '${field}.${k}' type/range mismatch (spec ${ks})`);
+            if (!checkType(val[k], ks, where) && !excused(schema, entry, `${field}.${k}`, val[k])) err(file, `${where}: '${field}.${k}' type/range mismatch (spec ${ks})`);
           }
         }
       } else if (field === 'codexStages') {
         for (const k of ['unknown', 'observed', 'slain'])
           if (typeof val[k] !== 'string') err(file, `${where}: codexStages.${k} must be string`);
       } else if (field === 'unlock') {
-        if (!['granted', 'trial', 'discovery', 'mentorship', 'system_offer', 'fallback'].includes(val.type))
+        // The allowed unlock types are the schema's own enum (they used to be
+        // a second, shorter list here that disagreed with the schema).
+        const types = Array.isArray(spec.type) ? spec.type : [];
+        if (!types.includes(val.type))
           err(file, `${where}: unlock.type invalid`);
       } else if (field === 'effect') {
         for (const [k, ks] of Object.entries(spec)) {
@@ -134,6 +168,8 @@ function main() {
     let arr;
     try { arr = JSON.parse(fs.readFileSync(p, 'utf8')); }
     catch (e) { err(file, `invalid JSON: ${e.message}`); continue; }
+    // events.json wraps its list as {events: [...]}, which is how game.js reads it.
+    if (file === 'events.json' && arr && !Array.isArray(arr) && Array.isArray(arr.events)) arr = arr.events;
     if (!Array.isArray(arr)) { err(file, 'top level must be an array'); continue; }
     ids[key] = new Set();
     arr.forEach((e, i) => {
@@ -148,7 +184,9 @@ function main() {
   const extra = schemas.refAllowlist || {}; // planned ids not yet defined in a registry file
   const has = (key, id) => (ids[key] && ids[key].has(id)) || (extra[key] || []).includes(id);
   const ref = (file, where, key, id) => { if (id && !has(key, id)) err(file, `${where}: dangling reference '${id}' -> ${key}`); };
-  const get = f => { const p = path.join(DATA, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : []; };
+  // A file whose top level is not an array is already reported above; the
+  // cross-references skip it rather than crash the gate.
+  const get = f => { const p = path.join(DATA, f); const j = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : []; return Array.isArray(j) ? j : []; };
   get('villagers.json').forEach(v => (v.items || []).forEach(id => ref('villagers.json', v.id, 'item', id)));
   get('plants.json').forEach(pl => (pl.biomes || []).forEach(b => ref('plants.json', pl.id, 'biome', b)));
   get('monsters.json').forEach(m => (m.biomes || []).forEach(b => ref('monsters.json', m.id, 'biome', b)));

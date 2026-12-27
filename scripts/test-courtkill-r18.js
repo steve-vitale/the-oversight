@@ -157,15 +157,17 @@ function ctxOf(o) { return o.ctx; }
   // (behavioral: gate-on daily with hunt inert == base daily on same seed)
   process.env.COURTKILL = '1';
   const g8a = await loadGame({ seed: 49, mode: 'ck-court-a' }); await setupGame(g8a.Game);
-  const g8b = await loadGame({ seed: 49, mode: 'ck-court-b' }); await setupGame(g8b.Game);
   const ctx8a = {}, ctx8b = {};
   leadcourt.daily(g8a.Game, ctx8a);
+  // Load B only once A has played: the seeded stream is shared per process, so
+  // loading both first let A's draws shift B's (their conversations then differed).
+  const g8b = await loadGame({ seed: 49, mode: 'ck-court-b' }); await setupGame(g8b.Game);
   // hunt inert: lock wave-3 so only delegation runs
   ck.courtkillLead.daily(g8b.Game, ctx8b);
   const huntKeys = ['hunts', 'huntLegs', 'huntSteps', 'huntEngaged', 'huntFights', '_lastHuntDay'];
   const strippedB = Object.fromEntries(Object.entries(ctx8b).filter(([k]) => !huntKeys.includes(k)));
   ok('gate ON, hunt locked: daily delegates cleanly to base (no hunt keys leak)',
-    JSON.stringify(ctx8a) === JSON.stringify(strippedB));
+    JSON.stringify(ctx8a) === JSON.stringify(strippedB), (() => { const ks = new Set([...Object.keys(ctx8a), ...Object.keys(strippedB)]); return [...ks].filter((k) => JSON.stringify(ctx8a[k]) !== JSON.stringify(strippedB[k])).map((k) => k + ": " + String(JSON.stringify(ctx8a[k])).slice(0, 120) + " vs " + String(JSON.stringify(strippedB[k])).slice(0, 120)).join(" | ") || "key order only"; })());
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

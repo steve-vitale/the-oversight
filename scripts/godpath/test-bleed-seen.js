@@ -115,6 +115,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const ex = G.execOrder; let ordered = false; G.execOrder = function () { return (ordered = ex.apply(this, arguments)); };
   q.h.order = 'distract'; G.tbVillagerTurn(q.h); G.execOrder = ex;
   T.ok('and an order does not skip it', ordered && q.h.hp === 60 - G.seDef('bleed').tick.hp, String(q.h.hp)); v.party = [];
+  q = scene(null, [5, 5], { mx: 5, my: 4 }); cut(q.hurt); q.h.hp = 60; cut(q.h); G.tbVillagerTurn(q.h);
+  T.ok('nor does a turn spent on somebody else\'s wound', !G.hasStatus(q.hurt, 'bleed') && q.h.hp === 60 - G.seDef('bleed').tick.hp, String(q.h.hp));
   G.lureTemper = temper; G.pairAffinity = aff; G.tbDamage = hit; G.tbfight = null;
 
   T.done();

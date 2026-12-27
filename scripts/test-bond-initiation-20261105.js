@@ -394,6 +394,11 @@ async function live() {
       const a = roster[i], b = roster[j];
       if (pair && ((a === pair[0] && b === pair[1]) || (a === pair[1] && b === pair[0]))) continue;
       if (pair2 && ((a === pair2[0] && b === pair2[1]) || (a === pair2[1] && b === pair2[0]))) continue;
+      // Undecided only: a pair already asked (accepted, or refused in its
+      // cooldown) is blocked by bondPairBlocked and never proposes again;
+      // earlier sections here decide more pairs than pair and pair2.
+      const decided = ((Game.state.village || {}).bondProposals || {})[[a, b].sort().join('|')];
+      if (decided) continue;
       warmPair = [a, b];
       break outer2;
     }
@@ -402,6 +407,20 @@ async function live() {
     try { if (Game.bondAdd) Game.bondAdd(warmPair[0], warmPair[1], 6, 'test setup'); } catch (e) {}
     const wpb = Game.bondGet ? Game.bondGet(warmPair[0], warmPair[1]) : null;
     if (wpb) wpb.v = 25;
+    // The rule the pick above relies on: a pair that accepted is never asked
+    // again, even warm and under a full bond. The warm undecided pair is the
+    // control: the same warmth gives it a candidate.
+    const props = (Game.state.village || {}).bondProposals || {};
+    const accKey = Object.keys(props).find(function (k) { const r = props[k]; const ab = k.split('|'); const bb = Game.bondGet ? Game.bondGet(ab[0], ab[1]) : null; return r && r.outcome === 'accepted' && ab.every(function (x) { return roster.indexOf(x) >= 0; }) && (!bb || ((bb.depth || 0) < 1 && (bb.v || 0) < 50)); });
+    if (!accKey) { console.log('SKIP accepted pair re-ask: no accepted pair under a full bond'); }
+    else {
+      const ab = accKey.split('|'), r = props[accKey];
+      const ini = r.initiator && ab.indexOf(r.initiator) >= 0 ? r.initiator : ab[0], tgt = ini === ab[0] ? ab[1] : ab[0];
+      const ab2 = Game.bondGet ? Game.bondGet(ini, tgt) : null, v0 = ab2 ? ab2.v : null; if (ab2) ab2.v = 25;
+      eq('a pair that accepted has a live drive yet no candidate', !!(Game.bondDriveLive(ini, tgt) || {}).live && Game.bondProposeCand(ini, tgt, null) === null, true);
+      eq('control: the warm undecided pair has one', !!Game.bondProposeCand(warmPair[0], warmPair[1], null), true);
+      if (ab2) ab2.v = v0;
+    }
     // Direct call on a day the hash gate passes (deterministic per seed).
     const startDay = ((Game.state || {}).scholar || {}).day || 0;
     let passDay = null;

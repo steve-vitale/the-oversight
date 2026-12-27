@@ -3,8 +3,10 @@
 // count abilities.json documents: 3 heals (2 at deepening L2).
 //
 // Bug: the code triggered on the 2nd heal at every level, while the ability
-// text says "Heal the same ally 3 times". (The free action itself is still
-// unwired — grantFreeAction doesn't exist; see buildarounds.js KNOWN GAP.)
+// text says "Heal the same ally 3 times".
+// Changed on purpose 2026-12-24: it used to count the bearer's own wounds,
+// the only heal that reached it. The card says an ally, so this heals one; what
+// the ally does with it is in godpath/test-same-price.js.
 'use strict';
 const K = require('./godpath/lib');
 const T = K.reporter('grace-count');
@@ -18,27 +20,29 @@ const T = K.reporter('grace-count');
   K.newRun(Game);
   K.openSlots(Game, 6);
   K.giveAbility(Game, 'battlefield_grace', { level: 1 });
-  K.fight(Game, 'hushwolf', { hp: 100 });
-  const p = Game.tbFighter('p');
-  const heal = () => { p.hp = 10; Game.addHealth(5); };
+  const v = Game.state.village;
+  const board = () => {
+    K.fight(Game, 'hushwolf', { hp: 100, party: true, px: 0, py: 0, mx: 6, my: 6 });
+    return Game.tbfight.fighters.find(f => f.kind === 'villager');
+  };
+  const heal = o => { o.hp = 10; o.alive = true; o.fled = false; globalThis.Scattering.buildarounds.onHeal(Game, o.key, 5, 0); };
+  if (!(v.party || []).length) v.party = [v.roster.find(x => x !== Game.villagerId && Game.npcAge(x) >= 18)];
+  let o = board();
   const says = K.captureSays(Game);
-  const graced = () => says.filter(l => /BATTLEFIELD GRACE/.test(l)).length;
-  heal(); heal();
-  T.ok('L1: no grace after 2 heals', graced() === 0, says.filter(l => /GRACE/.test(l)).join(' | '));
-  heal();
+  const graced = () => says.filter(l => /Battlefield Grace/.test(l)).length;
+  for (let i = 0; i < 4; i++) { Game.tbFighter('p').hp = 10; Game.addHealth(5); }
+  T.ok('your own wounds are not counted', graced() === 0);
+  heal(o); heal(o);
+  T.ok('L1: no grace after 2 heals', graced() === 0, says.filter(l => /Grace/.test(l)).join(' | '));
+  heal(o);
   T.ok('L1: grace on the 3rd heal', graced() === 1);
 
-  // Full heal between fights: the monster's opening turn must not decide this
-  // test (RNG order shifts as content grows; the assertions are about counting).
-  // Both copies: K.fight's tbEnd syncs the fighter's hp back onto the scholar.
-  p.hp = 100; Game.state.scholar.health = 100;
-  K.fight(Game, 'hushwolf', { hp: 100 });
-  const ab = Game.state.scholar.abilities.find(a => a.id === 'battlefield_grace');
-  ab.level = 2;
-  const p2 = Game.tbFighter('p');
+  Game.tbFighter('p').hp = 100; Game.state.scholar.health = 100;
+  o = board();
+  Game.state.scholar.abilities.find(a => a.id === 'battlefield_grace').level = 2;
   const before = graced();
-  p2.hp = 10; Game.addHealth(5); p2.hp = 10; Game.addHealth(5);
-  T.ok('L2 deepening: grace on the 2nd heal', graced() === before + 1);
+  heal(o); heal(o);
+  T.ok('L2 deepening: grace on the 2nd heal', graced() === before + 1, JSON.stringify([graced(), before, o.alive, o.fled, Game.tbfight && Game.tbfight.over, Game.abilityLevel('battlefield_grace')]));
   says.restore();
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 2; });

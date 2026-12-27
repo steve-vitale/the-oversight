@@ -27,6 +27,9 @@
 //   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - groundOf(id) -> the ground somebody stands on; whoever travels with you is where you are
+//   - nobodyNear(who), eyesAwake(who), eyesNight() -> a night alone with Eyes in the Back, the bearer's and a villager's
+//   - eyesBehind() -> 'player' | villager id | null: who here can't be walked up on; eyesSaw(who) -> their warning on record, and what it taught them
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 //   - meatScent() -> 0-2: how strongly you smell of raw meat, carried or lying dead here
 //   - meatDraw(mdef) -> what that is worth to this monster: all of it to a nose, 1 to a hungry or pack hunter, 0 to the rest
@@ -90,6 +93,12 @@
   // their side; the one who began it counts for more. The three nerves are the
   // old health lines (bold 12%, steady 30%, cautious 45%) read as losses.
   const NERVE = { bold: 0.88, steady: 0.7, cautious: 0.55, seen: { fell: 0.25, knelt: 0.2, ran: 0.15 }, leader: 2 };
+  // After this many noes a plotter stops asking you out (lead 2026-12-24).
+  const LURE_NOS = 3;
+  // Eyes in the Back, a night with nobody near (agent decision, 2026-12-25):
+  // the rest it costs, the bearer's and a villager's alike, out of 100; and
+  // what it adds to a villager's need for company (two day parts' worth).
+  const EYES_REST = 15, EYES_LONELY = 12;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -97,6 +106,7 @@
   let partyPanelOpen = false;
 
   const methods = {
+    EYES_REST,
 
     // ---------- STATE ----------
 
@@ -139,6 +149,48 @@
     },
 
     // everyone traveling with you, formal or informal
+    // eyesBehind(): who here can't be walked up on (Eyes in the Back): the
+    // bearer, or somebody on the road beside you, on the same ground. The beast
+    // is already here when this is asked; it only decides whether it comes as a
+    // surprise. -> 'player', a villager's id, or null.
+    eyesBehind() {
+      if (this.giftOn('eyes_in_back')) return 'player';
+      return this.travelingWith().find(id => { const n = this.groundOf(id); return n.nx === this.map.px && n.ny === this.map.py && this.giftOn('eyes_in_back', id); }) || null;
+    },
+    // They saw it for the group: on record, and a lesson when nothing else
+    // would have warned you.
+    eyesSaw(who) {
+      if (who !== 'player') this.villagerAbilityEffect(who, 'eyes_in_back', { warned: true });
+      if (!(this.hasStatus && this.hasStatus('scholar', 'eurika')) && this.giftTaught) this.giftTaught(who, 'eyes_in_back', 'road', 'guard');
+    },
+    // groundOf(id): the ground somebody stands on. Whoever travels with you is
+    // where you are; the map keeps them at Haven (npcNode), because nothing
+    // moves a companion's place on it when you walk.
+    groundOf(id) {
+      const away = ((this.state.village || {}).away || {})[id];
+      return id === this.villagerId || (!away && this.travelingWith().includes(id)) ? { nx: this.map.px, ny: this.map.py } : this.npcNode(id);
+    },
+    // nobodyNear(who): are they alone on their ground? The same question for the
+    // bearer and a villager: no other living person on the same map tile.
+    nobodyNear(who) {
+      const v = this.state.village || {}, me = this.villagerId, id = who === 'player' ? me : who;
+      const at = x => this.groundOf(x), a = at(id);
+      return !(v.roster || []).some(x => { if (x === id || (this.vpOf(x) || {}).dead) return false; const b = at(x); return b.nx === a.nx && b.ny === a.ny; });
+    },
+    // eyesAwake(who): a night alone with Eyes in the Back: they never close.
+    eyesAwake(who) { return this.giftOn('eyes_in_back', who) && this.nobodyNear(who); },
+    // eyesNight(): at dawn, what such a night took from a villager: as much rest
+    // as it takes from the bearer (sleep, game.js), and they feel the lack of
+    // company, which is the need the bearer has no number for.
+    eyesNight() {
+      const v = this.state.village || {};
+      for (const id of (v.roster || [])) {
+        if (id === this.villagerId || (this.vpOf(id) || {}).dead || !this.eyesAwake(id)) continue;
+        const n = this.npcNeeds(id), was = n.energy || 0;
+        n.energy = Math.max(0, was - EYES_REST); n.social = Math.min(100, (n.social || 0) + EYES_LONELY);
+        this.tele('eyes_alone', { who: id, lost: was - n.energy });
+      }
+    },
     travelingWith() {
       const v = this.partyState();
       const set = new Set([...this.partyMembers(), ...(v.followers || [])]);
@@ -218,7 +270,7 @@
 
       const trust = (v.trust && v.trust[vid]) || 10;
       if (trust < this.partyTrustFloor()) {
-        return { ok: false, msg: `The System squints. "You don't really KNOW ${dname} yet. Talk to them first — the party UI needs a person, not a stranger." (Trust ${trust}/${this.partyTrustFloor()})` };
+        return { ok: false, msg: `The System squints. "You don't really KNOW ${dname} yet. Talk to them first — the party UI needs a person, not a stranger." (${this.trustGapWords ? this.trustGapWords(trust, this.partyTrustFloor(), 'to join you') : ''})` };
       }
       const temp = this.npcTemper(vid);
       const goal = this.npcGoal(vid);
@@ -953,10 +1005,35 @@
 
     lureCheck() {
       const v = this.partyState();
-      if (v.lure) return; // one lure at a time
+      // One lure at a time, and it passes (w11 2026-12-24; it was never
+      // cleared, so a run saw one lure at most): at the next dawn, or once
+      // the one who asked is no longer with you (left the party, left Haven,
+      // died). Their days at Haven then count again from nothing.
       // HAVEN COORD (fix 2026-10-07): tile type, not coordinates.
       let atHaven = false;
       try { const t = this.playerTile(); atHaven = !!(t && (t.type === 'haven' || t.isHaven)); } catch (e) {}
+      if (v.lure) {
+        const L = v.lure;
+        const with_ = this.travelingWith().includes(L.vid);
+        // You went out alone with them: not a no. Out with the whole party
+        // around you is not what they asked ("Just us"): still a no.
+        if (!atHaven && with_ && this.betrayalOpportunity(L.vid) > 0) L.went = true;
+        if (((this.state.scholar || {}).day || 0) > L.day || !with_) {
+          delete v.lure;
+          // TOLD NO (lead 2026-12-24: one plotter asked 38 times in a run):
+          // each day you stayed at Haven instead, they grow warier and wait
+          // twice as long; after the third no they stop asking and think it
+          // over (betrayalIntent re-read from who they are today). If their
+          // reasons hold, the plot lives on without the invitation: the
+          // strike still needs you away from Haven (betrayalSweep).
+          if (!L.went && with_) {
+            const bs = this.partyBetrayalState(L.vid);
+            bs.lureNos = (bs.lureNos || 0) + 1;
+            bs.lureWait = (bs.lureWait || this.lurePatience(L.vid)) * 2;
+            if (bs.lureNos >= LURE_NOS) { bs.lureDone = true; this.betrayalIntent(L.vid, true); }
+          }
+        } else return;
+      }
       if (!atHaven) return;
       // PATIENCE (no coin): at Haven there are too many eyes. Each day a
       // plotter spends at Haven with you counts; at lurePatience days they
@@ -965,13 +1042,16 @@
       const day = this.state.scholar.day || 0;
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
-        if (!bs.intent) continue;
+        if (!bs.intent || bs.lureDone) continue;
         if (bs.lureDay !== day) { bs.lureDay = day; bs.lureDays = (bs.lureDays || 0) + 1; }
-        if (bs.lureDays < this.lurePatience(vid)) continue;
+        // Never sooner than they waited the first time (not a timer: a
+        // hungrier day later does not shorten the wait).
+        if (bs.lureDays < Math.max(this.lurePatience(vid), bs.lureWait || 0)) continue;
+        bs.lureWait = Math.max(bs.lureWait || 0, bs.lureDays);
         bs.lureDays = 0;
         const dname = this.displayName(vid);
         const lures = [
-          `"Hey — I found something in the woods. North. Come see? Just us."`,
+          `"Hey — I found something in the woods. Come see? Just us."`,
           `"There's a cache out there, I'm sure of it. Help me carry it back?"`,
           `"Walk with me? I need air. And... I want to show you something."`,
         ];
@@ -981,7 +1061,10 @@
         if (li === 0 && (tm === 'anxious' || tm === 'withdrawn' || tm === 'restless')) li = 2;
         v.lure = { vid, day };
         this.say(`🪤 ${dname}: ${lures[li]}`);
-        this.say(`(They want you to go somewhere isolated. With them. You can feel the shape of it — or not.)`);
+        // Asked before: the line lets you notice they keep asking, and
+        // names nothing more than that.
+        const fn = dname.split(' ')[0];
+        this.say(bs.lureNos ? `(${fn} asks again if you'll come out alone. Go with ${fn}, or stay at Haven.)` : `(Go out with ${fn}, or stay at Haven.)`);
         break;
       }
     },
@@ -1069,7 +1152,8 @@
       }
       if (!v.partyUnlocked) return html;
       if (this.inParty(vid)) {
-        html += ` <span class="small" style="opacity:.8">👥 in your party</span>`;
+        const word = this.standWord ? this.standWord(vid) : '';
+        html += ` <span class="small" style="opacity:.8">👥 in your party${word ? ' · out there: ' + word : ''}</span>`;
         html += ` <button class="btn sm ghost" data-act="dismissParty">🚶 Ask to leave</button>`;
         // NOTE: no Attack button here anymore — attack lives on the person
         // card as a deliberate two-tap action. No duplication.
@@ -1107,7 +1191,7 @@
     partyMemberStatus(vid) {
       const v = (this.state || {}).village || {};
       let hp = (v.health || {})[vid];
-      let maxHp = 100;
+      let maxHp = Math.max(100, Math.round(hp || 0)); // someone sound reads whole; a bigger body reads bigger, never as a hurt one
       try {
         const tf = this.tbfight;
         if (tf && tf.fighters) {
@@ -1540,6 +1624,9 @@
       for (const c of ((this.corpses ? this.corpses() : this.state.corpses) || [])) {
         if (c && c.node && c.node.x === this.map.px && c.node.y === this.map.py) kg += (c.items || []).reduce((n, it) => n + kgOf(it), 0);
       }
+      // and what the people with you carry of a kill (killCarry.js)
+      const mates = (this.state.village || {}).killShares || [];
+      if (mates.length) { const w = this.travelingWith(); kg += mates.reduce((n, q) => n + (w.includes(q.vid) ? kgOf(q.item) : 0), 0); }
       return kg >= 4 ? 2 : kg >= 0.5 ? 1 : 0;
     },
     // What that is worth to this one: a nose takes all of it, a hungry or
@@ -1701,14 +1788,17 @@
         if (!best || score > best.score) best = { m, mdef, dx: Math.sign(dx), dy: Math.sign(dy), score };
       }
       if (!best) return null;
-      let sight = 0;
+      let sight = 0, eyes = 0;
       try {
         sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
-        if (night) sight += (this.giftOn && this.giftOn('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+        if (night && this.giftOn && this.giftOn('night_eyes')) sight += eyes = 0.3;
+        if (night) sight += this.modTarget('monster.night_detect', 0);
       } catch (e) { console.warn('[party] coming sight', e); }
       const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
       const st = STEALTH[String(best.mdef.behavior || '')];
-      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);
+      const reads = x => x > 0 && x >= (st == null ? 0.2 : st);
+      best.seen = reads(sight);
+      if (best.seen && eyes && !reads(sight - eyes)) best.by = 'night_eyes'; // they are why you saw it first
       return best;
     },
 

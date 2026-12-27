@@ -79,10 +79,18 @@ async function main() {
   ok(/^\(/.test(line.split('\n').find(l => /mime walking/i.test(l)) || ''), 'nonverbal: gesture is narration, not quoted NPC speech');
   ok(!/"Walk my trap line/i.test(line), 'nonverbal: the English invite label is NOT quoted as their speech');
 
-  // once per pending: a second sitting must not re-gesture
+  // Once in a sitting. Undecided, it is made again next sitting, so the menu
+  // never asks about something nobody has asked you today (journey landing r8,
+  // 2026-10-12, conversation.js endConvo); decided, it is gone. This read "not
+  // repeated in a second sitting" until w16, 2026-12-24.
+  ok((line.match(/mime walking/gi) || []).length === 1, 'nonverbal: gestured once in a sitting');
   Game.endConvo(nvid, 'done');
   const r1 = Game.startConvo(nvid);
-  ok(!/mime walking/i.test(String(r1.line || '')), 'nonverbal: gesture not repeated in a second sitting (once per pending)');
+  ok(/mime walking/i.test(String(r1.line || '')), 'nonverbal: undecided, it is made again next sitting');
+  Game.declineInvite(nvid);
+  Game.endConvo(nvid, 'done');
+  const r1b = Game.startConvo(nvid);
+  ok(!/mime walking/i.test(String(r1b.line || '')), 'nonverbal: once answered, it is not made again');
   Game.endConvo(nvid, 'done');
 
   // --- verbal control: the r4 spoken-lure fix still works ---
@@ -93,7 +101,20 @@ async function main() {
   const r2 = Game.startConvo(vvid);
   const vline = String(r2.line || '');
   ok(Game.commLevel(vvid).level === 'full', 'setup: control villager is verbal (full)');
-  ok(/Come see what I found/i.test(vline), 'verbal: opener still speaks the lure (r4 fix intact)');
+  // An opener that asks you something is answered first, and the lure waits
+  // for the next beat (openerOwnsReply, 2026-12-04). Until it is said the menu
+  // does not ask you to answer it.
+  const heard = () => Game.convoUI(vvid).transcript.some(t => t.who === 'them' && /Come see what I found/i.test(t.text));
+  const offered = () => Game.convoUI(vvid).choices.some(c => /^betrayal:(accept|decline)/.test(c.id));
+  let early = !heard() && offered();
+  for (let i = 0; i < 4 && !heard(); i++) {
+    const cs = Game.convoUI(vvid).choices, next = cs.find(c => c.id === 'goon') || cs.find(c => /^(ans|react|gq):/.test(c.id));
+    if (!next) break;
+    Game.convoTurn(vvid, next.id); early = early || (!heard() && offered());
+  }
+  ok(heard(), 'verbal: the lure is spoken, after the opening question if there is one', vline);
+  ok(!early, 'verbal: accept and decline are not offered before it is spoken');
+  ok(offered(), 'verbal: and are once it is');
   ok(Game.inviteHistory(vvid).pending && Game.inviteHistory(vvid).pending.spoken === true, 'verbal: inv.spoken marked');
   Game.endConvo(vvid, 'done');
 

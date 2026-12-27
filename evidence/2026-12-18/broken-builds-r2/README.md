@@ -182,3 +182,31 @@ SEED=9401 PLAN='<forager-gardener-a6f43641 plan, in the summary>' node scripts/b
 `summary.json.gz` holds every evaluation with per-seed rows and the pantry
 ledger by source, the flag census, the labs, the Hoarder dawn trace and the
 two-god trace.
+
+## Reported after this round
+
+### Armored solo fights at waves 1-2 (fun-broken, kept)
+
+**Recipe.** One villager in bark armor (protection 15) with a hunting
+spear, alone against a wave-1 or wave-2 monster at full HP.
+
+**What it breaks.** "Nobody kills it alone" was an agent's benchmark. Bark
+and spear beat the Highbeam Deer 192-200 times in 200, and hushwolf,
+bulldozer, mirror_stag and memory_projector 200 in 200, with no deaths.
+Hide armor makes it safer still. It stops at wave 3: the Gavel is never
+killed alone in any kit. These wins are about a quarter of villager field
+fights and bring Haven almost none of its meat.
+
+**Kind.** (a) fun-broken: working as designed and scary good at waves 1-2.
+Kept. The lead (2026-12-24): strong builds are reported, not cut. Steve's
+words: "It should be a fight. A hard one." and "I love the broken builds
+component of roguelites."
+
+**Tests.** `scripts/test-real-fights-20261008.js` and
+`scripts/test-break-monsters3-fieldfights-20261008.js` hold what is true
+(w12, 8721715561): no kill bare, with a spear alone or in bark alone; bark
+and spear kill at least 85% and still cost 40 HP or more on average; hide
+and spear never kill the wave-3 Gavel.
+
+**Evidence.** `evidence/2026-12-23/w12-armored-solo/` (the grid and the
+options, none built) and `evidence/2026-12-23/w12-deer-truth/`.

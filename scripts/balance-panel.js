@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 // Standard driver, one harness per child. Observation never calls game helpers.
+// After editing this file run both, as quick does not (they take minutes):
+//   node scripts/check.js --only panels
+//   node scripts/check.js --only cache-flags
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto'), zlib = require('zlib');
 const score = require('./lib/balance-scorecard'), gear = require('./gear-usage-audit'), cohorts = require('./lib/balance-cohorts'), luck = require('./lib/luck-instrument');

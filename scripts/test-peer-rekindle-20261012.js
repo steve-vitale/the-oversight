@@ -42,6 +42,10 @@ function knownVillage(Game) {
   return ovs.length ? ovs[0] : null;
 }
 
+// Heard of, by the knower ledger (2026-10-29): a bare rumored flag only means
+// a rumor is in flight and grants no knowledge.
+function hear(Game, v) { Game.recordVillageLore(Game.playerKnowerId(), v.id, { how: 'rumor' }); }
+
 async function runSeed(seed) {
   console.log(`seed ${seed}:`);
   const { Game } = await loadGame({ seed, mode: 'test-peer-rekindle', fullTelemetry: false });
@@ -50,8 +54,8 @@ async function runSeed(seed) {
 
   const v1 = knownVillage(Game);
   if (!v1) { check('a known village exists', false); return; }
-  v1.opinion = 60; // guarantee the judge accepts (>=55 band)
-  v1.rumored = true; // the early-contact curve: Haven has heard of this fire
+  v1.opinion = 100; // guarantee the judge accepts (>=55 band) whatever the relative standing and its own +/-10
+  hear(Game, v1); // the early-contact curve: Haven has heard of this fire
 
   // 1-2. form primary link, break it, wait, form covenant -> memory line
   let linkId = null;
@@ -92,8 +96,8 @@ async function runSeed(seed) {
   // 3-4. no false positives: fresh village, and different-village broken link
   const v2 = (Game.state.otherVillages || []).find(v => v && v.id !== 'haven' && v.id !== v1.id);
   if (v2) {
-    v2.opinion = 60;
-    v2.rumored = true;
+    v2.opinion = 100;
+    hear(Game, v2);
     said.length = 0;
     try { Game.proposeCovenant(v2.id); } catch (e) {}
     const cov2 = Game.hierarchyState().find(l => l.status === 'active' && l.kind === 'covenant' && l.b === v2.id);

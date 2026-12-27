@@ -88,6 +88,15 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
+/* The whole height a screen may use: less the standing line, while a save has failed. */
+:root { --full: 100dvh; --unsaved-h: 0px; }
+/* The dawn map gives up the line's height on a short phone. */
+body.has-unsaved { --full: calc(100dvh - var(--unsaved-h)); --map-least: 96px; }
+#unsaved { display: none; }
+body.has-unsaved #unsaved { display: block; position: sticky; top: 0; z-index: 1001; max-width: 520px; margin: 0 auto; padding: 6px 12px; background: #3a2405; color: #ffd48a; border-bottom: 1px solid #f5a524; font: 600 13px/18px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; text-align: center; }
+body.has-unsaved :is(.mapoverlay, .pl-sheet-back, #sheet-root, .system-arrival-overlay, #update-banner) { top: var(--unsaved-h); }
+body.has-unsaved .broadcast-live-bug { margin-top: var(--unsaved-h); }
+body.has-unsaved:has(.field-layout) #app, body.has-unsaved #app:has(.journal-reader) { height: calc(100% - var(--unsaved-h)); }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--font-mono);
@@ -100,7 +109,7 @@ body {
   color-scheme: dark; /* the game is dark by design: native controls match */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#app { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+#app { max-width: 520px; margin: 0 auto; min-height: var(--full); display: flex; flex-direction: column; }
 #screen { flex: 1; padding: 16px 12px 120px; } /* 120px bottom: room for the fixed D-pad bar */
 
 /* The same journal, read within one viewport. Back never scrolls away. */
@@ -111,6 +120,9 @@ body:has(.journal-reader) { height:100dvh; min-height:0; overflow:hidden; }
 .journal-reader-head { display:flex; flex:none; align-items:center; justify-content:space-between; gap:12px; padding-bottom:8px; }
 .journal-reader-head .title { font-size:20px; margin:0; }
 .journal-reader-head .btn { width:auto; min-height:44px; padding:8px 12px; margin:0; }
+.journal-reader-jump { display:flex; flex:none; gap:6px; overflow-x:auto; touch-action:pan-x; scrollbar-width:none; padding-bottom:8px; }
+.journal-reader-jump[hidden] { display:none; }
+.journal-reader-jump .btn { flex:none; width:auto; min-height:44px; padding:8px 12px; margin:0; font-size:14px; }
 .journal-reader-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-y; }
 .hidden { display: none !important; }
 
@@ -241,6 +253,9 @@ h1.title { color: var(--acc); font-size: 28px; letter-spacing: 2px; margin: 24px
 .mapoverlay-back { position: absolute; inset: 0; background: rgba(0,0,0,.7); }
 .mapoverlay-box { position: relative; background: var(--bg, #0a0c10); border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: 90vw; }
 .mapoverlay-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
+/* The close button is a 44px square touch target, not a .btn bar or a tall
+   framed box (ROADMAP known issue, presentation B tokens). */
+.mapoverlay-head button { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; }
 .detail { margin: 8px 0; width: 100%; }
 .drow { display: flex; width: 100%; }
 /* ============ D-PAD (walk pad) ============
@@ -652,6 +667,10 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
 /* VILLAGER PORTRAIT (Steve 2026-10-06): generated portrait in the person card. */
 .vportrait { display: inline-block; width: 44px; height: 44px; vertical-align: middle; margin-right: 8px; }
 .vportrait svg.sprite { width: 100%; height: 100%; display: block; }
+/* Somebody of yours who has come at you: themselves, with what they hold. */
+.cell .vent .foe-hand .itemsprite { width: 1.5em; height: 1.5em; margin: 0; vertical-align: top; }
+.cell .vent .foe-hand { position: absolute; right: 0; top: 0; font-size: .6em; line-height: 1; }
+.cell.creature .vent { position: relative; }
 .cell.villager .vname, .cell.me .vname {
   font-size: .39em; color: #9a9a9a;
   /* max-width must be relative to the TILE, not the tiny font: 1.6em of a
@@ -670,6 +689,8 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
   font-size: 14px; line-height: 1.4; min-height: 20px;
 }
 .map-info .dim { opacity: .6; }
+/* Nothing tapped yet: no empty framed bar under the map. */
+.map-info:empty { display: none; }
 .minimap .tile:not(.dest):not(.me) { opacity: .75; }
 .cell.plantcell { cursor: default; }
 
@@ -1521,6 +1542,8 @@ body.is-night .cell.c-tent { box-shadow: 0 0 10px 3px rgba(255,190,90,.25); }
   body.in-combat .combat-enemies .msprite,
   body.in-combat .combat-enemies .csprite { width: 24px; height: 24px; flex-shrink: 0; }
   body.in-combat .combat-enemy-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  /* the round keeps its place at the end of the line; long names give way */
+  body.in-combat .combat-enemies .fight-round { flex: none; margin-left: auto; padding-left: 8px; }
   .combat-turn-status { font-size: 12px; line-height: 1.4; margin: 4px 0; color: var(--gold); }
   /* COMPACT STATUS: 2x2 mini-bars instead of 4 full rows */
   .ord-status { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
@@ -1778,7 +1801,8 @@ body.titan-fight .detail .cell .plantsprite { width:100%; height:100%; }
    its anchor cell so a 200%/300% sprite sizes against the cell. The wrapper
    is a will-change:transform containing block (FLIP glide); left inline at
    0 width it collapsed every multi-tile body to 0x0. */
-.detail .cell [data-ent].ent-multi { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.detail .cell [data-ent].ent-multi { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block;
+  z-index: 2; } /* over the squares beside its anchor, which are painted after it and hid all but one square of the body */
 .cell .multitile svg.sprite { max-width: none; max-height: none; }
 
 /* TITAN BAR: the marquee over the arena. Face, title, one long bar in three
@@ -2037,6 +2061,11 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .detail .drow { flex:1 1 0; min-height:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
   .field-layout .detail .cell { width:100%; height:100%; min-height:0; min-width:0; aspect-ratio:auto; font-size:clamp(14px,5cqh,32px); overflow:visible; }
   .field-layout .detail .cell .vname { font-size:12px; line-height:1; }
+  /* A person's name goes inside their own square, where the next row cannot cover it. */
+  .field-layout .detail .cell.villager, .field-layout .detail .cell.me { position:relative; }
+  .field-layout .detail .cell.villager .vent, .field-layout .detail .cell.me .vent { position:absolute; inset:0; display:block; text-align:center; }
+  .field-layout .detail .cell.villager .vtoken, .field-layout .detail .cell.me .vtoken { font-size:.95em; }
+  .field-layout .detail .cell.villager .vname, .field-layout .detail .cell.me .vname { position:absolute; left:-15%; right:-15%; bottom:0; font-size:12px; line-height:1.25; max-width:none; color:#e8e8e8; }
   .field-layout .ord-controls { grid-area:controls; margin:0; gap:8px; min-width:0; align-items:stretch; }
   .field-layout .ord-dpad { align-self:end; }
   .field-layout .dpad { display:grid !important; grid-template-columns:repeat(3,44px); grid-auto-rows:44px; gap:2px; padding:4px; }
@@ -2054,6 +2083,8 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .ord-actions .combat-enemies { height:16px; flex:0 0 16px; overflow:hidden; }
   .field-layout .ord-actions .combat-enemies .msprite,
   .field-layout .ord-actions .combat-enemies .csprite { width:14px; height:14px; }
+  /* the drawing inside keeps to that box: the wider rule for a fight made it 24px, over the name beside it */
+  .field-layout .ord-actions .combat-enemies svg { width:14px !important; height:14px !important; }
   .field-layout .combat-turn-status { flex:0 0 16px; white-space:nowrap; overflow:hidden; }
   .phone-ally-summary { flex:0 0 12px; line-height:12px; font-size:12px; white-space:nowrap; overflow:hidden; }
   .field-layout .phone-primary-actions { flex-shrink:0; }
@@ -2072,7 +2103,7 @@ body.stage-1 .ss-here, body.stage-2 .ss-here, body.stage-3 .ss-here, body.stage-
   .field-layout .mapoverlay-back { display:none; }
   .field-layout .mapoverlay-box { box-sizing:border-box; width:100%; height:100%; max-width:none; padding:6px; display:flex; flex-direction:column; }
   .field-layout .mapoverlay-head { flex:none; margin:0 0 4px; gap:8px; }
-  .field-layout .mapoverlay-head button { flex:0 0 44px; width:44px; min-height:44px; margin:0; }
+  .field-layout .mapoverlay-head button { flex:0 0 44px; width:44px; height:44px; min-height:44px; margin:0; padding:0; }
   .field-layout .mapoverlay .minimap { flex:1; min-height:0; margin:0; padding:2px; display:flex; flex-direction:column; }
   .field-layout .mapoverlay .mrow { flex:1; min-height:0; }
   .field-layout .mapoverlay .tile { min-height:0; aspect-ratio:auto; overflow:hidden; }

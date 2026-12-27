@@ -7,6 +7,8 @@
 // must be on the evening screen, pinned open. Then: a card already waiting
 // keeps "Go to the fire" on the evening; a card held during the night (woken
 // before dawn) leaves the night so it can be answered; the day still ends.
+// Haven's asks (an answer) and the gate (feeding the river trader) are
+// evening presses too (lead 2026-12-24); each must open the queued card.
 const { SCENES } = require('../screen-truth-check');
 const state = (P) => P.page.evaluate(() => {
   const G = Scattering.Game;
@@ -47,6 +49,28 @@ SCENES['evening-beat-drawn'] = async (P, ok) => {
       let hit = null; for (const s of shut) if (!hit && await P.has(s)) hit = s;
       if (!hit) break; await P.tap(hit); await P.sheets();
     }
+  }
+  // Haven's asks and the gate (lead 2026-12-24): an answer to what Haven is
+  // waiting on, and feeding the river trader, are evening presses too.
+  const presses2 = [
+    ['Haven\'s asks (an answer)', 'ask:challenge', '[data-plh-ask]', (G) => { const who = (G.state.village.roster || []).find(id => id !== G.villagerId); G.state.village.challenge = { cid: who, task: 'forage' }; return !!who; }, (G) => !(G.state.village.challenge || {}).cid],
+    ['the gate (feed the trader)', 'pending', '[data-pl-trader="feed"]', (G) => { G.state.scholar.riverTrader = { day: G.state.scholar.day || 1, greeted: false }; return true; }, (G) => !!(G.state.scholar.riverTrader || {}).greeted],
+  ];
+  for (const [name, line, sel, set, took] of presses2) {
+    await P.prep(set);
+    await openLine(P, line, sel);
+    const there = await P.has(sel);
+    const q = await queue(P);
+    const before = await state(P);
+    ok(`${name}: prepared, the crisis is queued and not open`, there && q === 1 && !before.beat && !before.card, { there, before });
+    await P.tap(sel); await P.sheets();
+    const after = await state(P);
+    ok(`${name}: the press opens it, and its card is on the evening screen`, after.beat === 'schism' && after.card > 0 && after.evening && !after.night, after);
+    ok(`${name}: the press itself was taken`, await P.prep(took), name);
+    await P.shot('evening-beat-' + (sel.includes('trader') ? 'gate' : 'asks'));
+    await answer(P);
+    const done = await state(P);
+    ok(`${name}: answered, the card is gone`, !done.beat && !done.card, done);
   }
   // A card waiting: the fire keeps the evening.
   await P.prep((G) => { G.state.challengeQueue = []; G.challengeCrisis('schism', { name: 'Kin' }); G.challengePump(); });

@@ -9,17 +9,25 @@ const cp = require('child_process');
 const path = require('path');
 const K = require('./lib');
 
+// Sixteen villages, eight in a row from each of two seeded loads. It took 120
+// seconds: one load a village, every dawn reading back the saves of finished
+// runs, and rosters of 2, 4 and 8 that no check reads (w16 2026-12-24). For
+// the old panel, one load a village on 16 seeds, the full run has
+// scripts/test-living-garden-16-loads.js.
 const SCREENING = (process.env.SEEDS
   ? process.env.SEEDS.split(',').map(s => Number(s.trim())).filter(Number.isFinite)
-  : [7, 42, 99, 1234, 555, 777, 2026, 31337, 1, 2, 3, 4, 5, 6, 8, 9]);
+  : [7, 42]);
+const VILLAGES = Number(process.env.VILLAGES || 8);
+const ROSTERS = (process.env.ROSTERS || '9').split(',').map(Number);
+const PANEL = SCREENING.length * VILLAGES;
 
 const GARDENER = ['green_thumb', 'green_whisper', 'rain_dancer', 'cornucopia'];
 const MARK = '@@LIVING_GARDEN_ATTAIN@@';
 
 function childMain() {
   const seed = Number(process.env.SEED || 7);
-  return runSeed(seed).then(row => {
-    process.stdout.write(MARK + JSON.stringify(row) + '\n');
+  return runSeed(seed).then(rows => {
+    process.stdout.write(MARK + JSON.stringify(rows) + '\n');
   });
 }
 
@@ -34,12 +42,19 @@ async function runSeed(seed) {
   };
 
   const G = K.withDeedGates(await K.load({ seed }));
+  const rows = [];
+  for (let i = 0; i < VILLAGES; i++) rows.push(await runVillage(G, seed, i, saved));
+  return rows;
+}
+
+async function runVillage(G, seed, village, saved) {
   const S = globalThis.Scattering, GH = S.Godhood;
   const god = GH.byId('living_garden');
   const deed = god.requires.deed;
   let s, v, me, roster;
 
   function fresh(neighborCount) {
+    saved.clear(); // each dawn writes a save and reads every one kept: they are not what this proves
     G.tbfight = null; G.over = false; G.won = false; K.newRun(G);
     s = G.state.scholar; v = G.state.village; me = G.villagerId;
     const others = v.roster.filter(id => id !== me);
@@ -144,6 +159,7 @@ async function runSeed(seed) {
 
   const row = {
     seed,
+    village,
     authored: {
       event: deed?.event || null,
       days: deed?.days ?? null,
@@ -207,7 +223,7 @@ async function runSeed(seed) {
   }
 
   // Roster-scale with fully tagged pantry.
-  for (const n of [2, 4, 8, 9]) {
+  for (const n of ROSTERS) {
     const who = fresh(n);
     let maxStreak = 0, completed = false, brokeAt = null;
     for (let day = 0; day < 7; day++) {
@@ -248,7 +264,7 @@ async function runSeed(seed) {
 
   // Short natural lean: no free village-wide tagged pantry.
   {
-    K.newRun(G);
+    saved.clear(); K.newRun(G);
     s = G.state.scholar; v = G.state.village; me = G.villagerId;
     s.day = 40; s.kcal = 3000; s.health = 100;
     s.abilities = GARDENER.map(id => ({ id, level: 1 }));
@@ -261,6 +277,7 @@ async function runSeed(seed) {
     v.health = v.health || {};
     let maxStreak = 0, completed = false, pendingDays = 0;
     const horizon = Number(process.env.NATURAL_DAYS || 21);
+    row.people = (v.roster || []).slice().sort().join(',');
     const living0 = Math.max(0, (v.roster || []).filter(id => id !== me).length);
     for (let i = 0; i < horizon; i++) {
       v.health = v.health || {};
@@ -308,10 +325,10 @@ function spawnSeed(seed) {
     maxBuffer: 8e6,
   });
   if (r.status !== 0) {
-    return { seed, error: (r.stderr || r.stdout || 'spawn failed').slice(0, 1200) };
+    return [{ seed, error: (r.stderr || r.stdout || 'spawn failed').slice(0, 1200) }];
   }
   const line = (r.stdout || '').split('\n').reverse().find(l => l.includes(MARK));
-  if (!line) return { seed, error: 'missing marker\n' + (r.stdout || '').slice(-500) };
+  if (!line) return [{ seed, error: 'missing marker\n' + (r.stdout || '').slice(-500) }];
   return JSON.parse(line.split(MARK).pop());
 }
 
@@ -320,7 +337,7 @@ function summarize(rows) {
   const wiringPass = ok.filter(r => r.wiring?.failingControlWouldFailIfUnwired && r.wiring?.restoredBlocksAgain).length;
   const preparedPass = ok.filter(r => r.prepared?.complete && r.prepared?.ascended).length;
   const roster = {};
-  for (const n of [2, 4, 8, 9]) {
+  for (const n of ROSTERS) {
     roster[n] = { complete: ok.filter(r => r.rosterScale?.[n]?.complete).length, of: ok.length };
   }
   const dilutionBreaks = ok.filter(r =>
@@ -352,7 +369,7 @@ async function parentMain() {
   const rows = [];
   for (const seed of SCREENING) {
     process.stderr.write(`seed ${seed}...\n`);
-    rows.push(spawnSeed(seed));
+    rows.push(...spawnSeed(seed));
   }
   const summary = summarize(rows);
   const sample = rows.find(r => !r.error) || rows[0];
@@ -360,10 +377,12 @@ async function parentMain() {
 
   T.ok('authored harvest_fed deed is present (7d / 400 kcal)',
     summary.authored?.event === 'harvest_fed' && summary.authored.days === 7 && summary.authored.minKcal === 400);
+  T.ok(`${PANEL} villages, no two with the same people`,
+    n === PANEL && new Set(rows.map(r => r.people)).size === PANEL, JSON.stringify(summary.errors));
   T.ok('wiring: armed deed blocks synergy proxies on every screening seed',
-    n === SCREENING.length && summary.wiringPass === `${n}/${n}`, JSON.stringify(summary));
+    n === PANEL && summary.wiringPass === `${n}/${n}`, JSON.stringify(summary));
   T.ok('failing control: removing the deed opens synergy proxies (would fail if unwired)',
-    n === SCREENING.length && summary.wiringPass === `${n}/${n}`);
+    n === PANEL && summary.wiringPass === `${n}/${n}`);
   T.ok('prepared 2-neighbor tagged streak attains Living Garden on every seed',
     summary.preparedPass === `${n}/${n}`, JSON.stringify(summary.preparedPass));
   T.ok('roster scale: fully tagged pantry still completes at baseline-like 9 neighbors',

@@ -8,7 +8,7 @@
 //   - challengeStake(d, ctx) -> the stake line for an effect object ("Cover +2 · 4-16 dmg · -150 kcal")
 //   - challengeOptions(ctx) -> {options, base, baseWhy, mods}; ctx = {kind, id, cat, phase, meter:{label,key}, dmgScale, max}
 //   - challengeApply(ctx, choices) -> authored choices with mods applied + at most ctx.max gated options appended (never at index 0)
-//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
+//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment, pod, jackpot)
 //   - challengeBeat(def) -> opens (or queues) a played choice beat on the contest modal; challengePump() opens the next queued beat when nothing else holds the modal
 //   - beatFoodNote() -> "Haven has food for N nights." (the Stores row's number), added to a beat whose def says foodNote
 //   - challengePumpSettled(where) -> the pump after a settled press, sleep or load (doAction, sleep, load, and the play loop's presses); a held modal keeps the beat queued in place
@@ -22,7 +22,7 @@
 //   - convoBuildChoices(vid) -> at most two build-read conversation replies (id 'build:<rule>'), from rules of kind 'convo'
 //   - convoBuildTurn(vid, choiceId) -> {line, you}; convoBuildDo(vid, effect, note) -> their line (trust, heal, calm, feed, drill, revealGoal, readLie, confess)
 // rules:
-//   - requirement_in_label: a gated option's label ends "(needs X N+)"; the stake rides the sub line (code: challengeOptions, challengeStake)
+//   - requirement_in_label: a gated option's label ends with what opens it or keeps it shut, in plain words, never a level (challenge-options.json why); the stake rides the sub line (code: challengeOptions, challengeStake)
 //   - dont_know_dont_show: an unmet option shows (locked) only when challengeMeets reports known; otherwise it is absent (code: challengeOptions)
 //   - never_only_way: gated options are appended to authored choices and never replace them; a locked option is refused aloud and costs nothing (code: challengeApply, contests.js contestChoose)
 //   - gear_worn_or_tool: req {item: id | [ids]} is met by a worn wearable or a carried plain tool (no slot); a carried, unworn wearable is known and locked "(needs X worn)" (code: meetsKey item, wearable)
@@ -46,12 +46,15 @@
 
   const convoOf = (G, vid) => { try { return G.convoGet ? G.convoGet(vid) : null; } catch (e) { warn('convoGet: ' + e.message); return null; } };
   function data() { return (Game.data && Game.data.challengeOptions) || {}; }
-  function labels(kind) { return ((data().labels || {})[kind]) || {}; }
+  // why(kind) and whyText(w, ok, begun): the plain words for what opens a choice
+  // or keeps it shut (challenge-options.json why). No level, track or number.
+  function why(kind) { return ((data().why || {})[kind]) || {}; }
+  function whyText(w, ok, begun) { return (w && (ok ? w.can : begun ? w.some : (w.none || w.some))) || 'you are not ready for it'; }
 
   // ---------- the build, read through public functions ----------
   function build(G) {
     const s = (G.state && G.state.scholar) || {};
-    const B = { abilities: [], tracks: {}, skills: {}, domains: {}, keepsakes: [], gear: [], pack: [], god: null, hpFrac: 1, trauma: s.trauma || 0, sick: false };
+    const B = { abilities: [], begun: {}, tracks: {}, skills: {}, domains: {}, keepsakes: [], gear: [], pack: [], god: null, hpFrac: 1, trauma: s.trauma || 0, sick: false };
     try {
       for (const id of (G.ownedAbilityIds ? G.ownedAbilityIds() : [])) { const d = G.abilityDef(id); if (d) B.abilities.push(d); }
     } catch (e) { warn('abilities: ' + e.message); }
@@ -59,6 +62,7 @@
       const tr = G.playerTracks ? G.playerTracks() : {};
       for (const t of Object.keys(tr)) B.tracks[t] = G.trackLevelFor ? G.trackLevelFor(tr[t].xp || 0, 'player') : (tr[t].level || 0);
     } catch (e) { warn('tracks: ' + e.message); }
+    try { const tr = G.playerTracks ? G.playerTracks() : {}; for (const t of Object.keys(tr)) B.begun[t] = (tr[t].xp || 0) > 0; } catch (e) { warn('begun: ' + e.message); }
     try {
       const sk = ((G.state.codex || {}).skills) || {};
       for (const k of (G.data.knowledge || [])) {
@@ -149,44 +153,39 @@
     if (key === 'ability') {
       const n = r.count || 1;
       const have = B.abilities.filter(d => abilityMatches(d, r)).length;
-      let name = 'power';
-      if (r.id) { const d = G.abilityDef(r.id); name = (d && d.name) || cap(r.id); }
-      else if (r.subclass) name = cap(r.subclass);
-      else if (r.path) name = labels('path')[r.path] || cap(r.path);
-      else if (r.pool) name = labels('pool')[r.pool] || cap(r.pool);
-      else if (r.slotRole) name = cap(r.slotRole) + ' power';
-      else if (r.role) name = cap(r.role) + ' power';
-      return { ok: have >= n, known: have >= 1, label: name + ' ' + n + '+' };
+      const W = why('ability');
+      let can = why('subclass')[r.subclass] || why('path')[r.path] || why('pool')[r.pool] || W.can;
+      if (r.id) { const d = G.abilityDef(r.id); can = 'you have ' + ((d && d.name) || cap(r.id)); }
+      return { ok: have >= n, known: have >= 1, label: have >= n ? can : have ? W.some : W.none };
     }
     if (key === 'track') {
       const lvl = B.tracks[r.id] || 0;
-      let name = cap(r.id);
-      try { name = ((G.trackData().labels || {})[r.id]) || name; } catch (e) { warn('track label: ' + e.message); }
-      // The five tracks are on the character sheet for everyone: always known.
-      return { ok: lvl >= (r.level || 1), known: true, label: name + ' ' + (r.level || 1) + '+' };
+      // Everyone knows what work they have done: always known.
+      const ok = lvl >= (r.level || 1);
+      return { ok, known: true, label: whyText(why('track')[r.id], ok, B.begun[r.id]) };
     }
     if (key === 'skill') {
       if (r.id) {
         const lvl = B.skills[r.id] || 0;
         const k = (G.data.knowledge || []).find(x => x.id === r.id);
-        return { ok: lvl >= (r.level || 1), known: lvl >= 1, label: ((k && k.name) || cap(r.id)) + ' ' + (r.level || 1) + '+' };
+        const ok = lvl >= (r.level || 1);
+        return { ok, known: lvl >= 1, label: whyText(why('skill'), ok, lvl >= 1).replace('{name}', (k && k.name) || cap(r.id)) };
       }
       const sum = B.domains[r.domain] || 0;
-      return { ok: sum >= (r.levels || 1), known: sum >= 1, label: (labels('domain')[r.domain] || cap(r.domain) + ' lore') + ' ' + (r.levels || 1) + '+' };
+      return { ok: sum >= (r.levels || 1), known: sum >= 1, label: whyText(why('domain')[r.domain], sum >= (r.levels || 1), sum >= 1) };
     }
     if (key === 'keepsake') {
       const worn = B.keepsakes.filter(k => !r.lane || k.lane === r.lane);
       const best = worn.reduce((m, k) => Math.max(m, k.level), -1);
-      const name = r.lane ? (labels('lane')[r.lane] || cap(r.lane) + ' keepsake') : 'Worn keepsake';
-      return { ok: best >= (r.level || 1), known: worn.length > 0, label: name + ' ' + (r.level || 1) + '+' };
+      const ok = best >= (r.level || 1);
+      return { ok, known: worn.length > 0, label: whyText(why('lane')[r.lane] || why('keepsake'), ok, worn.length > 0) };
     }
     if (key === 'gear') {
       const t = r.tier || 1;
       const worn = B.gear.filter(g => gearMatches(g.def, r) && (!r.slot || g.slot === r.slot));
       const ok = worn.some(g => gearTier(g.def) >= t);
       const carried = B.pack.some(d => gearMatches(d, r));
-      const name = r.id ? ((worn[0] && worn[0].def.name) || cap(r.id)) : (labels('gear')[r.class] || cap(r.class || r.slot || 'gear') + ' tier');
-      return { ok, known: ok || worn.length > 0 || carried, label: name + ' ' + t + '+' };
+      return { ok, known: ok || worn.length > 0 || carried, label: whyText(why('gear'), ok, worn.length > 0) };
     }
     if (key === 'item') {
       // One named piece of gear (or any of a list). Wearables count only when
@@ -207,7 +206,7 @@
         }
         if (hit) { ok = true; break; }
       }
-      return { ok, known, label: label || cap(ids[0]) };
+      return { ok, known, label: 'needs ' + (label || cap(ids[0])) };
     }
     if (key === 'them') {
       // The person you are talking to, read only through what you can see
@@ -218,22 +217,22 @@
     }
     if (key === 'god') {
       const ok = !!B.god && (r === true || B.god === r);
-      return { ok, known: ok, label: 'Godhood 1+' };
+      return { ok, known: ok, label: data().why && data().why.god || '' };
     }
     if (key === 'knows') {
       let lvl = 0;
       try { lvl = (ctx && ctx.id && G.contestKnowledge) ? (G.contestKnowledge(ctx.id).level || 0) : 0; } catch (e) { warn('knows: ' + e.message); }
-      return { ok: lvl >= (r.contest || 1), known: lvl >= 1, label: 'Contest lore ' + (r.contest || 1) + '+' };
+      return { ok: lvl >= (r.contest || 1), known: lvl >= 1, label: whyText(why('knows'), lvl >= (r.contest || 1), lvl >= 1) };
     }
     if (key === 'hp') {
       const ok = (r.min == null || B.hpFrac >= r.min) && (r.max == null || B.hpFrac <= r.max);
-      return { ok, known: true, label: 'Health ' + Math.round((r.min || 0) * 100) + '%+' };
+      return { ok, known: true, label: whyText(why('hp'), ok, true) };
     }
     if (key === 'trauma') {
       const ok = (r.min == null || B.trauma >= r.min) && (r.max == null || B.trauma <= r.max);
-      return { ok, known: true, label: 'Trauma ' + (r.min != null ? r.min + '+' : '≤' + r.max) };
+      return { ok, known: true, label: whyText(why('trauma'), ok, true) };
     }
-    if (key === 'sick') return { ok: B.sick === !!r, known: true, label: r ? 'Sickness 1+' : 'Health 1+' };
+    if (key === 'sick') return { ok: B.sick === !!r, known: true, label: whyText(why(r ? 'sick' : 'well'), B.sick === !!r, true) };
     warn('unknown requirement key: ' + key);
     return { ok: false, known: false, label: key };
   }
@@ -311,7 +310,8 @@
       if (d.give) out.push('up to ' + d.give + ' kcal of yours to the pantry');
       if (d.pantry) out.push(sign(d.pantry) + ' kcal pantry');
       if (d.trauma) out.push(sign(d.trauma) + ' trauma');
-      if (d.trust) out.push('trust ' + sign(d.trust));
+      // in words, never the number (w12 2026-12-25: trust shown as a number breaks "Growth is felt")
+      if (d.trust) out.push(this.trustShiftWords ? this.trustShiftWords(d.trust) : (d.trust > 0 ? 'trust grows' : 'trust falls'));
       if (d.favor) { const n = typeof d.favor === 'object' ? d.favor.n : d.favor; if (n) out.push('audience ' + sign(n)); }
       if (d.fracture) out.push('divides the village');
       if (d.unity) out.push('binds the village');
@@ -323,6 +323,7 @@
       // a real morning, and says so).
       if (d.trial) { const early = ((this.state.scholar || {}).dayTicks || 0) < 32; out.push((early ? 'the morning, ' : '') + (this.timeWords ? this.timeWords(128) : 'about six hours') + ' · ' + sign(-250) + ' kcal'); }
       if (d.trialDecline) out.push('costs nothing');
+      if (d.pod && this.podStake) { const ps = this.podStake(d.pod); if (ps) out.push(ps); }
       if (d.learn) out.push('you learn something');
       return out.join(' · ');
     },
@@ -349,7 +350,7 @@
         const d = Object.assign({}, o.do || {});
         const stake = this.challengeStake(d, ctx);
         out.options.push({
-          label: o.label + (m.label ? ' (needs ' + m.label + ')' : ''),
+          label: o.label + (m.label ? ' (' + m.label + ')' : ''), said: o.label,
           sub: [o.sub, stake].filter(Boolean).join(' · '),
           do: d, next: o.next, site: o.site || null, convo: o.convo || null,
           gated: rule.id, locked: !m.ok, need: m.label,
@@ -477,6 +478,13 @@
       // The System's trial: run the one chosen, or turn it down (game.js).
       if (d.trial) { try { this.chooseTrialOption(d.trial); log.push('trial: ' + d.trial); } catch (e) { warn('trial: ' + e.message); } }
       if (d.trialDecline) { try { this.declineTrialOffer(); log.push('trial declined'); } catch (e) { warn('trial decline: ' + e.message); } }
+      // The pods (pods.js): an intrusion's answer, and the jackpot's spin or walk.
+      if (d.pod && this.podAnswer) { this.podAnswer(d.pod === 'act' ? 'act' : 'shrug'); log.push('pods ' + d.pod); }
+      if (d.jackpot) {
+        if (d.jackpot === 'walk') { if (this.podJackpotWalk) this.podJackpotWalk(); }
+        else if (this.podJackpotApproach) this.podJackpotApproach(d.jackpot);
+        log.push('jackpot ' + d.jackpot);
+      }
       return log;
     },
 
@@ -511,7 +519,14 @@
       // the Stores row does, read when it opens (w11 2026-12-24, lead: a
       // careful player can say no to the trial the bot always takes).
       const food = def.foodNote ? this.beatFoodNote() : '';
-      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '') + (food ? ' ' + food : '');
+      // The breach's card is read when it opens, from where the thing is
+      // (breachStillOut): "gone" only when it is gone.
+      let body = def.text || '';
+      if (def.kind === 'crisis' && def.id === 'breach') {
+        const out = ((data().crises || {}).breach || {}).outside;
+        try { if (out && out.text && this.breachStillOut && this.breachStillOut()) body = out.text; } catch (e) { warn('breach words: ' + e.message); }
+      }
+      const text = (def.title ? def.title + '\n\n' : '') + body + (food ? ' ' + food : '');
       st.activeContest = {
         kind: 'beat', beatKind: ctx.kind, beatId: def.id, title: def.title || '◈ A DECISION',
         contestId: 'beat:' + def.id, participant: 'player', participants: ['player'], others: [],
@@ -561,7 +576,7 @@
       const choice = phase && phase.choices && phase.choices[idx];
       if (!choice) return null;
       if (choice.locked) {
-        this.say(`That is not something you can do yet. (needs ${choice.need})`);
+        this.say(`That is not something you can do yet. (${choice.need[0].toUpperCase() + choice.need.slice(1)}.)`);
         return { blocked: true, log: ['locked'] };
       }
       ac.phase = 'done';
@@ -579,7 +594,11 @@
       if (!def) return null;
       // An exiled bearer has no fire to decide at.
       if (kind === 'schism' && ctx && ctx.name === 'You') return null;
-      return this.challengeBeat({ kind: 'crisis', id: kind, title: def.title, text: def.text, choices: def.choices }, { defer: true });
+      // A death far from Haven (corpses.js: ctx.away): the card's away words,
+      // where they exist, so it never says a grave was dug or filled for a
+      // body still lying where it fell (w9 2026-12-25, the lead).
+      const v = ctx && ctx.away && def.away ? def.away : def;
+      return this.challengeBeat({ kind: 'crisis', id: kind, title: def.title, text: v.text || def.text, choices: v.choices || def.choices }, { defer: true });
     },
 
     // events.json: every event with a `beat` names this handler.
@@ -614,7 +633,7 @@
     challengeAnswer(kind, id) {
       const o = this.challengeSiteOptions(kind).find(x => x.gated === id);
       if (!o) return null;
-      if (o.locked) { this.say(`You can't do that yet. (needs ${o.need})`); return null; }
+      if (o.locked) { this.say(`You can't do that yet: ${o.need}.`); return null; }
       this.challengeApplyDo(o.do, { why: o.label });
       if (o.gear && o.gear.length) this.challengeRevealGear(o.gear, kind + ':' + id);
       try { this.tele('challenge_site', { kind, id }); } catch (e) { warn('tele: ' + e.message); }
@@ -676,9 +695,9 @@
       const cv = convoOf(this, vid) || {};
       const o = this.challengeOptions({ kind: 'convo', id: cv.want && cv.want.id, vid }).options.find(x => x.gated === id);
       if (!o) return { line: '"...What were you going to say?"', you: null };
-      const you = o.label.replace(/\s*\(needs [^)]*\)$/, '');
+      const you = o.said || o.label;
       if (o.locked) {
-        this.say(`You can't do that yet. (needs ${o.need})`);
+        this.say(`You can't do that yet: ${o.need}.`);
         return { line: '"...Go on?"', you: '"Never mind."' };
       }
       const v = this.state.village;
@@ -704,7 +723,7 @@
       if (e.heal) {
         v.health = v.health || {};
         const before = v.health[vid] != null ? v.health[vid] : 100;
-        v.health[vid] = Math.min(100, before + e.heal);
+        v.health[vid] = Math.min(this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100, before + e.heal);
         lines.push(`${first} hisses while you work, then lets out a breath. "...That's better. Thank you."`);
       }
       if (e.calm) {
@@ -741,7 +760,7 @@
         } else if (e.readLie) {
           const f = live[0], l = lies[f];
           const what = f === 'occupation' ? 'what they used to do' : f === 'origin' ? 'where they come from' : 'what they want';
-          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [`seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
+          try { if (this.addDoubt) this.addDoubt(vid, 'observation', `${this.displayName(vid)} is lying about ${what}.`, [{ text: `seen through: "${l.told}" did not sit right (day ${(this.state.scholar || {}).day || 0})`, kind: 'claimed', field: f, value: l.told }], { field: f }); } catch (er) { warn('doubt: ' + er.message); }
           lines.push(`${first} says it again: "${l.told}." You see it plainly now: that one is a lie. (A doubt is noted. You can press it.)`);
         } else {
           const f = live[0], l = lies[f];

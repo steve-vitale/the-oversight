@@ -42,6 +42,10 @@ Math.random = function () {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({
   json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')))
 });

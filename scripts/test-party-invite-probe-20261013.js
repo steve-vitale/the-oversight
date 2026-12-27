@@ -5,11 +5,11 @@
 // the machinery: acceptance, party membership, cap accounting.
 // Usage: node scripts/test-party-invite-probe-20261013.js
 const { loadGame, setupGame } = require('./sim-harness');
+const CP = require('./lib/conversation-playtest');
 
 async function main() {
   const lg = await loadGame({ seed: 31337 });
   const Game = lg.Game;
-  Game.genDetail = function () { return {}; };
   await setupGame(Game);
   // advance to post-System (party unlock day 7) via the journey day loop
   const { competent } = require('./policies/competent');
@@ -46,34 +46,29 @@ async function main() {
     const trusts = roster.slice(0, 4).map(id => { try { return Game.displayName(id) + ':' + (((Game.state.village || {}).trust || {})[id]); } catch (e) { return id + ':?'; } });
     console.log('sample trusts: ' + trusts.join(' '));
   } catch (e) {}
-  const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
-  // machinery probe: boost one villager's trust past the effTrust>=20 gate
+  // Whoever joined during the ten days has no invite left to accept.
+  const joined = Game.partyMembers ? Game.partyMembers() : [];
+  const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId && !joined.includes(id));
+  // A full party rightly offers no invite, so a place is freed the game's own way.
+  if (joined.length && Game.partyFull && Game.partyFull()) {
+    Game.dismissFromParty(joined[0]);
+    console.log(`party was full: ${Game.displayName(joined[0])} sent home; now ${Game.partyMembers().length}/${Game.partyCap()}`);
+  }
+  // machinery probe: boost their trust past the effTrust>=20 gate
   // (the gate itself is by design; here we test invite -> acceptance)
   try {
-    const v0 = roster[0];
     Game.state.village.trust = Game.state.village.trust || {};
-    Game.state.village.trust[v0] = 60;
-    console.log(`boosted trust for ${Game.displayName(v0)} to 60`);
+    // Everyone the loop may ask: the first may share no words with you.
+    for (const id of roster) Game.state.village.trust[id] = 60;
+    console.log(`boosted trust for ${roster.length} to 60`);
   } catch (e) {}
   let invited = null, resultLine = null;
   for (const vid of roster) {
-    let r0 = null;
-    try { r0 = Game.startConvo(vid); } catch (e) { continue; }
-    // the invite option can appear in later menus, not just the opener —
-    // play a few neutral turns looking for it. If the NPC opened with a
-    // question (pendingQ), answer it first — the invite gate sits in the
-    // main menu builder, not the question-answer menu.
-    let found = (r0.choices || []).find(c => c && c.id === 'invite_party') || null;
-    let r = r0;
-    for (let t = 0; t < 5 && !found; t++) {
-      const choices = r.choices || [];
-      const ans = choices.find(c => c && c.id.indexOf('ans:') === 0 && c.id.indexOf('honest_pass') === -1);
-      const more = ans || choices.find(c => c && (c.id === 'dlg:more' || c.id === 'dlg:help' || c.id === 'dlg:subject'));
-      if (!more) break;
-      try { r = Game.convoTurn(vid, more.id); } catch (e) { break; }
-      found = (r.choices || []).find(c => c && c.id === 'invite_party') || null;
-      if (r.ended) break;
-    }
+    try { Game.startConvo(vid); } catch (e) { console.log('startConvo threw: ' + e.message); continue; }
+    // The invite sits in the main menu, behind the villager's opening want
+    // and possibly on a later page: reach() gets there through choices the
+    // menu actually offers.
+    const found = CP.reach(Game, vid, ['invite_party']);
     if (!found) { try { Game.endConvo(vid, 'done'); } catch (e) {} continue; }
     invited = vid;
     try {
@@ -81,7 +76,7 @@ async function main() {
       // roll (party.js chance). Pin the roll to "accept" for this one turn
       // so the probe doesn't depend on the RNG sequence (2026-10-14).
       const _mr = Math.random; Math.random = () => 0;
-      let r; try { r = Game.convoTurn(vid, 'invite_party'); } finally { Math.random = _mr; }
+      let r; try { r = CP.choose(Game, vid, 'invite_party'); } finally { Math.random = _mr; }
       resultLine = r.line || '';
     } catch (e) { resultLine = 'ERROR: ' + e.message; }
     try { Game.endConvo(vid, 'done'); } catch (e) {}

@@ -59,7 +59,6 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 
 let pass = 0, fail = 0;
@@ -82,8 +81,13 @@ const SEED = parseInt(process.env.SEED || '20261010', 10);
 Math.random = mulberry32(SEED);
 
 // ---------- boot the full engine ----------
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-const order = execSync("grep -o 'src/js/[^\"]*\\.js' index.html", { cwd: ROOT }).toString().split('\n')
+// read here, not through a shell's grep: Windows node has none
+const order = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g)
   .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
 global.window = global;
 global.document = { getElementById: () => null, createElement: () => ({ textContent: '', innerHTML: '', style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, body: {} };
@@ -103,9 +107,13 @@ function resetScholar() {
 
 (async () => {
   await Game.init();
+  // Ticks are shelved in a hard freeze, and a new game starts on today's real
+  // date: pin the woods in summer.
+  Game.debugRegion = 'na_eastern_woodlands';
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
+  Game.state.calendarStart = { doy: 130, region: 'na_eastern_woodlands' };
   const said = [];
   const realSay = Game.say.bind(Game);
   Game.say = (m) => { said.push(String(m)); };
@@ -190,24 +198,31 @@ function resetScholar() {
     resetScholar();
     Game.dayPart = 0;
     Game.over = false;
+    Game.state.scholar.day = 0;
+    Game.clearBodyLoad('scholar', 'tickbite');
     Game.applyStatus('scholar', 'tick_attached', { source: 'test brush' });
     const te = Game.seList('scholar').find(e => e.id === 'tick_attached');
-    Game.state.scholar.day = 0;
-    // hostile RNG: 0.14 always — beats 3% (day 1) but loses to 15% (day 5+)
+    // The roll is a load now (body load, w5 2026-12-17): each day on adds that
+    // day's 3%..15% to a load that starts half full. Climbing, the fever comes
+    // on day 6 (50+3+6+9+12+15+15 = 110%); stuck at 3% it would take 17 days.
+    // No roll decides it.
     const seeded = Math.random;
-    Math.random = () => 0.14;
+    Math.random = () => 0;
     try {
       Game.diseaseVectorTick();
       ok(te.day === 0, 'first roll stamps te.day (the missing stamp)');
-      ok(!Game.hasStatus('scholar', 'disease'), 'day 1: 3% roll does not fire at 0.14');
-      // advance 4 days; lastRollDay forces one roll per day
-      for (let d = 1; d <= 4; d++) {
+      ok(!Game.hasStatus('scholar', 'disease'), 'day 1: one 3% dose is no fever, whatever the dice say');
+      // lastRollDay forces one dose per day
+      let feverDay = null;
+      for (let d = 1; d <= 40 && feverDay == null; d++) {
         Game.state.scholar.day = d;
         Game.diseaseVectorTick();
+        if (Game.hasStatus('scholar', 'disease')) feverDay = d + 1;
       }
-      ok(Game.hasStatus('scholar', 'disease'), 'day 5: 15% roll fires at 0.14 (escalation works)');
+      ok(feverDay === 6, `the dose climbs: the fever comes on day 6 of the tick (got ${feverDay})`);
       // cap: never guaranteed — a 0.99 roll never fires even at max
       resetScholar();
+      Game.clearBodyLoad('scholar', 'tickbite');
       Game.applyStatus('scholar', 'tick_attached', { source: 'test brush' });
       const te2 = Game.seList('scholar').find(e => e.id === 'tick_attached');
       te2.day = 0; te2.lastRollDay = 0;
@@ -314,8 +329,19 @@ function resetScholar() {
     ok(giants.length === 2 && giants.every(m => m.wave === 2), 'giant_mosquito + alien_tick are wave-2 map fights');
     // blood-sense wiring present (strike bonus vs bleeding)
     const src = fs.readFileSync(path.join(ROOT, 'src/js/game.js'), 'utf8');
-    ok(src.includes("hasStatus('scholar', 'lemons')") && src.includes("hasStatus(t, 'bleed')") && src.includes('d += 2'),
-      'lemons blood-sense: +2 vs bleeding wired in the strike path');
+    // The rule lives in statusEffects.json interactions now (status currency,
+    // 2026-11-14); read what the strike path actually gets, both ways.
+    Game.state.scholar.statuses = [];
+    const striker = { kind: 'player', key: 'p' }, bled = { kind: 'monster', key: 'm_0', monsterId: 'hushwolf', statuses: [], alive: true };
+    const strikeAdd = () => Game.seStrikeInteractions(striker, bled).add || 0;
+    Game.applyStatus('scholar', 'lemons', { source: 'test' });
+    const dryAdd = strikeAdd();
+    Game.applyStatus(bled, 'bleed', { source: 'test' });
+    const lemonAdd = strikeAdd();
+    Game.state.scholar.statuses = [];
+    const plainAdd = strikeAdd();
+    ok(src.includes('this.seStrikeInteractions(p, t)') && dryAdd === 0 && lemonAdd - plainAdd === 2,
+      `lemons blood-sense: +2 vs bleeding wired in the strike path (dry ${dryAdd}, lemons ${lemonAdd}, without ${plainAdd})`);
     ok(!/tickRolled/.test(src), 'dead m.tickRolled writes removed');
     ok(!/def\.chronic/.test(fs.readFileSync(path.join(ROOT, 'src/js/statusEffects.js'), 'utf8')),
       'dead def.chronic block removed (no def ever defined it)');

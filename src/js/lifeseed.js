@@ -7,10 +7,17 @@
 //   - genPersonalPool(vid)
 //   - lifeseedKin(vid)
 //   - lifeseedText(vid)
+//   - lifeseedFateSentence(fate)
+//   - lifeseedKinCall(person)
 //   - resolveKeepsakeText(item)
-//   - recordLifeseedEvent(vid, kind)
+//   - recordLifeseedEvent(vid, kind, about)
+//   - livedDeath(corpse)
+//   - livedGrievance(by, against, kind)
+//   - livedMemory(vid, type, extra)
+//   - livedHunger(nights)
 // rules:
 //   - (none documented)
+//   - lived_only_by_those_there: a death nobody but the killer saw is written for nobody; hunger only for those at Haven (code: livedDeath, livedHunger, w16 2026-12-26)
 //   - lived_events_written: true (code: lifeseed.js — recordLifeseedEvent writes vp.lifeseed.lived; convoDrift reads it)
 // consumes:
 //   - state.seed
@@ -280,6 +287,29 @@
       return p ? p.name.split(' ')[0] : 'someone';
     },
 
+    // ---------- KIN GRAMMAR ----------
+    // A kin fate is written in the survivor's own voice after its first
+    // clause ("was taken. He taught me to swim."), because conversation
+    // speaks it aloud ("It's my brother, Sam. Was taken. He taught me to
+    // swim."). A third-person bio or journal line quotes that spoken part
+    // instead of narrating "me" (ROADMAP: Lifeseed grammar). Returns the fate
+    // as a finished sentence, ending in a full stop, or a full stop inside the closing quote.
+    lifeseedFateSentence(fate) {
+      const s = String(fate || '').trim().replace(/[.!?]+$/, '');
+      if (!s) return '';
+      const cut = s.search(/[.!?] (?=[A-Z])/);
+      const head = cut < 0 ? s : s.slice(0, cut);
+      const tail = cut < 0 ? '' : s.slice(cut + 2);
+      if (tail && /\b(I|me|my|mine|we|us|our|ours)\b/.test(tail)) return `${head}. "${tail}."`;
+      return `${s}.`;
+    },
+    // A plural relation ("grandchildren") is not one person: name the one
+    // the seed drew and the rest with them, so the plural fates agree.
+    lifeseedKinCall(person) {
+      const pn = String((person && person.name) || 'someone').split(' ')[0];
+      return /children$/.test(String((person && person.relation) || '')) ? `${pn} and the others` : pn;
+    },
+
     // ---------- 4. TEXTURE PARAGRAPH ----------
     // 3-4 sentences woven from the seed, appended to the backstory. Specific
     // people, specific places, a skill with an origin, a wound, a want.
@@ -301,18 +331,20 @@
       seen.set(ls.regionId, nth + 1);
       bits.push(nth === 0 || ls.regionId === 'far_away' ? `${first} grew up in ${ls.hometown}, ${ls.regionLand}.` : nth === 1 ? `${first} grew up in ${ls.hometown}, in ${ls.regionLabel}.` : `${first} grew up in ${ls.hometown}.`);
       if (p0) {
-        const pn = p0.name.split(' ')[0];
+        const pn = this.lifeseedKinCall(p0), fs = this.lifeseedFateSentence(p0.fate);
+        const plural = pn !== p0.name.split(' ')[0];
         const kinLine = [
-          `${first}'s ${p0.relation} ${pn} ${p0.fate}.`,
-          `${pn}, ${first}'s ${p0.relation}, ${p0.fate}.`,
+          plural ? `${first}'s ${p0.relation}, ${pn}, ${fs}` : `${first}'s ${p0.relation} ${pn} ${fs}`,
+          `${pn}, ${first}'s ${p0.relation}, ${fs}`,
         ][Math.floor(R() * 2)];
         bits.push(kinLine.charAt(0).toUpperCase() + kinLine.slice(1));
       }
       if (p1 && R() < 0.7) {
-        const pn = p1.name.split(' ')[0];
+        const pn = this.lifeseedKinCall(p1), fs = this.lifeseedFateSentence(p1.fate);
+        const plural = pn !== p1.name.split(' ')[0];
         const kin2 = [
-          `${first}'s ${p1.relation} ${pn} ${p1.fate}.`,
-          `${pn} — ${first}'s ${p1.relation} — ${p1.fate}.`,
+          plural ? `${first}'s ${p1.relation}, ${pn}, ${fs}` : `${first}'s ${p1.relation} ${pn} ${fs}`,
+          `${pn} — ${first}'s ${p1.relation} — ${fs}`,
         ][Math.floor(R() * 2)];
         bits.push(kin2.charAt(0).toUpperCase() + kin2.slice(1));
       }
@@ -599,17 +631,55 @@
     // but nothing ever wrote it (pacing audit 2026-10-09: the writer was dead,
     // so drift could never see feast_shared, kindness, etc.). Now it can.
     // Capped at 40 events; kinds are the drift vocabulary.
-    recordLifeseedEvent(vid, kind) {
+    // about: whom it was about; one event is written once a day per person.
+    recordLifeseedEvent(vid, kind, about) {
       if (!vid || !kind) return false;
       try {
         const vp = this.vpOf ? this.vpOf(vid) : null;
         if (!vp) return false;
         vp.lifeseed = vp.lifeseed || {};
         vp.lifeseed.lived = vp.lifeseed.lived || [];
-        vp.lifeseed.lived.push({ kind, day: (this.state.scholar || {}).day || 1 });
+        const day = (this.state.scholar || {}).day || 1;
+        if (about && vp.lifeseed.lived.some(e => e.kind === kind && e.about === about && e.day === day)) return false;
+        vp.lifeseed.lived.push(about ? { kind, day, about } : { kind, day });
         if (vp.lifeseed.lived.length > 40) vp.lifeseed.lived.splice(0, vp.lifeseed.lived.length - 40);
         return true;
       } catch (e) { return false; }
+    },
+    // livedDeath(corpse): what a death is to those left. Whoever saw it carries
+    // that; whoever was close (their bond at the 25 where it first settles into
+    // depth) carries a loss, and kin theirs. When a person did the killing and
+    // nobody else saw, the others can't know and nothing is written for them.
+    livedDeath(c) {
+      const dead = c && c.villagerId, saw = (c && c.witnesses) || [];
+      if (!dead) return;
+      const secret = !!c.killerId && !!this.getPerson(c.killerId) && !saw.some(w => w !== c.killerId);
+      const v = this.state.village || {};
+      for (const id of v.roster || []) {
+        if (id === dead || id === this.villagerId || id === c.killerId) continue;
+        if (saw.includes(id)) this.recordLifeseedEvent(id, 'death_witnessed', dead);
+        if (secret) continue;
+        // kin who came to Haven are named for whom they came to (membership.js)
+        const kin = String(dead).startsWith('kin_' + id + '_') || String(id).startsWith('kin_' + dead + '_');
+        const b = (v.bonds || {})[this.bondKey(id, dead)];
+        if (kin) this.recordLifeseedEvent(id, 'death_of_kin', dead);
+        else if (b && ((b.v || 0) >= 25 || (b.depth || 0) >= 1)) this.recordLifeseedEvent(id, 'loss', dead);
+      }
+    },
+    // livedGrievance / livedMemory: the same writer behind what is already
+    // recorded when it happens, so no event is guessed at.
+    livedGrievance(by, against, kind) {
+      const k = { ambushed: 'betrayal', plotted_against: 'betrayal', abandoned_alliance: 'betrayal', stolen_from: 'theft_victim' }[kind];
+      if (k && by !== this.villagerId) this.recordLifeseedEvent(by, k, against);
+    },
+    livedMemory(vid, type, extra) {
+      if ((type === 'tended_by' || type === 'cured_by') && extra && extra.medic && vid !== this.villagerId) this.recordLifeseedEvent(vid, 'kindness', extra.medic);
+    },
+    // livedHunger: Haven eats again after two empty nights or more. Theirs who
+    // were at Haven for it, not theirs who were out.
+    livedHunger(nights) {
+      const v = this.state.village || {};
+      if (nights >= 2) for (const id of v.roster || []) if (id !== this.villagerId && !(v.away || {})[id]) this.recordLifeseedEvent(id, 'hunger_survived');
     },
   };
 

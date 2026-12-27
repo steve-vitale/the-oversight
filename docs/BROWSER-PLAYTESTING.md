@@ -45,3 +45,8 @@ These are prepared mechanic/UI checks. They do not establish natural attainment,
 NPC use, pacifist viability, reward balance or full campaign coverage. Use the
 balanced workflow in SIMULATING.md for those questions, with actual opportunity
 denominators, matched policies/observer and independent holdouts for small claims.
+
+A script that seeds Math.random uses `runDice` from `scripts/screen-truth-check.js`
+(`page.addInitScript(runDice, seed)`). The music and the drawing on each frame then draw
+from a stream of their own, so a busy machine plays the same run. Start the dice again part
+way with `window.__seed(n)`. Never seed Math.random in a script of its own.

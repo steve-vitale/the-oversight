@@ -67,7 +67,7 @@ function callerName(skipExtra) {
   // Pass-through routers: my own wrappers share the original's inferred
   // name (bumpTrust), and carexplore's setTrust helper applies an
   // already-scaled gain — the CHANNEL is the caller behind them.
-  const ROUTERS = new Set(['bumpTrust', 'setTrust']);
+  const ROUTERS = new Set(['bumpTrust', 'setTrust', 'scons', 'inviteTrust']);
   let i = 0;
   while (i < fs.length - 1 && ROUTERS.has(fs[i])) i++;
   return fs[i];
@@ -292,6 +292,14 @@ const CHANNELS = {
   adoptJoinedVillage: 'set:newcomer-trust', // betrayal.js (2026-11-18) — joining/folding into a village sets each member's starting trust
   playerDeath: 'set:succession-inherit',   // ledger.js — mantle inheritance SET (40% office + 40% own + vouch, floor 10)
   // DRAINS
+  endConvo: 'gain:convo-goodbye',           // conversation.js endConvo (a real talk ended well)
+  convoTurn: 'gain:convo-reply',            // conversation.js convoTurn (what a reply did, mixed)
+  hostFeast: 'gain:feast',                  // game.js hostFeast
+  trust: 'gain:ability-trigger',            // engine/triggers.js: a worn power's trust effect
+  challengeApplyDo: 'gain:challenge-beat',  // challengeOptions.js: a contest's beat (mixed)
+  counterHandsTurn: 'gain:counter-unload',  // journeys.js: hands shelve your batch as your gift
+  confrontDoubt: 'gain:confrontation-doubt', // truth.js confrontDoubt (mixed)
+  pantryTakeJudge: 'drain:pantry-take-sting', // foodStore.js: seen taking past the stores' plenty (w9 2026-12-24)
   takeFromPantry: 'drain:pantry-take-sting', // -2 per take / thief -20 / revoke
   takeFromPantryBulk: 'drain:pantry-bulk',
   confront: 'drain:confrontation',          // justice confrontations (-10)

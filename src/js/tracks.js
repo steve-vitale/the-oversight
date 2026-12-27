@@ -20,6 +20,7 @@
 //   - draftStatus() -> {sheet, reroll: {ok, left, kcal, why}, banish: {...}} for the sheet's controls and the bots
 //   - rerollOffers() -> pays kcal, deals a fresh level-up sheet (none of the cards just shown); limited per run (rules.offers.reroll)
 //   - banishOffer(id) -> pays kcal, removes one offered ability from this run's pool for good and deals a replacement; limited per run (rules.offers.banish)
+//   - trackFelt(kind, track, step, name) -> what is said when work has changed somebody (tracks.json felt); no level or count
 //   - pumpLevelUps() -> opens the next queued level-up sheet when none is pending
 //   - keepAbilities() -> declines a level-up sheet ("Keep what I have")
 //   - isLevelUpSheet() -> the pending ability sheet is a track level-up
@@ -93,6 +94,14 @@
     trackThresholds(who) {
       const T = this.trackData();
       return (T.thresholds || FALLBACK.thresholds).slice();
+    },
+
+    // trackFelt(kind, track, step, name): what is said when work has changed
+    // somebody (tracks.json felt): 'own' the bearer notices, 'seen' others
+    // notice in {name}, 'asks' the heading of a choice. No level, no count.
+    trackFelt(kind, track, step, name) {
+      const f = ((this.trackData().felt || {})[kind] || {})[track], l = Array.isArray(f) ? f[Math.max(0, (step || 1) - 1) % f.length] : f;
+      return String(l || '').replace(/\{name\}/g, name || 'Someone');
     },
 
     trackLevelFor(xp, who) {
@@ -217,7 +226,7 @@
         if (!next) continue; // list exhausted: the work still counts
         this.npcLearnSkill(vid, next);
         const nm = ((this.abilityDef && this.abilityDef(next)) || {}).name || next;
-        try { this.journalNote && this.journalNote('village', 'skill', `${vname()} got good at ${nm} — ${x[track]} ${(T.nouns || {})[track] || track}.`); } catch (e) { warn('journalNote skill', e); }
+        try { this.journalNote && this.journalNote('village', 'skill', `${vname()} got good at ${nm}. ${this.trackFelt('seen', track, x.skilled[track], vname())}`); } catch (e) { warn('journalNote skill', e); }
       }
       if (!this.state.systemArrived) return x[track]; // XP accrues; the System isn't watching yet
       // PARITY (Steve 2026-10-14: "You should get to swap on level up or keep
@@ -673,7 +682,7 @@
         const r = this.gainTrackXP(isPlayer ? 'player' : who, s.track || 'craft', bonus, 'synergy:' + synergyId);
         try { this.tele('track_synergy', { who: isPlayer ? 'player' : who, synergy: synergyId, deed: s.deed || null, track: s.track || null, bonus }); } catch (e) { warn('tele synergy', e); }
         if (isPlayer) {
-          try { this.say(`The System notes the synergy — ${s.label || synergyId}: +${bonus} ${s.track || ''} XP.`); } catch (e) {}
+          try { this.say(`One thing helped the other along, and you felt it: ${s.label || synergyId}.`); } catch (e) {}
         }
         return r ? bonus : 0;
       } catch (e) { warn('creditSynergy', e); return 0; }
@@ -749,10 +758,11 @@
         const T = this.trackData();
         while (q.length) {
           const lu = q.shift();
-          const label = (T.labels || {})[lu.track] || lu.track;
           const offers = this.levelUpOffers(lu.track, lu.level);
+          const felt = this.trackFelt('own', lu.track, lu.level);
+          if (felt) this.say(`💭 ${felt}`);
           if (!offers.length) {
-            this.sysSay(`◈ ${label.toUpperCase()} ${lu.level}. "We have nothing left on that shelf for you. You've taken it all. Impressive. Greedy, but impressive."`);
+            this.sysSay(`"We have nothing left on that shelf for you. You've taken it all. Impressive. Greedy, but impressive."`);
             try { this.tele('track_level_empty', { track: lu.track, level: lu.level }); } catch (e) { warn('tele', e); }
             continue;
           }
@@ -760,7 +770,7 @@
           this.trackStat('offered');
           const full = (s.abilities || []).length >= this.abilitySlots();
           const noun = (T.nouns || {})[lu.track] || lu.track;
-          this.sysSay(`◈ LEVEL UP — ${label.toUpperCase()} ${lu.level}.${lu.skill ? ` (The work taught you ${lu.skill}.)` : ''} "We've been counting: ${lu.xp || ''} ${noun}. Pick one.${full ? ' You\'re full — whatever you take REPLACES something you hold. Or keep what you have.' : ''}"`);
+          this.sysSay(`"We've been watching: all those ${noun}. We can make something of that. Pick one.${full ? ' You\'re full — whatever you take REPLACES something you hold. Or keep what you have.' : ''}"`);
           return true;
         }
         return false;
@@ -802,7 +812,7 @@
         const left = Math.max(0, (r.perRun || 0) - used);
         const kcal = Math.max(0, Math.round((r.kcal || 0) + (r.kcalStep || 0) * used));
         let why = null;
-        if (!sheet) why = 'no level-up sheet is open';
+        if (!sheet) why = 'nothing is on offer';
         else if (!left) why = 'none left this run';
         else if ((s.kcal || 0) - kcal < (r.minKcalAfter || 0)) why = `needs ${kcal} kcal to spare — eat first`;
         return { ok: !why, left, kcal, why };

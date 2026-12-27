@@ -39,8 +39,9 @@ function ok(name, cond, detail) {
     // T1: kills wrap counts recordWaveKill and matches Game.state tallies
     const kBefore = m.kills.length;
     const wkBefore = (Game.state.waveKills || {})[1] || 0;
-    Game.recordWaveKill('hushwolf');
-    Game.recordWaveKill('hushwolf');
+    // Two wolves, two killers: a repeat of one body counts once (2026-11-10).
+    Game.recordWaveKill('hushwolf', 'killer_a');
+    Game.recordWaveKill('hushwolf', 'killer_b');
     Game.recordWaveKill('bulldozer');
     ok(`${tag} T1 kills counted`, m.kills.length === kBefore + 3, `got ${m.kills.length - kBefore}`);
     ok(`${tag} T1 kills carry wave`, m.kills.every(k => k.wave === 1), JSON.stringify(m.kills.slice(-3)));

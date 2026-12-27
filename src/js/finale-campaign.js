@@ -6,6 +6,8 @@
 //   - titanEntryGate(titanId)
 //   - finaleFightRefusal(mid) -> null | {kind:'muster'|'floor'|'order', why}: would startCombat refuse this march node now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - finaleCampaign() / finaleReinforce() / finaleNodeReady()
+//   - finaleStillToFace(f) -> who of the crew still stands, by the names you know, and how hurt (the leave button)
+//   - worldPieceLook(m) -> whose picture stands at a piece's place on the map: the first of who is left, once the Break is dead
 //   - finaleFloors() -> {start, node, heart}: the march's floors, sized to the army it started with
 //   - finaleCampaignRestore() -> respawns the current march node's world piece when it is missing (dawn)
 //   - fiFinaleHeart(game, m) (MonsterBehaviorHooks — wraps sigW5 fiFinale)
@@ -247,24 +249,52 @@
     } catch (e) {}
   }
 
+  // Who of a node still stands (on the field or got away), and who does not.
+  function crewStanding(f) {
+    return ((f && f.fighters) || []).filter(function (m) { return m.kind === 'monster' && m.alive && (m.hp || 0) > 0; })
+      .map(function (m) { return { id: (m.mdef || {}).id || m.monsterId, name: m.name, hurt: m.hp < m.maxHp * 0.35 ? 'badly hurt' : m.hp < m.maxHp ? 'hurt' : '' }; });
+  }
+
+  // The Break was killed in an earlier assault: its place on the map stands
+  // for whoever is left, so it is not in the fight itself.
+  function dropBreak(f) {
+    if (!f) return;
+    var gone = f.fighters.filter(function (m) { return m.kind === 'monster' && ((m.mdef || {}).id || m.monsterId) === 'finale_crew'; });
+    if (!gone.length || crewStanding(f).length <= gone.length) return;
+    var now = (f.order || [])[f.turnIdx || 0];
+    gone.forEach(function (m) {
+      f.fighters.splice(f.fighters.indexOf(m), 1);
+      var i = (f.order || []).indexOf(m.key);
+      if (i >= 0) f.order.splice(i, 1);
+    });
+    if (f.order) { var at = f.order.indexOf(now); f.turnIdx = at >= 0 ? at : (f.turnIdx || 0) % Math.max(1, f.order.length); }
+  }
+
+  // Once the Break is dead, what waits at its place is who is left of the crew.
+  function breakGone() {
+    try { var c = (((Game.state || {}).titans || {}).campaigns || {}).finale; return !!(c && c.breakDead && !c.crew); } catch (e) { console.warn('finale break', e); return false; }
+  }
+
   function finaleCrewSetup() {
     // the trio: the break itself + the spoiler + the network note. A
     // re-faced crew brings only who survived the last assault, at the HP
     // they kept (endgame-reach 2026-11-14: the dead stay dead on both
     // sides; the break itself carries its wounds on its world monster).
-    var cw = finaleCampaign().crewWounds;
+    var c = finaleCampaign(), cw = c.crewWounds;
     if (cw) {
       cw.forEach(function (e) {
         var ef = injectMonster(e.id);
         if (ef && e.hp != null && e.hp < ef.hp) ef.hp = Math.max(1, e.hp);
       });
+      if (c.breakDead) dropBreak(Game.tbfight);
     } else {
       injectMonster('spoiler');
       injectMonster('network_note');
     }
     try { if (Game.titanInjectAllies) Game.titanInjectAllies('finale'); } catch (e) {}
     markFight('finale_crew');
-    Game.say('📺 THE COMMERCIAL BREAK — node 1 of 3. The venue itself fights, and it brought the SPOILER and the NETWORK NOTE. Kill the production staff: their tools become yours in the heart.');
+    if (cw) Game.say('📺 THE COMMERCIAL BREAK — node 1 of 3. What is left of the crew: ' + namesNow(crewStanding(Game.tbfight)) + '. Finish them and their tools become yours in the heart.');
+    else Game.say('📺 THE COMMERCIAL BREAK — node 1 of 3. The venue itself fights, and it brought the SPOILER and the NETWORK NOTE. Kill the production staff: their tools become yours in the heart.');
     try { if (Game.recordMoment) Game.recordMoment('The commercial break: the crew fight begins.'); } catch (e) {}
   }
 
@@ -464,6 +494,14 @@
     } catch (e) { return null; }
   }
 
+  var ownName = null; // Game.monsterDisplayName before finaleWires
+  // Their names as you know them now: a fight survived can teach one.
+  function namesNow(list) {
+    return list.map(function (e) {
+      try { return ownName ? ownName.call(Game, e.id) : e.name; } catch (x) { console.warn('finale name', x); return e.name; }
+    }).map(function (n, i) { return n.charAt(0).toUpperCase() + n.slice(1) + (list[i].hurt ? ' (' + list[i].hurt + ')' : ''); }).join('; ');
+  }
+
   function finaleResolveNode(snap) {
     var node = snap.campaign;
     if (node !== 'finale_crew' && node !== 'finale_opening' && node !== 'finale_heart') return;
@@ -505,7 +543,24 @@
       // licks its wounds — it does not disband from one lost node), the
       // node stays to be re-faced. The dead stay dead.
       if (node === 'finale_crew' && snap.crewLeft) c.crewWounds = snap.crewLeft;
-      Game.say('💀 The node holds. The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
+      // The Break stays dead too: its place on the map now holds whoever is
+      // left (dropBreak). It used to come back whole at the next dawn.
+      if (node === 'finale_crew' && snap.breakDown) {
+        c.breakDead = true;
+        try {
+          var o = snap.origin, wm = Game.worldMonsters();
+          if (o && !wm.some(function (w) { return w.id === 'finale_crew'; }) && !Game.monsterAt(o.tx, o.ty)) {
+            o.hp = o.maxHp || o.hp; o.lostYou = true; o.warned = false; o.warnTurns = 0;
+            wm.push(o);
+            if (Game.touchTileScene) Game.touchTileScene(o.tx, o.ty);
+            Game.syncMonsterAlias();
+          }
+        } catch (e) { console.warn('finale crew place', e); }
+      }
+      // When it was the enemy that left, say who, and who did not.
+      var away = snap.result === 'routed' ? (snap.left || []) : [], fell = snap.down || [];
+      if (away.length) Game.say('📺 It is not finished. Got away: ' + namesNow(away) + '.' + (fell.length ? ' Fell: ' + namesNow(fell) + '.' : '') + ' Whoever is left has to be faced again. (' + survivors() + ' blades still with you.)');
+      else Game.say('💀 The node holds. ' + (node === 'finale_crew' && (snap.left || []).length ? 'Still to face: ' + namesNow(snap.left) + '. ' : '') + 'The coalition falls back in good order — the muster holds, the dead stay dead. (' + survivors() + ' blades. Re-face the node when ready, or reinforce.)');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign pauses at ' + node + '.'); } catch (e) {}
     }
   }
@@ -529,6 +584,11 @@
               .filter(function (f) { var id = (f.mdef || {}).id || f.monsterId; return f.kind === 'monster' && id !== 'finale_crew' && f.alive && (f.hp || 0) > 0; })
               .map(function (f) { return { id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) }; }),
           };
+          snap.left = crewStanding(this.tbfight);
+          snap.down = this.tbfight.fighters.filter(function (f) { return f.kind === 'monster' && (!f.alive || (f.hp || 0) <= 0); })
+            .map(function (f) { return { id: (f.mdef || {}).id || f.monsterId, name: f.name }; });
+          snap.breakDown = snap.down.some(function (d) { return d.id === 'finale_crew'; }) && snap.left.length > 0;
+          snap.origin = this.tbfight.worldOrigin || null;
           // The crew is the whole production staff; the other nodes are one body.
           if (Game.titanFellNote) {
             if (tf.campaign === 'finale_crew') Game.titanFellNote(result, this.tbfight, null, snap);
@@ -705,7 +765,7 @@
     if (sp.redpen > 0 && (f.fiSkyArmed || []).length) out.push(btn('tbFiRedPen', '🖊️ Red Pen', 'Cross out the sky\'s plans — cancel all marked zones (one use)'));
     if (sp.script > 0) {
       var m0 = fiHeartMonster(Game);
-      if (m0 && (m0.fiCountdown || 0) > 0) out.push(btn('tbFiLeakedScript', '📜 Leaked Script', 'Read the leaked script — the title card waits one more round (one use)'));
+      if (m0 && (m0.fiCountdown || 0) > 0) out.push(btn('tbFiLeakedScript', '📜 Leaked Script', 'The title card waits one more round. One use.'));
     }
     if (sp.badnote > 0) out.push(btn('tbFiBadNote', '💡 Bad Note', 'Give it a note — its strikes land softer for 2 rounds (one use)'));
     return out.join('');
@@ -847,6 +907,12 @@
 
     finaleWrapCombat();
     finaleWrapEnd();
+    if (Game.monsterDisplayName && !Game.monsterDisplayName.__finaleWrapped) {
+      ownName = Game.monsterDisplayName;
+      var nameWrapped = function (mid) { return mid === 'finale_crew' && breakGone() ? 'the rest of the crew' : ownName.apply(this, arguments); };
+      nameWrapped.__finaleWrapped = true;
+      Game.monsterDisplayName = nameWrapped;
+    }
   }
 
   // ---------- attach ----------
@@ -857,6 +923,15 @@
     titanEntryGate: titanEntryGate,
     finaleFightRefusal: finaleFightRefusal,
     finaleCampaign: finaleCampaign,
+    // Named, unless all of them still stand: three names ran off the button.
+    finaleStillToFace: function (f) {
+      var left = crewStanding(f || Game.tbfight), n = left.filter(function (e) { return e.hurt; }).length;
+      if (left.length === 3) return 'all three' + (n ? ', ' + ['', 'one', 'two', 'all'][n] + ' of them hurt' : '');
+      return namesNow(left) || 'nobody';
+    },
+    // Whose picture stands at a piece's place on the map: with the Break dead,
+    // the first of whoever is left.
+    worldPieceLook: function (m) { var w = m && m.id === 'finale_crew' && breakGone() ? (finaleCampaign().crewWounds || [])[0] : null; return w ? w.id : (m || {}).id; },
     finaleReinforce: finaleReinforce,
     finaleNodeReady: finaleNodeReady,
     finaleFloors: function () { return { start: startNeed(), node: nodeFloor(), heart: heartFloor() }; },

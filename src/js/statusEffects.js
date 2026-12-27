@@ -431,7 +431,10 @@
           var fx = ix.effect || {}, n = 0;
           var stacks = 1;
           if (ix.targetHas) { var l = this.seList(target); for (var j = 0; j < l.length; j++) if (l[j].id === ix.targetHas) stacks = l[j].stacks || 1; }
-          if (ix.text) { try { this.say(this.seFill(ix.text, target, { n: (fx.damage || 0) + (fx.damagePerStack || 0) * stacks, stacks: stacks })); } catch (e) { console.warn('[status] interaction text', e); } }
+          // A hesitate from the table says, as every hesitate caller does, that a
+          // blow already wound up is still coming (words only: windupNote).
+          var ixWind = (fx.control && fx.control.id === 'hesitate' && isObj && this.windupNote) ? this.windupNote(target) : '';
+          if (ix.text) { try { this.say(this.seFill(ix.text, target, { n: (fx.damage || 0) + (fx.damagePerStack || 0) * stacks, stacks: stacks }) + ixWind); } catch (e) { console.warn('[status] interaction text', e); } }
           if (fx.remove) {
             var rdef = this.seDef(fx.remove), lst = this.seList(target);
             for (var r = lst.length - 1; r >= 0; r--) if (lst[r].id === fx.remove) this.seRemove(target, lst[r]);
@@ -657,8 +660,7 @@
                 self.say('The tremor reaches all the way in and does not come back out. Your hands still first. Then everything else. It never lets go \u2014 it was never going to. ' + (_knowsDisease('trembles') ? '(the trembles)' : '(the tremor \u2014 it never lets go)'));
                 // BREAK-IT abilities 2026-10-10: a disease death is not a violent
                 // one -- second_wind's spite-ration (+500 kcal) must not fire.
-                if (self.maybeCheatDeath && !self.maybeCheatDeath('disease')) self.playerDeath(_knowsDisease('trembles') ? 'the trembles' : 'sickness');
-                else if (!self.maybeCheatDeath) self.playerDeath(_knowsDisease('trembles') ? 'the trembles' : 'sickness');
+                self.bearerDies(_knowsDisease('trembles') ? 'the trembles' : 'sickness', () => self.maybeCheatDeath && self.maybeCheatDeath('disease'));
               } catch (e) {}
               return;
             }
@@ -676,8 +678,7 @@
               try {
                 self.seRemove(target, st);
                 self.say('The spasms lock everything shut at once \u2014 jaw, throat, back. The body starves behind a clenched jaw, breath coming in thinner and thinner. It never opens again. ' + (_knowsDisease('lockjaw') ? '(lockjaw \u2014 without real treatment, it kills)' : '(the spasms \u2014 without real treatment, they kill)'));
-                if (self.maybeCheatDeath && !self.maybeCheatDeath('disease')) self.playerDeath(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness');
-                else if (!self.maybeCheatDeath) self.playerDeath(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness');
+                self.bearerDies(_knowsDisease('lockjaw') ? 'lockjaw' : 'sickness', () => self.maybeCheatDeath && self.maybeCheatDeath('disease'));
               } catch (e) {}
               return;
             }

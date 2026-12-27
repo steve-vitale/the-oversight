@@ -1,3 +1,6 @@
+// After editing this file run both, as quick does not (they take minutes):
+//   node scripts/check.js --only panels
+//   node scripts/check.js --only cache-flags
 'use strict';
 // Cache inputs come from the actual root's source, not just an older branch's
 // hand-maintained list. Never copy the whole host environment into evidence.

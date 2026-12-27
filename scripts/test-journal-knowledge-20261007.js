@@ -205,7 +205,11 @@ ok(messages.some(m => m.includes('shows you — hands moving')), 'feel: demonstr
 
 // FEEL / HONESTY
 const line = Game.codexPlantLine('dandelion');
-ok(line && line.includes('Dandelion') && line.includes('L2') && line.includes('roots'), 'line: dandelion progress line');
+// 21742ba1d9 (2026-12-24, w6, agent decision of the lead's) put words where "L2" stood.
+ok(line && line.includes('Dandelion') && line.includes('you know its parts') && line.includes('roots'), 'line: dandelion progress line');
+{ const e = Game.state.codex.plants.dandelion, was = e.level, at = l => { e.level = l; return Game.codexPlantLine('dandelion'); };
+  const steps = [1, 2, 3, 4].map(at); e.level = was;
+  ok(new Set(steps).size === 4 && !steps.some(t => /\bL\d|level \d/i.test(t)), 'line: each step of knowing reads differently, with no level number'); }
 ok(line.includes('shown by Mara'), 'line: credits the teacher');
 eq(Game.codexPlantLine('mugwort'), null, 'line: k0 returns null (no leak)');
 const gapsGhost = Game.knowledgeGaps('ghostroot');

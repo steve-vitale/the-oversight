@@ -66,6 +66,13 @@ function check(name, cond, extra) {
   }
   v.health[Game.villagerId] = 100;
   Game.state.scholar.kcal = 0; // empty stomach: take the full share
+  // BY NEED (w8 2026-12-24): the bearer's hall meal is now their need
+  // (tableNeed), not the old trust-50 share of 2,000, so the bound is that
+  // meal (within the bank, plus the abilities' price served past it) and the
+  // same 300 of whole-piece slack the old 2,300 gave the 2,000 share. A
+  // collective net on top would still break it.
+  const _price = Math.max(0, Game.metabolicDaily ? Game.metabolicDaily() : 0);
+  const mealBound = Math.min(Game.tableNeed(Game.villagerId), Game.kcalCap() + _price) + 300;
 
   const before = pantryKcal(Game);
   Game.villageMeal();
@@ -100,8 +107,8 @@ function check(name, cond, extra) {
   // is honest; the parity question is only who draws.
   console.log('  player total pantry draw: ~' + Math.round(personalDraw) + ' (personal meal only)');
   check('player draws roughly ONCE (personal meal only, no collective net)',
-    personalDraw <= 2300,
-    'personal ~' + Math.round(personalDraw));
+    personalDraw <= mealBound,
+    'personal ~' + Math.round(personalDraw) + ' vs one meal ' + mealBound);
   // burn honesty: the pantry clock counts the player's meal
   const hist = v.burnHistory || [];
   const lastBurn = hist[hist.length - 1] || 0;

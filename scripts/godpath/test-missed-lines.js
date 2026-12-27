@@ -44,6 +44,26 @@ const K = require('./lib'), T = K.reporter('missed lines');
   said('Your stash was raided and the meat stolen; Mara asks you to answer it.');
   const many = G.missedTonight(day), shown = many.top.concat(many.rest);
   T.ok('at most five are offered, the weightiest first; the rest stay in Messages', shown.length === 5 && /raided/.test(shown[0]) && many.dropped === 4, JSON.stringify(many));
+  // Asked work that stopped and food ground that gave out wait on what you do
+  // next; the engine's own lines, from the engine (w5 2026-12-24).
+  {
+    const v = G.state.village, R = v.roster.find(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead);
+    G.dayPart = 0; v.trust = v.trust || {}; v.health = v.health || {}; v.away = {}; v.assignments = {}; v.health[R] = 100;
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.maxStock > 0) t.stock = 0; }
+    G.missedTonight(day);
+    const two = v.roster.filter(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead).slice(0, 2);
+    for (const id of two) { v.health[id] = 100; G.resolveOneAssignment(id, { task: 'forage' }); }
+    const poor = G.missedTonight(day), lines = poor.top.concat(poor.rest);
+    T.ok('a forager who found the ground picked clean is offered, once for the day however many come back', lines.filter(t => /picked clean/.test(t)).length === 1, JSON.stringify(poor));
+    const full = 'Someone returns with foraged food: +900 kcal to the pantry.';
+    T.ok('control: a good day\'s haul is not', G.missWeight(full) < 3, String(G.missWeight(full)));
+    v.assignments = { [R]: { task: 'forage' } }; v.trust[R] = 5; G.dayPart = 0; G.resolveAssignments();
+    const stop = G.missedTonight(day);
+    T.ok('someone who stops the work you asked for is offered', stop.top.concat(stop.rest).some(t => /stops foraging/.test(t)) && !v.assignments[R], JSON.stringify(stop));
+    v.assignments = { [R]: { task: 'forage' } }; v.trust[R] = 60; v.health[R] = 20; G.resolveAssignments();
+    const hurt = G.missedTonight(day);
+    T.ok('so is someone too hurt to go on with it', hurt.top.concat(hurt.rest).some(t => /stop foraging until you ask again/.test(t)), JSON.stringify(hurt));
+  }
   // Said overnight, read at first light.
   said('Overnight, your snare held a catch, but a fox got to it and the catch is lost.');
   const dawn = G.missedDawn(day + 1);

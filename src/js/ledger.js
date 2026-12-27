@@ -4,6 +4,7 @@
 // provides:
 //   - ledger()
 //   - ledgerAdd(entry)
+//   - bearerDies(cause, cheated): the one way in to playerDeath; a death that throws before the mantle has passed ends the run and its save, one that throws after it keeps both (w16 2026-12-25)
 //   - recordLegend(text)
 //   - recordMoment(text)
 //   - contestStandings()
@@ -162,7 +163,7 @@
     exposed: [
       { at: 2, kind: 'witness', text: () => `People bring you their suspicions, written down. You keep every one.` },
       { at: 6, kind: 'witness', text: () => `Three more names. The list is getting heavy. Strangers send you their truths now — sealed, hopeful, terrified.` },
-      { at: 12, kind: 'show', text: () => `📺 The broadcast calls you "the one who kept the list." The judges are watching. Good.` },
+      { at: 12, kind: 'show', text: (G) => `📺 The broadcast calls you "the one who kept the list." The ${(G && G.tableKnown && G.tableKnown()) ? 'judges are' : 'audience is'} watching. Good.` },
     ],
     protected: [
       { at: 5, kind: 'lived', text: () => `Someone drew you on the haven wall. You're very tall, and there are a lot of teeth on the other side.` },
@@ -615,6 +616,8 @@
       const pg = this.progState(), ov = (this.state.otherVillages || []).find(v => v && v.id === villageId);
       pg.fedVillages = pg.fedVillages || {};
       pg.fedVillages[villageId] = (pg.fedVillages[villageId] || 0) + Math.round(kcal);
+      // Their people ate it: a deed seen at their fire (membership.js applicantDeed).
+      try { if (this.applicantDeed) this.applicantDeed(villageId, 'fed'); } catch (e) { console.warn('[ledger] deed', e && e.message); }
       this.shareFood(kcal, ov && ov.name);
       // A beat about food given that was waiting for some to arrive.
       const L = this.ledger(), fired = this._beatsFired(), q = this._beatQueue();
@@ -803,6 +806,29 @@
       return null;
     },
 
+    // bearerDies: every way the bearer dies comes through here. A death that
+    // throws is reported. If somebody living already carries the mantle the run
+    // is theirs: it goes on and is saved. If nobody does, a dead bearer must not
+    // go on, nor their last save be there to come back to: the run ends and its
+    // save goes. cheated(), if given, has its say first: true and they live.
+    bearerDies(cause, cheated) {
+      const who = this.villagerId;
+      try {
+        if (cheated && cheated()) return;
+        this.playerDeath(cause);
+      } catch (e) {
+        const s = this.state.scholar || {}, heir = this.villagerId;
+        if (!this.over && heir && heir !== who && s.villagerId === heir && s.health > 0 && ((this.state.village || {}).roster || []).includes(heir)) {
+          console.warn('[death] ' + cause + ': an error after the mantle passed, the run goes on', e);
+          this.save();
+          return;
+        }
+        console.warn('[death] ' + cause + ': the mantle could not pass, the run ends', e);
+        this.over = true;
+        try { this.wipe(); } catch (e2) { console.warn('[death] the ended run is still saved', e2); }
+      }
+    },
+
     // ---------- THE MANTLE PASSES ----------
     // The village is the protagonist. When the bearer dies, the story does
     // NOT reset: the village mourns, someone steps up, the Codex notes the
@@ -925,7 +951,7 @@
         const _fell = this._bearerFellTo;
         this._bearerFellTo = null;
         const _killer = (_fell && _fell.id && _fell.id !== oldId && _fell.day === (s.day || 0)) ? _fell.id : null;
-        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: _killer, seenBy: _killer ? (_fell.seenBy || []) : undefined, items: gearPack, player: true });
+        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, node: { x: this.map.px, y: this.map.py }, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: _killer, seenBy: _killer ? (_fell.seenBy || []) : undefined, items: gearPack, player: true });
         if (rc && rc.id) {
           v.pendingBurials = v.pendingBurials || [];
           v.pendingBurials.push({ corpseId: rc.id, villagerId: oldId, name: oldName, day: s.day || 0 });
@@ -1053,6 +1079,16 @@
         try { this.state.runEnd = { reason: 'village-lost', why: 'last-bearer', day: s.day || 0, name: oldName, cause: cause || 'the wild' }; } catch (e) { console.warn('[ledger] runEnd last-bearer', e); }
         this.over = true; this.villageLost = true; this.won = false;
         this.say('No one is left to pick up the Codex. The village dies out — quietly, the way villages do. The season ends here.');
+        // DEATH NEWS (w9 2026-12-25): the end reads the truth; if the bearer
+        // still thought some of them were only out, say what had happened.
+        try {
+          const un = this.deathsUnknownToBearer ? this.deathsUnknownToBearer() : [];
+          if (un.length) {
+            const nm = un.map(r => String(r.name || 'someone'));
+            const who = nm.length === 1 ? nm[0] : nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length - 1];
+            this.say(`${who} ${nm.length === 1 ? 'was' : 'were'} not out. ${nm.length === 1 ? 'They had' : 'They had all'} died away from Haven, and no word had come home.`);
+          }
+        } catch (e) { console.warn('[ledger] unheard dead at the end', e && e.message); }
         this.recordLegend({ outcome: 'village-lost' });
         // DEAD RUNS ARE WIPED (break-it persistence 2026-10-08): without this,
         // the last autosave survived a village-lost death — Continue resurrected
@@ -1114,6 +1150,9 @@
         this.say(`${newFirst} picks up the Codex. Their hands shake. Then they open it, and keep writing.`);
       }
       this.villagerId = newId;
+      // From here somebody living carries on, so no one step may stop the next:
+      // each is caught by itself, and the two lines said between them too.
+      const tell = (line) => { try { this.say(line()); } catch (e) { console.warn('[mantle] a line was lost', e); } };
       // SUCCESSOR'S OWN KIT (Steve 2026-10-09): the dead bearer's gear stays
       // on the corpse — the new bearer starts from their own belongings, not
       // an auto-transfer of the old inventory.
@@ -1137,6 +1176,8 @@
         // worn in free accessory slots, like a new run's (keepsakes.js).
         delete s.ksGrowthV;
         if (typeof this.migrateKeepsakes === 'function') this.migrateKeepsakes();
+      } catch (e) { console.warn('[mantle] own keepsakes', e); }
+      try {
         if (ksLegacy && typeof this.keepsakeInherit === 'function') this.keepsakeInherit(ksLegacy, oldFirst);
       } catch (e) { console.warn('[mantle] successor kit', e); }
       try {
@@ -1181,7 +1222,7 @@
       // correctly blocked the self-favor, but the conversation itself
       // was self-talk). Only the successor's flag clears; every other
       // villager's shelter state survives succession untouched.
-      try { if (v.sheltered && v.sheltered[newId]) delete v.sheltered[newId]; } catch (e) {}
+      try { if (v.sheltered && v.sheltered[newId]) delete v.sheltered[newId]; } catch (e) { console.warn('[mantle] shelter', e); }
       // SELF-TALK-REQUEST PURGE (journey-succession r133 2026-11-04): a
       // talk request the successor filed as an NPC (villagerInitiative —
       // "they come to YOU") survives the handoff keyed by their own id, so
@@ -1190,7 +1231,7 @@
       // (distance 0). The moment passed with the old office: the requester
       // IS the player now. Only the successor's own entry clears; every
       // other villager's request survives succession untouched.
-      try { if (v.talkRequests && v.talkRequests[newId]) delete v.talkRequests[newId]; } catch (e) {}
+      try { if (v.talkRequests && v.talkRequests[newId]) delete v.talkRequests[newId]; } catch (e) { console.warn('[mantle] talk request', e); }
       // FRESH SOCIAL LEDGER (longsim scale-wall r8 2026-10-13, lever 5): the
       // takes/gives book is per-PERSON, and the successor's NPC-era communal
       // meals sat in v.takes[newId] as "mystery takes" under the new bearer's id
@@ -1205,7 +1246,7 @@
         if (v.gives) v.gives[newId] = 0;
         if (v.takeHist) v.takeHist[newId] = [];
         if (v.giveHist) v.giveHist[newId] = []; // r9: the dated gives reset with the rest of the book
-      } catch (e) {}
+      } catch (e) { console.warn('[mantle] gives and takes', e); }
       // the mantle passes: the OFFICE is the village's (slots, arc,
       // integration, ledger, Codex). The body is new.
       // BLOOD-PRICE WOUND (break-it food r3 2026-10-08): the wound is the old
@@ -1226,7 +1267,7 @@
       // SIBLING SWEEP: the feast buff is a metabolic state (the old body ate
       // the feast), and a mid-rage death must not hand the successor a live
       // rage (undying_fury reads rageActive.rounds). Both die with the body.
-      try { delete s.feastBuff; } catch (e) {}
+      try { delete s.feastBuff; } catch (e) { console.warn('[mantle] feast', e); }
       // LONGSIM WINPATH R4: the feast's fire was the old body's — a beast
       // drawn by its smoke gives up and moves on with the mantle. Never
       // strand a pending feast-draw panel on the successor.
@@ -1237,8 +1278,8 @@
           this.pendingMonsterId = null;
         }
         delete s.feastDraw;
-      } catch (e) {}
-      try { delete s.rageActive; } catch (e2) {}
+      } catch (e) { console.warn('[mantle] feast draw', e); }
+      try { delete s.rageActive; } catch (e2) { console.warn('[mantle] rage', e2); }
       s.kcal = 1500;
       try { s.health = this.maxHealth(); } catch (e) { s.health = 100; }
       s.trauma = 10; // the shock of stepping up
@@ -1272,7 +1313,7 @@
       s.mx = 4; s.my = 4;
       try {
         if (this.map) { this.map.px = this.state.village.px ?? 4; this.map.py = this.state.village.py ?? 4; }
-      } catch (e) {}
+      } catch (e) { console.warn('[mantle] place', e); }
       // background abilities are THEIRS — their past, their hands.
       // BREAK-IT abilities r6 2026-10-11: this read TWO wrong things --
       // this.data.occupations (the key is characterGen.occupations; the
@@ -1290,19 +1331,19 @@
         // activeSynergies was computed for the OLD body's legs. Recompute
         // or the successor keeps firing synergies for legs they never held
         // (and misses newly-completed ones).
-        try { this.recomputeActiveSynergies(); } catch (e2) {}
-      } catch (e) {}
+        try { this.recomputeActiveSynergies(); } catch (e2) { console.warn('[mantle] synergies', e2); }
+      } catch (e) { console.warn('[mantle] own work', e); }
       // The office passes (slots, integration, Codex); the build does not —
       // the new face brings their own abilities and tracks (mantleBecome).
-      this.say('🌟 "MANTLE TRANSFER DETECTED. ...Oh! New face! Same job! Whole new set of tricks. We hardly noticed. (That is a lie. We noticed. The audience CRIED.)"');
+      tell(() => '🌟 "MANTLE TRANSFER DETECTED. ...Oh! New face! Same job! Whole new set of tricks. We hardly noticed. (That is a lie. We noticed. The audience CRIED.)"');
       // UNIFIED TRACKS (2026-10-14): the mantle passing is System contact —
       // the strange track, on the successor's own record.
       try { if (this.noteDeed) this.noteDeed('mantle'); } catch (eT) { console.warn('[tracks] mantle deed', eT); }
       // DRAMA (Steve 2026-10-07, Round C2): bright emergence — a new scholar awakens.
-      try { this.drama('newLife', newName); } catch (e) {}
+      try { this.drama('newLife', newName); } catch (e) { console.warn('[mantle] scene', e); }
       // MUSIC (Steve 2026-10-12): the mantle passes — a somber bell.
-      try { this.audioEvent('stingSuccession'); } catch (e) {}
-      this.say(`📖 The Codex turns a page: ${oldName}, ${this.pluralize(s.day || 0, 'day')}. The mantle passes to ${newName}.`);
+      try { this.audioEvent('stingSuccession'); } catch (e) { console.warn('[mantle] sound', e); }
+      tell(() => `📖 The Codex turns a page: ${oldName}, ${this.pluralize(s.day || 0, 'day')}. The mantle passes to ${newName}.`);
       // ORIENTATION (journey-succession r12 2026-10-14): the handoff told the
       // player who they're NOT ("you're not Miriam") but never who they ARE —
       // a silent identity swap with a silent kit change (the background legs
@@ -1358,8 +1399,8 @@
         if (_docketLive) {
           this.say(`The village's quarrel was with ${oldFirst} — and ${oldFirst} is dead. The sentence doesn't cross the grave. You're someone else now; the docket is empty, but the village remembers.`);
         }
-      } catch (e) {}
-      try { this.recordMoment(`${oldName} died. ${newFirst} picked up the Codex.`); } catch (e) {}
+      } catch (e) { console.warn('[mantle] docket line', e); }
+      try { this.recordMoment(`${oldName} died. ${newFirst} picked up the Codex.`); } catch (e) { console.warn('[mantle] moment', e); }
       // SUCCESSOR'S OWN GRIEF (journey-succession r23 2026-10-18): the
       // handoff never read the successor's personal bond with the dead
       // bearer (v.bonds, -100..100) — every successor woke up with the
@@ -1383,7 +1424,7 @@
         } else if (_bv <= -20 || _bd <= -1) {
           this.say(`You and ${oldFirst} never found easy ground. Now their office sits on your shoulders, and the fire will watch what you do with ${_otheir} name. Relief is honest. The guilt about the relief is honest too.`);
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[mantle] old ties', e); }
       // MANTLE TRUST INHERITANCE (blitz-succession 2026-10-13): the old rule
       // (0.6x of the predecessor's single trust entry) compounded every
       // death — late-chain bearers inherited ~zero and started socially
@@ -1434,7 +1475,7 @@
             : `The fire knew ${newFirst} — solid ground, earned at this fire.`;
           this.say(line);
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[mantle] trust', e); }
       // MANTLE HANDOFF RECORD (journey-succession 2026-10-11): the village is
       // the protagonist — conversational continuity must survive the bearer,
       // but HONESTLY. Threads, want-seeds, favors and memories planted with
@@ -1476,11 +1517,11 @@
                 fav.state = 'asked';
               }
             }
-          } catch (e2) {}
+          } catch (e2) { console.warn('[mantle] a favor', e2); }
           try {
             const sd = (v.convoSeeds || {})[pid];
             if (sd && (sd.wantId === 'repay' || (sd.favorId && sd.favorId === p.favorId))) delete v.convoSeeds[pid];
-          } catch (e3) {}
+          } catch (e3) { console.warn('[mantle] a seed', e3); }
         }
         // THE OPEN BOOK (journey-succession r25 2026-10-18): the release
         // above is silent — the successor never learns what the dead bearer
@@ -1501,7 +1542,7 @@
               // firstRef: knowledge-gated (true first name when known, else
               // the descriptor) — never split a descriptor on spaces.
               let who = 'someone';
-              try { who = typeof this.firstRef === 'function' ? this.firstRef(pid) : (this.displayName(pid) || 'someone'); } catch (e4) {}
+              try { who = typeof this.firstRef === 'function' ? this.firstRef(pid) : (this.displayName(pid) || 'someone'); } catch (e4) { console.warn('[mantle] who asked', e4); }
               const task = p.favorTask || p.goal || 'a promise';
               // NO-DOUBLE (journey-succession r32 2026-10-20): favor tasks
               // name their asker (ctx.name = displayName at build) — so
@@ -1510,7 +1551,7 @@
               // 40s..."). When the task already carries the asker's name,
               // the task alone is the bit.
               let tName = '';
-              try { tName = this.displayName(pid) || ''; } catch (e5) {}
+              try { tName = this.displayName(pid) || ''; } catch (e5) { console.warn('[mantle] who asked', e5); }
               const namesAsker = tName && task.toLowerCase().includes(String(tName).toLowerCase());
               bits.push(namesAsker ? task : `${who} — ${task}`);
             }
@@ -1520,7 +1561,7 @@
             const nWord = _releasedNow.length === 1 ? 'one promise unkept' : `${_releasedNow.length} promises unkept`;
             this.say(`📜 ${oldFirst}'s book stays open on the table: ${nWord} — ${bits.join('; ')}${extra}. The promises died with ${oTheir} maker; the needs didn't. What you do about them is yours to decide.`);
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[mantle] promises line', e); }
         // STAMP (journey-succession 2026-10-11): every open thread, seed,
         // favor and memory that exists RIGHT NOW was the dead bearer's —
         // stamp it with their name. Day-granularity cannot separate a
@@ -1544,10 +1585,10 @@
           for (const mid of Object.keys(v.memory || {})) {
             for (const mm of v.memory[mid] || []) { if (mm && !mm.inh) mm.inh = oldName; }
           }
-        } catch (e4) {}
-      } catch (e) {}
-      try { this.ledgerAdd('unified', 1); } catch (e) {}
-      try { this.save(); } catch (e) {}
+        } catch (e4) { console.warn('[mantle] names on the book', e4); }
+      } catch (e) { console.warn('[mantle] promises', e); }
+      try { this.ledgerAdd('unified', 1); } catch (e) { console.warn('[mantle] village ledger', e); }
+      try { this.save(); } catch (e) { console.warn('[mantle] save', e); }
     },
 
     // ---------- ONE CONTEST ----------
@@ -1723,7 +1764,7 @@
       // BREAK-IT abilities r5: even this legacy path is a real death -- the
       // cheats get their say first (violent cause). (No live callers; the
       // invariant is that no playerDeath site bypasses the gate.)
-      try { if (!this.maybeCheatDeath()) this.playerDeath('the arena'); } catch (e) { this.over = true; try { this.wipe(); } catch (e2) {} }
+      this.bearerDies('the arena', () => this.maybeCheatDeath());
       return null;
     },
     replayFootage() {

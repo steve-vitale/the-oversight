@@ -12,7 +12,8 @@
 //    and the person (a farmer brings more than a programmer); the one draw
 //    moves it by no more than the data's spread. Gathering strips the ground.
 // 3. A hunter takes the game actually on the ground they walk, the
-//    commonest they can take, and it leaves the tile; bare hands take no
+//    commonest they can take, and it leaves the tile; with none there they
+//    gather instead (test-hunt-finds-nothing.js); bare hands take no
 //    deer. A fisher takes the fish in the water there; big fish need a
 //    weapon and a practised hand, a day lands and carries only so much, a
 //    water holds big fish few, and fish duty works by the same rules.
@@ -123,9 +124,26 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('bare hands take no deer', (ht.wildlife.white_tailed_deer || 0) === 2 && !/deer/i.test(hunt.what || ''), JSON.stringify(hunt));
   const rabbitKcal = G.data.animals.find(x => x.id === 'cottontail_rabbit').calories;
   ok('meat is the animals taken, not a roll', hunt.kcal === Math.round(rabbitKcal * W.hunt.meatShare) * hunt.takes, JSON.stringify(hunt));
+  // The same hunter by trade, one day short of the same deer: a day's hunting is
+  // worked towards now, so without the trail nobody kills one in a day and the
+  // check above can't tell bare hands from a spear.
+  {
+    const p = G.getPerson(c), eq = p.equipped, spear = (G.data.items.items || G.data.items).find(x => x.id === 'hunting_spear');
+    const deer = armed => {
+      ht.wildlife = { white_tailed_deer: 2 };
+      p.equipped = armed ? { melee: Object.assign(structuredClone(spear), { itemId: 'hunting_spear', units: 1 }) } : {};
+      v.huntStalk = { [c]: { white_tailed_deer: { n: 0.99, day: day() } } };
+      const r = G.takeGameNear(c, hx, hy, 'hunt', 3, 0.5, 1);
+      return { takes: r.takes, left: ht.wildlife.white_tailed_deer || 0, after: r.faced };
+    };
+    const bare = deer(false), spears = deer(true);
+    ok('one day short of a deer, bare hands neither kill it nor go after it', bare.takes === 0 && bare.left === 2 && bare.after.length === 0, JSON.stringify(bare));
+    ok('and the same hunter with a spear brings that deer down', spears.takes === 1 && spears.left === 1, JSON.stringify(spears));
+    p.equipped = eq; v.huntStalk = {};
+  }
   ht.wildlife = {};
   const empty = G.foodTripCatch(c, { nx: hx, ny: hy, role: 'hunt' }, 4, 0.5);
-  ok('no game on the ground, no meat', empty.kcal === 0, JSON.stringify(empty));
+  ok('no game on the ground, no meat: they pick what grows there instead', !(empty.takes > 0) && empty.kind === 'greens' && empty.role === 'gather' && !!empty.none, JSON.stringify(empty));
   let fx = -1, fy = -1;
   for (let y = 0; y < 9 && fx < 0; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && (t.type === 'creek' || t.type === 'pond')) { fx = x; fy = y; break; } }
   if (fx >= 0) {
@@ -146,16 +164,20 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('untrained bare hands land no tambaqui, even with the day and the carry for it', noGear.takes === 0 && ft.wildlife.tambaqui === 3, JSON.stringify(noGear));
     ft.wildlife = { rohu: 60 };
     const big = G.takeGameNear(a, fx, fy, 'fish', 8, 0.99, 3);
-    ok('a day lands and carries only so much', big.kcal > 0 && big.kcal <= W.fish.carryKcal && big.kcal <= 8 * W.fish.landKcalPerPart * 3, JSON.stringify(big));
+    ok('a day lands and carries only so much', big.kcal > 0 && big.kcal <= G.carryRoomKcal(a) + 1 && G.carryRoomKcal(a) <= 60000 && big.kcal <= 8 * W.fish.landKcalPerPart * 3, JSON.stringify(big));
     ft.wildlife = { rohu: 20, creek_chub: 20 };
     G.simEcology();
     ok('a water holds big fish few: rohu at most 6 a tile, small fish 24', (ft.wildlife.rohu || 0) <= 6 && (ft.wildlife.creek_chub || 0) > 6, JSON.stringify(ft.wildlife));
     for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && (t.type === 'creek' || t.type === 'pond' || t.type === 'wetland')) t.wildlife = {}; }
     ft.wildlife = { pirarucu: 2, piranha: 10 };
     v.pantry = []; const pf0 = pk();
-    G.resolveOneAssignment(a, { task: 'fish' });
-    const dutyKcal = pk() - pf0;
-    ok('fish duty takes what the water holds and the hand can land', dutyKcal > 0 && dutyKcal % 250 === 0 && ft.wildlife.pirarucu === 2 && ft.wildlife.piranha === 10 - dutyKcal / 250, JSON.stringify({ dutyKcal, wl: ft.wildlife }));
+    // one day's catch, brought home over the day's three parts
+    const part0 = G.dayPart; v.dutyTrip = {}; v.workedToday = {}; v.away = {};
+    for (G.dayPart = 0; G.dayPart < 3; G.dayPart++) G.resolveOneAssignment(a, { task: 'fish' });
+    G.dayPart = part0;
+    const dutyKcal = 250 * Math.round((pk() - pf0) / 250);
+    ok('the parts add up to whole fish', Math.abs(pk() - pf0 - dutyKcal) <= 2, String(pk() - pf0));
+    ok('fish duty takes what the water holds and the hand can land', dutyKcal > 0 && ft.wildlife.pirarucu === 2 && ft.wildlife.piranha === 10 - dutyKcal / 250, JSON.stringify({ dutyKcal, wl: ft.wildlife }));
   } else ok('a fisher takes the fish in that water (no water on this map: skipped)', true);
 
   // 4. Who leans to what.

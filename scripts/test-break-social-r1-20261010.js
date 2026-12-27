@@ -32,6 +32,10 @@ function mulberry32(a) {
 }
 Math.random = mulberry32(SEED); // seeded BEFORE eval: modules capture Math.random at load
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.window = global; // equipment.js touches window at load (browser-only in prod)
 // FULL script list in index.html order, minus DOM-only (app.js/sprites.js/tile-scenes.js/move-anim.js/drama.js)
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -231,6 +235,8 @@ console.log('seed', SEED, 'modules', FILES.length);
   Game.npcTemper = function () { return 'warm'; };
   // seen skim: the player saw rob palm the stash — heard by the player first
   try { Game.seedGossip('stash_skim', { who: 'rob', honest: -12, generous: -8 }, ['player'], true); } catch (e) { ok(false, 'G0: seedGossip throws', String(e)); }
+  // The fragments are overheard at the fire, so the bearer has to be there (2026-11-05).
+  const oldAt = Game.scholarAtHaven; Game.scholarAtHaven = function () { return true; };
   // pre-age the story so the fragments line can fire this call
   Game.state.village.gossip[Game.state.village.gossip.length - 1].distortion = 2;
   Game.state.village.gossip[Game.state.village.gossip.length - 1].heard.push('w1');
@@ -239,6 +245,7 @@ console.log('seed', SEED, 'modules', FILES.length);
   Math.random = function () { return 0.0; }; // force spread + fragments
   try { Game.spreadGossip(); } catch (e) { ok(false, 'G0b: spreadGossip throws', String(e)); }
   Math.random = oldRandom; Game.say = oldSay;
+  Game.scholarAtHaven = oldAt;
   ok((Game.repOf('rob').honest || 0) < 0, 'G1: seen skim dents the ROBBER\'s honest rep', JSON.stringify(Game.repOf('rob')));
   ok((Game.repOf('player').honest || 0) === 0, 'G2: witness-player\'s own rep untouched', JSON.stringify(Game.repOf('player')));
   ok(v.trust.rob === 10 && v.trust.w1 === 10 && v.trust.w2 === 10, 'G3: skim gossip moves REP only, never trust', JSON.stringify(v.trust));

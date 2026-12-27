@@ -89,11 +89,46 @@
     craft: ['carpenter', 'tailor', 'jeweler', 'potter', 'blacksmith', 'weaver'],
     care: ['nurse', 'ER nurse', 'social worker', 'therapist', 'home aide', 'counselor'],
   };
-  const occDomain = (name) => {
+  // What somebody faking the work would fumble (observation tells).
+  const TELL_WORDS = {
+    wound: 'dress a wound', kitchen: 'handle a knife in the kitchen', soil: 'work the soil',
+    machine: 'fix something mechanical', animal: 'track an animal', wood: 'work wood',
+  };
+  // Covers above that nobody at Haven really did, so characterGen has no row.
+  const COVER_TELLS = {
+    EMT: 'wound', doctor: 'wound', surgeon: 'wound', nurse: 'wound', engineer: 'machine', machinist: 'machine',
+  };
+  // occFacts(name): the kind of work and its tell, read from the job's own row,
+  // never from letters in its name: "er" once made a farmer, a plumber and 45
+  // other jobs medical, and "fish" had a fishing guide track animals (w16 2026-12-26).
+  const occFacts = (name) => {
     const n = String(name || '').toLowerCase();
-    for (const [d, list] of Object.entries(OCC_DOMAINS))
-      if (list.some(o => o.toLowerCase() === n || n.includes(o.toLowerCase().split(' ')[0]))) return d;
-    return null;
+    const row = ((Game.data.characterGen || {}).occupations || []).find(o => String(o.name).toLowerCase() === n);
+    if (row) return { domain: row.domain || null, tell: row.tell || null };
+    const cover = Object.entries(OCC_DOMAINS).find(([, l]) => l.some(o => o.toLowerCase() === n));
+    const t = Object.keys(COVER_TELLS).find(k => k.toLowerCase() === n);
+    return { domain: cover ? cover[0] : null, tell: t ? COVER_TELLS[t] : null };
+  };
+  const occDomain = (name) => occFacts(name).domain;
+
+  // ---- what a piece of evidence is ----
+  // Each piece is kept as the words shown, with what it is beside it in
+  // doubt.facts[words] = {kind, field, value}. Evidence from before 2026-12-26
+  // has only its words, and is still sorted by them exactly as it was.
+  const OLD_WORDS = {
+    unheard: e => /haven't heard/.test(e), heard: e => /own story(?: \[(\w+)\])? \(day/.test(e),
+    confronted: e => /confronted \(day/.test(e), deflected: e => /deflected/.test(e),
+  };
+  const KINDS = { confronted: ['deflected', 'hostile', 'repeat'] };
+  const factOf = (doubt, e) => (doubt.facts || {})[String(e)] || null;
+  const evidenceIs = (doubt, e, what) => {
+    const f = factOf(doubt, e);
+    return f ? (KINDS[what] || [what]).includes(f.kind) : OLD_WORDS[what](String(e));
+  };
+  const addEvidence = (doubt, e) => {
+    const text = e && typeof e === 'object' ? e.text : e;
+    doubt.evidence.push(text);
+    if (e && typeof e === 'object') { const f = { ...e }; delete f.text; (doubt.facts = doubt.facts || {})[text] = f; }
   };
 
   const methods = {
@@ -666,7 +701,7 @@
         if (!pairOpen) {
           this.addDoubt(vid, 'contradiction',
             this.doubtText(vid, 'contradiction', { field, old: last.claim, now: claim, oldDay: last.day }),
-            [`said "${oldW}" (day ${last.day})`, `now says "${nowW}" (day ${day()})`],
+            [{ text: `said "${oldW}" (day ${last.day})`, kind: 'claimed', field, value: last.claim }, { text: `now says "${nowW}" (day ${day()})`, kind: 'claimed', field, value: claim }],
             { field });
         }
       }
@@ -692,9 +727,12 @@
       for (const d of (this.state.codex.doubts || [])) {
         if (d.resolved || d.vid !== vid || d.kind !== 'gossip') continue;
         if (field && d.field && d.field !== field) continue;
-        if (d.evidence.some(e => String(e).includes("haven't heard")) &&
-            !d.evidence.some(e => String(e).includes('heard their own story'))) {
-          d.evidence.push(`heard ${first}'s own story${field ? ` [${field}]` : ''} (day ${day()}): "${claim}"`);
+        const own = d.field || field;
+        // Once per story: the old test looked for words the stamp never had, so
+        // every later talk stacked another and made a confession likelier.
+        const heard = d.evidence.some(e => { if (!evidenceIs(d, e, 'heard')) return false; const f = factOf(d, e), m = f ? f.field : (String(e).match(/own story \[(\w+)\]/) || [])[1]; return !m || !own || m === own; });
+        if (!heard && d.evidence.some(e => evidenceIs(d, e, 'unheard'))) {
+          addEvidence(d, { text: `heard ${first}'s own story${field ? ` [${field}]` : ''} (day ${day()}): "${claim}"`, kind: 'heard', field, value: claim });
         }
       }
     },
@@ -719,15 +757,17 @@
         const prior = cx.doubts.find(d => !d.resolved && d.vid === vid && d.kind === 'observation' && d.field === opts.field);
         if (prior) {
           for (const e of (evidence || [])) {
-            if (!prior.evidence.some(x => String(x) === String(e))) prior.evidence.push(e);
+            const text = e && typeof e === 'object' ? e.text : e;
+            if (!prior.evidence.some(x => String(x) === String(text))) addEvidence(prior, e);
           }
           return prior;
         }
       }
       const doubt = {
         id: 'd_' + Math.random().toString(36).slice(2, 9),
-        vid, kind, text, evidence: evidence || [], day: day(), resolved: false,
+        vid, kind, text, evidence: [], day: day(), resolved: false,
       };
+      for (const e of evidence || []) addEvidence(doubt, e);
       if (opts.field) doubt.field = opts.field;
       // CASE-BACKED / EVENT-BACKED (detective playtest 2026-10-10): doubts
       // planted by engine-verified events (a real ambush case, a witnessed
@@ -858,14 +898,13 @@
     // their old meaning (they expire any lead).
     doubtIsLead(doubt) {
       const ev = (doubt && doubt.evidence) || [];
-      const marked = ev.some(e => /haven't heard/.test(String(e)));
-      if (!marked) return false;
+      if (!ev.some(e => evidenceIs(doubt, e, 'unheard'))) return false;
       const field = doubt && doubt.field;
       const heard = ev.some(e => {
-        const m = String(e).match(/own story(?: \[(\w+)\])? \(day/);
-        if (!m) return false;
-        if (!m[1]) return true; // legacy untagged stamp: counts
-        return !field || m[1] === field;
+        if (!evidenceIs(doubt, e, 'heard')) return false;
+        const f = factOf(doubt, e), on = f ? f.field : (String(e).match(/own story(?: \[(\w+)\])? \(day/) || [])[1];
+        if (!on) return true; // legacy untagged stamp: counts
+        return !field || on === field;
       });
       return !heard;
     },
@@ -930,7 +969,7 @@
         const lie = lies[field];
         const tells = this.observationTell(vid, lie);
         this.addDoubt(vid, 'observation', this.doubtText(vid, 'observation', { text: tells }),
-          [`claims "${lie.told}"`, `observed: ${tells}`], { field });
+          [{ text: `claims "${lie.told}"`, kind: 'claimed', field, value: lie.told }, { text: `observed: ${tells}`, kind: 'seen', field, value: lie.told }], { field });
         try { this.remember(vid, 'observed', 'behavior didn\'t match their story'); } catch (e) {}
         return { ok: true, found: true, text: tells };
       }
@@ -964,13 +1003,8 @@
     },
 
     occTellVerb(occ) {
-      const o = String(occ || '').toLowerCase();
-      if (o.includes('nurse') || o.includes('doctor') || o.includes('medic') || o.includes('emt')) return 'dress a wound';
-      if (o.includes('cook') || o.includes('chef')) return 'handle a knife in the kitchen';
-      if (o.includes('farm')) return 'work the soil';
-      if (o.includes('mechanic') || o.includes('electrician')) return 'fix something mechanical';
-      if (o.includes('hunt') || o.includes('fish')) return 'track an animal';
-      if (o.includes('carpenter') || o.includes('build')) return 'work wood';
+      const tell = TELL_WORDS[occFacts(occ).tell];
+      if (tell) return tell;
       return 'do the work they claim to know';
     },
 
@@ -1018,7 +1052,7 @@
         try { this.say(beats[Math.floor(Math.random() * beats.length)]); } catch (e) {}
         this.addDoubt(vid, 'gossip',
           this.doubtText(vid, 'gossip', { heard: heardValue, source, field }),
-          [`${source}: the truth is "${heardValue}"`, `you haven't heard ${first}'s own story yet`],
+          [{ text: `${source}: the truth is "${heardValue}"`, kind: 'told', field, value: heardValue }, { text: `you haven't heard ${first}'s own story yet`, kind: 'unheard', field }],
           { field });
         return;
       }
@@ -1034,7 +1068,7 @@
       try { this.say(beats[Math.floor(Math.random() * beats.length)]); } catch (e) {}
       this.addDoubt(vid, 'gossip',
         this.doubtText(vid, 'gossip', { claimed: lastClaim, heard: heardValue, source }),
-        [`${name} claimed "${lastClaim}"`, `${source} says "${heardValue}"`],
+        [{ text: `${name} claimed "${lastClaim}"`, kind: 'claimed', field, value: lastClaim }, { text: `${source} says "${heardValue}"`, kind: 'told', field, value: heardValue }],
         { field });
     },
 
@@ -1149,9 +1183,10 @@
       return (doubt.day || 0) <= r.day;
     },
     // the richest piece of gathered evidence, spoken aloud — bookkeeping
-    // entries ("confronted (day 3) — deflected") don't count.
+    // entries ("confronted (day 3) — deflected") don't count, nor does the
+    // note of when you heard their story.
     confrontEvidenceText(doubt) {
-      const ev = (doubt.evidence || []).filter(e => !/confronted \(day/.test(String(e)));
+      const ev = (doubt.evidence || []).filter(e => !evidenceIs(doubt, e, 'confronted') && (factOf(doubt, e) || {}).kind !== 'heard');
       let best = String((doubt.text || '')).trim();
       for (const e of ev) if (String(e).length > best.length) best = String(e);
       // evidence entries carry bookkeeping prefixes ("observed: ...") — the
@@ -1302,7 +1337,7 @@
       let face = this.drawTruthLine('accuseFace', vid);
       // beat 3 — codex-gated coaching: only patterns the player has LIVED.
       const L = this.socialLedger();
-      const priorDeflect = (doubt.evidence || []).some(e => /deflected/.test(String(e)));
+      const priorDeflect = (doubt.evidence || []).some(e => evidenceIs(doubt, e, 'deflected'));
       let coach = null;
       if (priorDeflect) {
         // r163: drawn from the coachPriorDeflect pool (per-game
@@ -1465,6 +1500,9 @@
       // about one field off a confessed lie about another. Scrub the
       // target's name forms from the evidence before any cover matching.
       let scrubbedEvidence = [];
+      // Evidence that carries its fact names a cover only as that field's claim;
+      // the words are read only where there is no fact (older saves).
+      const namesCover = (f, l) => (doubt.evidence || []).some((e, i) => { const fact = factOf(doubt, e); return fact ? fact.field === f && String(fact.value) === String(l.told) : scrubbedEvidence[i].includes(l.told); });
       try {
         const nameForms = [this.displayName(vid), this.firstRef(vid)].filter(Boolean).map(String);
         scrubbedEvidence = (doubt.evidence || []).map(e => {
@@ -1478,7 +1516,7 @@
       const lies = this.npcLies(vid);
       let lie = null, lieField = null;
       if (lies) for (const [f, l] of Object.entries(lies)) {
-        if (!l.confessed && scrubbedEvidence.some(e => e.includes(l.told))) { lie = l; lieField = f; break; }
+        if (!l.confessed && namesCover(f, l)) { lie = l; lieField = f; break; }
       }
 
       let line, outcome;
@@ -1514,7 +1552,7 @@
         for (const [f, l] of Object.entries(lies)) {
           if (!l.confessed) continue;
           const fieldMatch = !!(doubt.field && f === doubt.field);
-          const evidenceMatch = scrubbedEvidence.some(e => e.includes(l.told));
+          const evidenceMatch = namesCover(f, l);
           if (fieldMatch || evidenceMatch) { stale = l; break; }
         }
         if (stale) {
@@ -1642,7 +1680,7 @@
       // ended in deflection add +15% each — they know you're not dropping it.
       const evCount = (doubt.evidence || []).length;
       if (evCount > 1) confessP += Math.min(0.30, (evCount - 1) * 0.10);
-      const priorDeflects = (doubt.evidence || []).filter(e => String(e).includes('deflected')).length;
+      const priorDeflects = (doubt.evidence || []).filter(e => evidenceIs(doubt, e, 'deflected')).length;
       if (priorDeflects > 0) confessP += Math.min(0.30, priorDeflects * 0.15);
       // Multiple open doubts about the same person: the walls are closing in
       const otherDoubts = this.getDoubts(vid).filter(d => !d.resolved && d.id !== doubtId).length;
@@ -1670,7 +1708,7 @@
         alreadyConfessedDeflect = true;
         line = this.drawTruthLineUnblocked('staleConfessed', vid) ||
           `"That one's told already. Ask me something else."`;
-        doubt.evidence.push(`confronted (day ${day()}) — already confessed this sitting`);
+        addEvidence(doubt, { text: `confronted (day ${day()}) — already confessed this sitting`, kind: 'repeat' });
         try { this.bumpTrust(vid, -3); this.remember(vid, 'deflected', 'would not confess twice in one sitting'); } catch (e) { console.warn('truth confess guard', e); }
       } else if (roll < confessP) {
         // CONFESSION
@@ -1741,14 +1779,14 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
         const smooth = dark && dark.kind === 'malicious';
         line = this.drawTruthLineUnblocked(smooth ? 'deflectSmooth' : 'deflectClumsy', vid) ||
           `"I'm not getting into that."`;
-        doubt.evidence.push(`confronted (day ${day()}) — deflected${smooth ? ', smoothly' : ''}`);
+        addEvidence(doubt, { text: `confronted (day ${day()}) — deflected${smooth ? ', smoothly' : ''}`, kind: 'deflected' });
         try { this.bumpTrust(vid, -3); this.remember(vid, 'deflected', 'dodged a confrontation'); } catch (e) {}
       } else {
         // COUNTER-ATTACK
         outcome = 'attacked';
         line = this.drawTruthLineUnblocked('attacks', vid) ||
           `"Say that again and see what happens."`;
-        doubt.evidence.push(`confronted (day ${day()}) — turned hostile`);
+        addEvidence(doubt, { text: `confronted (day ${day()}) — turned hostile`, kind: 'hostile' });
         // REFUSAL (detective break-it 2026-10-09, widened 2026-10-10): they
         // walk away from confrontation for 2 days — villager-level, not
         // per-doubt (a second open doubt used to bypass it). Set here, read
@@ -1830,7 +1868,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
         alreadyConfessedDeflect = true;
         line = this.drawTruthLineUnblocked('staleConfessed', vid) ||
           `"That one's told already. Ask me something else."`;
-        doubt.evidence.push(`confronted (day ${day()}) — already confessed this sitting`);
+        addEvidence(doubt, { text: `confronted (day ${day()}) — already confessed this sitting`, kind: 'repeat' });
         try { this.bumpTrust(vid, -3); this.remember(vid, 'deflected', 'would not confess twice in one sitting'); } catch (e) { console.warn('truth confess guard', e); }
       } else if (roll < confessP) {
         // CONFESSION — they did it, they say so. The food's gone (eaten days
@@ -1869,14 +1907,14 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
         const smooth = dark && dark.kind === 'malicious';
         line = this.drawTruthLineUnblocked(smooth ? 'deflectSmooth' : 'deflectClumsy', vid) ||
           `"I'm not getting into that."`;
-        doubt.evidence.push(`confronted (day ${day()}) — deflected`);
+        addEvidence(doubt, { text: `confronted (day ${day()}) — deflected`, kind: 'deflected' });
         try { this.bumpTrust(vid, -3); this.remember(vid, 'deflected', 'dodged a theft accusation'); } catch (e) {}
       } else {
         // COUNTER-ATTACK
         outcome = 'attacked';
         line = this.drawTruthLineUnblocked('attacks', vid) ||
           `"Say that again and see what happens."`;
-        doubt.evidence.push(`confronted (day ${day()}) — turned hostile`);
+        addEvidence(doubt, { text: `confronted (day ${day()}) — turned hostile`, kind: 'hostile' });
         // REFUSAL (detective break-it 2026-10-09, widened 2026-10-10 to
         // villager-level): see confrontDoubt.
         doubt.refusedUntil = day() + 2;
@@ -1912,7 +1950,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
       });
       this.say(`👀 ${text}`);
       this.addDoubt(vid, 'slip', this.doubtText(vid, 'slip', { text }),
-        [`claimed "${toldW}"`, `slipped: ${text.slice(0, 80)}...`],
+        [{ text: `claimed "${toldW}"`, kind: 'claimed', field: lie.field, value: lie.told }, { text: `slipped: ${text.slice(0, 80)}...`, kind: 'seen', field: lie.field }],
         { field: lie.field });
       try { this.remember(vid, 'slip', 'said something revealing'); } catch (e) {}
     },
@@ -2111,7 +2149,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
       // this IS a contradiction: they just undermined their own claim
       this.addDoubt(vid, 'slip',
         this.doubtText(vid, 'slip', { text: first + ' told you "' + lie.told + '" \u2014 but something they just said doesn\u2019t fit. A wrong detail, a bad correction.' }),
-        ['claimed "' + lie.told + '"', 'slipped mid-conversation (day ' + day() + ')'],
+        [{ text: 'claimed "' + lie.told + '"', kind: 'claimed', field: lie.field, value: lie.told }, { text: 'slipped mid-conversation (day ' + day() + ')', kind: 'seen', field: lie.field }],
         { field: lie.field });
       try { this.remember(vid, 'slip', 'said something revealing'); } catch (e) {}
       return line;
@@ -2384,7 +2422,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
           this.doubtText(vid, 'behavior', { text: wasBetrayal
             ? `${first} says they want ${claimedGoal === 'belong' ? 'to belong' : 'to help'} — and then they came at you on the trail with steel drawn. Belonging means something different to them.`
             : `${first} says they want ${claimedGoal === 'belong' ? 'to belong' : 'to help'} — but you've seen them take more than their share. Words and hands telling different stories.` }),
-          [`claims goal: ${claimedGoal}`, wasBetrayal ? 'observed: turned on you' : 'observed: selfish behavior']);
+          [{ text: `claims goal: ${claimedGoal}`, kind: 'claimed', field: 'goal', value: claimedGoal }, wasBetrayal ? 'observed: turned on you' : 'observed: selfish behavior']);
       }
       // claimed 'survive' (lay low) but picking fights → mismatch
       // MEM-WIRE (blitz-deadchecks 2026-10-13): 'fight' is written when a
@@ -2397,7 +2435,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
         const first = this.nameFirst(vid);
         this.addDoubt(vid, 'behavior',
           this.doubtText(vid, 'behavior', { text: `${first} says they just want to survive, keep their head down. But they keep picking fights. Survival isn't what they're after.` }),
-          [`claims goal: ${claimedGoal}`, 'observed: aggressive behavior']);
+          [{ text: `claims goal: ${claimedGoal}`, kind: 'claimed', field: 'goal', value: claimedGoal }, 'observed: aggressive behavior']);
       }
       // BROKEN WORDS (mem-wire 2026-10-13): memory[vid] records vid's
       // experiences of the scholar — a 'promise_broken' entry is the
@@ -2408,7 +2446,7 @@ try { this.noteTrialDeed('catch_3_lies', 1); } catch (e2) {}
         const first = this.nameFirst(vid);
         this.addDoubt(vid, 'behavior',
           this.doubtText(vid, 'behavior', { text: `${first} says they want ${claimedGoal === 'belong' ? 'to belong' : 'to help'} — and you broke your word to them. Promises rot. What does belonging mean, coming from you?` }),
-          [`claims goal: ${claimedGoal}`, 'your vow to them went unkept']);
+          [{ text: `claims goal: ${claimedGoal}`, kind: 'claimed', field: 'goal', value: claimedGoal }, 'your vow to them went unkept']);
       }
     } catch (e) {}
   };

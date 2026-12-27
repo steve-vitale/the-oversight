@@ -2160,8 +2160,25 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
 - **Never trust 8 seeds.**
 
 ## 3. Known issues (small, logged)
-- Wrong-label Journal description (native2026-10-17, open): Cattail as taught
-  correctly retains the false belief, but its unverified entry description
+- Out at a place with no animal or monster, `areaPrepare` (journeys.js) sets the bearer
+  straight beside a patch with no path check, even when no walkable way leads there
+  from where they stood. Counted in six 120-day playloop replays: 7 of 348 such
+  patches, about 0.4% of that branch's food, all on two tiles (seed 77223's grove
+  at (5,4) and seed 77225's creek at (5,4)). Left as it is; the next change to that
+  code should fold it into the same reach question as the walked branch. Table in
+  `evidence/2026-12-25/patch-reach-16/README.md`. (w9 2026-12-25)
+- Asked to carry somebody badly hurt, a helper only ever hauls them away from the
+  nearest foe (`orderHaul`, party-formal.js). Somebody lying in a long marked lane
+  is not pulled out of it sideways; the helper goes and binds the wound there. (w14
+  2026-12-25)
+- **Watch in the final full-game measure: helpers fallen per run.** Ordinary runs with
+  the warned-ground rule showed more of them (15 to 22 over 16 pairs, +0.44 a run
+  [0.13, 0.81]). Prepared fights did not show it and nothing found explains it. See
+  `evidence/2026-12-25/warned-ground/README.md`.
+- Wrong-label Journal description (native2026-10-17): the false label is the
+  point and stays until verified; the level line no longer names the true
+  plant (fixed on agent/w11-text-core, `scripts/godpath/test-journal-plant-taught-wrong.js`;
+  phone screenshot still to take). Was: Cattail as taught correctly retains the false belief, but its unverified entry description
   names Dandelion. Repair claimed/earned-name presentation with actual UI and
   known/unknown/verified contrasts. See drifter-presence-native-home-journal.txt
   and phone-persisted.png. Other remote NPC skill-note reporting and away-NPC
@@ -2224,15 +2241,15 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
   cheap observation verb rather than harvesting. Shared-Game red/green proof and
   ordinary390×844 play verify this on codex/mobile-action-repair. Quick111/0;
   full833/51 still gates publication. See `evidence/2026-10-17/mobile-actions-audit.md`.
-- World map overlay: the close button sits in an oversized empty bordered box (presentation pass B tokens). Showcase of the pass: https://claude.ai/artifact/9Vr2HxjbHyCTShDdDxkzYf (private to Steve).
+- World map overlay: fixed on agent/w11-screens. The close button is a 44px square on the title's row and no empty info bar sits under the map (`scripts/screen-truth/m-worldmap-close.js`, `scripts/godpath/test-journey-map-close.js`). Was: the close button sat in an oversized empty bordered box (presentation pass B tokens). Showcase of the pass: https://claude.ai/artifact/9Vr2HxjbHyCTShDdDxkzYf (private to Steve).
 - Name cultures without a `fem` list fall back to they/them for some names (german, vietnamese, moroccan, and others): add fem lists (data only). A broader code fallback was tried and dropped — it shifts seeded RNG.
-- Lifeseed grammar: "X's grandchildren Yarina" (one name for a plural relation), first-person lines inside third-person bios ("He taught me to swim"), "still understand more than he can say" (agreement).
-- Monster-naming vote: if the scholar dies, a vote they cast earlier as a villager counts double as the player's backing.
+- Lifeseed grammar: fixed on agent/w11-text-core. A plural relation reads "X's grandchildren, Yarina and the others, ..."; a fate in the survivor's own voice is quoted in a bio ("was taken. \"He taught me to swim.\"") and still spoken as-is in conversation; the heritage line reads "he understands more of it than he can say" (`scripts/godpath/test-lifeseed-grammar.js`).
+- Monster-naming vote: fixed on agent/w11-naming-vote. When the scholar died, the heir's earlier villager vote counted double as the player's backing; now only a vote cast as the player (backMonsterName records who) counts twice, in the settling tally and at the fire (`scripts/godpath/test-talk-naming-vote-heir.js`, through the real succession). A save from before the record doubles only the bearer's vote for the name the player backed.
 - Origins follow-ups (Muse content): São Paulo sits in pampas/patagonia (it's Atlantic forest — maybe a coastal-Brazil region later); Kathmandu/Ulaanbaatar need Nepali/Mongolian languages (the 25-language test pins the count); Florida panther and Burmese python need a Florida/Everglades landing variant; some cities borrow a neighbour's name culture (Dakar, Dar es Salaam, Quito, La Paz, Montevideo, Sydney, Melbourne).
 - Sounds need a human listen (synth cues can't be judged headless). The pods and knack beats of the day-7 cinematic have no recorded lines yet.
 - The handwriting font falls back to serif on Linux/headless Chromium (script faces on iOS/Windows/Android).
 - Load-order hazard: some old tests load only the first 80 scripts of index.html — add new script tags after position 80.
-- `scripts/validate-data.js` crashes (`spec.endsWith is not a function`).
+- `scripts/validate-data.js` no longer crashes (nested shapes and non-array files, `scripts/godpath/test-validate-data-runs.js`). It now reaches its verdict: 2667 schema errors, mostly fields the data grew that `schemas.json` never learned (plants taxon/seasons/form, abilities slotRole/role/lane/deepening, animals diseaseVector/regions, background survivors, monsters size, items slot/tier, events.json not an array). Repair the schema; do not waive it.
 - Balance-check the new job → background skills (soldier, police officer,
   firefighter, rancher, mortician, locksmith, bartender, hunting guide,
   exterminator get 1–2 extra skills): compare those jobs' runs in a 64-seed
@@ -2241,7 +2258,7 @@ Each item: **spec**, **done when**, and the **tool** that measures it.
   (watch for crowding).
 - Villagers don't track their own "where are we" knowledge yet; locals simply
   know.
-- About 13 broadcast monster sprites contain words that are illegible at 36px.
+- Broadcast monster sprites with words illegible at 36px: fixed on agent/w11-screens [needs-eyes]. Twelve monster and titan sprites drew words under 7 units ("STARRING YOU" 3.6, "ON AIR" 2.6, "VIEWERS" 4.5); each word is now 7 units or more and fits, or a shape says it (a star, an on-air light, a tally light). Three item sprites (bus_schedule 42, mixtape A, trail_compass N) keep single small glyphs (`scripts/godpath/test-fight-sprite-words.js`).
 - Load-flaky tests under the parallel full check (they pass alone):
   simopt-trajectory, deterministic-clock, scale-lead-fix, intraviol,
   enter-building-guard, examine-recognition, item-use, blocked-travel-feedback,

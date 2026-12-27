@@ -9,6 +9,19 @@
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
+//   - mootSit(c, ticks) -> whoever is home when a moot is called stays for it, whoever gets home before the count sits down too; the time passes once
+//   - mootHolds(vid) -> bool: home while a moot sits, so not at work
+//   - mootHome(id) -> bool: alive and at Haven, on their feet or not
+//   - mootRoom(c) -> {present, playerVoter}: who votes at this moot
+//   - mootQuorum(c) -> {living, here, accusedOut, present, need, quorum}: the one count: who is there, which accused are not but count, and whether it binds
+//   - mootForecast(c) -> mootQuorum's count if you called it now
+//   - mootDue() -> [{id, at}]: still out, and told someone here they would be back today, and when
+//   - mootRollCall(c) -> what the count says: who was there, who came in while it sat, and, too few to bind, who was missing
+//   - mootCallNote(caseId, forced) -> the line under the choice to call it: how many are here now, how many said they would be back today and when, which accused are out and would be judged without being there, how many it takes to bind, what it costs
+//   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
+//   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
+//   - mootUnheard(c) -> [id]: the accused who are not at Haven as the verdict falls
+//   - mootWordWait(c, vid, what) / mootWordTick() / mootGate(vid) -> bool: what was decided about someone while they were out waits for them: told by the person at Haven they are closest to, or, sent away, found at the gate
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
 //   - plotStandDown(p, how) / plotCooled(p) / plotNewCause(a, b, sd) / plotMotiveNow(p) / quarrelCount(a, b): when a plot is let go, and what it takes to start again (one rule for you and for villagers)
@@ -109,6 +122,7 @@
   // or an exile this many days back leaves the room raw; TRIAL_RAW_SWING:
   // how hard a raw room leans toward guilty. Set by the lab on non-goal
   // seeds (evidence/2026-12-18/trial-cues-lures).
+  const MOOT_TICKS = 48, MOOT_FORCED_TICKS = 24; // what a moot takes, called or forced on your own case
   const TRIAL_RAW_DAYS = 2, TRIAL_RAW_SWING = 35;
   // THE MOOT REMEMBERS (Lead 2026-12-18): MOOT_PATTERN is how far each
   // earlier judged case against the same accused, over violence to the same
@@ -261,6 +275,7 @@
       // CRUELTY DECAYS (pacing build 2026-10-10): a recorded grievance eats
       // the bond between the two — warmth built over weeks can crack.
       try { if (this.bondAdd) this.bondAdd(by, against, -Math.min(12, (severity || 15) / 2), 'grievance'); } catch (e) {}
+      try { if (this.livedGrievance) this.livedGrievance(by, against, kind); } catch (e) { console.warn('[betrayal] lived', e); }
     },
     // motive for A to move against B: grievance + ambition + fear + envy
     motiveBetween(a, b, skip) {
@@ -1519,6 +1534,8 @@
     const groups = [], byKey = {};
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
+      // DEATH NEWS (w9 2026-12-25): a death the bearer does not know of is not said yet.
+      if (this.bearerKnowsDeath && !this.bearerKnowsDeath(r.vid) && (r.how === 'killed' || r.how === 'ambushed')) continue;
       r.told = surface || 'night';
       // Grouped only when the printed line is the same but for the name.
       const key = this.departureText(Object.assign({}, r, { name: '\u0000' }));
@@ -1549,6 +1566,8 @@
       }
     } catch (e) {}
     const v = this.state.village;
+    // The probes' join log (membership.js joinLogNote): when one who joined leaves, and how. Observation only.
+    try { for (const e of (this.state.joinLog || [])) if (e && e.rosterId === vid && e.leftDay == null) { e.leftDay = (this.state.scholar || {}).day || 0; e.leftHow = how || null; } } catch (e) { console.warn('[removeVillager] join log', e && e.message); }
     try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }
     // MENTORSHIP (Steve 2026-10-09): they were learning at your side, and they
     // died on your watch. That's a real social consequence — the village
@@ -2121,6 +2140,7 @@
     // per day, and re-randomizing the trial under the player's feet.
     if (c.trial) return null;
     const caller = byId || this.villagerId;
+    c.mootCaller = caller;
     if (this.isPlayer(caller)) {
       // PLAYER-CONVENED (Steve 2026-10-08): the moot is yours — tallyVotes
       // must always include your vote (see tallyVotes).
@@ -2152,18 +2172,117 @@
     if (this.isPlayer(caller)) {
       // HONESTY (break-it social 2026-10-08): the engine seats ~88% of
       // voters (tallyVotes) — the old line promised "everyone comes".
-      this.say(`You call a moot. The fire gets built up. Word travels fast — almost everyone comes, even the ones who'd rather not.`);
+      this.say(`You call a moot. The fire gets built up. Word travels fast — almost everyone at home comes, even the ones who'd rather not.`);
     } else {
       const n = (() => { try { return this.whoTag(caller); } catch (e) { return 'Someone'; } })();
-      this.say(`${this.capFirst(n)} calls the moot. The fire gets built up — word travels fast, and almost everyone comes.`);
+      this.say(`${this.capFirst(n)} calls the moot. The fire gets built up — word travels fast, and almost everyone at home comes.`);
     }
     // DRAMA (Steve 2026-10-07, C1): the moot is a spectacle — fire pulse + banner
     try {
       const callerName = this.isPlayer(caller) ? 'You' : (() => { try { return this.whoTag(caller); } catch (e) { return 'Someone'; } })();
       this.drama('social', { type: 'moot', caller: callerName });
     } catch (e) {}
-    try { this.tickAction(48); } catch (e) {}
+    this.mootSit(c, MOOT_TICKS);
     return this.conductTrial(c);
+  },
+  // mootSit(c, ticks): the people come to the fire, and the time the moot
+  // takes passes once (w16 2026-12-24, the lead's call). Whoever is home when
+  // it is called stays for it: nobody hears the call, sets off for work and is
+  // missing from the count. Whoever gets home before the count sits down too.
+  // They give up that work: held, they neither leave, do their chores nor work
+  // an ask (mootHolds, read by game.js isEngaged and resolveAssignments).
+  // Whoever is not there when it is counted is not counted.
+  mootSit(c, ticks) {
+    const here = () => ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));
+    const called = here();
+    this._mootSitting = { day: this.state.scholar.day };
+    try { this.tickAction(ticks); }
+    catch (e) { console.warn('[moot] sitting', e); }
+    finally { this._mootSitting = null; }
+    c.mootHere = here();
+    c.mootLate = c.mootHere.filter(id => !called.includes(id));
+  },
+  // mootHolds(vid): home while a moot sits (until the day turns). Whoever is
+  // too hurt to sit at it (mootAttends) does not set off for work either.
+  mootHolds(vid) {
+    const m = this._mootSitting;
+    return !!m && m.day === this.state.scholar.day && !this.isPlayer(vid) && this.mootHome(vid);
+  },
+  // mootPresent(c, id): counted at this moot: at the fire when it was counted.
+  // A trial nobody was called to is counted on who is home now.
+  mootPresent(c, id) {
+    return c && c.mootHere ? c.mootHere.includes(id) : this.mootAttends(id);
+  },
+  // JUDGED WHILE AWAY (w16 2026-12-25). Whoever is out when the verdict falls
+  // does not know it. What was decided waits for them: nothing it does to them
+  // or makes them feel happens before they hear. Sent away, they find their
+  // things at the gate as they come home, and never come in. Otherwise the
+  // person at Haven they are closest to tells them, and only then do they
+  // hold it against whoever called it without them. Dead or gone for good
+  // before that, they never hear. No rolls.
+  mootUnheard(c) {
+    const roster = (this.state.village || {}).roster || [];
+    return ((c && c.accused) || []).filter(id => !this.isPlayer(id) && roster.includes(id) && !this.mootHome(id));
+  },
+  mootWordWait(c, vid, what) {
+    const bs = this.betrayalState(), l = bs.unheard = bs.unheard || [];
+    let e = l.find(x => x.vid === vid && x.caseId === c.id);
+    if (!e) l.push(e = { vid, caseId: c.id });
+    return Object.assign(e, { day: this.state.scholar.day, caller: c.mootCaller || null, sat: !!(c.mootHere && c.mootHere.includes(vid)) }, what);
+  },
+  mootGate(vid) {
+    const v = this.state.village || {}, l = (v.betrayal || {}).unheard || [];
+    if (!(v.roster || []).includes(vid) || !l.some(e => e.vid === vid && e.path === 'exile')) return false;
+    v.betrayal.unheard = l.filter(e => e.vid !== vid);
+    const seen = this.mootAttends(this.villagerId), n = this.capFirst(this.disp(vid));
+    if (seen) {
+      this.say(`${n} comes home and stops at the gate. What's theirs is there, tied in a bundle. They look at it, and at the fires. Then they pick it up and walk back the way they came.`);
+      try { this.drama('social', { type: 'exile', name: this.displayName(vid) }); } catch (e) { console.warn('[moot] exile drama', e); }
+    }
+    if (v.away) delete v.away[vid]; // what they were carrying goes with them
+    this.removeVillager(vid, 'exiled');
+    this.recordTrauma('exile');
+    return true;
+  },
+  mootWordTick() {
+    const v = this.state.village || {};
+    for (const e of (((v.betrayal || {}).unheard) || []).slice()) {
+      const l = v.betrayal.unheard, drop = () => { v.betrayal.unheard = v.betrayal.unheard.filter(x => x !== e); };
+      if (!l.includes(e)) continue;
+      if (!(v.roster || []).includes(e.vid)) { drop(); continue; }
+      if (!this.mootHome(e.vid)) continue;
+      if (e.path === 'exile') { this.mootGate(e.vid); continue; }
+      // someone has to be there to say it
+      const near = v.roster.filter(id => !this.isPlayer(id) && id !== e.vid && this.mootAttends(id) && !l.some(x => x.vid === id));
+      if (!near.length) continue;
+      const teller = near.reduce((a, b) => (this.pairAffinity(b, e.vid) > this.pairAffinity(a, e.vid) ? b : a));
+      drop(); this.mootTold(e, teller);
+    }
+  },
+  // mootTold(e, teller): they hear it, and it lands.
+  mootTold(e, teller) {
+    const v = this.state.village, t = v.trust = v.trust || {}, me = this.villagerId, vid = e.vid, c = this.getCase(e.caseId);
+    const lose = { weregild: 20, cold_war: 25 }[e.path];
+    if (lose) t[vid] = Math.max(0, (t[vid] || 10) - lose);
+    if (e.path === 'weregild' && c) this.weregildPaid(c);
+    if (e.vote === 'guilty') this.recordGrievance(vid, me, 'voted_guilty', 22);
+    else if (e.vote === 'acquit') { this.bumpTrust(vid, 6); this.remember(vid, 'moot_vote', 'you voted to acquit them at the moot'); }
+    const blames = !e.sat && e.caller && e.caller !== vid && (this.isPlayer(e.caller) || v.roster.includes(e.caller));
+    if (blames) this.recordGrievance(vid, e.caller, 'judged_unheard', ['acquitted', 'advisory'].includes(e.path) ? 8 : 14);
+    if (!this.mootAttends(me)) return;
+    const said = { weregild: 'It went guilty, and there is a price. They pay it in the open, where everyone can see.', acquitted: 'It went not guilty.', advisory: 'There were too few to settle anything.', spared: 'It went guilty, but they talked first, and they can stay.' }[e.path] || 'It went guilty, and then nobody could agree what to do about it.';
+    let line = `${this.capFirst(this.disp(teller))} finds ${this.disp(vid)} and tells them. ${e.sat ? 'The count came after they left.' : 'The moot sat without them.'} ${said}`;
+    if (e.vote) line += ` They hear how you voted, too.`;
+    if (blames) line += this.isPlayer(e.caller) ? ` They look across at you. You're the one who called it without them.` : ` Then they ask who couldn't wait for them, and it's ${this.disp(e.caller)}.`;
+    this.say(line);
+  },
+  // weregildPaid(c): a villager's price reaches the pantry, once a case.
+  weregildPaid(c) {
+    if (c.weregildDone) return;
+    c.weregildDone = true;
+    const v = this.state.village;
+    if (typeof this.stockPantry === 'function') this.stockPantry(3000, 'Weregild');
+    else v.pantryKcal = (v.pantryKcal || 0) + 3000;
   },
   // bribe a voter. Expensive, secret, detonable.
   // bribe price: temperament sets the tag. Extracted so the choice gating
@@ -2374,21 +2493,27 @@
   // Below quorum the moot may still meet and talk, but it cannot render
   // binding verdicts (exile/conviction) — any verdict is advisory only,
   // clearly marked as such in the fiction. "Present" = the NPCs at the fire
-  // voting, plus the accused (they stand trial) and the player when they're
+  // voting, plus the accused (they stand trial, there or not) and the player when they're
   // there (voting, or standing accused themselves). Exiles aren't at the fire.
+  // THE ONE COUNT (w16 2026-12-25, the lead's call): the choice to call a moot,
+  // the count at the fire and whether it binds all read this. here: who is
+  // really there. accusedOut: accused who are not; they are judged all the same
+  // and count towards the half. present: both. need: what it takes to bind.
   mootQuorum(c) {
-    const v = this.state.village;
-    const living = (v.roster || []).length;
+    const v = this.state.village, roster = v.roster || [];
+    const living = roster.length;
     const t = c.trial || {};
-    const accusedPresent = (c.accused || []).filter(id => !this.isPlayer(id)).length;
+    const accused = (c.accused || []).filter(id => !this.isPlayer(id) && roster.includes(id));
+    const accusedOut = accused.filter(id => !this.mootPresent(c, id));
     let playerPresent = 0;
     try {
       if (!this.state.scholar.exiled) {
         playerPresent = (t.playerVoter || (c.accused || []).includes(this.villagerId)) ? 1 : 0;
       }
     } catch (e) { playerPresent = 0; }
-    const present = (t.present || []).length + accusedPresent + playerPresent;
-    return { living, present, quorum: living > 0 && present > living / 2 };
+    const here = (t.present || []).length + accused.length - accusedOut.length + playerPresent;
+    const present = here + accusedOut.length;
+    return { living, present, quorum: living > 0 && present > living / 2, here, accusedOut, need: Math.floor(living / 2) + 1 };
   },
   // mootAttends(id): is this person at the fire for the moot? Home and on
   // their feet. For the player: inside Haven or standing on its tile.
@@ -2401,19 +2526,22 @@
         const t = this.playerTile ? this.playerTile() : null;
         return !!(t && (t.type === 'haven' || t.isHaven));
       }
-      if (v.away && v.away[id]) return false;
-      const p = this.getPerson ? this.getPerson(id) : null;
-      if (p && p.dead) return false;
-      const nd = this.npcNode ? this.npcNode(id) : null;
-      if (nd && !(nd.nx === 4 && nd.ny === 4)) return false;
       const hp = (v.health && v.health[id] !== undefined) ? v.health[id] : 100;
-      return hp >= 25;
+      return hp >= 25 && this.mootHome(id);
     } catch (e) { console.warn('[moot] attends', e); return false; }
   },
-  tallyVotes(c, wildDay, rng) {
-    const R = rng || Math.random;
-    const v = this.state.village;
-    const accused = c.accused[0]; // the ringleader stands trial (accomplices judged with them)
+  // mootHome(id): one of Haven's people, alive and at Haven, on their feet or not.
+  mootHome(id) {
+    const v = this.state.village || {};
+    if (v.away && v.away[id]) return false;
+    const p = this.getPerson ? this.getPerson(id) : null;
+    if (p && p.dead) return false;
+    const nd = this.npcNode ? this.npcNode(id) : null;
+    return !(nd && !(nd.nx === (v.px ?? 4) && nd.ny === (v.py ?? 4)));
+  },
+  // mootRoom(c) -> {present, playerVoter}: who votes at this moot. tallyVotes
+  // counts these people and mootForecast reads them out before the call.
+  mootRoom(c) {
     let voters = this.npcIds().filter(id => !c.accused.includes(id));
     // SWITCHBOARD COST (comms 2026-10-10): the relay holder runs the relay,
     // not the moot — they're not at the fire to vote.
@@ -2424,8 +2552,94 @@
     // WHO IS AT THE FIRE (dice census #8, 2026-12-17; was an 88% coin per
     // voter, and it decided trials through the quorum): a voter comes when
     // they are home (not away on a trip, at Haven's node) and on their feet
-    // (health 25+). mootAttends says which.
-    const present = voters.filter(id => this.mootAttends(id));
+    // (health 25+) when it is counted. mootAttends says which; mootSit keeps
+    // whoever was home at the call.
+    const present = voters.filter(id => this.mootPresent(c, id));
+    // the player's role: always at the moot unless they're the one accused.
+    // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
+    // the vote is unconditional. Otherwise attendance is 90%.
+    // EXILE (break-it social r9 2026-10-09): the exiled aren't at the fire.
+    const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : this.mootAttends(this.villagerId));
+    return { present, playerVoter };
+  },
+  // mootForecast(c) -> mootQuorum's count: what this moot would
+  // have if you called it now, through the same mootRoom and mootQuorum.
+  mootForecast(c) {
+    const f = Object.assign({}, c, { playerConvened: true, mootHere: null });
+    f.trial = this.mootRoom(f);
+    return this.mootQuorum(f);
+  },
+  // mootDue() -> [{id, at}]: who is still out and told someone here that they
+  // would be back today, and when (tripSaid, villager-objectives.js). What they
+  // said, not where they are or how the trip goes: whoever set off with nobody
+  // to hear it, never said when, or is late already is not due.
+  mootDue() {
+    const v = this.state.village || {}, day = this.state.scholar.day, now = day * 4 + this.dayPart;
+    return (v.roster || []).map(id => ({ id, at: ((v.away || {})[id] || {}).saidBack })).filter(x => x.at >= now && Math.floor(x.at / 4) === day);
+  },
+  // mootCallNote(caseId, forced) -> what the choice to call it says under itself:
+  // how many are here now, how many said they would be back today and when, how
+  // many it takes to bind anyone, and what it costs. An accused who is out is
+  // named: calling now or waiting for them is the decision. Too few to bind,
+  // the case is not dead: mootAdvisoryTick opens it again three days on. What Haven knows, never a promise
+  // (the lead, 2026-12-24). From off Haven's ground you can't see who is home,
+  // and it says so.
+  mootCallNote(caseId, forced) {
+    const c = this.getCase(caseId);
+    if (!c || c.trial) return '';
+    const cost = ` The moot takes ${this.timeWords(forced ? MOOT_FORCED_TICKS : MOOT_TICKS)}, and whoever sits gives up that work.`;
+    if (!this.mootAttends(this.villagerId)) return "You can't tell from here who is home to hear it." + cost;
+    const q = this.mootForecast(c), at = {};
+    const due_ = this.mootDue();
+    for (const d of due_) if (!q.accusedOut.includes(d.id)) at[d.at] = (at[d.at] || 0) + 1;
+    // each accused who is not there, by the name you have for them, and when they said they'd be back
+    const out = q.accusedOut.map(id => { const d = due_.find(x => x.id === id); return `${this.capFirst(this.disp(id))} is ${this.mootHome(id) ? 'too hurt to come' : 'out'}${d ? ', due back ' + this.tripBackWord(d.at) : ''}.`; });
+    const num = n => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
+    const due = Object.keys(at).sort((a, b) => a - b).map((k, i) => (i ? num(at[k]) : `${this.capFirst(num(at[k]))} more ${at[k] === 1 ? 'is' : 'are'} due back`) + ' ' + this.tripBackWord(+k));
+    return `${q.here} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
+      + (out.length ? ` ${out.join(' ')} Call it now and they're judged without being there. They still count, which makes ${q.present}.` : '')
+      + ` It takes ${q.need} to bind anyone.` + (q.quorum ? '' : ' With fewer it settles nothing, and comes up again in a few days.') + cost;
+  },
+  // mootRollCall(c) -> what the count says: who was at the fire, who came in
+  // while it sat, and, when it is too few to bind anyone, who was missing and
+  // what kept them. Those whose names you know are named, the rest are a
+  // number. '' when you are not there to see it.
+  mootRollCall(c) {
+    const v = this.state.village || {}, me = this.villagerId, t = c.trial || {}, q = this.mootQuorum(c), hurt = id => ((v.health || {})[id] ?? 100) < 25;
+    if (this.state.scholar.exiled || !(t.playerVoter || (c.accused || []).includes(me))) return '';
+    const names = (ids, lead) => {
+      const a = [...(lead || []), ...ids.filter(id => this.state.systemArrived || this.nameKnown(id)).map(id => this.disp(id))], n = ids.length + (lead || []).length - a.length;
+      if (n) a.push(a.length ? (n === 1 ? 'one other' : n + ' others') : n === 1 ? 'someone whose name you don\'t know' : n + ' whose names you don\'t know');
+      return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    };
+    const here = (v.roster || []).filter(id => id !== me && ((t.present || []).includes(id) || ((c.accused || []).includes(id) && this.mootPresent(c, id))));
+    const late = here.filter(id => (c.mootLate || []).includes(id));
+    let line = `At the fire: ${names(here, ['you'])}.`;
+    if (late.length) line += ` ${this.capFirst(names(late))} came in while it sat.`;
+    for (const id of q.accusedOut) line += ` ${this.capFirst(this.disp(id))} is ${hurt(id) && !(v.away || {})[id] ? 'too hurt to come' : 'out'}: judged without being there, and still counted.`;
+    if (q.quorum) return line;
+    const gone = (v.roster || []).filter(id => id !== me && !here.includes(id) && !q.accusedOut.includes(id));
+    const kept = [[gone.filter(id => this.mootPresent(c, id)), 'on the relay'], [gone.filter(id => !this.mootPresent(c, id) && hurt(id) && !(v.away || {})[id]), 'too hurt to sit'], [gone.filter(id => !this.mootPresent(c, id) && (!hurt(id) || (v.away || {})[id])), 'out']];
+    const missing = kept.filter(k => k[0].length).map(k => names(k[0]) + ', ' + k[1]);
+    return missing.length ? line + ` Missing: ${missing.join('; ')}.` : line;
+  },
+  // caseMatter(c) -> what the case is about, naming who it was done to as
+  // the one it was done to ("the theft from Ellis", never "the theft of
+  // Ellis"). A name can be a description, so no possessives; with nobody named
+  // that end is left off.
+  caseMatter(c) {
+    const who = c.target ? this.disp(c.target) : '';
+    const [what, link] = {
+      theft: ['the theft', ' from '], intimidation: ['the threats', ' made to '], assault: ['the assault', ' on '],
+      ambush: ['the ambush', ' on '], murder: ['the murder', ' of '], cannibalism: ['the eating', ' of '], plot: ['what they planned', ' for '],
+    }[c.charge || 'theft'] || ['the harm done', ' to '];
+    return who ? what + link + who : c.charge === 'cannibalism' ? 'the eating of one of us' : what;
+  },
+  tallyVotes(c, wildDay, rng) {
+    const R = rng || Math.random;
+    const v = this.state.village;
+    const accused = c.accused[0]; // the ringleader stands trial (accomplices judged with them)
+    const { present, playerVoter } = this.mootRoom(c);
     const mood = this.villageMood();
     // THE ROOM (no coin): a raw room (trialRoomRaw: a killing or an exile
     // is fresh) leans hard toward guilty; otherwise the room is the
@@ -2437,11 +2651,6 @@
     try { if (this.switchboardTalkerCost && this.switchboardTalkerCost()) _swingAdj = -8; } catch (e) {}
     const _trialSwing = trialSwing + _swingAdj;
     let guilty = 0, votes = [];
-    // the player's role: always at the moot unless they're the one accused.
-    // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
-    // the vote is unconditional. Otherwise attendance is 90%.
-    // EXILE (break-it social r9 2026-10-09): the exiled aren't at the fire.
-    const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : this.mootAttends(this.villagerId));
     for (const vid of present) {
       if (vid === this.villagerId) continue; // player votes via choice below
       // belief is capped in its pull: evidence matters enormously, but the
@@ -2513,9 +2722,10 @@
     {
       const q = this.mootQuorum(c);
       if (!q.quorum) {
-        this.say(`Half the village is out — hunting, walking, gone. ${q.present} of ${q.living} here. Those at the fire can talk, but they can't bind anyone tonight: whatever the fire says is advisory only — no exile, no conviction, until the village is here.`);
+        this.say(`Half the village is out — hunting, walking, gone. ${q.here} of ${q.living} here. Those at the fire can talk, but they can't bind anyone tonight: whatever the fire says is advisory only — no exile, no conviction, until the village is here.`);
       }
     }
+    { const roll = this.mootRollCall(c); if (roll) this.say(roll); }
     if (t.wildDay) {
       // narrate the weather honestly: the room is off today because of
       // fresh blood (trialRoomRaw), and the line says which.
@@ -2629,8 +2839,10 @@
       if (c.trial.playerVoter && playerGuiltyVotes !== undefined) {
         const votedGuilty = playerGuiltyVotes > 0;
         const me = this.villagerId;
+        const unheard = this.mootUnheard(c), others = (c.accused || []).some(id => !unheard.includes(id));
         for (const aid of (c.accused || [])) {
           if (this.isPlayer(aid)) continue;
+          if (unheard.includes(aid)) { this.mootWordWait(c, aid, { vote: votedGuilty ? 'guilty' : 'acquit' }); continue; }
           if (votedGuilty) this.recordGrievance(aid, me, 'voted_guilty', 22);
           else { this.bumpTrust(aid, 6); this.remember(aid, 'moot_vote', 'you voted to acquit them at the moot'); }
         }
@@ -2641,7 +2853,9 @@
           if (votedGuilty) { this.bumpTrust(vSide, 6); this.remember(vSide, 'moot_vote', 'you voted guilty at the moot'); }
           else this.recordGrievance(vSide, me, 'voted_acquit', 16);
         }
-        this.say(votedGuilty
+        const later = unheard.map(id => this.capFirst(this.disp(id)) + ' will hear of it when they get home.').join(' ');
+        if (!others) this.say(`Your "${votedGuilty ? 'guilty' : 'not guilty'}" lands in the count, out loud, in front of everyone who is here. ${later}`);
+        else this.say(votedGuilty
           ? `Your "guilty" lands in the count, out loud, in front of everyone. The accused hear exactly who said it.`
           : `Your "not guilty" lands in the count, out loud. Across the fire, a jaw tightens. The accused breathe — and they'll remember who stood up.`);
       }
@@ -2669,14 +2883,15 @@
       c.resolution = convicted ? 'advisory_guilty' : 'advisory_acquit';
       c.advisoryDay = this.state.scholar.day;
       c.trial = null;
+      for (const id of this.mootUnheard(c)) this.mootWordWait(c, id, { path: 'advisory' });
       try {
         const j = this.justiceState();
         for (const cr of (j.crimes || [])) if (cr.caseId === c.id) cr.caseId = null;
       } catch (e) {}
       if (convicted) {
-        this.say(`The count says guilty — ${guilty} for, ${total - guilty} against — but only ${q.present} of ${q.living} are here. The moot can't bind what it can't hold: this is the fire's ADVISORY sense, not a verdict. No exile. No sentence. The charge stands open until a quorate moot sits.`);
+        this.say(`The count says guilty — ${guilty} for, ${total - guilty} against — but only ${q.here} of ${q.living} are here. The moot can't bind what it can't hold: this is the fire's ADVISORY sense, not a verdict. No exile. No sentence. The charge stands open until a quorate moot sits.`);
       } else {
-        this.say(`The count falls short — ${guilty} for, ${total - guilty} against — but only ${q.present} of ${q.living} are here, so this isn't a clearing either. The moot's ADVISORY sense: not proven tonight. The charge stands open.`);
+        this.say(`The count falls short — ${guilty} for, ${total - guilty} against — but only ${q.here} of ${q.living} are here, so this isn't a clearing either. The moot's ADVISORY sense: not proven tonight. The charge stands open.`);
       }
       this.say(`"Again," someone says, feeding the fire. "The whole village this time — no more half-fires."`);
       try { this.justiceState().mootDemanded = false; } catch (e) {}
@@ -2686,6 +2901,7 @@
     // acquitted: festering or vindication
     c.status = 'acquitted'; c.resolution = 'acquitted';
     this.recordJudged(c, 'acquitted');
+    for (const id of this.mootUnheard(c)) this.mootWordWait(c, id, { path: 'acquitted' });
     // unified pipeline: the formal track is done — re-sync the justice ladder
     try { if (c.accused.includes(this.villagerId) && typeof this.syncJusticeAfterMoot === 'function') this.syncJusticeAfterMoot('acquitted'); } catch (e) {}
     if (c.accused.includes(this.villagerId)) {
@@ -2717,6 +2933,8 @@
     // whoTag gives 'you' for the player — fine mid-sentence, but these lines
     // START the sentence, so capitalize (was: "you pays. And stays").
     const cnameCap = cname ? cname.charAt(0).toUpperCase() + cname.slice(1) : cname;
+    // said to their face, or, when they are out, to the rest
+    const goSay = why => `The oldest among them stands. The fire seems to lean in. "${why}${this.mootUnheard(c).includes(c.accused[0]) ? `Put what's theirs at the gate. ${cnameCap} doesn't come back in.` : `${cnameCap} — take what you can carry and go.`}"`;
     // CANNIBALISM NORM (crisis leg r24 2026-10-18): canon (docs/CORRUPTION.md)
     // — "Healthy village → exile. Discovered cannibalism fast-tracks the
     // moot; the charge outranks murder." A cannibalism conviction where the
@@ -2729,12 +2947,12 @@
       let norm = 'exile';
       try { norm = this.cannibalNorm ? this.cannibalNorm() : 'exile'; } catch (e) { norm = 'exile'; }
       if (norm === 'exile') {
-        this.say(`The oldest among them stands. The fire seems to lean in. "For eating one of us, there is one sentence. ${cnameCap} — take what you can carry and go."`);
+        this.say(goSay('For eating one of us, there is one sentence. '));
         return this.resolveCase(c.id, 'exile');
       }
     }
     if (avg < exileAt) {
-      this.say(`The oldest among them stands. The fire seems to lean in. "${cnameCap} — take what you can carry and go."`);
+      this.say(goSay(''));
       return this.resolveCase(c.id, 'exile');
     }
     // a murder conviction always costs at least weregild — the village can't
@@ -2757,7 +2975,11 @@
     const v = this.state.village;
     c.status = 'resolved'; c.resolution = path;
     this.recordJudged(c, path);
-    const names = c.accused.map(a => this.whoTag(a)).join(', ');
+    // whoever is out hears it when they get home (mootWordTick), not now
+    const unheard = this.mootUnheard(c);
+    for (const id of unheard) this.mootWordWait(c, id, { path: path === 'exile' && id === c.flipped ? 'spared' : path });
+    const hear = c.accused.filter(a => !unheard.includes(a));
+    const names = hear.map(a => this.whoTag(a)).join(', ');
     const namesCap = names ? names.charAt(0).toUpperCase() + names.slice(1) : names; // sentence-start, not "you pays"
     if (path === 'exile') {
       // the flipped weakest gets leniency
@@ -2771,6 +2993,10 @@
         // 1201 competent). The verdict still stands; there is just nobody
         // left to walk out.
         if (!(this.state.village.roster || []).includes(vid)) continue;
+        if (unheard.includes(vid)) {
+          this.say(`${this.capFirst(this.disp(vid))} isn't here to be told. Somebody ties up what's theirs and sets it down at the gate.`);
+          continue;
+        }
         this.say(`${this.displayName(vid)} is exiled. "Take what you can carry and go." The village watches them walk until the trees close.`);
       // DRAMA (Steve 2026-10-07, C1): exile is the darkest social moment
       try { this.drama('social', { type: 'exile', name: this.displayName(vid) }); } catch (e) {}
@@ -2789,8 +3015,9 @@
       }
     } else if (path === 'weregild') {
       // verb agreement: "you" takes "pay", a single third person takes "pays"
-      const wergildVerb = (c.accused.length === 1 && this.isPlayer(c.accused[0])) || c.accused.length > 1 ? 'pay' : 'pays';
-      this.say(`Food, work, public apology — ${namesCap} ${wergildVerb} it in the open, where everyone can see. The price of staying.`);
+      const wergildVerb = (hear.length === 1 && this.isPlayer(hear[0])) || hear.length > 1 ? 'pay' : 'pays';
+      for (const id of unheard) this.say(`${this.capFirst(this.disp(id))} isn't here to be told. It waits for them.`);
+      if (hear.length) this.say(`Food, work, public apology — ${namesCap} ${wergildVerb} it in the open, where everyone can see. The price of staying.`);
       try {
         // the accused pays — once. (BREAK-IT social r11 2026-10-10: the old
         // leading block stocked 3000 to the pantry unconditionally and the
@@ -2810,12 +3037,9 @@
           else v.pantryKcal = (v.pantryKcal || 0) + 3000;
           if (typeof s.kcal === 'number') s.kcal = Math.max(0, s.kcal - 3000);
           try { this.justiceState().amendsCredit = (this.justiceState().amendsCredit || 0) + 30; } catch (e) {}
-        } else if (!c.accused.includes(this.villagerId)) {
-          if (typeof this.stockPantry === 'function') this.stockPantry(3000, 'Weregild');
-          else v.pantryKcal = (v.pantryKcal || 0) + 3000;
-        }
+        } else if (!c.accused.includes(this.villagerId) && hear.length) this.weregildPaid(c);
         const t = v.trust || {};
-        for (const a of c.accused) t[a] = Math.max(0, ((t[a]) || 10) - 20);
+        for (const a of hear) t[a] = Math.max(0, ((t[a]) || 10) - 20);
       } catch (e) {}
     } else if (path === 'schism') {
       this.say(`No agreement. The village splits — not in houses, in fires. Two circles now, and the space between them.`);
@@ -2845,7 +3069,7 @@
     } else { // cold_war
       this.say(`Nothing is decided. Everyone knows; no one acts. The cold war begins — polite, and poisonous.`);
       const t = v.trust || {};
-      for (const a of c.accused) t[a] = Math.max(0, ((t[a]) || 10) - 25);
+      for (const a of hear) t[a] = Math.max(0, ((t[a]) || 10) - 25);
       const bs = this.betrayalState();
       bs.coldWar = (bs.coldWar || 0) + 2;
     }
@@ -3046,7 +3270,7 @@
     // 14-day probation — a voted-in full member who re-petitioned lost their
     // standing and the village gained a ghost. Join is idempotent now.
     if (s.joinedVillage === villageId) {
-      this.say(`You're already one of ${ov.name}'s — no new probation, no new vote. The seat's yours.`);
+      this.say(`You're already one of ${ov.name}'s — no new probation, no new vote. ${(this.tableKnown && this.tableKnown()) ? "The seat's yours." : 'You belong there already.'}`);
       return true;
     }
     // DRIFTER BREAK-IT r3 2026-10-08: switching villages released nothing —
@@ -3208,7 +3432,7 @@
   carryPersonKnowledge(old, v, id) {
     if (!old || !v || !id) return 0;
     const copyOf = (x) => { try { return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; } catch (e) { console.warn('[adopt] carry copy', e); return x; } };
-    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcGodhood', 'npcGodpath', 'npcKnow',
+    const keeps = ['npcXp', 'npcSkills', 'npcSkillsSeeded', 'npcAbilities', 'npcGifts', 'npcBurn', 'npcGodhood', 'npcGodpath', 'npcKnow',
       'npcKnacks', 'npcKnackSlotted', 'npcSynergies', 'npcSynergyDays', 'npcBuild', 'npcSecondWind',
       'familiar', 'taught', 'taughtByPlayer', 'plantKnowledge', 'mapmem'];
     let n = 0;
@@ -3584,7 +3808,7 @@
       } else {
         cm.tension = Math.min(100, cm.tension + 10);
         ov.trust = Math.max(0, trust - 3);
-        this.say(`The speaker laughs — not kindly. "Split the ground with strangers? Come back when we've eaten at the same fire a while." (Trust 20+ needed. Tension +10.)`);
+        this.say(`The speaker laughs — not kindly. "Split the ground with strangers? Come back when we've eaten at the same fire a while." (${this.trustGapWords ? this.trustGapWords(trust, 20, 'to share the ground', 'ov') : ''} Tension +10.)`);
       }
     } else if (which === 'tribute') {
       const v = this.state.village;
@@ -3671,7 +3895,7 @@
           // reads. Copy now matches the engine.)
           sharedHeadStart: true };
         const pname = p ? p.name : pid;
-        this.say(`You sit with ${ov.name}. ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)} shows you ${pname} — where it grows, what it looks like, the part that won't kill you. (${pname}: knowledge L${lvl}, learned from ${ov.name}.)`);
+        this.say(`You sit with ${ov.name}. ${focusWord.charAt(0).toUpperCase() + focusWord.slice(1)} shows you ${pname} — where it grows, what it looks like, the part that won't kill you. (${pname}, learned from ${ov.name}.)`);
       } else {
         // nothing new: deepen something shared, or just trade news
         const shared = Object.keys(theirCodex).filter(pid => mine[pid] && (theirCodex[pid].level || 0) > (mine[pid].level || 0));
@@ -4341,6 +4565,7 @@
       // id is an un-talkable ghost. The visitor had a name and a past —
       // keep them as a person.
       try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, vis); } catch (e2) {}
+      if (this.recordLifeseedEvent) this.recordLifeseedEvent(nid, 'welcomed');
     } else if (how === 'away') {
       this.say(`You turn them away. The road takes them. Word travels about that, too.`);
       bs.strangersHeard = (bs.strangersHeard || 0) + 1;
@@ -5324,9 +5549,7 @@
       if (vid === cs.target) {
         line = `"Nobody's settled the ${charge} against me yet."`;
       } else {
-        let tname = '';
-        try { tname = this.disp(cs.target); } catch (e) { tname = ''; }
-        line = charge === 'plot' ? '"What they had planned for you. Nobody\'s settled that."' : `"There's still the matter of the ${charge} of ${tname}. Nobody's settled it."`;
+        line = charge === 'plot' ? '"What they had planned for you. Nobody\'s settled that."' : `"There's still the matter of ${this.caseMatter(cs)}. Nobody's settled it."`;
       }
       try { this.sayLine(vid, line, { diegeticAct: true }); }
       catch (e) { console.warn('[betrayal] case framing sayLine', e); }
@@ -5403,7 +5626,6 @@
     // case-level actions (offered once per known case)
     for (const cs of cases) {
       if (cs.status !== 'open' && cs.status !== 'dormant') continue;
-      const tname = this.disp(cs.target);
       if (cs.status === 'open' && this.isPlayer(cs.target) && cs.charge !== 'plot') {
         out.push({ id: 'betrayal:wounds:' + cs.id, label: '"Look at me. Does this look like I started it?" (show your wounds)' });
       }
@@ -5448,7 +5670,7 @@
         // c.trial) could never re-convene — re-picks spoke "The moot is
         // called" verbatim while the engine no-opped (r110v1 s31103 d13-15).
         if (!cs.trial && cs.playerRole !== 'accused') {
-          out.push({ id: 'betrayal:moot:' + cs.id, label: cs.charge === 'plot' ? 'Call a moot — put what they planned for you to the village' : `Call a moot — put the ${cs.charge} of ${tname} to the village` });
+          out.push({ id: 'betrayal:moot:' + cs.id, label: `Call a moot over ${this.caseMatter(cs)}` });
         }
       }
       // LETLIE vs PENDING VOTE (journey-crisis r355 2026-12-12): while a
@@ -6176,7 +6398,7 @@
     // engine must not stack a second trial underneath).
     if (c.trial) return null;
     this.say(`You stand before they finish gathering voices. "No more whispering. We settle this NOW — all of it, in the open." Bold. Dangerous. The fire gets built up.`);
-    try { this.tickAction(24); } catch (e) {}
+    this.mootSit(c, MOOT_FORCED_TICKS);
     return this.conductTrial(c);
   },
   // (e) flee before the verdict: exile by flight
@@ -6399,7 +6621,7 @@
     }
     const unexposed = (c.foundBribes || []).find(b => !(c.exposedBribes || []).includes(b.voter));
     if (unexposed) acts.push({ id: 'expose', label: '🔥 Expose the bribery', hint: 'At the moot. Publicly.' });
-    acts.push({ id: 'demandmoot', label: '⚖️ Force the moot NOW', hint: 'Bold. Dangerous. Tonight.' });
+    acts.push({ id: 'demandmoot', label: '⚖️ Force the moot NOW', hint: 'Bold. Dangerous. Tonight. ' + this.mootCallNote(c.id, true) });
     acts.push({ id: 'flee', label: '🏃 Flee (exile by flight)', hint: "Don't wait for the count." });
     return acts;
   },
@@ -6729,7 +6951,7 @@
             items:[{item:{},units:1,effectiveKcal:meal}]},'guest-pantry',nourishment);
           this.say(`Village meal at ${ov.name}: +${meal} kcal. ` +
             (onProb ? `Probation portions — half shares until they vote you in (${this.pluralize(Math.max(0, s.probation.daysLeft), 'day')} left).`
-                    : `New mouths eat last — earn their trust for full shares. (Trust ${Math.round(ov.trust || 0)}/15.)`));
+                    : `New mouths eat last — earn their trust for full shares. (${this.trustGapWords ? this.trustGapWords(ov.trust || 0, 15, 'for full shares', 'ov') : ''})`));
           return;
         }
       }

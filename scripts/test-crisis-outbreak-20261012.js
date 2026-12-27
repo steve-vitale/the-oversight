@@ -33,7 +33,6 @@
 //        SEED=7 node scripts/test-crisis-outbreak-20261012.js
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const SEED = parseInt(process.env.SEED || '20261012', 10);
 
@@ -47,9 +46,14 @@ function mulberry32(a) {
 }
 Math.random = mulberry32(SEED); // seeded BEFORE eval
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 // (fix-disease 2026-10-13: no head -80 — the old cap silently dropped safetynets.js from sims)
-const order = execSync("grep -o 'src/js/[^\\\"]*\\.js' index.html", { cwd: ROOT }).toString().split('\n')
+// read here, not through a shell's grep: Windows node has none
+const order = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g)
   .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
 global.window = global;
 order.forEach(f => {
@@ -208,13 +212,16 @@ const adult = (ids) => ids.find(id => { try { return Game.npcAge(id) >= 15; } ca
     const v = Game.state.village;
     const p0 = Game.getPerson(ids[0]); p0.formerOccupation = 'nurse';
     v.sick = {};
-    v.water = { clean: 0, dirty: 20 };
-    v.drankDirty = true;
     const said = [];
     Game.say = (t) => said.push(String(t));
-    const realRandom = Math.random;
-    Math.random = () => 0.05; // force the 10% dirty-water vector for everyone
-    try { Game.villageSicknessTick(); } finally { Math.random = realRandom; }
+    // Sickness is a load, not a roll (w5 2026-12-17): days of drinking the
+    // dirty side bring everyone down on the same day. Read that day's news.
+    for (let i = 0; i < 12 && !Object.keys(v.sick).length; i++) {
+      said.length = 0;
+      v.water = { clean: 0, dirty: 20 };
+      v.drankDirty = true;
+      Game.villageSicknessTick();
+    }
     const news = said.filter(s => /Rest and clean water/.test(s));
     const reassured = said.filter(s => /It's handled\./.test(s));
     ok('outbreak-scale news: multiple sick announcements', news.length >= 2,

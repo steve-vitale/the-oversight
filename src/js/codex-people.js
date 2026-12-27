@@ -181,12 +181,12 @@
         if (!rev.kin0 && (ls.people || [])[0]) {
           rev.kin0 = true;
           const p = ls.people[0];
-          learn('kin0', `${p.name.split(' ')[0]} — ${p.relation} — ${p.fate}.`);
+          learn('kin0', `${this.lifeseedKinCall(p)} — ${p.relation} — ${this.lifeseedFateSentence(p.fate)}`);
         }
         if (!rev.kin1 && (ls.people || [])[1]) {
           rev.kin1 = true;
           const p = ls.people[1];
-          learn('kin1', `And ${p.name.split(' ')[0]}, ${p.relation}: ${p.fate}.`);
+          learn('kin1', `And ${this.lifeseedKinCall(p)}, ${p.relation}: ${this.lifeseedFateSentence(p.fate)}`);
         }
       }
     },
@@ -274,7 +274,7 @@
       let text = null, key = null;
       if (!d.revealed.wound && ls.wound) { key = 'wound'; text = `Going through ${first}'s things, you find the shape of what they never told you: ${ls.wound}`; }
       else if (!d.revealed.event && ls.event) { key = 'event'; const ev = String(ls.event); text = `A folded note in ${first}'s pocket, in their hand: "${ev.charAt(0).toUpperCase() + ev.slice(1)}." Now you know what year broke them.`; }
-      else if (!d.revealed.kin1 && (ls.people || [])[1]) { key = 'kin1'; const p = ls.people[1]; text = `${first} kept a name close and never spoke it: ${p.name.split(' ')[0]}, ${p.relation} — ${p.fate}.`; }
+      else if (!d.revealed.kin1 && (ls.people || [])[1]) { key = 'kin1'; const p = ls.people[1]; text = `${first} kept a name close and never spoke it: ${this.lifeseedKinCall(p)}, ${p.relation} — ${this.lifeseedFateSentence(p.fate)}`; }
       else if (!d.revealed.want && ls.want) { key = 'want'; text = `You never asked what ${first} wanted. The body can't answer, but the wanting was written all over what they carried: ${ls.want}`; }
       if (!text) return false;
       d.revealed[key] = true;
@@ -444,7 +444,10 @@
       const r = _registerDeath.call(this, opts);
       try {
         if (opts && (opts.kind === 'person' || opts.kind === 'villager') && opts.villagerId && opts.villagerId !== this.villagerId) {
-          this.closePersonBook(opts.villagerId, { cause: opts.cause, place: 'out there' });
+          // DEATH NEWS (w9 2026-12-25): the page closes when the bearer knows.
+          const _dn = this.deathNewsOf ? this.deathNewsOf(opts.villagerId) : null;
+          if (_dn && !_dn.bearer) _dn.bookHeld = true;
+          else this.closePersonBook(opts.villagerId, { cause: opts.cause, place: 'out there' });
         }
       } catch (e) {}
       return r;

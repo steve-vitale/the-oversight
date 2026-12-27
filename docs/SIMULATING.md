@@ -376,6 +376,11 @@ Run identical static scans once per scenario rather than once per menu item.
 
 ## Balanced panel and maintenance (current-tip refresh)
 
+After editing the panel tool (`scripts/balance-panel.js`,
+`scripts/lib/balance-cohorts.js` or `scripts/lib/simulation-flags.js`) run
+`node scripts/check.js --only panels` and `node scripts/check.js --only
+cache-flags`. Both are marked `slow`: the full check runs them, quick does not.
+
 See MEASUREMENT-PLAN.md and SURVIVAL-LEVERS.md. The default registered Muse
 cohorts are capable,risk-aware,socialite,winseek. They are mixed controllers;
 do not call them four independent playstyles or pacifist policies.
@@ -786,3 +791,8 @@ delivery. See GARDENS.md for repeat/resume commands, source fingerprints,
 neutral controls, opportunity limits and the meal-after-harvest boundary.
 It retains all23 balanced metrics without changing their contract. It does
 not make the general feature census a historical garden-use measurement.
+
+**Before a panel, show that the bot uses the thing being tested.** Run it on one or two throwaway
+seeds and count. The road bot (`endgame-reach.js`, policy `capable`) leaves fights by the grid's edge
+and never presses the card's run: 16 paired seeds of a change to that run came out identical and said
+nothing (w14 2026-12-26). `playloop` plays fights from the card.

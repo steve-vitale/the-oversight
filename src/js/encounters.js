@@ -7,6 +7,8 @@
 //   - encAnimalLevel(id)     (codex depth 0-4; deep vectors gate on it)
 //   - encWeaponMethod()      (bow > spear > hands — spear is a real method)
 //   - encMethodToolReady(m, animal), encMethodToolName(m), encTrapKnown(animal): what a hunt method needs and whether you have it (a trap: a recipe you learned that works where the animal lives, or one in hand)
+//   - encWouldBolt(a, beh, before, after, bold) (would an animal this wary be gone)
+//   - encCalmTaught(a)       (Beast Calm learns from a strike at an animal that would have gone)
 //   - encHuntWeapon()        (the weapon a hunt really uses: a ranged weapon with no ammo is hands, .dry names it)
 //   - encDescribeAnimal(adef)
 //   - encIdentifyAnimal(id)
@@ -347,7 +349,13 @@
     // dropped while it is calm, the same awareness its "Hasn't seen you"
     // reads from (fieldChoices animalRead; w11 2026-12-23).
     var BUSY = ['bolt', 'regroup', 'taunt', 'winded', 'hiding', 'cornered', 'playing_dead'];
-    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\balarm\b[^,]*$/, '');
+    // One whose line says it has seen you ("a tiger, and it has seen you first")
+    // has a second line in animals.json for before it has.
+    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) {
+      var cd = null, cid = a.id;
+      try { cd = (this.data.animals || []).find(function (x) { return x.id === cid; }) || null; } catch (e) { console.warn('[label] animal', e); }
+      label = (cd && cd[this.encAnimalKnown(cid) ? 'descriptionCalm' : 'unknownCalm']) || label.replace(/,[^,]*\balarm\b[^,]*$/, '');
+    }
     if (a && a.pstate === 'playing_dead') label += ' — limp and still';
     if (a && a.pstate === 'taunt') label += ' — watching you, just out of reach';
     if (a && a.pstate === 'cornered') label += ' — cornered, eyes wild';
@@ -403,6 +411,23 @@
   // doing the hunting; the snake and the snapper stand their ground.
   G.encNeverBolt = function (beh) {
     return !!({ unbothered: 1, quilled: 1, territorial: 1, stalker: 1, defensive: 1, aggressive: 1, charger: 1, sentinel: 1, armored: 1, bedding: 1, sentinel_mob: 1 }[beh]);
+  };
+  // encWouldBolt(a, beh, before, after, bold): an animal this wary when its
+  // turn began, and this wary at the end of it, is gone (the branches of
+  // animalTurn; water prey hides at the same point). Pure.
+  G.encWouldBolt = function (a, beh, before, after, bold) {
+    if (beh === 'wary' && before >= 0.7 + bold) return true;
+    if (beh === 'sentinel' && before >= 0.7) return true;
+    if (beh === 'camouflaged' && before >= 0.75) return true;
+    if (this.encWaterPrey(a.id) && after >= 1) return true;
+    return !this.encNeverBolt(beh) && after >= (beh === 'skittish' ? 0.75 : 1) + bold;
+  };
+  // encCalmTaught(a): you got to strike an animal that would have gone
+  // before now if it weren't easy around you. One lesson a day, however many
+  // times you walk up to it.
+  G.encCalmTaught = function (a) {
+    if (!a.calm || !a.calm.gone || a.boltedOnce || (a.pstate !== 'graze' && a.pstate !== 'wary') || a.aware < a.calm.at || !this.giftTaught) return false;
+    return this.giftTaught('player', 'beast_calm', 'hunt', 'food');
   };
   // knownCue coaching, Highbeam-Deer style: once you've learned the animal
   // (3 encounters or a kill), the game tells you its trick up front.
@@ -1100,7 +1125,7 @@
     // the animal's real gross — skill is waste reduction at the cleaning
     // (butcherYieldFrac), never gross inflation.
     var kcal = animal.calories;
-    try { s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted')); } catch (e) {}
+    try { this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal); } catch (e) {}
     try { if (this.noteDeed) this.noteDeed('hunting'); } catch (eT) { console.warn('[tracks] hunt deed', eT); } // unified tracks: field
     this.encIdentifyAnimal(a.id); // a kill teaches you what it was — before the name is said
     try {
@@ -1172,6 +1197,8 @@
     }
     var cfg = this.encPreyCfg(animal.id);
     s.animal = { id: animal.id, mx: ax, my: ay, aware: 0, stamina: cfg.stamina, pstate: 'graze', edgeTurns: 0, wild: true };
+    // a living herd animal on your own ground: you and whoever walks with you were there
+    try { if (this.noteHerdMet && this.noteHerdMet('p', animal.id)) for (const vid of (this.partyMembers ? this.partyMembers() : [])) this.noteHerdMet(vid, animal.id); } catch (e) { console.warn('[herd] met', e); }
     // the animal left the tile population to wander the detail grid
     if (t.wildlife && t.wildlife[animal.id] > 0) t.wildlife[animal.id]--;
     this.say('Movement — ' + this.encDescribeAnimal(animal) + '.');
@@ -1855,7 +1882,18 @@
       if (this.isNight && this.isNight() && this.skillKnown && this.skillKnown('night_hunting', 2)) rate *= 0.7;
     } catch (e) {}
     // The beasts are easy around some people (beast_calm, animal.notice_mult).
+    var bareRate = rate;
     try { rate *= this.modTarget('animal.notice_mult', 1); } catch (e) { console.warn('[encounters] beast calm', e); }
+    // How much warier it would be by now without Beast Calm. What it forgets,
+    // it forgets of that too. Read when you strike (encCalmTaught).
+    try {
+      if (this.withoutGift && this.hasAbility('beast_calm')) {
+        bareRate *= this.withoutGift('player', 'beast_calm', 'animal.notice_mult', 1);
+        var had = a.calm && a.aware >= a.calm.at ? a.calm : { spared: 0, gone: false };
+        var bare = Math.min(1, a.aware + had.spared), after = Math.min(1, bare + bareRate);
+        a.calm = { spared: Math.max(0, after - Math.min(1, a.aware + rate)), at: Math.min(1, a.aware + rate), gone: had.gone || this.encWouldBolt(a, beh, bare, after, boldBonus) };
+      }
+    } catch (e) { console.warn('[encounters] beast calm spared', e); }
     var wasWary = a.aware >= 0.5;
     a.aware = Math.min(1, a.aware + rate);
     if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {
@@ -2314,8 +2352,7 @@
     var s = this.state.scholar;
     if (!s || s.health > 0 || this.over) return false;
     try { if (this.maybeCheatDeath && this.maybeCheatDeath(undefined, { blow: true })) return true; } catch (e) {}
-    try { this.playerDeath(cause || 'the hunt'); }
-    catch (e2) { try { this.over = true; } catch (e3) {} }
+    this.bearerDies(cause || 'the hunt');
     return true;
   };
 
@@ -2364,8 +2401,11 @@
     // the strike's moment of truth — behavior pre-check, then the framework
     // reaction (food.js preyReaction), then behavior post-bolt. One fiction.
     // A swing is a swing — practice accrues even when it bolts or flops.
+    var calmed = a.calm ? Object.assign({}, a) : null; // as it stood before the strike startled it
     if (this.encStrikeReact(a)) { this.encHuntPracticed('strike'); return true; } // it bolted (or flopped)
+    if (calmed) this.encCalmTaught(calmed);
     var base = animal.difficulty === 'easy' ? 0.7 : animal.difficulty === 'medium' ? 0.4 : 0.15;
+    var plainBase = base;
     try { base = this.modTarget('hunt.find_chance', base); } catch (e) {}
     var self = this;
     var villager = null;
@@ -2385,13 +2425,13 @@
       var S_ = _g.Scattering || {};
       if (S_.modifiers) relicHunt = S_.modifiers.resolve(0, 'hunt.success', S_.modifiers.collectModifiers(s, this.data.abilities, this.data.synergies), {});
     } catch (e) {}
-    var nightHuntBonus = 0;
+    var nightHuntBonus = 0, nightEyes = 0;
     try {
       if (this.isNight && this.isNight()) {
         // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
         // hunt.night_bonus), same numbers as the old hard-coded ladder.
         nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
-        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += nightEyes = 0.1;
       }
     } catch (e) {}
     var luck = 1;
@@ -2415,7 +2455,9 @@
     // clean at the kill below.
     var cleanShotLined = false;
     try { if (s.cleanShotReady) { cleanShotLined = true; s.cleanShotReady = false; } } catch (e) {}
-    var chance = Math.min(0.95, (base + practiceBonus + wbonus + trackBonus + relicHunt + nightHuntBonus + (cleanShotLined ? 0.25 : 0)) * luck * awarePen);
+    var huntRest = practiceBonus + wbonus + trackBonus + relicHunt + nightHuntBonus + (cleanShotLined ? 0.25 : 0);
+    var aimed = function (b, l) { return Math.min(0.95, (b + huntRest) * l * awarePen); };
+    var chance = aimed(base, luck), chance0 = chance, faced = null; // faced: it saw you coming, the one cut that is not a share
     try { if (this.noteToolUse) this.noteToolUse(); } catch (e) {}
     s.kcal = Math.max(0, s.kcal - 100);
     // HANDS VS BIG GAME (Steve 2026-10-05): one-shot at range with appropriate
@@ -2503,7 +2545,7 @@
     }
     if (a.quilledYou) chance *= 0.5; // quills in your swinging hand
     if (hBeh === 'armored' && a.pstate === 'hunkered') chance *= 0.6; // the armor turns the blow — aim under
-    if (hBeh === 'territorial' && a.pstate === 'advancing') chance = Math.max(0.05, chance - 0.25); // it sees you coming
+    if (hBeh === 'territorial' && a.pstate === 'advancing') { faced = [chance]; chance = Math.max(0.05, chance - 0.25); faced.push(chance); } // it sees you coming
     if (hBeh === 'stalker') chance *= 0.6; // it dodges — ambush hunters hate fair fights
     if (hBeh === 'charger' && a.pstate === 'pawing') {
       // BOAR: striking a pawing boar triggers the charge, not a normal
@@ -2596,6 +2638,13 @@
     // near-miss band below reuses this same roll — one roll, one record.
     try { this.luckRoll('hunt', chance, roll < chance); } catch (e) {}
     if (roll < chance) {
+      // The same throw, the same animal, without what was given them: was it still theirs?
+      var had = function (b, l) {
+        var c = aimed(b, l);
+        return roll < (faced ? Math.max(0.05, c * faced[0] / chance0 - 0.25) * chance / faced[1] : c * chance / chance0);
+      };
+      if (nightEyes && this.giftTaught && !had(base - nightEyes, luck)) this.giftTaught('player', 'night_eyes', 'hunt', 'food');
+      if (this.giftWorked) this.giftWorked('player', 'hunt', [['hunt.find_chance', plainBase, function (x) { return had(x, luck); }], ['luck.global', 1, function (x) { return had(base, x); }]]);
       s.animal = null;
       this.encHuntPracticed('kill'); // a clean kill teaches double
       // PRACTICE DEEDS (longsim abilities r5 2026-10-12): stalk — the animal
@@ -2626,10 +2675,10 @@
       try { if (this.noteDeed) this.noteDeed('hunting'); } catch (eT) { console.warn('[tracks] hunt deed', eT); }
       if (charsMeat) {
         var charredKcal = Math.round(kcal * 0.1);
-        try { s.inventory.push(this.foodCarcass(animal, charredKcal, s.day, 'charred')); } catch (e) {}
+        try { this.landKill(this.foodCarcass(animal, charredKcal, s.day, 'charred'), animal); } catch (e) {}
         this.feedback('The beam takes it apart. Charred remains — about ' + charredKcal + ' kcal of edible bits. Energy weapons don\'t hunt, they unmake.');
       } else {
-        try { s.inventory.push(this.foodCarcass(animal, kcal, s.day, 'hunted')); } catch (e) {}
+        try { this.landKill(this.foodCarcass(animal, kcal, s.day, 'hunted'), animal); } catch (e) {}
         this.feedback('Got it — ' + animal.name + '! ' + this.encKillLine(animal, kcal));
         // CLEAN SHOT (hunter wiring 2026-10-07): the lined-up shot landed —
         // say so. No suffering was the promise; the kill line above already
@@ -3188,7 +3237,7 @@
         try {
           var _dreadSrc = "the stranger's dread projector";
           if (this.apKnowsAlien && this.apKnowsAlien('countess_sable')) _dreadSrc = "Sable's dread projector";
-          this.applyStatus(t, 'fear', { chance: 1, source: _dreadSrc });
+          this.applyStatus(t, 'fear', { chance: 1, source: _dreadSrc, by: m.key });
         } catch (e4t) {}
       }
       try { this.audioEvent('meleeHit'); } catch (e) {}

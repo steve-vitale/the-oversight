@@ -1,12 +1,157 @@
 {
   "_schema": "challenge-options/1",
   "_doc": "Contests and events read the build (plan Phase 4, 2026-11-14). ONE helper, Game.challengeOptions(ctx) in src/js/challengeOptions.js, reads this file. meters: per contest id, the meter the played choices move and the demand judged at the climax (the Moot/Maw pattern); phases[i][j] is the j-th choice of the i-th played phase as the builder in contests.js authors it: m = meter move, cost = effect keys merged into the choice, judge = a LOSE climax line that is judged instead, fold stays an outright loss. rules: build-gated options (option), meter head starts (base) and changes to authored choices (mod); req keys: ability {path|role|slotRole|pool|subclass|lane|id, count}, track {id, level}, skill {id, level} or {domain, levels}, keepsake {lane, level}, gear {class|slot|id, tier}, god, knows {contest}, hp {min|max}, trauma {min|max}, sick, any [req...]. crises: one played choice beat per crisis kind. sites: build-gated answers for the open village beats. Effects outside contests use the beat vocabulary: note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment.",
-  "labels": {
-    "path": { "hunter": "Hunter", "survivalist": "Survivalist", "brawler": "Brawler", "forager": "Forager", "miser": "Miser", "drifter": "Drifter", "shieldbearer": "Shieldbearer", "explorer": "Explorer", "socialite": "Socialite", "caregiver": "Caregiver" },
-    "domain": { "survival": "Survival lore", "nature": "Nature lore", "navigation": "Navigation lore", "medical": "Medical lore", "crafting": "Crafting lore", "social": "Social lore", "combat": "Combat lore", "psychological": "Mind lore", "spiritual": "Spirit lore" },
-    "lane": { "resolve": "Resolve keepsake", "anchor": "Anchor keepsake", "quiet_luck": "Quiet Luck keepsake" },
-    "pool": { "care": "Care training", "fieldcraft": "Fieldcraft training", "combat": "Combat training", "craft": "Craft training", "social": "Social training", "exploration": "Exploration training", "investigation": "Investigation training" },
-    "gear": { "weapon": "Weapon tier", "armor": "Armor tier" }
+  "why": {
+    "_doc": "WHY A CHOICE IS OPEN OR SHUT, in plain words (challengeOptions.js whyText): can = what lets you; some = you have begun, and it is not enough yet; none = you have hardly tried. No level, track or number (growth is felt, not named). The conditions are in the rules, unchanged.",
+    "track": {
+      "combat": {
+        "can": "you've been in enough fights",
+        "some": "you'd need more fights behind you",
+        "none": "you've hardly been in a fight yet"
+      },
+      "field": {
+        "can": "you've spent enough days on the land",
+        "some": "you'd need more days out on the land",
+        "none": "you've hardly worked the land yet"
+      },
+      "social": {
+        "can": "you've talked enough people round",
+        "some": "you'd need more practice at talking people round",
+        "none": "you've hardly tried talking anyone round yet"
+      },
+      "craft": {
+        "can": "your hands know the work",
+        "some": "your hands would need more practice at making and mending",
+        "none": "you've hardly made or mended anything yet"
+      },
+      "strange": {
+        "can": "it has looked at you before",
+        "some": "you'd need to have stood nearer the strange things",
+        "none": "nothing strange has come near you yet"
+      }
+    },
+    "domain": {
+      "survival": {
+        "can": "you know how people last out here",
+        "some": "you'd need to know more about lasting out here",
+        "none": "you know nothing yet about lasting out here"
+      },
+      "nature": {
+        "can": "you know what lives here",
+        "some": "you'd need to know more of what lives here",
+        "none": "you know nothing yet of what lives here"
+      },
+      "navigation": {
+        "can": "you know how to find your way",
+        "some": "you'd need to know more about finding your way",
+        "none": "you know nothing yet about finding your way"
+      },
+      "medical": {
+        "can": "you know something about bodies",
+        "some": "you'd need to know more about bodies",
+        "none": "you know nothing yet about bodies"
+      },
+      "crafting": {
+        "can": "you know how things are made",
+        "some": "you'd need to know more about how things are made",
+        "none": "you know nothing yet about how things are made"
+      },
+      "social": {
+        "can": "you know how people work",
+        "some": "you'd need to know more about how people work",
+        "none": "you know nothing yet about how people work"
+      },
+      "combat": {
+        "can": "you know how a fight goes",
+        "some": "you'd need to know more about how a fight goes",
+        "none": "you know nothing yet about how a fight goes"
+      },
+      "psychological": {
+        "can": "you know what goes on in a head",
+        "some": "you'd need to know more about what goes on in a head",
+        "none": "you know nothing yet about what goes on in a head"
+      },
+      "spiritual": {
+        "can": "you know what people hold on to",
+        "some": "you'd need to know more about what people hold on to",
+        "none": "you know nothing yet about what people hold on to"
+      }
+    },
+    "path": {
+      "hunter": "something in you hunts",
+      "survivalist": "something in you knows how to last",
+      "brawler": "something in you likes to hit",
+      "forager": "the green answers you",
+      "miser": "something in you counts",
+      "drifter": "something in you slips past",
+      "shieldbearer": "something in you stands in front",
+      "explorer": "something in you goes and looks",
+      "socialite": "people turn toward you",
+      "caregiver": "something in you mends"
+    },
+    "pool": {
+      "combat": "something in you fights", "care": "something in you mends", "fieldcraft": "something in you belongs out there", "craft": "something in you makes things", "social": "people turn toward you", "exploration": "something in you goes and looks",
+      "investigation": "something in you notices"
+    },
+    "subclass": {
+      "beastmaster": "animals listen to you"
+    },
+    "ability": {
+      "can": "you have it in you",
+      "some": "you'd need more of it in you",
+      "none": "you do not have it in you"
+    },
+    "lane": {
+      "resolve": {
+        "can": "what you wear steadies you",
+        "some": "what you wear has not settled into you yet"
+      },
+      "anchor": {
+        "can": "what you wear holds you here",
+        "some": "what you wear has not settled into you yet"
+      },
+      "quiet_luck": {
+        "can": "what you wear is lucky",
+        "some": "what you wear has not settled into you yet"
+      }
+    },
+    "keepsake": {
+      "can": "what you wear means something to you",
+      "some": "what you wear has not settled into you yet",
+      "none": "you'd need to be wearing something that matters to you"
+    },
+    "skill": {
+      "can": "you know {name}",
+      "some": "you'd need more practice at {name}",
+      "none": "you'd need to learn {name}"
+    },
+    "gear": {
+      "can": "you're equipped for it",
+      "some": "you'd need better than what you're wearing",
+      "none": "you'd need to be equipped for it"
+    },
+    "knows": {
+      "can": "you've seen this before",
+      "some": "you'd need to have seen more of these",
+      "none": "you've never seen one of these"
+    },
+    "hp": {
+      "can": "you're in good enough shape",
+      "some": "you'd need to be in better shape"
+    },
+    "trauma": {
+      "can": "you know this feeling",
+      "some": "it's too much for you right now"
+    },
+    "sick": {
+      "can": "you're ill",
+      "some": "you're not ill"
+    },
+    "well": {
+      "can": "you're well",
+      "some": "you'd need to be well"
+    },
+    "god": "you are more than you were"
   },
   "meters": {
     "drop": { "id": "lead", "label": "Lead", "demand": 7, "phases": [
@@ -123,7 +268,7 @@
       [ { "m": 3 }, { "m": 1 }, { "fold": true } ] ] }
   },
   "rules": [
-    { "id": "gear_grave_mask", "when": {"kind": "crisis", "id": ["first-grave"]}, "req": {"item": "death_mask"}, "option": {"label": "Ask the dead what they knew", "sub": "the mask hears what the grave keeps", "do": {"trauma": 3, "trust": 2, "learn": {"domain": "spiritual"}, "note": "You put the mask on at the graveside. What the dead one knew comes to you in pieces: a cache, a name, a fear. You tell the village the parts that help."}} },
+    { "id": "gear_grave_mask", "when": {"kind": "crisis", "id": ["first-grave"]}, "req": {"item": "death_mask"}, "option": {"label": "Ask the dead what they knew", "sub": "the mask hears what the grave keeps", "do": {"trauma": 3, "trust": 2, "learn": {"domain": "spiritual"}, "note": "You put the mask on by the fire. What the dead one knew comes to you in pieces: a cache, a name, a fear. You tell the village the parts that help."}} },
     { "id": "gear_hide_camo", "when": {"kind": "contest", "id": ["hide"], "phase": [2]}, "req": {"item": "ghost_camo"}, "option": {"label": "Go still and disappear", "sub": "it cannot see what does not move", "do": {"meter": 4}} },
     { "id": "gear_case_coat", "when": {"kind": "contest", "cat": ["detective"], "phase": [1]}, "req": {"any": [{"item": "investigators_coat"},{"item": "witness_coat"}]}, "option": {"label": "Lay out what you noticed", "sub": "every pocket, every word you witnessed", "do": {"meter": 3}} },
     { "id": "gear_forage_robes", "when": {"kind": "contest", "cat": ["forage"], "phase": [1]}, "req": {"item": "living_soil_robes"}, "option": {"label": "Kneel in the robes", "sub": "the ground gives to the robes", "do": {"meter": 3}} },
@@ -307,13 +452,20 @@
         { "label": "Lead a night forage", "sub": "the dark is where the food is left", "do": { "dmg": [6, 14], "kcal": -200, "pantry": 900, "trust": 1, "note": "You take whoever can still walk out past the safe line. You come back scratched and carrying. It is enough for now." } },
         { "label": "Go hungry where they can see", "sub": "say nothing, share the empty", "do": { "trauma": 4, "unity": 1, "note": "You sit at the fire with your bowl as empty as theirs. It does not feed anybody. It keeps something else alive." } }
       ] },
-    "first-grave": { "title": "◈ THE FIRST GRAVE", "text": "The hole is dug. Somebody has to decide what kind of village buries its dead, and they are all looking at whoever is standing nearest the shovel.\n\nThat is you.",
+    "first-grave": { "title": "◈ THE FIRST GRAVE", "text": "A grave has to be dug. Somebody has to decide what kind of village buries its dead, and they are all looking at whoever is standing nearest the shovel.\n\nThat is you.",
+      "away": { "text": "They lie out where they fell. There is no body here to bury yet, and the village gathers at the fire anyway. Somebody has to decide what kind of village mourns its dead, and they are all looking at you.",
+        "choices": [
+          { "label": "Keep the vigil yourself", "sub": "all night, by their empty place", "do": { "kcal": -250, "trauma": 3, "trust": 3, "unity": 1, "note": "You sit by the fire all night with their empty place beside you. By morning the village has stopped whispering. They are still out there." } },
+          { "label": "Speak for the dead", "sub": "say who they were", "do": { "trauma": 5, "trust": 2, "favor": 2, "note": "You say their name, and then the true things. Your voice goes twice. You finish anyway." } },
+          { "label": "Send everyone back to work", "sub": "the living still have to eat", "do": { "fracture": 1, "trust": -2, "pantry": 400, "note": "You cut it short and send them to the fields. The work gets done. Somebody stays by the fire anyway, and looks at you as you leave." } }
+        ] },
       "choices": [
-        { "label": "Fill the grave yourself", "sub": "every shovelful", "do": { "kcal": -250, "trauma": 3, "trust": 3, "unity": 1, "note": "You do not let anyone else lift the shovel. By the end your hands are open and the village has stopped whispering." } },
+        { "label": "Dig the grave yourself", "sub": "every shovelful", "do": { "kcal": -250, "trauma": 3, "trust": 3, "unity": 1, "note": "You do not let anyone else lift the shovel. By the end your hands are open, the grave is ready, and the village has stopped whispering." } },
         { "label": "Speak for the dead", "sub": "say who they were", "do": { "trauma": 5, "trust": 2, "favor": 2, "note": "You say their name, and then the true things. Your voice goes twice. You finish anyway." } },
         { "label": "Send everyone back to work", "sub": "the living still have to eat", "do": { "fracture": 1, "trust": -2, "pantry": 400, "note": "You cut it short and send them to the fields. The work gets done. Somebody stays at the grave anyway, and looks at you as you leave." } }
       ] },
     "breach": { "title": "◈ THE BREACH", "text": "The thing is gone and the wall is still standing, which is worse, because now everyone knows the wall was never the reason.\n\nNobody is going to sleep tonight unless someone gives them a reason to.",
+      "outside": { "text": "The thing is not gone. It is out there past the gate, and everyone heard it at the door. The gate held this time, and nobody is sure the wall ever was the reason.\n\nNobody is going to sleep tonight unless someone gives them a reason to." },
       "choices": [
         { "label": "Walk the wall all night", "sub": "where they can hear your feet", "do": { "kcal": -300, "dmg": [4, 10], "trust": 3, "note": "You walk the line until dawn. Twice something moves out there. Twice you are standing where it was looking." } },
         { "label": "Double the watch", "sub": "tired people, safer door", "do": { "kcal": -150, "trauma": 2, "unity": 1, "note": "You write the roster and put your own name on it first. They grumble. They show up." } },

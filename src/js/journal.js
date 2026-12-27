@@ -108,7 +108,7 @@
       handling: c => `${c.pname}: handled it into knowledge. Yield up.`,
       confirm: c => `${c.pname}: confirmed. Not hearsay anymore.`,
       thin: c => `Unconfirmed: '${c.text}'`,
-      mastery: c => `${c.pname}: mastered. It has no secrets left.`,
+      mastery: c => `${c.pname}: it has no secrets left from me.`,
       poison: c => `${c.pname} poisoned me. ${c.note} Noted in red.`,
       hunger: () => `Hungry. Again. Writing it down so I don't romanticize this later.`,
       triumph: c => `${c.teacher} taught me ${c.pname}. All of it. Good day.`,
@@ -540,7 +540,7 @@
         const kl2 = (p.knowledgeLevels || {})['2'];
         // BELIEVED NAME (break-it knowledge 2026-10-09 r2): the celebration
         // names what the player calls it — a false label is still their label.
-        this.say(`\u2605 ${this._calledName(pid)}: a part you know how to use. Level 2.${kl2 ? ' ' + kl2 : ''}`);
+        this.say(`\u2605 ${this._calledName(pid)}: a part you know how to use.${kl2 ? ' ' + kl2 : ''}`);
       } else {
         this.say(`Noted: ${this._calledName(pid)} ${partKey} — ${n} of ${all.length} parts known.`);
       }
@@ -742,7 +742,7 @@
       const p = (this.data.plants || []).find(x => x.id === pid) || {};
       const lvl = e.level || 1;
       const bits = [];
-      bits.push(e.thin ? 'thin knowledge — heard, not confirmed' : `L${lvl}${lvl >= 4 ? ' (mastered)' : ''}`);
+      bits.push(e.thin ? 'thin knowledge — heard, not confirmed' : ['you know it by sight', 'you know its parts', 'you know its uses', 'it holds nothing back from you'][Math.min(lvl, 4) - 1]);
       const parts = this.plantPartsList(pid);
       if (parts.length) {
         const known = parts.filter(pt => this.partKnown(pid, pt.key)).map(pt => pt.key);
@@ -770,7 +770,7 @@
         if (!this.partKnown(pid, pt.key)) gaps.push(`Its ${pt.key} — unexamined.`);
       }
       if (lvl < 3 && !(e.tastings > 0)) gaps.push(`You haven't tasted it.`);
-      if (lvl < 4) gaps.push(`Far from mastery — harvest and handle it more.`);
+      if (lvl < 4) gaps.push(`There is more to it than you know. Harvest and handle it more.`);
       if (!e.demonstrated && lvl < 3) gaps.push(`Nobody's ever shown you one properly.`);
       if (e.thin) gaps.push(`What you "know" is hearsay — get it confirmed.`);
       return gaps;
@@ -1148,7 +1148,7 @@
           sighting: 'named and noted', tasting: 'first tasted',
           deeper: 'understood at last', part: 'a use found',
           handling: 'handled into knowledge', confirm: 'confirmed, not hearsay',
-          thin: 'heard, unconfirmed', mastery: 'mastered',
+          thin: 'heard, unconfirmed', mastery: 'known through and through',
           poison: 'respected the hard way', triumph: 'taught the whole of it',
         };
         const jn = ((this.state.codex || {}).journal) || {};
@@ -1459,7 +1459,7 @@
         }
         if (bl < 4 && al >= 4) {
           this.writePlantEntry(pid, 'mastery', this.journalVoiceLine('mastery', v, { pname: p.name || pid }));
-          this.recordLifeMark('triumph', `Mastered ${p.name || pid} — nothing left it can hide.`);
+          this.recordLifeMark('triumph', `${p.name || pid}: nothing left it can hide.`);
         }
         this.journalTouch('handle');
       }

@@ -3,7 +3,10 @@
 // definitely matters, for animals and monsters."
 // Proves on the real engine:
 // - a journey can start at dusk, and its plans say when they are back
-//   honestly ("after dark", or "not tonight" past the day's end);
+//   honestly: "after dark" when the walk there and back reaches night,
+//   "not tonight" past the day's end, and otherwise the walk's length (the
+//   work at the far end no longer counts toward it: "Back by midday",
+//   Steve's call 2026-12-23, the wording changed to what is true);
 // - a place's accounts keep the hour: a body found at dusk is an account of
 //   the place after dark, and the walk counts as a visit after dark;
 // - risk is learned per half of the day: what happened at night weighs less
@@ -47,7 +50,12 @@ function ok(name, cond, extra) {
   const kinds = Game.journeyKinds();
   const plans = kinds.flatMap(k => k.plans || []);
   ok('journeys can be planned at dusk', plans.length > 0);
-  ok('their plans say when they are back, honestly', plans.every(p => ['after dark', 'not tonight', 'at home'].includes(p.backBy)), [...new Set(plans.map(p => p.backBy))].join(', '));
+  const walkBack = p => (Game.state.scholar.dayTicks || 0) + p.legs * 2 * 8 + (p.crossings || []).reduce((a, c) => a + (c.ticks || 0), 0);
+  const honest = p => p.backBy === 'at home' ? p.kind === 'tend'
+    : walkBack(p) >= 512 ? p.backBy === 'not tonight'
+    : walkBack(p) >= 384 ? p.backBy === 'after dark'
+    : ['a short walk', 'a long walk', 'a good part of the day on foot'].includes(p.backBy);
+  ok('their plans say when they are back, honestly', plans.every(honest), [...new Set(plans.map(p => p.backBy + '@' + walkBack(p)))].join(', '));
 
   // A body lies on the first leg; walk there at dusk.
   const plan = plans.find(p => p.path.length >= 1 && !(p.path[0].x === day0.x && p.path[0].y === day0.y)) || plans.find(p => p.path.length >= 1);

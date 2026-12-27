@@ -1127,7 +1127,7 @@
       if (plan.does === 'waits') {
         m._stareHeld = true; m._stareWait = on;
         this.applyControl(m, 'hesitate', 1, { mode: 'max', by: who.key });
-        this.say(them + ' has eyes for nothing else. They lose their next move.');
+        this.say(them + ' has eyes for nothing else. They lose their next move.' + this.windupNote(m));
       } else if (plan.does === 'draws') {
         m._drawnBy = who.key; m._drawnTurns = 2; m._cbTarget = who.key;
         this.say(them + ' forgets who they were after. It is ' + on + ' they want now.');

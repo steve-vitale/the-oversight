@@ -26,6 +26,10 @@ function vids(Game, n) {
   return Game.state.village.roster.filter(id => id !== Game.villagerId).slice(0, n);
 }
 const MDEF = { id: 'hushwolf', hp: [10, 10], attack: { damage: [6, 10], name: 'bite' }, speed: 3, wave: 1 };
+// Its blows are shared out in order (no coin, 2026-12-17): an ally's 40% is
+// the third blow, a taunter's 10% the tenth. Sections 5 and 6 need a beast
+// that lives long enough to throw them.
+const STURDY = { ...MDEF, hp: [60, 60] };
 function firstName(Game, vid) {
   try { return String(Game.displayName(vid)).split(' ')[0]; } catch (e) { return vid; }
 }
@@ -93,7 +97,7 @@ function firstName(Game, vid) {
     v.health = v.health || {}; v.health[a] = 100; v.health[b] = 60;
     v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[a] = ['draw_fire'];
     
-    const rec = Game.fieldFight(a, MDEF, null, {
+    const rec = Game.fieldFight(a, STURDY, null, {
       allies: 1, allyVids: [b], allyFromStart: true, rng: () => 0.2,
     });
     const drew = rec.log.some(l => /draws its eye/.test(l));
@@ -115,7 +119,7 @@ function firstName(Game, vid) {
     const v = Game.state.village;
     v.health = v.health || {}; v.health[a] = 100; v.health[b] = 100;
     v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[a] = ['bodyguard'];
-    const rec = Game.fieldFight(a, MDEF, null, {
+    const rec = Game.fieldFight(a, STURDY, null, {
       allies: 1, allyVids: [b], allyFromStart: true, rng: () => 0.2,
     });
     const steps = rec.log.filter(l => /steps into the blow/.test(l)).length;

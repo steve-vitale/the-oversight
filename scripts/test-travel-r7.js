@@ -62,21 +62,12 @@ function rng() { _seed = (_seed * 1103515245 + 12345) % 2147483648; return _seed
 rng.reset = (s) => { _seed = (s === undefined ? SEED : s); };
 rng.reset();
 Math.random = rng;
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.window = global;
-const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'text.js', '__GAME__', 'encounters.js', 'conversation.js',
-  'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
-  'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
-  'truth.js', 'contests.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js', 'perceive.js',
-  'carexplore.js', 'justice.js', 'food.js', 'betrayal.js', 'corpses.js', 'lifeseed.js',
-  'progression.js', 'ledger.js', 'abilityActions.js', 'monsterBehaviors.js', 'statusEffects.js',
-  'villager-agency.js', 'fieldFights.js', 'villager-objectives.js', 'codex-people.js',
-  'membership.js', 'hierarchy.js', 'debug-scenarios.js', 'build.js'];
-for (const f of LIST) {
-  const src = f === '__GAME__' ? gameSrc : fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
-  try { eval(src); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
+require('./lib/whole-game')({ 'src/js/game.js': gameSrc }); // every module, in index.html order
 delete global.window;
 const Game = globalThis.Scattering.Game;
 Game.data = global.SCATTER_DATA;

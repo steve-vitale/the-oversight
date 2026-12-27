@@ -83,14 +83,22 @@ async function newWhiffGame(seed) {
   return Game;
 }
 
-// strike-weakest: the competent policy's honest targeting (competent.js).
-function strikeWeakest(Game) {
+// The body used to be stuck two squares short by its own shape. It closes now
+// (and the scholar dies in the same spot), so the test holds everyone out of
+// reach itself: at each player turn the foes stand in the far corner and the
+// scholar waits. Nobody can lose HP, which is what the guard is for.
+function heldApart(Game) {
   const f = Game.tbfight;
   if (!f || f.over || !Game.tbIsPlayerTurn()) return false;
-  const alive = f.fighters.filter(x => x.kind === 'monster' && (x.hp || 0) > 0 && !x.fled);
-  if (!alive.length) return false;
-  alive.sort((a, b) => (a.hp || 0) - (b.hp || 0));
-  try { return !!Game.tbPlayerStrike(alive[0].key); } catch (e) { return false; }
+  const p = Game.tbFighter('p');
+  p.mx = 8; p.my = 8;
+  let n = 0;
+  for (const m of f.fighters) {
+    if (m.kind !== 'monster') continue;
+    if (m.sigFG) m.sigFG.neverBored = true; // no walkout: the guard is the only way out
+    m.mx = n % 3; m.my = Math.floor(n / 3); m.telegraph = null; n++;
+  }
+  return false;
 }
 
 // Drive a duel; returns telemetry. Captures say() lines for the sense check.
@@ -236,7 +244,7 @@ async function honestDuel(monId, seed) {
   // R1: the whiff-forever stall reproduces with the guard disabled.
   {
     const Game = await newWhiffGame(44);
-    const t = await duel(Game, strikeWeakest, STALL_CAP);
+    const t = await duel(Game, heldApart, STALL_CAP);
     console.log(`R1: maxRound=${t.maxRound} over=${t.over} leadHp=${t.leadHp} (was ${t.leadHp0}) scholarHp=${t.scholarHp} (was ${t.scholarHp0})`);
     if (!GUARD_ON) {
       ok('R1 stall: round cap hit', t.maxRound >= STALL_CAP, 'maxRound=' + t.maxRound);
@@ -252,7 +260,7 @@ async function honestDuel(monId, seed) {
   // G1: the same duel resolves HONESTLY with the guard on.
   {
     const Game = await newWhiffGame(44);
-    const t = await duel(Game, strikeWeakest, STALL_CAP);
+    const t = await duel(Game, heldApart, STALL_CAP);
     console.log(`G1: over=${t.over} result=${t.endResult} maxRound=${t.maxRound} leadHp=${t.leadHp} (was ${t.leadHp0}) scholarHp=${t.scholarHp} comesApart=${t.comesApart}`);
     if (GUARD_ON) {
       ok('G1 resolves: fight ends', t.over === true, 'over=' + t.over + ' maxRound=' + t.maxRound);
@@ -290,7 +298,7 @@ async function honestDuel(monId, seed) {
   // G3: sense — the "comes apart" narration reads honestly.
   {
     const Game = await newWhiffGame(44);
-    const t = await duel(Game, strikeWeakest, STALL_CAP);
+    const t = await duel(Game, heldApart, STALL_CAP);
     const line = t.said.find(s => /comes apart/.test(s)) || '';
     console.log(`G3 line: ${line.slice(0, 160)}`);
     if (GUARD_ON) {

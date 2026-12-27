@@ -124,7 +124,12 @@ async function pool(items, fn) {
   return out;
 }
 
+const USAGE = `Usage: node scripts/mutation.js [--only <id|text>[,<id|text>...]] [--par 4] [--json <out>]
+       [--catalog <file>] [--timeout <s>] [--list]
+Exit 0 only when every selected mutant is killed by every named check.`;
 async function main() {
+  const flagStop = require('./lib/cli-flags').checkFlags(args, { values: ['--only', '--par', '--json', '--catalog', '--timeout'], switches: ['--list'] }, USAGE);
+  if (flagStop != null) return flagStop;
   const all = loadCatalog(catalogPath);
   const picks = only ? only.split(',').filter(Boolean) : null;
   const picked = picks ? all.filter(m => picks.some(o => m.id === o || m.id.includes(o))) : all;

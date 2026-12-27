@@ -140,9 +140,10 @@ function mkMonster(Game, key, id, opts) {
     const vid = vids[2];
     Game.state.village.npcAbilities = Game.state.village.npcAbilities || {};
     Game.state.village.npcAbilities[vid] = ['war_cry'];
-    const v = mkVillager('v0', vid, { hp: 30, ai: 'brave' });
+    // Above half HP: below it the player-strength cry answers first and stuns.
+    const v = mkVillager('v0', vid, { hp: 60, ai: 'brave' });
     const m = mkMonster(Game, 'm0', 'hushwolf', { hp: 200, maxHp: 200 });
-    v._dealt = 10; v._taken = 100; // hopeless: rtk=80, rtd=1.2
+    v._dealt = 10; v._taken = 100; // hopeless: rtk=100, rtd=3
     mkFight(Game, [v, m], 5);
     Game.tbVillagerTurn(v);
     check('war cry fires instead of fleeing', v.fled === false && v._warCried === true,
@@ -179,29 +180,44 @@ function mkMonster(Game, key, id, opts) {
     check('all 15 authored flee thresholds match', actual.every(m => m.fleeAt === expected[m.id]));
   }
   {
+    // MONSTER COMMITMENT (Steve 2026-11-02): only a kind that carries `flee`
+    // runs; the raccoon is the one he named. A hurt toad holds.
+    const originalRandom = Math.random; Math.random = () => 0;
+    try {
+      const m = mkMonster(Game, 'm0', 'belltoad', { hp: 5, maxHp: 100 });
+      const player = { key: 'p', kind: 'player', mx: 4, my: 4, hp: 100,
+        maxHp: 100, alive: true, speed: 3 };
+      mkFight(Game, [player, m], 3);
+      Game.tbMonsterTurn(m);
+      check('a committed kind holds however hurt it is', m.fled !== true);
+    } finally { Math.random = originalRandom; }
+  }
+  {
     // Actual tactical entry on both sides of strict HP/probability boundaries.
     for (const [hp, roll, fled] of [[29, 0.5, true], [30, 0.5, false],
       [31, 0.5, false], [29, 0.69, true], [29, 0.7, false], [29, 0.71, false]]) {
       const originalRandom = Math.random; Math.random = () => roll;
       try {
         const m = mkMonster(Game, 'm0', 'belltoad', { hp, maxHp: 100 });
+        m.mdef = Object.assign({}, m.mdef, { flee: true }); // the same toad, of a kind that may run
         const player = { key: 'p', kind: 'player', mx: 4, my: 4, hp: 100,
           maxHp: 100, alive: true, speed: 3 };
         mkFight(Game, [player, m], 3);
         Game.tbMonsterTurn(m);
-        check('belltoad HP=' + hp + ' roll=' + roll + ' flee=' + fled, m.fled === fled);
+        check('a kind that may run, HP=' + hp + ' roll=' + roll + ' flee=' + fled, m.fled === fled);
       } finally { Math.random = originalRandom; }
     }
   }
   {
     // Fallback discriminator: ad-hoc mdef with NO monsters.json fleeAt and
-    // NO preTurnHooks (id 'belltoad' → behaviors fleeAt 0.3). Old code reads
+    // NO preTurnHooks (id 'belltoad' → behaviors fleeAt 0.3), given the flee
+    // component a kind needs since 2026-11-02. Old code reads
     // mdef.fleeAt=undefined → 0 → holds; new code falls back to the table.
     const _r = Math.random; Math.random = () => 0.5;
     try {
       const m = {
         key: 'm0', kind: 'monster', name: 'Belltoad',
-        mdef: { id: 'belltoad', name: 'Belltoad' },
+        mdef: { id: 'belltoad', name: 'Belltoad', flee: true },
         mx: 6, my: 4, hp: 20, maxHp: 100, alive: true, fled: false,
         speed: 3, telegraph: null, stunned: 0, hesitate: 0,
       };

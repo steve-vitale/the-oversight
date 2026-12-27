@@ -49,8 +49,8 @@ function check(name, cond, detail) {
 // ---- unit leg ----
 const SUMMONS = 'The moot turns to you. Your vote matters here — and everyone will remember it.';
 const LIVE = '🔴 LIVE! THE MOOT! The fire\'s built HIGH and the whole GALAXY is watching!';
-const CALL_TRIAL = 'Giuseppe calls the moot. The fire gets built up — word travels fast, and almost everyone comes.';
-const CALL_TRIAL_YOU = 'You call a moot. The fire gets built up. Word travels fast — almost everyone comes, even the ones who\'d rather not.';
+const CALL_TRIAL = 'Giuseppe calls the moot. The fire gets built up — word travels fast, and almost everyone at home comes.';
+const CALL_TRIAL_YOU = 'You call a moot. The fire gets built up. Word travels fast — almost everyone at home comes, even the ones who\'d rather not.';
 const CALL_PETITION = 'You call a moot on it. The fire gets built up. The petitioners sit just outside the light, trying not to look like they\'re listening.';
 const TALKING = 'Lorenzo has been talking at the fires. Enough voices — tonight they call a moot.';
 const BACKSTOP = 'The moot doesn\'t wait forever. Two days of silence from the fire\'s edge — the count is taken without you.';

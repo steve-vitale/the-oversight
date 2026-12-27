@@ -4,7 +4,7 @@
 // provides:
 //   - corruptionOf(who), addCorruption(n, reason), addNpcCorruption(vid, n, reason)
 //   - villageCorruption(), cannibalNorm(), starvingVillage()
-//   - corpseButcher(cid), eatCannibal(idx), humanMeatItem()
+//   - corpseButcher(cid), eatCannibal(idx), humanMeatItem(), butcherPortions(c) -> 2-4 portions from the body (size, freshness) and the cutter's skill, no roll
 //   - fearOf(vid, target), addFear(vid, target, n), avgFearOf(target), fearWeakness(target)
 //   - psychoIntro(char), mantleWatch()
 //   - onWatchIds(exclude) -> ids on watch at home now (a posted patrol, or who stood the night watch)
@@ -15,6 +15,7 @@
 //   - corruption_hidden: the number never renders in UI; it surfaces through behavior tells, unease lines, and witnessed acts (code: corruptionOf, Steve 2026-10-09)
 //   - foil_drag: high player corruption drags trust gains — the two systems push against each other (code: trustGainProgressive wrap, Steve 2026-10-09)
 //   - slope: the first cannibal meal costs the most trauma; repeats desensitize while corruption gains accelerate and cravings grow (code: eatCannibal, Steve 2026-10-09)
+//   - feeds_only_where_the_body_lies: a corrupted villager in a starving village feeds only on an unburied body lying on their own node (deathPlaceOf); nobody feeds on the dead at a distance (code: npcCannibalTick, the lead's call 2026-12-25)
 //   - contextual_norms: discovered cannibalism means exile in a healthy village, horror-without-exile when starving, a power move when corrupted (code: cannibalNorm, Steve 2026-10-09)
 //   - fear_not_love: fear compels obedience but never loyalty; it collapses when the feared show weakness (code: addFear/fearWeakness, Steve 2026-10-09)
 //   - bottom_up: village corruption emerges from its members' corruption, not a flag (code: villageCorruption, Steve 2026-10-09)
@@ -207,6 +208,23 @@
         prionRisk: { p: 0.15, id: 'trembles', note: 'prions — cooking doesn\'t kill them' },
       };
     },
+    // butcherPortions(c): how much the knife takes, from causes, not a roll
+    // (w9 2026-12-25, the lead: the body's size, how fresh it is, and the
+    // skill of the one cutting). Two at least; one more for a big body (one
+    // who ate more than most, their kcalPerDay at or over BIG_EATER), one
+    // more for hands that know how to clean a kill (the 'clean' technique,
+    // butcherYieldFrac's skill); a bloating body loses one, a rotting one or
+    // bones lose two. Never outside the old 2-4. The blade is the gate above.
+    butcherPortions(c) {
+      const BIG_EATER = 2200;
+      let big = false;
+      try { const p = c && c.villagerId && this.vpOf ? this.vpOf(c.villagerId) : null; big = !!p && (p.kcalPerDay || 0) >= BIG_EATER; } catch (e) { console.warn('[corruption] body size', e); }
+      let skilled = false;
+      try { skilled = !!(this.knowsTechnique && this.knowsTechnique('clean')); } catch (e) { console.warn('[corruption] skill', e); }
+      const stage = this.corpseStage ? this.corpseStage(c) : 0; // 0 fresh, 1 stiff, 2 bloating, 3 rotting, 4 bones
+      const lost = stage >= 3 ? 2 : stage === 2 ? 1 : 0;
+      return Math.max(2, Math.min(4, 2 + (big ? 1 : 0) + (skilled ? 1 : 0) - lost));
+    },
     // corpseButcher(cid): butcher a PERSON corpse for meat. The enabler, not
     // the act — but desecration has its own weight and its own witnesses.
     corpseButcher(cid) {
@@ -232,7 +250,7 @@
       if (this.hasCuttingTool && !this.hasCuttingTool()) {
         this.say('You need a blade for this. Your hands aren\'t enough — thank whatever\'s left of your conscience for that.'); return null;
       }
-      const units = 2 + Math.floor(R() * 3); // 2-4
+      const units = this.butcherPortions(c); // 2-4, from the body and the hands
       const meat = this.humanMeatItem(units);
       // merge into an identical stack only (fungibility rule)
       const inv = s.inventory;
@@ -413,15 +431,24 @@
           return clamp100((v.corruption || {})[id]) >= 35;
         });
         if (!cands.length) return;
-        const vid = cands[Math.floor(R() * cands.length)];
-        const c = corpses[Math.floor(R() * corpses.length)];
+        // A BODY IS WHERE IT IS (w9 2026-12-25, the lead's call): one can
+        // only feed on the dead lying where they are (deathPlaceOf, as for
+        // the dead: with the bearer, else their own node). It used to take
+        // any unburied body at any distance.
+        const placeOf = (id) => { try { return this.deathPlaceOf ? this.deathPlaceOf(id) : null; } catch (e) { console.warn('[corruption] feeder place', e && e.message); return null; } };
+        const near = (id) => { const pl = placeOf(id); return pl ? corpses.filter(c => c.node && c.node.x === pl.x && c.node.y === pl.y) : []; };
+        const able = cands.filter(id => near(id).length);
+        if (!able.length) return;
+        const vid = able[Math.floor(R() * able.length)];
+        const here = near(vid);
+        const c = here[Math.floor(R() * here.length)];
         c.butchered = true; c.npcFed = vid;
         this.addNpcCorruption(vid, 12, 'fed in the hungry dark');
         // evidence: gnawed remains. Examining the corpse can discover it.
         try { this.seedGossip('cannibalism_rumor', { honest: -20, generous: -15 }, []); } catch (e) {}
         // normalization: the village's line moves a fraction
         v.normShift = (v.normShift || 0) + 1;
-      } catch (e) {}
+      } catch (e) { console.warn('[corruption] npc feeding', e && e.message); }
     },
     // discoverNpcCannibalism: the player examines a desecrated corpse and
     // puts it together. Retroactive detonation.

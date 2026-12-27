@@ -177,6 +177,25 @@ const T = K.reporter('test-raid-sources');
   T.ok('its raiders still standing go home, each to the ground it kept', home.length > 0 && home.every(m => kept.get(m) === m.tx + ',' + m.ty && !m.lingering), JSON.stringify(home.map(m => [m.tx, m.ty, kept.get(m)])));
   T.ok('no brood stands on the head\'s own tile', !G.raidDens().find(d => d.key === key).brood.some(m => m.tx === hx + 2 && m.ty === hy));
 
+  {
+    // EACH TO ITS OWN GROUND. The raid night above can kill the whole brood,
+    // and a head going home to the head's tile says nothing about the rest.
+    // Here nobody fights: the den sends the head and two of a brood that
+    // keep different tiles, all stand at Haven, and each goes home.
+    // PREPARED: the two are bound to the den and its launch is set.
+    const own = [[0, 1], [0, -1]].map(([dx, dy]) => { const b = G.spawnWorldMonster(small, hx + 2, hy + dy, {}); b.tx = hx + 2 + dx; b.ty = hy + dy; b.broodOf = key; return b; });
+    const st = R0.dens[key], was = { launch: st.launch };
+    st.launch = true;
+    const go = G.denRaidLaunch();
+    const sent = go ? go.raiders : [], ground = new Map(sent.map(m => [m, m.tx + ',' + m.ty]));
+    T.ok('the den sends its head and brood from three different tiles', sent.includes(head) && own.every(b => sent.includes(b)) && new Set([head].concat(own).map(m => ground.get(m))).size === 3, JSON.stringify([...ground.values()]));
+    for (const m of sent) { m.tx = hx; m.ty = hy; }
+    for (const m of sent) G.raidGoHome(m);
+    T.ok('the brood goes home to the ground each kept, not to the head', own.every(b => ground.get(b) === b.tx + ',' + b.ty), JSON.stringify(own.map(b => [b.tx, b.ty, ground.get(b)])));
+    st.launch = was.launch;
+    for (const b of own) G.removeWorldMonster(b);
+  }
+
   T.section('6c. a sudden resolve still waits for the warnings');
   R0.dens[key] = Object.assign(R0.dens[key] || {}, { intent: 5, stage: 0, stageDay: day(), lastRaid: -999, launch: false });
   const st6 = [];

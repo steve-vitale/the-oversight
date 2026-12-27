@@ -15,7 +15,9 @@
 //   + check-wired on src/js/godpath.js (warning only)
 //
 // Exit 1 if anything in 1–4 fails. A test "fails" if it exits non-zero or
-// times out. Output: one line per failure + the tail of its log.
+// times out. Output: a failure is named as it happens; the tail of its log
+// comes at the end. A test listed more than once runs once. `--list` names
+// what would run and runs nothing.
 //
 // Green list policy (see AGENTS.md): if a green-list test breaks because the
 // DESIGN changed on purpose, update or delete that test in the same commit
@@ -41,6 +43,12 @@ const TIMEOUT_MS = Number(val('--timeout', 120)) * 1000;
 // `slow` in the green list: a long sim proof gets this long instead, so it
 // passes or fails on what it checks. Every other test keeps TIMEOUT_MS.
 const SLOW_TIMEOUT_MS = Math.max(TIMEOUT_MS, 900 * 1000);
+// `limit:600` in the green list gives one test that many seconds, in quick and in
+// full; the time it was measured at stands beside it. It never shortens a limit.
+function limitOf(job) {
+  const own = job.tags.map(t => /^limit:(\d+)$/.exec(t)).filter(Boolean).map(m => m[1] * 1000);
+  return Math.max(job.tags.includes('slow') ? SLOW_TIMEOUT_MS : TIMEOUT_MS, ...own);
+}
 
 function readList(rel) {
   const p = path.join(ROOT, rel);
@@ -61,6 +69,20 @@ let jobs = [
   ...godpathTests,
   ...readList('scripts/green-list.txt').filter(t => !quarantined.has(t.file)),
 ];
+// One run each (w16 2026-12-24). Every scripts/godpath test is in quick without
+// being listed, and 92 of them were listed as well, so quick ran them twice.
+// A file named more than once runs once, with all its tags. A line that says
+// `slow` and not `quick` takes a godpath test out of quick, into the full run.
+const byFile = new Map();
+for (const j of jobs) {
+  const had = byFile.get(j.file);
+  if (!had) byFile.set(j.file, { file: j.file, tags: j.tags.slice() });
+  else if (j.tags.includes('slow') && !j.tags.includes('quick')) had.tags = had.tags.filter(t => t !== 'quick').concat(j.tags);
+  else had.tags = [...new Set(had.tags.concat(j.tags))];
+}
+const named = jobs.filter(j => (!QUICK || j.tags.includes('quick')) && (!ONLY || j.file.includes(ONLY))).map(j => j.file);
+const dropped = named.length - new Set(named).size;
+jobs = [...byFile.values()];
 if (QUICK) jobs = jobs.filter(j => j.tags.includes('quick'));
 if (ONLY) jobs = jobs.filter(j => j.file.includes(ONLY));
 const missing = jobs.filter(j => !fs.existsSync(path.join(ROOT, j.file)));
@@ -70,7 +92,7 @@ function run(job) {
   return new Promise(resolve => {
     const t0 = Date.now();
     let out = '';
-    const limit = job.tags.includes('slow') ? SLOW_TIMEOUT_MS : TIMEOUT_MS;
+    const limit = limitOf(job);
     const child = spawn(process.execPath, [job.file], { cwd: ROOT, env: process.env });
     child.stdout.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });
     child.stderr.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });
@@ -82,9 +104,15 @@ function run(job) {
   });
 }
 
+// A test stopped at its time limit has no exit code: say that it ran out of time.
+const how = (r) => r.code === null ? 'exit null: stopped, out of time' : 'exit ' + r.code;
+
 (async () => {
   const t0 = Date.now();
+  // --list: name what would run, run nothing.
+  if (flag('--list')) { for (const j of jobs) console.log(j.file + (j.tags.length ? ' ' + j.tags.join(' ') : '')); return; }
   console.log(`check.js: ${jobs.length} scripts, ${JOBS} parallel${QUICK ? ' (quick)' : ''}${ONLY ? ` (only "${ONLY}")` : ''}`);
+  if (dropped) console.log(`  ${dropped} listed twice, run once`);
   for (const m of missing) console.log(`  WARN listed but missing: ${m.file}`);
   const results = [];
   let next = 0;
@@ -93,7 +121,8 @@ function run(job) {
       const j = jobs[next++];
       const r = await run(j);
       results.push(r);
-      process.stdout.write(r.code === 0 ? '.' : 'F');
+      // A failure is named as it happens; what it printed comes at the end.
+      process.stdout.write(r.code === 0 ? '.' : `F\n  failed: ${j.file} (${how(r)}, ${(r.ms / 1000).toFixed(1)}s), ${results.length} of ${jobs.length} done\n`);
     }
   }));
   process.stdout.write('\n');
@@ -101,7 +130,7 @@ function run(job) {
   const failed = results.filter(r => r.code !== 0);
   for (const r of failed) {
     const tail = r.out.trim().split('\n').slice(-12).map(l => '      ' + l.slice(0, 200)).join('\n');
-    console.log(`\n  FAIL ${r.job.file} (exit ${r.code}, ${(r.ms / 1000).toFixed(1)}s)\n${tail}`);
+    console.log(`\n  FAIL ${r.job.file} (${how(r)}, ${(r.ms / 1000).toFixed(1)}s)\n${tail}`);
   }
   const slow = results.filter(r => r.ms > 30000).sort((a, b) => b.ms - a.ms).slice(0, 3);
   if (slow.length) console.log('\n  slowest: ' + slow.map(r => `${r.job.file} ${(r.ms / 1000).toFixed(0)}s`).join(', '));

@@ -63,7 +63,8 @@ function check(name, cond, detail) {
   // where villages land is map luck (origins-world 2026-10-14 put one at
   // (4,1), in sight of Haven). Keep only the target and the linked village.
   st.otherVillages = (st.otherVillages || []).filter(v => !v || v.id === 'haven' || v.id === target.id || v.id === otherId);
-  target.rumored = true;
+  // heard of, by the knower ledger (2026-10-29): the bare flag grants nothing
+  Game.recordVillageLore(Game.playerKnowerId(), target.id, { how: 'rumor' });
   target.opinion = 5;
   target._codexOpinionGiven = false;
   target.x = 6; target.y = 6;

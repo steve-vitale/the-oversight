@@ -5,6 +5,8 @@
 // 20/40/60/80 stage loop and the slot moments fire at 20/40/60/70/80, so the
 // 3rd/4th/5th slots arrived in silence. Now any slot gain is announced; the
 // 40/60/70 moments (mentor, trial + sentiment, creep) are unchanged.
+// 2026-12-24: the line is a count of gifts held and room left, in words (the
+// lead's call, felt-knowing); it was "Ability slots: N". Still one per opening.
 'use strict';
 const K = require('./godpath/lib');
 (async () => {
@@ -16,6 +18,8 @@ const K = require('./godpath/lib');
   const pg = Game.progState();
   pg.slotMoments = {};
   const says = [];
+  // the line must give the true room left: slots open less gifts held
+  const told = (n) => { const held = Game.giftRoomLine().match(/hold (no|\d+)/)[1], left = n - (held === 'no' ? 0 : +held); return says.some(m => /makes room\./.test(m) && m.includes(`have room for ${left}`)); };
   const origSay = Game.say;
   Game.say = function (m) { says.push(String(m)); return origSay.apply(this, arguments); };
 
@@ -24,15 +28,15 @@ const K = require('./godpath/lib');
   says.length = 0;
   Game.integrate(6, 'test');
   T.ok('crossed 35: abilitySlots() == 3', Game.abilitySlots() === 3, 'slots=' + Game.abilitySlots());
-  T.ok('crossed 35: a new-slot line names 3 slots', says.some(m => /ability slots: 3\b/i.test(m)), says.join(' | ').slice(0, 200));
+  T.ok('crossed 35: a line says there is room, and how much', told(3), says.join(' | ').slice(0, 200));
 
   s.integration = 48; s.lastIntegration = 40; says.length = 0;
   Game.integrate(3, 'test');
-  T.ok('crossed 50: 4 slots announced', Game.abilitySlots() === 4 && says.some(m => /ability slots: 4\b/i.test(m)));
+  T.ok('crossed 50: 4 slots announced', Game.abilitySlots() === 4 && told(4));
 
   s.integration = 63; s.lastIntegration = 60; says.length = 0;
   Game.integrate(3, 'test');
-  T.ok('crossed 65: 5 slots announced', Game.abilitySlots() === 5 && says.some(m => /ability slots: 5\b/i.test(m)));
+  T.ok('crossed 65: 5 slots announced', Game.abilitySlots() === 5 && told(5));
 
   // sentiment still taught at 60, not moved
   pg.sentimentTaught = false; delete pg.slotMoments[60];

@@ -21,7 +21,9 @@ const pl = read('src', 'js', 'playloop.js'), plc = read('src', 'css', 'playloop.
 const night = pl.slice(pl.indexOf('  function nightScreen(st) {'), pl.indexOf('  // ---------- wiring ----------'));
 T.section('1. the buttons sit outside the list');
 T.ok('the night list closes before the foot with Sleep and Not yet', /<div class="pl-night-list">\$\{list\}<\/div>\s*<div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep<\/button><button type="button" class="pl-text" data-pl="night-x">Not yet<\/button><\/div>/.test(night));
-T.ok('the night screen is the phone screen tall, and its list a flexible scrolling box', /\.pl-night \{ height: 100dvh; min-height: 0; \}/.test(plc) && /\.pl-night-list \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/.test(plc));
+// --full is the phone's height, less the not-saved line while that line is up (main.css).
+T.ok('a full screen is the phone screen tall, less the not-saved line when it shows', /:root \{ --full: 100dvh;/.test(main) && /body\.has-unsaved \{ --full: calc\(100dvh - var\(--unsaved-h\)\);/.test(main));
+T.ok('the night screen is that tall, and its list a flexible scrolling box', /\.pl-night \{ height: var\(--full\); min-height: 0; \}/.test(plc) && /\.pl-night-list \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/.test(plc));
 T.section('2. folding comes first');
 T.ok('fold order: the map learned, their own roads, told at the fire, the broadcast', /const NIGHT_FOLD = \['learned', 'roads', 'told', 'cast'\];/.test(pl));
 T.ok('the night is fitted after it is drawn', /if \(m === 'night' && !table && !kit && !pack\) \{ try \{ fitNight\(root\); \}/.test(pl));

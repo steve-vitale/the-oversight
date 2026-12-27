@@ -40,9 +40,13 @@ const K = require('./lib'), T = K.reporter('table-ending-display');
   T.ok('THE HOSTS retains the Taken return story, not only the appended coda', hosts.resolution?.finalId === 'hosts' && hosts.resolution.lines.some(l => l.includes('The Taken walk in')) && hosts.resolution.lines.length > 2);
   G.over = false; G.won = false; pg.table = {}; G.endingKeyLock(); G.endingKeyEnter('assimilated', 'light');
   const pods = G.tableState(); pods.path = 'assimilated'; pods.branch = 'light';
-  G.state.village.pantryKcal=16000;
+  // The tribute takes real items off the shelf (pods.js podDemandCost, w11
+  // 2026-12-24): v.pantryKcal is recounted from them, so the shelf is
+  // stocked for real rather than the old phantom number written.
+  G.state.village.pantry=[];G.stockPantry(16000,'test');
+  const shelf0=G.pantryKcal();
   G.tableResolveDemandPrice('tribute');
-  T.ok('actual pod tribute charges12000 once and retains its exact price and closing text',G.state.village.pantryKcal===4000&&pods.resolution?.finalId==='poddemand'&&pods.resolution.lines.some(l=>l.includes('12,000 kcal'))&&pods.resolution.lines.length>2);
+  T.ok('actual pod tribute charges12000 once and retains its exact price and closing text',Math.round(shelf0)===16000&&Math.round(G.pantryKcal())===4000&&Math.round(G.state.village.pantryKcal)===4000&&pods.resolution?.finalId==='poddemand'&&pods.resolution.lines.some(l=>l.includes('12,000 kcal'))&&pods.resolution.lines.length>2);
   render();again.onclick();
   T.ok('actual replay handler calls the title function without a local title shadow',titleCalls===1);
   T.done();

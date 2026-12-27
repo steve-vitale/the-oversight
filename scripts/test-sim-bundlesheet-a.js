@@ -72,7 +72,7 @@ async function main() {
     eqArr(pSheet.missingIds, wantMissing) && eqArr(pSheet.missing, wantMissing.map(id => labelOf[id])), JSON.stringify(pSheet.missing));
   T.ok('partial planner line truthful', /3 of the 6 gifts/.test(pSheet.plannerLine), pSheet.plannerLine);
   T.ok('partial served line truthful (count + filled + missing kinds)',
-    /3 of 6 gifts on the table/.test(pSheet.servedLine) &&
+    /3 of 6 gifts gathered/.test(pSheet.servedLine) &&
     wantFilled.every(id => pSheet.servedLine.includes(labelOf[id])) &&
     wantMissing.every(id => pSheet.servedLine.includes(labelOf[id])), pSheet.servedLine);
   console.log('SHEET partial: ' + pSheet.plannerLine + ' || ' + pSheet.servedLine);

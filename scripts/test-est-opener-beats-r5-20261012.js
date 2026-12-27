@@ -26,6 +26,10 @@ Math.random = function () {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({
   json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')))
 });
@@ -97,9 +101,10 @@ function check(name, cond, detail) {
     check('voiceLine never prepends an opener onto favor head: ' + h.slice(1, 28) + '…',
       typeof out === 'string' && out.indexOf('ZZOPENMARK') === -1,
       'got: ' + out);
-    // the head itself must survive intact (closers may still trail — allowed)
+    // the head itself must survive intact (closers may still trail — allowed;
+    // a comma closer folds in before the final mark: "Are you in, anyway?")
     check('favor head text survives voiceLine: ' + h.slice(1, 28) + '…',
-      typeof out === 'string' && out.indexOf(h.slice(1, -1)) === 1,
+      typeof out === 'string' && out.indexOf(h.slice(1, -1).replace(/[.!?]$/, '')) === 1,
       'got: ' + out);
   }
   Math.random = realRandom;

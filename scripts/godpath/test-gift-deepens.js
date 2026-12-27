@@ -67,7 +67,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   fresh(['long_table']); v.trust = { [id]: 100, [other]: 100 }; G.npcNeeds(other).hunger = 60;
   { const sh = G.sharesThePot; G.sharesThePot = () => true; try { globalThis.Scattering.Godpath.villagerFeedCamp(G); } finally { G.sharesThePot = sh; } }
   T.ok('setting out the pot is practice', depth(id, 'long_table').xp === 2, JSON.stringify(v.npcGifts));
-  fresh(['the_touch']); G.magicHeal(id, 10); G.magicDid(id, 'healing.amount', {});
+  // 2026-12-24: a gift nobody presses now learns when it changed the work
+  // (test-passive-gifts.js). Holding it, or being asked about it, is still nothing.
+  fresh(['the_touch']); G.magicTarget(id, 'healing.amount', 10); G.magicDid(id, 'healing.amount', {}); G.magicHeal(id, 1, { room: 0 });
   T.ok('control: a gift that only sits in them is not practised by being there', !v.npcGifts[id]);
   fresh([]); G.npcLearnSkill(id, 'field_medicine'); G.practiceGift(id, 'field_medicine', 2);
   T.ok('control: a human skill deepens as a skill, never here', !v.npcGifts[id]);

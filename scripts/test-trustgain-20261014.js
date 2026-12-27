@@ -13,7 +13,7 @@
 //   R2  bumpTrust(+5,'proof-gift')       -> one gain row, delta>0
 //   R3  bumpTrust(-3,'proof-confront')    -> one drain row, delta<0
 //   R4  donateToPantry(idx, 1200 kcal)    -> channel gain:donate-unload, delta>0
-//   R5  takeFromPantry, hostile ledger    -> channel drain:pantry-take-sting, delta -2
+//   R5  takeFromPantry past the day's allowance, seen in the hall -> channel drain:pantry-take-sting, delta -2
 //   R6  comfort(grieving villager)        -> channel gain:grief-comfort, delta>0
 //   R7  giveFood(villager, food in inv)   -> channel gain:food-deed, delta>0
 //   R8  applyRep(vid,{kind:5},1)          -> channel gain:rep-drift, delta>0
@@ -83,14 +83,25 @@ async function main() {
   ok('R4: progressive row base>0', census.progressive.some(p => p.caller === 'donateToPantry' && p.base > 0));
 
   console.log('== R5 (GREEN): takeFromPantry sting — penalty drain ==');
+  // The sting moved to foodStore.js pantryTakeJudge (w9 2026-12-24): a take past
+  // the day's allowance costs trust only when somebody in the hall sees it.
   v.takes = v.takes || {}; v.gives = v.gives || {};
-  v.takes[vid] = 6000; v.gives[vid] = 0; // hostile cumulative: the old gate stings
+  v.takes[vid] = 0; v.gives[vid] = 0;
   v.pantry = v.pantry || [];
   v.pantry.push({ name: 'test biscuit', kcalEach: 500, units: 5, kg: 0.1 });
+  Game.state.scholar.insideHaven = true;
+  ok('R5 setup: the take is made in the hall', Game.havenStoresAccess() === 'inside', Game.havenStoresAccess());
+  const over = Game.pantryTakeOpen().allow;
+  Game.pantryTakeOpen().taken = over; // the day's allowance is already used
   Game.witnesses = () => [];
+  Game.takeFromPantry(v.pantry.length - 1);
+  ok('R5 control: unseen, the same take costs nothing', !census.writes.some(w => w.caller === 'pantryTakeJudge'));
+  Game.pantryTakeOpen().past = false;
+  Game.witnesses = () => [other];
   try { Game.takeFromPantry(v.pantry.length - 1); } catch (e) { console.log('  (take threw: ' + e.message + ')'); }
-  const r5 = census.writes.filter(w => w.caller === 'takeFromPantry').pop();
-  ok('R5: sting row, caller takeFromPantry, delta -2', !!r5 && r5.delta === -2, JSON.stringify(r5));
+  Game.witnesses = () => [];
+  const r5 = census.writes.filter(w => w.caller === 'pantryTakeJudge').pop();
+  ok('R5: sting row, caller pantryTakeJudge, delta -2', !!r5 && r5.delta === -2, JSON.stringify(r5));
 
   console.log('== R6 (GREEN): comfort — grief beat ==');
   try { const n = Game.npcNeeds(other); if (n) n.fear = 80; } catch (e) {}

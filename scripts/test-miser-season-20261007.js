@@ -6,14 +6,16 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
 global.window = global; // deleted before play (AGENTS.md: window stub flips combat async)
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/party.js', 'src/js/justice.js',
- 'src/js/conversation.js', 'src/js/truth.js', 'src/js/betrayal.js',
- 'src/js/journal.js', 'src/js/storage.js', 'src/js/perceive.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+// The live game's own script list, never a hand copy: a missing module makes the
+// game throw into its own catch blocks and the proof fail for a wrong reason.
+[...new Set(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g))]
+  .filter(f => !/\/(app|sprites|tile-scenes|move-anim|drama)\.js$/.test(f)).forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 // Seeded RNG BEFORE anything else runs (PROOF-TEST RNG STABILITY, AGENTS.md).
 // SEED env override for exploration.
 {

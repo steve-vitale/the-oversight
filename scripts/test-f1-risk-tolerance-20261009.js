@@ -14,7 +14,6 @@
 // Death rates are REPORTED as observed, never targeted.
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const SEED = parseInt(process.env.SEED || '20261009', 10);
 Math.random = mulberry32(SEED);
@@ -25,8 +24,13 @@ global.localStorage = {
   setItem: (k, v) => { _store[k] = String(v); },
   removeItem: k => { delete _store[k]; },
 };
+// The shared harness's frozen clock: a new game starts on the clock's date, so
+// the wall clock would pick this proof's season.
+let __clock = 1760400000000;
+Date.now = () => __clock++;
 global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-const order = execSync("grep -o 'src/js/[^\"'\"'\"']*\\.js' index.html", { cwd: ROOT }).toString().split('\n')
+// read here, not through a shell's grep: Windows node has none
+const order = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/src\/js\/[^"']*\.js/g)
   .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
 global.window = global;
 order.forEach(f => { try { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) {} });

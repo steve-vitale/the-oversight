@@ -2,7 +2,7 @@
 // system: night-word
 // description: What the night brought, told at dawn, and the people waiting for you there (blind study 1 items P, W and U, 2026-12-23: "No word about what my helpers did", "It told me to check the snare tomorrow ... there's nothing about a snare anywhere", "Said I'd meet Ursula at the sugar maple at sunup. Where is that?"). The engine already checked every trap at the day's end, tried every promised outing at dawn and kept the errand, but said it all into the log, which no play-loop screen reads. This file keeps those words for the dawn screen, and lets the bearer keep a dawn meeting.
 // provides:
-//   - nightNote(kind, text, extra) -> keeps one line for the coming dawn (any system may leave one)
+//   - nightNote(kind, text, extra) -> keeps one line for the coming dawn (any system may leave one); extra.thisDawn: said after the day has turned, so for this one
 //   - nightWord() -> [{kind, text, go?}] this dawn's lines, most pressing first: who is waiting (go: meet), what the traps and nets took, words broken or missed overnight, the errand you carry (go: errand), the snares that stand empty
 //   - nightWordHere() -> [{kind, text}] first light away from Haven, on the ground you woke on: what you would know there yourself
 //   - dawnMeetings() -> [{vid, favorId, kind, name, spot, text, target}] the people waiting at Haven this dawn to walk out with you
@@ -58,7 +58,7 @@
     G.say = function (t) { try { take(String(t == null ? '' : t)); } catch (e) { console.warn('[night-word] hear', e); } return _say.apply(this, arguments); };
     try { return fn(); } finally { if (own) G.say = _say; else delete G.say; }
   }
-  const note = (kind, text, extra) => { const t = tidy(text); if (t) store(today() + 1).items.push(Object.assign({ kind, text: t.charAt(0).toUpperCase() + t.slice(1) }, extra || {})); };
+  const note = (kind, text, extra) => { const t = tidy(text); if (t) store(today() + (extra && extra.thisDawn ? 0 : 1)).items.push(Object.assign({ kind, text: t.charAt(0).toUpperCase() + t.slice(1) }, extra || {})); };
 
   function mySnares() {
     const out = [], tiles = (G.map && G.map.tiles) || [];
@@ -236,7 +236,7 @@
       const items = atHome() ? all : all.filter(i => i.mine);
       const out = [];
       for (const m of meetings()) out.push({ kind: 'meet', text: m.text, go: { kind: 'meet', vid: m.vid, target: m.target, label: `Go with ${m.name}` } });
-      const rank = { gone: 0, trap: 1, word: 2, empty: 4 };
+      const rank = { gone: 0, march: 0, trap: 1, word: 2, empty: 4 };
       const e = errand();
       if (e) items.push(e);
       items.sort((a, b) => (rank[a.kind] ?? 3) - (rank[b.kind] ?? 3));

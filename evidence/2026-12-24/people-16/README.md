@@ -41,3 +41,6 @@ such fights end, or bearers down in one.
 What the people set changed in these runs is one fight: a betrayer who gave up before now runs. That
 is a count, not a verdict. The bots may avoid what brings two people against you, so a player could
 still meet it; the prepared fights are the only evidence of what it costs.
+
+**The merge is the lead's decision (2026-12-26), not Steve's**, on the evidence of the prepared fights. This
+16 says nothing about harm either way: no run met such a fight.

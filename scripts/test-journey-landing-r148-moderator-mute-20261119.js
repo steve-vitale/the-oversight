@@ -149,6 +149,7 @@ async function runCase(mode) {
     check('strike-muted-ranged: guard stepped out of the field',
       (ctx.modMuteStepsOut || 0) >= 1, `stepsOut=${ctx.modMuteStepsOut || 0} waits=${ctx.modMuteWaits || 0}`);
     check('strike-muted-ranged: scholar moved out', p.mx !== 4 || p.my !== 4, `p=(${p.mx},${p.my})`);
+    check('strike-muted-ranged: scholar stands outside the field', !Game.modPlayerInField(m), `p=(${p.mx},${p.my})`);
     check('strike-muted-ranged: scholar did not strike into the mute', (ctx.struck || 0) === 0, `struck=${ctx.struck || 0}`);
     return;
   }

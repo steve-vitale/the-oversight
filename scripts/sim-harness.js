@@ -808,7 +808,19 @@ async function runDays(Game, policy, opts) {
   };
 }
 
-// Default fight driver: strike nearest live monster on the player's turn.
+// foesOf(f): who is fighting the bearer's side right now, by SIDE and not by
+// kind (combat.js isFoe: a hostile person is an enemy as a beast is). The
+// down, the fled and anyone who has given up (yielded) are not. Until
+// 2026-12-24 the driver looked for kind 'monster' alone: left beside a hostile
+// Stranger with every friend gone, it passed for over two hundred rounds
+// (seed 82441). A policy that means to strike someone who gave up does it in
+// its own fight hook.
+function foesOf(f) {
+  const isFoe = globalThis.Scattering.combat.isFoe;
+  return ((f && f.fighters) || []).filter(x => x && x.alive !== false && !x.fled && (x.hp || 0) > 0 && !x.yielded && isFoe({ kind: 'player' }, x));
+}
+
+// Default fight driver: strike the first live enemy on the player's turn.
 // Policies override via policy.fight(Game, ctx) returning true when handled.
 function driveFights(Game, policy, ctx) {
   const run = () => driveFightsImpl(Game, policy, ctx);
@@ -842,7 +854,7 @@ function driveFightsImpl(Game, policy, ctx) {
     // (e.g. useAbility) can END the fight — tbfight null or over — and return
     // handled=false. The old code dereferenced tbfight right after.
     if (!Game.tbfight || Game.tbfight.over) break;
-    const tgt = Game.tbfight.fighters.find(x => x.kind === 'monster' && (x.hp || 0) > 0);
+    const tgt = foesOf(Game.tbfight)[0];
     if (tgt && Game.tbIsPlayerTurn()) {
       try { Game.tbPlayerStrike(tgt.key); } catch (e) {}
     }
@@ -1026,4 +1038,4 @@ function landingOf(Game, man) {
   } catch (e) { out.error = 'season: ' + e.message; }
   return out;
 }
-module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, rngDispatcher, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers, landingOf, ROOT };
+module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, rngDispatcher, loadGame, setupGame, runDays, manifest, foesOf, driveFights, driveContests, quietLog, snapshotVillagers, landingOf, ROOT };

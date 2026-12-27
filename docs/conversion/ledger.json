@@ -339,13 +339,15 @@
    ],
    "sim": "Existing social metrics per policy.",
    "done": [
-    "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)"
+    "Evening asks, Haven's people, conversations, use-names, graves, feasts, shelter, links, neighbours, standing and the relay played in the play loop (test-haven-talk.js, test-haven-talk-asks.js, phone proof)",
+    "The human dead on the map (w9 2026-12-24): a person's body, found or told, offers the classic cell's five actions on the place screen and at Haven's evening fire (Look closely, Search the body through the pack sheet, Say a few words, Bury them with the marker at the fire, Butcher the body), with the classic functions, conditions and time said before the press; the ground's risk names the same death (journeys bodiesHere/bodyItems/bodyDo; test-bodies-playloop.js, screen-truth r-bodies)"
    ],
    "proof": [
     "scripts/test-haven-talk.js",
     "scripts/test-haven-talk-asks.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
-    "evidence/2026-12-16/haven-life-coverage/README.md"
+    "evidence/2026-12-16/haven-life-coverage/README.md",
+    "scripts/test-bodies-playloop.js"
    ]
   },
   {
@@ -563,13 +565,13 @@
    "status": "partial",
    "work": "C14",
    "disposition": "convert",
-   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest."
+   "why": "The play loop reaches part of it; the rest is reached only through the classic view. Port the rest. The person dead are played in the play loop (C12, the human dead on the map); the rest still to port is animals' carcasses only."
   },
   "corruption": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C8",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The play loop reaches its desecration (Butcher the body, corpseButcher, through the human dead on the map, C12; w9 2026-12-24); the rest is reached only through the classic view. Port its other decisions; its content and rules stay."
   },
   "day-engine": {
    "status": "engine-core",
@@ -652,6 +654,12 @@
    "disposition": "keep",
    "why": "The creek promise is walked from the dawn screen (nightWord.js), and Haven's cistern is filled or asked for from the evening's Stores line (havenLife.js)."
   },
+  "farCopy": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Save safety: keeps the save before the current one in the phone's larger store, so it takes no room from the save itself. Runs under any screen (engine/state.js calls it at each save)."
+  },
   "feastSurge": {
    "status": "classic-only",
    "work": "C14",
@@ -696,6 +704,12 @@
    "work": "C14",
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+  },
+  "killCarry": {
+   "status": "partial",
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Its rules run every day whatever the screen: a carcass too big for a pack lies where it fell, one weight rule for the bearer and villagers, and people who know of the meat judge whether to fetch it. The bearer cuts and takes, tells Haven or leaves it on the play loop's field card (fieldChoices.js; test-kill-carry.js)."
   },
   "foodStore": {
    "status": "partial",
@@ -782,7 +796,7 @@
    "status": "classic-only",
    "work": "C3",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay. BUILT BUT UNUSED (w5 2026-12-25): the plant's one-line progress (codexPlantLine, carried as journalLine by codexEntries) is drawn on no screen; the Codex card has its own words for how well a plant is known. The tests that read the line (test-journal-knowledge-20261007, test-break-knowledge-deadcode-20261008) do not show that a player sees it."
   },
   "journeys": {
    "status": "native",
@@ -1011,10 +1025,10 @@
    "why": "Built for the play loop: draws the field choices and the animal's pill in the place scene."
   },
   "pods": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C7",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Every decision the classic own tile offered is in the play loop (w11 2026-12-24): the intrusion is a card with its two answers and their costs, the Jackpot a card with its three spins or walking away, and the ask a row on the card of someone you told you would ask, with the classic rules (havenLife.js). The Table's demand is the Table's own final. Its content and rules stay."
   },
   "practice-deeds": {
    "status": "engine",
@@ -1457,11 +1471,29 @@
    "disposition": "keep",
    "why": "People wonder early who would speak for them, and say in their own words what a run a little short of a seat still lacks (blind study 1, the Table)."
   },
+  "burial": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Built for the play loop (burial.js, w9 2026-12-26, the lead's call): those close to someone who died out on the land bury them where they lie; the row at the fire and the walk beside them at first light are play-loop screens."
+  },
   "night-word": {
    "status": "native",
    "work": "C8",
    "disposition": "keep",
    "why": "Built for the play loop (nightWord.js): dawn tells what the traps took and who waits for you, and the walk you promised someone can be taken from there."
+  },
+  "stand-or-run": {
+   "status": "native",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Built for the play loop (standOrRun.js): who will stand beside you and who will run, said under the invitation, on the plan when they walk out with you and on the person card, for people you know or have seen in a fight."
+  },
+  "seen-word": {
+   "status": "unwired",
+   "work": "C8",
+   "disposition": "keep",
+   "why": "Live: it wraps advancePart, sleep, placeLoreHearFire, registerDeath, villagersHeard, fieldFight, villageTalk and the arrival hooks (the census cannot see wrappers). Built for the play loop (seenWord.js, w13 2026-12-25): every beast leaves sign; people off Haven find it by causes; news passes through Haven by people and is told at the fire or as a day line, one a day, the most pressing first."
   },
   "loot-claims": {
    "status": "engine",
@@ -1486,6 +1518,346 @@
    "work": "C11",
    "disposition": "keep",
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+  }
+ },
+ "lost": {
+  "_about": "Lost by accident 2026-10-07, not by decision. Commit ab148efc5b was made from an old copy and put 38 game files back to older versions. Entries with their own commit were lost the same day in cda7946083, a second overwrite that was otherwise repaired. Each entry says what the system gave the player, whether game code called it then, its state today and OUR recommendation, which stands only until Steve answers (put the answer in steve). See the old code with git show ab148efc5b^:<file>. Never restore a file copy: port it onto today's code, wired, tested and measured. docs/DEPTH-PLAN.md section 1 lists every entry by title.",
+  "label": "lost by accident 2026-10-07",
+  "commit": "ab148efc5b",
+  "evidence": "evidence/2026-12-25/oct-7-overwrite/README.md",
+  "states": {
+   "gone": "Nothing today does this job.",
+   "partly": "Some of it was kept or rebuilt.",
+   "covered": "Rebuilt or replaced under another name."
+  },
+  "recommendations": {
+   "bring-back": "Port it.",
+   "bring-back-part": "Port the part named in why.",
+   "covered": "Nothing to do.",
+   "leave-out": "Do not port, for the reason in why, unless Steve says otherwise.",
+   "ask-steve": "A design question for Steve."
+  },
+  "items": {
+   "power-pairs": {
+    "title": "Finding your own power pairs",
+    "gave": "Two held gifts used in the same order or on the same target five times made the System name a new pair. Hints described a feeling, never the recipe. Gifts deepened with use. No dice.",
+    "wiredBefore": "yes",
+    "state": "gone",
+    "today": "Only the 67 written synergies remain, found by three uses together (game.js checkSynergyDiscovery).",
+    "recommend": "bring-back",
+    "why": "First. Needs a power check and a guard against spamming.",
+    "work": "C13",
+    "old": {
+     "src/js/progression.js": "synLedger, designedSynergyPairs, trackResonance, resonanceSuccess, emergentNeed, resonanceHint, resonanceHintLines, crystallizeResonance, genericResonance, genericResonanceFx, emergentSynergies, activeEmergentIds, resonanceDawnDecay, attuneUse, attunePhase, attuneBeat; wraps noteAbilityUse and recomputeActiveSynergies"
+    }
+   },
+   "leaders-as-people": {
+    "title": "Village leaders as people",
+    "gave": "A leader's temper, goals and mood shaped what they asked; they aged and died; feuds built up; two refusals brought an ultimatum.",
+    "wiredBefore": "yes",
+    "state": "partly",
+    "today": "A leader has a name and temper after a succession and temper matters in raids; what they demand, and when, is drawn at random (hierarchy.js primaryDemand).",
+    "recommend": "bring-back",
+    "why": "Bring back the causes, not the dice: temper decides the ask and how a refusal is taken.",
+    "work": "C7",
+    "old": {
+     "src/js/hierarchy.js": "_genLeader, _ovLeader, leaderOf, _evolveLeader, rivalLeaderDied, _leaderAging, _feudChange, feudWith, _skirmish, _answerUltimatum, _caravanBeats, _intentionsWord, _demandsWord"
+    }
+   },
+   "tribute-resented": {
+    "title": "Tribute resented at home",
+    "gave": "Your own people resented paying tribute, until the pantry crew refused to load it; each extra link you led cost more to hold.",
+    "wiredBefore": "yes",
+    "state": "gone",
+    "today": "Arrears, forgiven debts and field pay exist; nobody at Haven minds the tribute.",
+    "recommend": "bring-back",
+    "why": "A cause the player can see coming and answer.",
+    "work": "C7",
+    "old": {
+     "src/js/hierarchy.js": "coalitionTax, _tributeOwed, tributeResentment, _resentmentTick, _addPantryKcal"
+    }
+   },
+   "daily-life": {
+    "title": "What people are doing today",
+    "gave": "Each person at Haven had an activity for the part of day, from temper, trade, needs and grief, shown on their card; pairs kept a night watch.",
+    "wiredBefore": "yes",
+    "state": "partly",
+    "today": "Eight lines from needs (game.js personActivityLine). Real work happens (havenWork.js) but the line does not say it.",
+    "recommend": "bring-back-part",
+    "why": "The line says the real work or grief of that day, nothing invented. One line, no chore.",
+    "work": "C6",
+    "old": {
+     "src/js/villager-agency.js": "agencyDaylifeTick, daylifeSet, daylifeOf, daylifePick, daylifeWeight, daylifeSignature, daylifeAnchors, daylifeAnchorCell, daylifeCellAt, daylifePro, daylifeLine, villagerTileBadge"
+    }
+   },
+   "wants-and-topics": {
+    "title": "Things people want and talk about",
+    "gave": "Wants: teach you from their past, ask your view on a live village matter, make amends, show pride. Topics: work, hopes, and the hardest thing they lived through, told once.",
+    "wiredBefore": "yes",
+    "state": "gone",
+    "today": "Seventeen wants, mostly favours, and ten other topics; teaching exists in skill-teaching.js.",
+    "recommend": "bring-back",
+    "why": "People come to you with something that is theirs.",
+    "work": "C5",
+    "old": {
+     "src/js/convo-wants.js": "offer_teach, ask_opinion, make_amends, show_pride; convoTeachSkillLock, convoOpinionMatter, convoPrideDeed, wantBeatTag",
+     "src/js/convoTopics.js": "t2gen_work, t2fol_work, t2gen_hopes, t2fol_hopes, t2gen_hardstory, t2fol_hardstory, t2hasHardLived, t2hardAnchor, t2seedName, t2lifeseed"
+    }
+   },
+   "own-past-in-talk": {
+    "title": "A villager's own past in talk",
+    "gave": "Voice, taboos, wounds and events they lived through, drawn on in talk.",
+    "wiredBefore": "partly",
+    "state": "partly",
+    "today": "Voice was rebuilt (journal.js). conversation.js reads deaths of kin and betrayals, but only shared feasts are ever recorded (game.js recordLifeseedEvent caller).",
+    "recommend": "bring-back",
+    "why": "Finish it: record the events talk already reads, by the people who were there.",
+    "work": "C5",
+    "old": {
+     "src/js/lifeseed.js": "recordLifeseedEvent (never called), genLifeseedVoice, lifeseedWoundTone, lifeseedWoundEuphemism, genLifeseedKnowhow, lifeseedKnowhow, lifeseedPlantKnowhow, lifeseedCurrentDay"
+    }
+   },
+   "comfort-and-gifts": {
+    "title": "Comfort and gifts",
+    "gave": "Eleven ways to comfort, five sizes of gift, and hungry onlookers who remember being passed over.",
+    "wiredBefore": "yes",
+    "state": "partly",
+    "today": "Five ways (silent, reassure, practical, share, space) and three sizes (bite, meal, full).",
+    "recommend": "bring-back-part",
+    "why": "Only the real choices: listen, a ritual for grief, warm food, your finest, the hungry who watched. Not all eleven.",
+    "work": "C12",
+    "old": {
+     "src/js/carexplore.js": "comfortOptions (distract, guard, tough, ritual, listen, warmth), comfort, giveFoodOptions (scraps, best), giveFood (onlookers: the passed_over memory), giveFoodSourceOptions (never called)"
+    }
+   },
+   "monster-memory": {
+    "title": "Monsters that remember you",
+    "gave": "A monster you met and left changed how it met you next; packs shared out roles; patterns were hinted in stages.",
+    "wiredBefore": "never",
+    "state": "partly",
+    "today": "Wound states and learning a pattern were rebuilt and work (encWoundCheck, tbLearnPattern). Memory and pack roles are gone.",
+    "recommend": "bring-back",
+    "why": "Memory first, as a cause; pack roles later.",
+    "work": "C4",
+    "old": {
+     "src/js/encounters.js": "encMonsterRecall, encMonsterRemember, encMeetingRead, encMemoryDelta, encPackAssign, encPackRoleOf, encPackBeat, encPatternExposures, encPatternStage, encPatternCue, encPatternTelegraph"
+    }
+   },
+   "first-doubt": {
+    "title": "Your first doubt about someone",
+    "gave": "The first time you noted that a person's story did not add up, one line said what a doubt is and how to follow it. Watching people, and neighbours' gossip, could also catch a lie about what they want.",
+    "wiredBefore": "yes",
+    "state": "partly",
+    "today": "People still slip about their goals (truth.js slipGoal). The line is gone, and so are watching and gossip for goal lies.",
+    "recommend": "bring-back",
+    "why": "Small: one line, and two ways to learn something true about a person.",
+    "work": "C5",
+    "old": {
+     "src/js/truth.js": "observeTellGoal lines; doubtExplained (search for it); the goal branch of npcGossipAbout"
+    }
+   },
+   "way-home-from-exile": {
+    "title": "A way home from exile",
+    "gave": "Go back to the village that exiled you, hear what they ask, and earn a place again.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "You can petition other villages, and \"amends remain possible\" (DECISIONS), but nothing leads back to the one that sent you away.",
+    "recommend": "ask-steve",
+    "why": "Whether an exile can ever go home is Steve's to say.",
+    "work": "C7",
+    "old": {
+     "src/js/membership.js": "readmissionConditions, readmissionDemand, seekReadmission, answerPetitionDemand, petitionDaily, _grantReadmission"
+    }
+   },
+   "exile-and-founding": {
+    "title": "Exile and founding",
+    "gave": "What you keep and lose, the road, applicants with a past, splitting off a village.",
+    "wiredBefore": "partly",
+    "state": "covered",
+    "today": "Exile, founding, petitions and applicants with causes exist (betrayal.js, membership.js).",
+    "recommend": "covered",
+    "why": "Rebuilt under other names.",
+    "work": "C7",
+    "old": {
+     "src/js/membership.js": "exileArcState, exileManifest, describeExile, beginExileRoad, roadDaily, _roadEatFromPack, severMembershipSocial, applicantBackstory, forkVillage, foundingBeats, genSettler, foodSupportsSpeech, mootVoices, standingSummary"
+    }
+   },
+   "reading-a-place": {
+    "title": "Reading a place by skill",
+    "gave": "What a feature told you depended on what you knew. Also lingering, following tracks and marks on the map, which were never called.",
+    "wiredBefore": "partly",
+    "state": "gone",
+    "today": "Every feature tells everything, whatever you know.",
+    "recommend": "bring-back-part",
+    "why": "Low priority: it breaks \"If you don't know, it doesn't show.\", but only on the old field.",
+    "work": "C3",
+    "old": {
+     "src/js/carexplore.js": "featureKnowledge, feedExamKnowledge, featureText, lingerCell, followTracks, markForLater, fieldMarksList"
+    }
+   },
+   "village-dealings": {
+    "title": "Marriage, spies, scouting and water rights",
+    "gave": "Four ways to deal with another village.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "None had a button.",
+    "recommend": "leave-out",
+    "why": "It would add menus. Ideas only.",
+    "work": "C7",
+    "old": {
+     "src/js/hierarchy.js": "arrangeMarriage, plantSpy, scoutIntel, _scoutReturns, villageIntel, _intelState, _revealIntel, waterRights, negotiateWater"
+    }
+   },
+   "day-clock": {
+    "title": "Day clock, weather and watch planning",
+    "gave": "Named time costs, dawn, weather, a planned night watch.",
+    "wiredBefore": "never",
+    "state": "covered",
+    "today": "Time costs, day parts, seasons and night watch exist in game.js and corruption.js.",
+    "recommend": "covered",
+    "why": "Built another way.",
+    "work": "C4",
+    "old": {
+     "src/js/engine/day.js": "costFor, dayBudget, spendMinutes, weatherRoll, dawnBeat, eveningTick, planWatches, resolveNightWatch, curiosityStage, hungerState"
+    }
+   },
+   "forage-modes": {
+    "title": "Forage modes and patches",
+    "gave": "Three ways to sweep; patches that empty and regrow.",
+    "wiredBefore": "never",
+    "state": "covered",
+    "today": "Patches empty and regrow in game.js; the modes are gone.",
+    "recommend": "covered",
+    "why": "The modes would add chores.",
+    "work": "C3",
+    "old": {
+     "src/js/engine/forage.js": "familiarityFor, forageModeFor, sweepPreview, forageSweep, depletePatch, regrowCheck, patchStatus, haulLearnData"
+    }
+   },
+   "tool-wear": {
+    "title": "Tool wear, mending and lending",
+    "gave": "Gear wore out and snapped, had a history, and could be borrowed or lent.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "None.",
+    "recommend": "leave-out",
+    "why": "Chores. DECISIONS.md: \"no durability micromanagement\". Lending between people is the one idea with something in it.",
+    "work": "C14",
+    "old": {
+     "src/js/equipment.js": "wearOf, applyWear, mendWear, addProvenance, gearStory, toolVerdict, improvDef, pickImprovTool, snapRisk, trySnap, lendTool, borrowUnasked, returnTool, toolSocialOf, toolHistory, missingToolOptions"
+    }
+   },
+   "eleven-abilities": {
+    "title": "Eleven abilities",
+    "gave": "stonewall, coup_de_grace, broker, confessor, long_hauler, ruin_reader, cold_reader, trapper, toolwright, scar_tissue, fever_ward.",
+    "wiredBefore": "yes",
+    "state": "gone",
+    "today": "Ten of the 21 lost came back in another form. Nothing today touches gossip chance or lie detection.",
+    "recommend": "leave-out",
+    "why": "Most are human skills: \"let's not confuse human skills and alien abilities\".",
+    "work": "C15",
+    "old": {
+     "src/data/abilities.json": "the ids listed"
+    }
+   },
+   "children-in-rosters": {
+    "title": "Children in village rosters",
+    "gave": "Children, and rare births, in other villages.",
+    "wiredBefore": "yes",
+    "state": "covered",
+    "today": "The named rosters came back with adults only.",
+    "recommend": "leave-out",
+    "why": "Adults only in this world.",
+    "work": "C7",
+    "old": {
+     "src/js/game.js": "genVillageRoster (isChild) and the births beat"
+    }
+   },
+   "fight-extras": {
+    "title": "Fight engine extras",
+    "gave": "Desperate and flinching monsters, villagers shielding, re-aiming, ambush ground.",
+    "wiredBefore": "partly",
+    "state": "covered",
+    "today": "Later monster behaviours and fight choices replaced most of it. Ambush ground was removed on 8 October because of this commit.",
+    "recommend": "covered",
+    "why": "Ambush ground is optional.",
+    "work": "C11",
+    "old": {
+     "src/js/engine/combat.js": "monsterDesperate, villagerShield, monsterTacticPlan, telegraphText, phaseTiming, patternFollowUp, zoneArmed",
+     "src/js/game.js": "tbSeedAmbushZone, tbAmbushZoneTick"
+    }
+   },
+   "movement-and-tiles": {
+    "title": "Body movement and tile looks",
+    "gave": "Lunges, recoil and wind-ups; terrain signatures.",
+    "wiredBefore": "partly",
+    "state": "gone",
+    "today": "Fights have other marks (drama.js).",
+    "recommend": "leave-out",
+    "why": "Cosmetic; later as polish.",
+    "work": "C11",
+    "old": {
+     "src/js/move-anim.js": "lungeAt, knockback, windupShift, chargeStride",
+     "src/js/tile-scenes.js": "nightStars and the biome signatures"
+    }
+   },
+   "net-and-synergies": {
+    "title": "The bat net and three synergies",
+    "gave": "flight_net; seedkeeper, story_sold, granary_heart.",
+    "wiredBefore": "yes",
+    "state": "gone",
+    "today": "None.",
+    "recommend": "leave-out",
+    "why": "The net only if a hunt needs it; the synergies fold into power-pairs.",
+    "work": "C15",
+    "old": {
+     "src/data/recipes.json": "flight_net",
+     "src/data/synergies.json": "seedkeeper, story_sold, granary_heart"
+    }
+   },
+   "bonus-explanations": {
+    "title": "Every bonus explained in words",
+    "gave": "A list saying where each number came from (\"Forage yield x1.5, Keen Nose\"), vague when you did not know the source; also limits on stacking the same kind of bonus.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "Growth is felt, not named; nothing lists bonuses.",
+    "recommend": "leave-out",
+    "why": "Never called, and against \"If you don't know, it doesn't show.\": it shows the player exact numbers. Stacking limits are set where each bonus is resolved.",
+    "work": "C15",
+    "commit": "cda7946083",
+    "old": {
+     "src/js/engine/modifiers.js": "describeModifiers, visibleFor, describeTarget, validateModifiers, the diminish groups"
+    }
+   },
+   "village-chronicle": {
+    "title": "A village chronicle",
+    "gave": "Forty big events a village remembered: foundings, exiles, contests, falls.",
+    "wiredBefore": "never",
+    "state": "covered",
+    "today": "The journal, the ledger of leaders and The Fallen hold these.",
+    "recommend": "leave-out",
+    "why": "Never read by any screen; the journal does this job.",
+    "work": "C13",
+    "commit": "cda7946083",
+    "old": {
+     "src/js/engine/state.js": "chronicleAdd, chronicleFork, chronicleSummary"
+    }
+   },
+   "wiring-registries": {
+    "title": "Lists of how abilities and effects are wired",
+    "gave": "Nothing a player met: one list of where each ability is used, one of screen effects as data.",
+    "wiredBefore": "never",
+    "state": "gone",
+    "today": "scripts/check-wired.js and the sim-value catalog answer the first; drama.js holds the effects.",
+    "recommend": "leave-out",
+    "why": "Tooling. A hand-kept list goes stale; the checks read the code.",
+    "work": "C15",
+    "commit": "cda7946083",
+    "old": {
+     "src/data/abilityRegistry.json": "the file",
+     "src/data/dramaEffects.json": "the file"
+    }
+   }
   }
  },
  "areas": {
@@ -1914,6 +2286,10 @@
   "originPicker.json": {
    "disposition": "keep",
    "why": "Origins."
+  },
+  "party-orders.json": {
+   "disposition": "keep",
+   "why": "When somebody told once to stand fast does it again unasked (party orders on the fight's list)."
   },
   "pellet-boost.json": {
    "disposition": "keep",

@@ -85,7 +85,7 @@ const path=require('path'),K=require(path.join(process.env.COMPANY_ROOT||path.re
   T.ok('meeting movement preserves the actual map and door side',JSON.stringify(c.grid)===grid&&c.v.npcInside[c.vid]===true);
  }
  {
-  c=scene();G.convoFavorCommit(c.vid,c.favor);const p={pid:null};G.gardenPlant(p,'lambs_quarters',c.s.day-30);p.weeds=3;p.lastTend=c.s.day-1;G.playerTile().plots=[p];c.v.gardenKeeper=c.vid;
+  c=scene();G.convoFavorCommit(c.vid,c.favor);const p={pid:null};G.gardenPlant(p,'lambs_quarters',c.s.day-30);p.weeds=3;p.lastTend=c.s.day-1;G.playerTile().plots=[p];c.v.gardenKeeper=c.vid;c.v.gardenKeeperNamed=true;/* the player named this keeper, so no resident asks for the beds (gardenKeeperOffer) */
   G.convoPerformFavor(c.vid,c.favor);G.gardenKeeperTurn();G.resolveOneAssignment(c.vid,{task:'garden'});
   T.ok('active company prevents real caretaker work rather than duplicating labor',p.weeds===3&&p.lastTend===c.s.day-1);
   G.performCompanyFavor(c.vid,c.favor,true);G.gardenKeeperTurn();

@@ -17,14 +17,19 @@
 //   - journeyNoWayHome() -> null | the line naming what stands between the bearer and home (blockCrossing's walls, seen blocks only)
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
+//   - journeyPlanPick(kind, x, y) -> {plan} | {why} | null: a known place picked on the dawn map, planned as journeyPlanTo plans an offered way (same route, reach and costs); why says what stops it; null for ground you do not know
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
-//   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, who, darkUnknown}: learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
+//   - placeRisk(x,y,when) -> {level:'none'|'low'|'some'|'high', why, say, who, darkUnknown}: say is the reason in a few words, as the one who heard it knows it ("the Jaguar that killed Gina"), for the dawn row and the place title; learned only from survivor accounts of that place; when 'light'|'dark' weighs accounts from the other half of the day less
 //   - placeTaught(x,y) -> [{d, id, day, up, text}]: what this place has taught, newest first, in the codex's own words (ledger C3)
 //   - placeLessonsSettle(): credit what was learned since the last look to where it was learned
-//   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body', id, day, who}]: what survivors know of a place
+//   - placeAccounts(x,y) -> [{kind:'fought'|'met'|'hurt'|'body'|'sign', id, day, who}]: what survivors know of a place
 //   - placeTell(kind, id, x, y, extra): add a survivor account (one per kind, id and day)
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
-//   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
+//   - bodiesHere() -> [{id, who, looks, ash, days, when, rows:[{verb:'look'|'search'|'words'|'bury'|'butcher', label, sub, ok, why, dark}]}]: the people's bodies the bearer knows lie on this tile (found or told), with the classic body actions and their time before the press
+//   - bodyItems(cid) -> [{idx, item, verbs:['take','use','eat','leave']}]: a body's things, by the classic loot view's gates
+//   - bodyDo(cid, verb, idx) -> {ok, ran} | {ok:false, ui:'search'} | {ok:false, why}: run a body action through the classic function (examineCorpse, corpseLootAll/TakeItem/UseItem/EatItem, payRespects, buryCorpse, corpseButcher)
+//   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs; with an animal or monster there it walks the shortest real way to any open side, and finding none records the bearer's place.noWay
+//   - areaNoWay() -> {x, y, cx, cy} | null: the last areaPrepare found no walkable way to that cell
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
 //   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | detox | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
@@ -45,6 +50,7 @@
 //   - own_actions: a character's skills reach the play loop as offers only they get (placeSkillActions); social actions stay in the conversation, targeted ones in the classic bar
 //   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
 //   - counter_hands: Steve 2026-12-17, "We want the player making decisions, not just grinding out resources constantly." Free residents clean (butcher skill), cook or smoke (cook/preserver skill, by the standing choice), shell and shelve; never lumps, unknown flesh, materials, bonded items or keepsakes; only while the bearer is at Haven; no cost in the bearer's time and nothing watched (code: counterHandsTurn, handsPlan, askSpecialist opts.hands)
+//   - the_dead_known: a person's body shows only once found (an arrival there, or a death where the bearer stands, leaves the body account) or told (anyone's account, or brought home); its account names them only if the bearer knows the name, so the dawn row's risk and the body on the place say the same death (code: bodyKnown, bodyWho, registerDeath wrap; w9 2026-12-24)
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster or an animal here: then the steps are real microMove steps it answers, and a fight stops the action
 //   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
@@ -203,18 +209,23 @@
     return Object.keys(m).length ? m : null;
   }
 
-  function backBy(ticksNeeded) {
+  // What the walk there and back takes, in words that stay true whatever
+  // is done at the far end ("Back by midday", Steve's call 2026-12-23,
+  // lead: change the wording to what is true, leave the clock alone). The
+  // clock turns with the day's work, not with a plan's guess at it: "back
+  // by midday" counted an assumed 96 ticks of work, so a bearer home after
+  // a short trip still saw First light. A walk that reaches night, or past
+  // the day's end, still says so (C4: the last quarter of the day is night).
+  function backBy(walkTicks) {
     const s = G.state.scholar;
-    const T = G.TIME || { TICKS_PER_DAY: 512 };
-    const at = (s.dayTicks || 0) + ticksNeeded;
-    const f = at / T.TICKS_PER_DAY;
-    // Honest past dusk (C4): the last quarter of the day is night, and a
-    // walk past the day's end means a night out there.
-    if (f >= 1) return 'not tonight';
-    if (f >= 0.75) return 'after dark';
-    if (f < 0.4) return 'by midday';
-    if (f < 0.7) return 'by afternoon';
-    return 'by dusk';
+    const T = G.TIME || { TICKS_PER_DAY: 512, TICKS_PER_PART: 128 };
+    const part = T.TICKS_PER_PART || 128;
+    const at = (s.dayTicks || 0) + walkTicks;
+    if (at >= T.TICKS_PER_DAY) return 'not tonight';
+    if (at >= 3 * part) return 'after dark';
+    if (walkTicks < part / 4) return 'a short walk';
+    if (walkTicks < part) return 'a long walk';
+    return 'a good part of the day on foot';
   }
 
   // The seen blocks a route crosses, with what each takes (blockCrossing):
@@ -241,9 +252,9 @@
     const kcalStep = (G.walkStepKcal ? G.walkStepKcal() : 2);
     const crossings = crossingsOn(path);
     const crossTicks = crossings.reduce((a, c) => a + c.ticks, 0), crossKcal = crossings.reduce((a, c) => a + c.kcal, 0);
-    // There and back, plus about a day-part of work at the far end, plus
-    // the crossings it knows of (once: crossed, the way stays open).
-    const ticks = legs * 2 * LEG_STEPS + (kind === 'tend' ? 0 : 96) + crossTicks;
+    // There and back, plus the crossings it knows of (once: crossed, the
+    // way stays open). The work at the far end is the bearer's to choose.
+    const ticks = legs * 2 * LEG_STEPS + crossTicks;
     return {
       kind, target, path, legs,
       ticks: legs * LEG_STEPS + crossTicks, kcal: Math.round(legs * LEG_STEPS * kcalStep) + crossKcal,
@@ -271,6 +282,44 @@
       st.places[k] = { visits: t && t.visited ? 1 : 0, firstDay: null, lastDay: null, met: [] };
     }
     return st.places[k];
+  }
+
+  // NO WAY THROUGH (w9 2026-12-25, the lead: "Record what is true: they
+  // found no way to the green from the side they came in"). The bearer's
+  // own place record keeps it (state.places[k].noWay = {day, from, cx, cy}:
+  // from is the tile they came in from, null when not known), never place
+  // lore: the ground is not empty, and it is nobody's account to tell.
+  // Cleared when a patch there is next reached. The ranking reads it on a
+  // route that comes in from the same side (NOWAY_OFF).
+  let noWayAt = null;
+  const NOWAY_OFF = 0.25;
+  function cameFrom() {
+    const j = G.state.journey;
+    if (!j || !Array.isArray(j.path) || !j.path.length) return null;
+    const last = j.path[j.path.length - 1];
+    if (!last || last.x !== G.map.px || last.y !== G.map.py) return null;
+    const prev = j.path.length >= 2 ? j.path[j.path.length - 2] : j.from;
+    return prev ? prev.x + ',' + prev.y : null;
+  }
+  function noteNoWay(cx, cy) {
+    const x = G.map.px, y = G.map.py;
+    noWayAt = { x, y, cx, cy };
+    if (G.isSafeTile && G.isSafeTile(x, y)) return;
+    rec(x, y).noWay = { day: G.state.scholar.day || 0, from: cameFrom(), cx, cy };
+  }
+  function clearNoWay() {
+    const r = G.state.places && G.state.places[G.map.px + ',' + G.map.py];
+    if (r && r.noWay) delete r.noWay;
+  }
+  // A route into a place where this person last found no way to the green
+  // from that same side (or from a side not known).
+  function noWaySide(x, y, path, from) {
+    const r = G.state.places && G.state.places[x + ',' + y];
+    const nw = r && r.noWay;
+    if (!nw) return false;
+    if (!nw.from) return true;
+    const prev = path && path.length >= 2 ? path[path.length - 2] : from;
+    return !!prev && prev.x + ',' + prev.y === nw.from;
   }
 
   // What a day out there is worth, from what is known of the place only
@@ -569,7 +618,11 @@
               // there may cross ground you don't know yet.
               const p = route(from, { x: lm.x, y: lm.y }, false) || route(from, { x: lm.x, y: lm.y }, true);
               const kd = G._lmKind ? G._lmKind(lm.kind) : null;
-              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay }, p));
+              // The row says what the bearer knows of it (landmarkRowWords); a den
+              // they last saw taken by something else offers nothing today.
+              let rw = null;
+              try { rw = G.landmarkRowWords ? G.landmarkRowWords(lm.x, lm.y) : null; } catch (e) { console.warn('[journeys] spot words', e); }
+              if (p && p.length && p.length <= MAX_REACH) spots.push(plan('explore', { x: lm.x, y: lm.y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay, spotSay: rw ? rw.say : '', spotIdle: !!(rw && rw.idle) }, p));
             }
           } catch (e) { console.warn('[journeys] spots', e); }
           spots.sort((a, b) => a.legs - b.legs);
@@ -582,7 +635,14 @@
             const p = route(from, { x, y }, true);
             if (p && p.length <= MAX_REACH) plans.push(plan('explore', { x, y }, p));
           }
-          plans.sort((a, b) => (b.target.landmark ? 1 : 0) - (a.target.landmark ? 1 : 0) || a.legs - b.legs);
+          // Found spots that offer something first, then new ground, then a
+          // spot the bearer last saw offering nothing (a den with something
+          // else at its mouth): behind the rest, but kept within the three
+          // shown, so it never leaves the list (the lead, 2026-12-25).
+          const rank = t => t.landmark ? (t.spotIdle ? 0 : 2) : 1;
+          plans.sort((a, b) => rank(b.target) - rank(a.target) || a.legs - b.legs);
+          const idle = plans.filter(q => q.target.spotIdle);
+          if (idle.length && plans.slice(3).some(q => q.target.spotIdle)) { const rest = plans.filter(q => !q.target.spotIdle); plans.length = 0; plans.push(...rest.slice(0, Math.max(1, 3 - idle.length)), ...idle); }
         } else {
           const scored = [];
           for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
@@ -600,11 +660,20 @@
             const s = scoreTarget(k.id, x, y, d);
             if (s > 0) scored.push({ x, y, s });
           }
+          // Where this person found no way to the green from the side the
+          // route comes in by, the ground is worth less to them that way.
+          if (k.id === 'forage') for (const c of scored) {
+            if (c.fog || !(G.state.places && G.state.places[c.x + ',' + c.y] && G.state.places[c.x + ',' + c.y].noWay)) continue;
+            const p = (c.x === from.x && c.y === from.y) ? [] : route(from, c, false);
+            if (p && noWaySide(c.x, c.y, p, from)) { c.s *= NOWAY_OFF; c.noWay = true; }
+          }
           scored.sort((a, b) => b.s - a.s);
           for (const c of scored) {
             if (plans.length >= 3) break;
             const p = (c.x === from.x && c.y === from.y) ? [] : route(from, c, !!c.fog);
-            if (p) plans.push(plan(k.id, { x: c.x, y: c.y }, p));
+            const pl = p ? plan(k.id, { x: c.x, y: c.y }, p) : null;
+            if (pl && c.noWay) pl.noWay = true;
+            if (pl) plans.push(pl);
             dedupe(plans);
           }
         }
@@ -628,6 +697,37 @@
       // Someone who knows the way is walking with you (nightWord.js): ground you have not seen is no wall.
       const p = route(from, target, false) || route(from, target, true) || (target.outing ? route(from, target, true, true) : null);
       return p && p.length && p.length <= MAX_REACH ? plan(kind, target, p) : null;
+    },
+
+    // A known place picked on the dawn map (the lead, 2026-12-25): the same
+    // planner, reach and costs as an offered way, for the kind already
+    // chosen. {plan} when it can be walked today, {why} when not, null for a
+    // square you do not know (nothing is said of it).
+    journeyPlanPick(kind, x, y) {
+      if (!known(x, y)) return null; // ground you do not know: nothing is said of it
+      const from = { x: G.map.px, y: G.map.py };
+      if (x === from.x && y === from.y) return { why: 'You are standing there.' };
+      let target = { x, y };
+      if (kind === 'forage' || kind === 'hunt') {
+        const verb = kind === 'forage' ? 'gather' : 'hunt';
+        if (G.isSafeTile && G.isSafeTile(x, y)) return { why: `Haven's own ground: nothing to ${verb} there.` };
+        if (scoreTarget(kind, x, y, 0) < 0) return { why: kind === 'forage' ? 'Nothing grows there to gather.' : 'No game lives on that ground.' };
+      } else if (kind === 'visit') {
+        const v = (G.state.otherVillages || []).find(q => q.x === x && q.y === y);
+        if (!v) return { why: 'No fire there to visit.' };
+        target = { x, y, village: v.id, name: v.name };
+      } else if (kind === 'explore') {
+        const lm = G.landmarkAt ? G.landmarkAt(x, y) : null;
+        if (lm && lm.known && !lm.done) {
+          const kd = G._lmKind ? G._lmKind(lm.kind) : null;
+          target = { x, y, landmark: lm.kind, spot: (kd && kd.name) || 'something you found', spotHeard: !lm.discoveredDay };
+        }
+      } else return null;
+      const pl = this.journeyPlanTo(kind, target);
+      if (pl) return { plan: pl };
+      const p = route(from, target, false) || route(from, target, true);
+      if (!p || !p.length) return { why: 'No way you know of goes there.' };
+      return { why: `Too far for a day out: ${p.length} legs, and a day reaches ${MAX_REACH}.` };
     },
 
     journeyStart(p) {
@@ -718,7 +818,7 @@
         for (const c of (G.corpses ? G.corpses() : (G.state.corpses || []))) {
           if (!c || c.buried || c.recovered || !c.node || c.node.x !== next.x || c.node.y !== next.y) continue;
           if (!(G.corpseIsPerson && G.corpseIsPerson(c))) continue;
-          tell('body', c.id, next.x, next.y, { who: c.name || '' });
+          tell('body', c.id, next.x, next.y, { who: bodyWho(c) });
         }
       } catch (e) { console.warn('[journeys] body account', e); }
       return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
@@ -836,7 +936,7 @@
       const often = new Set(list.filter(a => a.kind === 'fought' || a.kind === 'met').map(a => a.day)).size >= 3;
       if (often) score += 1;
       const level = score >= 2 ? 'high' : score >= 0.5 ? 'some' : 'low';
-      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), who: top.id, accounts: list.length, darkUnknown };
+      return { level, why: whyOf(top) + (often ? ' It keeps coming back.' : ''), say: sayOf(top), who: top.id, accounts: list.length, darkUnknown };
     },
 
     areaActions() {
@@ -896,16 +996,96 @@
       // So does an animal: it hears each step, as it did on the grid
       // (field depth 2026-12-16: a hunt was a free walk to its side).
       const sd = G.standoffRead ? G.standoffRead() : null;
+      noWayAt = null;
       if ((sd && sd.shown) || (s.animal && s.animal.mx != null)) {
-        const path = G.findPath(px, py, best.x, best.y) || [];
-        for (const [x, y] of path) {
+        // The way that is really there (w9 2026-12-25: the nearest side of
+        // a patch can sit behind trees while its far side is open; taking
+        // only the nearest and finding no path left the bearer saying
+        // "Something cuts the work short" on lush ground, every visit).
+        // Every open side is tried; the shortest walk is taken, the long
+        // way round at its real steps.
+        let pick = null;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = cx + dx, y = cy + dy;
+          if (!walkable(x, y)) continue;
+          const path = G.findPath(px, py, x, y);
+          if (!path) continue;
+          const d = Math.abs(x - px) + Math.abs(y - py);
+          if (!pick || path.length < pick.path.length || (path.length === pick.path.length && d < pick.d)) pick = { x, y, d, path };
+        }
+        if (!pick) { noteNoWay(cx, cy); return false; }
+        for (const [x, y] of pick.path) {
           if (!G.microMove(x, y)) return false;
           if (G.inCombat && G.inCombat()) return false;
         }
-        return s.mx === best.x && s.my === best.y;
+        const ok = s.mx === pick.x && s.my === pick.y;
+        if (ok) clearNoWay();
+        return ok;
       }
       s.mx = best.x; s.my = best.y;
+      clearNoWay();
       return true;
+    },
+
+    // The last areaPrepare found no walkable way to the cell (null when it
+    // did, or was refused for any other reason).
+    areaNoWay() { return noWayAt; },
+
+    // ---------- the human dead on the map (w9 2026-12-24) ----------
+    // The classic cell's five body actions (app.js CORPSE SYSTEM: Look
+    // closely, Search the body, Say a few words, Bury them, Butcher the
+    // body), with the classic conditions and the classic functions, for a
+    // person's body the bearer knows lies here. Known only once found (the
+    // arrival's account, or the death seen here) or told (another's account
+    // of it, or brought home to the fire). Each row says its time before the
+    // press: the classic tick cost, in the play loop's words (timeWords).
+    bodiesHere() {
+      const out = [];
+      const x = G.map.px, y = G.map.py;
+      for (const c of (G.corpses ? G.corpses() : [])) {
+        if (!c || c.buried || !c.node || c.node.x !== x || c.node.y !== y) continue;
+        if (!(G.corpseIsPerson && G.corpseIsPerson(c)) || !bodyKnown(c)) continue;
+        const days = Math.max(0, ((G.state.scholar || {}).day || 0) - (c.dayDied || 0));
+        out.push({ id: c.id, who: bodyWho(c), looks: bodyLooks(c), ash: !!c.ash, days, when: days <= 0 ? 'today' : days === 1 ? 'since yesterday' : `${days} days`, rows: bodyRows(c) });
+      }
+      return out;
+    },
+    // A body's things, for the pack sheet: the classic loot view's rows
+    // (Take; Use when usable; Eat when it is food; Leave until left).
+    bodyItems(cid) {
+      const c = (G.corpses ? G.corpses() : []).find(k => k && k.id === cid);
+      if (!c || c.buried) return [];
+      return (c.items || []).map((it, idx) => ({ it, idx })).filter(({ it }) => it && (it.units == null ? 1 : it.units) > 0).map(({ it, idx }) => ({
+        idx, item: Object.assign({}, it),
+        verbs: ['take'].concat(G.isUsable && G.isUsable(it) ? ['use'] : [], (it.kcalEach || 0) > 0 && it.edible !== false ? ['eat'] : [], it._left ? [] : ['leave']),
+      }));
+    },
+    // Run one: the bearer steps to the body first (areaPrepare), then the
+    // classic function runs. 'search' is the pack sheet's to open; its rows
+    // are take, use, eat, leave (one item) and takeall (the classic Take
+    // all: never the human meat).
+    bodyDo(cid, verb, idx) {
+      const b = this.bodiesHere().find(k => k.id === cid);
+      if (!b) return { ok: false, why: 'Nothing there.' };
+      const item = ['take', 'use', 'eat', 'leave', 'takeall'].indexOf(verb) >= 0;
+      const row = b.rows.find(r => r.verb === (item ? 'search' : verb));
+      if (!row) return { ok: false, why: 'Not now.' };
+      if (row.ok === false) { if (row.why) G.say(row.why); return { ok: false, why: row.why }; }
+      if (verb === 'search') return { ok: false, ui: 'search', cid };
+      if (item && verb !== 'takeall' && !this.bodyItems(cid).some(r => r.idx === idx && r.verbs.indexOf(verb) >= 0)) return { ok: false, why: 'Nothing left of that.' };
+      const c = G.corpses().find(k => k.id === cid);
+      if (!this.areaPrepare(c.mx, c.my)) return { ok: false, why: 'Too far — get closer to the body.' };
+      const run = (name, fn) => { const r = fn(); return { ok: r != null && r !== false, ran: name, result: r }; };
+      if (verb === 'look') return run('examineCorpse', () => G.examineCorpse(cid));
+      if (verb === 'words') return run('payRespects', () => G.payRespects(cid));
+      if (verb === 'bury') return run('buryCorpse', () => G.buryCorpse(cid));
+      if (verb === 'butcher') return run('corpseButcher', () => G.corpseButcher(cid));
+      if (verb === 'takeall') return run('corpseLootAll', () => G.corpseLootAll(cid, it => it.plantId === 'meat_human'));
+      if (verb === 'take') return run('corpseTakeItem', () => G.corpseTakeItem(cid, idx));
+      if (verb === 'use') return run('corpseUseItem', () => G.corpseUseItem(cid, idx));
+      if (verb === 'eat') return run('corpseEatItem', () => G.corpseEatItem(cid, idx));
+      if (verb === 'leave') { c.items[idx]._left = true; return { ok: true, ran: 'leave' }; }
+      return { ok: false, why: 'Not now.' };
     },
 
     // ---------- the play loop's choices, engine side ----------
@@ -1248,7 +1428,7 @@
         const s = G.state.scholar;
         if (G.hallCup && G.pantryInReach && G.pantryInReach() && !s.joinedVillage) {
           const cup = G.hallCup();
-          s.supperCup = { day: s.day, litres: cup.litres };
+          s.supperCup = { day: s.day, litres: cup.litres, creek: !!cup.creek && !!(G.state.scholar.hydration < 95) };
           if (cup.litres > 0) G.say(`Supper at the hall fire: you drink ${cup.litres}L from the cistern.`);
         }
       } catch (e) { console.warn('[journeys] supper cup', e); }
@@ -1278,6 +1458,48 @@
     return { shared: false, lang: cl.lang, tongue: (def && def.name) || cl.lang, words: r ? r.text : null };
   }
 
+  // ---------- the human dead on the map (w9 2026-12-24) ----------
+  // Found or told: an account of this body at its place (by anyone), or
+  // brought home (recoverBearer). At Haven's own fire, where no account is
+  // kept, the village tells you (deathKnown). Read from the save, never
+  // creating an empty list (accountsAt would).
+  function bodyKnown(c) {
+    if (c.recovered) return true;
+    const list = ((G.state.placeAccounts || {})[c.node.x + ',' + c.node.y]) || [];
+    if (list.some(a => a && a.kind === 'body' && a.id === c.id)) return true;
+    return !!(G.isSafeTile && G.isSafeTile(c.node.x, c.node.y) && c.deathKnown);
+  }
+  // Their name only once the bearer knows it (the classic body's own gate).
+  // One of Haven's people whose name the bearer never learned is still seen:
+  // said by looks, as everywhere else (displayName: personDescriptor), never
+  // as nobody (w9 2026-12-26). Ashes show no looks.
+  function bodyLooks(c) {
+    try { if (!c.ash && c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId) && G.personDescriptor) return String(G.personDescriptor(c.villagerId) || ''); } catch (e) { console.warn('[journeys] body looks', e); }
+    return '';
+  }
+  function bodyWho(c) {
+    try { if (c.villagerId && G.nameKnown && !G.nameKnown(c.villagerId)) return ''; } catch (e) { console.warn('[journeys] body name', e); }
+    try { return String((c.villagerId && G.displayName ? G.displayName(c.villagerId) : '') || c.name || ''); } catch (e) { console.warn('[journeys] body name', e); return String(c.name || ''); }
+  }
+  // The classic tick costs: examineCorpse none; the first handling of the
+  // body 8 (_corpseFirstTouch), then each take none; payRespects 4;
+  // buryCorpse 16; corpseButcher 4.
+  const BODY_TICKS = { search: 8, words: 4, bury: 16, butcher: 4 };
+  function bodyRows(c) {
+    const tw = (t) => { const w = G.timeWords ? G.timeWords(t) : 'a while'; return w.charAt(0).toUpperCase() + w.slice(1); };
+    const rows = [{ verb: 'look', label: 'Look closely', sub: 'Who it was. No time', ok: true }];
+    const left = (c.items || []).filter(i => i && (i.units == null ? 1 : i.units) > 0).length;
+    if (left) rows.push({ verb: 'search', label: c.ash ? 'Sift the ashes' : 'Search the body', sub: c._touched ? 'Take what you choose. No time' : `${tw(BODY_TICKS.search)} the first time you handle ${c.ash ? 'them' : 'the body'}, then take what you choose`, ok: true });
+    if (!c.respectsPaid) rows.push({ verb: 'words', label: 'Say a few words', sub: tw(BODY_TICKS.words), ok: true });
+    rows.push({ verb: 'bury', label: c.ash ? 'Bury the ashes' : 'Bury them', sub: `${tw(BODY_TICKS.bury)}${left ? '; what they carry goes with them' : ''}`, ok: true });
+    if (!c.ash && !c.butchered && G.corpseButcher) {
+      let blade = true;
+      try { blade = !G.hasCuttingTool || !!G.hasCuttingTool(); } catch (e) { console.warn('[journeys] blade', e); }
+      rows.push({ verb: 'butcher', label: 'Butcher the body', sub: blade ? tw(BODY_TICKS.butcher) : 'Needs a blade', ok: blade, why: blade ? '' : 'You need a blade for this.', dark: true });
+    }
+    return rows;
+  }
+
   // ---------- what survivors know of a place ----------
   const WEIGHT = { body: 3, fought: 2, met: 1.5, hurt: 1 };
   function accountsAt(x, y) {
@@ -1290,16 +1512,73 @@
     const list = accountsAt(x, y), day = G.state.scholar.day;
     if (list.some(a => a.kind === kind && a.id === id && a.day === day)) return false;
     // The hour is part of the account (C4): a place is learned by day and by night.
-    list.push(Object.assign({ kind, id, day, part: G.dayPart != null ? G.dayPart : null }, extra || {}));
+    // Who heard it (w9 2026-12-24, the lead: "the fear belongs to who heard
+    // it"): the bearer at the telling, so a successor reads it as told.
+    list.push(Object.assign({ kind, id, day, part: G.dayPart != null ? G.dayPart : null, by: G.villagerId || null }, extra || {}));
     if (list.length > 24) list.splice(0, list.length - 24);
     return true;
+  }
+  // The reason in a few words, for one line on the phone (w9 2026-12-24):
+  // what the person knows, as told to them. A bearer's body brought home
+  // names what killed them (the fallen card said it); a body found names
+  // nobody's killer. A beast is said as the codex knows it.
+  const BODY_WANTS = /starv|dehydrat|thirst|sick|night|cold|heat|freez|poison|old age|exhaust|the wild/i;
+  function sayOf(a) {
+    if (!a) return '';
+    const first = (n) => String(n || '').split(' ')[0];
+    const mon = (id) => { const n = String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, ''); return /^(the|an?|something)\b/i.test(n) ? n : (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n; };
+    let teller = 'you';
+    // Told by someone else: their name if the bearer knows it, else "one of yours".
+    try {
+      if (a.by && a.by !== G.villagerId) {
+        const n = String((G.placeLoreWho ? G.placeLoreWho(a.by) : (G.displayName ? G.displayName(a.by) : '')) || '');
+        teller = n && !/[,\s]/.test(n.trim()) ? n.trim() : (n && /^[A-Z][a-z]+ [A-Z]/.test(n) ? first(n) : 'one of yours');
+      }
+    } catch (e) { console.warn('[journeys] teller', e); }
+    if (a.kind === 'body') {
+      const cause = String(a.cause || '').trim();
+      if (a.bearer && cause && !BODY_WANTS.test(cause) && !/^combat$/i.test(cause)) return `the ${cause.replace(/^the\s+/i, '')} that killed ${first(a.who) || 'one of yours'}`;
+      return a.bearer ? `where ${first(a.who) || 'one of yours'} fell` : `${first(a.who) || 'someone'} found dead here`;
+    }
+    if (a.kind === 'fought') return `${mon(a.id)} fought ${teller} here`;
+    // Word from another village (seenWord.js): theirs, not one of yours.
+    if (a.kind === 'met' && a.from) return `${a.from} spoke of ${mon(a.id)} here`;
+    if (a.kind === 'met') return `${teller} saw ${mon(a.id)} here`;
+    // Sign (seenWord.js): tracks, not the beast, as far as the finder could read them.
+    if (a.kind === 'sign') {
+      const it = !a.read ? 'something big' : !a.named ? 'a beast nobody here has a name for' : mon(a.id);
+      return a.what === 'kill' ? `${teller} found where ${it} killed here` : `${teller} found sign of ${it} here`;
+    }
+    if (a.kind === 'hurt') {
+      const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
+      return `${def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal'} hurt ${teller} here`;
+    }
+    return '';
   }
   function whyOf(a) {
     const cap = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
     const mon = (id) => String((G.monsterDisplayName && G.monsterDisplayName(id)) || 'something').replace(/\.+$/, '');
     if (a.kind === 'body') return a.bearer ? `${String(a.who || 'One of yours').split(' ')[0]} fell here.` : `${a.who || 'Someone'} was found dead here.`;
     if (a.kind === 'fought') return `${cap(mon(a.id))} fought you here. You lived.`;
+    // Told by somebody who saw it (seenWord.js): theirs, not yours.
+    if (a.kind === 'met' && a.told && a.from) {
+      const m = mon(a.id), it = /^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m;
+      return `${a.from} spoke of ${it} here.` + (a.gone != null ? ' Gone when you came.' : '');
+    }
+    if (a.kind === 'met' && a.told && a.by && a.by !== G.villagerId) {
+      let who = 'Someone';
+      try { who = G.placeLoreWho ? G.placeLoreWho(a.by) : who; } catch (e) { console.warn('[journeys] teller', e); }
+      const m = mon(a.id), it = /^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m;
+      return `${cap(who)} saw ${it} here.` + (a.gone != null ? ' Gone when you came.' : '');
+    }
     if (a.kind === 'met') return `${cap(mon(a.id))} was here. You got away.`;
+    // Sign found here (seenWord.js): what the finder could read of it.
+    if (a.kind === 'sign') {
+      let who = 'Someone';
+      try { who = a.by === G.villagerId ? 'You' : (G.placeLoreWho ? G.placeLoreWho(a.by) : who); } catch (e) { console.warn('[journeys] finder', e); }
+      const m = mon(a.id), it = !a.read ? 'something big' : !a.named ? 'a beast nobody here has a name for' : (/^[A-Z]/.test(m) || /^(a|an|the|something)\b/i.test(m) ? m : (/^[aeiou]/i.test(m) ? 'an ' : 'a ') + m);
+      return `${cap(who)} found ${a.what === 'kill' ? 'where ' + it + ' killed' : 'sign of ' + it} here.`;
+    }
     if (a.kind === 'hurt') {
       const def = G.encAnimalDef ? G.encAnimalDef(a.id) : null;
       return `${cap(def && G.encDescribeAnimal ? G.encDescribeAnimal(def) : 'an animal')} hurt you here.`;
@@ -1345,6 +1624,20 @@
       return r;
     };
   }
+  // A person who dies where the bearer stands is found there and then
+  // (w9 2026-12-24): the body is known on this ground, as on arrival.
+  const _rd = G.registerDeath;
+  if (typeof _rd === 'function') {
+    G.registerDeath = function () {
+      const bearer = G.villagerId;
+      const c = _rd.apply(this, arguments);
+      try {
+        if (c && c.node && !G.over && G.villagerId === bearer && c.villagerId !== bearer && G.corpseIsPerson && G.corpseIsPerson(c)
+            && c.node.x === G.map.px && c.node.y === G.map.py) tell('body', c.id, c.node.x, c.node.y, { who: bodyWho(c) });
+      } catch (e) { console.warn('[journeys] body seen', e); }
+      return c;
+    };
+  }
   // A fallen bearer brought home: the village knows where they fell.
   const _rb = G.recoverBearer;
   if (typeof _rb === 'function') {
@@ -1355,7 +1648,7 @@
       try {
         for (const c of (G.corpses ? G.corpses() : [])) {
           const at = c && c.recovered && was.get(c.id);
-          if (at) tell('body', c.id, at.x, at.y, { who: c.name || '', bearer: true });
+          if (at) tell('body', c.id, at.x, at.y, { who: c.name || '', bearer: true, cause: c.cause || null });
         }
       } catch (e) { console.warn('[journeys] fall account', e); }
       return r;

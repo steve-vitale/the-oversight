@@ -100,7 +100,12 @@ const ok = (name, cond, detail) => {
       if (!pitFleeDetail) {
         heal(pid); resetAll(); ffOutcomes.length = 0;
         let pr = null;
-        try { pr = Game._cxBlood(pid, { id: 'pit', risk: 'medium', variant: null }, { cheerBonus: 15 }); } catch (e) {}
+        // Only a kind that carries `flee` runs (Steve 2026-11-02): the raccoon. The
+        // System's match-making is not under test here; the fight is the real one.
+        const pick = Game.contestBeastFor;
+        Game.contestBeastFor = () => Game.data.monsters.find(m => m.id === 'lockpick_raccoon');
+        try { pr = Game._cxBlood(pid, { id: 'pit', risk: 'medium', variant: null }, { cheerBonus: 15 }); }
+        finally { Game.contestBeastFor = pick; }
         const fl = ffOutcomes.filter(f => f.outcome === 'mFlee');
         if (fl.length && pr && pr.outcome === 'won') pitFleeDetail = { day, pid, detail: pr.detail, mid: fl[0].mid };
       }

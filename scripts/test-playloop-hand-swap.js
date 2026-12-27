@@ -64,6 +64,20 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   PL.averse.choiceFight(P, pctx);
   ok('the play loop\'s fight draws the machete from an empty sling', (Game.equippedWeapon() || {}).itemId === 'machete' && /^free:swap:/.test(String(((pctx.plFight || {}).st || { log: [] }).log[0])), JSON.stringify(((pctx.plFight || {}).st || {}).log));
 
+  // ... and the turn it drew it in is still its own: it strikes.
+  const nextPress = (env) => withEnv('FB_FREEENDS', env, () => {
+    kit('phase_sling', 0, 5);
+    const c = {};
+    PL.averse.choiceFight(P, c); // draws
+    const mine = !!(Game.fightChoices() || {}).mine;
+    const acted = !!(Game.fightChoices() || {}).acted;
+    if (mine) PL.averse.choiceFight(P, c);
+    return { mine, acted, log: ((c.plFight || {}).st || { log: [] }).log, turn: ((c.plFight || {}).st || {}).turn };
+  });
+  const np = nextPress(null);
+  ok('drawing is free: the same turn goes on, and the next press is the blow', np.mine && !np.acted && /^act:strike:/.test(String(np.log[1])), JSON.stringify(np));
+  const np0 = nextPress('1');
+  ok('control FB_FREEENDS=1: the draw ends the turn, no blow in it', np0.turn === np.turn + 1 && !/^act:strike:/.test(String(np0.log[1])), JSON.stringify(np0));
   // Bare hands, the machete in the pack (the fight fixture's kit).
   s.equipped = {};
   s.inventory = [{ itemId: 'machete', name: def('machete').name, units: 1 }];
@@ -88,6 +102,18 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   ok('readyUsable: a sling with no stones is not readied', PL.sense.readyUsable(PP, ctx, { id: 'ready:3:ranged:stow' }) === null && ctx.plReadyNoAmmo === 1);
   ok('readyUsable: a sling with stones, or a blade, is', PL.sense.readyUsable(PP, ctx, { id: 'ready:4:ranged' }) && PL.sense.readyUsable(PP, ctx, { id: 'ready:5:melee' }));
   ok('control PL_READY_BLIND=1: the empty sling is readied', withEnv('PL_READY_BLIND', '1', () => !!PL.sense.readyUsable(PP, {}, { id: 'ready:3:ranged:stow' })));
+  // The other driver (FB.drive), whole fights: last, since they end the bearer's kit.
+  const drove = (env) => withEnv('FB_FREEENDS', env, () => {
+    s.health = Game.maxHealth(); Game.over = false; Game.state.over = false; // the last arm fought to the end
+    kit('phase_sling', 0, 5);
+    const waits = []; const w0 = Game.tbPlayerWait;
+    Game.tbPlayerWait = function () { waits.push(st.log.slice()); return w0.apply(this, arguments); };
+    const st = FB.state({ weapons: P.weapons });
+    try { FB.drive(Game, st); } finally { Game.tbPlayerWait = w0; }
+    return waits.filter(l => /^free:/.test(String(l[l.length - 1]))).length;
+  });
+  ok('the driver never waits a turn out over a free press', drove(null) === 0);
+  ok('control FB_FREEENDS=1: it draws and waits the turn out', drove('1') > 0);
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

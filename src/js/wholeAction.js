@@ -30,7 +30,7 @@
     doAction eat eatOne advancePart hostFeast tbPlayerStrike tbPlayerStudy tbPlayerScream tbPlayerFlip
     tbPlayerWait tbAfterPlayerAction tbPlayerGravityWell tbPlayerShout tbPlayerOfferFood tbPlayerTalk landmarkAct
     playerAttacks tbFiSacrifice pruneBranches gatherFallen takeMaterial takeTool cachesHtml trackClaimSilent
-    useAbility
+    useAbility journeyLeg
   `.trim().split(/\s+/);
   // The runners themselves, and what they ask of your turn as it opens.
   const NEVER = new Set(['tbGo', 'tbHeld', 'tbNextTurn', 'tbActTurn', 'tbAdvance', 'tbAdvanceAsync', 'tbAdvanceOneAsync', '_tbStepAsync', 'tbBeginTurn', 'wholeActions']);

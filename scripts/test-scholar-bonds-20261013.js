@@ -70,6 +70,10 @@ async function main() {
     const vid = otherVillager(Game);
     // seed the meal log with a villager sitting at the haven fire this part
     v.mealLog = [{ vid, part: (Game.dayPart || 0), place: 'haven' }];
+    // BY NEED (w8 2026-12-24): the bearer eats to tomorrow's need, so a belly
+    // that already holds it eats nothing (and lingers at no meal). This scene
+    // is about the meal's bond, so the bearer comes to the table hungry.
+    Game.state.scholar.kcal = 1000;
     const before = bondV(Game, vid);
     withForcedRoll(Game, 0.1, () => { try { Game.villageMeal(); } catch (e) {} });
     const after = bondV(Game, vid);

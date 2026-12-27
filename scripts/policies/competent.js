@@ -4,7 +4,9 @@
 // keeps the takes/gives ledger honest. This is the skill-ceiling seed.
 'use strict';
 const idle = require('./idle');
+const { answerDepth } = require('./depth-choice');
 const {chooseConversationChoice}=require('./conversation-pages');
+const {readMoot}=require('./moot-wait');
 const { vinebank } = require('./vinebank'); // materials-banking arm (VINEBANK=1, default OFF)
 const snareteach = require('./snareteach'); // teach-drive arm (SNARETEACH=1, default OFF)
 const {answerNearbyRequest}=require('./village-requests');
@@ -145,6 +147,104 @@ function gameHavenTakeKcal(Game, kcal) {
 // Eat like someone who knows the disease roster (DISEASES.md): cooked/safe
 // food first, never human meat (trembles — cooking doesn't kill prions),
 // never raw meat (trichinosis/gutrot). Re-scans each take since indices shift.
+// HAVEN PUT-DOWN (w9 2026-12-24): at home, a pack full of the haul refused
+// every pantry take ("Too heavy"), and the bearer starved on the night meal
+// beside full stores (capable-answers, seed 79402: 32 of 32 kg of hides, horns,
+// knives, helms, teeth). A player puts the haul down at home first: weapons
+// and armor in the armory, tools and materials in the stash, and only what no
+// Haven store takes is left behind, heaviest first, until the food fits.
+// Never put down: food, medicine, bonded gear or keepsakes, unopened
+// packages, trophies or keys. Worn and equipped things are not in the pack.
+// Inside the hall only. COMPETENT_NOPUTDOWN=1 is the old bot.
+const _putDownLog = new WeakMap();
+// putDownTotals: the same counts for the whole process (one run per process
+// in the sims), read by measurement hooks.
+const putDownTotals = { refused: 0, stashed: {}, dropped: {}, kept: 0 };
+function putDownLog(Game) { let l = _putDownLog.get(Game); if (!l) { l = { refused: 0, stashed: {}, dropped: {}, kept: 0 }; _putDownLog.set(Game, l); } return new Proxy(l, { get: (t, k) => t[k], set: (t, k, val) => { if (typeof val === 'number' && typeof putDownTotals[k] === 'number') putDownTotals[k] += val - (t[k] || 0); t[k] = val; return true; } }); }
+function packKg(Game) {
+  const inv = (Game.state.scholar || {}).inventory || [];
+  return inv.reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + (Game.waterWeight ? Game.waterWeight() : 0);
+}
+// By use (the lead, 2026-12-24): ammunition stays while the bearer carries
+// the weapon that fires it (the pack or worn); food still to be prepared
+// (a trapped animal, a carcass) goes to the kitchen counter, the way the game
+// already stages it, and neither is ever dropped.
+function itemDef(Game, it) { const id = it && (it.itemId || it.id); return id ? ((Game.data || {}).items || []).find(d => d.id === id) : null; }
+function ammoKey(it) { return it && (it.material || it.itemId || it.id); }
+function carriedAmmoKeys(Game) {
+  const s = Game.state.scholar || {}, keys = new Set();
+  const carried = (s.inventory || []).concat(Object.values(s.equipped || {}).filter(Boolean));
+  for (const w of carried) { const d = itemDef(Game, w); if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo); }
+  return keys;
+}
+// Ammunition by what it feeds (the lead, 2026-12-24: "Keep by what the item
+// feeds, not by its class name"): anything some weapon fires (its def's
+// weapon.ammo, the key the game's ammoCount reads). A Fusion cell is a
+// 'material' that the fusion weapons fire; Heartseeker Arrows are class
+// 'ammo' that no weapon fires.
+function feedsAWeapon(Game, it) {
+  const keys = new Set();
+  for (const d of ((Game.data || {}).items || [])) if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo);
+  return keys.has(ammoKey(it));
+}
+function isAmmo(Game, it) { return feedsAWeapon(Game, it); }
+function toPrep(Game, it) { try { return !!(Game.isUnprocessed && Game.isUnprocessed(it)); } catch (e) { console.warn('[competent] unprocessed', e && e.message); return false; } }
+function neverDrop(Game, it) { return isAmmo(Game, it) || toPrep(Game, it); }
+function keepInPack(Game, it) {
+  if (!it) return true;
+  if (carriedAmmoKeys(Game).has(ammoKey(it))) return true;
+  if ((it.kcalEach || 0) > 0 || it.edible) return true;
+  if (it.bonded || (Game.isKeepsake && Game.isKeepsake(it))) return true;
+  if (it.unopened) return true;
+  if (Game.isMedicine && Game.isMedicine(it)) return true;
+  const nm = ((it.id || '') + ' ' + (it.itemId || '') + ' ' + (it.name || '')).toLowerCase();
+  if (/trophy|necklace|skull|mask|\bkey\b|_key\b/.test(nm) || it.trophy || it.key) return true;
+  return false;
+}
+function havenPutDown(Game, needKg) {
+  const log = putDownLog(Game);
+  if (process.env.COMPETENT_NOPUTDOWN === '1') return 0;
+  // Where the stores can be reached is where the haul can go: inside the
+  // hall, or from anywhere at Full Integration ('remote', System
+  // requisition: the same access the take itself uses; most capable takes
+  // are remote). Dropping is for home only: on the Haven tile, never in the
+  // field, where the haul would be lost.
+  let access = 'none', atHome = false;
+  try {
+    access = Game.havenStoresAccess ? Game.havenStoresAccess() : 'none';
+    const t = Game.playerTile ? Game.playerTile() : null;
+    atHome = access === 'inside' || !!(t && t.type === 'haven');
+  } catch (e) { console.warn('[competent] put down access', e && e.message); return 0; }
+  if (access !== 'inside' && access !== 'remote') return 0;
+  const cap = Game.carryCapacity ? Game.carryCapacity() : 20;
+  let moved = 0;
+  const away = new Set(); // away from home: what could not be stashed stays
+  for (let pass = 0; pass < 40 && packKg(Game) + needKg > cap; pass++) {
+    const inv = Game.state.scholar.inventory || [];
+    const rows = inv.map((it, i) => ({ it, i, w: (it.kg || 0) * (it.units || 1) })).filter(x => x.w > 0 && !keepInPack(Game, x.it) && !away.has(x.it)).sort((a, b) => b.w - a.w || b.i - a.i);
+    if (!rows.length) { log.kept++; break; }
+    const { it, i } = rows[0], name = it.name || it.id || '?', k0 = packKg(Game);
+    const tries = [];
+    if (Game.isStashableWeapon && Game.isStashableWeapon(it)) tries.push(() => Game.donateWeapon(i));
+    if (Game.isStashableArmor && Game.isStashableArmor(it)) tries.push(() => Game.donateArmor(i));
+    const def = ((Game.data || {}).items || []).find(d => d.id === (it.itemId || it.id));
+    if (def && (def.class === 'tool' || (def.tool && (def.tool.woodcut || def.tool.pry)))) tries.push(() => Game.donateTool(i));
+    const mat = it.material || it.itemId || it.id;
+    if (mat && Game.materialCount && Game.materialCount(mat) > 0) tries.push(() => Game.donateMaterial(mat, Game.materialCount(mat)));
+    if (atHome && toPrep(Game, it) && Game.stageForPrep) tries.push(() => Game.stageForPrep());
+    let stored = false;
+    for (const t of tries) { try { t(); } catch (e) { console.warn('[competent] put down', e && e.message); } if (packKg(Game) < k0) { stored = true; break; } }
+    if (stored) { log.stashed[name] = (log.stashed[name] || 0) + 1; putDownTotals.stashed[name] = (putDownTotals.stashed[name] || 0) + 1; }
+    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }
+    else {
+      try { Game.dropItem(i); } catch (e) { console.warn('[competent] drop', e && e.message); }
+      if (packKg(Game) < k0) { log.dropped[name] = (log.dropped[name] || 0) + 1; putDownTotals.dropped[name] = (putDownTotals.dropped[name] || 0) + 1; }
+      else { log.kept++; break; }
+    }
+    moved++;
+  }
+  return moved;
+}
 function competentEat(Game) {
   const s = Game.state.scholar, vv = Game.state.village;
   const active=gardenActorGuard(Game,true);
@@ -200,6 +300,10 @@ function competentEat(Game) {
         if (score > bestScore) { bestScore = score; best = i; }
       }
       if (best < 0 || bestScore < 0) break;
+      {
+        const unitKg = pantry[best].kg || 0.1, cap = Game.carryCapacity ? Game.carryCapacity() : 20;
+        if (packKg(Game) + unitKg > cap) { putDownLog(Game).refused++; havenPutDown(Game, unitKg); }
+      }
       try { Game.takeFromPantry(best); } catch (e) { break; }
       if(!active())break;
       // NOTHINGEDIBLE (2026-10-17): same gate — a take that added nothing to
@@ -3455,7 +3559,7 @@ function holdConversation(Game, ctx, vid) {
           try {
             const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
             if (!pending && Game.convoChoices) {
-              const page1 = Game.convoChoices(vid) || [];
+              const page1 = readMoot(Game, Game.convoChoices(vid) || [], ctx);
               const p1 = pickTalkChoice(page1, seen);
               if (p1 && talkChoiceScore(p1.id) >= 68) {
                 pick = p1;
@@ -3465,7 +3569,7 @@ function holdConversation(Game, ctx, vid) {
           } catch (e) { pick = null; }
         }
         let capturedMenu = null;
-        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = choices; return pickTalkChoice(choices,seen); },ctx);
+        if (!pick) pick = chooseConversationChoice(Game,vid,choices=>{ capturedMenu = readMoot(Game, choices, ctx); return pickTalkChoice(capturedMenu,seen); },ctx);
         if (!pick) break;
         // ENDFILLER: only filler remains on the full unseen menu —
         // leave instead of recapping / sitting silent. Pending-raise
@@ -4588,6 +4692,61 @@ function staffDeadfallDuty(Game, ctx) {
   } catch (e) { return 0; }
 }
 
+// ASK BY WHAT IT BRINGS (w5 2026-12-24, the lead's order): the food hands
+// this leader wants (by the pantry, as the creek crew always was) are asked
+// for the work the ask card says pays best over what that person brings left
+// to themselves (foodStore.js askFoodRead, ownDayRead: the card's own
+// figures, nothing else), moved when the card says other work pays them
+// better, and sent back to their own day when none does. Work nobody has done
+// yet is tried by one person at a time. With no figure for a person's own day
+// yet, one tries. Figures are compared as the card prints them, to the
+// hundred. The bot reads the card before it asks, as a player would (the lead
+// 2026-12-24); COMPETENT_ASK_READ=0 is the old fixed crew at the creek, which
+// is also how it plays a version that has no card.
+const FOOD_ASKS = ['fish', 'forage', 'hunt'];
+const readsAskCard = Game => process.env.COMPETENT_ASK_READ !== '0' && !!Game.askFoodRead;
+function foodAskGain(Game, vid, task) {
+  const own = Game.ownDayRead(vid), r = Game.askFoodRead(vid, task);
+  if (!r || !own || (r.kcal == null && !r.none)) return null; // not known
+  const shown = k => Math.round(k / 100);
+  return shown(r.none ? 0 : r.kcal) - shown(own.kcal); // none: no fish in the water
+}
+// opts.keepExtra: people asked beyond the crew are not sent home here (the
+// play-loop bot also asks in the evening, playloop.js people()).
+function staffFoodByRead(Game, want, ctx, opts) {
+  const v = Game.state.village || {};
+  const asked = () => Object.keys(v.assignments || {}).filter(id => FOOD_ASKS.includes((v.assignments[id] || {}).task));
+  for (const id of asked()) {
+    const task = v.assignments[id].task, g = foodAskGain(Game, id, task);
+    const best = FOOD_ASKS.map(t => ({ t, g: foodAskGain(Game, id, t) })).filter(x => x.g != null).sort((a, b) => b.g - a.g)[0];
+    if (g != null && best.g > g && best.g > 0) {
+      const r = Game.assignTask(id, best.t, { via: 'in-person' });
+      if (r && r.ok) { ctx.foodAskMoved = (ctx.foodAskMoved || 0) + 1; continue; }
+    }
+    if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' }); ctx.foodAskDropped = (ctx.foodAskDropped || 0) + 1; }
+  }
+  const extra = asked().map(id => ({ id, g: foodAskGain(Game, id, v.assignments[id].task) || 0 })).sort((a, b) => b.g - a.g).slice(want);
+  if (!(opts && opts.keepExtra)) for (const x of extra) Game.assignTask(x.id, 'rest', { via: 'in-person' });
+  const picks = [];
+  for (const id of freeVillagers(Game)) for (const task of FOOD_ASKS) {
+    const g = foodAskGain(Game, id, task);
+    if (g != null && g > 0) picks.push({ id, task, g });
+  }
+  picks.sort((a, b) => b.g - a.g);
+  const done = new Set();
+  for (const p of picks) {
+    if (asked().length >= want) return;
+    if (done.has(p.id)) continue;
+    const r = Game.assignTask(p.id, p.task, { via: 'in-person' });
+    if (r && r.ok) { done.add(p.id); ctx.foodAskByRead = (ctx.foodAskByRead || 0) + 1; }
+  }
+  // Nobody has a figure for the creek yet: one person tries it.
+  const some = (v.roster || []).find(id => id !== Game.villagerId), creek = some && Game.askFoodRead(some, 'fish');
+  if (asked().length < want && creek && creek.kcal == null && !creek.none && !asked().some(id => v.assignments[id].task === 'fish')) {
+    if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx)) ctx.foodAskTried = (ctx.foodAskTried || 0) + 1;
+  }
+}
+
 // opts.noGarden: staff the duties without working the beds (the play-loop
 // bot gardens through its own screen, playloop.js garden()).
 // COOK_ASK_KCAL: fresh food within 3 days of spoiling that opens a cook ask.
@@ -4609,13 +4768,15 @@ function counterPlay(Game, ctx, opts) {
       const fishers = Object.values(v.assignments || {}).filter(a => a && a.task === 'fish').length;
       const day = (Game.state.scholar || {}).day || 0;
       const wantFishers = pantryKcal < 15000 ? 3 : (pantryKcal < 30000 || day <= 5) ? 2 : 1;
-      for (let i = fishers; i < wantFishers; i++) {
+      const byRead = readsAskCard(Game);
+      if (byRead) staffFoodByRead(Game, wantFishers, ctx, opts);
+      for (let i = fishers; !byRead && i < wantFishers; i++) {
         if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx))
           ctx.fishStaffed = (ctx.fishStaffed || 0) + 1;
         else break;
       }
       // The pantry recovered: the crew shrinks back to what it now calls for.
-      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
+      if (!byRead && fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
     } catch (e) {}
     // STAFF THE SMOKE RACKS (longsim food 2026-10-11): a competent leader
     // puts a cook on duty when fresh food is about to rot. Anyone can work
@@ -6504,6 +6665,8 @@ const competent = {
         }
       }
     } catch (e) {}
+    // The depth choice, by what the cards say (depth-choice.js).
+    try { answerDepth(Game, ctx, ctx.depthStyle || 'competent'); } catch (e) { ctx.depthErr = String(e && e.message).slice(0, 80); }
     // TAKE THE SYSTEM'S OFFER (coverage 2026-10-09): an experienced player
     // chooses an ability when offered — the sim never did, so ability_granted
     // never fired. Pick the first offer (a competent player takes the gift).
@@ -7007,7 +7170,7 @@ const competent = {
               // STRIKE muted + in range: a strike is a violation. Step
               // to an adjacent tile outside the field if one exists,
               // else WAIT to flip the mute.
-              const _field = (_mod.modFieldSet instanceof Set) ? _mod.modFieldSet : null;
+              const _field = Array.isArray(_mod.modField) ? new Set(_mod.modField) : null;
               let _stepped = false;
               if (_field) {
                 const _cands = [];
@@ -7203,7 +7366,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, havenTakeKcal, gameHavenTakeKcal, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, feastGateMode, feastGateGate, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, thirdPaceOn, thirdPaceVerb, THIRDPACE_SPACING, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
+module.exports = { competent, competentEat, havenPutDown, putDownLog, putDownTotals, keepInPack, havenTakeKcal, gameHavenTakeKcal, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, feastGateMode, feastGateGate, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, thirdPaceOn, thirdPaceVerb, THIRDPACE_SPACING, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.
@@ -7230,5 +7393,8 @@ module.exports._tradePeerOn = tradePeerOn; // test-capable-capstone-work.js
 module.exports.HEARTH_WOOD_HANDS = HEARTH_WOOD_HANDS;
 module.exports.COOK_ASK_KCAL = COOK_ASK_KCAL;
 module.exports.assignAnother = assignAnother;
+module.exports.staffFoodByRead = staffFoodByRead; // test-ask-says-food.js
+module.exports.foodAskGain = foodAskGain; // playloop.js people()
+module.exports.readsAskCard = readsAskCard;
 module.exports.releaseAsks = releaseAsks; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)

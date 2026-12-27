@@ -21,7 +21,13 @@
     "spring",
     "summer",
     "fall",
-    "winter"
+    "winter",
+    "wet",
+    "dry",
+    "dry_cool",
+    "dry_hot",
+    "hot",
+    "cool"
    ],
    "caloriesPerUnit": "number[0..2000]",
    "unit": "string",
@@ -32,7 +38,7 @@
    ],
    "idDifficulty": "number[1..5]",
    "preparation": "string?",
-   "spoilageDays": "number[0..60]?",
+   "spoilageDays": "number[0..365]?",
    "confidence": [
     "high",
     "medium",
@@ -64,8 +70,13 @@
     "cook",
     "avoid"
    ],
-   "medicinal": "boolean?"
-  }
+   "medicinal": "boolean?",
+   "taxon": "string[]?",
+   "detox": "object?",
+   "rawNote": "string?"
+  },
+  "$comment_seasons": "Season ids are the ids the climates.json calendars use: four temperate seasons, plus wet/dry/dry_cool/dry_hot/hot/cool for the tropical, arid and monsoon calendars.",
+  "$comment_spoilageDays": "Dried grains, pulses, syrup and gum keep for months or a year, so the cap is 365, not 60."
  },
  "monster": {
   "required": [
@@ -88,7 +99,8 @@
     "pattern": "object?"
    },
    "attacks": [{
-    "name": "string",
+    "$oneOf": ["name", "tactic"],
+    "name": "string?",
     "damage": "number[2..2]?",
     "damageType": "string?",
     "telegraph": "string?",
@@ -136,6 +148,18 @@
    "vibe": "string?",
    "cues": "object?",
    "wave": "number?",
+   "size": "number?",
+   "scentHunter": "boolean?",
+   "relentless": "boolean?",
+   "apex": "boolean?",
+   "flee": "boolean?",
+   "spawnWeight": "number?",
+   "campaignOnly": "boolean?",
+   "campaignNode": "string?",
+   "fiCardRange": "number[2..2]?",
+   "fiCountdownRounds": "number?",
+   "wildFromWave": "number?",
+   "uninterruptible": "boolean?",
    "encounter": {
     "fifo": "boolean?",
     "noticeRange": "number?",
@@ -210,6 +234,15 @@
      "minParty": "number?"
     }
    }
+  },
+  "$comment_attacks": "An attack entry names a strike (name) or a tactic (tactic, e.g. withdraw); it must have one of them.",
+  "exceptions": {
+   "dustboar": {
+    "edible.calories": {
+     "value": 22000,
+     "why": "A whole boar-sized carcass. The 8,000 cap is for ordinary monsters and stays; this one is allowed by name (agent decision, lead ruling 2026-12-25)."
+    }
+   }
   }
  },
  "ability": {
@@ -221,6 +254,7 @@
    "unlock"
   ],
   "types": {
+   "useKcal": "number?",
    "id": "string",
    "name": "string",
    "pool": [
@@ -230,7 +264,10 @@
     "care",
     "system",
     "fallback",
-    "latent_knack"
+    "latent_knack",
+    "social",
+    "exploration",
+    "investigation"
    ],
    "description": "string",
    "modifiers": [
@@ -253,11 +290,37 @@
      "mentorship",
      "system_offer",
      "fallback",
-     "latent_knack"
+     "latent_knack",
+     "learned",
+     "practice",
+     "ascension"
     ],
     "detail": "string?"
    },
    "synergyHints": "string[]?",
+   "alsoEvolves": "string[]?",
+   "evolutionFamily": "string?",
+   "role": ["support", "enabler", "payoff", "wildcard"],
+   "slotRole": ["sustain", "opener", "nuke", "mobility", "wildcard", "control"],
+   "lane": ["skill", "magic"],
+   "deepening": "object",
+   "skillId": "string?",
+   "actions": "object[]?",
+   "path": ["hunter", "survivalist", "brawler", "forager", "miser", "drifter", "shieldbearer", "explorer", "socialite", "caregiver"],
+   "alsoPath": ["hunter", "survivalist", "brawler", "forager", "miser", "drifter", "shieldbearer", "explorer", "socialite", "caregiver"],
+   "aliases": "string[]?",
+   "knackOrigins": "string[]?",
+   "memory": "string?",
+   "knackName": "string?",
+   "knackDescription": "string?",
+   "alsoKnack": "boolean?",
+   "rarity": ["common", "uncommon", "rare"],
+   "subclass": "string?",
+   "dark": "boolean?",
+   "legacyCost": "object?",
+   "triggers": "object[]?",
+   "resonance": "string[]?",
+   "flavorBeforeTable": "string?",
    "tier": [
     "utility",
     "wacky",
@@ -267,7 +330,10 @@
     "body_horror",
     "risky",
     "combat",
-    "social"
+    "social",
+    "common",
+    "uncommon",
+    "rare"
    ],
    "flavor": "string",
    "metabolic": {
@@ -284,7 +350,8 @@
     "cooldown": "string?",
     "target": "string?"
    }
-  }
+  },
+  "$comment_tier": "tier is read in two places, so it is not just a label. foodPower.js abilityKcalCost prices an activation from tier (common 25, uncommon 40, rare 80 kcal and so on) when the action declares no cost.kcal, and the contest prize bag (contests.js) is the only offer sheet that admits uncommon and rare. Changing a gift's tier changes what it costs to use and where it is offered. evolutionFamilyFor also reads tier for system-pool gifts."
  },
  "villager": {
   "required": [
@@ -376,36 +443,55 @@
    "fuelBurnMult": "number?",
    "units": "number?",
    "findContext": "string?",
-   "material": "string?"
+   "material": "string?",
+   "safe": "boolean?",
+   "edible": "boolean?",
+   "foodState": "string?",
+   "foodKind": "string?",
+   "tier": "number?",
+   "slot": ["torso", "head", "ranged", "melee", "hands", "shoes", "acc"],
+   "alienTech": "boolean?",
+   "triggers": "object[]?",
+   "fullBody": "boolean?",
+   "damageAvoidChance": "number[0..1]?",
+   "decoy": "boolean?"
   }
  },
  "gameEvent": {
+  "$comment": "events.json wraps its list as {events: [...]}, which is how game.js reads it.",
   "required": [
    "id",
    "type",
-   "trigger",
-   "choices"
+   "name",
+   "description",
+   "handler",
+   "scheduledDay",
+   "once",
+   "repeatable",
+   "cooldownDays"
   ],
   "types": {
    "id": "string",
+   "name": "string",
+   "description": "string",
+   "handler": "string",
+   "scheduledDay": "number",
+   "once": "boolean",
+   "repeatable": "boolean",
+   "cooldownDays": "number",
+   "dayWindow": "number[2..2]?",
+   "windowDays": "number?",
+   "chance": "number[0..1]?",
+   "beat": {
+    "title": "string",
+    "text": "string",
+    "choices": "object[]?"
+   },
    "type": [
-    "audience_vote",
-    "sponsor",
-    "encounter",
-    "discovery"
-   ],
-   "trigger": "string",
-   "choices": [
-    {
-     "text": "string",
-     "requirements": "string?",
-     "outcomes": [
-      {
-       "effects": "string[]?",
-       "text": "string"
-      }
-     ]
-    }
+    "challenge",
+    "drama",
+    "monster",
+    "quest"
    ]
   }
  },
@@ -490,16 +576,18 @@
    "class": [
     "tool",
     "clothing",
-    "sentimental"
+    "sentimental",
+    "keepsake_evolution"
    ],
    "description": "string",
    "effect": {
     "target": "string",
     "op": [
      "add",
-     "multiply"
+     "multiply",
+     "grant"
     ],
-    "value": "number"
+    "value": "number|string"
    },
    "systemCommentary": "string",
    "hidden": "boolean?",
@@ -526,7 +614,12 @@
    "line": "string",
    "kcalPerDay": "number",
    "providesPerDay": "number?",
-   "personality": "object"
+   "personality": "object",
+   "gender": ["f", "m"],
+   "origin": "string?",
+   "homeRegion": "string?",
+   "skinTone": "string?",
+   "clothing": "string?"
   }
  },
  "animal": {
@@ -535,10 +628,17 @@
    "name"
   ],
   "types": {
+   "descriptionCalm": "string?",
+   "unknownCalm": "string?",
    "id": "string",
    "name": "string",
    "calories": "number",
-   "difficulty": "string",
+   "difficulty": [
+    "easy",
+    "medium",
+    "hard",
+    "deadly"
+   ],
    "knowledgeLevels": "object",
    "description": "string",
    "biomes": "string[]",
@@ -565,6 +665,7 @@
    ],
    "huntText": "string?",
    "tell": "string?",
+   "herd": "boolean?",
    "butcher": {
     "hide": "number?",
     "bone": "number?",
@@ -575,7 +676,12 @@
     "quill": "number?",
     "horn": "number?"
    },
-   "killText": "string?"
+   "killText": "string?",
+   "diseaseVector": "string?",
+   "vectorLevel": "number?",
+   "common": "boolean?",
+   "regions": "string[]?",
+   "masterTechnique": "string?"
   }
  },
  "recipe": {
@@ -593,7 +699,8 @@
    "knowledgeLevels": "object",
    "durable": "boolean?",
    "kg": "number?",
-   "producesMaterial": "string?"
+   "producesMaterial": "string?",
+   "makesUnits": "number?"
   }
  },
  "book": {
@@ -613,13 +720,17 @@
   "required": [
    "id",
    "name",
-   "requires",
    "discovery"
   ],
+  "requireOneOf": [["requires", "requires_any"]],
   "types": {
    "id": "string",
    "name": "string",
-   "requires": "string[]",
+   "requires": "string[]?",
+   "requires_any": "string[][]?",
+   "paths": ["hunter", "survivalist", "brawler", "forager", "miser", "drifter", "shieldbearer", "explorer", "socialite", "caregiver"],
+   "description": "string?",
+   "triggers": "object[]?",
    "minLevel": "number?",
    "modifiers": [
     {

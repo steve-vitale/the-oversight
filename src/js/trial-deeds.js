@@ -103,8 +103,7 @@
         const track = this.convertDeedToTrackXP ? this.convertDeedToTrackXP(trialKey, def.id) : null;
         if (!track) return null; // already credited
         if (this.state.systemArrived) {
-          const label = (((this.trackData && this.trackData()) || {}).labels || {})[track] || track;
-          this.say(`◈ TRIAL RECOGNIZED — the System has been watching. ${this.trialDeedLine(trialKey)} (${label} track +)`);
+          this.say(`◈ TRIAL RECOGNIZED — the System has been watching. ${this.trialDeedLine(trialKey)}`);
         }
         return 'track:' + track;
       } catch (e) { return null; }

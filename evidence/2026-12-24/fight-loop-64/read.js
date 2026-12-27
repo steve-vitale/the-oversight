@@ -25,5 +25,11 @@ for (const pol of ['capable', 'playloop']) {
   P.forEach(p => p.forEach((r, i) => down(r).forEach(x => { const k = x.bearerDown + (x.fight ? (x.fight.people ? ' (people)' : x.fight.strangers ? ' (stranger)' : ' (monster fight)') : ''); (causes[k] = causes[k] || [0, 0])[i]++; })));
   console.log(`  bearers down ${two(r => down(r).length)}`);
   for (const [k, v] of Object.entries(causes).sort((x, y) => y[1][0] + y[1][1] - x[1][0] - x[1][1])) console.log(`    ${v[0]} -> ${v[1]}  ${k}`);
+  const days = r => (r.residentsByDay || []).length, met = r => r.log.filter(x => x.peopleFight && x.foes >= 2);
+  const inIt = r => down(r).filter(x => x.fight && x.fight.foes >= 2);
+  console.log(`  two or more came for you ${two(r => met(r).length)}; in how many runs ${two(r => +!!met(r).length)}; days played ${two(days)}`);
+  console.log(`    of those: all or some armed ${two(r => met(r).filter(x => x.armed).length)}, friends beside you ${two(r => met(r).filter(x => x.friends).length)}; bearers down in one ${two(r => inIt(r).length)}`);
+  const ends = {}; P.forEach(p => p.forEach((r, i) => r.log.filter(x => x.fightEnd && x.foes >= 2).forEach(x => { (ends[x.fightEnd] = ends[x.fightEnd] || [0, 0])[i]++; })));
+  for (const [k, v] of Object.entries(ends)) console.log(`    ${v[0]} -> ${v[1]}  ended ${k}`);
   for (const k of ['monsters', 'people', 'strangers']) console.log(`  fights with ${k} ${two(r => r.log.filter(x => x.fightEnd && x[k]).length)}`);
 }
