@@ -206,3 +206,88 @@ looser. Each one still checks the same outcome, and two now check more.
      where it pulls an animal back under the line. The comparison has to
      start where the baseline animal is over the line. At 0.6 neither
      configuration can bolt, so B < A could never be tested there.
+
+## Kill rates, old and new (before the 16)
+
+Agent tool runs, w13 2026-12-27.
+- **Old:** close-defense 4d5ee82651, the caused close reactions with the dice
+  strike.
+- **New:** hunt-read 59a25a63ce.
+
+The two differ only in the strike, the flinch and the chip word. The raw data
+is in `killrates.json.gz`.
+
+**1. The strike grid** (`hgrid.js`, on new; old's odds are the same numbers).
+- **Setup:** every land species, one pace off, tracker held at none. Three
+  tools: bare hands, a fire-hardened spear, a bow with arrows. Alertness 0,
+  0.3, 0.6 and 0.9.
+- **Old long-run rate:** the odds before the flinch coin.
+- **New long-run rate:** 1 for a clean shot, 0 for a sure miss, the same odds
+  for a hard shot.
+- Cells where the strike cannot be made (it bolts, or it is too big for the
+  tool) are left out of both means.
+
+| tool : difficulty | clean | hard | sure miss | old mean | new mean |
+|---|---|---|---|---|---|
+| hands : easy | 14 | 60 | 26 | 0.467 | 0.524 |
+| hands : medium | 0 | 87 | 57 | 0.189 | 0.184 |
+| hands : hard | 0 | 0 | 176 | 0.065 | 0.000 |
+| spear : easy | 0 | 74 | 26 | 0.425 | 0.425 |
+| spear : medium | 0 | 104 | 40 | 0.264 | 0.264 |
+| spear : hard | 0 | 34 | 142 | 0.116 | 0.070 |
+| spear : deadly | 0 | 4 | 8 | 0.187 | 0.159 |
+| bow : easy | 0 | 74 | 26 | 0.460 | 0.460 |
+| bow : medium | 0 | 104 | 40 | 0.392 | 0.392 |
+| bow : hard | 0 | 65 | 111 | 0.218 | 0.186 |
+| bow : deadly | 0 | 0 | 12 | 0.086 | 0.000 |
+
+What the grid shows:
+- Easy and medium game keeps its rate. Most of it is a hard shot, because a
+  clean shot (0.7 or more) is reached only barehanded on easy game, calm, at
+  hand (a box turtle or a hedgehog).
+- The loss is in hard game. Barehanded it was a 6.5% gamble and is now a sure
+  miss ("beyond you yet"). With a spear it falls from 0.116 to 0.070.
+- The deer:
+  - with a spear, its odds of 0.07-0.08 are now sure misses;
+  - with a bow, calm, it is a hard shot at 0.32-0.37;
+  - awake, it bolts.
+- The deadly animals are now sure misses with a bow (they were an 8.6% gamble).
+
+**2. The sims** (`hk.js`). Seeds 93426-93428, capable and playloop, 125 days.
+- These are not tuned and not a gate.
+- capable made no player strikes in any run, old or new.
+- On playloop the runs diverge after the first strike that turns out
+  differently, so the species mix differs:
+
+| species | old kills/strikes | new kills/strikes |
+|---|---|---|
+| black_bear | 3/13 | 2/13 |
+| white_tailed_deer | 1/1 | 2/4 |
+| wild_turkey | 0/0 | 2/7 |
+| snapping_turtle | 0/0 | 0/5 |
+| timber_rattlesnake | 1/3 | 1/2 |
+| gray_rat_snake, opossum | 3/3 | 3/3 |
+| the rest | 3/4 | 4/7 |
+| **all** | **10/24 (0.42)** | **14/41 (0.34)** |
+
+Kcal hunted by the player:
+- old: apex predators 90,000 (3 kills), other prey 29,550;
+- new: apex predators 60,000 (2 kills), other prey 52,300.
+
+Every carcass in the village, by how it was taken:
+
+| how | old | new |
+|---|---|---|
+| hunted apex | 5, 104,872 kcal | 4, 74,872 kcal |
+| hunted other | 7, 29,550 kcal | 22, 200,506 kcal |
+| trapped | 56 | 34 |
+| fished | 150 | 165 |
+
+Most of the new "hunted other" comes from one seed (93427: 14 carcasses,
+172,156 kcal).
+
+**Seen, to be read in the 16:**
+- The new playloop runs ended earlier on all three seeds (day 135, 110 and
+  97, against 144, 138 and 100). hk.js does not record why.
+- The 16's observer records resident days, deaths, havens lost and the end
+  of each run.
