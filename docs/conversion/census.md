@@ -129,7 +129,7 @@ Systems: 190. Reached from the play loop: 92. Classic screens only: 29. Engine o
 | practice-deeds | `practice-deeds.js` | engine | 0/5 | 0 |
 | presentation | `presentation.js` | classic | 0/5 | 3 |
 | progression | `progression.js` | play-loop | 2/16 | 1 |
-| raid-fight | `raidFight.js` | play-loop | 1/5 | 0 |
+| raid-fight | `raidFight.js` | play-loop | 1/6 | 0 |
 | raid-sources | `raidSources.js` | play-loop | 2/17 | 0 |
 | regional-audio | `regional-audio.js` | classic | 0/2 | 2 |
 | relay | `relay-ext.js` | play-loop | 13/18 | 0 |

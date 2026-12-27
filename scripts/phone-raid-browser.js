@@ -2,7 +2,7 @@
 'use strict';
 // A raid answered with a fight, on a phone, by trusted touch, from the card to
 // the ending (raidFight.js). Prepared: the band is at the treeline.
-//   node scripts/phone-raid-browser.js [--out dir] [--seed n]
+//   node scripts/phone-raid-browser.js [--out dir] [--seed n] [--only scene] [--control-words]
 const os = require('os'), path = require('path');
 const P = require('./lib/phone-touch');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -58,6 +58,47 @@ const SCENES = {
     }
     await ended(H, turns);
   },
+  // What the band says as it fights, read off the screen (migration.json raids.lines).
+  // The board shows one line at a time and what a blow did is always the later one, so the
+  // blows are read under Messages.
+  async words(H) {
+    await toTheCard(H);
+    if (process.argv.includes('--control-words')) await H.page.evaluate(() => { Scattering.Game.raiderLine = () => null; });
+    const read = () => H.page.evaluate(() => {
+      const G = Scattering.Game, L = G.data.migration.raids.lines, text = document.body.innerText.replace(/\s+/g, ' '), names = G.tbfight ? G.tbfight.fighters.filter(x => x.raider).map(x => x.name) : [], theirs = [];
+      const tail = l => l.split(/\{[nt]\}/).map(x => x.trim()).sort((a, b) => b.length - a.length)[0];
+      for (const k in L) for (const l of L[k]) if (text.includes(tail(l))) theirs.push(k + ': ' + tail(l));
+      const other = ['eyes shut, screaming', 'lashes out, panicking', 'like a cornered animal', 'all elbows and terror', 'crying now, still swinging', "It's drowning", 'never done this before', 'screams while they swing', 'desperate to end it', 'hands are shaking so hard', 'Aiming would mean deciding', 'horrified at their own arm', "a door that's stuck", 'like stopping would be worse', 'scrabbling', 'between a sob and a snarl', "a way out that isn't through you", 'Looking for an exit', 'the dark behind you', "they don't want to close", "Hoping you'll run first", "it isn't you", "Please don't", "They're crying now", "I don't want to do this", 'sobbing, stumbling', 'Panic has them by the throat', 'done fighting. Done with all of it', 'crying and swinging', 'want to die out here', 'we ATE together', 'Whatever it is, we can', 'almost conversationally', 'You picked the wrong person', "Don't make me do this", 'Sorry sorry sorry'].filter(t => text.includes(t));
+      return { theirs, other, slot: /\{[nt]\}|\byou's\b/.test(text), names };
+    });
+    const theirs = new Set(), other = new Set(); let slot = false, shot = false;
+    for (let i = 0; i < 160; i++) {
+      const s = await state(H); if (!s.on) break;
+      const r = await read(); r.theirs.forEach(x => theirs.add(x)); r.other.forEach(x => other.add(x)); slot = slot || r.slot;
+      if (!s.mine) { await H.page.waitForTimeout(120); continue; }
+      if (!shot && r.theirs.length) { shot = true; await H.shot('board-line'); await H.fits('their words'); }
+      if (i > 3 && shot) {
+        await H.tap('[data-field-panel="messages"]'); await H.page.waitForTimeout(300);
+        const m = await read(); m.theirs.forEach(x => theirs.add(x)); m.other.forEach(x => other.add(x)); slot = slot || m.slot;
+        if (m.theirs.some(x => /^strike/.test(x))) {
+          // Messages opens at its oldest line: down to theirs, as a thumb would, and it has to be there to read.
+          const seen = await H.page.evaluate(() => {
+            const tails = Scattering.Game.data.migration.raids.lines.strike.map(l => l.split(/\{[nt]\}/).map(x => x.trim()).sort((a, b) => b.length - a.length)[0]);
+            const e = [...document.querySelectorAll('p')].filter(q => q.getClientRects().length && tails.some(t => q.textContent.replace(/\s+/g, ' ').includes(t))).pop();
+            if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(), at = document.elementFromPoint((b.left + b.right) / 2, b.top + 8);
+            return { text: e.textContent, inView: b.top >= 0 && b.bottom <= innerHeight && !!at && (at === e || e.contains(at)) };
+          });
+          H.check('a blow of theirs can be read under Messages', !!seen && seen.inView, seen);
+          await H.shot('messages'); break;
+        }
+        await H.tap('[data-field-close]');
+      }
+      await H.tap('#c-wait');
+    }
+    H.check('people who came for the stores speak as such', [...theirs].some(x => /^strike/.test(x)), [...theirs]);
+    H.check('and none of it is the neighbour who hates doing this', !other.size, [...other]);
+    H.check('every name is filled in', !slot);
+  },
   // Closed and opened again in the middle.
   async reload(H) {
     await toTheCard(H);
@@ -71,6 +112,6 @@ const SCENES = {
 };
 (async () => {
   const run = await P.open({ out: arg('out', path.join(os.tmpdir(), 'phone-raid-browser')), seed: Number(arg('seed', '4242')) });
-  for (const h of [736, 844]) for (const k of Object.keys(SCENES)) await run.session(h, k, SCENES[k]);
+  for (const h of [736, 844]) for (const k of Object.keys(SCENES).filter(k => arg('only', k) === k)) await run.session(h, k, SCENES[k]);
   await run.close('phone-raid-browser');
 })().catch(e => { console.error(e); process.exit(1); });

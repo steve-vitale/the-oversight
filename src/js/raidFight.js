@@ -7,6 +7,7 @@
 //   - raiderPerson(vid) -> the record of one of the band while the fight is on, or null
 //   - raidFightDone(fight) -> settles a raid the board finished (villageAgency.js _raidSettle)
 //   - raidFightHandOver(fight, result) -> the bearer fell or ran: who is left fights it out, then it is settled
+//   - raiderLine(h, kind, target) -> what one of the band does or says, in their own words, or null for anybody else
 // rules:
 //   - at_haven_only: away from Haven the line fights without the bearer, as it did before (code: raidOnBoard, villageAgency.js answerRaidDefense)
 //   - their_real_numbers: health, blows and pace are migration.json raids.raider, the bold hit as much harder as they do in the line fight; nothing here has a number of its own (code: raiderFighter)
@@ -126,6 +127,18 @@
       return { key: 'h_' + x.id, kind: 'hostile', raider: true, villagerId: x.id, villageId: this.tbfight.raid.villageId, name: this.displayName(x.id), emoji: '🔪',
         temper: bold ? 'bold' : x.temperament || 'steady', ai: bold ? 'brave' : 'cautious', dmg: [(RD.dmgMin || 6) + bold, (RD.dmgMax || 12) + bold], wbonus: 0, varmor: 0,
         hp, maxHp: hp, speed: RD.speed || 3, mx: at.x, my: at.y, alive: true, fled: false, moveLeft: 0, acted: false, aimed: false };
+    },
+
+    // They came for the stores and mean to have them: not the words of a
+    // neighbour who turned on you and hates it (party.js tbHostileTurn). One
+    // draw for a line, as those take, so no fight comes out differently.
+    raiderLine(h, kind, target) {
+      const pool = h && h.raider && (((this.data.migration || {}).raids || {}).lines || {})[kind];
+      if (!pool || !pool.length) return null;
+      const line = pool.length > 1 ? this.pickFresh(pool, 'raider_' + kind) : pool[0];
+      // "A man, maybe 40s" begins a sentence; inside one it is "a man".
+      const inside = n => String(n || '').replace(/^A (?=\w)/, 'a ');
+      return line.replace('{n}', (_, at) => (at ? inside(h.name) : h.name)).replace('{t}', () => inside(target));
     },
 
     // What the board did, in the line fight's own terms.

@@ -2075,7 +2075,7 @@ Character progression. XP, levels, abilities.
 ### raid-fight (`raidFight.js`)
 A raid you answer with a fight is fought on the board when you are at Haven: the band that came, against you and Haven's line (w15 2026-12-26).
 
-**Provides:** raidOnBoard() -> true when the bearer stands on Haven's own ground and no other fight is open, startRaidFight(pr, village) -> 'board' | 'no-fighters': puts the band and Haven's fighters on the board, raiderPerson(vid) -> the record of one of the band while the fight is on, or null, raidFightDone(fight) -> settles a raid the board finished (villageAgency.js _raidSettle), raidFightHandOver(fight, result) -> the bearer fell or ran: who is left fights it out, then it is settled
+**Provides:** raidOnBoard() -> true when the bearer stands on Haven's own ground and no other fight is open, startRaidFight(pr, village) -> 'board' | 'no-fighters': puts the band and Haven's fighters on the board, raiderPerson(vid) -> the record of one of the band while the fight is on, or null, raidFightDone(fight) -> settles a raid the board finished (villageAgency.js _raidSettle), raidFightHandOver(fight, result) -> the bearer fell or ran: who is left fights it out, then it is settled, raiderLine(h, kind, target) -> what one of the band does or says, in their own words, or null for anybody else
 
 **Rules:**
 - at_haven_only: away from Haven the line fights without the bearer, as it did before (code: raidOnBoard, villageAgency.js answerRaidDefense)

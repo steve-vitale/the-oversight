@@ -48458,6 +48458,32 @@
      "cmd": "scripts/godpath/test-raid-board.js"
     }
    ]
+  },
+  {
+   "id": "raider-speaks-as-a-neighbour",
+   "area": "brain",
+   "why": "One of a raiding band fights with the words of a neighbour who hates doing it; test-raid-words.js must miss their own.",
+   "file": "src/js/raidFight.js",
+   "find": "const pool = h && h.raider && (",
+   "replace": "const pool = false && (",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-words.js"
+    }
+   ]
+  },
+  {
+   "id": "neighbour-grabs-yous-hand",
+   "area": "brain",
+   "why": "A blow at the bearer reads \"grabs for you's weapon hand\"; test-raid-words.js must see it.",
+   "file": "src/js/party.js",
+   "find": "(tgt === 'you' ? 'your' : tgt + \"'s\")",
+   "replace": "tgt + \"'s\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-words.js"
+    }
+   ]
   }
  ]
 }
