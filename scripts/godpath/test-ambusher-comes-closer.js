@@ -14,8 +14,15 @@ const T = K.reporter('ambusher-comes-closer' + (CONTROL ? ' (control)' : ''));
   const meet = (id, at, me) => {
     K.newRun(G, 'Columbus, Ohio');
     const det = G.genDetail(G.map.px, G.map.py); for (let y = 0; y < det.length; y++) for (let x = 0; x < det[y].length; x++) det[y][x] = 'grass';
-    G.startCombat(id);
-    const f = G.tbfight; if (!f) return null;
+    const started = G.startCombat(id);
+    // startCombat runs opening turns. A fight the village already won is still
+    // an ordinary fight: tbEnd clears tbfight, and the call still returns it.
+    const f = G.tbfight || (started && started.fighters ? started : null);
+    if (!f) return null;
+    if (!G.tbfight || f.over) {
+      said = [];
+      return { f, p: (f.fighters || []).find(o => o.kind === 'player'), m: (f.fighters || []).find(o => o.kind === 'monster') };
+    }
     for (const o of f.fighters) if (o.kind === 'villager') o.fled = true;
     const p = G.tbFighter('p'), m = f.fighters.find(o => o.kind === 'monster');
     p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5; f.terraform = {};
