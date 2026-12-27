@@ -47963,6 +47963,160 @@
      "cmd": "scripts/test-cold-death-name.js"
     }
    ]
+  },
+  {
+   "id": "wander-itch-free",
+   "area": "abilities",
+   "why": "Resting on the same ground most of the day costs the holder rest.",
+   "file": "src/js/party.js",
+   "find": "      s.energy = Math.max(0, was - ITCH);\n      if (!r.told)",
+   "replace": "      if (!r.told)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-hurt-itches",
+   "area": "abilities",
+   "why": "Lying up hurt or sick is not idling.",
+   "file": "src/js/party.js",
+   "find": "!this._roams('player') || this._unfit('player') ||",
+   "replace": "!this._roams('player') ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-said-daily",
+   "area": "abilities",
+   "why": "The itch is said once for each spell of staying.",
+   "file": "src/js/party.js",
+   "find": "if (!r.told) { r.told = true; this.say(\"Your feet",
+   "replace": "if (true) { r.told = true; this.say(\"Your feet",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-work-is-rest",
+   "area": "abilities",
+   "why": "A villager at work is not resting.",
+   "file": "src/js/party.js",
+   "find": "const resting = job ? job === 'rest' : !!(o && o.kind === 'REST');",
+   "replace": "const resting = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-new-ground-nothing",
+   "area": "abilities",
+   "why": "Ground never stood on lifts the one who has Wanderlust.",
+   "file": "src/js/party.js",
+   "find": "      n.energy = Math.min(100, was + ITCH);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eye-weeps-unseen",
+   "area": "abilities",
+   "why": "With Third Eye open the lie is seen through, whatever the draw.",
+   "file": "src/js/justice.js",
+   "find": "        if (this.eyeWeeps()) {",
+   "replace": "        if (this.eyeWeeps() && R() > 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-eye-weeps.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eye-weeps-unsaid",
+   "area": "abilities",
+   "why": "The answer says before the press that the eye would weep.",
+   "file": "src/js/justice.js",
+   "find": "(this.eyeWeeps() ? ' (your third eye would weep, and they would see)' : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-eye-weeps.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-free-of-charge",
+   "area": "abilities",
+   "why": "The one you ruled against loses as much trust as the other gains.",
+   "file": "src/js/villager-learning.js",
+   "find": "this.bumpTrust(loser, -n, 'took the other side');",
+   "replace": "this.bumpTrust(loser, 0, 'took the other side');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-every-day",
+   "area": "abilities",
+   "why": "A side can be taken once in seven days.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (v.sidesDay != null && this.state.scholar.day - v.sidesDay < SIDES_DAYS) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-grudge-gone",
+   "area": "abilities",
+   "why": "What the loser held against the winner stays, cooler.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (left > 0 && this.recordGrievance)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-anyone-at-home",
+   "area": "abilities",
+   "why": "Only somebody closer to one of the two ends a quarrel for them.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (lean && (!best",
+   "replace": "if ((!best",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }

@@ -5333,7 +5333,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         };
         const gLine = gTop ? (gDist >= 2 ? gBig[gTop] : gPlain[gTop])
           : `"Word is you're doing right by people. Keep it up."`;
-        this.say(`${first}: ${gLine}`);
+        // a side taken in someone's quarrel (villager-learning.js takeSides) is no praise
+        const wronged = g.action === 'took_sides' && ((vg0 => (vg0.memory || {})[vid] || [])(this.state.village)).some(m => m.t === 'sided_against');
+        this.say(`${first}: ${g.action !== 'took_sides' ? gLine : wronged ? `"You know what they're saying. You were there. You said it."` : `"Word is you called an argument for one of them, in front of everybody. Some people didn't care for that."`}`);
         return { ok: true, gossip: g, gossipSig: gossipSig(g) };
       }
       if (topic === 'village') {
@@ -14336,9 +14338,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // SYNERGY passives: cold_blooded + hollow_bones work while traveling.
       this.noteAbilityUse('cold_blooded');
       this.noteAbilityUse('hollow_bones');
+      if (this.leftGround) this.leftGround(); // Wanderlust: a new spell of staying (party.js)
       let msg = `Travel ${t.d} tile${t.d > 1 ? 's' : ''} to ${S.TILE_NAME[tile.type]}.`;
       if (!tile.visited) {
         tile.visited = true;
+        if (this.newGround) this.newGround('player'); // Wanderlust (party.js)
         const arr = this.arrivalPoolFor(tile.type);
         // ARRIVAL-POOL GUARD (fixall-map slice 3): a tile type with no
         // arrival pool used to crash travelTo on arr.title — the city
@@ -23982,6 +23986,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return this.status();
       }
       const prev = this.sleepPreview();
+      const itchy = !!(this.restedHere && this.restedHere(T.TICKS_PER_PART * 3 - (s.dayTicks || 0), true)); // Wanderlust: to bed long before dark (party.js)
       // HONEST SLEEP (survivalist loop 2026-10-06): the haven panel renders
       // sleepPreview via sleepHintHTML, but the wild lower-menu Sleep button
       // committed blind — cold-night exposure could arrive as a surprise.
@@ -24143,6 +24148,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (rested === 'rested' || rested === 'deeply rested') rested = 'tired';
         exposureNote += ' With nobody near, the eyes in your back never closed. Neither did you, much.';
         this.tele('eyes_alone', { who: 'player', lost: was - s.energy, heal: prev.heal });
+      }
+      if (itchy) {
+        const was = s.energy || 0;
+        s.energy = Math.max(0, was - this.ITCH);
+        exposureNote += ' You lay down in daylight, and your feet kept you half awake.';
+        this.tele('wander_itch', { who: 'player', lost: was - s.energy });
       }
       // NIGHTMARES: trauma follows you into sleep. You did things. The dark replays them.
       let nightmareNote = '';
@@ -31525,6 +31536,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.checkQuest(kind);
         this.maybeOfferQuest();
         try { this.villagerTurn(); } catch (e) {}
+        if (this.restedHere) this.restedHere(wticks); // waiting is resting (Wanderlust, party.js)
         const wr = this.tickAction(wticks);
         if (!this.tbfight && !this.pendingEncounter && !this.over)
           this.say('You wait. The light changes. Nothing asks anything of you.');
@@ -31561,6 +31573,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // EVERYONE ACTS (Steve 2026-10-07): your action is your turn —
       // each NPC on this node then takes one action, in roster order.
       try { this.villagerTurn(); } catch (e) {}
+      if (kind === 'rest' && this.restedHere) this.restedHere(ticks); // Wanderlust (party.js)
       return this.tickAction(ticks, { foraging: kind === 'forage' }) || this.status();
     },
 
@@ -32328,6 +32341,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LIVING WORLD: NPCs move between nodes with their own agendas.
       // Once per part — the world lives at a slower rhythm than your steps.
       try { this.npcNodeTravel(); } catch (e) {}
+      if (this.itchParts) this.itchParts(); // Wanderlust, a villager resting (party.js)
       // Whoever was judged while they were out hears it, once they are home.
       try { if (this.mootWordTick) this.mootWordTick(); } catch (e) { console.warn('[moot] word', e); }
       // small energy tick per part

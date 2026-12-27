@@ -2581,7 +2581,12 @@ function people(P, ctx, days, Game) {
     if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
     else if (has('amends')) act('amends');
     else if (has('errand') && !(NOFOODCALLS('promise') && !/what you saw/.test(has('errand').label || ''))) act('errand');
-    else if (has('mediate')) act('mediate');
+    // Diplomatic Incident's row (villager-learning.js takeSides): the one of
+    // them who trusts you more is in the right. PL_NOSIDES=1 never presses it.
+    else if (has('sides') && !process.env.PL_NOSIDES) {
+      const tr = (P.st().village || {}).trust || {}, o = (has('sides').opts || []).slice().sort((a, b) => (tr[b.id] || 0) - (tr[a.id] || 0))[0];
+      act('sides', o && o.id);
+    } else if (has('mediate')) act('mediate');
     else if (has('usename')) {
       const r = act('usename');
       // A name somebody here has already is refused: the next one on the list.
