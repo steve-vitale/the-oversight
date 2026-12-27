@@ -30873,9 +30873,9 @@
    "id": "accused-past-gate",
    "area": "conversation",
    "why": "Sent away, you never come in",
-   "file": "src/js/game.js",
-   "find": "this.caseHome()) return; }",
-   "replace": "this.caseHome()) {} }",
+   "file": "src/js/betrayal.js",
+   "find": "this.caseGate()) return undefined; }",
+   "replace": "this.caseGate()) {} }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-player-accused-away.js"

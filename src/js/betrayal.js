@@ -22,7 +22,7 @@
 //   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - mootUnheard(c) -> [id]: the accused who are not at Haven as the verdict falls
 //   - caseWordTick() / caseStands(c, vid) -> bool / caseHolds(vid) -> bool / caseWentOut(c, vid) -> bool: a villager named in a case hears it from someone at Haven, then chooses to be there for it or to carry on
-//   - casePlayerHears(c) / mootWithoutYou(c, caller) / caseHome() -> bool / playerJudged(e): you, named in a case: told by somebody at Haven, tried without you if you knew and are out, and told how it went as you come home, or at the gate
+//   - casePlayerHears(c) / mootWithoutYou(c, caller) / mootQuiet(which, what) / caseGate() -> bool / caseHome() / playerJudged(e): you, named in a case: told by somebody at Haven, tried without you if you knew and are out, and told how it went as you come home, or at the gate
 //   - mootWordWait(c, vid, what) / mootWordTick() / mootGate(vid) -> bool: what was decided about someone while they were out waits for them: told by the person at Haven they are closest to, or, sent away, found at the gate
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
@@ -2222,9 +2222,13 @@
     c.mootAbsent = true; c.mootCaller = caller; c.mootLate = [];
     c.mootHere = ((this.state.village || {}).roster || []).filter(id => !this.isPlayer(id) && this.mootAttends(id));
     c.wentOut = this.mootWentOut(c);
+    return this.mootQuiet(['say', 'sysSay', 'drama', 'audioEvent', 'journalNote'], () => this.conductTrial(c));
+  },
+  // mootQuiet(which, what): it happens, and none of `which` is said or shown.
+  mootQuiet(which, what) {
     const kept = {};
-    for (const k of ['say', 'sysSay', 'drama', 'audioEvent', 'journalNote']) { kept[k] = this[k]; this[k] = () => {}; }
-    try { return this.conductTrial(c); }
+    for (const k of which) { kept[k] = this[k]; this[k] = () => {}; }
+    try { return what(); }
     finally { Object.assign(this, kept); }
   },
   // mootHolds(vid): home while a moot sits (until the day turns). Whoever is
@@ -2361,12 +2365,17 @@
       drop(); this.mootTold(e, teller);
     }
   },
-  // caseHome(): as you walk back in. True when you are stopped at the gate.
+  // caseGate(): sent away while you were out, you are stopped as you come home.
+  caseGate() {
+    const e = (((this.state.village || {}).betrayal || {}).unheard || []).find(x => this.isPlayer(x.vid));
+    return !!e && e.path === 'exile' && this.playerJudged(e) === 'gate';
+  },
+  // caseHome(): home and let in, you hear how it went, or that you're named.
+  // Said last, after the welcome, so it is what the screen shows.
   caseHome() {
     const b = (this.state.village || {}).betrayal || {}, e = (b.unheard || []).find(x => this.isPlayer(x.vid));
-    if (e && this.playerJudged(e) === 'gate') return true;
+    if (e) this.playerJudged(e);
     for (const c of (b.cases || [])) if (c.status === 'open' && !c.trial && c.accused.includes(this.villagerId)) this.casePlayerHears(c);
-    return false;
   },
   // playerJudged(e): what the moot decided without you reaches you, and lands.
   // Sent away, whoever is at the gate says it. Otherwise it is the one at
@@ -2379,16 +2388,18 @@
     drop();
     const t = c.trial, count = t ? ` ${t.finalGuilty} for guilty, ${t.total - t.finalGuilty} against.` : '';
     const knew = (c.wentOut || []).includes(me) ? ' They were told you knew, and that you went out anyway.' : '';
+    // What is said at the fire over a verdict was said without you.
+    const quiet = what => this.mootQuiet(['say', 'sysSay'], what);
     if (e.path === 'exile') {
-      this.say(`Somebody is standing at the gate, and they don't move aside. The moot sat without you.${count}${knew} You don't come back in.`);
-      this.exilePlayer('moot');
+      quiet(() => this.exilePlayer('moot'));
+      this.say(`Somebody is standing at the gate, and they don't move aside. The moot sat without you.${count}${knew} You don't come back in. You have what you carry. Be off Haven's ground by dawn, or they'll come.`);
     } else {
       const teller = here.reduce((a, b) => (this.pairAffinity(b, me) > this.pairAffinity(a, me) ? b : a));
       const said = { weregild: 'It went guilty, and there is a price. You pay it in the open, where everyone can see.', acquitted: 'It went not guilty.', advisory: 'There were too few to settle anything. It will come up again.' }[e.path] || 'It went guilty, and then nobody could agree what to do about it.';
       this.say(`${this.capFirst(this.disp(teller))} finds you and tells you. The moot sat without you.${count} ${said}${knew}`);
       if (e.path === 'weregild') this.playerWeregild();
     }
-    if (e.path !== 'advisory') this.syncJusticeAfterMoot(e.path);
+    if (e.path !== 'advisory') quiet(() => this.syncJusticeAfterMoot(e.path));
     return e.path === 'exile' ? 'gate' : 'told';
   },
   // playerWeregild(): the price comes out of your own body's stores, once.
@@ -7005,6 +7016,13 @@
 
 // ============ WRAPS (chain-safe: capture the current fn) ============
 (function attach() {
+  const _returnToVillage = Game.returnToVillage;
+  Game.returnToVillage = function () {
+    try { if (!this.over && this.caseGate()) return undefined; } catch (e) { console.warn('[moot] gate', e); }
+    const r = _returnToVillage.apply(this, arguments);
+    try { if (!this.over) this.caseHome(); } catch (e) { console.warn('[moot] home', e); }
+    return r;
+  };
   const _convoChoices = Game.convoChoices;
   Game.convoChoices = function (vid) {
     const base = _convoChoices ? _convoChoices.call(this, vid) : [];
