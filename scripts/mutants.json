@@ -48325,6 +48325,71 @@
      "cmd": "scripts/godpath/test-press-counts.js"
     }
    ]
+  },
+  {
+   "id": "freeze-read-blind",
+   "area": "instruments",
+   "why": "The bot no longer reads the sleep button's freezing warning: it sleeps exposed as before (cold 16, capable 92415).",
+   "file": "scripts/policies/freezing-read.js",
+   "find": "const WARN = /A freezing night/;\n",
+   "replace": "const WARN = /A freezing day/;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-freezing-read.js"
+    }
+   ]
+  },
+  {
+   "id": "freeze-read-no-home",
+   "area": "instruments",
+   "why": "Haven the next node over and a freezing night: the bot no longer walks home to the hall.",
+   "file": "scripts/policies/freezing-read.js",
+   "find": "    if (Math.max(Math.abs(Game.map.px - hx), Math.abs(Game.map.py - hy)) === 1) {\n",
+   "replace": "    if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-freezing-read.js"
+    }
+   ]
+  },
+  {
+   "id": "freeze-read-no-feed",
+   "area": "instruments",
+   "why": "The bot lights a fire and never feeds it: it dies before dawn and the night is exposed after all.",
+   "file": "scripts/policies/freezing-read.js",
+   "find": "      try { Game.feedFire(f.cx, f.cy); } catch (e) { err(st, 'feedFire', e); break; }\n",
+   "replace": "      break;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-freezing-read.js"
+    }
+   ]
+  },
+  {
+   "id": "freeze-read-not-called",
+   "area": "instruments",
+   "why": "capable's evening no longer answers the freezing warning.",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { FR.answerFreezingNight(Game, ctx); } catch (e) { note(ctx, 'freezing: ' + e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-freezing-read.js"
+    }
+   ]
+  },
+  {
+   "id": "freeze-read-no-tent",
+   "area": "instruments",
+   "why": "A packed tent in the pack and a freezing night: the bot no longer pitches it.",
+   "file": "scripts/policies/freezing-read.js",
+   "find": "        if (spot) { try { Game.pitchTent(spot.cx, spot.cy); } catch (e) { err(st, 'tent', e); } }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-freezing-read.js"
+    }
+   ]
   }
  ]
 }
