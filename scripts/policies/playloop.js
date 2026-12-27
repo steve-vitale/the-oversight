@@ -1393,6 +1393,16 @@ function water(P, ctx) {
     if (d && P.areaPrepare(d.cx, d.cy)) { P.areaDo(d.cx, d.cy, d.raw || d.label); bump(ctx, 'plDrinks'); }
     else if ((s.hydration ?? 100) < 55 && (s.water || []).length) { P.drinkWater(); bump(ctx, 'plBottleDrinks'); }
   }
+  // THIRSTY AT HAVEN BY DAY (w12 2026-12-26, the lead's check): the
+  // cistern's unboiled creek water, by the bedtime rule's own mark (Water
+  // under 30, no bottles left), whenever the stores' row offers it, not only
+  // at bedtime: a sensible player does not wait for dark at 0. PL_NOCREEK=1
+  // is the arm without creek water at all; PL_NODAYCREEK=1 keeps it to bedtime.
+  if (!process.env.PL_NOCREEK && !process.env.PL_NODAYCREEK && (s.hydration ?? 100) < 30 && !(s.water || []).length) {
+    let row = null;
+    try { row = (P.havenGatherings() || []).find(x => x.id === 'creekdrink' && x.ok !== false); } catch (e) { console.warn('[playloop bot] day creek row', e && e.message); }
+    if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }
+  }
   // Haven's well dry (the header's days of water: the cistern's clean side
   // under a day's cup a mouth), the bottles are the bearer's water at home
   // too: fill DRY_WELL_BOTTLES (w6 2026-12-18; the play loop has no Boil, so

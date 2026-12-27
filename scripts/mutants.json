@@ -42593,6 +42593,19 @@
      "cmd": "scripts/godpath/test-water-far.js"
     }
    ]
+  },
+  {
+   "id": "pl-day-creek-waits",
+   "area": "instruments",
+   "why": "Thirsty at Haven by day (Water under 30, no bottles), the play-loop bearer drinks the cistern's creek water from the stores' row, not only at bedtime.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }",
+   "replace": "if (false) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plDayCreekDrinks' : 'plCreekRefused'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-day-creek.js"
+    }
+   ]
   }
  ]
 }
