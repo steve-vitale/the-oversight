@@ -29873,8 +29873,8 @@
    "area": "brain",
    "why": "an accused who is out does not count towards the half",
    "file": "src/js/betrayal.js",
-   "find": "const present = here + accusedOut.length;",
-   "replace": "const present = here;",
+   "find": "const present = here + accusedOut.length + meOut;",
+   "replace": "const present = here + meOut;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-day-moot.js"
@@ -30801,6 +30801,149 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-case-told.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-hears-out",
+   "area": "conversation",
+   "why": "You, named while out, hear nothing until somebody says it",
+   "file": "src/js/betrayal.js",
+   "find": "    if (!c.knownToPlayer) return c; // out: you hear it when somebody tells you (casePlayerHears)",
+   "replace": "    if (!c.accused) return c;",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-untold-tried",
+   "area": "conversation",
+   "why": "Not told, you are not tried",
+   "file": "src/js/betrayal.js",
+   "find": "        if (out && !(c.told || {})[this.villagerId]) continue;",
+   "replace": "        if (out && !c.accused) continue;",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-told-waits",
+   "area": "conversation",
+   "why": "Told and out, Haven does not wait",
+   "file": "src/js/betrayal.js",
+   "find": "        if (out && !(c.told || {})[this.villagerId]) continue;",
+   "replace": "        if (out) continue;",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-hears-far",
+   "area": "conversation",
+   "why": "Nothing of a moot without you reaches you out there",
+   "file": "src/js/betrayal.js",
+   "find": "{ kept[k] = this[k]; this[k] = () => {}; }",
+   "replace": "{ kept[k] = this[k]; }",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-exiled-far",
+   "area": "conversation",
+   "why": "Sent away, you learn it at the gate",
+   "file": "src/js/betrayal.js",
+   "find": "{ if (!unheard.includes(vid)) this.exilePlayer('moot'); continue; }",
+   "replace": "{ this.exilePlayer('moot'); continue; }",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-past-gate",
+   "area": "conversation",
+   "why": "Sent away, you never come in",
+   "file": "src/js/game.js",
+   "find": "this.caseHome()) return; }",
+   "replace": "this.caseHome()) {} }",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-pays-far",
+   "area": "conversation",
+   "why": "The price is taken when you hear it",
+   "file": "src/js/betrayal.js",
+   "find": "          if (!unheard.includes(this.villagerId)) this.playerWeregild(); // out, they pay when they hear",
+   "replace": "          this.playerWeregild();",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-went-out-free",
+   "area": "conversation",
+   "why": "You knew, and went out: it weighs as it does for a villager",
+   "file": "src/js/betrayal.js",
+   "find": "    if (this.isPlayer(vid)) return !!(told && c.mootAbsent);",
+   "replace": "    if (this.isPlayer(vid)) return false;",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-second-case",
+   "area": "conversation",
+   "why": "No other case on you while one is judged and unheard",
+   "file": "src/js/betrayal.js",
+   "find": "some(e => this.isPlayer(e.vid))) return true; // judged",
+   "replace": "some(e => !e.vid)) return true; // judged",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-talk-knows",
+   "area": "conversation",
+   "why": "The talks offer nothing you couldn't know",
+   "file": "src/js/betrayal.js",
+   "find": "(x.playerRole !== 'bystander' && x.knownToPlayer !== false)",
+   "replace": "(x.playerRole !== 'bystander')",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
+    }
+   ]
+  },
+  {
+   "id": "accused-file-knows",
+   "area": "conversation",
+   "why": "No case file for what you haven't heard",
+   "file": "src/js/betrayal.js",
+   "find": "c.playerRole === 'accused' && c.knownToPlayer !== false && ",
+   "replace": "c.playerRole === 'accused' && ",
+   "checks": [
+    {
+     "cmd": "node scripts/godpath/test-player-accused-away.js"
     }
    ]
   },

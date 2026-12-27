@@ -9838,6 +9838,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       // PIN: you are at the village now (safe even when called without walking).
       try { this.map.px = this.state.village.px ?? 4; this.map.py = this.state.village.py ?? 4; } catch (e) {}
+      // Named in a case, or judged in one while out: you hear it as you come in, or at the gate and no further.
+      try { if (!this.over && this.caseHome && this.caseHome()) return; } catch (e) { console.warn('[moot] home', e); }
       // HEARD (w13): the bearer home tells what they saw out there.
       try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }
       // HOMECOMING (drifter loop, Steve 2026-10-06): walking back into Haven

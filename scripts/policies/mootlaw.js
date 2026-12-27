@@ -36,7 +36,7 @@ function liveCases(Game) {
     const bs = Game.betrayalState ? Game.betrayalState() : {};
     cases = (bs.cases || []).filter(c =>
       (c.status === 'open' || c.status === 'dormant') &&
-      (c.knownToPlayer || c.playerRole !== 'bystander'));
+      (c.knownToPlayer || (c.playerRole !== 'bystander' && c.knownToPlayer !== false)));
   } catch (e) {}
   return cases;
 }
