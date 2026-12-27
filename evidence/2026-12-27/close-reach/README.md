@@ -35,7 +35,8 @@ before, a run.
 | | capable | playloop |
 |---|---|---|
 | resident-days, shared window | +7.6 [-15.8, 38.5] | -1.3 [-4.5, 0.6] |
-| lost Havens (read.js: over and not won) | 2 to 4, +0.13 [0.00, 0.31] | 1 to 1, 0.00 [0.00, 0.00] |
+| lost Havens (Game.villageLost), deciding | 0 to 0, 0.00 [0.00, 0.00] | 0 to 0, 0.00 [0.00, 0.00] |
+| first read's count, any ending not won (a counting fault) | 2 to 4, +0.13 [0.00, 0.31] | 1 to 1, 0.00 [0.00, 0.00] |
 | Table wins | 14 to 12 | 15 to 15 |
 | bearer deaths in fights | 0 to 0 | 0 to 0 |
 | helpers dead in fights (with a beast) | 1 to 1 (1 to 1) | 9 to 11 (0 to 1) |
@@ -45,11 +46,14 @@ before, a run.
 - Only 5 of 32 pairs play out differently at all; the other 27 are byte for byte the
   same run. In these runs a beast whose blow reaches under 4 squares rarely meets the
   bearer from outside it (a line of length 5 or more already stopped at 4).
-- The two extra losses in capable (91802 and 91812) are not lost Havens: each was a
-  Table win on day 98 in the old arm and became a downgraded Table walk (a door lost)
-  on day 122 and 125, with 18 and 14 people alive. read.js counts any ending that is
-  not a win, as the earlier danger reads did. Two runs can't show a harm; they are what
-  to watch. The interval for capable's losses touches zero.
+- Recounted (lead, 2026-12-27): the first read counted any ending that was not a win as
+  a lost Haven, so a downgraded Table walk counted. The merge rule counts Game.villageLost.
+  The saved runs were reread, not rerun; `read.js` now decides on villageLost and prints
+  the old count beside it. No Haven was lost in either arm of either bot.
+- The old count's two extra in capable (91802 and 91812) were Table wins on day 98 in the
+  old arm that became downgraded Table walks (a door lost) on day 122 and 125, with 18
+  and 14 people alive. Table wins 14 to 12 is the thing to watch; two runs can't show a
+  harm.
 - Sixteen pairs see only a large harm; none was seen.
 - The card defect noted in the terms stands: "Back off" is listed twice on the fight
   card at 736 and 844 (k-close-reach's second screenshot), same text and squares.

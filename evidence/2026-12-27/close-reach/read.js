@@ -8,6 +8,10 @@ let s = 1; const rnd = () => { s = (s * 48271) % 2147483647; return s / 21474836
 const ci = v => { const m = []; for (let i = 0; i < 10000; i++) m.push(mean(v.map(() => v[Math.floor(rnd() * v.length)]))); m.sort((x, y) => x - y); return [m[250], m[9749]]; };
 const show = v => `${mean(v).toFixed(2)} [${ci(v).map(x => x.toFixed(2)).join(', ')}]`;
 const won = r => !!r.won || /^table-won/.test(r.runEnd || ''), fell = r => !!r.over && !won(r);
+// A lost Haven is Game.villageLost (goals-probe's communityLost / runEnd village-lost), as the
+// merge rule says. The first read counted any ending not won (fell), so a downgraded Table walk
+// counted as a lost Haven: a counting fault, fixed openly; the old count is printed beside.
+const lostH = r => !!r.communityLost || /^village-lost/.test(r.runEnd || '');
 const out = {};
 for (const pol of ['capable', 'playloop']) {
   const P = [];
@@ -25,14 +29,15 @@ for (const pol of ['capable', 'playloop']) {
   }
   const win = P.map(([x, y]) => { const T = E.pairWindow(x, y); return sum(y.residentsByDay.slice(0, T)) - sum(x.residentsByDay.slice(0, T)); });
   const two = f => `${sum(P.map(p => f(p[0])))} -> ${sum(P.map(p => f(p[1])))}`;
-  const rdCI = ci(win), lostCI = ci(P.map(([x, y]) => fell(y) - fell(x)));
+  const rdCI = ci(win), lostCI = ci(P.map(([x, y]) => lostH(y) - lostH(x)));
   console.log(`\n${pol}: ${P.length} pairs`);
   console.log(`  DECIDES resident-days, shared window, after minus before, a run: ${show(win)}`);
-  console.log(`  DECIDES lost Havens ${two(r => +fell(r))}; paired difference a run ${show(P.map(([x, y]) => fell(y) - fell(x)))}`);
+  console.log(`  DECIDES lost Havens (villageLost) ${two(r => +lostH(r))}; paired difference a run ${show(P.map(([x, y]) => lostH(y) - lostH(x)))}`);
+  console.log(`  old count, any ending not won (not deciding): ${two(r => +fell(r))}; ${show(P.map(([x, y]) => fell(y) - fell(x)))}`);
   console.log(`  verdict: ${rdCI[1] < 0 || lostCI[0] > 0 ? 'FAILS its terms' : 'passes its terms'}`);
   console.log(`  bearer deaths in fights ${two(r => r.bearerFightDeaths)} (in monster fights ${two(r => r.bearerMonsterFightDeaths)}); bearer down at all ${two(r => r.bearerDowns)}`);
   console.log(`  helpers dead in fights ${two(r => r.helperFightDeaths)} (in monster fights ${two(r => r.helperMonsterFightDeaths)})`);
   console.log(`  Table wins ${two(r => +won(r))}; whole-run resident-days ${two(r => r.residentDays)}; people dead ${two(r => r.humanDeaths)}; monster fights ${two(r => r.monsterFights)}; days ${two(r => r.residentsByDay.length)}`);
-  out[pol] = { pairs: P.length, rdWindow: { mean: mean(win), ci: rdCI }, lost: { before: sum(P.map(p => +fell(p[0]))), after: sum(P.map(p => +fell(p[1]))), ci: lostCI } };
+  out[pol] = { pairs: P.length, rdWindow: { mean: mean(win), ci: rdCI }, lost: { before: sum(P.map(p => +lostH(p[0]))), after: sum(P.map(p => +lostH(p[1]))), ci: lostCI }, notWonOld: { before: sum(P.map(p => +fell(p[0]))), after: sum(P.map(p => +fell(p[1]))) } };
 }
 if (process.env.JOUT) fs.writeFileSync(process.env.JOUT, JSON.stringify(out));
