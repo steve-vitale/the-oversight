@@ -63,3 +63,17 @@ Arms (frozen git-archive roots, each with ROOT-COMMIT):
   is empty).
 Seeds 76801-76816, 90 days, SIM_LANDING=varied, as above. Neutrality on
 76801 for each arm and bot, as above.
+
+AMENDMENT 2 (w12, 2026-12-26, written before any run; the lead's check of
+the probe). The play-loop bot sat at Water 0 through a day on 84101 while
+the stores' row offered the cistern's creek water: its creek rule ran only
+at bedtime. 4ec5a03263 (agent/w12-drinkbot, on lead/next 5566e632aa) drinks
+it by day at the same mark (Water under 30, no bottles left). Both arms carry
+it; these arms replace amendment 1's. Every other term stands.
+
+Arms (frozen git-archive roots, each with ROOT-COMMIT):
+  A = 4ec5a03263 (lead/next 5566e632aa + the bot rule)
+  B = a1fa4ae052 (agent/w12-water joined, + the bot rule)
+  scripts/policies/*, scripts/goals-probe.js and scripts/sim-harness.js are
+  byte-identical between A and B (git diff 4ec5a03263 a1fa4ae052 on them is
+  empty).
