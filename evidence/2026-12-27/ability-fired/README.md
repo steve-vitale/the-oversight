@@ -81,5 +81,13 @@ Proof:
 ## Not done here
 
 - **goals-eval was not run.** The witness change affects gameplay and has not been measured on a panel. Follow-up 4's panel (seeds 92601-92616) can carry it, or the lead can run goals.
-- **A refusal after the burn still costs food.** That covers herbal_remedy "Not sick", purify "Not poisoned", compost_king, cannibal_frenzy and a field_medicine refusal. The foodPower comment says "refusals burn nothing"; only time_skip's and echo_location's refusals are checked before the burn. This branch leaves that unchanged and only makes the line honest. Whether to refund is a survival lever, so it is left for a decision.
-- **placeSkillDo and app.js `data-activate` ignore the return.** placeSkillDo reports `{ok:true, ran:true}` and `data-activate` says "Activated." even on a refusal. They could now read it. That is not changed here.
+- (Both settled in the next section on the lead's call.)
+
+## Refusals made honest (the lead's call, same branch)
+
+- **Food on a refusal.** foodPower now gives back the tier cost when a legacy branch refuses after the burn: herbal "Not sick", purify "Not poisoned", compost_king, cannibal_frenzy, a treatment already used. This is what its own comment always said. A refunded refusal prints no bill line; the refusal line says why. Dowsing on dry ground still pays, by design (test-dowsing).
+- **placeSkillDo** returns `{ok:false, why:'refused'}` for a refused press. The play loop shows only `r.line`, so nothing on screen changes.
+- **app.js `data-activate`** says "Not done." on a refusal. No element in src renders `data-activate`, so this handler is unreachable today.
+- **Screen.** These refusals cannot be reached by touch: each one's button is disabled with its reason (abilityActions.js `_legacyActivatables` mirrors the branch's refusals). The one bill line still reachable, dowsing on dry ground, is rechecked by `a-dowse-dry-bill` at 736 and 844.
+- **Proof:** test-activate-fired 14/0. Field medicine and herbal refusals keep their food; the control is dowsing dry, which still pays exactly its line. placeSkillDo gives not ok on a refusal; the control is a dowse that takes.
+- **Mutants killed:** refusal-refund-dropped, refusal-refund-pays-dowsing-back and placeskill-refusal-as-run. Re-pointed and killed: activate-refusal-told-as-success and own-actions-not-run.

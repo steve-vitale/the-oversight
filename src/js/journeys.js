@@ -1406,15 +1406,16 @@
         .map(a => ({ id: a.id, name: a.name, desc: a.desc || '', context: a.context || null, available: !!a.available, why: a.why || null }));
     },
     // Use one, through the same call the classic bar makes (activateAbility).
-    // -> {ok, ran} | {ok:false, why}
+    // -> {ok, ran} | {ok:false, why}. A press its own branch refuses (the
+    // game says why) is a refusal, not a run (w10 2026-12-27).
     placeSkillDo(id) {
       const a = G.placeSkillActions().find(x => x.id === id);
       if (!a) return { ok: false, why: 'not offered' };
       if (!a.available) return { ok: false, why: a.why || 'not now' };
-      G.activateAbility(id);
+      const r = G.activateAbility(id);
       // What the action taught is this place's (C3).
       try { settleLessons(null); } catch (e) { console.warn('[journeys] lessons', e); }
-      return { ok: true, ran: true };
+      return r === false ? { ok: false, why: 'refused' } : { ok: true, ran: true };
     },
 
     // The evening fire: the day at Haven runs to dusk on the game's own

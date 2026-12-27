@@ -1530,8 +1530,8 @@
    "area": "abilities",
    "why": "a press is answered but the skill never runs",
    "file": "src/js/journeys.js",
-   "find": "      G.activateAbility(id);\n      // What the action taught",
-   "replace": "      void 0;\n      // What the action taught",
+   "find": "      const r = G.activateAbility(id);\n      // What the action taught",
+   "replace": "      const r = void 0;\n      // What the action taught",
    "checks": [
     {
      "cmd": "scripts/test-playloop-own-actions.js"
@@ -45837,8 +45837,8 @@
    "area": "abilities",
    "why": "a legacy refusal after the food burn must state only the food it took, not a treatment",
    "file": "src/js/foodPower.js",
-   "find": "        if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);\n",
-   "replace": "        if (false) this.say(`(\\u2212${kc} kcal spent.)`);\n",
+   "find": "        else if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "replace": "        else if (false) this.say(`(\\u2212${kc} kcal spent.)`);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-activate-fired.js"
@@ -45946,6 +45946,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-dropped",
+   "area": "abilities",
+   "why": "a legacy press its own branch refuses burns no food (foodPower: refusals burn nothing)",
+   "file": "src/js/foodPower.js",
+   "find": "      if (refunded) s.kcal += kc;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-pays-dowsing-back",
+   "area": "abilities",
+   "why": "dowsing on dry ground spends its food by design; only a refusal is given back",
+   "file": "src/js/foodPower.js",
+   "find": "      const refunded = r === false && id !== 'dowsing';",
+   "replace": "      const refunded = r === false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "placeskill-refusal-as-run",
+   "area": "journeys",
+   "why": "the play loop is told a refused press as a refusal, not a run",
+   "file": "src/js/journeys.js",
+   "find": "      return r === false ? { ok: false, why: 'refused' } : { ok: true, ran: true };",
+   "replace": "      return { ok: true, ran: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
     }
    ]
   }

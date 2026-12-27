@@ -331,7 +331,8 @@
   // dowsing, echo_location). Hunger-gated like everything else. blood_magic
   // is the kcal SOURCE — its price is HP, never kcal. The others burn their
   // tier cost; refusals burn nothing (time_skip's two refusal conditions and
-  // echo_location's 1/day are checked first so the burn only lands on fire).
+  // echo_location's 1/day are checked first; any other branch's refusal is
+  // given back after it answers; dowsing on dry ground still pays).
   const _activateAbility = Game.activateAbility;
   Game.activateAbility = function (id, target) {
     try {
@@ -355,11 +356,19 @@
       try { r = _activateAbility.call(this, id, target); } finally { this._foodBill = 0; }
       const ab = ((this.data || {}).abilities || []).find(a => a.id === id);
       const native = r === false ? 0 : (((ab || {}).legacyCost || {}).kcal || 0);
+      // REFUSALS BURN NOTHING (w10 2026-12-27, the lead's call): a press its
+      // own branch refuses (herbal "Not sick", purify "Not poisoned",
+      // nothing to bury, no dead in reach, a treatment already used) gives
+      // the food back; the refusal line already said why. Dowsing is the
+      // exception by design: the stick is held and the food is spent even
+      // on dry ground (test-dowsing).
+      const refunded = r === false && id !== 'dowsing';
+      if (refunded) s.kcal += kc;
       try {
-        // A refusal after the burn (dowsing on dry ground, a treatment
-        // already used) states only the food it took: nothing became
-        // anything (w10 2026-12-27; it was always told as a success).
-        if (r === false) this.say(`(\u2212${kc} kcal spent.)`);
+        // Dowsing on dry ground states only the food it took: nothing
+        // became anything (it was always told as a success).
+        if (refunded) { /* nothing spent, nothing to bill */ }
+        else if (r === false) this.say(`(\u2212${kc} kcal spent.)`);
         else if (id === 'field_medicine') {
           const healingAfter = this._feastPreHp();
           const restored = Math.max(0, (healingAfter.fighter ?? healingAfter.scholar) - (healingBefore.fighter ?? healingBefore.scholar));

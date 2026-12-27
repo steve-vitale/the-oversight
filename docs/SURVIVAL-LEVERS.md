@@ -3081,7 +3081,12 @@ Survival-affecting through the party's witness: a party beside the bearer
 now witnesses a fired legacy press (npcWitnessAbility), which it never did
 (null read as "not used"), so villagers can learn these abilities by
 watching. A refused legacy press no longer runs the feasted form (its heal
-bonus measured 0 HP, but in a fight it marked a feasted combat use). The
-food burn on a refusal is unchanged; its line now says only what it took.
-Not measured on a panel: an agent change on the lead's follow-up 1 of the
-ability census (evidence/2026-12-27/ability-census), not Steve's words.
+bonus measured 0 HP, but in a fight it marked a feasted combat use).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The food a refused legacy press costs | foodPower.js activateAbility | the tier cost was burned before the branch answered, refusal or not (except time_skip's and echo_location's prechecked refusals) | given back when the branch refuses (herbal "Not sick", purify "Not poisoned", compost_king, cannibal_frenzy, a treatment already used); dowsing on dry ground still pays, by design |
+
+Agent changes on the lead's calls (census follow-up 1; refusals honest),
+not Steve's words. Measured together on fresh seeds 93001-93016
+(evidence/2026-12-27/ability-fired-panel).
