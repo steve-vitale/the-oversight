@@ -19092,6 +19092,71 @@
    ]
   },
   {
+   "id": "weregild-from-nobody",
+   "area": "conversation",
+   "why": "a villager's price is made from nothing again",
+   "file": "src/js/betrayal.js",
+   "find": "    if (!this.isPlayer(id)) return this.pantryTakeIn(this.ownStoreTake(id, want));",
+   "replace": "    if (!this.isPlayer(id)) { this.stockPantry(want, 'Weregild'); return want; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weregild-paid.js"
+    }
+   ]
+  },
+  {
+   "id": "weregild-pack-kept",
+   "area": "conversation",
+   "why": "your price reaches Haven and stays in your pack too",
+   "file": "src/js/betrayal.js",
+   "find": "      it.units -= n; got += n * it.kcalEach;\n      this.depositPantryPieces",
+   "replace": "      got += n * it.kcalEach;\n      this.depositPantryPieces",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weregild-paid.js"
+    }
+   ]
+  },
+  {
+   "id": "weregild-short-unsaid",
+   "area": "conversation",
+   "why": "a price that falls short is not said to",
+   "file": "src/js/betrayal.js",
+   "find": "    if (!(price.left > 0) || !price.payers.length) return '';",
+   "replace": "    return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weregild-paid.js"
+    }
+   ]
+  },
+  {
+   "id": "weregild-old-save-again",
+   "area": "conversation",
+   "why": "a case an older save already paid is paid again",
+   "file": "src/js/betrayal.js",
+   "find": "paid: c.weregildDone ? 3000 : 0 }",
+   "replace": "paid: 0 }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weregild-paid.js"
+    }
+   ]
+  },
+  {
+   "id": "weregild-takes-the-spoiled",
+   "area": "conversation",
+   "why": "food that has turned counts toward your price",
+   "file": "src/js/betrayal.js",
+   "find": " && i.edible !== false && !this.isSpoiled(i));",
+   "replace": " && i.edible !== false);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-weregild-paid.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",
@@ -30738,8 +30803,8 @@
    "area": "conversation",
    "why": "two accused who hear at different times pay the one price twice",
    "file": "src/js/betrayal.js",
-   "find": "    if (c.weregildDone) return;",
-   "replace": "",
+   "find": "    const left = () => Math.max(0, g.owed - g.paid);",
+   "replace": "    const left = () => 3000;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-judged-away.js"

@@ -21,6 +21,7 @@
 //   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
 //   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - mootUnheard(c) -> [id]: the accused who are not at Haven as the verdict falls
+//   - weregildPaid(c, payers) -> {paid, left, by, payers} / weregildFrom(id, want) -> kcal / weregildSaid(price) -> line: the price of staying, out of the payers' own food (a villager's store, your pack), once a case; what nobody has falls short and is said
 //   - mootWordWait(c, vid, what) / mootWordTick() / mootGate(vid) -> bool: what was decided about someone while they were out waits for them: told by the person at Haven they are closest to, or, sent away, found at the gate
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
@@ -2264,7 +2265,7 @@
     const v = this.state.village, t = v.trust = v.trust || {}, me = this.villagerId, vid = e.vid, c = this.getCase(e.caseId);
     const lose = { weregild: 20, cold_war: 25 }[e.path];
     if (lose) t[vid] = Math.max(0, (t[vid] || 10) - lose);
-    if (e.path === 'weregild' && c) this.weregildPaid(c);
+    const price = e.path === 'weregild' && c ? this.weregildPaid(c, [vid]) : null;
     if (e.vote === 'guilty') this.recordGrievance(vid, me, 'voted_guilty', 22);
     else if (e.vote === 'acquit') { this.bumpTrust(vid, 6); this.remember(vid, 'moot_vote', 'you voted to acquit them at the moot'); }
     const blames = !e.sat && e.caller && e.caller !== vid && (this.isPlayer(e.caller) || v.roster.includes(e.caller));
@@ -2272,17 +2273,48 @@
     if (!this.mootAttends(me)) return;
     const said = { weregild: 'It went guilty, and there is a price. They pay it in the open, where everyone can see.', acquitted: 'It went not guilty.', advisory: 'There were too few to settle anything.', spared: 'It went guilty, but they talked first, and they can stay.' }[e.path] || 'It went guilty, and then nobody could agree what to do about it.';
     let line = `${this.capFirst(this.disp(teller))} finds ${this.disp(vid)} and tells them. ${e.sat ? 'The count came after they left.' : 'The moot sat without them.'} ${said}`;
+    if (price) line += this.weregildSaid(price);
     if (e.vote) line += ` They hear how you voted, too.`;
     if (blames) line += this.isPlayer(e.caller) ? ` They look across at you. You're the one who called it without them.` : ` Then they ask who couldn't wait for them, and it's ${this.disp(e.caller)}.`;
     this.say(line);
   },
-  // weregildPaid(c): a villager's price reaches the pantry, once a case.
-  weregildPaid(c) {
-    if (c.weregildDone) return;
-    c.weregildDone = true;
+  // weregildPaid(c, payers) -> {paid, left, by}: the price of staying, one for
+  // the case, out of what the payers really have (the lead 2026-12-27): a
+  // villager's own store at Haven, your pack. The real food moves, with its age
+  // and its kind; nothing is made. Between several, an even share each, then
+  // whoever has more covers the rest. What nobody has falls short, and is said.
+  // Someone who hears of it later pays what is still missing. (weregildDone: an
+  // older save's case, already paid.)
+  weregildPaid(c, payers) {
+    const g = c.weregild = c.weregild || { owed: 3000, paid: c.weregildDone ? 3000 : 0 }, ids = (payers || []).slice(), by = {};
+    const left = () => Math.max(0, g.owed - g.paid);
+    const pay = (id, want) => { const k = want > 0 ? this.weregildFrom(id, want) : 0; g.paid += k; by[id] = (by[id] || 0) + k; };
+    ids.forEach((id, i) => pay(id, Math.ceil(left() / (ids.length - i))));
+    for (const id of ids) pay(id, left());
     const v = this.state.village;
-    if (typeof this.stockPantry === 'function') this.stockPantry(3000, 'Weregild');
-    else v.pantryKcal = (v.pantryKcal || 0) + 3000;
+    v.pantryKcal = (v.pantry || []).reduce((n, i) => n + (i.kcalEach || 0) * (i.units || 0), 0);
+    return { paid: ids.reduce((n, id) => n + by[id], 0), left: left(), by, payers: ids };
+  },
+  // weregildFrom(id, want) -> kcal: whole pieces, the soonest to turn first.
+  weregildFrom(id, want) {
+    if (!this.isPlayer(id)) return this.pantryTakeIn(this.ownStoreTake(id, want));
+    const s = this.state.scholar, v = this.state.village; let got = 0;
+    const food = (s.inventory || []).filter(i => i.kcalEach > 0 && i.units > 0 && !i.bonded && !i.bookId && i.edible !== false && !this.isSpoiled(i));
+    for (const it of food.sort((x, y) => (x.spoilDay == null ? Infinity : x.spoilDay) - (y.spoilDay == null ? Infinity : y.spoilDay) || 0)) {
+      if (got >= want) break;
+      const n = Math.min(it.units, Math.ceil((want - got) / it.kcalEach));
+      it.units -= n; got += n * it.kcalEach;
+      this.depositPantryPieces(v, { ...it, units: n }, 500);
+    }
+    s.inventory = (s.inventory || []).filter(i => !food.includes(i) || i.units > 0);
+    return got;
+  },
+  // weregildSaid(price): what was seen of it, when it was not all there.
+  weregildSaid(price) {
+    if (!(price.left > 0) || !price.payers.length) return '';
+    const one = price.payers.length === 1, you = one && this.isPlayer(price.payers[0]);
+    if (!price.paid) return you ? ' You have no food on you to give. The price is said again, and nobody sets anything down.' : ' They have no food put by to give. The price is said again, and nobody sets anything down.';
+    return you ? ' You turn out the food in your pack. It falls short of the price, and everyone can see it does.' : ` They bring out ${one ? 'what they had put by' : 'what they have between them'}. It falls short of the price, and everyone can see it does.`;
   },
   // bribe a voter. Expensive, secret, detonable.
   // bribe price: temperament sets the tag. Extracted so the choice gating
@@ -3019,28 +3051,21 @@
       for (const id of unheard) this.say(`${this.capFirst(this.disp(id))} isn't here to be told. It waits for them.`);
       if (hear.length) this.say(`Food, work, public apology — ${namesCap} ${wergildVerb} it in the open, where everyone can see. The price of staying.`);
       try {
-        // the accused pays — once. (BREAK-IT social r11 2026-10-10: the old
-        // leading block stocked 3000 to the pantry unconditionally and the
-        // payer blocks stocked ANOTHER 3000 each — every weregild minted
-        // 3000-6000 kcal from thin air on top of the real payment. One
-        // sentence, one 3000-kcal payment: the village receives exactly what
-        // the accused pays.)
-        // the player pays from their own stores — it has to hurt.
-        // ABSENTIA (break-it social r6 2026-10-09): a moot fired for an
-        // already-exiled player (open case + exile via a non-moot path)
-        // silently drained 3000 kcal from a pack walking the wilds — the
-        // village can't collect from someone who isn't there, and the
-        // sentence line is spoken to an empty fire. No payer, no payment.
-        if (c.accused.includes(this.villagerId) && !this.state.scholar.exiled) {
-          const s = this.state.scholar;
-          if (typeof this.stockPantry === 'function') this.stockPantry(3000, 'Weregild');
-          else v.pantryKcal = (v.pantryKcal || 0) + 3000;
-          if (typeof s.kcal === 'number') s.kcal = Math.max(0, s.kcal - 3000);
-          try { this.justiceState().amendsCredit = (this.justiceState().amendsCredit || 0) + 30; } catch (e) {}
-        } else if (!c.accused.includes(this.villagerId) && hear.length) this.weregildPaid(c);
+        // ONE SENTENCE, ONE PRICE, out of the payers' own food (weregildPaid).
+        // Until 2026-12-27 a villager's 3000 kcal came from nobody's stores,
+        // and yours was 3000 in the pantry for whatever your belly held.
+        // ABSENTIA (break-it social r6 2026-10-09): the village can't collect
+        // from an exile who isn't there.
+        const payers = hear.filter(a => !(this.isPlayer(a) && this.state.scholar.exiled));
+        if (payers.length) {
+          const price = this.weregildPaid(c, payers), said = this.weregildSaid(price).trim();
+          if (said) this.say(said);
+          // amends are what was paid, as with restitution (justice.js)
+          if (payers.some(a => this.isPlayer(a))) { const j = this.justiceState(); j.amendsCredit = (j.amendsCredit || 0) + Math.min(30, Math.round((c.weregild.paid || 0) / 100)); }
+        }
         const t = v.trust || {};
         for (const a of hear) t[a] = Math.max(0, ((t[a]) || 10) - 20);
-      } catch (e) {}
+      } catch (e) { console.warn('[moot] weregild', e); }
     } else if (path === 'schism') {
       this.say(`No agreement. The village splits — not in houses, in fires. Two circles now, and the space between them.`);
       try {
