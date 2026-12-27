@@ -53,6 +53,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   ok('size orders the apex: buffalo over lion over bengal tiger over wolf', threat('african_buffalo') > threat('lion') && threat('lion') > threat('bengal_tiger') && threat('bengal_tiger') > threat('gray_wolf'), J(['african_buffalo', 'lion', 'bengal_tiger', 'gray_wolf'].map(threat)));
   ok('a small venomless biter is less than a big one: honey badger under jaguar', threat('honey_badger') < threat('jaguar'), J([threat('honey_badger'), threat('jaguar')]));
 
+  // venom, not size: a snake too small to carry home still bites as a whole one
+  for (const id of ['cottonmouth', 'gila_monster', 'timber_rattlesnake']) {
+    const an = def(id), w = cfg.defense[Game.closeDefenseOf(id)] * cfg.threatBy.cornered;
+    ok(id + ' (venom: ' + an.venom + ') carries its venom up close: bite x cornered, whatever its size', near(threat(id), w), J([threat(id), w]));
+  }
+  const cm = def('cottonmouth'), cm0 = cm.calories;
+  cm.calories = 400000; const cmBig = threat('cottonmouth'); cm.calories = cm0;
+  ok('a venomous body does not scale its danger', near(cmBig, threat('cottonmouth')), J([cmBig, threat('cottonmouth')]));
+  const vn0 = cm.venom; delete cm.venom; const cmDry = threat('cottonmouth'); cm.venom = vn0;
+  ok('the same 0-kcal snake without venom in its data brings nothing up close', cmDry === 0, J(cmDry));
+
   // the real trip home: a medium hunter alone, a macaque kill, then a lion
   const hav = Game.havenNodeXY(); Game.map.px = hav.x; Game.map.py = hav.y;
   v.health = v.health || {}; v.needs = v.needs || {};
@@ -73,6 +84,8 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   };
   const rm = hunt('rhesus_macaque');
   ok('an ordinary hunter (competence 1, unarmed) alone brings a macaque home unhurt', rm.home && rm.wound === 0, J(rm));
+  const rc = hunt('cottonmouth');
+  ok('the same hunter alone at a cottonmouth kill is bitten', rc.home && rc.wound > 0, J(rc));
   const rl = hunt('lion');
   ok('the same hunter alone at a lion kill is wounded', rl.home && rl.wound > 0, J(rl));
   Game.villagerCompetence = vc0;

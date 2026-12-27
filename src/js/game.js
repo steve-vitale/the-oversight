@@ -7495,7 +7495,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // catching word (lead 2026-12-27: close danger from body size)
       const cc = ((((this.data.characterGen || {}).workFood) || {}).carry) || {};
       const load = num(cc, 'kg', 20) * num(cc, 'kcalPerKg', 1000);
-      const size = Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));
+      // a venomous animal (animals.json venom) brings its venom, not its
+      // body: a snake too small to carry home still bites as a whole one
+      // (lead 2026-12-27)
+      const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));
       let base = def ? num(cfg.defense, def, 1) * size : 0;
       if (turns) base = Math.max(base, num(cfg, 'dangerous', 1));
       if (!(base > 0)) return none;

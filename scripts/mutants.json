@@ -45603,8 +45603,8 @@
    "area": "brain",
    "why": "Size is a length: the cube root of the body, not the body itself.",
    "file": "src/js/game.js",
-   "find": "const size = Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
-   "replace": "const size = (Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "find": "const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
+   "replace": "const size = an.venom ? 1 : (Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));",
    "checks": [
     {
      "cmd": "scripts/test-hunt-close-size.js"
@@ -45621,6 +45621,45 @@
    "checks": [
     {
      "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-size-venom-by-size",
+   "area": "brain",
+   "why": "A venomous animal brings its venom up close, not its size: a 0-kcal snake still bites.",
+   "file": "src/js/game.js",
+   "find": "const size = an.venom ? 1 : Math.cbrt(",
+   "replace": "const size = Math.cbrt(",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-close-size.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-bobcat-none",
+   "area": "prey",
+   "why": "A bobcat turns on its hunter with its own claws.",
+   "file": "src/data/animals.json",
+   "find": "\"behavior\": \"stalker\",\r\n    \"closeDefense\": \"claws\",",
+   "replace": "\"behavior\": \"stalker\",",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
+    }
+   ]
+  },
+  {
+   "id": "close-defense-dhole-none",
+   "area": "prey",
+   "why": "A dhole turns on its hunter with its own bite.",
+   "file": "src/data/animals.json",
+   "find": "\"closeDefense\": \"bite\",\r\n    \"behaviorDesc\": \"Hunts in disciplined packs",
+   "replace": "\"behaviorDesc\": \"Hunts in disciplined packs",
+   "checks": [
+    {
+     "cmd": "scripts/test-close-defense-data.js"
     }
    ]
   }
