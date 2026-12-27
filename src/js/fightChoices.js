@@ -972,7 +972,9 @@
         // before that only how it looks (coordinator's call from canon,
         // 2026-12-16: "If you don't know, it doesn't show.").
         // A stranger is a person: how they carry themselves shows (apBearing).
-        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace()) : null,
+        // So is a villager who turned on you (party.js tbPanicBearing).
+        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace())
+          : (m.kind === 'hostile' && m.villagerId && G.tbPanicBearing ? (G.tbPanicBearing(m) || null) : null),
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.

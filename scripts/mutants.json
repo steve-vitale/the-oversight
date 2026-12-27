@@ -41917,6 +41917,76 @@
      "cmd": "scripts/test-seed-words.js"
     }
    ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-yield-losing",
+   "why": "They give up only when losing.",
+   "file": "src/js/party.js",
+   "find": "if (!h._yielded && hpFrac < yieldAt && losing && fear < 50)",
+   "replace": "if (!h._yielded && hpFrac < yieldAt && fear < 50)",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-yield-fear",
+   "why": "The frightened run instead of giving up.",
+   "file": "src/js/party.js",
+   "find": "if (!h._yielded && hpFrac < yieldAt && losing && fear < 50)",
+   "replace": "if (!h._yielded && hpFrac < yieldAt && losing)",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-freeze-once",
+   "why": "A hard blow freezes them once a fight.",
+   "file": "src/js/party.js",
+   "find": "if (!h._froze && hpFrac < 0.5 && shock > 0",
+   "replace": "if (hpFrac < 0.5 && shock > 0",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-freeze-temper",
+   "why": "The cautious freeze at a lighter blow.",
+   "file": "src/js/party.js",
+   "find": "const shockAt = (cautious ? 0.15 : bold ? 0.4 : 0.25) - fear / 200;",
+   "replace": "const shockAt = 0.25 - fear / 200;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-panic-read.js"
+    }
+   ],
+   "id": "panic-bearing-shown",
+   "why": "How a villager who turned on you carries themselves shows before you act.",
+   "file": "src/js/fightChoices.js",
+   "find": "(G.tbPanicBearing(m) || null)",
+   "replace": "null",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
   }
  ]
 }

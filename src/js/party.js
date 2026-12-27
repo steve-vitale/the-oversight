@@ -38,7 +38,10 @@
 //   - villagerNightScent(vid, x, y) -> null | {m, kind}: the same night for someone out on an expedition with raw meat (villager-agency.js expeditionLeg)
 //   - meatTale(vid) -> someone comes home without their meat and tells it; the hall and you know from then on
 //   - nightScent() -> null | {m, kind}: asleep in the open with raw meat, what is near and hunts it comes in (Game.sleep)
+//   - tbPanicRead(h, foe) -> {act: 'yield'|'freeze'|'flee'|null, why}: what a villager hostile does when it goes badly, from temper, wounds, the blow since their last turn, fear and who is winning (no roll)
+//   - tbPanicBearing(h) -> how a villager hostile looks, in words anyone can see ('frightened', 'close to giving up', 'shaken', 'set on this')
 // rules:
+//   - panic_from_causes: a villager hostile yields below their line (bold 0.12, cautious 0.45, else 0.3) when losing and not frightened, freezes once a fight when the blow since their last turn took their shock line of them (cautious 0.15, bold 0.4, else 0.25, lower by fear/200), runs below 0.3 when losing or frightened and not rooted; no roll (Steve 2026-12-17: "Very few things dice-driven."), and the fight scene shows how they look (code: tbPanicRead/tbPanicBearing/tbHostileTurn)
 //   - meat_smells: raw meat is one more way to be found, by day on the move and by night asleep in the open; smoked or dried meat does not smell, a fire fed to last holds it off, nothing near means nothing comes (the next ground, two for a true nose on a strong smell); no roll (code: meatDraw, meatHunterNear, nightScent)
 //   - meat_smells_for_all: someone out overnight with raw meat is found by the same noses; whoever has learned it, from a night of their own or from the hall, keeps a fire (code: villagerNightScent, meatTale)
 //   - learned_first: the warning before sleep is said only once you know; the first time, the waking teaches it (code: knowsMeatSmell, game.js sleepPreview)
@@ -1250,6 +1253,50 @@
       return `🛡 ${rows}`;
     },
 
+    // ---------- PANIC, READ ----------
+    // tbPanicRead(h, foe) -> {act: 'yield'|'freeze'|'flee'|null, why}: what a
+    // villager hostile does when it goes badly, from who they are and the
+    // state they are in. No roll; the same person in the same state gives
+    // the same answer, and how they look says it (tbPanicBearing).
+    //   - yield: hurt below their line (bold 0.12, cautious 0.45, else 0.3),
+    //     losing (the one they face is in better shape) and not frightened
+    //     (fear under 50): they give up;
+    //   - freeze: once a fight, below half, when the blow since their last
+    //     turn took at least their shock line of them (cautious 0.15, bold
+    //     0.4, else 0.25), lower by fear / 200;
+    //   - flee: below 0.3, not rooted, and losing or frightened.
+    tbPanicRead(h, foe) {
+      const hpFrac = h.maxHp ? h.hp / h.maxHp : 1;
+      const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
+      const bold = temp === 'bold', cautious = temp === 'cautious';
+      let fear = 0;
+      try { fear = (this.npcNeeds && h.villagerId ? (this.npcNeeds(h.villagerId) || {}).fear : 0) || 0; } catch (e) { console.warn('[panic] fear', e); }
+      const foeFrac = foe && foe.maxHp ? foe.hp / foe.maxHp : 1;
+      const losing = foeFrac > hpFrac;
+      const shock = h.maxHp ? Math.max(0, ((h._hpPrev == null ? h.maxHp : h._hpPrev) - h.hp) / h.maxHp) : 0;
+      const yieldAt = bold ? 0.12 : cautious ? 0.45 : 0.3;
+      const shockAt = (cautious ? 0.15 : bold ? 0.4 : 0.25) - fear / 200;
+      if (!h._yielded && hpFrac < yieldAt && losing && fear < 50) return { act: 'yield', why: 'beaten' };
+      if (!h._froze && hpFrac < 0.5 && shock > 0 && shock >= shockAt) return { act: 'freeze', why: 'shock' };
+      if (!h._rooted && hpFrac < 0.3 && (losing || fear >= 50)) return { act: 'flee', why: fear >= 50 ? 'afraid' : 'losing' };
+      return { act: null, why: losing ? 'losing' : 'holding', fear, hpFrac, yieldAt };
+    },
+    // tbPanicBearing(h) -> how a villager hostile carries themselves, in words
+    // anyone can see: their face and their fight, never their temper's name.
+    tbPanicBearing(h) {
+      if (!h || h.kind !== 'hostile' || !h.villagerId || h.alienPid) return '';
+      if (h.enraged) return 'past hearing anyone';
+      let fear = 0;
+      try { fear = (this.npcNeeds ? (this.npcNeeds(h.villagerId) || {}).fear : 0) || 0; } catch (e) { console.warn('[panic] bearing fear', e); }
+      const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
+      const yieldAt = temp === 'bold' ? 0.12 : temp === 'cautious' ? 0.45 : 0.3;
+      const hpFrac = h.maxHp ? h.hp / h.maxHp : 1;
+      if (fear >= 50) return 'frightened';
+      if (h._froze) return 'shaken';
+      if (hpFrac < yieldAt + 0.1) return 'close to giving up';
+      return 'set on this';
+    },
+
     // ---------- HOSTILE TURN ----------
     // A betrayer's combat AI: human, not monster. Closes distance, strikes,
     // flees when losing. Never heals you — that's the whole point.
@@ -1270,6 +1317,12 @@
       const hpFrac = h.hp / h.maxHp;
       const temp = this.npcTemper ? this.npcTemper(h.villagerId) : 'steady';
       const bold = temp === 'bold', cautious = temp === 'cautious';
+      // PANIC, READ (w13 2026-12-26; Steve 2026-12-17: "Very few things
+      // dice-driven."): yield, freeze and flee come from who they are and the
+      // state they are in (tbPanicRead), not a coin. Read before the blow
+      // they just took is forgotten.
+      const panic = this.tbPanicRead(h, foe);
+      h._hpPrev = h.hp;
 
       // BEG: first time they're really hurt, the person comes out.
       // Nobody wants to be here. Not even them.
@@ -1287,8 +1340,7 @@
       }
       // YIELD: broken, they give up. Most human fights end here, not in death.
       // (Bold ones almost never yield. Cautious ones yield early.)
-      const yieldAt = bold ? 0.12 : cautious ? 0.45 : 0.3;
-      if (!h._yielded && hpFrac < yieldAt && Math.random() < 0.55) {
+      if (panic.act === 'yield') {
         h._yielded = true;
         h.yielded = true;
         const yields = [
@@ -1300,9 +1352,10 @@
         this.tbEnd('betrayal_yielded');
         return;
       }
-      // FREEZE: panic locks them up. (Cautious freeze more.)
-      const freezeCh = cautious ? 0.25 : bold ? 0.05 : 0.15;
-      if (hpFrac < 0.5 && Math.random() < freezeCh) {
+      // FREEZE: a blow that lands hard locks them up, once a fight.
+      // (Cautious freeze sooner, the frightened sooner still.)
+      if (panic.act === 'freeze') {
+        h._froze = true;
         const fr = [
           `${h.name} freezes. Just... stops. Staring at nothing.`,
           `${h.name} can't move. Panic has them by the throat.`,
@@ -1312,7 +1365,7 @@
         return;
       }
       // FLEE: losing badly? run. (existing)
-      if (!h._rooted && hpFrac < 0.3 && Math.random() < 0.4) {
+      if (panic.act === 'flee') {
         h.fled = true;
         this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
         const v = this.state.village;
