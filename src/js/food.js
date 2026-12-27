@@ -36,6 +36,7 @@
 //   - experimentWith()    (nibble: calorie/sickness knowledge without ID; bridges testCautiously)
 //   - bellyAfter(next)    (belly after an intake or cost: held to the cap; a belly a fallen cap left above it keeps what it holds and no intake raises it)
 // rules:
+//   - prey_flinch_is_a_line: a struck animal bolts when its fleeP passes 0.5 and holds otherwise, never a coin; preyReaction(a, true) reads it dry (Steve 2026-12-17 "Very few things dice-driven.") (code: food.js)
 //   - raw_penalty: true (code: food.js)
 //   - processing_required: true (code: food.js)
 //   - experiment_bridges: true (code: food.js — nibbles grant calSense/riskSense on the L0 entry, never identify; testCautiously reads entry.experiments)
@@ -2306,7 +2307,8 @@
     // FRAMEWORK (encounters.js owns the loop): descriptor-gated, awareness-
     // based. A calm animal can be caught flat-footed; a wary one explodes.
     // Bolting moves ONE tile (the chase is real); stamina runs out.
-    preyReaction(a) {
+    // dry: answer only whether it would bolt (the strike read, encounters.js encStrike); change nothing.
+    preyReaction(a, dry) {
       const s = this.state.scholar;
       const label = (this.encAnimalLabel ? this.encAnimalLabel(a) : 'an animal');
       const cap = (this.encCap ? this.encCap(label) : label);
@@ -2392,7 +2394,11 @@
       const waterPrey = this.encWaterPrey && this.encWaterPrey(a.id);
       // Water provides cover even in a one-cell pool; no land exit is required.
       if (!canBolt && !waterPrey) fleeP = Math.min(fleeP, 0.08);
-      if (Math.random() < fleeP) {
+      // FLINCH LINE (w13 2026-12-26; Steve 2026-12-17: "Very few things
+      // dice-driven."): it bolts when its alertness, with all of the above,
+      // passes the line; the chip's mood word shows the alertness before you act.
+      if (dry) return fleeP > 0.5;
+      if (fleeP > 0.5) {
         if (waterPrey) {
           this.encHideWaterPrey(a);
           a.boltedOnce = true; // this catch evaded a real strike

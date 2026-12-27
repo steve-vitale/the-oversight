@@ -61,12 +61,12 @@ causes you can read. Only a narrow middle uses a tally.
    this, both for the strike and for its chip word.
 2. **A clean shot** is a sure hit when the causes clearly favour you (odds
    of 0.7 or more). The chip says "a clean shot".
-3. **A sure miss** is when they clearly don't (odds of 0.2 or less). The
+3. **A sure miss** is when they clearly don't (odds of 0.1 or less). The
    chip names the main cause:
    - "it will hear you first" when its alertness is the reason;
    - "the wrong tool for it" when the tool is;
    - otherwise "beyond you yet".
-4. **A hard shot** is the narrow middle (between 0.2 and 0.7), where the
+4. **A hard shot** is the narrow middle (between 0.1 and 0.7), where the
    causes balance. The odds fill a per-species tally
    (`tallyCause('hunt', species, odds)`), and the strike lands when the
    tally reaches 1. The chip says "a hard shot".
@@ -79,8 +79,12 @@ causes you can read. Only a narrow middle uses a tally.
 **Kill rates.** Each build's long-run kill rate stays as near the old one as
 the causes allow, but it is not tuned to match:
 - strikes at 0.7 to 0.95 now always land;
-- strikes at 0.2 or less never land;
+- strikes at 0.1 or less never land;
 - the middle keeps its rate.
+
+The sure-miss line was first set at 0.2. It moved to 0.1 when building (agent
+decision): at 0.2 a deer could never be killed in test-hunt-fish-forage, so a
+whole species left the game. At 0.1 the deer stays a hard shot.
 
 Before the 16, the old and new kill rates per species on non-goal seeds will
 be reported here. Hunted kcal will also be split into the land's apex
@@ -131,3 +135,36 @@ Spawning comes after the hunt roll, per the lead.
      hunting (apex predators and other prey apart), hungry days, resident
      days, havens lost, deaths and wins (with the KNOWN FAULT note).
 3. Spawning, then the village rumor.
+
+## Terms for the paired 16 (committed before the first run)
+
+- **Arms.**
+  - Base: agent/w13-close-read at the commit named in run.sh.
+  - Candidate: agent/w13-hunt-read.
+  - Both are lean roots made by git archive, with the same bot files in both.
+  - Only encounters.js, food.js, fieldChoices.js, playloop-field.js and tests
+    differ.
+  - The same read-only observer (`hk.js`) runs in both.
+- **Seeds.** 93410 to 93425 (SIM_LANDING=varied).
+  - None appears in lead/next's evidence, scripts or docs.
+  - None is a goal seed (5001-5016), a confirm seed (50101-50164),
+    76001-76064 or 81001-81016.
+  - Neutrality runs on 93429; the per-species kill-rate report runs on
+    93426 to 93428 before the panel.
+- **Runs.** capable and playloop for 125 days: 64 runs, at most 3 processes.
+  Neutrality first (plain against observed, on both roots). If either
+  differs, the panel stops.
+- **Exposure first.** For each run, by species:
+  - strikes and kills;
+  - hunted kcal, with the land's apex predators (isRegionPredator) and other
+    prey apart;
+  - every carcass by how it was taken (hunted, trapped, netted, fished).
+- **Outcomes.** Paired by seed and policy, each with a bootstrap 95%
+  interval: resident days, havens lost, human deaths, hungry days,
+  low-pantry days, pantry at the end, and wins.
+  - A trip is an interval wholly on the harmful side for resident days,
+    havens lost or hungry days.
+  - A trip is investigated, never tuned on these seeds.
+  - Kill rates are reported old against new. They are not tuned to match.
+  - Win counts carry the KNOWN FAULT note: the bots see a Table price no
+    player sees.
