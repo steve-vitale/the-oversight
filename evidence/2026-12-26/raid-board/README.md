@@ -66,3 +66,31 @@ These runs say what a raid does to a run; they say nothing about how often one c
      (whole window) or lost Havens. That stops it; nothing else does by itself.
   5. Wins, told either way, never a verdict.
 - A fight that never ends, or is settled twice or not at all, is a fault and stops it.
+
+## Read once, first time (2026-12-27): no clear harm, and a fault in how four fights in ten ended
+
+All 64 runs in, no errors, every fight settled once. Reader output: `raid16-read-1.txt.gz`.
+
+| | capable base / board | playloop base / board |
+|---|---|---|
+| raids (prepared) | 64 (61) / 62 (60) | 57 (57) / 61 (61) |
+| fight, hold, give | 49, 4, 4 / 49, 1, 2 | 35, 0, 0 / 39, 0, 1 |
+| nobody there to answer | 13 / 10 | 24 / 21 |
+| fights fought | 43 by the line / 49 on the board | 33 / 39 |
+| bearers who died in one | 0 / 0 | 0 / 0 |
+| Haven's dead, hurt | 0, 124 of 340 / 0, 88 of 374 | 0, 106 of 280 / 0, 97 of 330 |
+| theirs dead, ran, gave up | 0 of 203 / 114, 14, 11 of 234 | 0 of 146 / 65, 10, 9 of 178 |
+| resident-days from the first raid | -20 [-88, 48] | -19 [-75, 36] |
+| resident-days, whole window | -20 [-88, 48] | -23 [-79, 33] |
+| lost Havens | 5 to 6, 0.06 [-0.35, 0.47] | 0 to 0 |
+| wins | 10 to 10 | 15 to 16 |
+
+- **The fault.** 35 of the 88 board fights ended "calmed". That is Calm, a breath for quieting animals: it did
+  not know a raider for a person, and on a coin it sent the whole band home, eight at a time. The
+  ability's own words already say it does nothing to a person. It is refused now, before the turn is
+  spent (`calm-sends-a-raid-home`).
+- So this reading does not stand for the change: it judged a board where many raids were waved away. The board
+  arm runs again on the same seeds with the fix; the base arm's line fight has no Calm in it and is kept.
+  Same terms, same hook and reader. The second reading is the one that counts; this one stays here.
+- These bots only fight when they are at least as many as the band, so this says nothing about a raid fought
+  short-handed. The prepared-raid grid above does.

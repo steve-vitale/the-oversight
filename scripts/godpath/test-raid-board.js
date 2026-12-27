@@ -57,6 +57,16 @@ const OFF = process.argv.includes('--control-board'), CUT = process.argv.include
   T.ok('the others are as they look, no two alike', looks.every(n => /maybe/.test(n)) && new Set(looks).size === looks.length, looks.join(' | '));
   T.ok('nobody offers to talk them round as neighbours', !(G.fightChoices ? (G.fightChoices().choices || G.fightChoices() || []) : []).some(c => /^act:talk/.test(c.id || '')));
 
+  // Calm is for animals. In the 2026-12-27 runs its coin sent whole bands home, eight at a time.
+  {
+    G.state.scholar.abilities = [...new Set((G.state.scholar.abilities || []).concat('animal_ken'))];
+    const calm = () => (G.activatableAbilities() || []).find(x => x.id === 'animal_ken.calm_beast') || {}, dice = Math.random, me = G.tbFighter('p'), at = b0.raider;
+    T.ok('Calm is not offered against the band', G.hasAbility('animal_ken') && !calm().available, JSON.stringify(calm()));
+    Math.random = () => 0; let sent; try { me.acted = false; sent = G.useAbility('animal_ken', 'calm_beast', b0.key); } finally { Math.random = dice; }
+    T.ok('nor does it send them home', sent === false && !G.tbfight.over && band().every(x => !x.fled), String(sent));
+    b0.raider = false; T.ok('control: take away that they are raiders and it is offered', !!calm().available, JSON.stringify(calm())); b0.raider = at;
+  }
+
   T.section('kept over a reload');
   G.save();
   const names = band().map(x => x.villagerId).sort().join(), kept = G.tbfight.raid;

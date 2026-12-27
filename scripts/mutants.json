@@ -22635,8 +22635,8 @@
    "area": "abilities",
    "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/abilityActions.js",
-   "find": "&& !m.alienPid;",
-   "replace": ";",
+   "find": "&& !m.alienPid && !m.raider;",
+   "replace": "&& !m.raider;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
@@ -42549,6 +42549,19 @@
    "file": "src/js/villageAgency.js",
    "find": "champ && champ.id && fallenFoes.indexOf(champ.id) >= 0",
    "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-board.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-sends-a-raid-home",
+   "area": "abilities",
+   "why": "Calm is for animals; a raiding band is people with spears. One breath and a coin sent all of them home; test-raid-board.js must see it offered.",
+   "file": "src/js/abilityActions.js",
+   "find": " && !m.raider;",
+   "replace": ";",
    "checks": [
     {
      "cmd": "scripts/godpath/test-raid-board.js"

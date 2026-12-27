@@ -49,7 +49,7 @@
   // Who the low posture can work on: not a monster, and not a stranger,
   // who is a person (alienPlayers.js "separation").
   function _calmable(m) {
-    return !!m && m.kind !== 'monster' && m.kind !== 'player' && m.kind !== 'villager' && m.kind !== 'ally' && !m.alienPid;
+    return !!m && m.kind !== 'monster' && m.kind !== 'player' && m.kind !== 'villager' && m.kind !== 'ally' && !m.alienPid && !m.raider;
   }
   var TARGET_IF = {
     controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
