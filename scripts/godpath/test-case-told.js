@@ -63,16 +63,17 @@ const K = require('./lib'), T = K.reporter('case-told');
     T.ok('two days past when it should have been called, they stop waiting', go({ temper: 'bold', later: 5 }) && !go({ temper: 'bold', later: 4 })); }
 
   T.section('they knew, and went out anyway');
-  const moot = (o, trip) => { const c = scene(o); if (!o.untold) G.caseWordTick(); send(named, trip); G.dayPart = 1; let votes = null; const q = G.conductTrial; G.conductTrial = function (x) { votes = this.tallyVotes(x, false).votes; const roll = this.mootRollCall(Object.assign({}, x, { trial: { present: votes.map(w => w.vid), playerVoter: true } })); if (roll) this.say(roll); }; try { G.callMoot(c.id, target); } finally { G.conductTrial = q; } return { c, votes, score: id => votes.find(w => w.vid === id).score }; };
-  { const a = moot({ untold: true }), b = moot({});
+  const moot = (o, trip) => { const c = scene(o); G.caseWordTick(); if (o.meant) c.told[named].stays = true; send(named, trip); G.dayPart = 1; let votes = null; const q = G.conductTrial; G.conductTrial = function (x) { votes = this.tallyVotes(x, false).votes; const roll = this.mootRollCall(Object.assign({}, x, { trial: { present: votes.map(w => w.vid), playerVoter: true } })); if (roll) this.say(roll); }; try { G.callMoot(c.id, target); } finally { G.conductTrial = q; } return { c, votes, score: id => votes.find(w => w.vid === id).score }; };
+  { const a = moot({ meant: true }), b = moot({}); // the same moot, over someone who meant to be there
     T.ok('it weighs toward guilty with the room', b.c.wentOut.length === 1 && a.votes.every(w => b.score(w.vid) < w.score), JSON.stringify([a.votes, b.votes]));
-    T.ok('not told, it never counts', !a.c.wentOut.length);
+    T.ok('meaning to be there, and kept away, it never counts', !a.c.wentOut.length);
     T.ok('it is said at the fire, by whoever told them', spoke(/says they told them\. They knew, and went out anyway\./), said.join(' | '));
-    const f = moot({ ties: { [friend]: 30 } }), f0 = moot({ untold: true, ties: { [friend]: 30 } });
+    const f = moot({ ties: { [friend]: 30 } }), f0 = moot({ meant: true, ties: { [friend]: 30 } });
     T.ok('a friend makes nothing of it', f.score(friend) === f0.score(friend) && f.score(second) < f0.score(second));
-    const mk = t => { const real = G.npcTemper; G.npcTemper = id => id === second ? t : real(id); try { return moot({}).score(second) - moot({ untold: true }).score(second); } finally { G.npcTemper = real; } };
+    const mk = t => { const real = G.npcTemper; G.npcTemper = id => id === second ? t : real(id); try { return moot({}).score(second) - moot({ meant: true }).score(second); } finally { G.npcTemper = real; } };
     const w = [mk('prickly'), mk('dry'), mk('gentle')]; T.ok('the hard-edged make most of it, the gentle least', w[0] < w[1] && w[1] < w[2] && w[2] < 0, w.join());
     T.ok('nor does it count when they were sent, or fetching water, or left before they heard, or meant to be there', [moot({}, { asked: true }), moot({}, { purpose: 'water' }), moot({}, { sincePart: 0 }), moot({ temper: 'bold' })].every(r => !r.c.wentOut.length)); }
+  { const c = scene({ temper: 'withdrawn', out: [named] }); T.ok('nobody told them: being out is not having gone out anyway', !G.caseWentOut(c, named)); }
   { const c = scene({ temper: 'withdrawn' }); G.caseWordTick(); const teller = c.told[named].by; send(named); send(teller); const q = G.conductTrial; G.conductTrial = () => null; try { G.callMoot(c.id, target); } finally { G.conductTrial = q; }
     T.ok('nor with nobody at the fire who can say they knew', !c.wentOut.length, teller); }
 
@@ -82,7 +83,8 @@ const K = require('./lib'), T = K.reporter('case-told');
     T.ok('fixture: and there were words', /They know about this\./.test(a) && /went out anyway/.test(a), a); }
 
   T.section('older saves');
-  { const c = scene({}); delete c.told; send(named); T.ok('a case from before loads and is judged as it was', moot({ untold: true }).votes.length > 0 && !G.caseHolds(named)); }
+  { const c = scene({}); delete c.told; send(named); T.ok('a case from before has nobody told: it waits for them, and holds nobody home', !G.callMoot(c.id, target) && !c.trial && !G.caseHolds(named));
+    home(named); G.conductTrial = () => 'sat'; T.ok('and once they are home it goes ahead', G.callMoot(c.id, target) === 'sat' && !!c.told[named]); }
   G.npcTemper = temp0; G.pairAffinity = tie0;
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

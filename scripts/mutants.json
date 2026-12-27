@@ -19092,6 +19092,97 @@
    ]
   },
   {
+   "id": "moot-untold-tried",
+   "area": "conversation",
+   "why": "a villager is judged for something nobody told them they were named in",
+   "file": "src/js/betrayal.js",
+   "find": "    return !this.caseUntold(c).length;",
+   "replace": "    return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-untold-announced",
+   "area": "conversation",
+   "why": "a moot is announced over someone who hasn't heard, and then doesn't sit",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!this.caseHeard(c)) continue;",
+   "replace": "      if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-untold-at-home",
+   "area": "conversation",
+   "why": "somebody at home when it is called is not told first, and it waits for nothing",
+   "file": "src/js/betrayal.js",
+   "find": "    if (this.caseUntold(c).length) this.caseWordTick();\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-untold-left-to-lie",
+   "area": "conversation",
+   "why": "a case you had let lie can never be told to them, so never called",
+   "file": "src/js/betrayal.js",
+   "find": "    if (c.status === 'dormant') c.status = 'open'; // called",
+   "replace": "    // called",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-untold-gone",
+   "area": "conversation",
+   "why": "somebody who left Haven for good holds up the moot",
+   "file": "src/js/betrayal.js",
+   "find": "filter(id => !this.isPlayer(id) && roster.includes(id) && !(c.told || {})[id]);",
+   "replace": "filter(id => !this.isPlayer(id) && !(c.told || {})[id]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-untold-unsaid",
+   "area": "conversation",
+   "why": "the choice says call it now over someone who may not have heard",
+   "file": "src/js/betrayal.js",
+   "find": "${unsure ? ",
+   "replace": "${false ? ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-untold-face",
+   "area": "conversation",
+   "why": "saying it to their face leaves them unheard",
+   "file": "src/js/betrayal.js",
+   "find": "      if (this.caseUntold(cs).includes(vid))",
+   "replace": "      if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-waits-told.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-goals-fed-arm-flat-floor",
    "area": "instruments",
    "proves": "food-limits",

@@ -34,6 +34,8 @@ const K = require('./lib'), T = K.reporter('judged-away');
     for (const id of o.out) send(id);
     const belief = {}; for (const id of ids) belief[id] = o.belief;
     const c = { id: 'ja' + (++n), day: s.day, status: 'open', charge: o.charge, accuser: target, target, accused: o.accused, belief, evidence: [], inconsistencies: [], bribes: [], exposedBribes: [], foundBribes: [], playerRole: 'juror' };
+    // PREPARED: told, and they meant to be there. Nobody is judged who hasn't heard (test-moot-waits-told.js).
+    c.told = {}; for (const id of o.accused) c.told[id] = { at: 0, by: target, seen: true, stays: true };
     bs.cases = [c]; said.length = 0;
     const realTally = G.tallyVotes;
     G.tallyVotes = function () { const t = realTally.apply(this, arguments); t.guilty = o.vote ? t.present.length : 0; return t; };

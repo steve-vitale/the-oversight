@@ -22,6 +22,7 @@
 //   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - mootUnheard(c) -> [id]: the accused who are not at Haven as the verdict falls
 //   - caseWordTick() / caseStands(c, vid) -> bool / caseHolds(vid) -> bool / caseWentOut(c, vid) -> bool: a villager named in a case hears it from someone at Haven, then chooses to be there for it or to carry on
+//   - caseUntold(c) -> [id] / caseHeard(c) -> bool: the villagers named in a case that nobody has told yet; no moot sits on it until somebody has
 //   - casePlayerHears(c) / mootWithoutYou(c, caller) / mootQuiet(which, what) / caseGate() -> bool / caseHome() / playerJudged(e): you, named in a case: told by somebody at Haven, tried without you if you knew and are out, and told how it went as you come home, or at the gate
 //   - mootWordWait(c, vid, what) / mootWordTick() / mootGate(vid) -> bool: what was decided about someone while they were out waits for them: told by the person at Haven they are closest to, or, sent away, found at the gate
 //   - grievanceBetween(a, b)
@@ -2148,6 +2149,8 @@
     // whose vote was pending, re-announcing the moot, burning tickAction(48)
     // per day, and re-randomizing the trial under the player's feet.
     if (c.trial) return null;
+    if (c.status === 'dormant') c.status = 'open'; // called for, it is before the fire again
+    if (!this.caseHeard(c)) return null; // nobody is tried who hasn't heard it: not them, and not you
     const caller = byId || this.villagerId;
     c.mootCaller = caller;
     if (this.isPlayer(caller)) {
@@ -2282,6 +2285,20 @@
   casePlayerFile(c, note) {
     if (this.state.systemArrived) this.state.scholar.caseDossierOffer = c.id;
     try { if (this.journalNote) this.journalNote('village', 'trial', note); } catch (e) { console.warn('[moot] accused note', e); }
+  },
+  // caseUntold(c): named, one of Haven, and nobody has told them. The moot
+  // waits for that, as it waits for you: they can't choose to be there for
+  // something they never heard of. Told, and out all the same, they are tried
+  // without being there.
+  caseUntold(c) {
+    const roster = (this.state.village || {}).roster || [];
+    return ((c && c.accused) || []).filter(id => !this.isPlayer(id) && roster.includes(id) && !(c.told || {})[id]);
+  },
+  // caseHeard(c): everyone named in it has been told. Whoever is home and
+  // hasn't been is told now, by somebody who is there.
+  caseHeard(c) {
+    if (this.caseUntold(c).length) this.caseWordTick();
+    return !this.caseUntold(c).length;
   },
   caseClock() { return this.state.scholar.day * 4 + (this.dayPart || 0); },
   // caseStands(c, vid): told, will they be there for it? Who they are decides,
@@ -2749,8 +2766,9 @@
     const out = q.accusedOut.map(id => { const d = due_.find(x => x.id === id); return `${this.capFirst(this.disp(id))} is ${this.mootHome(id) ? 'too hurt to come' : 'out'}${d ? ', due back ' + this.tripBackWord(d.at) : ''}.${this.mootHome(id) ? '' : ((c.told || {})[id] || {}).seen ? ' They know about this.' : " You haven't seen anyone tell them."}`; });
     const num = n => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
     const due = Object.keys(at).sort((a, b) => a - b).map((k, i) => (i ? num(at[k]) : `${this.capFirst(num(at[k]))} more ${at[k] === 1 ? 'is' : 'are'} due back`) + ' ' + this.tripBackWord(+k));
+    const unsure = q.accusedOut.some(id => !this.mootHome(id) && !((c.told || {})[id] || {}).seen);
     return `${q.here} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
-      + (out.length ? ` ${out.join(' ')} Call it now and they're judged without being there. They still count, which makes ${q.present}.` : '')
+      + (out.length ? ` ${out.join(' ')} ${unsure ? "Until somebody has, the moot waits. If they know," : 'Call it now and'} they're judged without being there. They still count, which makes ${q.present}.` : '')
       + ` It takes ${q.need} to bind anyone.` + (q.quorum ? '' : ' With fewer it settles nothing, and comes up again in a few days.') + cost;
   },
   // mootRollCall(c) -> what the count says: who was at the fire, who came in
@@ -6026,7 +6044,13 @@
       // already in session — never claim a fresh moot on a no-op. The menu
       // hides the choice while cs.trial exists; this line is the backstop
       // for any other path that reaches the handler with a live trial.
-      const called = this.callMoot(parts[2]);
+      const cs = this.getCase(parts[2]);
+      // said to their face, they have heard it, from you
+      if (this.caseUntold(cs).includes(vid)) (cs.told = cs.told || {})[vid] = { at: this.caseClock(), by: this.villagerId, seen: true, stays: this.caseStands(cs, vid) };
+      const called = this.callMoot(parts[2]), unheard = called ? [] : this.caseUntold(cs);
+      if (unheard.length) return finish(this.mootAttends(this.villagerId)
+        ? `"${unheard.map(id => this.capFirst(this.disp(id))).join(' and ')} ${unheard.length > 1 ? "haven't" : "hasn't"} been told. Nobody's going to sit on someone who doesn't know they're named."`
+        : `"We don't even know they've heard. Let's get home first."`, '"We settle this. Tonight."');
       if (!called) return finish('The moot is already called. The fire is built — the village is still deciding.', '"We settle this. Tonight."');
       return finish('The moot is called. The fire gets built up.', '"We settle this. Tonight."');
     }
@@ -6898,6 +6922,7 @@
       // a held case burns no "first time" convening line and no
       // trial RNG while it waits.
       if (this.mootConveneHeld()) continue;
+      if (!this.caseHeard(c)) continue; // they don't know yet: it waits until they do
       const cname = (() => { try { return this.whoTag(caller); } catch (e) { return 'Someone'; } })();
       const aname = (() => { try { return this.whoTag(acc[0]); } catch (e) { return 'the accused'; } })();
       // REPEAT-AWARE CONVENING (social r41b 2026-10-22): the same crew
