@@ -3037,3 +3037,14 @@ check rerun is in evidence/2026-12-25/who-comes-2-results.
 Agent decisions on the lead's water spec (no roll decides a water trip). Survival-affecting:
 measured by the water 16 on fresh seeds 76801-76816 against 76a0f69ae8 (terms
 evidence/2026-12-26/w12-water/TERMS.txt), after the lead's all-clear.
+
+## A holder goes to meet the lesser seat's first Producer (2026-12-27, w10, agent/w10-w5seek)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a win-plan holder seeks a wave-5 kind | win-plan.js w5seekWants (w5seekTick, holderSuccTick), table.js lesserShort | only once the lesser seat was offered, to face the two Producers the full seat wants | also with no seat yet, when a Producer faced is the only term the lesser seat lacks; done once one is faced (or carries on for the second when the lesser seat opens) |
+
+Sending people to meet a Producer is survival-affecting (deaths, resident-days,
+veterans). An agent decision on the lead's call (a), not Steve's words;
+measured on fresh seeds 77001-77016 against 1241c35459 before merging
+(evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.
