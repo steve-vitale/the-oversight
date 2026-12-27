@@ -41987,6 +41987,146 @@
    "find": "(G.tbPanicBearing(m) || null)",
    "replace": "null",
    "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-beg-hurt",
+   "why": "A plea reaches the hurt.",
+   "file": "src/js/justice.js",
+   "find": "lands = !t._heardBeg && (likes || hurt);",
+   "replace": "lands = !t._heardBeg && (likes);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-beg-once",
+   "why": "Each kind of word reaches a person once a fight.",
+   "file": "src/js/justice.js",
+   "find": "lands = !t._heardBeg && (likes || hurt);",
+   "replace": "lands = (likes || hurt);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-reason-vote",
+   "why": "Reason reaches someone here for the village vote.",
+   "file": "src/js/justice.js",
+   "find": "(trust >= 25 && (followsVote || yourBlow))",
+   "replace": "(trust >= 25 && (yourBlow))",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-lie-fear",
+   "why": "The System lie reaches only the frightened.",
+   "file": "src/js/justice.js",
+   "find": "!!this.state.systemArrived && frightened;",
+   "replace": "!!this.state.systemArrived;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-threat-anger",
+   "why": "A threat angers someone whole and unafraid.",
+   "file": "src/js/justice.js",
+   "find": "enrages = !lands && hpFrac >= 0.7 && !frightened;",
+   "replace": "enrages = false;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-bribe-hunger",
+   "why": "A bribe buys off the hungry.",
+   "file": "src/js/justice.js",
+   "find": "lands = hungry || (hurt && followsVote);",
+   "replace": "lands = (hurt && followsVote);",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-taunt-hurt",
+   "why": "A taunt stalls the hurt.",
+   "file": "src/js/justice.js",
+   "find": "lands = frightened || hurt; enrages = !lands;",
+   "replace": "lands = frightened; enrages = !lands;",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-past-hearing",
+   "why": "Nothing but a taunt reaches someone past hearing.",
+   "file": "src/js/justice.js",
+   "find": "if (raging && tactic !== 'taunt')",
+   "replace": "if (false)",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-hostile-speaks-vote",
+   "why": "Sent by the vote, they speak first.",
+   "file": "src/js/justice.js",
+   "find": "((f && f.uprising) || (_vt == null",
+   "replace": "((_vt == null",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-talk-read.js"
+    }
+   ],
+   "id": "talk-card-cue",
+   "why": "The card says what you can see of them.",
+   "file": "src/js/fightChoices.js",
+   "find": "+ cueOf(h, t),",
+   "replace": ",",
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\""
   }
  ]
 }

@@ -597,7 +597,9 @@
     if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
       // Whom, and what to say: everything you could say, to each who would hear it.
       const hear = foes.filter(m => m.kind === 'hostile');
-      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.',
+      // What you can see of them is what the card says (tbTalkRead cue).
+      const cueOf = (h, t) => { try { const c = G.tbTalkRead ? G.tbTalkRead(h, t.id).cue : ''; return c ? ' ' + c + '.' : ''; } catch (e) { warn('talk cue', e); return ''; } };
+      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: (hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.') + cueOf(h, t),
         fold: TALK, who: t.label, about: '', head: hear.length > 1 ? `${cap(callOf(R, h))} · ${aboutOf(R, h)}` : '' });
     }
     if (allies.length && !f.rallyUsed) out.push({ id: 'act:rally', group: 'act', label: 'Rally them', promise: 'Your people regroup on you and take your target. Once a fight.' });
