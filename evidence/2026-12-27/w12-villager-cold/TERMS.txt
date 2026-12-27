@@ -1,0 +1,34 @@
+Villagers' cold_blooded follows the air: a 16, terms set before any run (w12, 2026-12-27)
+
+Arms
+  A = fc78cc5b48 (villager-magic.js magicBody saves body.cold_need on the
+      weather word 'cold')
+  B = be2e67e026 (it saves when the coming dawn freezes, airFreezes(day+1, 0),
+      as the bearer's refund does)
+  Roots: git archive of index.html, scripts, src (+ ROOT-COMMIT).
+  Bots: git diff A B -- scripts/policies scripts/goals-probe.js
+  scripts/sim-harness.js is empty.
+
+Runs
+  Seeds 95301-95316 (fresh, never tuned on). 130 days. Policies capable and
+  playloop, read separately. SIM_LANDING=varied, ARM=none, goals-probe.js,
+  which drives each whole run as one runDays call. At most 3 node processes.
+  Read once.
+  Observer: cold-probe3.js, read only. It is cold-probe2.js plus each
+  villager body.cold_need saving (magicDid): count, kcal, how many came
+  before a dawn at or above 0 C, and how many came on a clear roll.
+  Neutrality: seed 95301, both arms, both policies, with and without it; the
+  goals-probe JSON must be byte-identical.
+
+Harm rule (per policy)
+  guard 1: the paired 95% t-interval (15 df) of B-A resident-days, summed to
+           the shorter run's end, must not lie wholly below zero.
+  guard 2: stand->fall minus fall->stand must be under 2.
+  Every Haven lost in B and not in A is examined by cause.
+  Wins: read only as far as a 130-day run shows them; counted, not a guard.
+
+What it is read for (not a guard)
+  Villager cold savings and kcal, A vs B; those before warm dawns and those
+  on clear rolls. Human deaths, A vs B. A villager cold saving is only
+  possible where a villager holds cold_blooded; a zero is read as no holder.
+  Harm by either guard is a failure to report, not to tune away.
