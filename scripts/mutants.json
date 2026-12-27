@@ -45181,6 +45181,58 @@
      "cmd": "scripts/test-alien-r7-breakit-20261009.js"
     }
    ]
+  },
+  {
+   "id": "feed-villager-gift-never",
+   "area": "food",
+   "why": "A villager's spare food can deepen a gift, as the bearer's does.",
+   "file": "src/js/foodStore.js",
+   "find": "done = this.feedGift(who, t.id);",
+   "replace": "done = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-gift-own-price",
+   "area": "food",
+   "why": "It costs a villager what it costs the bearer.",
+   "file": "src/js/foodStore.js",
+   "find": "kcal: this.feedPrice(who, { kind: 'ability', level: g.level })",
+   "replace": "kcal: 500",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-unused-first",
+   "area": "food",
+   "why": "The gift they lean on most comes first, and one they never used last.",
+   "file": "src/js/foodStore.js",
+   "find": "out.push(...gifts.filter(g => g.used > 0), t, ...gifts.filter(g => !(g.used > 0)));",
+   "replace": "out.push(...gifts.filter(g => !(g.used > 0)), t, ...gifts.filter(g => g.used > 0));",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-villager-past-the-bottom",
+   "area": "food",
+   "why": "A gift at its bottom takes no more food.",
+   "file": "src/js/villager-magic.js",
+   "find": "}).filter(g => g.level < 3).sort(",
+   "replace": "}).sort(",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-ability.js"
+    }
+   ]
   }
  ]
 }
