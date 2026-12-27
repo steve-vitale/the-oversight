@@ -82,7 +82,7 @@ Villagers already learned legacy abilities by watching in OLD, from each other's
 
 ### Reading
 
-- **capable.** The two arms are identical in all 16 runs. capable never presses a legacy ability: its combat chooser takes only actions with an action id, and livelihood's field_medicine needs a wound of 20 HP or more, which never came while it was available.
+- **capable.** The two arms are identical in all 16 runs. capable pressed no legacy ability in any run. Its combat chooser takes only actions with an action id, which leaves out every legacy ability; why no other route pressed one was not traced.
 - **playloop.** 15 of 16 runs are identical: the same roster every day and the same end.
   - The one exception is 93005. A 30-day trace of both arms (D:/owtmp/w10/af/trace5.js, outside the repo) shows where it splits. On day 8, NEW's purify press fired with one companion in the party, and that companion learned purify by watching. Learning marks the companion's build plan for re-planning, and from then on the two arms' days differ.
   - The roster first differs on day 28 (OLD 13, NEW 12).
