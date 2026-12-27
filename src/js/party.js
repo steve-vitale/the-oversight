@@ -34,6 +34,7 @@
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
 //   - groundOf(id) -> the ground somebody stands on; whoever travels with you is where you are
 //   - nobodyNear(who), eyesAwake(who), eyesNight() -> a night alone with Eyes in the Back, the bearer's and a villager's
+//   - restedHere(ticks, abed) -> the bearer rested this long where they stand (Wanderlust's itch; abed: before nightfall, taken on waking); leftGround() -> they walked off it; itchParts() -> the same for villagers, once a day part; newGround(who) -> somebody with Wanderlust stood where they never had
 //   - eyesBehind() -> 'player' | villager id | null: who here can't be walked up on; eyesSaw(who) -> their warning on record, and what it taught them
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 //   - meatScent() -> 0-2: how strongly you smell of raw meat, carried or lying dead here
@@ -109,6 +110,10 @@
   // the rest it costs, the bearer's and a villager's alike, out of 100; and
   // what it adds to a villager's need for company (two day parts' worth).
   const EYES_REST = 15, EYES_LONELY = 12;
+  // Wanderlust (agent decision, 2026-12-25): the card's own five, in rest out
+  // of 100, and its own two parts of the day. Under this health nobody walks
+  // for pleasure (the garden's own line for too hurt to work).
+  const ITCH = 5, ITCH_PARTS = 2, UNFIT = 40;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -124,7 +129,7 @@
   // and 3 keeps the hold to about half a week of trips. In OPEN-QUESTIONS.
   const SEND_HOME_RUNS_MAX = 3;
   const methods = {
-    EYES_REST,
+    EYES_REST, ITCH,
 
     // ---------- STATE ----------
 
@@ -197,6 +202,70 @@
     },
     // eyesAwake(who): a night alone with Eyes in the Back: they never close.
     eyesAwake(who) { return this.giftOn('eyes_in_back', who) && this.nobodyNear(who); },
+    // WANDERLUST. Resting in one place for more than two parts of the day's
+    // light chafes, and ground never stood on lifts. A night's sleep is not
+    // counted, nor work, nor a watch, nor lying up hurt or sick.
+    _roams(who) { return who === 'player' ? !!(this.hasAbility && this.hasAbility('wanderer')) : this.npcHasAbility(who, 'wanderer'); },
+    _unfit(who) {
+      const v = this.state.village || {}, s = this.state.scholar || {};
+      if (who === 'player') return (s.health || 0) < UNFIT || !!(this.sickDiseases && this.sickDiseases().length);
+      return !!(v.sick || {})[who] || ((v.health || {})[who] == null ? 100 : v.health[who]) < UNFIT;
+    },
+    _stay(who, day) {
+      const all = this.state.wander = this.state.wander || {}, r = all[who] = all[who] || {};
+      if (r.day !== day) { r.day = day; r.sat = 0; r.itched = false; }
+      return r;
+    },
+    leftGround() { const r = ((this.state.wander) || {}).player; if (r) r.at = null; },
+    // Called when the bearer has spent ticks doing nothing but rest. abed: the
+    // hours slept before nightfall; sleep takes the cost on waking.
+    restedHere(ticks, abed) {
+      if (!(ticks > 0) || !this._roams('player') || this._unfit('player') || (this.inCombat && this.inCombat()) || this.dayPart >= 3) return false;
+      const s = this.state.scholar, r = this._stay('player', s.day), here = this.map.px + ',' + this.map.py;
+      if (r.at !== here) { r.at = here; r.sat = 0; r.told = false; }
+      r.sat += ticks / this.TIME.TICKS_PER_PART;
+      if (r.sat <= ITCH_PARTS || r.itched) return false;
+      r.itched = true; r.glad = false;
+      if (abed) return true;
+      const was = s.energy || 0;
+      s.energy = Math.max(0, was - ITCH);
+      if (!r.told) { r.told = true; this.say("Your feet won't lie still. You've looked at this same patch of ground too long, and the rest isn't resting you."); }
+      this.tele('wander_itch', { who: 'player', lost: was - s.energy });
+      return true;
+    },
+    // Once a day part: whoever has it at Haven and is only resting.
+    itchParts() {
+      const v = this.state.village || {};
+      if (this.dayPart >= 3) return;
+      for (const id of (v.roster || [])) {
+        if (id === this.villagerId || (this.vpOf(id) || {}).dead || !this._roams(id)) continue;
+        const r = this._stay(id, this.state.scholar.day);
+        if ((v.away || {})[id] || this.travelingWith().includes(id)) { r.sat = 0; r.told = false; continue; }
+        const job = ((v.assignments || {})[id] || {}).task, o = this.objOf ? this.objOf(id) : null;
+        const resting = job ? job === 'rest' : !!(o && o.kind === 'REST');
+        if (!resting || this._unfit(id)) continue;
+        r.sat += 1;
+        if (r.sat <= ITCH_PARTS || r.itched) continue;
+        r.itched = true;
+        const n = this.npcNeeds(id), was = n.energy || 0;
+        n.energy = Math.max(0, was - ITCH);
+        this.villagerAbilityEffect(id, 'wanderer', { itch: was - n.energy });
+        if (!r.told && this.playerAtHaven && this.playerAtHaven()) { r.told = true; this.say(`${this.displayName(id)} has been resting all day and looks worse for it. They keep getting up to look at the treeline.`); }
+      }
+    },
+    // Somebody stood on ground they never had before.
+    newGround(who) {
+      if (!this._roams(who)) return false;
+      const r = this._stay(who, this.state.scholar.day);
+      if (r.lifted === r.day) return false;
+      r.lifted = r.day;
+      const n = who === 'player' ? this.state.scholar : this.npcNeeds(who), was = n.energy || 0;
+      n.energy = Math.min(100, was + ITCH);
+      if (who !== 'player') { this.villagerAbilityEffect(who, 'wanderer', { lift: n.energy - was }); return true; }
+      if (!r.glad) { r.glad = true; this.say("You've never stood here before. Something in you stands up straighter."); }
+      this.tele('wander_lift', { who, gained: n.energy - was });
+      return true;
+    },
     // eyesNight(): at dawn, what such a night took from a villager: as much rest
     // as it takes from the bearer (sleep, game.js), and they feel the lack of
     // company, which is the need the bearer has no number for.

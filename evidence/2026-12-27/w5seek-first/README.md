@@ -145,3 +145,10 @@ cost needs a death census over the 64 runs (not run).
 trip. The lead accepted this as the designed risk ("It should be a fight. A
 hard one.", fieldFights.js header); a trip-death count goes into the lead's
 final measures for every policy.
+
+## Note (w10, 2026-12-27): empty counters
+
+The observer's `counts` field is empty in every run: it read capable's
+counters from a ctx the harness never used. Do not read those as zeros.
+The observer also ran in 10-day chunks, so bot memory kept in ctx reset
+every 10 days (both arms alike). See evidence/2026-12-27/ctx-trap.

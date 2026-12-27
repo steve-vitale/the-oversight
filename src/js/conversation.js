@@ -604,8 +604,8 @@
       const has = (arr, ...ts) => ts.some(t => arr.indexOf(t) !== -1);
       try { if (this.npcMood(vid) === 'grieving') mods.push('grieving'); } catch (e) {}
       if (has(r7, 'confronted', 'hostile', 'you_threatened', 'moot_vote', 'observed')) mods.push('scarred');
-      if (has(r7, 'promise_broken', 'rumor_about_them', 'caught_you_stealing', 'suspects_you_stealing', 'deal_refused')) mods.push('betrayed');
-      if (has(r4, 'gift', 'private_gift', 'saved', 'hero', 'comforted', 'promise_kept', 'amends', 'mediated')) mods.push('grateful');
+      if (has(r7, 'promise_broken', 'rumor_about_them', 'caught_you_stealing', 'suspects_you_stealing', 'deal_refused', 'sided_against')) mods.push('betrayed');
+      if (has(r4, 'gift', 'private_gift', 'saved', 'hero', 'comforted', 'promise_kept', 'amends', 'mediated', 'sided_with')) mods.push('grateful');
       if (((v.trust || {})[vid] || 10) >= 55) mods.push('close');
       // DRIFT (Steve 2026-10-07): what they've lived through keeps bending
       // the voice. A grieving person halts; a betrayed one hardens. These
@@ -3307,7 +3307,7 @@
         const r14 = recent(14);
         const count = (arr, ...ts) => arr.filter(t => ts.indexOf(t) !== -1).length;
         d.grief = Math.min(3, count(r14, 'mourned', 'death_witnessed', 'loss') + ((v.grief || 0) > 0 ? 1 : 0));
-        d.bitterness = Math.min(3, count(r14, 'promise_broken', 'caught_you_stealing', 'suspects_you_stealing', 'rumor_about_them', 'deal_refused', 'theft_victim'));
+        d.bitterness = Math.min(3, count(r14, 'promise_broken', 'caught_you_stealing', 'suspects_you_stealing', 'rumor_about_them', 'deal_refused', 'theft_victim', 'sided_against'));
         d.wariness = Math.min(3, count(r14, 'confronted', 'hostile', 'you_threatened', 'observed', 'moot_vote'));
         d.warmth = Math.min(3, count(r14, 'gift', 'private_gift', 'saved', 'hero', 'comforted', 'promise_kept', 'amends', 'mediated', 'welcomed'));
         let hard = count(r14, 'hunger_survived', 'monster_attack', 'fought');

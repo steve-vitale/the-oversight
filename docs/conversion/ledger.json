@@ -958,6 +958,12 @@
    "disposition": "keep",
    "why": "Live: it wraps startCombat, tbVillagerTurn, tbDamage, tbEnd and the rest (the census cannot see wrappers). Parties are part of fights, work item C11."
   },
+  "of-use": {
+   "status": "engine",
+   "work": "C11",
+   "disposition": "keep",
+   "why": "What a friend does in a fight when their own temper leaves them only watching (2026-12-24). It runs in every fight; the place screen offers the word that keeps them."
+  },
   "party-tactics": {
    "status": "engine",
    "work": "C11",
@@ -1162,10 +1168,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-learning": {
-   "status": "engine",
+   "status": "partial",
    "work": "C5",
    "disposition": "keep",
-   "why": "What a villager knows changes the work they already do (the hunt, Haven's mending, the hearth's boiling, the bench, the healer's patch, the road with you), deepens by use and spreads by lessons from causes. It runs every day whatever the screen; the player meets it as people, one felt line when a skill made the difference."
+   "why": "What a villager knows changes the work they already do (the hunt, Haven's mending, the hearth's boiling, the bench, the healer's patch, the road with you), deepens by use and spreads by lessons from causes. It runs every day whatever the screen; the player meets it as people, one felt line when a skill made the difference. One part has a choice of its own on a person's card: who is right in a quarrel."
   },
   "villager-magic": {
    "status": "engine",

@@ -131,9 +131,9 @@ function report(S, which = 'all') {
     for (const [g, G] of Object.entries(S.coverage.groups)) if (G.partial.length) say(`  ${g} (${G.partial.length}): ` + G.partial.slice(0, 25).map(p => `${p.id} [not ${p.notBy.join('/')}]`).join(', ') + (G.partial.length > 25 ? ' ...' : ''));
     if ((S.coverage.unobservableSystems || []).length) say(`\nSystems the call census cannot see (no provided function on Game: DOM, engine helpers, data): ${S.coverage.unobservableSystems.join(', ')}`);
     const hn = (S.coverage.groups.abilities || {}).heldNeverUsed || [];
-    if (hn.length) say(`\nAbilities with actions, held in some run but never used by anyone (${hn.length}): ${hn.join(', ')}`);
+    if (hn.length) say(`\nAbilities with actions or a legacy press, held in some run but never used by anyone (${hn.length}): ${hn.join(', ')}`);
     const hp = (S.coverage.groups.abilities || {}).passiveHeldNeverTriggered || [];
-    if (hp.length) say(`Passive abilities held but never seen to trigger (${hp.length}; many passives have no trigger signal): ${hp.join(', ')}`);
+    if (hp.length) say(`Passive abilities held but never seen to trigger or apply (${hp.length}; a summary from before 2026-12-27 has no applied signal): ${hp.join(', ')}`);
     say('\nReached ids the catalog does not list:');
     for (const [g, G] of Object.entries(S.coverage.groups)) if (G.uncatalogued.length) say(`  ${g} (${G.uncatalogued.length}): ${G.uncatalogued.slice(0, 30).join(', ')}${G.uncatalogued.length > 30 ? ' ...' : ''}`);
   }

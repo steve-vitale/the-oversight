@@ -1025,13 +1025,19 @@
       this._lastBetrayal = null;
     },
 
+    // Third Eye (abilities.json: "It weeps when you lie"): this is the one lie
+    // the bearer can tell in the game, and the person it is told to sees it.
+    // No roll: the lie is simply seen through (w6 2026-12-25, agent decision).
+    eyeWeeps() {
+      return !!(this.giftOn && this.giftOn('third_eye', this.villagerId));
+    },
     tbTalkTactics() {
       const t = [
         { id: 'beg', label: '🙏 Beg — "Please don\'t."' },
         { id: 'intimidate', label: '😠 Intimidate — "Back off."' },
         { id: 'reason', label: '🗣 Reason — "This isn\'t you."' },
       ];
-      if (this.state.systemArrived) t.push({ id: 'lie', label: '🤥 Lie — "The System is watching."' });
+      if (this.state.systemArrived) t.push({ id: 'lie', label: '🤥 Lie — "The System is watching."' + (this.eyeWeeps() ? ' (your third eye would weep, and they would see)' : '') });
       t.push({ id: 'bribe', label: '💰 Bribe — "Take everything."' });
       t.push({ id: 'taunt', label: '😏 Taunt — "Is that all?"' });
       return t;
@@ -1144,7 +1150,10 @@
       } else if (tactic === 'lie') {
         if (!this.state.systemArrived) { this.say('That lie needs the System to be true-ish.'); p.acted = false; return false; }
         this.say('💬 "The System is watching. You know what it does to people who waste good content." You almost believe it yourself.');
-        if (this.tbTalkRead(t, 'lie').lands) {
+        if (this.eyeWeeps()) {
+          this.say(`💬 Something warm runs down past your nose. The eye in your forehead is crying. ${dname} watches it fall. "Your own face doesn't believe you," they say, and keep coming.`);
+          this.tele('eye_wept', { to: vid });
+        } else if (this.tbTalkRead(t, 'lie').lands) {
           t._heardLie = true;
           t.talkStun = 1;
           this.say(`💬 ${dname} glances up — at the sky, at nothing. "It's always watching," they mutter. They've lost the thread.`);

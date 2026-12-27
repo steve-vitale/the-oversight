@@ -579,6 +579,8 @@
               if (n > 0) {
                 n = self.wornDamage(self.villagerId, n, { scene: 'status' });
                 s.health = Math.max(0, (s.health || 0) - n);
+                // The last hit names the night's death (engine/calories.js).
+                s.lastHurt = { cause: def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : (def.name || def.id).toLowerCase(), day: s.day || 0, vid: self.villagerId };
                 var msg = self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n });
                 if (drain > 0) msg += ' (-' + drain + ' hydration)';
                 self.say(msg);

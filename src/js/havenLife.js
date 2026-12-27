@@ -682,6 +682,14 @@
       try { const dk = G.darkPersonKnown ? G.darkPersonKnown(vid) : {}; if (free && dk.payer) out.push({ id: 'standup', label: `Stand up to ${G.firstRef ? G.firstRef(dk.payer) : G.displayName(dk.payer)}`, sub: (t => t.charAt(0).toUpperCase() + t.slice(1))(`${G.firstRef ? G.firstRef(vid) : G.displayName(vid)} stops paying; they will hold it against you`), ok: true }); } catch (e) { console.warn('[havenLife] standup', e && e.message); }
       try { if (free && G.canMakeAmends && G.canMakeAmends(vid) && ((G.state.village.amendsDay || {})[vid] !== day())) out.push({ id: 'amends', label: 'Make amends', sub: 'Own what you did', ok: true }); } catch (e) { console.warn('[havenLife] amends', e && e.message); }
       try { if (free && (G.state.village.conflicts || []).find(x => !x.resolved && x.known && (x.a === vid || x.b === vid))) out.push({ id: 'mediate', label: 'Mediate', sub: 'Their quarrel', ok: true }); } catch (e) { console.warn('[havenLife] mediate', e && e.message); }
+      // DIPLOMATIC INCIDENT (villager-learning.js takeSides): say who is right.
+      try {
+        const q = free && G.quarrelSides ? G.quarrelSides(vid) : null;
+        if (q) {
+          const nm = id => G.firstRef ? G.firstRef(id) : G.displayName(id);
+          out.push({ id: 'sides', label: 'Say who is right', sub: 'It ends their quarrel today', ok: true, opts: [[q.them, q.other], [q.other, q.them]].map(([w, l]) => ({ id: w, label: `Side with ${nm(w)}`, sub: `${nm(l)} will hold it against you, and so will whoever they tell` })) });
+        }
+      } catch (e) { console.warn('[havenLife] sides', e && e.message); }
       try {
         const v = G.state.village, heat = Object.keys(v.heat || {}).filter(id => (v.heat[id] || 0) > 0);
         if (free && (v.challenge || heat.length)) out.push({ id: 'support', label: 'Ask for support', sub: 'Stand with you', ok: true }, { id: 'rally', label: 'Rally the village', sub: 'Address everyone', ok: true });
@@ -731,6 +739,7 @@
       if (actId === 'amends') return { ok: !!G.makeAmends(vid) };
       if (actId === 'standup') return { ok: !!G.darkStandUp(vid, G.villagerId) };
       if (actId === 'mediate') return { ok: !!G.mediateConflict(vid) };
+      if (actId === 'sides') return { ok: arg != null && !!G.takeSides(arg), arg };
       if (actId === 'support') return { ok: !!G.askSupport(vid) };
       if (actId === 'rally') return { ok: !!G.rallyVillage() };
       if (actId === 'confront') return { ok: !!G.confrontGossip(vid) };

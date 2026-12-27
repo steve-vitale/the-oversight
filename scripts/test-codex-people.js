@@ -117,6 +117,13 @@ function learnFacts(vid) {
   learnFacts(vid);
   const lvlBefore = Game.personDepth(vid).level;
   Game.registerDeath({ kind: 'person', villagerId: vid, name: 'Mara Test', mx: 4, my: 4, cause: 'the ridge thing', witnesses: [] });
+  // DEATH NEWS (w9 2026-12-25): they died at Haven (4,4) while the bearer
+  // is out (3,3). Haven knows; the bearer's page waits until they are told
+  // at the fire, and closes then.
+  ok('the book waits for word of the death', Game.personDepth(vid).closed === false && !Game.journalPerson(vid).notes.some(n => /Died day/.test(n.text)) && Game.bearerKnowsDeath(vid) === false);
+  Game.travelTo(4, 4, true);
+  Game.deathNewsTick();
+  ok('home, the bearer is told', Game.map.px === 4 && Game.map.py === 4 && Game.bearerKnowsDeath(vid) === true);
   d = Game.personDepth(vid);
   ok('death closes the book', d.closed === true && d.death && d.death.cause === 'the ridge thing');
   ok('death note written', Game.journalPerson(vid).notes.some(n => /Died day/.test(n.text)));

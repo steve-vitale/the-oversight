@@ -242,12 +242,22 @@ const T = K.reporter('test-haven-gate-restore');
 
   T.section('16. the breach card: gone only when it is');
   const cardText = () => { G.tbfight = null; G.state.activeContest = null; G.challengePumpSettled('test'); const ac = G.state.activeContest; return ac && ac.beatId === 'breach' ? ac.phases[0].text : null; };
-  fresh(); w = place([hx() - 1, hy()]); f = start(); wound(f, 90);
-  T.ok('a fight beside Haven queues the breach', (G.state.challengeQueue || []).some(q => q.id === 'breach'), (G.state.challengeQueue || []).map(q => q.id));
+  // Design changed on purpose (w15 2026-12-26, agent decision): the breach used
+  // to fire for any fight on the ground beside Haven and say "It got INSIDE".
+  // It fires on Haven's own ground, or when the thing comes to the gate.
+  const queued = () => (G.state.challengeQueue || []).some(q => q.id === 'breach'), toldInside = () => lines.some(t => /THE BREACH\. It got INSIDE/.test(t)), toldGate = () => lines.some(t => /THE BREACH\. It came to Haven.s own gate/.test(t));
+  fresh(); lines.length = 0; w = place([hx() - 1, hy()]); f = start(); wound(f, 90);
+  T.ok('a fight on the ground beside Haven is no breach: nothing got inside', !queued() && !toldInside(), (G.state.challengeQueue || []).map(q => q.id));
   push(1, 0);
+  T.ok('run in through the gate with it behind you: that is one, told as the gate, not as inside', queued() && toldGate() && !toldInside(), lines.filter(t => /BREACH/.test(t)));
   let card = cardText();
   T.ok('run in through the gate: the card says it is out there past the gate, not gone', card && /out there past the gate/.test(card) && !/The thing is gone/.test(card), card);
-  fresh(); w = place([hx() - 1, hy()]); f = start();
+  fresh(); lines.length = 0; w = place([hx() - 1, hy()]); f = start();
+  f.fighters.filter(x => x.kind === 'monster').forEach(x => { x.alive = false; x.hp = 0; });
+  G.tbEnd('won');
+  T.ok('killed on the ground beside Haven: no breach', !queued() && cardText() === null);
+  fresh(); lines.length = 0; w = place([hx(), hy()]); G.map.px = hx(); G.map.py = hy(); f = start();
+  T.ok('a fight on Haven\'s own ground is: it got inside', queued() && toldInside() && !toldGate(), lines.filter(t => /BREACH/.test(t)));
   f.fighters.filter(x => x.kind === 'monster').forEach(x => { x.alive = false; x.hp = 0; });
   G.tbEnd('won');
   card = cardText();

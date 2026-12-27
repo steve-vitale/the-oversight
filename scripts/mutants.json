@@ -1530,8 +1530,8 @@
    "area": "abilities",
    "why": "a press is answered but the skill never runs",
    "file": "src/js/journeys.js",
-   "find": "      G.activateAbility(id);\n      // What the action taught",
-   "replace": "      void 0;\n      // What the action taught",
+   "find": "      const r = G.activateAbility(id);\n      // What the action taught",
+   "replace": "      const r = void 0;\n      // What the action taught",
    "checks": [
     {
      "cmd": "scripts/test-playloop-own-actions.js"
@@ -2789,7 +2789,7 @@
    "area": "instruments",
    "why": "the probe is blind to villagers casting abilities, so held-but-never-used lists every villager power",
    "file": "scripts/sim-value-probe.js",
-   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) inc(R.abilities.used, id, n);",
+   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) used(id, n);",
    "replace": "",
    "checks": [
     {
@@ -7351,8 +7351,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "v.health[id] = Math.max(1, cur - (f.coldHurt || 3));",
-     "replace": "v.health[id] = cur;"
+     "find": "this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });",
+     "replace": "void id;"
     }
    ],
    "checks": [
@@ -14712,11 +14712,11 @@
   {
    "id": "hh-cold-hurts-always",
    "area": "food",
-   "why": "a cold hearth hurts only in a cold season; here it hurts in any season",
+   "why": "a cold hearth hurts only on a night that freezes by dawn; here it hurts on any night",
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "        if (cold) {",
+     "find": "        if (this.nightFreezes && this.nightFreezes(day)) {",
      "replace": "        if (true) {"
     }
    ],
@@ -19114,6 +19114,45 @@
    "checks": [
     {
      "cmd": "scripts/test-sharcensus-20261014.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-never-raised",
+   "area": "conversation",
+   "why": "a stranger who has a reason to raise the beam never does",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!why) return false;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-not-kept",
+   "area": "conversation",
+   "why": "Vex raises the beam at someone unhurt, whatever Vex wants it for",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (kept) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
+    }
+   ]
+  },
+  {
+   "id": "alien-beam-same-turn",
+   "area": "conversation",
+   "why": "the raise and the hit land on one turn, with nothing to answer",
+   "file": "src/js/alienPlayers.js",
+   "find": "        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "replace": "        this.apFireBeam(fighter);\n        // AUDIO (break-it 2026-10-09): the raise is the telegraph.\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-alien-20261009.js"
     }
    ]
   },
@@ -23644,7 +23683,7 @@
    "area": "food",
    "why": "The village fire left raw-food disease on a piece that needed cooking, while your own fire cleans it.",
    "file": "src/js/game.js",
-   "find": "(atVillageFire && item.needsCooking)",
+   "find": "(atVillageFire && (item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned')))",
    "replace": "false",
    "checks": [
     {
@@ -30075,8 +30114,8 @@
    "area": "saves",
    "why": "the save before the last one is kept",
    "file": "src/js/engine/state.js",
-   "find": "const near = () => { try { localStorage.setItem(copyKey(key), raw); }",
-   "replace": "const near = () => { try { }",
+   "find": "const near = () => { try { localStorage.setItem(copyKey(key), raw); return true; }",
+   "replace": "const near = () => { try { return true; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -30179,8 +30218,8 @@
    "area": "saves",
    "why": "a save that cannot fit at all puts the copy back",
    "file": "src/js/engine/state.js",
-   "find": "      try { localStorage.setItem(c, held); } catch (e) { warnCopy('an earlier",
-   "replace": "      try { } catch (e) { warnCopy('an earlier",
+   "find": "      try { localStorage.setItem(c, held); } catch (e) { copyFailed('failed', 'an earlier",
+   "replace": "      try { } catch (e) { copyFailed('failed', 'an earlier",
    "checks": [
     {
      "cmd": "scripts/godpath/test-earlier-save.js"
@@ -40722,8 +40761,8 @@
    "area": "saves",
    "why": "the ticket replaces the near copy only after the far one is stored whole",
    "file": "src/js/engine/state.js",
-   "find": "    const trying = S().farCopy.keep(",
-   "replace": "    localStorage.setItem(copyKey(key), JSON.stringify({ far })); const trying = S().farCopy.keep(",
+   "find": "      const trying = far('keep',",
+   "replace": "      localStorage.setItem(copyKey(key), JSON.stringify({ far: ticket })); const trying = far('keep',",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
@@ -40735,8 +40774,8 @@
    "area": "saves",
    "why": "a store that refuses costs nothing: the copy is kept as before",
    "file": "src/js/engine/state.js",
-   "find": "      if (!kept) return near();",
-   "replace": "      if (!kept) return;",
+   "find": "      if (!kept) { if (near()) copyFailed('fellBack',",
+   "replace": "      if (!kept) { if (0) copyFailed('fellBack',",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
@@ -40761,7 +40800,7 @@
    "area": "saves",
    "why": "the end of a run removes its far copy",
    "file": "src/js/engine/state.js",
-   "find": "    S().farCopy.forget(copy.slice(COPY_PREFIX.length));\n",
+   "find": "    far('forget', copy.slice(COPY_PREFIX.length));\n",
    "replace": "",
    "checks": [
     {
@@ -40787,8 +40826,8 @@
    "area": "saves",
    "why": "the far store is read only when the save cannot be",
    "file": "src/js/engine/state.js",
-   "find": "isDamaged(glance(key, localStorage.getItem(key))) && S()",
-   "replace": "S()",
+   "find": "isDamaged(glance(key, localStorage.getItem(key))) && far('held'",
+   "replace": "far('held'",
    "checks": [
     {
      "cmd": "scripts/godpath/test-far-copy.js"
@@ -46703,6 +46742,1590 @@
    "checks": [
     {
      "cmd": "scripts/test-onceaday-scope-b.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-second-row",
+   "area": "abilities",
+   "why": "The hunt card shows Calm twice again: the place's ability row 'Calm' beside the hunt row 'Calm it' (w12 2026-12-27).",
+   "file": "src/js/journeys.js",
+   "find": "    'animal_ken.calm_beast': () => { const a = (G.state.scholar || {}).animal; return !!(a && a.id && Number.isFinite(a.mx) && Number.isFinite(a.my)); },\n",
+   "replace": "    'animal_ken.calm_beast': () => false,\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-animals.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-stored-ready",
+   "area": "food",
+   "why": "flesh is stored as food that needs nothing, as before",
+   "file": "src/js/game.js",
+   "find": "          ...(opts.raw ? this.rawFlesh() : {}),\n",
+   "replace": "          ...(opts.raw ? { foodKind: 'meat' } : {}),\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-surplus-ready",
+   "area": "food",
+   "why": "a hunter's share for the pot is stored ready",
+   "file": "src/js/game.js",
+   "find": "kind && kind.raw ? this.rawFlesh() :",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-lit-hearth-blind",
+   "area": "food",
+   "why": "a lit hearth does not cook raw flesh",
+   "file": "src/js/game.js",
+   "find": "(item.needsCooking || (item.foodKind === 'meat' && item.foodState === 'cleaned'))",
+   "replace": "item.needsCooking",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-pack-always-cooked",
+   "area": "food",
+   "why": "a pack is cooked at a cold hearth",
+   "file": "src/js/game.js",
+   "find": "this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks })",
+   "replace": "this.pantryDraw(v, want - over, { cook: true, exposure: risks })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-pack-never-cooked",
+   "area": "food",
+   "why": "a pack goes in raw beside a lit fire, as before",
+   "file": "src/js/game.js",
+   "find": "this.pantryDraw(v, want - over, { cook: true, noFire: !this.supperFire(), exposure: risks })",
+   "replace": "this.pantryDraw(v, want - over, { cook: false, exposure: risks })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "raw-game-harmless",
+   "area": "food",
+   "why": "raw flesh carries no danger",
+   "file": "src/js/food.js",
+   "find": "foodState: 'cleaned', diseaseRisk: Object.assign({}, RISK.rawMeat) }; },",
+   "replace": "foodState: 'cleaned' }; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raw-game.js"
+    }
+   ]
+  },
+  {
+   "id": "bare-hands-big-game",
+   "area": "prey",
+   "why": "Bare hands cannot take a deer (calories 10000 and up): the practice-deeds hunt loop carries a spear for that, and its control kills no deer bare-handed.",
+   "file": "src/js/encounters.js",
+   "find": "      if ((animal.calories || 0) >= 10000) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-practice-deeds-20261012.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-buff-past-dawn",
+   "area": "food",
+   "why": "The feast buff runs through the dawn it should end at: the morning's strikes still carry the feast multiplier (test-feast-buff G9/G10, checked against the same hit before the feast; w12 2026-12-27).",
+   "file": "src/js/feastBuff.js",
+   "find": "        if (day >= (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "replace": "        if (day > (b.untilDay || 0)) {\n          this.clearFeastBuff(true);",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-buff.js"
+    }
+   ]
+  },
+  {
+   "id": "drifter-follower-copied",
+   "area": "journeys",
+   "why": "A spawned world monster is listed twice: the follower would be two objects on the board (proof-drifter A7 counts the follower after every crossing).",
+   "file": "src/js/game.js",
+   "find": "      this.worldMonsters().push(mon);\n",
+   "replace": "      this.worldMonsters().push(mon);\n      this.worldMonsters().push(mon);\n",
+   "checks": [
+    {
+     "cmd": "scripts/proof-drifter-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "drifter-follower-vanishes",
+   "area": "journeys",
+   "why": "A beast a villager killed leaves the board without removeWorldMonster: the follower would be lost with no recorded removal (proof-drifter A7: on seed 20261010 a resident kills it on the sixth crossing; it may leave the board only by a removal, once, and never come back).",
+   "file": "src/js/game.js",
+   "find": "        } catch (e) {}\n        this.removeWorldMonster(m);\n        // KILL LOOT",
+   "replace": "        } catch (e) {}\n        { const _wa = this.worldMonsters(), _wi = _wa.indexOf(m); if (_wi >= 0) _wa.splice(_wi, 1); }\n        // KILL LOOT",
+   "checks": [
+    {
+     "cmd": "scripts/proof-drifter-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "death-news-book-never-closes",
+   "area": "journeys",
+   "why": "Word of a death reaches the bearer and the person's book stays open: no death note, no epitaph (test-codex-people 8, the bearer told at the fire).",
+   "file": "src/js/corpses.js",
+   "find": "        try { this.closePersonBook(rec.vid, { cause: rec.cause, place: 'out there' }); } catch (e) { console.warn('[corpses] death news book', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-codex-people.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-unseen",
+   "area": "food",
+   "why": "a beast seen on the ground Haven watches is not laid in for before the muster (the old rule) (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const seen = !mustered && yardOpen && !!this.havenSiegeSeen();\n",
+   "replace": "      const seen = false;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-whole-map",
+   "area": "food",
+   "why": "Haven lays in for a beast anywhere on the map, not on the ground it watches (the muster's stand-down reach) (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const reach = this.musterWatchReach ? this.musterWatchReach() : 3;\n",
+   "replace": "      const reach = 9;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-mend-first",
+   "area": "food",
+   "why": "laying in for a siege, the mending still goes ahead of the wood (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const woodFirst = cold || fuelShort || siege;\n",
+   "replace": "      const woodFirst = cold || fuelShort;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "siege-wood-ordinary-keep",
+   "area": "food",
+   "why": "a beast seen is answered with the ordinary keep, not the siege stock (w12 2026-12-27, w6's siege-wood find).",
+   "file": "src/js/havenWork.js",
+   "find": "      const keep = siege ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);\n",
+   "replace": "      const keep = mustered && yardOpen ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-siege-wood.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-beside-haven",
+   "area": "combat",
+   "why": "a fight on the ground beside Haven is told as a thing that got inside",
+   "file": "src/js/game.js",
+   "find": "if (!tableTrial && !this.state.arenaContest && this.fightInsideHaven() && this.fireCrisis)",
+   "replace": "if (!tableTrial && !this.state.arenaContest && this.playerAtHaven() && this.fireCrisis)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-untold",
+   "area": "combat",
+   "why": "a thing that chased you to the gate is no breach at all",
+   "file": "src/js/game.js",
+   "find": "      this.syncMonsterAlias();\n      if (this.fireCrisis) this.fireCrisis('breach', { gate: true });\n",
+   "replace": "      this.syncMonsterAlias();\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "breach-gate-says-inside",
+   "area": "combat",
+   "why": "what only came to the gate is told as having got inside",
+   "file": "src/js/progression.js",
+   "find": "line: (ctx) => ctx.gate\n",
+   "replace": "line: (ctx) => ctx.nothing\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-gate-restore.js"
+    }
+   ]
+  },
+  {
+   "id": "sight-stops-at-nine",
+   "area": "combat",
+   "why": "on a titan's twelve squares nobody sees past the ninth",
+   "file": "src/js/game.js",
+   "find": "const edge = this.tbfight ? this.tbGridMax() : 8;",
+   "replace": "const edge = 8;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "burst-from-four-off",
+   "area": "combat",
+   "why": "a one-square beast winds up a burst that cannot reach anybody",
+   "file": "src/js/game.js",
+   "find": "if (pat.type === 'burst' && (this.fighterSize(m) || 1) < 2) return pat.radius || 1;",
+   "replace": "if (false) return pat.radius || 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eel-shocks-dry-ground",
+   "area": "combat",
+   "why": "the eel's discharge crosses dry ground, though its counter says it cannot",
+   "file": "src/js/game.js",
+   "find": "if (pattern.burstStyle === 'discharge') return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-sharpens-friends",
+   "area": "combat",
+   "why": "the followers sharpen the blows that land on the Influencer, not its own",
+   "file": "src/js/sigW4.js",
+   "find": "if (by && by.mdef && by.mdef.id === 'influencer') {",
+   "replace": "if (t && t.mdef && t.mdef.id === 'influencer' && (by = t)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-grows-by-one-meal",
+   "area": "combat",
+   "why": "the Eater grows only when one meal alone holds 1000 kcal, and none does",
+   "file": "src/js/sigW4.js",
+   "find": "E.growth = Math.floor(E.eaten / 1000) * 15;",
+   "replace": "E.growth += Math.floor(kcal / 1000) * 15;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "eater-never-finds-pack",
+   "area": "combat",
+   "why": "the Eater beside you leaves your food alone",
+   "file": "src/js/sigW4.js",
+   "find": "var stolen = game.playerPackSpend(500)",
+   "replace": "var stolen = 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-winner-told-hurt",
+   "area": "brain",
+   "why": "somebody who fought the attacker off is told as badly hurt",
+   "file": "src/js/corruption.js",
+   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
+   "replace": "if (rec.outcome === 'victory') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-leaves-no-wound",
+   "area": "brain",
+   "why": "the attack is said to hurt somebody and costs them nothing",
+   "file": "src/js/corruption.js",
+   "find": "if (rec.vTaken > 0) this.hurtVillager(target, rec.vTaken, 'attack', rec, { killerId: psychoId });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-cuts-its-own-blow",
+   "area": "combat",
+   "why": "being dull lifts you out from under the blow already wound up",
+   "file": "src/js/sigW5.js",
+   "find": "if (m.tsWait > 0) { m.tsWait--; return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-sleeps-through-blows",
+   "area": "combat",
+   "why": "you can strike the Timeslot in the daytime slot for as long as the slot lasts",
+   "file": "src/js/sigW5.js",
+   "find": "var woke = !!V.benign && struck;",
+   "replace": "var woke = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-slot-only-lit",
+   "area": "combat",
+   "why": "the Timeslot's slot is lit and nobody is put in it",
+   "file": "src/js/sigW5.js",
+   "find": "    game.tbStand(p, to.x, to.y);\r\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-owning-moves-you",
+   "area": "combat",
+   "why": "owning the venue does not keep you where you stand",
+   "file": "src/js/sigW5.js",
+   "find": "    if (native) return 'You own the ground",
+   "replace": "    if (false) return 'You own the ground",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "timeslot-dull-for-ever",
+   "area": "combat",
+   "why": "it moves a dull act to the daytime slot again and again, and never goes",
+   "file": "src/js/sigW5.js",
+   "find": "var dropped = m.tsBump && m.tsBumps > 1;",
+   "replace": "var dropped = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "own-strike-nobodys",
+   "area": "combat",
+   "why": "what a wave-5 fight says it does to your strikes passes them by",
+   "file": "src/js/sigW5.js",
+   "find": ": sourceLabel === 'you' ? this.tbFighter('p') : null;",
+   "replace": ": null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-followers-no-bodies",
+   "area": "combat",
+   "why": "the Influencer's followers are a number again",
+   "file": "src/js/sigW4.js",
+   "find": "    f.fighters.push(nf);\r\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-drains-nothing",
+   "area": "combat",
+   "why": "it says your favor drains and none does",
+   "file": "src/js/sigW4.js",
+   "find": "game.apAdjustFavor(-I.followers, null, lane);",
+   "replace": "game.apAdjustFavor(0, null, lane);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-followers-stay-behind",
+   "area": "combat",
+   "why": "the fight hangs on followers with nobody to follow",
+   "file": "src/js/sigW4.js",
+   "find": "left.forEach(function (x) { x.fled = true; });",
+   "replace": "left.forEach(function () {});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "audit-bill-free",
+   "area": "combat",
+   "why": "the Audit says 500 kcal and takes nothing from the pack",
+   "file": "src/js/sigW4.js",
+   "find": "'(' + game.playerPackSpend(500) +",
+   "replace": "'(' + 500 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "audit-taxes-nothing",
+   "area": "combat",
+   "why": "what the Audit taxes stays at full strength",
+   "file": "src/js/sigW4.js",
+   "find": "f.sigW4auditTaxed = { verb: best || 'strike', detail: detail, until: round + 2 };",
+   "replace": "f.sigW4auditTaxed = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-kcal-free",
+   "area": "combat",
+   "why": "the Strike's 2,000 kcal costs no food",
+   "file": "src/js/sigW4.js",
+   "find": "var gave = G.playerPackSpend(2000);",
+   "replace": "var gave = 2000;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "strike-still-free",
+   "area": "combat",
+   "why": "three rounds of stillness are owed and never counted",
+   "file": "src/js/sigW4.js",
+   "find": "S.still = { left: 3, x: p.mx, y: p.my };",
+   "replace": "S.still = { left: 1, x: p.mx, y: p.my };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-slain-got-away",
+   "area": "combat",
+   "why": "Kill the Influencer with a follower still up and it reads as one that got away: no win, and a line that is not true.",
+   "file": "src/js/game.js",
+   "find": "x.kind === 'monster' && x.alive && !x.fanOf);",
+   "replace": "x.kind === 'monster' && x.alive);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "influencer-follower-is-a-kill",
+   "area": "combat",
+   "why": "A follower struck down counts as the beast you killed.",
+   "file": "src/js/game.js",
+   "find": "!x.alive && x.mdef && !x.fanOf);",
+   "replace": "!x.alive && x.mdef);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beast-faults.js"
+    }
+   ]
+  },
+  {
+   "id": "no-use-of-anyone",
+   "why": "A friend left only watching looks for something to do, and goes back when there is nothing.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (this.ofUseNext && this.ofUseNext(v, foeWas)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "nobody-goes-to-their-own",
+   "why": "A friend goes to someone they care about who is about to die within reach.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (this.ofUseFirst && this.ofUseFirst(v)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "cares-for-everyone",
+   "why": "Whom they go to is whom they have a bond with.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (bond && ((bond.v || 0) >= 20 || (bond.depth || 0) >= 1)) return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "bow-stays-on-the-back",
+   "why": "Someone who can shoot or throw from where they stand does.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (shoot(v, foes) || tend(v, foes))",
+   "replace": "if (tend(v, foes))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "arrows-never-spent",
+   "why": "Each shot spends one of their own arrows.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "else shot.person.items.splice(shot.person.items.indexOf(shot.item), 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "hurt-friend-left-lying",
+   "why": "Someone with nothing else to do binds the hurt near them.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (shoot(v, foes) || tend(v, foes))",
+   "replace": "if (shoot(v, foes))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "leaves-the-moment-it-is-said",
+   "why": "They say they are going a turn before they go, so you can still stop it.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "won't go closer. \"I'm going back.\"${last}`);\n    return true;",
+   "replace": "won't go closer. \"I'm going back.\"${last}`);\n    v.fled = true; return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "your-word-not-heeded",
+   "why": "Asked to stay, or given an order, they stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "    if (v.leaving) return false;\n    if (v.bid || (v.rallied || 0) > 0",
+   "replace": "    if (v.leaving) return false;\n    if ((v.rallied || 0) > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "leaves-friends-under-it",
+   "why": "Nobody goes back while one of their own is where the enemy can hit them.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (reached(v) || ours.some(o => cares(v, o) && reached(o))) return false;",
+   "replace": "if (reached(v)) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "bearer-left-alone",
+   "why": "The last who would stand with a bearer they care about does not leave them alone while fit for it.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (alone && !hurt && cares(v, p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "a-stranger-keeps-them",
+   "why": "Each is asked about themselves and their own; one person in reach no longer keeps everyone.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "ours.some(o => cares(v, o) && reached(o))",
+   "replace": "ours.some(o => reached(o))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "said-does-not-stand",
+   "why": "What they said stands: only a named cause turns them round, not where somebody happens to stand.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "    if (cause(v)) { v.leaving = null;",
+   "replace": "    if (cause(v) || oursOf(v).some(o => foesOf(v).some(m => canHit(m, o)))) { v.leaving = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "attack-changes-nothing",
+   "why": "Attacked after saying they are going, they stay and take their turn.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (v.leaving.hit || at) return 'attacked';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-friend-changes-nothing",
+   "why": "One of their own going down within their reach makes them stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "return fell ? 'one of theirs went down' : null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "fallen-friend-any-distance",
+   "why": "Only one they could get to makes them stay.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "!up(o) && cheb(v, o) <= stepsOf(v) + 1",
+   "replace": "!up(o)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "card-out-of-step",
+   "why": "The card says who is going only while they still will.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "o.leaving && !cause(o) &&",
+   "replace": "o.leaving &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "blow-not-marked",
+   "why": "A blow that lands on one who is going is marked where every blow lands.",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (t.leaving && dmg > 0 && sourceKey) t.leaving.hit = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "walks-off-with-held-feet",
+   "why": "Held feet go nowhere, back to camp included.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": " || (v.heldFeet || 0) > 0) return false; // no way",
+   "replace": " ) return false; // no way",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "waiting-for-room-is-useless",
+   "why": "Somebody fit and willing, held up only by friends at the front, is not of no use.",
+   "file": "src/js/ofUse.js",
+   "area": "combat",
+   "find": "if (willGoIn(v) && wayIn(v, foes)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-of-use.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-only-after-going-back",
+   "area": "instruments",
+   "why": "The count sees a bearer left alone only when somebody went back, so the arm without going back always reads 0 and nothing can be compared.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "const alone = f => ours(f).length > 0 &&",
+   "replace": "const alone = f => ours(f).some(q => q.wentBack) &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-with-company",
+   "area": "instruments",
+   "why": "One friend down reads as standing alone while another still stands there.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "!ours(f).some(up) && up(",
+   "replace": "ours(f).some(q => !up(q)) && up(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "stood-alone-draws-a-die",
+   "area": "instruments",
+   "why": "The count draws a die, and every later one in the run moves with it.",
+   "file": "scripts/lib/stood-alone.js",
+   "find": "row = { day:",
+   "replace": "Math.random(); row = { day:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stood-alone.js"
+    }
+   ]
+  },
+  {
+   "id": "activate-fired-returns-null",
+   "area": "abilities",
+   "why": "activateAbility must say whether a legacy press fired; null read every press as a refusal (telemetry, witness, census)",
+   "file": "src/js/game.js",
+   "find": "      return !!fired;\n",
+   "replace": "      return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "activate-refusal-told-as-success",
+   "area": "abilities",
+   "why": "a legacy refusal after the food burn must state only the food it took, not a treatment",
+   "file": "src/js/foodPower.js",
+   "find": "        else if (r === false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "replace": "        else if (false) this.say(`(\\u2212${kc} kcal spent.)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "modwatch-counts-null-modifiers",
+   "area": "abilities",
+   "why": "an add of 0 or a multiply of 1 changes nothing and must not count as a modifier applied",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      if ((m.op === 'add' && m.value) || (m.op === 'multiply' && m.value !== 1)) out.push(m);\n",
+   "replace": "      out.push(m);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-modifier-watch.js"
+    }
+   ]
+  },
+  {
+   "id": "modwatch-never-called",
+   "area": "abilities",
+   "why": "modTarget must tell the observer which held modifiers changed a value",
+   "file": "src/js/game.js",
+   "find": "        try { watch(target, M.applying(target, mods, ctx || {})); } catch (e) { console.warn('[modTarget] watch', e && e.message); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-legacy-not-activatable",
+   "area": "instruments",
+   "why": "the legacy pressable abilities are activatable, not passives, in the census",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": " || legacy.includes(a.id))) activatable.push(a.id);\n",
+   "replace": ")) activatable.push(a.id);\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-applied-ignored",
+   "area": "instruments",
+   "why": "a passive seen applied is not held-never-triggered",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id) && !runsOf('applied', id));\n",
+   "replace": "    ab.passiveHeldNeverTriggered = idle.filter(id => !act.has(id));\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-applied-counts-own-reads",
+   "area": "instruments",
+   "why": "the observer's own modTarget reads are not the game's",
+   "file": "scripts/sim-value-probe.js",
+   "find": "  G._modWatch = (target, mods) => { if (A.quiet) return; for",
+   "replace": "  G._modWatch = (target, mods) => { for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-action-owner-dropped",
+   "area": "instruments",
+   "why": "a villager cast told by its action (settle_debt) credits its ability (trade_of_blows)",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    else if ((cat.actionOwner || {})[id]) inc(R.abilities.used, cat.actionOwner[id], n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-verbs-as-abilities",
+   "area": "instruments",
+   "why": "god and keepsake verbs are not abilities.json entries and are counted apart",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    else if (id === 'god' || id === 'keepsake') inc(verbs, id, n);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "simvalue-legacy-list-silent",
+   "area": "instruments",
+   "why": "a source without _legacyActivatables must be an error, not an empty legacy list",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (at < 0) throw Error('abilityActions.js has no _legacyActivatables');\n",
+   "replace": "  if (at < 0) return [];\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sim-value-legacy.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-dropped",
+   "area": "abilities",
+   "why": "a legacy press its own branch refuses burns no food (foodPower: refusals burn nothing)",
+   "file": "src/js/foodPower.js",
+   "find": "      if (refunded) s.kcal += kc;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-refund-pays-dowsing-back",
+   "area": "abilities",
+   "why": "dowsing on dry ground spends its food by design; only a refusal is given back",
+   "file": "src/js/foodPower.js",
+   "find": "      const refunded = r === false && id !== 'dowsing';",
+   "replace": "      const refunded = r === false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "placeskill-refusal-as-run",
+   "area": "journeys",
+   "why": "the play loop is told a refused press as a refusal, not a run",
+   "file": "src/js/journeys.js",
+   "find": "      return r === false ? { ok: false, why: 'refused' } : { ok: true, ran: true };",
+   "replace": "      return { ok: true, ran: true };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-activate-fired.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-night-weather-word",
+   "area": "brain",
+   "why": "A night is cold when it freezes by dawn, not when the day's roll says 'cold'.",
+   "file": "src/js/temperature.js",
+   "find": "return tempC(d + 1, 0) < 0;",
+   "replace": "return (Game.state.weather || 'clear') === 'cold';",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-night-season-label",
+   "area": "brain",
+   "why": "The hearth's cold night hurts when the night freezes, not by the season's label.",
+   "file": "src/js/havenWork.js",
+   "find": "if (this.nightFreezes && this.nightFreezes(day)) {",
+   "replace": "if (cold) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-hurt-direct-write",
+   "area": "brain",
+   "why": "A resident's cold night goes through hurtVillager with the cause 'cold'.",
+   "file": "src/js/havenWork.js",
+   "find": "this.hurtVillager(id, f.coldHurt || 3, 'cold', null, { minHealth: 1, nonviolent: true });",
+   "replace": "v.health[id] = Math.max(1, (v.health[id] !== undefined ? v.health[id] : 100) - (f.coldHurt || 3));",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-hurt-floor-lost",
+   "area": "brain",
+   "why": "hurtVillager keeps a caller's floor (minHealth): cold stops at 1 HP.",
+   "file": "src/js/game.js",
+   "find": "dmg = Math.min(dmg, Math.max(0, hp0 - damageContext.minHealth));",
+   "replace": "dmg = dmg;",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-sleep-direct-write",
+   "area": "brain",
+   "why": "The bearer's exposed cold night goes through addHealth with the cause 'cold'.",
+   "file": "src/js/game.js",
+   "find": "this.addHealth(-_coldCut, { scene: 'cold', minHealth: 1 });",
+   "replace": "s.health = Math.max(1, Math.round(s.health || 0) - _coldCut);",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-sleep-floor-lost",
+   "area": "brain",
+   "why": "The bearer's exposed cold night keeps its 1 HP floor.",
+   "file": "src/js/game.js",
+   "find": "this.addHealth(-_coldCut, { scene: 'cold', minHealth: 1 });",
+   "replace": "this.addHealth(-_coldCut, { scene: 'cold' });",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-sleep-weather-word",
+   "area": "brain",
+   "why": "The bearer's night is judged by whether it freezes, not by the roll.",
+   "file": "src/js/game.js",
+   "find": "const coldNight = nightFreezes;",
+   "replace": "const coldNight = this.state.weather === 'cold';",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-awake-weather-word",
+   "area": "brain",
+   "why": "Awake at nightfall, the cold bites when the night freezes, not by the roll.",
+   "file": "src/js/game.js",
+   "find": "if (!this._sleeping && this.nightFreezes && this.nightFreezes(this.state.scholar.day || 1) && !this.over) {",
+   "replace": "if (!this._sleeping && this.state.weather === 'cold' && !this.over) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-preview-weather-word",
+   "area": "brain",
+   "why": "The sleep button warns of a freezing night, not of the roll.",
+   "file": "src/js/game.js",
+   "find": "if (this.nightFreezes && this.nightFreezes((this.state.scholar || {}).day || 1)) {",
+   "replace": "if (this.state.weather === 'cold') {",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-stress-direct-write",
+   "area": "brain",
+   "why": "The deep cold works on residents through hurtVillager with the cause 'cold'.",
+   "file": "src/js/temperature.js",
+   "find": "Game.hurtVillager(id, 3, t <= -5 ? 'cold' : 'heat', null, { minHealth: 1, nonviolent: true });",
+   "replace": "v.health[id] = Math.max(1, (v.health[id] !== undefined ? v.health[id] : 100) - Game.wornDamage(id, 3, { scene: 'exposure' }));",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-night.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-floor-unrecorded",
+   "area": "food",
+   "why": "Cold's floor save leaves no mark: a body cold took to 1 HP and a trivial deficit finished is named 'the night' (cold 16, capable 92415).",
+   "file": "src/js/game.js",
+   "find": "        if (n < 0 || floored) s.lastHurt = { cause: (floored && opts?.scene === 'cold') ? 'cold' : null, day: s.day || 0, vid: this.villagerId };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-trivial-deficit-night",
+   "area": "food",
+   "why": "A trivial deficit finishing a cold-floored bearer is named 'the night' again, not by the last hit.",
+   "file": "src/js/engine/calories.js",
+   "find": "        killedBy = deficit >= STARVATION_THRESHOLD ? 'starvation' : (lastHurtCause(scholar, opts) || 'the night');\n",
+   "replace": "        killedBy = deficit >= STARVATION_THRESHOLD ? 'starvation' : 'the night';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-body-at-zero-night",
+   "area": "food",
+   "why": "A body the night finds at 0 after its last named hit is called 'the night' again (92415: gut rot's last cramp after cold's floor save).",
+   "file": "src/js/engine/calories.js",
+   "find": "      else killedBy = lastHurtCause(scholar, opts) || 'the night';\n",
+   "replace": "      else killedBy = 'the night';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-successor-inherits",
+   "area": "food",
+   "why": "A successor inherits the dead bearer's last hit: their own night death would be named by someone else's cold.",
+   "file": "src/js/engine/calories.js",
+   "find": "    if (!h || !h.cause || h.vid == null || h.vid !== (opts && opts.bearer)) return null;\n",
+   "replace": "    if (!h || !h.cause) return null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-status-unrecorded",
+   "area": "food",
+   "why": "An illness's tick leaves no name: the bearer it kills by night is 'the night', or wears the earlier cold's name.",
+   "file": "src/js/statusEffects.js",
+   "find": "                s.lastHurt = { cause: def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : (def.name || def.id).toLowerCase(), day: s.day || 0, vid: self.villagerId };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-no-age-limit",
+   "area": "food",
+   "why": "An old floor save names a death days later: only this day's or the day before's last hit names it.",
+   "file": "src/js/engine/calories.js",
+   "find": "    return (scholar.day || 0) - (h.day || 0) <= 1 ? h.cause : null;\n",
+   "replace": "    return h.cause;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "cold-name-bearer-not-passed",
+   "area": "food",
+   "why": "endDay does not tell the night who the bearer is, so no last hit can name the game's own night death.",
+   "file": "src/js/game.js",
+   "find": "        weather: this.state.weather, dayTicks: scholar.dayTicks, bearer: this.villagerId,\n",
+   "replace": "        weather: this.state.weather, dayTicks: scholar.dayTicks,\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-cold-death-name.js"
+    }
+   ]
+  },
+  {
+   "id": "wander-itch-free",
+   "area": "abilities",
+   "why": "Resting on the same ground most of the day costs the holder rest.",
+   "file": "src/js/party.js",
+   "find": "      s.energy = Math.max(0, was - ITCH);\n      if (!r.told)",
+   "replace": "      if (!r.told)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-hurt-itches",
+   "area": "abilities",
+   "why": "Lying up hurt or sick is not idling.",
+   "file": "src/js/party.js",
+   "find": "!this._roams('player') || this._unfit('player') ||",
+   "replace": "!this._roams('player') ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-said-daily",
+   "area": "abilities",
+   "why": "The itch is said once for each spell of staying.",
+   "file": "src/js/party.js",
+   "find": "if (!r.told) { r.told = true; this.say(\"Your feet",
+   "replace": "if (true) { r.told = true; this.say(\"Your feet",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-work-is-rest",
+   "area": "abilities",
+   "why": "A villager at work is not resting.",
+   "file": "src/js/party.js",
+   "find": "const resting = job ? job === 'rest' : !!(o && o.kind === 'REST');",
+   "replace": "const resting = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "wander-new-ground-nothing",
+   "area": "abilities",
+   "why": "Ground never stood on lifts the one who has Wanderlust.",
+   "file": "src/js/party.js",
+   "find": "      n.energy = Math.min(100, was + ITCH);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wanderlust.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eye-weeps-unseen",
+   "area": "abilities",
+   "why": "With Third Eye open the lie is seen through, whatever the draw.",
+   "file": "src/js/justice.js",
+   "find": "        if (this.eyeWeeps()) {",
+   "replace": "        if (this.eyeWeeps() && R() > 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-eye-weeps.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "eye-weeps-unsaid",
+   "area": "abilities",
+   "why": "The answer says before the press that the eye would weep.",
+   "file": "src/js/justice.js",
+   "find": "(this.eyeWeeps() ? ' (your third eye would weep, and they would see)' : '')",
+   "replace": "''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-eye-weeps.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-free-of-charge",
+   "area": "abilities",
+   "why": "The one you ruled against loses as much trust as the other gains.",
+   "file": "src/js/villager-learning.js",
+   "find": "this.bumpTrust(loser, -n, 'took the other side');",
+   "replace": "this.bumpTrust(loser, 0, 'took the other side');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-every-day",
+   "area": "abilities",
+   "why": "A side can be taken once in seven days.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (v.sidesDay != null && this.state.scholar.day - v.sidesDay < SIDES_DAYS) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-grudge-gone",
+   "area": "abilities",
+   "why": "What the loser held against the winner stays, cooler.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (left > 0 && this.recordGrievance)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "sides-anyone-at-home",
+   "area": "abilities",
+   "why": "Only somebody closer to one of the two ends a quarrel for them.",
+   "file": "src/js/villager-learning.js",
+   "find": "if (lean && (!best",
+   "replace": "if ((!best",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-take-sides.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "vile-need-ignores-flag",
+   "area": "instruments",
+   "why": "the vile presses are an arm: off unless VILENEED=1",
+   "file": "scripts/policies/vile-need.js",
+   "find": "const on = () => process.env.VILENEED === '1';",
+   "replace": "const on = () => true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-thief-ignores-hunger",
+   "area": "instruments",
+   "why": "the thief lifts from need: hungry, not on a full belly",
+   "file": "scripts/policies/vile-need.js",
+   "find": "    return access !== 'none' && food && kcalFrac(G) < 0.4;",
+   "replace": "    return access !== 'none' && food;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-grave-ignores-gear",
+   "area": "instruments",
+   "why": "the grave robber robs for gear the bearer lacks",
+   "file": "scripts/policies/vile-need.js",
+   "find": "    return bare || !eq.torso;",
+   "replace": "    return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-scarecrow-counts-others",
+   "area": "instruments",
+   "why": "only the bearer's own snares are made certain by the staged injury",
+   "file": "scripts/policies/vile-need.js",
+   "find": "if (tr && !tr.owner) n++;",
+   "replace": "if (tr) n++;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-scarecrow-restages",
+   "area": "instruments",
+   "why": "a staged injury waits for its catch; staging again buys nothing",
+   "file": "scripts/policies/vile-need.js",
+   "find": "!((G.state || {}).scholar || {}).stagedInjury && playerSnares(G) > 0",
+   "replace": "playerSnares(G) > 0",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-playloop-unwired",
+   "area": "instruments",
+   "why": "the play-loop bot presses the thief from the place screen when need says so",
+   "file": "scripts/policies/playloop.js",
+   "find": "  'thief.steal_pantry': (s, kind, P) => VN.want(P.game, 'thief.steal_pantry'),",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-vile-need.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-fails-the-save",
+   "area": "conversation",
+   "why": "a broken larger store makes save() say the save failed",
+   "file": "src/js/engine/state.js",
+   "find": "      keepEarlierCopy(key, raw, was);\n      return true;",
+   "replace": "      keepEarlierCopy(key, raw, was);\n      return !_copyFail.last;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-uncounted",
+   "area": "conversation",
+   "why": "a copy that failed is not counted",
+   "file": "src/js/engine/state.js",
+   "find": "    _copyFail[kind]++;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-silent",
+   "area": "conversation",
+   "why": "a copy that failed is not warned of",
+   "file": "src/js/engine/state.js",
+   "find": "    if (gp && gp.warn) gp.warn(say, e); // once each\n",
+   "replace": "    if (gp) return;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-no-tombstone",
+   "area": "conversation",
+   "why": "without farCopy.js an ended run is not marked dead",
+   "file": "src/js/engine/state.js",
+   "find": "    far('forget', copy.slice(COPY_PREFIX.length));",
+   "replace": "    S().farCopy.forget(copy.slice(COPY_PREFIX.length));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "copy-fail-nothing-kept",
+   "area": "conversation",
+   "why": "a broken larger store leaves the run with no copy",
+   "file": "src/js/engine/state.js",
+   "find": "      if (!trying) near();\n",
+   "replace": "      if (!trying && S().farCopy) near();\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-copy.js"
+    }
+   ]
+  },
+  {
+   "id": "grave-gate-offers-stripped",
+   "area": "abilities",
+   "why": "Rob the Dead is not offered, or charged for, on a body already stripped",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (!left.length) { res.stripped = true; continue; }",
+   "replace": "      if (!left.length) { res.corpse = c; return res; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-grave-gate.js"
+    }
+   ]
+  },
+  {
+   "id": "grave-gate-ignores-pack",
+   "area": "abilities",
+   "why": "Rob the Dead is not offered when the pack can't take the body's first thing",
+   "file": "src/js/abilityActions.js",
+   "find": "      if (typeof game.canCarry === 'function' && !game.canCarry(left[0].kg || 0.3)) { res.heavy = true; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-grave-gate.js"
+    }
+   ]
+  },
+  {
+   "id": "grave-gate-stops-at-stripped",
+   "area": "abilities",
+   "why": "a stripped body does not hide a full one beside it",
+   "file": "src/js/abilityActions.js",
+   "find": "      var left = _graveRobberLeft(c);",
+   "replace": "      if (res.stripped) return res;\n      var left = _graveRobberLeft(c);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-grave-gate.js"
+    }
+   ]
+  },
+  {
+   "id": "tapctx-misses-harness-ctx",
+   "area": "instruments",
+   "why": "an observer reads the ctx the harness hands the policy, where the press counters are",
+   "file": "scripts/godpath/lib.js",
+   "find": "    w[k] = function (G, ctx) { last = ctx; return policy[k].apply(policy, arguments); };",
+   "replace": "    w[k] = function (G, ctx) { return policy[k].apply(policy, arguments); };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-press-counts.js"
+    }
+   ]
+  },
+  {
+   "id": "vile-capable-unwired",
+   "area": "instruments",
+   "why": "the capable bot presses (and counts) its vile-need actions each day",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { VN.press(Game, ctx); } catch (e) { note(ctx, 'vile-need: ' + e.message); } // VILENEED=1 only",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-press-counts.js"
     }
    ]
   },
