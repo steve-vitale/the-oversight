@@ -71,8 +71,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const tr = theirs().find(q => q.t === T).tr; tr.near = 0; T.wildlife = { cottontail_rabbit: 9 };
     draws = 0; for (let i = 0; i < 2; i++) { s.day++; await night(); } const before = !tr.held && count() === 9; await night();
     ok('their snare holds one on the third night too, off the ground, and no draw is made', before && !!tr.held && count() === 8 && draws === 0, JSON.stringify({ before, tr, n: count(), draws }));
-    const kc = tr.held.kcal, had = ov.pantryKcal || 0; await night();
-    ok('and it goes home to their stores', !tr.held && ov.pantryKcal >= had + kc, JSON.stringify([had, kc, ov.pantryKcal]));
+    // (the premise changed, the lead's choice 2026-12-27: the catch is part of
+    // the food their day already has, so it is fetched and nothing is added)
+    const got = G.snareLedger().theirs, had = ov.pantryKcal || 0; await night();
+    ok('and it is fetched home, part of the food they already get', !tr.held && G.snareLedger().theirs > got && (ov.pantryKcal || 0) === had, JSON.stringify([had, ov.pantryKcal, got, G.snareLedger().theirs, tr.held]));
     land({ cottontail_rabbit: 9 }); E.wildlife = { cottontail_rabbit: 5 }; mine('snare'); G.havenSnareDaily();
     ok('they leave alone the ground where your snare stands', !theirs().some(q => q.t === T) && theirs().some(q => q.t === E), String(theirs().length));
   } else ok('there are other havens', false);

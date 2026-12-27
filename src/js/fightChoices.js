@@ -632,7 +632,9 @@
     if (foes.some(m => m.kind === 'hostile') && G.tbTalkTactics) {
       // Whom, and what to say: everything you could say, to each who would hear it.
       const hear = foes.filter(m => m.kind === 'hostile');
-      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.',
+      // What you can see of them is what the card says (tbTalkRead cue).
+      const cueOf = (h, t) => { try { const c = G.tbTalkRead ? G.tbTalkRead(h, t.id).cue : ''; return c ? ' ' + c + '.' : ''; } catch (e) { warn('talk cue', e); return ''; } };
+      for (const h of hear) for (const t of G.tbTalkTactics() || []) out.push({ id: `act:talk:${h.key}:${t.id}`, group: 'act', label: t.label, promise: (hear.length > 1 ? `To ${pointAt(R, h)}.` : 'Words, instead of a blow.') + cueOf(h, t),
         fold: TALK, who: t.label, about: '', head: hear.length > 1 ? `${cap(callOf(R, h))} · ${aboutOf(R, h)}` : '' });
     }
     if (allies.length && !f.rallyUsed) out.push({ id: 'act:rally', group: 'act', label: 'Rally them', promise: 'Your people regroup on you and take your target. Once a fight.' });
@@ -1042,11 +1044,16 @@
         // before that only how it looks (coordinator's call from canon,
         // 2026-12-16: "If you don't know, it doesn't show.").
         // A stranger is a person: how they carry themselves shows (apBearing).
-        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace()) : null,
+        // So is a villager who turned on you (party.js tbPanicBearing).
+        bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace())
+          : (m.kind === 'hostile' && m.villagerId && G.tbPanicBearing ? (G.tbPanicBearing(m) || null) : null),
+        // A person who comes at you (a stranger, or one of your own turned) is
+        // "they", never "it", and has no beast's feel (w15's list, w11 2026-12-26).
+        person: m.kind === 'hostile',
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
-        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
+        feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));

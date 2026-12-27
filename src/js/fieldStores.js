@@ -6,7 +6,7 @@
 //   - fieldStoreActions() -> the place screen's choices here: check or take up your own standing trap (what it did, how worn it is; no roll), set a snare (each trap you hold), make and set one from what you carry (craft, a recipe you know), bury a stash, dig up your stash, empty another haven's snare
 //   - fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}]
 //   - fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}
-//   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
+//   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people, whose food for the day already has it in (called with checkTraps at the day's end)
 //   - trapNight(tr, chance, shy) -> true when this night closes the trap; trapTaker(recipe, wildlife) -> the animal id it takes, the most plentiful it can hold
 //   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
 //   - homeLineRows() -> [{t, tr, x, y}] every wire and pit Haven's own trappers have standing (trap rows with owner 'home', by: who set it)
@@ -21,7 +21,7 @@
 //   - wilderness_only: setTrap refuses on Haven, a village's ground, a ruin, a building, a street or a plaza, in the game's voice (code: setTrap wrapper)
 //   - same_nights_for_everyone: every trap, yours, a neighbour's or Haven's, closes when its nights come to one, no draw: a night adds the setter's chance (hunt.trap_catch base 0.4), less on ground that has learned it; it takes the kind there is most of, off that tile (code: trapNight, trapTaker; checkTraps, havenSnareDaily, homeLineNight)
 //   - haven_line_is_real: a resident trapper's food is what their own standing wires hold when they walk them: each animal is taken off that tile and teaches it shyness, no roll; a night adds the trapper's own chance and a wire closes when that comes to one (code: homeLineNight, homeLineWalk)
-//   - line_weighed_as_food_work: a trip to the line is wanted as much as its expected meat a part of the day is worth beside this person's usual food trip, and not at all when no food is wanted (code: homeLineTrip, homeLineWeight)
+//   - line_weighed_as_food_work: a trip to the line is wanted as much as its expected meat a part of the day is worth beside this person's usual food trip, by how much of its promise their walks have really found (else Haven's), and not at all when no food is wanted (code: homeLineTrip, homeLineWeight)
 //   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
 //   - if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
 //   - one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
@@ -223,6 +223,8 @@
       const item = this.foodCarcass(an, tr.held.kcal, day(), 'trapped');
       item.stolen = true;
       this.landKill(item, an);
+      // their day's food had that meat in it, so their stores go without it
+      if (ov) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - this._lineMeat(tr.held.kcal));
       tr.held = null;
       const L = this.snareLedger();
       L.stolenByUs++;
@@ -256,7 +258,10 @@
         }
         for (const m of mine) {
           if (m.tr.held && m.tr.held.day < d) {
-            ov.pantryKcal = (ov.pantryKcal || 0) + m.tr.held.kcal;
+            // It is part of the food they already get: a village's day has
+            // its ranging and its traps in it (game.js simVillageDay, up to
+            // 60% of need), so nothing is added to their stores here (w5
+            // 2026-12-27, the lead's choice; it was paid twice, whole weight).
             m.tr.held = null; L.theirs++;
           }
         }
@@ -401,12 +406,34 @@
         return Math.min(1, chance * nights) * meat;
       };
       const chance = this.trapCatchChance(vid);
+      // and what share of a line's promise its walks have found there: their
+      // own, else Haven's (_lineNotePaid), as every food trip is judged by
+      // what it has brought (foodReturnExpect)
+      const paid = this._linePaid(vid);
       if (line) for (const r of line.rows) kcal += one(r.tr.recipeId, r.tr.recipeId === 'pit_trap' ? C.pitNightly : chance, Math.max(0, day0 - (r.tr.walked || r.tr.setDay || day0)));
       else kcal = (k.snare ? C.wires * one('snare', chance, C.restNights) : 0) + (k.pit ? one('pit_trap', C.pitNightly, C.restNights) : 0);
+      const promise = kcal;
+      kcal *= paid;
       if (this.carryRoomKcal) kcal = Math.min(kcal, this.carryRoomKcal(vid));
       if (this.huntMeatUseful) kcal = this.huntMeatUseful(kcal, this.havenBringingToday ? this.havenBringingToday(vid) : []);
       const parts = line ? dist : dist + C.setParts;
-      return { tx, ty, dist, why, parts, fresh: !line, kcal: Math.round(kcal), per: kcal / (line ? parts : parts + dist) };
+      return { tx, ty, dist, why, parts, fresh: !line, promise, kcal: Math.round(kcal), per: kcal / (line ? parts : parts + dist) };
+    },
+    // The meat on a trapped animal of this weight, by hands with no training.
+    _lineMeat(kcal) { return Math.round((kcal || 0) * (Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6)); },
+    // What share of its promise a walk of the line has found: this person's
+    // own walks, else what Haven's trappers have found, else all of it. Kept
+    // as food trips are (noteFoodReturn): each walk counts half against the
+    // person's own past, a fifth against Haven's.
+    _linePaid(vid) {
+      const p = this.state.village.linePaid || {};
+      return p[vid] != null ? p[vid] : p._haven != null ? p._haven : 1;
+    },
+    _lineNotePaid(vid, found, promise) {
+      if (!(promise > 0)) return;
+      const p = this.state.village.linePaid = this.state.village.linePaid || {}, q = found / promise;
+      p[vid] = p[vid] == null ? q : 0.5 * p[vid] + 0.5 * q;
+      p._haven = p._haven == null ? q : 0.8 * p._haven + 0.2 * q;
     },
     homeLineWeight(vid, trip, pantryKcal) {
       if (!trip || !(trip.per > 0) || !this.foodWorkPick) return null;
@@ -422,6 +449,8 @@
       const kit = ((this.state.village.lineKit = this.state.village.lineKit || {})[vid] = this.state.village.lineKit[vid] || []);
       const line = this._lineOf(vid), here = line && line.x === x && line.y === y ? line : null;
       if (here) {
+        const hv = this.state.village, went = this.homeLineTrip(vid, hv.px ?? 4, hv.py ?? 4, C.reach); // what they came out for
+        let found = 0;
         out.stood = here.rows.length;
         let share = Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6;
         if (this.npcHasAbility && this.npcHasAbility(vid, 'field_dressing')) share = Math.min(1, share * 1.3);
@@ -430,7 +459,7 @@
           const tr = r.tr; tr.by = vid; tr.walked = d;
           if (tr.held && room >= 200) {
             const an = (this.data.animals || []).find(a => a.id === tr.held.id) || { id: tr.held.id, name: 'animal', calories: tr.held.kcal };
-            const whole = tr.held.kcal * share, got = Math.round(Math.min(whole, room)), pit = tr.recipeId === 'pit_trap';
+            const whole = (found += tr.held.kcal * share, tr.held.kcal * share), got = Math.round(Math.min(whole, room)), pit = tr.recipeId === 'pit_trap';
             room -= got; out[pit ? 'pitKcal' : 'kcal'] += got; out[pit ? 'pitIds' : 'ids'].push(an.id); if (!pit) out.names.push(an.name);
             if (tr.held.bySkill) out.bySkill++;
             const LM = this.state.village.lineMeat = this.state.village.lineMeat || {}, mm = LM[vid] = LM[vid] || {};
@@ -440,6 +469,7 @@
           }
           if (tr.uses <= 0 && !tr.held) r.t.traps = r.t.traps.filter(q => q !== tr);
         }
+        this._lineNotePaid(vid, found, went && went.promise);
         // Ground that has learned the wire, or has nothing left for it: take
         // it up and carry it to other ground next time. A pit is filled in.
         const stale = rid => this._lineShy(here.t, rid) >= C.shyMove || !this._lineGame(here.t, x, y, this._lineRecipe(rid)).ids.length;
@@ -462,7 +492,7 @@
           if (n > best) { best = n; spot = { t: row[nx], x: nx, y: ny }; }
         }
       }
-      if (!spot) { (this.state.village.lineBare = this.state.village.lineBare || {})[vid] = { x, y, day: d }; return out; }
+      if (!spot) { (this.state.village.lineBare = this.state.village.lineBare || {})[vid] = { x, y, day: d }; this._lineNotePaid(vid, 0, 1); return out; }
       const have = (spot.t.traps = spot.t.traps || []).filter(q => q.owner === HOME && q.by === vid);
       const put = (rid, uses) => { spot.t.traps.push({ recipeId: rid, owner: HOME, by: vid, setDay: d, walked: d, uses, mx: 4, my: 4 }); out.set++; };
       if (k.snare) for (let n = have.filter(q => q.recipeId === 'snare').length; n < C.wires; n++) put('snare', kit.length ? kit.shift() : (this._lineRecipe('snare') || {}).uses || 10);

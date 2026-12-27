@@ -225,6 +225,7 @@ decisions, not Steve's words; numbers set on non-goal seeds. Evidence:
 | Gardener practices | gardenPractices, gardenCareFactor (gardening.json practices) | none (the 0.8 x competence haircut stood in for skill) | spacing x1.15 and seed x1.3 from the sower, pest care x1.2 from whoever weeds, a dry spell unwatered costs up to 50%; from a farmer's or gardener's trade (botanist, herbalist: seed and pests) or from 1/3/5/8 harvests brought in |
 | Garden labour | gardenLabour, gardenWorkDue, gardenKeeperTurn, villager-brain garden_keeper / keeperHeld (gardening.json labour, laborDaysM2) | sow 16 ticks, tend 16 ticks a day for every bed, harvest 16; the keeper held at Haven every day | sow / weed / harvest 42 / 22 / 36% of the crop's person-days per m2 (the player in time, a keeper from one day); weeds due at 12-14 days; a keeper stays home only on a day the beds have work and forages like anyone otherwise |
 | Garden storage | stockPantry keepDays, gardenKeepDays, gardenWaitsInGround (gardening.json keepDays, groundKeepDays) | every garden harvest spoiled in 3 days in the store | a lifted crop keeps keepDays (sweet potato 120, yam 180, roots 30-60, greens 3); cassava and sunchoke wait in the ground while the store is full, up to groundKeepDays |
+| Seed saving (w5 2026-12-27, agent decision, the lead's) | gardenCultivation.js gardenSeedWanted, gardenSeedFor, gardenHeldSeed (gardening.json sowing.seedUnits, sowing.held) | a farming village's codex taught it and nothing read it; the seed packet and seed vaults could not be sown | whoever worked with plants, or a bearer who learned it, holds 2 units of a crop back from a harvest as dry seed (out of the food, never spoils, up to 2 a crop); the packet sows once after last frost, a vault each known crop once | measured on its own 16 (90701-90716): no harm, no gain claimed; used in 11 of 32 runs (evidence/2026-12-27/seed-saving/) |
 | What the wild takes (w9 2026-12-18, Steve: "Growing things without garden magic should be basically pointless.") | gardenWildFactor, gardenTickBeds, gardenSowValue (gardening.json wild.takePerDay) | a crop lost nothing while it stood in the bed | each day a crop stands in the bed the wild takes 10% of it ((1 - 0.1)^days kept); a plain bed brings at most 1,515 kcal per person-day of its labour in its best month (trade gardener 2,718) against a forage day of 3,900; a daily level-1 Green Thumb cast brings it on in days, median month 13,473 |
 | Winter garden (w9 2026-12-18, Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter.") | gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds | garden magic grew any bed in any season | in a cold or frozen season magic takes only on a bed under a glazed light; nothing grows there without magic; a light keeps the frost off a tender crop |
 | Greenhouse (w9 2026-12-18) | gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue; game.js garden keeper, gardenChoices glaze (gardening.json greenhouse) | none | a light over one bed takes 2 person-days, 6 wood and 2 rawhide or 4 oiled cloth (or 12 fiber woven on the spot, a day more); Haven roofs 1/2/3/4 beds by tier plus one per 8 people; a keeper builds on a day the beds need nothing, only when someone at Haven works garden magic |
@@ -234,8 +235,8 @@ decisions, not Steve's words; numbers set on non-goal seeds. Evidence:
 | Hunting taken on as a duty (w5 2026-12-25) | villager-brain.js vbrainAlignObjective (DUTY hunt); game.js forage return | the trip back to a beast's ground: a hide and practice, no food | a food hunt of their own, with the hide when something was taken, and the practice |
 | Gifts on a hunt (w5 2026-12-25) | foodStore.js takeGameNear | Tracker, Game Sense and Field Dressing counted only on an asked hunt | on every hunt: Tracker 1.3 times the game found (not on top of tracking learned), Game Sense 1.4, Field Dressing 1.3 times the meat kept |
 | Known hands for strange meat (w5 2026-12-25) | villager-mapmem.js mapmemHaulCandidate | up to two for any strange body | a second only while there is still a load for them |
-| Residents' trap line (w5 2026-12-27, agent decision, the lead's) | fieldStores.js homeLineNight, homeLineWalk, homeLineTrip, homeLineWeight; villager-objectives.js TRAPS (characterGen.json workFood.trapLine) | a fixed pull of 1.6 (2.4 with thin stores); one roll a trip for 100 to 400 kcal, a pit roll for 400 to 1,000; no animal taken | four real wires (and a pit) on one tile; a night adds the trapper's chance, the animal leaves the tile, a catch keeps 3 nights; the trip weighed by the meat expected a part of the day against their usual food trip. Not measured yet |
-| What a trap can hold (w5 2026-12-27, agent decision) | fieldStores.js trapTakes (recipes.json takes), read by checkTraps, havenSnareDaily and Haven's line | the recipe's own list: eastern woodland animals, so nothing at all in most regions | that list, and what animals.json says is snared (up to 4,000 kcal) or trapped (7,000 to 30,000), but not the region's hunters of people. Yours and the neighbours' too. Not measured yet |
+| Residents' trap line (w5 2026-12-27, agent decision, the lead's) | fieldStores.js homeLineNight, homeLineWalk, homeLineTrip, homeLineWeight; villager-objectives.js TRAPS (characterGen.json workFood.trapLine) | a fixed pull of 1.6 (2.4 with thin stores); one roll a trip for 100 to 400 kcal, a pit roll for 400 to 1,000; no animal taken | four real wires (and a pit) on one tile; a night adds the trapper's chance, the animal leaves the tile, a catch keeps 3 nights; the trip weighed by the meat expected a part of the day against their usual food trip, and by the share of that promise their walks have really found. First 16: passed its rule but held (4 Havens starved against 0; one traced to trappers never learning that wires come up empty, fixed). Second 16: HARM, playloop resident-days -223 [-489, -8]: fed neighbours send fewer people to Haven; waits on the lead |
+| What a trap can hold (w5 2026-12-27, agent decision) | fieldStores.js trapTakes (recipes.json takes), read by checkTraps, havenSnareDaily and Haven's line | the recipe's own list: eastern woodland animals, so nothing at all in most regions | that list, and what animals.json says is snared (up to 4,000 kcal) or trapped (7,000 to 30,000), but not the region's hunters of people. Yours and the neighbours' too. Measured with the row above: this part is the likely cause of the harm there |
 | When a trap closes (w5 2026-12-27, agent decision, the lead's) | fieldStores.js trapNight, trapTaker, read by game.js checkTraps, havenSnareDaily and Haven's line | yours and the neighbours': a 0.4 draw each dawn, a random kind of those there; a mender's wear a coin toss; neighbours set on a random tile near them | nights add up to one (0.4 a night, times 0.65 a level of wary ground: 3 nights fresh); the kind there is most of; a mender's use goes every other catch; neighbours set where there is most and nobody else traps. Not measured yet |
 | Refused surplus (CAPDOOR) | villagerMealDay | the share a full pantry refused vanished while the ledger recorded it given | on by default: it goes into the villager's own store, what that cannot hold is eaten at the fire; the ledger records only what the pantry took (CAPDOOR=0 restores the old leak) |
 | Bigger bins | havenLife.js 'storage', foodStore.js startStorageBuild (characterGen.json storageBuild) | the play loop had no door to storage | Build bigger bins: 24 day-parts of hands (+12 a tier; a builder halves, stash halves again), done by residents as their home chore; a tier is pantry cap x1.5 and +20 L cistern. Fixed w9 2026-12-18 (w14 broken-build search): a tier multiplied the cap read through pantryCapKcal(), which already holds the Longhouse x1.25, so tiers compounded at x1.875 (1.85M kcal by tier 5 on seed 9401); a tier now multiplies Haven's stored cap once (759k by tier 5) |
@@ -256,6 +257,7 @@ limiters to success and survival of a haven. Everyone has to eat." Evidence:
 | Lever | Read in | Before | Now |
 |---|---|---|---|
 | Kept share of a day surplus / carried haul | villagerMealDay, forage-trip return, villageLives haul (foodStore.js keepSplit, keepHaul) | the untrusted or selfish share vanished; flat selfish 50% / pragmatic 80% of a big haul | kept share by sharing style (characterGen.json sharingPot.keep, 0 generous .. 0.8 hoarder) plus temperament (temperKeep, -0.1 .. +0.1), dried into the keeper's own store (x0.8 kcal, 15-day shelf; a preserver keeps better); a full store (10,000 kcal) sends the rest to the pantry |
+| Food work of someone sent home to help | foodStore.js foodWorkPick opts.owed, villager-objectives.js objPick, party.js sendHome, sendHomeFoodOwed | a trip picked while away went ahead; food work weighed only by the pantry's own need | re-weighed from Haven on being sent home; while owed runs hold them, food work weighs as the whole need (1), role and skill choose the kind; the stores reading better first end it with nothing owed (agent decision 2026-12-26) |
 | A keeper's meals | villagerMealDay | own catch, then the pantry | own catch, then their own store, then the pantry |
 | Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
 | Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |
@@ -2968,6 +2970,26 @@ for the final version's 64: see evidence/2026-12-24/bearer-meal.
 A correctness fix, not tuned. It makes some fights real that used to end free,
 so runs will move; that is not measured yet.
 
+## The week's tribute, read by who the master is (2026-12-25, w8, agent/w8-famine-tribute)
+
+An agent decision on the lead's approval of the famine-tribute proposal
+(docs/OPEN-QUESTIONS.md). Why: a Haven in famine was charged as a fed one, and
+two dice decided whether its master said so or asked for more.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The week's tribute to a master | tributeWeek.js tributeWeekCard, answerTributeWeek; havenLife.js havenAsks 'tributeweek' | a row "Pay tribute to X / N kcal/wk, due", paid down to the last of the shelf | one card when due: pay, the other answer (hands 3 days or someone to ask for time 2 days), pay nothing, part; each priced in Haven's nights or people |
+| A week short | tributeWeek.js tributeWeekSettle, from hierarchy.js linkTick | arrears and trust -6 whatever Haven held; said on a 0.4 roll | by the master: starving takes what is owed; hard takes the shelf down to its floor (migration.json tributeWeek.floorNights); others wait for a hungry Haven (under hungryNights 3) or when asked; else trust -6, said |
+| Hands for the week | tributeWeek.js answerTributeWeek (m.loaned), tributeWeekSettle | none | a person away handsDays 3; a fed master counts it as the week; refuses by temperament (tributeWeek.balk) |
+| Grain to a hungry Haven | tributeWeek.js tributeWeekSettle | none | from a fed master with giveMasterNights 20 days, a leader no bolder than giveBold 0.3, link trust giveTrust 60; out of its pantry, at most a week's tribute |
+| The master's extra call | hierarchy.js linkTick, primaryDemand(linkId, why); tributeWeek.js tributeDemandWhy | a 0.2 roll each week, kind picked at random | its own food under demandNights 3 days (more food); or a bond at leanTrust 40 every leanWeeks 4 (hands from a hard leader, counsel otherwise) |
+| A bow's terms | havenLife.js counter card | the terms only | the terms and what a week of them leaves Haven, in nights |
+| The morning's list | systemFeed.js missWeight | a master's answer could fall below the bar | lines about tribute, what is owed and what a master took or sent are offered at first light |
+| The playloop bot | scripts/policies/playloop.js askChoice 'tributeweek', 'counter'; gatherings | pressed every tribute row; accepted every counter | pays the week if the card says it leaves AFFORD_DAYS 5, else part if that does, else the other answer, else nothing; walks from terms that leave fewer than 5 nights |
+
+Proved by scripts/godpath/test-tribute-week.js, the tribute-* mutants and the
+screen scene scripts/screen-truth/k-tribute-week.js. Numbers to be judged by the
+registered run.
 ## A kill weighs what it weighs (2026-12-25, w5)
 
 | Lever | Read in | Before | Now |
@@ -3040,3 +3062,14 @@ check rerun is in evidence/2026-12-25/who-comes-2-results.
 Agent decisions on the lead's water spec (no roll decides a water trip). Survival-affecting:
 measured by the water 16 on fresh seeds 76801-76816 against 76a0f69ae8 (terms
 evidence/2026-12-26/w12-water/TERMS.txt), after the lead's all-clear.
+
+## A holder goes to meet the lesser seat's first Producer (2026-12-27, w10, agent/w10-w5seek)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| When a win-plan holder seeks a wave-5 kind | win-plan.js w5seekWants (w5seekTick, holderSuccTick), table.js lesserShort | only once the lesser seat was offered, to face the two Producers the full seat wants | also with no seat yet, when a Producer faced is the only term the lesser seat lacks; done once one is faced (or carries on for the second when the lesser seat opens) |
+
+Sending people to meet a Producer is survival-affecting (deaths, resident-days,
+veterans). An agent decision on the lead's call (a), not Steve's words;
+measured on fresh seeds 77001-77016 against 1241c35459 before merging
+(evidence/2026-12-27/w5seek-first terms). Opt-out W5SEEK_FIRST=0.

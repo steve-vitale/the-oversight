@@ -610,6 +610,9 @@
                 // invariant as tbDamage/addHealth.
                 // The same fall as any blow's (game.js tbWouldFall, then
                 // tbPersonFalls): their refusals are asked, then last rites.
+                // The wound speaks before the fall: "is losing blood" came after
+                // "falls" and the grave (w15's list, w11 2026-12-26).
+                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
                 if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {
                   // KILLER NAMED (Lead 2026-12-18): a bleed that finishes
                   // someone was put there by st.by, the fighter who applied it.
@@ -622,7 +625,6 @@
                   catch (e4) { console.warn('[status] tick onKill', e4); }
                   try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}
                 }
-                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
               }
             }
           } catch (e) {}
