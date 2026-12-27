@@ -212,3 +212,21 @@ animal of the region it could hold. It is taken once or twice, and then the
 walks teach them otherwise.
 
 Runs: runs-16c.json.gz.
+
+## The confirm: terms committed before its first run
+
+- Seeds 91901-91916 (registered by the lead, never run before), bots playloop
+  and capable, 125 days, varied landing: 64 runs. Not goal or confirm seeds.
+- Base: 0a90c60774, as in the third 16. Arm: the game as measured there
+  (src of 2465441c9b; only docs have changed since).
+- Harm rule, reader and tracers as in the first 16. Read once, when all 64 are in.
+- **The count of lost Havens, clarified by the lead (agent call, 2026-12-27).**
+  A starved-out Haven counts only when the arm loses it and the base keeps it,
+  same bot and seed. Two or more of those is unresolved, whatever the interval
+  says. This clarifies the lead's earlier wording ("two or more starved
+  Havens"), was fixed before any run of this confirm, and is not applied back
+  to 92301-92316, which stays unresolved. Havens lost in both, or in the base
+  alone, are listed beside it.
+- **Watched, named now:** resident-days over the whole run, capable. If its
+  interval is again wholly below zero, it is traced before any verdict.
+- The gate split by the neighbours' catches (+5) is reported again, beside the rule.
