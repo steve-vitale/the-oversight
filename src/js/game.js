@@ -45806,8 +45806,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ON THE LINE (warranty caller, Steve 2026-10-06): a villager the
       // caller reached is stuck listening — they lose the turn. Hurting the
       // caller mid-call hangs it up (the bad-connection rule is the peel).
+      // Only the caller's line is a call (onLineBy, set where it connects);
+      // any other stun on a friend reads as what it is (w15's list, w11
+      // 2026-12-26: a scream's or a blow's stun said "is on the line").
+      const onLine = !!v.onLineBy;
       if (this.seSpend(v, 'stunned')) {
-        this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
+        if (!((v.stunned || 0) > 0)) delete v.onLineBy;
+        this.say(onLine ? `${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.` : `${v.name} reels, and loses the turn.`);
         return;
       }
       // A WORD FROM THE BEARER, or their own part in the party (party-formal.js).
@@ -50354,7 +50359,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // WRONG NUMBER CONNECTS: they're on the line — stunned, listening.
             // Hurt the caller to hang it up for them.
             if (t.kind === 'villager') {
-              t.stunned = Math.max(t.stunned || 0, 1);
+              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;
               this.say(`${t.name} is on the line — the voice won't stop. Hit the caller to hang it up.`);
             }
             this.audioEvent('serviceRush', {});

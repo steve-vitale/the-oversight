@@ -57,6 +57,12 @@
     // A stranger is a person: what shows is how they carry themselves.
     if (f.bearing && !f.stunned && !t) return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you, ${f.bearing}.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
     const who = many ? cap(f.name) : 'It';
+    // A person with no bearing to read (one of your own turned on you): they,
+    // not it, and only what can be seen of them (w15's list, w11 2026-12-26).
+    if (f.person && !t) {
+      if (f.stunned) return `${many ? cap(f.name) + ' reels' : 'They reel'}, stunned.`;
+      return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
+    }
     const nm = String((t && t.name) || '').replace(/^(the|its) /i, '');
     if (f.stunned) return `${who} reels, stunned.`;
     if (f.untouchable) return `${who} stands behind the others, out of reach of a blow: break them first.`;

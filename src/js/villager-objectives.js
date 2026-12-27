@@ -2472,7 +2472,20 @@
         var fvToday = 0;
         try { fvToday = (this.state.scholar || {}).day || 0; } catch (e) {}
         if (this._fvDepartDay !== fvToday) { this._fvDepartDay = fvToday; this._fvDepartSeq = 0; this._fvDepartUsed = {}; }
-        var fvPool = obj.purpose === 'water' ? [
+        // A hunter's or a fisher's food trip (foodRole) says what they go to do:
+        // a leaning hunter's line said "heads out to forage" (w15's list, w11
+        // 2026-12-26). The same pool machinery; the forage pool is unchanged.
+        var fvRole = obj.purpose === 'forage' && (obj.foodRole === 'hunt' || obj.foodRole === 'fish') ? obj.foodRole : null;
+        var fvPool = fvRole === 'hunt' ? [
+          '"Going after meat. Back ' + _back + '."',
+          '"Something out there is dinner. Home ' + _back + '."',
+          '"Meat\'s out there somewhere. Back ' + _back + ', with luck."',
+          '"Out to hunt. Home ' + _back + '."',
+        ] : fvRole === 'fish' ? [
+          '"Going to try the water. Back ' + _back + '."',
+          '"Fish don\'t catch themselves. Home ' + _back + '."',
+          '"Line and patience. Back ' + _back + '."',
+        ] : obj.purpose === 'water' ? [
           '"The well won\'t fill itself."',
           '"Water first. Everything else waits."',
           '"Off to the well — back with a full skin."',
@@ -2496,7 +2509,7 @@
         var fvGuard = 0;
         while (this._fvDepartUsed[fvIdx] && fvGuard < fvPool.length) { fvIdx = (fvIdx + 1) % fvPool.length; fvGuard++; }
         this._fvDepartUsed[fvIdx] = 1;
-        purposeLine = (obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
+        purposeLine = (fvRole === 'hunt' ? 'heads out to hunt. ' : fvRole === 'fish' ? 'heads out to fish. ' : obj.purpose === 'water' ? 'heads out for water. ' : 'heads out to forage. ') + fvPool[fvIdx];
       } else {
         purposeLine = {
         forage: 'heads out to forage. "Back ' + _back + '. Probably."',

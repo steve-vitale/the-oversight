@@ -2739,6 +2739,10 @@
       ? ' vanishes under the water — still in there, not gone. (-100 kcal)'
       : (mBeh === 'slow')
       ? this.encSlowMissVerb(a)
+      // The land's predator does not bolt: it answers (encMissReact, "does not
+      // run"). It said "bolts" first (w15's list, w11 2026-12-26).
+      : (this.isRegionPredator && this.isRegionPredator(animal.id))
+      ? ' turns its head toward you. (-100 kcal)'
       : ' bolts. (-100 kcal)';
     this.feedback('Missed! ' + this.encCap(label) + missVerb);
     try { this.audioEvent('animalBolt'); } catch (e) {}
