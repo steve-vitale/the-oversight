@@ -1,5 +1,5 @@
 // node read-ff.js DIR FROM TO: refuses until every run is in. Range = 95% bootstrap over pairs (4,000 draws, fixed stream).
-const fs=require('fs');const [,,D,A,B]=process.argv;const {pairWindow}=require('D:/owtmp/w5/wf/scripts/goals-eval.js');
+const fs=require('fs');const [,,D,A,B]=process.argv;const {pairWindow}=require('../../../scripts/goals-eval.js');
 const rd=(p,a,s)=>{const b=`${D}/${p}-${a}-${s}`;try{const J=e=>JSON.parse(fs.readFileSync(b+'.'+e));return{r:J('json'),h:J('h6'),z:J('t60')}}catch(e){return null}};
 let miss=[],R={};for(const p of ['capable','playloop']){R[p]=[];for(let s=+A;s<=+B;s++){const x=rd(p,'before',s),y=rd(p,'after',s);if(!x)miss.push(p+'-before-'+s);if(!y)miss.push(p+'-after-'+s);R[p].push([x,y,s])}}
 if(miss.length){console.log('not all in, not read:',miss.length,'missing',miss.slice(0,8).join(' '));process.exit(2)}
