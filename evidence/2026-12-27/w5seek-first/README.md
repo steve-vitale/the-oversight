@@ -74,8 +74,8 @@ earlier panels. The lost Haven is capable 77005 on day 10 in both arms.)
     101 and 94 and won on days 102 and 107.
   - capable: sooner on 8 of 15 (77004 107 -> 85, 77009 113 -> 96, 77011 105 ->
     93, ...), the same day on 6, a day later on 1 (77012).
-  - The seat opens with the first Producer (the open day follows it in every
-    run).
+  - In every run that reached it, the lesser seat opened on the day the first
+    Producer was faced (both arms).
 - **Wins.** playloop 11 -> 14 (gains 77002, 77005, 77010; loses none), median
   12 days earlier. capable 7 = 7 (gains 77002, 77015; loses 77001, 77014),
   median 7 days earlier.
@@ -86,8 +86,9 @@ earlier panels. The lost Haven is capable 77005 on day 10 in both arms.)
 - **No win before day 80** (NEW's earliest is 86). **Divergence**: every
   run that differs first differs on or after its "only a Producer short" day;
   the runs that never reach it (playloop 77001, 77004, 77015, 77016; capable
-  77005) play identically, and so does playloop 77014 and capable 77010
-  (the seek fired but changed nothing).
+  77005) play identically. So do playloop 77014 (the seek fired 3 times and
+  changed nothing) and capable 77010 (it never fired: no holder at Haven
+  was eligible).
 
 ### For investigation (not a verdict)
 
