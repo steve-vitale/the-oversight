@@ -260,10 +260,12 @@
    "sim": "Snare catches and thefts per run by owner.",
    "done": [
     "Snares wilderness only, every haven's marked, theft both ways (test-snare-theft.js, phone proof)",
-    "Stashes buried and dug from the play loop (test-snare-theft.js, phone proof)"
+    "Stashes buried and dug from the play loop (test-snare-theft.js, phone proof)",
+    "Residents' trap line is real wire on real ground, and a trap works on every land (agent decision 2026-12-27; test-trap-line.js, scene w5-trap-line; not measured yet)"
    ],
    "proof": [
     "scripts/test-snare-theft.js",
+    "scripts/godpath/test-trap-line.js",
     "evidence/2026-12-16/playloop-haven-phone/README.md",
     "evidence/2026-12-16/haven-life-coverage/README.md",
     "evidence/2026-12-16/field-rates/README.md"

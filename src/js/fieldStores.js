@@ -7,12 +7,20 @@
 //   - fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}]
 //   - fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}
 //   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
+//   - trapTakes(recipe) -> animal ids this trap can hold: its own list, and what else fits it by recipes.json `takes` (one rule for your traps, the neighbours' and Haven's)
+//   - homeLineRows() -> [{t, tr, x, y}] every wire and pit Haven's own trappers have standing (trap rows with owner 'home', by: who set it)
+//   - homeLineTrip(vid, hx, hy, maxD) -> {tx, ty, dist, parts, fresh, kcal, per} | null: the trip this trapper would make to the line, and what they expect of it a part
+//   - homeLineWeight(vid, trip, pantryKcal) -> weight | null: that trip weighed as any food trip is (foodWorkPick, foodReturnExpect)
+//   - homeLineNight() -> the night on Haven's line: what walks into it, what is lost off it (called with havenSnareDaily)
+//   - homeLineWalk(vid, x, y) -> {kcal, pitKcal, names, set, lifted, stood, bySkill}: the trapper at the line: takes what it holds, sets what is wanting, or takes the wire up when the ground has learned it
 //   - snaresOnMap() -> [{x, y, mine, owner, ownerName, holding}] every snare you have seen, and your stashes [{x, y, stash: true}]
 //   - snareLedger() -> state.snareLog {mine, theirs, stolenFromUs, stolenByUs, seen} for sims and tests
 //   - ownStoreToPack(vid) -> kcal: a villager who becomes the bearer carries what they had put by (their own store, foodStore.js) in the pack; called from mantleBecome (wrapped)
 // rules:
 //   - wilderness_only: setTrap refuses on Haven, a village's ground, a ruin, a building, a street or a plaza, in the game's voice (code: setTrap wrapper)
 //   - same_odds_for_everyone: another haven's snare catches with the player's base odds (hunt.trap_catch base 0.4), only what the tile's wildlife holds, and each catch takes the animal off the tile and teaches it shyness (code: havenSnareDaily)
+//   - haven_line_is_real: a resident trapper's food is what their own standing wires hold when they walk them: each animal is taken off that tile and teaches it shyness, no roll; a night adds the trapper's own chance and a wire closes when that comes to one (code: homeLineNight, homeLineWalk)
+//   - line_weighed_as_food_work: a trip to the line is wanted as much as its expected meat a part of the day is worth beside this person's usual food trip, and not at all when no food is wanted (code: homeLineTrip, homeLineWeight)
 //   - theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
 //   - if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
 //   - one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
@@ -32,6 +40,7 @@
   // The data's own copy (early-variety.json "snares") overrides these, so a
   // panel can vary them without touching code.
   const R = () => Object.assign({}, RATES, ((Game.data || {}).earlyVariety || {}).snares || {});
+  const HOME = 'home'; // the owner of a wire Haven's own trappers set
   const NOT_WILD = /^(haven|village|ruin|building|street|plaza)$/;
   const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
   const dist = (a, b) => Math.abs((a.x || 0) - (b.x || 0)) + Math.abs((a.y || 0) - (b.y || 0));
@@ -50,6 +59,20 @@
       if (x === (hv.px ?? 4) && y === (hv.py ?? 4)) return false;
       if (this._villages().some(ov => ov.x === x && ov.y === y)) return false;
       return true;
+    },
+    // trapTakes(recipe): the kinds this trap can hold. Its own list names
+    // eastern woodland animals only, so in most regions no snare and no pit
+    // could ever hold anything, yours or anyone's (w5 2026-12-27). Beside that
+    // list, recipes.json `takes` says what else fits: animals the field data
+    // itself says are taken that way (animals.json method), by size, and never
+    // the region's own hunters of people (fauna.predators).
+    trapTakes(recipe) {
+      const list = (recipe && recipe.catches) || [], w = recipe && recipe.takes;
+      if (!w) return list;
+      const away = new Set((this.regionFauna ? this.regionFauna() : {}).predators || []);
+      const more = (this.data.animals || []).filter(a => !list.includes(a.id) && (a.method || []).includes(w.method) && a.calories > 0
+        && a.calories >= (w.minKcal || 0) && a.calories <= (w.maxKcal || Infinity) && a.waterAffinity !== 'in' && !away.has(a.id)).map(a => a.id);
+      return list.concat(more);
     },
     _trapRecipes() { return (this.data.recipes || []).filter(r => r.catches && r.catches.length); },
 
@@ -98,6 +121,11 @@
       // Another haven's snare with something in it, here.
       (t.traps || []).forEach((tr, i) => {
         if (!tr.owner || !tr.held) return;
+        if (tr.owner === HOME) { // Haven's own line: nothing is stolen here
+          const own = (this.data.animals || []).find(a => a.id === tr.held.id);
+          out.push({ id: 'line:' + i, label: 'Take the ' + ((own && own.name) || 'catch').toLowerCase() + " off Haven's line", now: true, sub: this._lineWhose(tr) });
+          return;
+        }
         const ov = this._villages().find(v => v.id === tr.owner);
         const an = (this.data.animals || []).find(a => a.id === tr.held.id);
         out.push({ id: 'rob:' + i, label: 'Take the ' + ((an && an.name) || 'catch').toLowerCase() + ' from their snare', sub: (ov && (!this.knowsVillage || this.knowsVillage(ov)) ? ov.name + "'s line" : "Someone else's line") + '. They may see', risky: true });
@@ -148,6 +176,7 @@
         return { ok: !!this.buryCache(kind, key, +parts[3]) };
       }
       if (parts[0] === 'rob') return this._robSnare(+parts[1]);
+      if (parts[0] === 'line') return this._takeOffLine(+parts[1]);
       if (parts[0] === 'check') return this._checkSnare(+parts[1]);
       if (parts[0] === 'lift') return this._liftSnare(+parts[1]);
       return { ok: false };
@@ -186,7 +215,7 @@
     },
     _robSnare(i) {
       const t = this.playerTile(), tr = (t.traps || [])[i];
-      if (!tr || !tr.owner || !tr.held) { this.say('There is nothing in it now.'); return { ok: false }; }
+      if (!tr || !tr.owner || tr.owner === HOME || !tr.held) { this.say('There is nothing in it now.'); return { ok: false }; }
       const ov = this._villages().find(v => v.id === tr.owner);
       const an = (this.data.animals || []).find(a => a.id === tr.held.id);
       if (!an) { tr.held = null; return { ok: false }; }
@@ -246,7 +275,7 @@
         for (const m of mine) {
           if (m.tr.held || m.tr.setDay > d) continue;
           const wl = m.t.wildlife || (this.backfillWildlife ? this.backfillWildlife(m.t, m.x, m.y) : {});
-          const elig = snare.catches.filter(sid => (wl[sid] || 0) > 0);
+          const elig = this.trapTakes(snare).filter(sid => (wl[sid] || 0) > 0);
           if (!elig.length) continue;
           const shyMap = (m.t.trapShy = m.t.trapShy || {});
           const key = 'snare@' + ov.id;
@@ -266,6 +295,175 @@
       }
     },
 
+    // ---- Haven's own line (w5 2026-12-27, agent decision, the lead's: "real
+    // wire on real ground, no dice, animals taken off the land"; not Steve's
+    // words). A resident who knew the snare used to walk out, roll once and
+    // come back with 100 to 400 kcal of nothing in particular. Now the wire
+    // stands on a tile, as the neighbours' does (havenSnareDaily) and yours.
+    _lineCfg() { return ((((this.data || {}).characterGen || {}).workFood || {}).trapLine) || {}; },
+    // Someone whose name you have not learned set "Haven's snare".
+    _lineSetter(tr) { return tr.by && (this.state.systemArrived || this.nameKnown(tr.by)) ? this.npcName(tr.by) : 'Haven'; },
+    _lineWhose(tr) { return this._lineSetter(tr) + "'s " + (tr.recipeId === 'pit_trap' ? 'pit' : 'snare'); },
+    _lineHand(vid) { const v = this.state.village || {}; return !!vid && vid !== this.villagerId && (v.roster || []).includes(vid) && !(this.vpOf(vid) || {}).dead; },
+    homeLineRows() {
+      const out = [], tiles = (this.map && this.map.tiles) || [];
+      for (let y = 0; y < tiles.length; y++) for (let x = 0; x < tiles[y].length; x++) for (const tr of (tiles[y][x].traps || [])) if (tr.owner === HOME) out.push({ t: tiles[y][x], tr, x, y });
+      return out;
+    },
+    // Where this trapper's line stands: their own wire, else wire whose setter is gone.
+    _lineOf(vid) {
+      const mine = this.homeLineRows().filter(r => r.tr.by === vid || !this._lineHand(r.tr.by));
+      const r = mine.find(q => q.tr.by === vid) || mine[0];
+      return r ? { x: r.x, y: r.y, t: r.t, rows: mine.filter(q => q.x === r.x && q.y === r.y) } : null;
+    },
+    _lineRecipe(id) { return this._trapRecipes().find(r => r.id === id) || null; },
+    _lineShy(t, recipeId) {
+      const map = t.trapShy || {}, s = map[recipeId + '@' + HOME] || { level: 0, day: 0 };
+      return Math.max(0, s.level - Math.floor((day() - (s.day || 0)) / 3));
+    },
+    // The kinds this trap takes that live on this ground, the most plentiful first
+    // (a kind the recipe lists twice is taken twice as readily).
+    _lineGame(t, x, y, recipe) {
+      const wl = t.wildlife || (this.backfillWildlife ? this.backfillWildlife(t, x, y) : {}), n = {};
+      for (const id of this.trapTakes(recipe)) if ((wl[id] || 0) > 0) n[id] = (n[id] || 0) + wl[id];
+      return { wl, ids: Object.keys(n).sort((a, b) => (n[b] - n[a]) || (a < b ? -1 : 1)), n: Object.values(n).reduce((a, b) => a + b, 0) };
+    },
+    // A night adds the trapper's own chance (trapCatchChance, the player's base
+    // odds; a pit pitNightly), less for ground that has learned it. The wire
+    // closes when that comes to one. What it holds is lost to the wild after
+    // keepDays, and a wire that holds something takes nothing more.
+    homeLineNight() {
+      const C = this._lineCfg(), d = day();
+      for (const m of this.homeLineRows()) {
+        const tr = m.tr;
+        if (tr.held) { if (d - tr.held.day >= C.keepDays) { tr.held = null; tr.lost = (tr.lost || 0) + 1; } continue; }
+        if (tr.setDay > d || tr.uses <= 0) continue;
+        const recipe = this._lineRecipe(tr.recipeId), g = this._lineGame(m.t, m.x, m.y, recipe);
+        if (!g.ids.length) continue;
+        const pit = tr.recipeId === 'pit_trap', shy = this._lineShy(m.t, tr.recipeId), less = Math.pow(0.65, shy);
+        const p = pit ? C.pitNightly : this._lineHand(tr.by) ? this.trapCatchChance(tr.by) : 0.4;
+        tr.near = (tr.near || 0) + p * less;
+        tr.plain = (tr.plain || 0) + Math.min(p, pit ? p : 0.4) * less; // the same nights with no skill in the loop
+        if (tr.near < 1 - 1e-9) continue;
+        const id = g.ids[0], an = (this.data.animals || []).find(a => a.id === id);
+        g.wl[id]--; if (g.wl[id] <= 0) delete g.wl[id];
+        tr.held = { id, kcal: (an && an.calories) || 600, day: d, bySkill: tr.plain < 1 - 1e-9 };
+        tr.near -= 1; tr.plain = Math.max(0, tr.plain - 1); tr.uses--;
+        (m.t.trapShy = m.t.trapShy || {})[tr.recipeId + '@' + HOME] = { level: Math.min(3, shy + 1), day: d };
+      }
+    },
+    _lineCrafts(vid) {
+      const vp = this.vpOf(vid) || {};
+      return { snare: !!(this.villagerKnowsSnare ? this.villagerKnowsSnare(vid) : vp.knowsSnare), pit: !!(this.pitKnowledgeOn && this.pitKnowledgeOn() && vp.knowsPit) };
+    },
+    homeLineTrip(vid, hx, hy, maxD) {
+      const C = this._lineCfg(), k = this._lineCrafts(vid), line = this._lineOf(vid);
+      if (!(C.wires > 0) || (!k.snare && !k.pit)) return null;
+      let tx, ty, dist, why = null;
+      if (line) { tx = line.x; ty = line.y; dist = Math.max(1, Math.abs(tx - hx), Math.abs(ty - hy)); }
+      else {
+        const spot = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(vid, 'hunt', hx, hy, Math.max(1, Math.min(C.reach, maxD))) : null;
+        if (!spot) return null;
+        tx = spot.tx; ty = spot.ty; dist = Math.max(1, spot.dist || 1); why = spot.why;
+      }
+      // What they expect: their wires, their chance, the nights since they
+      // were last there (a new line is judged at restNights, with the trip
+      // back to it), and meat such as these wires take.
+      const share = Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6, day0 = day();
+      let kcal = 0;
+      // ground that had nothing for the wire is not tried again at once
+      const bare = (this.state.village.lineBare || {})[vid];
+      if (!line && bare && bare.x === tx && bare.y === ty && day0 - bare.day < C.restNights) return null;
+      const pool = this.regionAnimalPool ? this.regionAnimalPool() : null, lives = id => !pool || (pool.has ? pool.has(id) : pool.includes(id));
+      const one = (rid, chance, nights) => {
+        const ids = this.trapTakes(this._lineRecipe(rid)).filter(lives), cal = ids.map(id => ((this.data.animals || []).find(a => a.id === id) || {}).calories || 0);
+        // what their own wires and pits have held, once they have held something
+        const seen = Number(((this.state.village.lineMeat || {})[vid] || {})[rid]);
+        const meat = seen > 0 ? seen : cal.length ? cal.reduce((a, b) => a + b, 0) / cal.length * share : 0;
+        return Math.min(1, chance * nights) * meat;
+      };
+      const chance = this.trapCatchChance(vid);
+      if (line) for (const r of line.rows) kcal += one(r.tr.recipeId, r.tr.recipeId === 'pit_trap' ? C.pitNightly : chance, Math.max(0, day0 - (r.tr.walked || r.tr.setDay || day0)));
+      else kcal = (k.snare ? C.wires * one('snare', chance, C.restNights) : 0) + (k.pit ? one('pit_trap', C.pitNightly, C.restNights) : 0);
+      if (this.carryRoomKcal) kcal = Math.min(kcal, this.carryRoomKcal(vid));
+      if (this.huntMeatUseful) kcal = this.huntMeatUseful(kcal, this.havenBringingToday ? this.havenBringingToday(vid) : []);
+      const parts = line ? dist : dist + C.setParts;
+      return { tx, ty, dist, why, parts, fresh: !line, kcal: Math.round(kcal), per: kcal / (line ? parts : parts + dist) };
+    },
+    homeLineWeight(vid, trip, pantryKcal) {
+      if (!trip || !(trip.per > 0) || !this.foodWorkPick) return null;
+      const pick = (this.foodWorkPick(vid, pantryKcal) || []).find(c => c.kind === 'FORAGE');
+      if (!pick) return null; // no food trip is wanted of them today
+      const usual = Math.max(1, Number(this.foodReturnExpect(vid)[pick.foodRole || 'gather']) || 0);
+      return Math.round(pick.w * trip.per / usual * 1000) / 1000;
+    },
+    homeLineWalk(vid, x, y) {
+      const out = { kcal: 0, pitKcal: 0, names: [], ids: [], pitIds: [], set: 0, lifted: 0, stood: 0, bySkill: 0 };
+      const C = this._lineCfg(), k = this._lineCrafts(vid), d = day(), L = this.snareLedger();
+      if (x == null || y == null) return out;
+      const kit = ((this.state.village.lineKit = this.state.village.lineKit || {})[vid] = this.state.village.lineKit[vid] || []);
+      const line = this._lineOf(vid), here = line && line.x === x && line.y === y ? line : null;
+      if (here) {
+        out.stood = here.rows.length;
+        let share = Number(((this.workFoodCfg() || {}).hunt || {}).meatShare) || 0.6;
+        if (this.npcHasAbility && this.npcHasAbility(vid, 'field_dressing')) share = Math.min(1, share * 1.3);
+        let room = this.carryRoomKcal ? this.carryRoomKcal(vid) : Infinity;
+        for (const r of here.rows) {
+          const tr = r.tr; tr.by = vid; tr.walked = d;
+          if (tr.held && room >= 200) {
+            const an = (this.data.animals || []).find(a => a.id === tr.held.id) || { id: tr.held.id, name: 'animal', calories: tr.held.kcal };
+            const whole = tr.held.kcal * share, got = Math.round(Math.min(whole, room)), pit = tr.recipeId === 'pit_trap';
+            room -= got; out[pit ? 'pitKcal' : 'kcal'] += got; out[pit ? 'pitIds' : 'ids'].push(an.id); if (!pit) out.names.push(an.name);
+            if (tr.held.bySkill) out.bySkill++;
+            const LM = this.state.village.lineMeat = this.state.village.lineMeat || {}, mm = LM[vid] = LM[vid] || {};
+            mm[tr.recipeId] = Math.round(mm[tr.recipeId] ? (mm[tr.recipeId] + whole) / 2 : whole);
+            if (got < whole && this.leaveKill) this.leaveKill(vid, an, tr.held.kcal * (1 - got / whole), x, y, 'trapped');
+            tr.held = null; L.home = (L.home || 0) + 1;
+          }
+          if (tr.uses <= 0 && !tr.held) r.t.traps = r.t.traps.filter(q => q !== tr);
+        }
+        // Ground that has learned the wire, or has nothing left for it: take
+        // it up and carry it to other ground next time. A pit is filled in.
+        const stale = rid => this._lineShy(here.t, rid) >= C.shyMove || !this._lineGame(here.t, x, y, this._lineRecipe(rid)).ids.length;
+        if (stale('snare') && (!k.pit || stale('pit_trap'))) {
+          for (const tr of here.t.traps.filter(q => q.owner === HOME && q.by === vid && !q.held)) { if (tr.recipeId === 'snare') kit.push(tr.uses); here.t.traps = here.t.traps.filter(q => q !== tr); out.lifted++; }
+          return out;
+        }
+      } else if (line) return out; // they walked other ground; the line stands where it was
+      // Set what is wanting: on their line, or for a new one on the best of
+      // the ground they walked (this tile and its neighbours). The loop is a
+      // vine and a stick (recipes.json snare) cut where they stand; the cost
+      // is the part of the day (trapLine.setParts).
+      let spot = here ? { t: here.t, x, y } : null;
+      if (!spot) {
+        let best = 0;
+        for (const [ax, ay] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + ax, ny = y + ay, row = this.map.tiles[ny];
+          if (!row || !row[nx] || !this.isWildTile(nx, ny) || this._lineShy(row[nx], 'snare') >= C.shyMove) continue;
+          const n = (k.snare ? this._lineGame(row[nx], nx, ny, this._lineRecipe('snare')).n : 0) + (k.pit ? this._lineGame(row[nx], nx, ny, this._lineRecipe('pit_trap')).n : 0);
+          if (n > best) { best = n; spot = { t: row[nx], x: nx, y: ny }; }
+        }
+      }
+      if (!spot) { (this.state.village.lineBare = this.state.village.lineBare || {})[vid] = { x, y, day: d }; return out; }
+      const have = (spot.t.traps = spot.t.traps || []).filter(q => q.owner === HOME && q.by === vid);
+      const put = (rid, uses) => { spot.t.traps.push({ recipeId: rid, owner: HOME, by: vid, setDay: d, walked: d, uses, mx: 4, my: 4 }); out.set++; };
+      if (k.snare) for (let n = have.filter(q => q.recipeId === 'snare').length; n < C.wires; n++) put('snare', kit.length ? kit.shift() : (this._lineRecipe('snare') || {}).uses || 10);
+      if (k.pit && !have.some(q => q.recipeId === 'pit_trap')) put('pit_trap', (this._lineRecipe('pit_trap') || {}).uses || 4);
+      out.at = { x: spot.x, y: spot.y };
+      return out;
+    },
+    // You, at Haven's line: what it holds is Haven's, and yours to bring in.
+    _takeOffLine(i) {
+      const tr = (this.playerTile().traps || [])[i], an = tr && tr.owner === HOME && tr.held && (this.data.animals || []).find(a => a.id === tr.held.id);
+      if (!an) { this.say('There is nothing in it now.'); return { ok: false }; }
+      const item = this.foodCarcass(an, tr.held.kcal, day(), 'trapped'), whose = this._lineWhose(tr);
+      tr.held = null;
+      this.landKill(item, an);
+      this.say(`You take the ${an.name.toLowerCase()} out of ${whose} and set it again. That saves them the walk.`);
+      try { this.tickAction(8); } catch (e) { console.warn('[snares] tick', e && e.message); }
+      return { ok: true, item };
+    },
+
     // ---- the map ----
     snaresOnMap() {
       const out = [];
@@ -274,6 +472,12 @@
         for (const tr of (tiles[y][x].traps || [])) {
           if (!tr.owner) out.push({ x, y, mine: true, recipeId: tr.recipeId });
           else if (tr.seen) {
+            if (tr.owner === HOME) { // one mark for a line, however many wires stand there
+              const holding = !!tr.held && tr.heldSeen === tr.held.day, one = out.find(m => m.owner === HOME && m.x === x && m.y === y);
+              if (one) one.holding = one.holding || holding;
+              else out.push({ x, y, mine: false, owner: HOME, ownerName: this._lineSetter(tr), holding });
+              continue;
+            }
             const ov = this._villages().find(v => v.id === tr.owner);
             const known = ov && (!this.knowsVillage || this.knowsVillage(ov));
             out.push({ x, y, mine: false, owner: tr.owner, ownerName: known ? ov.name : null, holding: !!tr.held && tr.heldSeen === tr.held.day });
@@ -393,6 +597,7 @@
         this.tileAt = _tileAt; this._trapCatchLine = _line;
         for (const a of aside) a.t.traps = (a.t.traps || []).concat(a.theirs);
         try { this.havenSnareDaily(); } catch (e) { console.warn('[snares] havens', e && e.message); }
+        try { this.homeLineNight(); } catch (e) { console.warn('[snares] home line', e && e.message); }
       }
     };
   } catch (e) { console.warn('[snares] wrap checkTraps', e && e.message); }

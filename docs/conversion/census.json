@@ -398,7 +398,7 @@
    "system": "field-stores",
    "file": "fieldStores.js",
    "reach": "play-loop",
-   "functions": 8,
+   "functions": 14,
    "playLoop": 4,
    "classicOnly": 0
   },
@@ -615,7 +615,7 @@
    "file": "killCarry.js",
    "reach": "play-loop",
    "functions": 12,
-   "playLoop": 1,
+   "playLoop": 3,
    "classicOnly": 0
   },
   {
@@ -1383,7 +1383,7 @@
    "file": "villager-brain.js",
    "reach": "play-loop",
    "functions": 29,
-   "playLoop": 1,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -1405,9 +1405,9 @@
   {
    "system": "villager-learning",
    "file": "villager-learning.js",
-   "reach": "engine",
+   "reach": "play-loop",
    "functions": 26,
-   "playLoop": 0,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -1521,7 +1521,7 @@
    "line": 408,
    "reach": "play-loop",
    "methods": 23,
-   "playLoop": 1,
+   "playLoop": 2,
    "classicOnly": 0
   },
   {
@@ -1655,9 +1655,9 @@
   {
    "area": "KNOWLEDGE TAXONOMY: knowledge about ANYTHING",
    "line": 21916,
-   "reach": "classic",
+   "reach": "play-loop",
    "methods": 16,
-   "playLoop": 0,
+   "playLoop": 1,
    "classicOnly": 1
   },
   {
@@ -1921,7 +1921,7 @@
    "line": 53120,
    "reach": "play-loop",
    "methods": 74,
-   "playLoop": 8,
+   "playLoop": 9,
    "classicOnly": 11
   }
  ],
@@ -2603,8 +2603,7 @@
     "nightWord.js",
     "playloop-pack.js",
     "skill-teaching.js",
-    "villager-build.js",
-    "villager-objectives.js"
+    "villager-build.js"
    ]
   },
   {

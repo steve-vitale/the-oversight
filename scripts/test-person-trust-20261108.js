@@ -504,7 +504,16 @@ const BASELINE = {
   // within 25% but HUNT); 2 deaths more by day 30 on the branch (an ambush
   // on day 13 and a contest on day 17, not thirst: water came in from day 1).
   // Tolerance stays 25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 7, SEEK: 19, HUNT: 10 },
+  // RE-PINNED (w5 2026-12-27, traps that work on every land): the neighbours'
+  // snares can hold the animals of this region now (fieldStores.js trapTakes;
+  // the old list named eastern woodland animals only), and this seed's days
+  // go another way: HUNT 10 -> 16 is the only kind outside the bar. Traced by
+  // switching one part off at a time: with trapTakes giving the old list the
+  // panel is the parent's exactly (354e41e76f: HUNT 11, WATER 59, SEEK 20),
+  // and with the old residents' trap errand put back nothing moves (nobody
+  // here knows the wire). Measured twice, identical: WATER 61, EAT 22, VISIT
+  // 69, FORAGE 6, SEEK 23, LEAVE 1; entries 80, maxTrust 82, trustedOpen 5.
+  kinds: { LEAVE: 1, WATER: 62, EAT: 18, VISIT: 66, FORAGE: 7, SEEK: 19, HUNT: 16 },
 
 
 };

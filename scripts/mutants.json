@@ -42996,6 +42996,175 @@
      "cmd": "scripts/test-playloop-day-creek.js"
     }
    ]
+  },
+  {
+   "id": "trap-line-animal-stays",
+   "area": "prey",
+   "why": "what Haven's wire holds is not taken off the ground it stood on: food out of nothing again; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "g.wl[id]--; if (g.wl[id] <= 0) delete g.wl[id];",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-keeps-forever",
+   "area": "prey",
+   "why": "a catch nobody walks out to keeps on the wire for ever; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (d - tr.held.day >= C.keepDays)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-one-night",
+   "area": "prey",
+   "why": "every wire closes on its first night, whatever the trapper's skill; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (tr.near < 1 - 1e-9) continue;",
+   "replace": "if (tr.near < 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-wary",
+   "area": "prey",
+   "why": "the ground never learns Haven's wire, so one line takes the same tile bare; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "[tr.recipeId + '@' + HOME] = { level: Math.min(3, shy + 1), day: d }",
+   "replace": "[tr.recipeId + '@' + HOME] = { level: 0, day: d }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-counted-twice",
+   "area": "prey",
+   "why": "a catch brought home stays on the wire and is eaten again on the next walk; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "tr.held = null; L.home = (L.home || 0) + 1;",
+   "replace": "L.home = (L.home || 0) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-fixed-pull",
+   "area": "prey",
+   "why": "a trip to the line is wanted the same however little it should hold; test-sickconfirm-b.js must fail",
+   "file": "src/js/villager-objectives.js",
+   "find": "? this.homeLineWeight(vid, lineTrip, pantry) :",
+   "replace": "? 1.6 :",
+   "checks": [
+    {
+     "cmd": "scripts/test-sickconfirm-b.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-hears-no-need",
+   "area": "prey",
+   "why": "people walk the line with the stores full; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (!pick) return null; // no food trip is wanted of them today",
+   "replace": "if (!pick) return 1.6;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-regions-forgot",
+   "area": "prey",
+   "why": "a snare or pit holds only the eastern woodland animals its list names, so on most lands it takes nothing; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "return list.concat(more);",
+   "replace": "return list;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-tiger-in-pit",
+   "area": "prey",
+   "why": "a pit takes the region's own hunters of people; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": " && !away.has(a.id)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-yours-by-old-list",
+   "area": "prey",
+   "why": "your own snare still holds only what the old list names; test-trap-line.js must fail",
+   "file": "src/js/game.js",
+   "find": "(this.trapTakes ? this.trapTakes(recipe) : recipe.catches || [])",
+   "replace": "(recipe.catches || [])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-theft-of-own",
+   "area": "prey",
+   "why": "taking a catch off Haven's own line is offered as a theft; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (tr.owner === HOME) { // Haven's own line: nothing is stolen here",
+   "replace": "if (false) { // Haven's own line: nothing is stolen here",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-lifted",
+   "area": "prey",
+   "why": "a line on empty ground stays there for good; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "if (stale('snare') && (!k.pit || stale('pit_trap'))) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
+  },
+  {
+   "id": "trap-line-never-run",
+   "area": "prey",
+   "why": "nothing runs the nights of Haven's line; test-trap-line.js must fail",
+   "file": "src/js/fieldStores.js",
+   "find": "try { this.homeLineNight(); }",
+   "replace": "try { }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trap-line.js"
+    }
+   ]
   }
  ]
 }

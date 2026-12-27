@@ -1269,7 +1269,17 @@
       // PIT KNOWLEDGE (pitknowledge 2026-10-18): pit-knowing hands work the
       // line too — their return runs the pit (see objReturnEffect). With
       // PITKNOWLEDGE=0 knowsPit is never set, so this reads exactly as before.
-      if (vp.knowsSnare || vp.knowsPit) cands.push({ kind: 'TRAPS', w: ff ? 2.4 : 1.6, fragileFloor: ff ? ff.perCap : null });
+      // HAVEN'S LINE (fieldStores.js, w5 2026-12-27): the wire stands on real
+      // ground, so the trip is weighed by what it should hold, as any food
+      // trip is. It used to be a fixed 1.6 (2.4 with the bins thin).
+      if (vp.knowsSnare || vp.knowsPit) {
+        try {
+          var lineTrip = this.homeLineTrip ? this.homeLineTrip(vid, hx, hy, maxD) : null;
+          // (with work food switched off no food trip is weighed: the old pull stands)
+          var lineW = !lineTrip ? null : this.workFoodOn && this.workFoodOn() ? this.homeLineWeight(vid, lineTrip, pantry) : (ff ? 2.4 : 1.6);
+          if (lineW > 0) cands.push({ kind: 'TRAPS', w: lineW, trip: lineTrip, fragileFloor: ff ? ff.perCap : null });
+        } catch (eTL) { console.warn('[objectives] trap line', eTL); }
+      }
       // HAUL — map memory (villager-mapmem 2026-10-13): a remembered corpse
       // with meat. Offered through mapmemHaulCandidate (r12 2026-10-17):
       // the famine gate plus the knowledge channel (unrevealed monster
@@ -1568,8 +1578,9 @@
         if (this.objWaterRun(vid, o, hx, hy, maxD) === 'known') return finishLottery(o);
         dist = o.tightness;
       } else if (chosen.kind === 'TRAPS') {
-        o.purpose = 'traps'; dist = Math.min(1 + Math.floor(R() * 2), Math.max(1, maxD));
-        o.partsLeft = 2 + Math.floor(R() * 2); o.tightness = dist;
+        // out to the line and back, a part a tile, and the setting of a new one
+        o.purpose = 'traps'; dist = chosen.trip.dist;
+        o.partsLeft = chosen.trip.parts; o.tightness = dist;
       } else if (chosen.kind === 'VISIT') {
         o.purpose = 'visit'; o.partsLeft = 3 + Math.floor(R() * 3);
         var tn = null;
@@ -1637,9 +1648,10 @@
       // to go today. Brain absent or its seam off: the old random facing.
       var spot = null;
       try {
-        if (typeof this.vbrainSpatialTarget === 'function') {
+        if (o.purpose === 'traps' && chosen.trip) spot = chosen.trip; // their own line, or the ground they chose for it
+        else if (typeof this.vbrainSpatialTarget === 'function') {
           // a fisher looks for water; a hunter for the ground where they saw game
-          spot = this.vbrainSpatialTarget(vid, o.purpose === 'traps' ? 'forage' : (o.purpose === 'forage' && o.foodRole === 'fish') ? 'water' : (o.purpose === 'forage' && o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : o.purpose, hx, hy, Math.max(1, dist));
+          spot = this.vbrainSpatialTarget(vid, (o.purpose === 'forage' && o.foodRole === 'fish') ? 'water' : (o.purpose === 'forage' && o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : o.purpose, hx, hy, Math.max(1, dist));
         }
       } catch (e) { console.warn('[objectives] spatial target', e); spot = null; }
       if (spot) {
@@ -3746,79 +3758,55 @@
         try { if (_vp && !_vp.knowsSnare && this.villagerKnowsSnare && this.villagerKnowsSnare(vid)) this.syncSnareSkill(vid); } catch (eS) { console.warn('[objectives] snare sync', eS); }
         var _knowsSnare = !!(_vp && _vp.knowsSnare);
         try { if (this.noteWorkedTask) this.noteWorkedTask(vid, 'traps'); } catch (eW) { console.warn('[objectives] trap work', eW); }
-        var _snareCh = 0.4;
-
-        try { if (this.trapCatchChance) _snareCh = this.trapCatchChance(vid); } catch (eC) { console.warn('[objectives] snare chance', eC); }
         var _knowsPit = !!((this.pitKnowledgeOn && this.pitKnowledgeOn()) && _vp && _vp.knowsPit);
-        var _caught = false, _kcal = 0;
-        // LUCK INSTRUMENTATION (rogue P0-6): record the honest snare roll.
-        let _snareRoll = false;
-        var _snareR = 1;
-        if (_knowsSnare) {
-          _snareR = R();
-          _snareRoll = _snareR < _snareCh;
-          try { this.luckRoll('snare', _snareCh, _snareRoll); } catch (e) { console.warn('[villager-objectives] luckRoll', e); }
-          try { if (this.npcSkillUse) this.npcSkillUse(vid, 'snare_wire', 1); } catch (eU) { console.warn('[objectives] snare use', eU); }
-        }
-        if (_snareRoll) {
-          _caught = true;
-          _kcal = 100 + Math.floor(R() * 300);
-          try { this.stockPantry(_kcal, 'Snared meat'); } catch (e) {}
-          try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _kcal); } catch (eB) { console.warn('[objectives] brought snare', eB); }
-          if (playerAtHaven) this.say(`🪤 ${nm} is back from the snares: +${_kcal} kcal to the pantry.`);
-          // FELT (villager-learning.js): the catch only their skill made.
-          if (_snareR >= 0.4) { try { if (this.skillFelt) this.skillFelt('snare_wire', `${nm}'s snares held where a looser loop would have come up empty.`); } catch (eF) { console.warn('[objectives] snare felt', eF); } }
-
-        } else if (playerAtHaven && _knowsSnare) {
-          this.say(`🪤 ${nm} is back. "Snares were empty. They'll keep."`);
-        }
-        // SIM TELEMETRY (trapline 2026-10-13): NPC trapline activity per
-        // return — measurement infrastructure, zero gameplay effect.
-        try { this.tele('npc_trap', { vid: vid, caught: _caught, kcal: _kcal }); } catch (e) {}
-        // XP COVERAGE (2026-11-14): a catch on the snare line is the deed
-        // table's "trapping" for whoever set it (one a day) — the bearer
-        // earns it on a catch, and so does a villager.
-        if (_caught) { try { if (this.creditDeed) this.creditDeed(vid, 'trapping'); } catch (eT) { console.warn('[tracks] trapline deed', eT); } }
-        // PIT LINE (pitknowledge 2026-10-18): a trapper who knows the pit
-        // works one — abstract like the snare roll above, not a tile trap.
-        // 18% a return; species from the pit_trap table (recipes.json); the
-        // haul is the carried share of a big carcass (400–1000 kcal), named
-        // by species. A pit catch the player witnesses teaches the shape of
-        // the pit (recipe L1) — the checkTraps learnability beat, through the
-        // village's own hands instead of yours: the witnessed-catch bootstrap
-        // that doesn't need a first pit of your own. No wound roll — they
-        // know the craft (the goring beat in checkTraps is for YOUR pit).
-        var _pitKcal = 0, _pitSpecies = null;
-        // LUCK INSTRUMENTATION (rogue P0-6): record the honest pit roll.
-        let _pitRoll = false;
-        if (_knowsPit) {
-          _pitRoll = R() < 0.18;
-          try { this.luckRoll('pit', 0.18, _pitRoll); } catch (e) {}
-        }
-        if (_pitRoll) {
-          var _pitTable = ['white_tailed_deer', 'white_tailed_deer', 'wild_boar', 'raccoon', 'opossum'];
+        // HAVEN'S LINE (fieldStores.js homeLineWalk, w5 2026-12-27, agent
+        // decision, the lead's): what their standing wires and pit hold, off
+        // the ground they stand on. It used to be a roll here (40% for 100 to
+        // 400 kcal, 18% for 400 to 1000 from a pit) that took no animal.
+        var _ln = null, _lnDir = '';
+        try { _ln = this.homeLineWalk ? this.homeLineWalk(vid, away && away.nx, away && away.ny) : null; } catch (eL) { console.warn('[objectives] walk the line', eL); }
+        if (_ln) {
+          try { if (_knowsSnare && this.npcSkillUse) this.npcSkillUse(vid, 'snare_wire', 1); } catch (eU) { console.warn('[objectives] snare use', eU); }
+          var _an = function (n) { return this.indefArt(n) + ' ' + String(n).toLowerCase(); }.bind(this);
+          if (_ln.kcal > 0) {
+            this.stockPantry(_ln.kcal, 'Snared meat');
+            if (this.noteFoodBrought) this.noteFoodBrought(vid, _ln.kcal);
+            if (playerAtHaven) this.say(`🪤 ${nm} is back from the snares with ${_ln.names.map(_an).join(' and ')}: +${_ln.kcal} kcal to the pantry.`);
+            // FELT (villager-learning.js): the catch only their skill made.
+            if (_ln.bySkill > 0) { try { if (this.skillFelt) this.skillFelt('snare_wire', `${nm}'s snares held where a looser loop would have come up empty.`); } catch (eF) { console.warn('[objectives] snare felt', eF); } }
+          } else if (playerAtHaven && _knowsSnare && _ln.stood > 0 && !_ln.lifted) {
+            this.say(`🪤 ${nm} is back. "Snares were empty. They'll keep."`);
+          }
+          if (playerAtHaven && _ln.lifted > 0) this.say(`🪤 ${nm} has the wire over one shoulder. "They've learned it there. I took it up. I'll set it on fresh ground."`);
+          if (playerAtHaven && _ln.set > 0 && _ln.at && !_ln.stood) {
+            var _dx = _ln.at.x - (v.px == null ? 4 : v.px), _dy = _ln.at.y - (v.py == null ? 4 : v.py);
+            _lnDir = [_dy > 0 ? 'south' : _dy < 0 ? 'north' : '', _dx > 0 ? 'east' : _dx < 0 ? 'west' : ''].filter(Boolean).join('-');
+            this.say(`🪤 ${nm} is back, hands scratched. "Set the line${_lnDir ? ' out ' + _lnDir : ''}. Give it a few nights."`);
+            // told where it stands, you know it is there
+            var _lt = this.map.tiles[_ln.at.y][_ln.at.x];
+            for (var _li = 0; _li < (_lt.traps || []).length; _li++) if (_lt.traps[_li].owner === 'home') _lt.traps[_li].seen = true;
+          }
+          if (_ln.pitKcal > 0) {
+            var _pitAn = (this.data.animals || []).find(function (q) { return q.id === _ln.pitIds[0]; }), _pitName = (_pitAn && _pitAn.name) || 'animal';
+            this.stockPantry(_ln.pitKcal, 'Pit meat (' + _pitName + ')');
+            if (this.noteFoodBrought) this.noteFoodBrought(vid, _ln.pitKcal);
+            if (playerAtHaven) this.say(`🪤 ${nm} is back from the pit line: ${_pitName} in the pit — +${_ln.pitKcal} kcal to the pantry.`);
+            try {
+              var _pitRk = ((this.state.codex || {}).recipes || {})['pit_trap'] || {};
+              if (playerAtHaven && ((_pitRk.level || 0) < 1) && this.grantKnowledge) {
+                this.grantKnowledge('recipe', 'pit_trap', 1, { type: 'witnessed', by: nm });
+                this.say(`Watching ${nm} work the pit — the depth, the stakes, the brushed-over leaves — you finally see the shape of it. You could dig one now.`);
+              }
+            } catch (eP) { console.warn('[objectives] pit shown', eP); }
+          }
+          // SIM TELEMETRY (trapline 2026-10-13): NPC trapline activity per return.
           try {
-            var _pitR = (this.data.recipes || []).find(function (r) { return r.id === 'pit_trap'; });
-            if (_pitR && _pitR.catches && _pitR.catches.length) _pitTable = _pitR.catches;
-          } catch (e) {}
-          _pitSpecies = _pitTable[Math.floor(R() * _pitTable.length)];
-          var _pitAn = null;
-          try { _pitAn = (this.data.animals || []).find(function (a) { return a.id === _pitSpecies; }); } catch (e) {}
-          var _pitName = (_pitAn && _pitAn.name) || _pitSpecies;
-          _pitKcal = 400 + Math.floor(R() * 601);
-          try { this.stockPantry(_pitKcal, 'Pit meat (' + _pitName + ')'); } catch (e) {}
-          try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _pitKcal); } catch (eB) { console.warn('[objectives] brought pit', eB); }
-          if (playerAtHaven) this.say(`🪤 ${nm} is back from the pit line: ${_pitName} in the pit — +${_pitKcal} kcal to the pantry.`);
-          try { this.tele('npc_pit', { vid: vid, species: _pitSpecies, kcal: _pitKcal }); } catch (e) {}
-          try {
-            var _pitRk = ((this.state.codex || {}).recipes || {})['pit_trap'] || {};
-            if (playerAtHaven && ((_pitRk.level || 0) < 1) && this.grantKnowledge) {
-              this.grantKnowledge('recipe', 'pit_trap', 1, { type: 'witnessed', by: nm });
-              this.say(`Watching ${nm} work the pit — the depth, the stakes, the brushed-over leaves — you finally see the shape of it. You could dig one now.`);
-            }
-          } catch (e) {}
-        } else if (playerAtHaven && _knowsPit) {
-          this.say(`🪤 ${nm} is back from the pit line. "Pit was quiet. They'll keep."`);
+            this.tele('npc_trap', { vid: vid, caught: _ln.kcal > 0, kcal: _ln.kcal, animals: _ln.ids, set: _ln.set, lifted: _ln.lifted, stood: _ln.stood });
+            if (_ln.pitKcal > 0) this.tele('npc_pit', { vid: vid, species: _ln.pitIds[0], kcal: _ln.pitKcal });
+          } catch (eT) { console.warn('[objectives] trap tele', eT); }
+          // XP COVERAGE (2026-11-14): a catch on the line is the deed table's
+          // "trapping" for whoever set it, the bearer or a villager alike.
+          if (_ln.kcal + _ln.pitKcal > 0) { try { if (this.creditDeed) this.creditDeed(vid, 'trapping'); } catch (eD) { console.warn('[tracks] trapline deed', eD); } }
         }
         // TRAP TEACHING (structural 2026-10-10): a hunter who knows the wire
         // can SHOW you — once, and only if you've earned their regard (trust

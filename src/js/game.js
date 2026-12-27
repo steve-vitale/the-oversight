@@ -4026,7 +4026,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
           }
           const _wl = t.wildlife || this.backfillWildlife(t, x, y);
-          const eligible = (recipe.catches || []).filter(sid => (_wl[sid] || 0) > 0);
+          const eligible = (this.trapTakes ? this.trapTakes(recipe) : recipe.catches || []).filter(sid => (_wl[sid] || 0) > 0);
           if (!eligible.length) {
             // honest quiet: said once per trap, not every dawn.
             if (!trap.quietTold) {
