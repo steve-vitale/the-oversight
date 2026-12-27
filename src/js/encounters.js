@@ -202,7 +202,10 @@
   };
   // encHurt(n) -> health you lost: an animal's blow in an encounter, through
   // addHealth (w9 2026-12-26, the lead's order: encounters wrote health directly,
-  // so a worn Phase Shawl never turned it). The seeded Math.random is the rng;
+  // so a worn Phase Shawl never turned it). The rng is Math.random, the seeded
+  // stream these blows already roll on: an encounter has no private rng. The
+  // shawl draws only when one is worn (wornDamage), so without it the stream
+  // does not move;
   // the encounter's own clamp at 0 stands (these blows had no nonlethal floor).
   // encHp(n) / encDmg(n): the words for what landed, never a wound that did not.
   G.encHurt = function (n) {
