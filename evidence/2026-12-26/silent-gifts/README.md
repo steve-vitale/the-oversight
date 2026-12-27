@@ -77,3 +77,65 @@ One thing was changed afterwards because of it: the reader's row for runs with
 no win now marks a run that is over as "sat-or-ended", where it would have said
 that no seat was there. It is a label. No arm, seed, bot, length, number, stop
 rule or game code was changed.
+
+## Result (2026-12-27)
+
+64 of 64 runs, no crashes, no counter errors, read once apart from the early look
+above. **It passes the stop rule:** no Haven was lost in either arm, and neither
+bot's resident-days are wholly on the bad side. A 16 is a screen, not a clearance.
+
+Base, change, and the change minus the base with its 95% interval, 16 pairs each:
+
+| | capable | playloop |
+|---|---|---|
+| resident-days over shared days, % | +0.16 [-0.90, 1.31] | +2.36 [-0.70, 5.96] |
+| lost Havens | 0, 0 | 0, 0 |
+| won | 9, 9 | 15, 15 |
+| deaths a run | 1.31, 1.38: +0.06 [0.00, 0.19] | 4.38, 4.13: -0.25 [-0.75, 0.19] |
+| food per resident-day, kcal | 2066, 2059: -7 [-27, 7] | 2601, 2571: -30 [-78, 15] |
+| nights with short stores, % | -0.56 [-2.12, 0.57] | -0.31 [-0.90, 0.10] |
+| meals under 95%, % | +0.08 [-0.50, 0.83] | +0.12 [-0.97, 1.05] |
+| hearth logs a day | 1.86, 1.77: -0.09 [-0.19, -0.00] | 2.50, 2.39: -0.11 [-0.34, 0.06] |
+| logs cut a day | 13.83, 14.34: +0.51 [-0.40, 1.71] | 7.59, 8.87: +1.29 [-0.56, 3.23] |
+| person-days cutting, per 100 days | +2.4 [-1.6, 7.6] | +3.4 [-5.1, 10.6] |
+| food of those cutting, kcal a day | +48 [-41, 158] | +64 [-119, 214] |
+| nights the hearth went out, % | +0.27 [-5.18, 5.09] | -3.00 [-10.18, 6.10] |
+| nights the cold hurt people, a run | 0.63, 1.38: +0.75 [0.00, 2.25] | 0.19, 3.50: +3.31 [0.00, 9.81] |
+| deaths from cold | 0, 0 | 0, 0 |
+| villager gifts at the 2nd depth by day 80 | +0.88 [0.31, 1.56] | +1.25 [0.31, 2.31] |
+| villager gifts at the 3rd depth by day 80 | +0.25 [0.06, 0.44] | +0.75 [0.19, 1.44] |
+| villagers' share of damage to beasts, % | -0.17 [-4.02, 3.90] | +0.49 [-5.97, 6.48] |
+
+**Did it reach play?**
+
+- **Pyrokinesis, yes.** Villagers holding it, both bots together: 54 on the base,
+  none of whom ever got past the first depth; 63 on the change, of whom 25
+  reached the second (median day 56 capable, 38 playloop) and 16 the third (73,
+  48). Lessons: 1,118 from tending the fire, 228 from gathering, 54 from hunting.
+- **Purify, no.** 67 villagers held it on the change and not one got a lesson.
+  Haven never ate a meal it could have cleared. The rule is built and tested, and
+  in 32 runs it did nothing.
+- **Iron Stomach, no,** as expected: 112 villagers in each arm, no lessons in
+  either.
+
+**What it is worth.** Small. In the 19 pairs where a villager deepened it the
+hearth burned 7 to 8% less (1.91 to 1.76 logs a day, 2.37 to 2.21); in the other
+pairs the two arms were the same. That split was made after the fact. No saving
+in cutting shows. It does not belong on the broken-builds list.
+
+**The cold nights** come from one seed, 89709, in both bots: 10 to 22 for
+capable, 3 to 54 for playloop. The playloop runs were played again night by
+night and matched. In the changed arm a beast stood close enough to shut the
+woodlot from day 66 to the end on day 151 without a break. The fuel ran out
+on day 72, and the hearth was out on 68 of the 80 nights from then on, every one
+of them with the woodlot shut. On the base the sieges came and went, and the run was won
+on day 109. The fire gift was at its third depth on 77 of those 86 siege nights,
+making what wood there was last longer. So the cause is the siege. Whether this change made that
+siege likelier cannot be told from one seed. Capable's runs were not traced.
+
+**Long sieges, a fact for the lead:** nobody can cut for as long as the woodlot
+is shut, and cold cannot kill, so a Haven can sit without a fire for 68 nights.
+
+**Late wins:** of the winning runs, capable's 3 and 2 came on day 125, when the
+bot sits whatever the price, and playloop's 2 and 3 after it. Stopping early
+would have missed them.
