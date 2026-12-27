@@ -7239,6 +7239,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (STANDING_ONCE_A_DAY.includes(task) && did && did.day === dayNow && did.task === task) { w.lastDay = dayNow; w.lastPart = partNow; continue; }
         if ((v.away || {})[leadVid]) continue; // out on a trip: that is the part's work
         if (this.mootHolds && this.mootHolds(leadVid)) continue; // at the fire, not at work
+        if (this.castHolds && this.castHolds(leadVid)) continue; // the garden magic took this part (gardenCastTime)
         w.lastDay = dayNow; w.lastPart = partNow;
         try { this.resolveOneAssignment(leadVid, { task }); } catch (e) { console.warn('[assign] lead', e); }
       }
@@ -7279,6 +7280,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // This is the verb's honest cost: shelter trades production for lives.
         if (shelteredIdle(vid)) continue;
         if (this.mootHolds && this.mootHolds(vid)) continue; // at the fire: this part's work is given up, the ask stands
+        if (this.castHolds && this.castHolds(vid)) continue; // the garden magic took this part (gardenCastTime); the ask stands
         // PARTY-BOND (2026-10-12): fitness gate at resolution too — wounds
         // happen mid-part, and task leads assign themselves. Under 40 HP,
         // outdoor work becomes rest. Honest, narrated.
@@ -7402,8 +7404,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     huntWoundHome(vid, got) {
       const ids = (got && got.ids) || [];
       const temp = ((this.vpOf && this.vpOf(vid)) || {}).personality;
-      const dmg = Math.max(0, ...((got && got.faced) || []).map(aid => this.huntDutyWound({ faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear }, this.villagerCompetence(vid, 'hunt'), (temp && temp.temperament) || 'steady')));
+      const comp = this.villagerCompetence(vid, 'hunt'), stance = (temp && temp.temperament) || 'steady';
+      // the moment as the trip met it: what they killed (cornered), who
+      // walked with them (alone)
+      let worst = null;
+      for (const aid of (got && got.faced) || []) {
+        const hr = { faced: aid, kcal: ids.includes(aid) ? 1 : 0, gear: got.gear, vid };
+        if (got.mate !== undefined) hr.alone = !got.mate;
+        const w = this.huntDutyWoundWhy(hr, comp, stance);
+        if (w.dmg > 0 && (!worst || w.dmg > worst.dmg)) worst = Object.assign({ aid }, w);
+      }
+      const dmg = worst ? worst.dmg : 0;
       if (!(dmg > 0)) return 0;
+      if (got) got.woundWords = this.huntWoundWords(worst);
       const v = this.state.village || {}, h0 = v.health || {}, was = h0[vid] !== undefined ? h0[vid] : 100;
       this.hurtVillager(vid, dmg, 'hunting');
       const h1 = v.health || {}, alive = (v.roster || []).includes(vid);
@@ -7421,40 +7434,111 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const gear = S.equipment && S.equipment.weaponBonusOf ? (S.equipment.weaponBonusOf(p, this.data.items) || 0) / 100 : 0;
         const pool = this.regionAnimalPool ? this.regionAnimalPool() : null, comp = this.villagerCompetence(vid, 'hunt');
         const temp = (((this.vpOf && this.vpOf(vid)) || p).personality || {}).temperament || 'steady';
-        let hp = 0;
+        let hp = 0, worst = null;
         const tier = this.occHuntTier ? (this.occHuntTier(p) || 1) : 1;
         for (const a of this.data.animals || []) {
           if ((pool && !pool.has(a.id)) || a.waterAffinity === 'in' || !this.gameInHand(a, gear > 0, tier)) continue;
-          hp = Math.max(hp, this.huntDutyWound({ faced: a.id, kcal: 1, gear }, comp, temp));
+          const w = this.huntDutyWoundWhy({ faced: a.id, kcal: 1, gear, vid }, comp, temp);
+          if (w.dmg > hp) { hp = w.dmg; worst = Object.assign({ aid: a.id }, w); }
         }
-        return hp > 0 ? { hp, words: `Could come home hurt, up to ${hp} health` } : null;
+        if (!(hp > 0)) return null;
+        // only what Haven can know: their own state, and a rut the codex
+        // tells of (the animal known to its third level)
+        const known = (worst.causes || []).filter(c => c === 'alone' || c === 'tired' || c === 'hurt' || (c === 'rut' && ((((this.state.village || {}).animals || {})[worst.aid] || {}).level || 0) >= 3));
+        const SAY = { alone: 'alone', tired: 'tired', hurt: 'already hurt', rut: 'the ' + (((this.data.animals || []).find(a => a.id === worst.aid) || {}).name || 'game').toLowerCase() + ' in rut' };
+        return { hp, words: `Could come home hurt, up to ${hp} health` + (known.length ? ' (worse: ' + known.map(c => SAY[c]).join(', ') + ')' : ''), causes: known };
       } catch (e) { console.warn('[hunt] risk', e); return null; }
     },
 
-    // huntDutyWound(hr, comp, temp): the wound a hunt duty leaves, from what
-    // the hunter closed with, never a roll (w9 2026-12-17; Steve: "ver few
-    // things in this should be 'dice3 driven"). A dangerous animal turns on
-    // the hunter whether they bring it down or miss; a big animal only when
-    // it is cornered at the kill; small game never. The hunter's guard is
-    // their competence, their weapon and how close their temperament takes
-    // them in (workFood.huntWound). Short of the threat, they are hurt by
-    // how far short they are: minDmg..maxDmg health. Returns 0 when unhurt.
-    huntDutyWound(hr, comp, temp) {
+    // huntDutyWound(hr, comp, temp) -> health: the wound a hunt leaves, from
+    // what the hunter closed with and the moment they met it, never a roll
+    // (w9 2026-12-17, causes 2026-12-27; Steve: "ver few things in this
+    // should be 'dice3 driven"). hr = {faced, kcal, gear, vid?, alone?,
+    // tired?, hurt?, season?}; with vid, what is not given is read
+    // from the hunter's record. huntCost and huntRiskRead read it before a
+    // hunt, huntWoundHome after. 0 when unhurt.
+    huntDutyWound(hr, comp, temp) { return this.huntDutyWoundWhy(hr, comp, temp).dmg; },
+    // closeDefenseOf(animalId) -> 'bite'|'claws'|... |null: what an animal
+    // answers with up close (animals.json closeDefense; the biting kinds bite
+    // by nature). One reading for the bearer's board (encReactRead) and a
+    // villager's hunt (huntDutyWoundWhy).
+    closeDefenseOf(aid) {
+      const an = (this.data.animals || []).find(a => a.id === aid);
+      if (!an) return null;
+      const beh = an.behavior;
+      return an.closeDefense || ((beh === 'aggressive' || beh === 'defensive' || beh === 'constrictor') ? 'bite' : null);
+    },
+    // huntDutyWoundWhy(hr, comp, temp) -> {dmg, causes, defense, threat, guard}.
+    // THREAT is what the animal brings up close: its own close defense by
+    // its weight (workFood.huntWound.defense) times its size; one with none
+    // never wounds unless it turns on its hunter (the old flat 'dangerous').
+    // It rises when cornered at the kill, when it charges a hunter who
+    // walked up and did not take it, and in its rut (animals.json
+    // rutSeason). A beast that has a way out and is not charging or turning
+    // breaks away. Days already spent after a kind of animal (huntTrail) are
+    // stalking, not a strike: they do not make it fiercer (lead 2026-12-27;
+    // a wounded quarry would, but no villager hunt strikes and leaves one). GUARD is competence x (1 + weapon) x stance,
+    // falling alone (nobody walked with them), tired (the brain's own going-
+    // home thresholds: hunger over tiredHunger or energy under tiredEnergy)
+    // and hurt (under hurtShare of their ceiling). Guard short of threat
+    // wounds by how far short: minDmg..maxDmg.
+    huntDutyWoundWhy(hr, comp, temp) {
+      const none = { dmg: 0, causes: [], defense: null, threat: 0, guard: 0 };
       const cfg = (((this.data.characterGen || {}).workFood || {}).huntWound) || {};
       const aid = hr && hr.faced;
-      if (!aid) return 0;
+      if (!aid) return none;
       const an = (this.data.animals || []).find(a => a.id === aid);
-      if (!an) return 0;
-      const closed = (hr.kcal || 0) > 0;
-      let threat = 0;
-      if (this.turnsOnHunter(an)) threat = Number(cfg.dangerous) || 1;
-      else if (closed && (an.calories || 0) >= (Number(cfg.bigKcal) || 10000)) threat = Number(cfg.big) || 0.5;
-      if (threat <= 0) return 0;
+      if (!an) return none;
+      const num = (o, k, d) => { const n = Number((o || {})[k]); return Number.isFinite(n) ? n : d; };
+      const tb = cfg.threatBy || {}, gb = cfg.guardBy || {};
+      const closed = (hr.kcal || 0) > 0, turns = this.turnsOnHunter(an), def = this.closeDefenseOf(aid);
+      // its size: the cube root of its body (calories) against the load one
+      // person carries home (workFood.carry kg x kcalPerKg), a length, not a
+      // catching word (lead 2026-12-27: close danger from body size)
+      const cc = ((((this.data.characterGen || {}).workFood) || {}).carry) || {};
+      const load = num(cc, 'kg', 20) * num(cc, 'kcalPerKg', 1000);
+      // a venomous animal (animals.json venom) brings its venom, not its
+      // body: a snake too small to carry home still bites as a whole one
+      // (lead 2026-12-27)
+      const size = an.venom ? 1 : Math.cbrt(Math.max(0, Number(an.calories) || 0) / (load > 0 ? load : 20000));
+      let base = def ? num(cfg.defense, def, 1) * size : 0;
+      if (turns) base = Math.max(base, num(cfg, 'dangerous', 1));
+      if (!(base > 0)) return none;
+      const causes = [];
+      const vid = hr.vid, v = this.state.village || {};
+      let threat;
+      if (closed) { threat = base * num(tb, 'cornered', 1); causes.push('cornered'); }
+      else if (an.behavior === 'charger') { threat = base * num(tb, 'charger', 1); causes.push('charged'); }
+      else if (turns) threat = base;
+      else return none;
+      const season = hr.season !== undefined ? hr.season : ((this.season && this.season()) || {}).id;
+      if (an.rutSeason && season === an.rutSeason) { threat *= num(tb, 'rut', 1); causes.push('rut'); }
       const stance = (cfg.stance || {})[temp] || 1;
-      const guard = Math.max(0, Number(comp) || 0) * (1 + Math.max(0, Number(hr.gear) || 0)) * stance;
-      if (guard >= threat) return 0;
-      const lo = Number(cfg.minDmg) || 10, hi = Number(cfg.maxDmg) || 30;
-      return Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat));
+      let guard = Math.max(0, Number(comp) || 0) * (1 + Math.max(0, Number(hr.gear) || 0)) * stance;
+      let alone = hr.alone, tired = hr.tired, hurt = hr.hurt;
+      if (vid) {
+        if (alone === undefined) { try { const mate = this.objOf && (this.objOf(vid) || {}).companion; alone = !(mate && mate !== vid); } catch (e) { console.warn('[hunt] company', e); alone = true; } }
+        if (tired === undefined) { const n = (v.needs || {})[vid]; tired = !!n && ((n.hunger || 0) > num(cfg, 'tiredHunger', 70) || (n.energy == null ? 100 : n.energy) < num(cfg, 'tiredEnergy', 20)); }
+        if (hurt === undefined) { const h = (v.health || {})[vid]; hurt = h !== undefined && h < num(cfg, 'hurtShare', 0.5) * (this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100); }
+      }
+      if (alone) { guard *= num(gb, 'alone', 1); causes.push('alone'); }
+      if (tired) { guard *= num(gb, 'tired', 1); causes.push('tired'); }
+      if (hurt) { guard *= num(gb, 'hurt', 1); causes.push('hurt'); }
+      if (guard >= threat) return { dmg: 0, causes, defense: def, threat, guard };
+      const lo = num(cfg, 'minDmg', 10), hi = num(cfg, 'maxDmg', 30);
+      return { dmg: Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat)), causes, defense: def, threat, guard };
+    },
+    // huntWoundWords(why) -> the wound told by its cause, no figure but the
+    // health lost (told by the caller).
+    huntWoundWords(w) {
+      const an = (this.data.animals || []).find(a => a.id === (w && w.aid)) || {};
+      const name = 'the ' + String(an.name || 'animal').toLowerCase();
+      const WEAP = { claws: 'its claws', tusks: 'its tusks', bite: 'its teeth', horns: 'its horns', antlers: 'its antlers', quills: 'its quills', beak: 'its beak', spurs: 'its spurs', pinch: 'its claws' };
+      const c = (w && w.causes) || [];
+      const how = c.includes('cornered') ? name + ' was cornered at the kill' : c.includes('charged') ? name + ' came at them when they missed' : name + ' turned on them';
+      const more = [c.includes('rut') && 'it was in rut'].filter(Boolean);
+      const them = [c.includes('alone') && 'alone', c.includes('tired') && 'tired', c.includes('hurt') && 'already hurt'].filter(Boolean);
+      return how + (more.length ? ' (' + more.join(', ') + ')' : '') + ', and ' + (WEAP[w.defense] || 'it') + ' found them' + (them.length ? '. They were ' + them.join(' and ') : '') + '.';
     },
 
     resolveOneAssignment(vid, a) {
@@ -14925,7 +15009,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wary: freeze, assess. you can feel it deciding.
         if (!a.alerted) {
           a.alerted = true;
-          if (Math.random() < 0.5) this.say(`${this.encCap(aname)} goes still — ears up, deciding about you.`);
+          if (Math.random() < 0.5) this.say(`${this.encWho ? this.encWho(a, aname) : this.encCap(aname)} goes still — ears up, deciding about you.`);
         }
         // FOOD REALITY: the wary ones sometimes decide early and bolt.
         // Stalkers (tracker) get closer; the clumsy watch lunch leave.
@@ -17506,7 +17590,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
         // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
         // each risky drink doses 0.3; the 4th close together sickens.
-        if (this.riskyWaterDose()) {
+        if (this.riskyWaterDose(undefined, b.chemical)) {
           this.say(`Drank risky water (${b.source}). Stomach cramps within the hour — something's wrong in the gut. (-5 health. Boil it next time.)`);
         } else {
           this.say(`Drank risky water (${b.source}). Got lucky this time.`);
@@ -17522,9 +17606,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // riskyWaterDose: one drink from a risky bottle's body load (BODY LOAD,
     // w5 2026-12-17: 0.3 a drink, the 4th close together sickens; no roll).
     // drinkWater's. True when it sickened.
-    riskyWaterDose(source) {
+    riskyWaterDose(source, chemical) {
       if (!this.exposeBody('scholar', 'water', 0.3)) return false;
-      this.waterSickens(source);
+      this.waterSickens(source, chemical);
       return true;
     },
     // THE CISTERN'S CUP (w8 2026-12-24, the lead: "The same cup should do the
@@ -17541,9 +17625,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return this.exposeBody(who, 'water', this.CISTERN_CUP_DOSE);
     },
     // waterSickens: the bearer's gut rot from unboiled water (-5 health).
-    waterSickens(source) {
+    // creekSick is the day it took them and what it cost: Purify can take
+    // creek water back out of them that day (villager-magic.js purifyCreek).
+    waterSickens(source, chemical) {
+      const s = this.state.scholar, had = this.hasStatus('scholar', 'gutrot'), hp = s.health;
       this.addHealth(-5);
       this.contractDisease('gutrot', { source: source || 'the creek water' });
+      if (!chemical && !had && this.hasStatus('scholar', 'gutrot')) s.creekSick = { day: s.day || 0, hp: Math.max(0, hp - s.health) };
       this.state.codex = this.state.codex || {};
       this.state.codex.waterWise = true; // learned the hard way
       // SEEK-KNOWLEDGE SIGNAL (rogue P1): count risky-water sicknesses so
@@ -19106,7 +19194,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // A hunt of their own can hurt them as an asked one does (huntWoundHome).
               if (_fCatch && _fCatch.role === 'hunt') {
                 const hurtBy = away.askedHunt ? this.askedHuntHome(rid, _fCatch) : this.huntWoundHome(rid, _fCatch);
-                if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health). The wild charges interest.`);
+                if (hurtBy > 0) this.say(`🏹 ${first} got hurt on the hunt (-${hurtBy} health): ${_fCatch.woundWords || 'the wild charges interest.'}`);
               }
               // A hunt taken on as a duty brings the hide and the practice home
               // with the meat, as the old errand did.
@@ -22460,6 +22548,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (v.engaged && (v.engaged[vid] || 0) > 0) return true;
       // AT THE MOOT (betrayal.js mootSit): they stay at the fire till it is over.
       if (this.mootHolds && this.mootHolds(vid)) return true;
+      // CASTING (gardenCastTime): the part their garden magic took.
+      if (this.castHolds && this.castHolds(vid)) return true;
       // TITAN-COMMITTED (2026-10-13): marched with the muster reads as
       // engaged — out of the workforce, out of the loan/conversation pools,
       // until the commitment releases (victory/defeat). One choke point.
@@ -29146,10 +29236,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true;
       } else if (id === 'purify') {
         if (s.purifyDay === s.day) { this.say('Already purified today.'); return false; }
-        if (!(s.poisons || []).length) { this.say('Not poisoned.'); return false; }
-        s.purifyDay = s.day;
-        // CURE (statusEffects engine, Steve 2026-10-07): clears engine + legacy.
-        this.cureStatus('scholar', 'poison', 'purify');
+        const reach = this.purifyReach();
+        if (!Object.values(reach).some(Boolean)) { this.say('Nothing here to clear.'); return false; }
+        // themselves, and with depth someone beside them and the water (villager-magic.js)
+        return this.purifyUse();
       } else if (id === 'compost_king') {
         // Steve 2026-10-08 (break-it): this body used to live inside the
         // purify branch — purifying poison buried your food, and "Bury Food"
@@ -36982,12 +37072,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // becomes clean at 6L per wood from the village woodpile. No wood — no
     // boiling — and the village drinks dirty. (The hearth itself stays lit;
     // Haven's heart doesn't go out. Boiling is the work.)
-    hearthBoil() {
-      const v = this.state.village;
-      if (!v) return;
-      const vw = v.water = v.water || { clean: 0, dirty: 0 };
-      const dirty = Math.floor(vw.dirty || 0);
-      if (dirty <= 0) return;
+    // hearthCanBoil: tonight's creek water the fire can make clean, and with
+    // whose hands. The boil itself and Purify (villager-magic.js purifyDay) read it.
+    hearthCanBoil() {
+      const v = this.state.village || {}, dirty = Math.floor((v.water || {}).dirty || 0);
       // HAVEN'S FUEL (havenWork.js havenFuelLogs, w11 2026-12-18): the
       // woodpile, then the logs and branches in the hall's stash.
       const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);
@@ -36997,7 +37085,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let boiler = { vid: null, perLog: 6 };
       try { if (this.hearthBoiler) boiler = this.hearthBoiler(); } catch (e) { console.warn('[hearth] boiler', e); }
       const perLog = boiler.perLog || 6;
-      const canBoil = Math.min(dirty, Math.floor(wood * perLog));
+      return { wood, boiler, perLog, litres: Math.min(dirty, Math.floor(wood * perLog)) };
+    },
+    hearthBoil() {
+      const v = this.state.village;
+      if (!v) return;
+      const vw = v.water = v.water || { clean: 0, dirty: 0 };
+      const dirty = Math.floor(vw.dirty || 0);
+      if (dirty <= 0) return;
+      const { wood, boiler, perLog, litres: canBoil } = this.hearthCanBoil();
       // A cold hearth was said once when it went (havenWork.js
       // havenUpkeepDay): no nightly line on top of it.
       if (canBoil <= 0 && this.havenHearthCold && this.havenHearthCold()) return;
@@ -37108,7 +37204,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           `🤢 ${nm}'s stomach knots — something in their meal was off.`, 'bad belly from their meal');
       // POISON
       for (const r of (exposure.poison || [])) {
-        if (!armored && dosed('toxin', r.p || 0.2))
+        if (!armored && !(this.purifyHolds && this.purifyHolds(vid)) && dosed('toxin', r.p || 0.2))
           return sicken('poisoned (' + (r.note || 'toxin') + ')', 3 + Math.floor(Math.random() * 3), 2,
             `☠️ ${nm} was poisoned — ${r.note || 'something toxic in the meal'}.`, 'poisoned by their meal');
       }
@@ -37433,7 +37529,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
         } else this.clearBodyLoad(vid, 'wound');
         // DIRTY WATER: each day the dirty side of the cistern is what they drink.
-        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid)) { vector = 'gut rot'; severity = 2; }
+        if (!vector && !hygiene && drinksDirty && this.cisternCupDose(vid) && !(this.purifyCup && this.purifyCup(vid))) { vector = 'gut rot'; severity = 2; }
         // TICKS: foragers and explorers in the brush, while ticks are out.
         if (!vector) {
           let out = false;
@@ -37444,6 +37540,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (vector && (v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }
         if (vector) {
           v.sick[vid] = { name: vector, daysLeft: 3 + Math.floor(Math.random() * 4), severity };
+          if (vector === 'gut rot') v.sick[vid].creekDay = (this.state.scholar || {}).day || 0; // the night they drank it; Purify can still reach it in the morning (villager-magic.js)
           // SYMPTOM-ONLY (disease rework 2026-10-09): the camp sees symptoms,
           // not names. A healer's presence changes the feeling of the news.
           // OUTBREAK HONESTY (crisis leg 2026-10-12): the reassurance used to
@@ -38261,6 +38358,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // WATER REALITY (Steve 2026-10-08): the hearth boils the day's haul,
       // then everyone drinks — villagers drink like people now.
       if (this.magicWater) this.magicWater(); // rain caught, water cleaned (villager-magic.js)
+      if (this.purifyDay) this.purifyDay(); // poison and creek water no fire will reach (villager-magic.js)
       if (this.eyesNight) this.eyesNight(); // a night alone with eyes that never close (party.js)
       if (this.tonguesDay) this.tonguesDay(); // what they heard spoken round them (conversation.js)
       try { this.hearthBoil(); } catch (e) {}
@@ -40270,6 +40368,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[fear_aura] resident aura', e); }
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
+      // What announces itself is heard as the fight opens (the Herald, w14 2026-12-25). Said last,
+      // so the card, which shows the last two lines, still has it after "12 allies join you".
+      if ((mdef.encounter || {}).announces) { const note = [].concat((mdef.cues || {}).curious || [])[0]; if (note) this.say(note); }
       this.audioEvent('combatStart');
       // WITNESS JUDGEMENT (Steve 2026-10-05): people nearby SEE the fight and
       // they react visibly — not just silent reputation dims. Brave ones watch,
@@ -46041,8 +46142,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ON THE LINE (warranty caller, Steve 2026-10-06): a villager the
       // caller reached is stuck listening — they lose the turn. Hurting the
       // caller mid-call hangs it up (the bad-connection rule is the peel).
+      // Only the caller's line is a call (onLineBy, set where it connects);
+      // any other stun on a friend reads as what it is (w15's list, w11
+      // 2026-12-26: a scream's or a blow's stun said "is on the line").
+      const onLine = !!v.onLineBy;
       if (this.seSpend(v, 'stunned')) {
-        this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
+        if (!((v.stunned || 0) > 0)) delete v.onLineBy;
+        this.say(onLine ? `${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.` : `${v.name} reels, and loses the turn.`);
         return;
       }
       // A WORD FROM THE BEARER, or their own part in the party (party-formal.js).
@@ -50589,7 +50695,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // WRONG NUMBER CONNECTS: they're on the line — stunned, listening.
             // Hurt the caller to hang it up for them.
             if (t.kind === 'villager') {
-              t.stunned = Math.max(t.stunned || 0, 1);
+              t.stunned = Math.max(t.stunned || 0, 1); t.onLineBy = m.key;
               this.say(`${t.name} is on the line — the voice won't stop. Hit the caller to hang it up.`);
             }
             this.audioEvent('serviceRush', {});

@@ -161,6 +161,12 @@
       var t = (target === 'scholar') ? null : target;
       var self = this;
 
+      // Cleared by a deep Purify: nothing of the kind takes hold before dawn.
+      if (effectId === 'poison' && target === 'scholar' && this.purifyHolds && this.purifyHolds('player')) {
+        if (!opts.silent) this.say('Your veins go hot, then cold. Whatever it was finds nothing in you to hold on to.');
+        return false;
+      }
+
       // Immunity (data-driven, e.g. elderCalm vs stun).
       if (def.immuneIf && t && t[def.immuneIf]) {
         if (!opts.silent) {
@@ -610,6 +616,9 @@
                 // invariant as tbDamage/addHealth.
                 // The same fall as any blow's (game.js tbWouldFall, then
                 // tbPersonFalls): their refusals are asked, then last rites.
+                // The wound speaks before the fall: "is losing blood" came after
+                // "falls" and the grave (w15's list, w11 2026-12-26).
+                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
                 if (target.hp <= 0 && target.alive && !self.tbWouldFall(target)) {
                   // KILLER NAMED (Lead 2026-12-18): a bleed that finishes
                   // someone was put there by st.by, the fighter who applied it.
@@ -622,7 +631,6 @@
                   catch (e4) { console.warn('[status] tick onKill', e4); }
                   try { if (self.inCombat && self.inCombat()) self.tbEndCheck(); } catch (e3) {}
                 }
-                self.say(self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n }));
               }
             }
           } catch (e) {}

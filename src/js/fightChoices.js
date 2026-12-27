@@ -1008,6 +1008,16 @@
     return { ok: true, clear: false, caught: e.caught.length };
   }
 
+  // What announces itself (encounter.announces) says its blow in its own
+  // written words. A line that counts rounds counts the ones still left.
+  const ROUNDS = ['no rounds', 'one round', 'two rounds', 'three rounds', 'four rounds'];
+  function warningOf(m, tg) {
+    const md = m.mdef || {};
+    if (!(md.encounter || {}).announces) return null;
+    const line = ((md.attacks || []).find(a => a.name === tg.attackName) || {}).telegraph;
+    return line ? line.replace(/\b(two|three|four) rounds\b/, w => ROUNDS[tg.turnsLeft] || w) : null;
+  }
+
   // ---------- the scene ----------
   function frac(m) { return Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))); }
   // How hurt it looks, in words (five bands, no number).
@@ -1031,6 +1041,8 @@
           angle: typeof tg.angle === 'number' ? tg.angle : null,
           goes: goesFor(R, m), // {key, who, closest}: the one it is held on, or whoever is nearest just now
           here: k ? clearSquare(m, tg, p.mx, p.my, []) === false : null, // it lands where you stand (clearSquare answers the opposite: does it miss)
+          // The Herald's own words for the blow, once it is known (encounter.announces).
+          warning: k ? warningOf(m, tg) : null,
         };
       }
       let shown = null;
@@ -1047,10 +1059,13 @@
         // So is a villager who turned on you (party.js tbPanicBearing).
         bearing: m.alienPid && G.apBearing ? G.apBearing(m, G.apMenace())
           : (m.kind === 'hostile' && m.villagerId && G.tbPanicBearing ? (G.tbPanicBearing(m) || null) : null),
+        // A person who comes at you (a stranger, or one of your own turned) is
+        // "they", never "it", and has no beast's feel (w15's list, w11 2026-12-26).
+        person: m.kind === 'hostile',
         hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
         phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, running: !!m._running, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
-        feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
+        feel: m.kind !== 'hostile' && G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
     });
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));

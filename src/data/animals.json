@@ -850,7 +850,7 @@
       "thicket",
       "forest_floor"
     ],
-    "description": "a bobcat, tufted ears, watching you with yellow eyes",
+    "description": "a bobcat, tufted ears, claws half out, watching you with yellow eyes",
     "descriptionCalm": "a bobcat, tufted ears, yellow eyes on something else",
     "calories": 2250,
     "difficulty": "hard",
@@ -867,6 +867,7 @@
     "unknown": "tufted ears and yellow eyes in the brush, circling",
     "emoji": "\ud83d\udc31",
     "behavior": "stalker",
+    "closeDefense": "claws",
     "behaviorDesc": "It stalks YOU. Circles closer each turn, yellow eyes fixed. Run and it chases; hold your ground and it loses interest. Strike true or wear the claws.",
     "fleeDifficulty": "dangerous",
     "huntText": "Yellow eyes. It doesn't bolt \u2014 it pads closer, unhurried, like it has already done the math on you. You are not hunting. You are being hunted.",
@@ -1553,6 +1554,7 @@
     "emoji": "\ud83e\udece",
     "behavior": "unpredictable",
     "closeDefense": "antlers",
+    "rutSeason": "fall",
     "behaviorDesc": "Stands in the shallows, cropping willows. Ears swivel toward you \u2014 deciding.",
     "fleeDifficulty": "medium",
     "huntText": "It lifts its massive head, water streaming from its muzzle, and just... looks at you. Deciding.",
@@ -1918,6 +1920,7 @@
     "activity": "crepuscular",
     "behavior": "wary",
     "closeDefense": "antlers",
+    "rutSeason": "fall",
     "behaviorDesc": "Grazes in the open at dawn and dusk, always with one ear on the treeline. A stag will stand between you and the herd — and a stag in the rut answers a challenge.",
     "biomes": [
       "meadow",
@@ -4213,6 +4216,7 @@
   {
     "activity": "both",
     "behavior": "pack",
+    "closeDefense": "bite",
     "behaviorDesc": "Hunts in disciplined packs — whistling to coordinate, running prey down over miles. Red-coated, white-tipped tail, utterly fearless of anything smaller than a tiger. A pack that has decided is a pack that does not stop.",
     "biomes": [
       "thicket",
@@ -4225,7 +4229,7 @@
     },
     "calories": 12000,
     "common": false,
-    "description": "a rust-red wild dog with a bushy black-tipped tail, moving in eerie silence",
+    "description": "a rust-red wild dog with a bushy black-tipped tail and a quick bite, moving in eerie silence",
     "difficulty": "hard",
     "diseaseVector": "Wild canid — cook thoroughly.",
     "emoji": "🐺",
