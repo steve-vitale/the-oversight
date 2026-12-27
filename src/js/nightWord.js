@@ -76,6 +76,8 @@
     try {
       // What a trap took comes to your own hands, wherever you lie; that one
       // stands empty somewhere else is not yours to know until you are home.
+      // The one that fought back is told first: the waking card holds two.
+      said.sort((a, b) => /is alive in the /.test(b) - /is alive in the /.test(a));
       for (const t of said) note('trap', t, { mine: !/sits empty/.test(t) || /\bhere sits empty/.test(t) });
       // The ones nothing was said of stand empty; one line for all of them.
       const quiet = mySnares().filter(s => { const w = was.get(s.tr); return w && w.uses === s.tr.uses && (w.game == null || game(s) >= w.game); });

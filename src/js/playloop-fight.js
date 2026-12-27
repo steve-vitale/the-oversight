@@ -70,11 +70,11 @@
     if (t.firing) return `${many ? who + ': its' : 'Its'} ${nm || 'beam'} burns across the ground${t.here ? ', toward you' : ''}.`;
     if (!f.known) return `${who} gathers itself for something${t.landsNext ? ' — it comes before your turn' : ''}. ${f.feel ? cap(f.feel) + '.' : ''}`;
     // What announces itself is told in its own words, and whether you stand in it.
-    if (t.warning) return `${t.warning}${t.here ? ' You are standing in it.' : !t.goes ? '' : t.goes.closest ? ` It goes for whoever is closest: ${t.goes.who}, just now.` : ` It goes for ${t.goes.who}.`}${t.landsNext ? ' It lands before your turn.' : ''}`;
+    if (t.warning) return `${t.warning}${t.here ? (t.goes && t.goes.closest ? ` You are standing in it. It goes for whoever is closest: ${t.goes.who}, just now.` : ' You are standing in it.') : !t.goes ? '' : t.goes.closest ? ` It goes for whoever is closest: ${t.goes.who}, just now.` : ` It goes for ${t.goes.who}.`}${t.landsNext ? ' It lands before your turn.' : ''}`;
     // An earned name is the attack's own ("Redact"); without one, "its attack".
     const what = nm && !/^attack$/i.test(nm) ? (/^[A-Z]/.test(nm) ? nm : 'its ' + nm) : 'its attack';
     // With company: whom it goes for. The nearest can change with a step, so it is "just now".
-    const at = t.here ? ' at where you stand' : !t.goes ? '' : t.goes.closest ? ` for whoever is closest: ${t.goes.who}, just now` : ` for ${t.goes.who}`;
+    const at = t.here ? (t.goes && t.goes.closest ? ` at where you stand, for whoever is closest: ${t.goes.who}, just now` : ' at where you stand') : !t.goes ? '' : t.goes.closest ? ` for whoever is closest: ${t.goes.who}, just now` : ` for ${t.goes.who}`;
     return `${who} winds up ${what}${at}${t.landsNext ? ' — it lands before your turn' : ''}.`;
   }
   // What happened since your last press: the log's new lines.
@@ -144,7 +144,8 @@
     // Somebody hurt or about to be, and one of yours who could help.
     const ask = free.find(c => /^free:order:(carry|distract|hold):/.test(c.id));
     if (ask && main.length < max) main.push(ask);
-    for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && main.length < max) main.push(c); }
+    // Once each: a move already up front for what you know works is not offered twice.
+    for (const id of ['move:cover', 'move:back']) { const c = moves.find(x => x.id === id); if (c && !main.includes(c) && main.length < max) main.push(c); }
     const close = moves.find(c => /^move:close:/.test(c.id));
     if (close && !strike.length && main.length < max) main.push(close);
     if (together && together.check && together.check.bleeds && main.length < max && !main.includes(together)) main.push(together);

@@ -272,13 +272,23 @@ async function main() {
       uses.push({ fighting, before, after: !!(buff && buff.used), earned: !!scholar.prog.feastSurgeUsed, source: scholar.prog.feastSurgeBy });
       return result;
     };
+    // The draw is met in a real fight: it stands open when the call returns,
+    // or blows were struck in it before then (your people act before your
+    // first turn, and can finish a glasswing). Which beast this seed draws
+    // moved with the traps (w5 2026-12-27).
+    const originalFace = Game.faceFeastDraw, met = [];
+    Game.faceFeastDraw = function (...args) {
+      const blows = uses.length, result = originalFace.apply(this, args), f = this.tbfight;
+      met.push({ ok: !!(result && result.ok), beast: result && result.monsterId, open: !!f && !f.over, blows: uses.slice(blows).filter(x => x.fighting).length });
+      return result;
+    };
     try { capable.upkeep(Game, ctx); }
-    finally { Game.hostFeast = originalHost; }
+    finally { Game.hostFeast = originalHost; Game.faceFeastDraw = originalFace; }
     const feast = receipts.find(x => x.result && x.result.ok);
     T.ok('capable upkeep actually hosts a feast', !!feast, JSON.stringify(receipts));
     T.ok('feast spends its reported real pantry calories', !!feast && feast.result.spent > 0 && feast.before - feast.after === feast.result.spent);
     T.ok('paid feast actually grants the buff', !!feast && feast.result.buffGranted === true && Game.feastedActive());
-    T.ok('capable faces the actual feast draw', !!Game.tbfight && !Game.tbfight.over && (ctx.facedDraw || 0) > 0);
+    T.ok('capable faces the actual feast draw', !!feast && met.some(m => m.ok && m.beast === feast.result.draw && (m.open || m.blows > 0)) && (ctx.facedDraw || 0) > 0, JSON.stringify({ met, draw: feast && feast.result.draw }));
     try { drive(Game, ctx); }
     finally { Game.noteFeastedCombatUse = originalNote; }
     T.ok('real capable combat earns the food deed at first use', uses.some(x => x.fighting && !x.before && x.after && x.earned), JSON.stringify(uses));

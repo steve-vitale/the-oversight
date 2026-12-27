@@ -21,6 +21,7 @@
 //   - caseMatter(c) -> what a case is about, with who it was done to as the one it was done to
 //   - mootPresent(c, id) -> bool: counted at this moot (at the fire when it was counted)
 //   - mootUnheard(c) -> [id]: the accused who are not at Haven as the verdict falls
+//   - caseWordTick() / caseStands(c, vid) -> bool / caseHolds(vid) -> bool / caseWentOut(c, vid) -> bool: a villager named in a case hears it from someone at Haven, then chooses to be there for it or to carry on
 //   - mootWordWait(c, vid, what) / mootWordTick() / mootGate(vid) -> bool: what was decided about someone while they were out waits for them: told by the person at Haven they are closest to, or, sent away, found at the gate
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
@@ -122,6 +123,12 @@
   // or an exile this many days back leaves the room raw; TRIAL_RAW_SWING:
   // how hard a raw room leans toward guilty. Set by the lab on non-goal
   // seeds (evidence/2026-12-18/trial-cues-lures).
+  // THEY KNEW, AND WENT OUT (w16 2026-12-26): what that costs with one voter who
+  // has no tie to them and an even temper. Sized on seeds that are not goal
+  // seeds (evidence/2026-12-26/w16-told).
+  const WENT_OUT_WEIGHT = 12;
+  // How each temper meets a charge: below nothing, they would sooner not be there.
+  const CASE_NERVE = { bold: 12, earnest: 12, steady: 10, stoic: 10, intense: 8, prickly: 5, warm: 5, gentle: 0, dry: 0, sardonic: 0, mischievous: -8, restless: -10, fidgety: -10, cautious: -10, anxious: -15, withdrawn: -15 };
   const MOOT_TICKS = 48, MOOT_FORCED_TICKS = 24; // what a moot takes, called or forced on your own case
   const TRIAL_RAW_DAYS = 2, TRIAL_RAW_SWING = 35;
   // THE MOOT REMEMBERS (Lead 2026-12-18): MOOT_PATTERN is how far each
@@ -2200,6 +2207,8 @@
     catch (e) { console.warn('[moot] sitting', e); }
     finally { this._mootSitting = null; }
     c.mootHere = here();
+    // Whether they had been told is said at the fire, by whoever told them.
+    c.wentOut = (c.accused || []).filter(id => this.caseWentOut(c, id) && c.mootHere.includes(c.told[id].by));
     c.mootLate = c.mootHere.filter(id => !called.includes(id));
   },
   // mootHolds(vid): home while a moot sits (until the day turns). Whoever is
@@ -2212,6 +2221,60 @@
   // A trial nobody was called to is counted on who is home now.
   mootPresent(c, id) {
     return c && c.mootHere ? c.mootHere.includes(id) : this.mootAttends(id);
+  },
+  // TOLD (w16 2026-12-26, the lead's design). A villager named in an open case
+  // knows it once somebody at Haven says it to them: at the fire, or as they
+  // come home. Of those there, the one they are closest to does. Off Haven
+  // nobody can. You know they were told if you were there, or when it is said
+  // at the moot; never otherwise.
+  caseWordTick() {
+    const v = this.state.village || {}, roster = v.roster || [];
+    for (const c of ((v.betrayal || {}).cases || [])) {
+      if (c.status !== 'open' || c.trial) continue;
+      for (const vid of (c.accused || [])) {
+        if (this.isPlayer(vid) || (c.told || {})[vid] || !roster.includes(vid) || !this.mootHome(vid)) continue;
+        const here = roster.filter(id => !this.isPlayer(id) && !c.accused.includes(id) && this.mootAttends(id));
+        if (!here.length) continue;
+        const by = here.reduce((a, b) => (this.pairAffinity(b, vid) > this.pairAffinity(a, vid) ? b : a)), seen = this.mootAttends(this.villagerId);
+        (c.told = c.told || {})[vid] = { at: this.caseClock(), by, seen, stays: this.caseStands(c, vid) };
+        if (seen) this.say(`${this.capFirst(this.disp(by))} takes ${this.disp(vid)} aside. They hear that ${this.caseMatter(c)} is going to the fire, and that they're named.`);
+        try { if (this.tele) this.tele('case_told', { vid, by, caseId: c.id, stays: c.told[vid].stays }); } catch (e) { console.warn('[moot] told tele', e); }
+      }
+    }
+  },
+  caseClock() { return this.state.scholar.day * 4 + (this.dayPart || 0); },
+  // caseStands(c, vid): told, will they be there for it? Who they are decides,
+  // from what they know: their nerve, what they did, how they get on with
+  // everyone at Haven, and who would stand by them. Not what anybody believes
+  // of the case, which they can't know. No roll. Nothing shows which it was:
+  // someone who did nothing can stay away too.
+  caseStands(c, vid) {
+    const others = ((this.state.village || {}).roster || []).filter(id => id !== vid && !this.isPlayer(id) && !c.accused.includes(id));
+    const ties = others.map(id => this.pairAffinity(id, vid)), room = ties.length ? ties.reduce((a, b) => a + b, 0) / ties.length : 0;
+    const plot = (this.betrayalState().plots || []).find(p => p.id === c.plotId), did = !!plot && [plot.leader, ...(plot.accomplices || [])].includes(vid);
+    const lean = (CASE_NERVE[this.npcTemper ? this.npcTemper(vid) : ''] || 0) + clamp(room, -20, 20) + 5 * Math.min(3, ties.filter(t => t >= 25).length) - (did ? 15 : 0);
+    return lean >= 0;
+  },
+  // caseHolds(vid): they were told and mean to be there, so they take no trip
+  // of their own until it is heard. Two days past when it should have been
+  // called they stop waiting and go back to work.
+  caseHolds(vid) {
+    const day = this.state.scholar.day;
+    return (((this.state.village || {}).betrayal || {}).cases || []).some(c => c.status === 'open' && !c.trial && ((c.told || {})[vid] || {}).stays && day - (c.day || 0) < (c.mootIn || 3) + 2);
+  },
+  // caseWentOut(c, vid): they knew, they chose not to wait for it, and they are
+  // out on a trip of their own that began after they heard. Sent out, fetching
+  // water or after medicine is not that; nor is somebody who gave up waiting.
+  caseWentOut(c, vid) {
+    const told = (c.told || {})[vid], away = ((this.state.village || {}).away || {})[vid];
+    if (!told || told.stays || !away || away.asked || ['water', 'medsupply'].includes(away.purpose)) return false;
+    return (away.sinceDay || 0) * 4 + (away.sincePart || 0) >= told.at;
+  },
+  // wentOutLean(c, voter): what it is worth to this voter, through their own
+  // temper and what they are to that person. A friend makes nothing of it.
+  wentOutLean(c, voter) {
+    const t = this.npcTemper ? this.npcTemper(voter) : null, hard = ['prickly', 'intense', 'bold', 'sardonic'].includes(t) ? 1.5 : ['warm', 'gentle', 'earnest'].includes(t) ? 0.5 : 1;
+    return -Math.max(0, ...(c.wentOut || []).map(a => WENT_OUT_WEIGHT * hard * clamp(1 - this.pairAffinity(voter, a) / 25, 0, 1.5)));
   },
   // JUDGED WHILE AWAY (w16 2026-12-25). Whoever is out when the verdict falls
   // does not know it. What was decided waits for them: nothing it does to them
@@ -2267,7 +2330,7 @@
     if (e.path === 'weregild' && c) this.weregildPaid(c);
     if (e.vote === 'guilty') this.recordGrievance(vid, me, 'voted_guilty', 22);
     else if (e.vote === 'acquit') { this.bumpTrust(vid, 6); this.remember(vid, 'moot_vote', 'you voted to acquit them at the moot'); }
-    const blames = !e.sat && e.caller && e.caller !== vid && (this.isPlayer(e.caller) || v.roster.includes(e.caller));
+    const blames = !e.sat && !((c && c.wentOut) || []).includes(vid) && e.caller && e.caller !== vid && (this.isPlayer(e.caller) || v.roster.includes(e.caller));
     if (blames) this.recordGrievance(vid, e.caller, 'judged_unheard', ['acquitted', 'advisory'].includes(e.path) ? 8 : 14);
     if (!this.mootAttends(me)) return;
     const said = { weregild: 'It went guilty, and there is a price. They pay it in the open, where everyone can see.', acquitted: 'It went not guilty.', advisory: 'There were too few to settle anything.', spared: 'It went guilty, but they talked first, and they can stay.' }[e.path] || 'It went guilty, and then nobody could agree what to do about it.';
@@ -2593,7 +2656,7 @@
     const due_ = this.mootDue();
     for (const d of due_) if (!q.accusedOut.includes(d.id)) at[d.at] = (at[d.at] || 0) + 1;
     // each accused who is not there, by the name you have for them, and when they said they'd be back
-    const out = q.accusedOut.map(id => { const d = due_.find(x => x.id === id); return `${this.capFirst(this.disp(id))} is ${this.mootHome(id) ? 'too hurt to come' : 'out'}${d ? ', due back ' + this.tripBackWord(d.at) : ''}.`; });
+    const out = q.accusedOut.map(id => { const d = due_.find(x => x.id === id); return `${this.capFirst(this.disp(id))} is ${this.mootHome(id) ? 'too hurt to come' : 'out'}${d ? ', due back ' + this.tripBackWord(d.at) : ''}.${this.mootHome(id) ? '' : ((c.told || {})[id] || {}).seen ? ' They know about this.' : " You haven't seen anyone tell them."}`; });
     const num = n => ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
     const due = Object.keys(at).sort((a, b) => a - b).map((k, i) => (i ? num(at[k]) : `${this.capFirst(num(at[k]))} more ${at[k] === 1 ? 'is' : 'are'} due back`) + ' ' + this.tripBackWord(+k));
     return `${q.here} of ${q.living} are here now, you included.` + (due.length ? ` ${due.join(', ')}.` : '')
@@ -2616,7 +2679,7 @@
     const late = here.filter(id => (c.mootLate || []).includes(id));
     let line = `At the fire: ${names(here, ['you'])}.`;
     if (late.length) line += ` ${this.capFirst(names(late))} came in while it sat.`;
-    for (const id of q.accusedOut) line += ` ${this.capFirst(this.disp(id))} is ${hurt(id) && !(v.away || {})[id] ? 'too hurt to come' : 'out'}: judged without being there, and still counted.`;
+    for (const id of q.accusedOut) line += ` ${this.capFirst(this.disp(id))} is ${hurt(id) && !(v.away || {})[id] ? 'too hurt to come' : 'out'}: judged without being there, and still counted.${(c.wentOut || []).includes(id) ? ` ${this.capFirst(this.disp(c.told[id].by))} says they told them. They knew, and went out anyway.` : ''}`;
     if (q.quorum) return line;
     const gone = (v.roster || []).filter(id => id !== me && !here.includes(id) && !q.accusedOut.includes(id));
     const kept = [[gone.filter(id => this.mootPresent(c, id)), 'on the relay'], [gone.filter(id => !this.mootPresent(c, id) && hurt(id) && !(v.away || {})[id]), 'too hurt to sit'], [gone.filter(id => !this.mootPresent(c, id) && (!hurt(id) || (v.away || {})[id])), 'out']];
@@ -2663,6 +2726,7 @@
         if (gr.members.includes(vid) && gr.members.some(m => c.accused.includes(m))) s += 12;
       }
       s += this.trialVoterLean(vid, c);
+      s += this.wentOutLean(c, vid);
       // bribery
       const br = (c.bribes || []).find(b => b.voter === vid && !c.exposedBribes.includes(vid));
       if (br) {

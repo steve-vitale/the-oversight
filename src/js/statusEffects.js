@@ -5,6 +5,8 @@
 //   - seDef(id)
 //   - applyStatus(target, effectId, opts)
 //   - tickStatuses(target, scope)
+//   - seCause(def) -> the honest cause of a status's harm ('sickness' for an illness, 'cold' for frostbite, else its name)
+//   - seHurtBearer(def, n) -> a status tick on the bearer through hurtVillager (sealed: rolled once); 0 HP ends them there (w9 2026-12-27)
 //   - cureStatus(target, effectId, source)
 //   - hasStatus(target, id)
 //   - seTickFighter(f)
@@ -551,6 +553,24 @@
     // DISEASE REWORK (2026-10-09): easedUntil (treatment holding — tick halved),
     // severe entries (escalation flag — deadlier tick), hydration drain
     // from fever debuffs, lockjaw spasms, lemons chronic aftermath on expiry.
+    // seCause(def): the honest cause of a status's harm: an illness is
+    // sickness, frostbite is the cold, anything else its own name.
+    seCause: function (def) {
+      return def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : String(def.name || def.id).toLowerCase();
+    },
+    // seHurtBearer(def, n): a status's tick on the bearer, already past the
+    // worn-avoidance roll, through the real hurt route (a sealed receipt, so
+    // nothing rolls again). A tick that takes the bearer to 0 ends them
+    // there, named by its cause, with the cheats asked first (hurtVillager);
+    // they no longer walk at 0 HP until the night (w9 2026-12-27, the
+    // lead's order; seen on cold 16, capable 92415).
+    seHurtBearer: function (def, n) {
+      if (!(n > 0)) return;
+      var s = this.state.scholar, cause = this.seCause(def);
+      // The last hit names a death the night finds (engine/calories.js).
+      s.lastHurt = { cause: cause, day: s.day || 0, vid: this.villagerId };
+      this.hurtVillager(this.villagerId, n, cause, this.sealDamageResult({}, [[this.villagerId, n]]), { nonviolent: true });
+    },
     tickStatuses: function (target, scope) {
       var list = this.seList(target);
       if (!list.length) return;
@@ -559,7 +579,11 @@
       var pIdx = 0;
       try { pIdx = this.partIdx ? this.partIdx() : 0; } catch (e) {}
       if (!isScholar) this.seSyncControl(target);
+      // A tick that ends the bearer ends the ticking: the mantle has passed,
+      // and the rest of the list was the dead bearer's.
+      var bearer0 = self.villagerId, ended = false;
       list.slice().forEach(function (st) {
+        if (ended) return;
         var def = self.seDef(st.id);
         if (!def) { self.seRemove(target, st); return; }
         // CONTROL PLUMBING: the legacy field is the clock; nothing to tick.
@@ -578,12 +602,11 @@
               var s = self.state.scholar;
               if (n > 0) {
                 n = self.wornDamage(self.villagerId, n, { scene: 'status' });
-                s.health = Math.max(0, (s.health || 0) - n);
-                // The last hit names the night's death (engine/calories.js).
-                s.lastHurt = { cause: def.id === 'frostbite' ? 'cold' : (def.bridge && def.bridge.legacy === 'diseases') ? 'sickness' : (def.name || def.id).toLowerCase(), day: s.day || 0, vid: self.villagerId };
                 var msg = self.seFill(def.tickText || '{name} {verb} hurting. (-{n} HP)', target, { n: n });
                 if (drain > 0) msg += ' (-' + drain + ' hydration)';
                 self.say(msg);
+                self.seHurtBearer(def, n);
+                if (self.over || self.villagerId !== bearer0) { ended = true; return; }
               } else if (eased) {
                 var sym = (def.symptomLabel || def.name || 'it').toLowerCase();
                 self.say(self.seFill('The ' + sym + ' eases a little \u2014 the treatment is holding.', target, {}));
@@ -592,8 +615,9 @@
               // LOCKJAW SPASM: the wire strikes at random.
               if (def.spasm && Math.random() < (def.spasm.chance || 0)) {
                 var sd = self.wornDamage(self.villagerId, def.spasm.dmg || 0, { scene: 'status-spasm' });
-                s.health = Math.max(0, (s.health || 0) - sd);
                 self.say(self.seFill(def.spasm.text || '{name} {verb} seizing. (-{n} HP)', target, { n: sd }));
+                self.seHurtBearer(def, sd);
+                if (self.over || self.villagerId !== bearer0) { ended = true; return; }
               }
             } else if (target && typeof target === 'object') {
               // A NEW WOUND IS NOT A DEATH YET (first_tick_spares): whoever it
