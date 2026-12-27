@@ -42177,6 +42177,97 @@
      "cmd": "scripts/godpath/test-fight-promise-lines.js"
     }
    ]
+  },
+  {
+   "id": "counter-bite-gives-fever",
+   "area": "food",
+   "why": "The counter bite is the same food as the pack's and goes through the same contractDisease path; without it the counter takes the harm but never the fever. test-fever-once.js must see the fever.",
+   "file": "src/js/food.js",
+   "find": "        this.contractDisease('disease', { source: 'the ' + it.name });\r\n        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "replace": "        this.say(`The ${it.name} was ${it.diseaseRisk.note || 'risky'}. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "corpse-burial-no-false-fever",
+   "area": "food",
+   "why": "Burying the dead harms but models no disease; its line must not promise a fever. test-fever-once.js must see the promise put back.",
+   "file": "src/js/corpses.js",
+   "find": "and it cost you. (-${damage} health)`);",
+   "replace": "and it cost you. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "corpse-handling-no-false-fever",
+   "area": "food",
+   "why": "Handling remains harms but models no disease; its line must not promise a fever. test-fever-once.js must see the promise put back (first handling).",
+   "file": "src/js/corpses.js",
+   "find": "handling doses you by how far gone they are; no roll.\n      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {\n        const hpBefore = s.health == null ? 100 : s.health;\n        this.addHealth(-st.diseaseDmg);\n        const damage = Math.max(0, hpBefore - s.health);\n        this.say(`Handling the ${st.id} remains was a mistake. (-${damage} health)`);",
+   "replace": "handling doses you by how far gone they are; no roll.\n      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {\n        const hpBefore = s.health == null ? 100 : s.health;\n        this.addHealth(-st.diseaseDmg);\n        const damage = Math.max(0, hpBefore - s.health);\n        this.say(`Handling the ${st.id} remains was a mistake. Fever by nightfall. (-${damage} health)`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fever-once.js"
+    }
+   ]
+  },
+  {
+   "id": "root-forms-cook-as-tuber",
+   "area": "food",
+   "why": "The root, tubers and corm forms cook as tuber, mapped in data (cooking.json plantClasses). Dropping a root's entry lets it fall through to leaf greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"kudzu_root\":\"tuber\"",
+   "replace": "\"kudzu_root_off\":\"tuber\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "root-forms-corm-as-tuber",
+   "area": "food",
+   "why": "The corm form (Chinese water chestnut) cooks as tuber, not greens. test-cook-class-forms.js must see it fall through.",
+   "file": "src/data/cooking.json",
+   "find": "\"chinese_water_chestnut\":\"tuber\"",
+   "replace": "\"chinese_water_chestnut\":\"greens\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "form-classes-fruit-not-greens",
+   "area": "food",
+   "why": "A fruit-form plant (mango) cooks as fruit, mapped in data (cooking.json plantClasses). Dropping its entry lets it fall to greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"mango\":\"fruit\"",
+   "replace": "\"mango_off\":\"fruit\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
+  },
+  {
+   "id": "form-classes-legume-not-greens",
+   "area": "food",
+   "why": "A legume-form plant (chickpea) cooks as grain_legume, mapped in data. Dropping its entry lets it fall to greens; test-cook-class-forms.js must see it.",
+   "file": "src/data/cooking.json",
+   "find": "\"chickpea\":\"grain_legume\"",
+   "replace": "\"chickpea_off\":\"grain_legume\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cook-class-forms.js"
+    }
+   ]
   }
  ]
 }
